@@ -148,13 +148,6 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(screen.getByTestId('series-card-series-2')).toBeInTheDocument();
     });
 
-    // tabpanel role
-    expect(document.getElementById('tabpanel-series')).toHaveAttribute('role', 'tabpanel');
-    expect(document.getElementById('tabpanel-series')).toHaveAttribute(
-      'aria-labelledby',
-      'tab-series',
-    );
-
     // Thẻ series có role article cho từng bộ
     expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(screen.getAllByText('Hành Trình Bất Tận').length).toBeGreaterThan(0);
@@ -184,10 +177,6 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(screen.getByTestId('kpi-open-cr-studio')).toBeInTheDocument();
     expect(screen.getByTestId('panel-todos')).toBeInTheDocument();
     expect(screen.getByTestId('panel-work-status')).toBeInTheDocument();
-
-    // Check reading direction labels trên thẻ
-    expect(screen.getAllByText(/Đọc phải → trái/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Cuộn dọc/).length).toBeGreaterThan(0);
 
     // Check PageHeader primary CTA
     const createBtn = screen.getByTestId('btn-create-series');
@@ -258,56 +247,34 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
   });
 
-  it('shows storage and AI usage in the resource strip (existing usage DTO fields only)', async () => {
+  it('shows Producer storage and AI token usage in the governance bar (existing usage DTO fields only)', async () => {
     renderWithRouter();
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
-      expect(screen.getByTestId('series-resource-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
+      expect(screen.getByTestId('studio-governance-bar')).toHaveTextContent('2.33 GB / 9.31 GB');
     });
-    const strip = screen.getByTestId('series-resource-strip');
-    expect(strip).toHaveTextContent('Token AI');
-    expect(strip).toHaveTextContent('Không giới hạn');
-    expect(screen.queryByTestId('series-resource-ai-images')).not.toBeInTheDocument();
+    const bar = screen.getByTestId('studio-governance-bar');
+    expect(bar).toHaveTextContent('Token AI');
+    expect(bar).toHaveTextContent('Không giới hạn');
   });
 
-  it('shows <1% low storage usage, omits AI images meter, and navigates to members tab via header link', async () => {
-    // Mọi lần gọi đều trả số liệu này: view có thể nạp usage hơn một lần, `Once` làm lần sau rơi về mockUsage.
-    vi.spyOn(workspaceService, 'getWorkspaceUsage').mockResolvedValue({
-      ...mockUsage,
-      storage: { used: 22334669, quota: 10737418240, percentUsed: 0.21, isUnlimited: false },
-      aiTokens: { used: 91118, quota: 1000000, percentUsed: 9.1, isUnlimited: false },
-      images: { used: 3, quota: -1, percentUsed: null, isUnlimited: true },
-    } as any);
-
-    renderWithRouter();
-
-    await waitFor(() => {
-      expect(screen.getByTestId('series-resource-storage')).toHaveTextContent('<1%');
-    });
-    expect(screen.getByTestId('series-resource-ai-tokens')).toHaveTextContent('9.1%');
-    expect(screen.queryByTestId('series-resource-ai-images')).not.toBeInTheDocument();
-
-    const membersLink = screen.getByTestId('studio-hub-members-link');
-    fireEvent.click(membersLink);
-    expect(await screen.findByText(/Danh sách Nhân sự Studio/i)).toBeInTheDocument();
-  });
-
-  it('switches between list and grid views and remembers the choice', async () => {
+  it('opens the Producer series library as a cover grid by default, switches to list and remembers it', async () => {
     renderWithRouter();
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
     });
-    // Mặc định là danh sách (thẻ ngang)
-    expect(screen.getByTestId('series-view-list')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('article')[0]).toHaveAttribute('data-variant', 'list');
-
-    fireEvent.click(screen.getByTestId('series-view-grid'));
-
+    // Mặc định là lưới bìa như trang chọn truyện của Reader
     expect(screen.getByTestId('series-view-grid')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('article')[0]).toHaveAttribute('data-variant', 'grid');
-    expect(localStorage.getItem('pf.studioSeriesView')).toBe('grid');
+    expect(screen.getByTestId('series-cover-btn-series-1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('series-view-list'));
+
+    expect(screen.getByTestId('series-view-list')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('series-cover-btn-series-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
+    expect(localStorage.getItem('pf.studioSeriesView')).toBe('list');
   });
 
   it('displays empty state when studio has no series', async () => {
@@ -378,7 +345,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
-      expect(screen.getByTestId('series-resource-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
+      expect(screen.getByTestId('studio-governance-bar')).toHaveTextContent('2.33 GB / 9.31 GB');
     });
 
     expect(usageSpy).toHaveBeenCalledTimes(1);

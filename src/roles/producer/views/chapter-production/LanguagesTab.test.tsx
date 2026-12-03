@@ -65,17 +65,30 @@ describe('LanguagesTab (P17/P18)', () => {
     );
   };
 
-  it('Tiền SX mở tab pre khi bấm Xem tiến độ', () => {
-    const onNavigateTab = vi.fn();
+  it('Tiền SX đã mở bản dịch đa ngôn ngữ (chỉ chương lưu trữ mới bị chặn)', () => {
     renderComponent({
       chapterInfo: {
         ...baseChapterInfo,
         phase: 'preProduction',
       },
+    });
+
+    expect(screen.getByTestId('chapter-language-editions')).toBeInTheDocument();
+    expect(screen.queryByText(/chưa sẵn sàng cho đa ngôn ngữ/i)).not.toBeInTheDocument();
+  });
+
+  it('chương lưu trữ báo chưa sẵn sàng và mở tab pre khi bấm Xem tiến độ', () => {
+    const onNavigateTab = vi.fn();
+    renderComponent({
+      chapterInfo: {
+        ...baseChapterInfo,
+        chapter: { ...baseChapterInfo.chapter, status: 'Archived' },
+      },
       onNavigateTab,
     });
 
     expect(screen.getByText(/Chương 1 chưa sẵn sàng cho đa ngôn ngữ\./i)).toBeInTheDocument();
+    expect(screen.queryByTestId('chapter-language-editions')).not.toBeInTheDocument();
 
     const viewProgressBtn = screen.getByRole('button', { name: /Xem tiến độ/i });
     fireEvent.click(viewProgressBtn);
