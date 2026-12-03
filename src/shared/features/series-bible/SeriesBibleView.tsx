@@ -2176,7 +2176,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             data-testid='open-workbench-btn'
                           >
                             <PanelRightOpen className='w-3.5 h-3.5 shrink-0' />
-                            <span>{t('bible.view.openWorkbench', 'Bàn làm việc')}</span>
+                            <span>{t('bible.view.openWorkbench', 'Chi tiết')}</span>
                           </button>
                         )}
 
@@ -2214,7 +2214,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 data-testid='open-workbench-btn'
                               >
                                 <PanelRightOpen className='w-3.5 h-3.5 text-stone-600 shrink-0' />
-                                <span>{t('bible.view.openWorkbench', 'Bàn làm việc')}</span>
+                                <span>{t('bible.view.openWorkbench', 'Chi tiết')}</span>
                               </button>
                             )}
 

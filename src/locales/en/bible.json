@@ -1003,7 +1003,7 @@
     "reworkTitle": "Ask the Artist to redraw this concept",
     "endorseTitle": "Writer/Editor approves this concept art",
     "defineStubBtn": "Define",
-    "openWorkbench": "Workbench",
+    "openWorkbench": "Details",
     "moreActionsAria": "More actions",
     "hasDraftVersion": "Draft v{version} available",
     "queuePriorityRework": "Priority redraw",
