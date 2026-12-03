@@ -3931,6 +3931,11 @@
     "startCell": "Start"
   },
   "sfxInput": {
+    "fromLibrary": "From the SFX library",
+    "searching": "Searching the library…",
+    "noLibraryMatch": "This SFX is not in the library. Type a translation, then pick a font and size below.",
+    "nearMatches": "No exact match. Close entries:",
+    "inUse": "In use",
     "textLabel": "SFX text",
     "placeholder": "Type to search the SFX library: boom, crash, whoosh…",
     "lockedHint": "This SFX follows its script line: only font and size can change.",

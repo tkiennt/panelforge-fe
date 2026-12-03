@@ -3931,6 +3931,11 @@
     "startCell": "Bắt đầu"
   },
   "sfxInput": {
+    "fromLibrary": "Từ kho SFX",
+    "searching": "Đang tra kho…",
+    "noLibraryMatch": "SFX gốc chưa có trong kho. Gõ bản dịch rồi chọn font và cỡ bên dưới.",
+    "nearMatches": "Không khớp hẳn, các mục gần giống:",
+    "inUse": "Đang dùng",
     "textLabel": "Chữ SFX",
     "placeholder": "Gõ để tìm trong kho SFX: bùm, rầm, vút…",
     "lockedHint": "SFX gắn dòng kịch bản: chữ theo kịch bản, chỉ chỉnh font và cỡ.",

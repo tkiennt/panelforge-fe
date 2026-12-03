@@ -24,7 +24,9 @@ import type {
 import type { BibleEntryDto } from '@/services/bible.service';
 import { MIN_LETTERING_FONT_PX } from '@/shared/lib/lettering/letteringPrimitives';
 import { MAX_TEXT_FONT_PX } from '@/shared/lib/lettering/textStyle';
+import { SfxTranslationTools, type SfxApplyPatch } from '@/roles/letterer/components/SfxTranslationTools';
 import {
+  cellStyle,
   measureCell,
   TEXT_OVERFLOW,
   type CellFit,
@@ -61,6 +63,8 @@ export type TranslationCellHandlers = {
   onScaleBox: (cell: TranslationCell, factor: number | null) => void;
   onRemove: (cell: TranslationCell) => void;
   onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
+  /** Ô SFX: dùng mục kho, đổi font SFX hoặc bậc cỡ. */
+  onSfx?: (cell: TranslationCell, patch: SfxApplyPatch) => void;
 };
 
 export interface TranslationCellListProps {
@@ -72,6 +76,9 @@ export interface TranslationCellListProps {
   selectedKey: string | null;
   readOnly: boolean;
   langName: string;
+  /** Mã ngôn ngữ bản dịch và ngôn ngữ gốc, để tra kho SFX và lọc font theo hệ chữ. */
+  lang?: string;
+  originalLang?: string;
   speakerName: (cell: TranslationCell) => string | null;
   memoryFor: (cell: TranslationCell) => { text: string; pageNumber: number } | null;
   terminology: BibleEntryDto[];
@@ -260,6 +267,9 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   serverOverflow={page.warnings.find(
                     (w) => w.elementId === cell.element.elementId && w.code === TEXT_OVERFLOW,
                   )}
+                  lang={props.lang ?? 'en'}
+                  originalLang={props.originalLang ?? 'vi'}
+                  pageHeight={page.heightPx || 1800}
                   handlers={handlers}
                 />
               );
@@ -284,6 +294,9 @@ interface ItemProps {
   suggestion?: string;
   isSuggesting: boolean;
   serverOverflow?: ElementWarningDto;
+  lang: string;
+  originalLang: string;
+  pageHeight: number;
   handlers: TranslationCellHandlers;
 }
 
@@ -300,6 +313,9 @@ const TranslationCellItem = memo(function TranslationCellItem({
   suggestion,
   isSuggesting,
   serverOverflow,
+  lang,
+  originalLang,
+  pageHeight,
   handlers,
 }: ItemProps) {
   const {
@@ -531,6 +547,19 @@ const TranslationCellItem = memo(function TranslationCellItem({
           </span>
         )}
       </p>
+
+      {selected && !readOnly && cell.isSfx && handlers.onSfx && (
+        <SfxTranslationTools
+          sourceText={el.sourceText ?? null}
+          originalLang={originalLang}
+          lang={lang}
+          text={value}
+          fontFamily={cellStyle(el).fontFamily}
+          fontSize={cellStyle(el).fontSize}
+          pageHeight={pageHeight}
+          onApply={(patch) => handlers.onSfx?.(cell, patch)}
+        />
+      )}
 
       {serverOverflow && (
         <div className='space-y-1 rounded-md bg-amber-50 p-2 text-xs text-amber-900'>

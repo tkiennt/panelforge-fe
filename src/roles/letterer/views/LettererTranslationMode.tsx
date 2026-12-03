@@ -814,6 +814,11 @@ export default function LettererTranslationMode({
     onScaleBox: scaleBox,
     onRemove: desk.removeBalloon,
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
+    onSfx: (cell, patch) =>
+      desk.editCell(cell, 'sfx', {
+        ...patch,
+        ...(patch.fontSize != null ? { fontSize: clampFontSize(patch.fontSize) } : {}),
+      }),
   });
 
   const isLoading = frame.isFrameLoading || (Boolean(openedEdition) && desk.isLoading);
@@ -853,6 +858,8 @@ export default function LettererTranslationMode({
               selectedKey={selectedKey}
               readOnly={readOnly}
               langName={langName}
+              lang={lang}
+              originalLang={ws?.originalLanguage ?? 'vi'}
               speakerName={speakerName}
               memoryFor={(cell) => memory.lookup(cell.element.sourceText, page.pageId)}
               terminology={terminology}
