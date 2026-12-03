@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { Badge } from '../Badge';
 import { taskStatusTokens, type TaskStatus } from './statusTokens';
 
 export interface StatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -18,19 +19,14 @@ export const StatusPill = forwardRef<HTMLSpanElement, StatusPillProps>(function 
   const displayLabel = label ?? t(token.labelKey, token.defaultLabel);
 
   return (
-    <span
+    <Badge
       ref={ref}
-      className={cn(
-        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap border',
-        token.chip,
-        className,
-      )}
+      size='sm'
+      dot={dot ? token.dot : false}
+      className={cn(token.chip, className)}
       {...props}
     >
-      {dot && (
-        <span className={cn('size-1.5 rounded-full shrink-0', token.dot)} aria-hidden='true' />
-      )}
       <span>{displayLabel}</span>
-    </span>
+    </Badge>
   );
 });

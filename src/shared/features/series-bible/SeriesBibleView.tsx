@@ -7,7 +7,6 @@ import {
   Layers,
   Eye,
   Edit3,
-  X,
   History,
   GitCommit,
   Clock,
@@ -57,7 +56,7 @@ import {
 } from './revisionVariants';
 import { PageContainer } from '@/shared/components/PageContainer';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { EmptyFolderState } from '@/shared/components/lucian';
+import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
@@ -2463,39 +2462,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         </>
       ) : null}
 
-      {/* LIGHTBOX MODAL CHO PHÓNG TO ẢNH */}
-      {selectedImageZoom && (
-        <div
-          role='dialog'
-          aria-modal='true'
-          aria-label={t('bible.view.closeLightboxAria', 'Đóng xem ảnh')}
-          className='fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4'
-          onClick={() => setSelectedImageZoom(null)}
-        >
-          <div
-            className='relative max-w-4xl max-h-[90vh] bg-white rounded-2xl overflow-hidden p-2 shadow-2xl'
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className='flex items-center justify-between p-3 border-b border-stone-200/80'>
-              <h3 className='font-bold text-stone-900 text-sm'>{selectedImageZoom.title}</h3>
-              <button
-                type='button'
-                onClick={() => setSelectedImageZoom(null)}
-                className='p-1 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100 cursor-pointer'
-              >
-                <X className='w-4 h-4' />
-              </button>
-            </div>
-            <div className='p-2 max-h-[75vh] overflow-auto flex items-center justify-center'>
-              <AuthenticatedImage
-                src={selectedImageZoom.url}
-                alt={selectedImageZoom.title}
-                className='max-w-full max-h-[70vh] object-contain rounded-lg'
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <ImageViewerLightbox
+        isOpen={selectedImageZoom !== null}
+        onClose={() => setSelectedImageZoom(null)}
+        slides={
+          selectedImageZoom ? [{ src: selectedImageZoom.url, title: selectedImageZoom.title }] : []
+        }
+      />
 
       {/* DETAIL WORKBENCH: phiên bản concept, góp ý, đặc tả, khoá Canon / vẽ lại */}
       {workbenchOpen && selectedEntity && (

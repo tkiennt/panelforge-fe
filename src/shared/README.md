@@ -2,7 +2,7 @@
 
 ## 1. Mô tả
 
-Thư mục `src/shared/` chứa toàn bộ các màn hình (views), tính năng phức hợp (features), thành phần giao diện cơ bản (components/ui), và các hộp thoại (modals) được sử dụng chung bởi nhiều role hoặc thuộc phạm vi toàn bộ người dùng đã đăng nhập trong PanelForge.
+Thư mục `src/shared/` chứa toàn bộ các màn hình (views), tính năng phức hợp (features), thành phần giao diện cơ bản (`ui/`), và các hộp thoại (modals) được sử dụng chung bởi nhiều role hoặc thuộc phạm vi toàn bộ người dùng đã đăng nhập trong PanelForge.
 
 ## 2. Cấu trúc thư mục
 
@@ -29,8 +29,7 @@ Thư mục `src/shared/` chứa toàn bộ các màn hình (views), tính năng 
 - `Tabs`: tab nội trang có roving focus và điều khiển Arrow/Home/End.
 - `EmptyState` / `Skeleton`: trạng thái trống và đang tải theo nền giấy ấm.
 - `ProgressBar`: tiến độ có ARIA và chặn phép chia cho 0.
-- `Metric`: nhãn, số liệu mono và gợi ý ngắn.
-- `Avatar`: ảnh có kích thước cố định/lazy-load hoặc chữ cái đầu.
+- `AvatarInitials` (`ui/dashboard`): ảnh hoặc chữ cái đầu có màu ổn định theo id.
 - `CountChip`: chip đếm bằng màu giấy kraft dùng cho header và tab.
 - `PageHeader` / `SectionHeader` / `Card` / `CardHeader` / `CardBody`: bề mặt và phân cấp header theo DESIGN_RULES §4.8.
 - `Modal` / `Drawer` / `ConfirmDialog` / `Alert` / `Toast`: overlay và phản hồi dùng chung.

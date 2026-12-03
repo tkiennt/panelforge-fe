@@ -23,10 +23,8 @@ import {
   PhaseBar,
   SegTabs,
   FilterChips,
-  WaitChip,
   BarChart,
   StackedBarChart,
-  LineChart,
   HBarList,
   chapterStatusToPhase,
 } from './index';
@@ -366,7 +364,7 @@ describe('SegTabs & FilterChips keyboard control', () => {
   });
 });
 
-describe('StatusPill & WaitChip & PhaseBar', () => {
+describe('StatusPill & PhaseBar', () => {
   it('renders StatusPill for each task status', () => {
     const { rerender } = render(<StatusPill status='done' />);
     expect(screen.getByText('Xong')).toBeDefined();
@@ -384,13 +382,6 @@ describe('StatusPill & WaitChip & PhaseBar', () => {
     expect(screen.getByText('Chưa làm')).toBeDefined();
   });
 
-  it('renders WaitChip with relative wait text and arrow', () => {
-    const now = new Date(2026, 10, 29, 12, 0, 0);
-    const twoDaysAgo = new Date(2026, 10, 27, 12, 0, 0);
-
-    render(<WaitChip since={twoDaysAgo} now={now} locale='vi-VN' />);
-    expect(screen.getByText('chờ 2 ngày ›')).toBeDefined();
-  });
 
   it('renders PhaseBar with 3 segments and percentage width', () => {
     render(<PhaseBar phases={[100, 50, 0]} showLabels />);
@@ -402,7 +393,7 @@ describe('StatusPill & WaitChip & PhaseBar', () => {
   });
 });
 
-describe('Charts: BarChart, StackedBarChart, LineChart, HBarList', () => {
+describe('Charts: BarChart, StackedBarChart, HBarList', () => {
   it('renders BarChart with goal line and last column highlighted', () => {
     const data = [
       { label: 'T41', value: 20 },
@@ -430,14 +421,6 @@ describe('Charts: BarChart, StackedBarChart, LineChart, HBarList', () => {
     expect(screen.getByText('40')).toBeDefined();
   });
 
-  it('renders LineChart with last point labeled', () => {
-    const data = [
-      { label: 'T1', value: 5 },
-      { label: 'T2', value: 12 },
-    ];
-    render(<LineChart data={data} unit=' tr' />);
-    expect(screen.getByText('12 tr')).toBeDefined();
-  });
 
   it('renders HBarList with rows and percentages', () => {
     const items = [

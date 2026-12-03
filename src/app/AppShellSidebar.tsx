@@ -16,6 +16,9 @@ import {
   PanelLeftOpen,
   Lock,
   UserCircle,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
 import { CurrentUser } from './AppShell';
 import { getRoleDefaultPath } from '@/roles/roles';
@@ -25,6 +28,8 @@ import { useTranslation } from '@/lib/i18n';
 import { SidebarItem } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { SIDEBAR_ID, SIDEBAR_THEMES, type SidebarTheme } from './sidebarTheme';
+import { COLOR_MODES, IS_DARK_MODE_ENABLED, type ColorMode } from './colorMode';
+import { useColorMode } from './useColorMode';
 
 /** Ảnh đại diện người dùng; ảnh lỗi/không có thì hiện chữ viết tắt (giống header AppShell). */
 function SidebarUserAvatar({ user, className }: { user: CurrentUser; className: string }) {
@@ -645,6 +650,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const seriesInitials = titleInitials(seriesTitle);
   const themeLabel = t('navigation.sidebar.appearance', 'Giao diện thanh bên');
   const themeName = (id: SidebarTheme) => t(`navigation.sidebar.themes.${id}`);
+  const { colorMode, setColorMode } = useColorMode();
+  const colorModeLabel = t('navigation.sidebar.colorMode');
+  const colorModeIcons: Record<ColorMode, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
   const profileSettingsLabel = t('navigation.sidebar.profileAndSettings', 'Hồ sơ & cài đặt');
   const logoutLabel = t('navigation.menu.logout', 'Đăng xuất');
   const isProducer =
@@ -936,6 +944,45 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         />
                       </span>
                       <span className='flex-1 truncate'>{themeName(opt.id)}</span>
+                      {selected && (
+                        <Check className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {IS_DARK_MODE_ENABLED && (
+            <>
+              <hr className='my-1.5 border-[var(--sb-border)]' />
+              <div role='group' aria-label={colorModeLabel}>
+                <div className='pf-sb-muted px-2.5 py-1 text-xs font-semibold uppercase tracking-wider'>
+                  {colorModeLabel}
+                </div>
+                {COLOR_MODES.map((mode) => {
+                  const selected = mode === colorMode;
+                  const Icon = colorModeIcons[mode];
+                  return (
+                    <button
+                      key={mode}
+                      type='button'
+                      role='menuitemradio'
+                      aria-checked={selected}
+                      data-testid={`color-mode-${mode}`}
+                      onClick={() => {
+                        setColorMode(mode);
+                        closeUserMenu();
+                      }}
+                      className={`pf-sb-action w-full min-h-9 px-2.5 py-1.5 flex items-center gap-2.5 rounded-lg text-xs cursor-pointer text-left transition-colors ${
+                        selected ? 'font-semibold' : ''
+                      }`}
+                    >
+                      <Icon className='w-4 h-4 shrink-0' aria-hidden='true' />
+                      <span className='flex-1 truncate'>
+                        {t(`navigation.sidebar.colorModes.${mode}`)}
+                      </span>
                       {selected && (
                         <Check className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
                       )}

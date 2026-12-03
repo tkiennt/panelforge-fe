@@ -10,7 +10,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Card, CardBody, CardHeader, Modal } from '@/shared/ui';
+import { Badge, Button, Card, CardBody, CardHeader, MemberSelect, Modal } from '@/shared/ui';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
 import { seriesService, type SeriesMemberDto } from '@/services/series.service';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -392,20 +392,14 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             <label className='block font-semibold' htmlFor='edition-assignee'>
               {t('translationEdition.assigneeLabel')}
             </label>
-            <select
+            <MemberSelect
               id='edition-assignee'
               data-testid='edition-assignee-select'
               value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
-              className='h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm'
-            >
-              <option value=''>{t('translationEdition.assigneePlaceholder')}</option>
-              {members.map((m) => (
-                <option key={m.userId} value={m.userId}>
-                  {m.fullName} — {m.seriesRole}
-                </option>
-              ))}
-            </select>
+              onChange={setAssigneeId}
+              members={members.map((m) => ({ userId: m.userId, fullName: m.fullName, role: m.seriesRole }))}
+              placeholder={t('translationEdition.assigneePlaceholder')}
+            />
             <label className='block font-semibold' htmlFor='edition-due'>
               {t('translationEdition.dueLabel')}
             </label>

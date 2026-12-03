@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, RotateCcw, UserRound, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button } from '@/shared/ui';
+import { Badge, Button, MemberSelect } from '@/shared/ui';
 import type { SurfaceTone } from '@/shared/ui/Surface';
 import { cn } from '@/lib/utils';
 import {
@@ -274,24 +274,18 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
           <span className='text-xs font-semibold text-stone-900'>
             {t('translationEdition.pages.selected', { n: selected.size })}
           </span>
-          <select
+          <MemberSelect
             aria-label={t('translationEdition.pages.assigneeLabel')}
             data-testid='edition-page-assignee-select'
+            size='sm'
+            className='w-auto min-w-44'
             value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
-            className='h-8 min-w-44 rounded-lg border border-stone-200 bg-white px-2 text-xs'
-          >
-            <option value=''>
-              {membersQuery.isLoading
-                ? t('translationEdition.loading')
-                : t('translationEdition.assigneePlaceholder')}
-            </option>
-            {letterers.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.fullName}
-              </option>
-            ))}
-          </select>
+            onChange={setAssigneeId}
+            members={letterers}
+            loading={membersQuery.isLoading}
+            loadingLabel={t('translationEdition.loading')}
+            placeholder={t('translationEdition.assigneePlaceholder')}
+          />
           <Button
             size='sm'
             variant='primary'

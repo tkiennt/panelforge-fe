@@ -26,6 +26,7 @@ import {
   type PlatformBankAccountDto,
 } from '@/services/payment.service';
 import { useTranslation } from '@/lib/i18n';
+import { Button, Modal, Textarea } from '@/shared/ui';
 import { getApiErrorMessage } from '@/lib/api-error';
 
 const SAMPLE_ORDER_CODE = 'PF123456';
@@ -788,89 +789,72 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
       )}
 
       {/* Modal xem mã QR giao dịch */}
-      {previewQrTx && (
-        <div className='fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4'>
-          <div className='bg-white rounded-2xl border border-[#E7E7E7] max-w-sm w-full p-5 space-y-4 text-center shadow-xl'>
-            <div className='flex items-center justify-between border-b border-[#E7E7E7] pb-2'>
-              <span className='font-bold text-sm text-[#171717]'>
-                {t('qrModal.title', { orderCode: previewQrTx.orderCode })}
-              </span>
-              <button
-                type='button'
-                onClick={() => setPreviewQrTx(null)}
-                aria-label={t('actions.close')}
-                className='text-[#737373] hover:text-[#171717] cursor-pointer'
-              >
-                <X className='w-4 h-4' />
-              </button>
-            </div>
+      <Modal
+        isOpen={previewQrTx !== null}
+        onClose={() => setPreviewQrTx(null)}
+        closeLabel={t('actions.close')}
+        size='sm'
+        title={previewQrTx ? t('qrModal.title', { orderCode: previewQrTx.orderCode }) : ''}
+      >
+        {previewQrTx && (
+          <div className='space-y-4 text-center'>
             <img
               src={previewQrTx.qrImageUrl}
               alt={`VietQR ${previewQrTx.orderCode}`}
-              className='w-56 h-56 object-contain mx-auto rounded-xl border border-[#E7E7E7] p-2'
+              className='w-56 h-56 object-contain mx-auto rounded-xl border border-studio-line-soft p-2'
             />
-            <div className='text-xs space-y-1 text-left bg-[#FAF8F4] p-3 rounded-xl border border-[#E7E7E7]'>
+            <div className='text-xs space-y-1 text-left bg-studio-paper-warm p-3 rounded-xl border border-studio-line-soft'>
               <div className='flex justify-between'>
-                <span className='text-[#737373]'>{t('qrModal.amount')}</span>
+                <span className='text-studio-ink-subtle'>{t('qrModal.amount')}</span>
                 <span className='font-mono font-bold text-emerald-700'>
                   {formatVnd(previewQrTx.amountVnd)}
                 </span>
               </div>
               <div className='flex justify-between'>
-                <span className='text-[#737373]'>{t('qrModal.transferContent')}</span>
-                <span className='font-mono font-bold text-[#F97316]'>{previewQrTx.orderCode}</span>
+                <span className='text-studio-ink-subtle'>{t('qrModal.transferContent')}</span>
+                <span className='font-mono font-bold text-studio-accent'>
+                  {previewQrTx.orderCode}
+                </span>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Modal từ chối giao dịch */}
-      {rejectTx && (
-        <div className='fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4'>
-          <div className='bg-white rounded-2xl border border-[#E7E7E7] max-w-md w-full p-5 space-y-4 shadow-xl'>
-            <div className='flex items-center justify-between border-b border-[#E7E7E7] pb-2'>
-              <span className='font-bold text-sm text-rose-600'>
-                {t('reject.title', { orderCode: rejectTx.orderCode })}
-              </span>
-              <button
-                type='button'
-                onClick={() => setRejectTx(null)}
-                aria-label={t('actions.close')}
-                className='text-[#737373] hover:text-[#171717] cursor-pointer'
-              >
-                <X className='w-4 h-4' />
-              </button>
-            </div>
-            <p className='text-xs text-[#555555]'>{t('reject.description')}</p>
-            <textarea
-              rows={3}
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder={t('reject.placeholder')}
-              aria-label={t('reject.placeholder')}
-              className='w-full p-3 rounded-xl border border-[#E7E7E7] text-xs focus:outline-none focus:border-rose-500'
-            />
-            <div className='flex justify-end gap-2'>
-              <button
-                type='button'
-                onClick={() => setRejectTx(null)}
-                className='px-3 py-1.5 rounded-xl border border-[#E7E7E7] text-xs font-semibold text-[#555555] cursor-pointer'
-              >
-                {t('actions.cancel')}
-              </button>
-              <button
-                type='button'
-                disabled={!rejectionReason.trim() || actionLoadingId === rejectTx.id}
-                onClick={() => void handleRejectTx()}
-                className='px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50'
-              >
-                {t('reject.submit')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        isOpen={rejectTx !== null}
+        onClose={() => setRejectTx(null)}
+        closeLabel={t('actions.close')}
+        size='sm'
+        title={rejectTx ? t('reject.title', { orderCode: rejectTx.orderCode }) : ''}
+        description={t('reject.description')}
+        footer={
+          <>
+            <Button variant='secondary' size='sm' onClick={() => setRejectTx(null)}>
+              {t('actions.cancel')}
+            </Button>
+            <Button
+              variant='danger'
+              size='sm'
+              disabled={!rejectionReason.trim()}
+              loading={rejectTx !== null && actionLoadingId === rejectTx.id}
+              onClick={() => void handleRejectTx()}
+            >
+              {t('reject.submit')}
+            </Button>
+          </>
+        }
+      >
+        <Textarea
+          rows={3}
+          value={rejectionReason}
+          onChange={(e) => setRejectionReason(e.target.value)}
+          placeholder={t('reject.placeholder')}
+          aria-label={t('reject.placeholder')}
+          className='text-xs'
+        />
+      </Modal>
     </div>
   );
 };

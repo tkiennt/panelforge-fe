@@ -164,6 +164,12 @@
       "ocean": "Midnight Ocean",
       "plum": "Manuscript Plum"
     },
+    "colorMode": "Color mode",
+    "colorModes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Match system"
+    },
     "publisherSubtitle": "Publishing System",
     "backToStudio": "Back to Studio Hub",
     "backToOverview": "Studio Overview",

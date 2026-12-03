@@ -44,6 +44,10 @@ const isDirectUrl = (url: string): boolean => {
   );
 };
 
+/** Đổi URL ảnh cần xác thực (`/api/...`) thành blob URL đã cache; URL trực tiếp trả về nguyên vẹn. */
+export const resolveImageUrl = (src: string): Promise<string> =>
+  isDirectUrl(src) ? Promise.resolve(src) : loadBlobUrl(src);
+
 /**
  * Component hiển thị ảnh cần xác thực (Bearer / cookie HttpOnly) như /api/series/.../bible/assets/{sha256}.
  * Tự động gọi API lấy blob và gán URL.createObjectURL, đồng thời tương thích với URL ngoại bộ, static assets và data-uri.

@@ -24,7 +24,6 @@ import { buildSeriesPath } from './app/routePaths';
 import { GlobalModals } from './app/GlobalModals';
 import { AppRoutes } from './app/routes';
 import { ROLE_MANIFEST } from './roles/roles';
-import { ToastItemData, ToastOptions, ToastType } from '@/shared/components/ToastNotification';
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { authService } from './services/auth.service';
@@ -41,9 +40,7 @@ import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { auth, onAuthStateChanged } from '@/config/firebase';
 import { User } from 'firebase/auth';
 import { useTranslation } from '@/lib/i18n';
-
-export type Toast = ToastItemData;
-export type { ToastOptions, ToastType };
+import { useColorMode } from '@/app/useColorMode';
 
 const IS_DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -1121,6 +1118,8 @@ function AppContent() {
 }
 
 export default function App() {
+  // Giữ `data-theme` đúng trên mọi trang (kể cả trang không có thanh bên) và theo hệ thống khi chọn Hệ thống.
+  useColorMode();
   return (
     <BrowserRouter>
       <ErrorBoundary>

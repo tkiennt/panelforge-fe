@@ -164,6 +164,12 @@
       "ocean": "Biển đêm",
       "plum": "Tím bản thảo"
     },
+    "colorMode": "Chế độ màu",
+    "colorModes": {
+      "light": "Sáng",
+      "dark": "Tối",
+      "system": "Theo hệ thống"
+    },
     "publisherSubtitle": "Hệ thống xuất bản",
     "backToStudio": "Về Sảnh Studio",
     "backToOverview": "Tổng quan studio",

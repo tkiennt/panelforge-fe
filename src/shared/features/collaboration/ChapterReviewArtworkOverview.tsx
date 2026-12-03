@@ -533,7 +533,7 @@ export const ChapterReviewArtworkOverview: React.FC<ChapterReviewArtworkOverview
           })}
           data-testid='composite-lightbox'
           onClick={closeLightbox}
-          className='fixed inset-0 z-[100] bg-black/85 backdrop-blur-xs flex flex-col items-center justify-between p-4 cursor-default'
+          className='fixed inset-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col items-center justify-between p-4 cursor-default'
         >
           {/* Header Lightbox */}
           <div

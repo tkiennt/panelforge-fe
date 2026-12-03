@@ -8,17 +8,17 @@ export type ButtonSize = 'sm' | 'md';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#EA580C] text-white shadow-soft-sm hover:bg-[#C2410C] active:scale-[0.98] focus-visible:outline-[#EA580C]',
+    'bg-studio-accent-hover text-white shadow-soft-sm hover:bg-studio-accent-dark active:scale-[0.98] focus-visible:outline-studio-accent-hover',
   secondary:
-    'border border-[#E7E5E4] bg-white text-[#292524] shadow-soft-sm hover:bg-[#F5F5F4] focus-visible:outline-stone-500',
+    'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
   ai: 'bg-violet-600 text-white shadow-soft-sm hover:bg-violet-700 focus-visible:outline-violet-600',
   success:
     'bg-emerald-600 text-white shadow-soft-sm hover:bg-emerald-700 focus-visible:outline-emerald-600',
   warning:
     'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 focus-visible:outline-amber-600',
   danger:
-    'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 focus-visible:outline-rose-600',
-  ghost: 'bg-transparent text-stone-700 hover:bg-stone-100 focus-visible:outline-stone-500',
+    'border border-rose-300 bg-studio-paper-pure text-rose-700 hover:bg-rose-50 focus-visible:outline-rose-600',
+  ghost: 'bg-transparent text-studio-ink-muted hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -70,25 +70,41 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
+export type IconButtonSize = ButtonSize | 'xs';
+
+const iconButtonSizeClasses: Record<IconButtonSize, string> = {
+  xs: 'size-7 min-h-7 p-0 [&_svg]:size-3.5',
+  sm: 'size-8 min-h-8 p-0',
+  md: 'size-9 min-h-9 p-0',
+};
+
 export interface IconButtonProps extends Omit<
   ButtonProps,
-  'children' | 'leadingIcon' | 'trailingIcon' | 'variant'
+  'children' | 'leadingIcon' | 'trailingIcon' | 'variant' | 'size'
 > {
   'aria-label': string;
   icon: React.ReactNode;
-  variant?: Extract<ButtonVariant, 'ghost' | 'secondary'>;
+  /** `toolbar`: nút vuông bo nhẹ cho thanh công cụ; dùng `aria-pressed` để hiện trạng thái đang bật. */
+  variant?: Extract<ButtonVariant, 'ghost' | 'secondary'> | 'toolbar';
+  size?: IconButtonSize;
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { icon, size = 'md', variant = 'ghost', className, ...props },
   ref,
 ) {
+  const isToolbar = variant === 'toolbar';
   return (
     <Button
       ref={ref}
-      size={size}
-      variant={variant}
-      className={cn(size === 'sm' ? 'size-8 min-h-8 p-0' : 'size-9 min-h-9 p-0', className)}
+      size={size === 'xs' ? 'sm' : size}
+      variant={isToolbar ? 'ghost' : variant}
+      className={cn(
+        iconButtonSizeClasses[size],
+        isToolbar &&
+          'rounded-md aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-dark',
+        className,
+      )}
       {...props}
     >
       {icon}
