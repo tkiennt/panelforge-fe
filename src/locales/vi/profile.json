@@ -152,8 +152,7 @@
     "apply": "Áp dụng"
   },
   "nameLabel": "Tên hiển thị",
-  "languageLabel": "Ngôn ngữ đọc truyện",
-  "languageHint": "Truyện có bản dịch sẽ mở bằng ngôn ngữ này.",
+  "languageLabel": "Ngôn ngữ",
   "infoSection": "Thông tin cá nhân",
   "passwordLabel": "Mật khẩu",
   "sessionLabel": "Phiên đăng nhập",

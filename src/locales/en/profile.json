@@ -152,8 +152,7 @@
     "apply": "Apply"
   },
   "nameLabel": "Display name",
-  "languageLabel": "Reading language",
-  "languageHint": "Translated series open in this language.",
+  "languageLabel": "Language",
   "infoSection": "Personal information",
   "passwordLabel": "Password",
   "sessionLabel": "Current session",

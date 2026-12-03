@@ -3,7 +3,7 @@ import { User, signOut } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, Camera, Image as ImageIcon, Shield, UserRound } from 'lucide-react';
 import { auth } from '@/config/firebase';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, type SupportedLanguage } from '@/lib/i18n';
 import { authService } from '@/services/auth.service';
 import { userService, type UserProfileDto } from '@/services/user.service';
 import { workspaceService, type WorkspaceDto } from '@/services/workspace.service';
@@ -40,19 +40,18 @@ export interface UserProfileProps {
   variant?: 'studio' | 'reader';
 }
 
-type Draft = { username: string; phoneNumber: string; language: string };
+/** language null = chưa đổi, theo ngôn ngữ giao diện hiện tại (cùng thiết lập với nút VI/EN). */
+type Draft = { username: string; phoneNumber: string; language: SupportedLanguage | null };
 type DraftErrors = Partial<Record<'username' | 'phoneNumber', string>>;
 
-const READING_LANGUAGES = ['vi', 'en'];
-// Trình đọc chương lấy ngôn ngữ từ khoá này, thiếu thì dùng 'vi'
-const READING_LANGUAGE_KEY = 'preferred_reading_language';
+const LANGUAGES: SupportedLanguage[] = ['vi', 'en'];
 // Khớp UpdateUserProfileRequest.PhoneNumber ở Backend
 const PHONE_PATTERN = /^[+(]?[0-9][0-9\s().-]{6,18}$/;
 
 const toDraft = (profile: UserProfileDto): Draft => ({
   username: profile.username,
   phoneNumber: profile.phoneNumber ?? '',
-  language: profile.preferredReadingLanguage || 'vi',
+  language: null,
 });
 
 const errorMessage = (error: unknown, fallback: string) =>
@@ -78,9 +77,6 @@ const syncStoredUser = (profile: UserProfileDto) => {
       phoneNumber: profile.phoneNumber,
     }),
   );
-  if (profile.preferredReadingLanguage) {
-    localStorage.setItem(READING_LANGUAGE_KEY, profile.preferredReadingLanguage);
-  }
   window.dispatchEvent(
     new CustomEvent('user-profile-updated', {
       detail: { avatarUrl: profile.avatar, name: profile.username },
@@ -94,7 +90,7 @@ const PersonalInfoForm: React.FC<{
   onChange: (profile: UserProfileDto) => void;
   onSaved: () => void;
 }> = ({ profile, onChange, onSaved }) => {
-  const { t, lang } = useTranslation();
+  const { t, lang, setLang } = useTranslation();
   const [draft, setDraft] = useState<Draft>(() => toDraft(profile));
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saveError, setSaveError] = useState('');
@@ -106,7 +102,7 @@ const PersonalInfoForm: React.FC<{
   const username = draft.username.trim();
   const phoneNumber = draft.phoneNumber.trim();
   const infoChanged = username !== saved.username || phoneNumber !== saved.phoneNumber;
-  const languageChanged = draft.language !== saved.language;
+  const languageChanged = draft.language !== null && draft.language !== lang;
 
   const validate = (): DraftErrors => ({
     username: !username
@@ -153,11 +149,7 @@ const PersonalInfoForm: React.FC<{
         });
         onChange(current);
       }
-      if (languageChanged) {
-        const language = await userService.updateReadingLanguage(draft.language);
-        current = { ...current, preferredReadingLanguage: language };
-        onChange(current);
-      }
+      if (draft.language) setLang(draft.language);
       setDraft(toDraft(current));
       onSaved();
     } catch (error) {
@@ -199,15 +191,15 @@ const PersonalInfoForm: React.FC<{
           onBlur={() => validateOnBlur('phoneNumber')}
         />
       </Field>
-      <Field label={t('profile.languageLabel')} hint={t('profile.languageHint')}>
+      <Field label={t('profile.languageLabel')}>
         <Select
-          name='readingLanguage'
-          value={draft.language}
+          name='language'
+          value={draft.language ?? lang}
           onChange={(event) => edit('language', event.target.value)}
         >
-          {READING_LANGUAGES.map((code) => (
+          {LANGUAGES.map((code) => (
             <option key={code} value={code}>
-              {getLanguageName(code, lang)}
+              {getLanguageName(code, code)}
             </option>
           ))}
         </Select>
@@ -238,12 +230,11 @@ const PersonalInfoForm: React.FC<{
 };
 
 const ReadOnlyInfo: React.FC<{ profile: UserProfileDto }> = ({ profile }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const rows = [
     [t('profile.nameLabel'), profile.username],
     [t('profile.email'), profile.email],
     [t('profile.phoneLabel'), profile.phoneNumber || t('profile.notUpdated')],
-    [t('profile.languageLabel'), getLanguageName(toDraft(profile).language, lang)],
   ];
   return (
     <>

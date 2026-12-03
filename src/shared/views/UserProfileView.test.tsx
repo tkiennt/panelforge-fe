@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { I18nProvider } from '@/lib/i18n';
 import { UserProfileView, type UserProfileProps } from './UserProfileView';
 import { userService, type UserProfileDto } from '@/services/user.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -14,7 +15,6 @@ const profile: UserProfileDto = {
   isActive: true,
   role: 'User',
   createdAt: '2026-02-01T00:00:00Z',
-  preferredReadingLanguage: null,
 };
 
 const renderView = async (
@@ -23,9 +23,11 @@ const renderView = async (
 ) => {
   vi.spyOn(userService, 'getMyProfile').mockResolvedValue({ ...profile, ...overrides });
   render(
-    <MemoryRouter>
-      <UserProfileView onLogout={vi.fn()} {...props} />
-    </MemoryRouter>,
+    <I18nProvider>
+      <MemoryRouter>
+        <UserProfileView onLogout={vi.fn()} {...props} />
+      </MemoryRouter>
+    </I18nProvider>,
   );
   await screen.findByRole('heading', { level: 1, name: profile.username });
 };
@@ -43,7 +45,6 @@ describe('UserProfileView', () => {
       ...request,
       phoneNumber: request.phoneNumber || null,
     }));
-    vi.spyOn(userService, 'updateReadingLanguage').mockImplementation(async (code) => code);
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       { id: 'ws-1', name: 'Studio Một', isOwner: false, currentUserRole: 'ARTIST' },
     ] as never);
@@ -61,7 +62,7 @@ describe('UserProfileView', () => {
     expect(saveButton()).toBeNull();
   });
 
-  it('xoá số điện thoại thì gửi chuỗi rỗng và không gọi API ngôn ngữ', async () => {
+  it('xoá số điện thoại thì gửi chuỗi rỗng', async () => {
     await renderView();
     fireEvent.change(phoneInput(), { target: { value: '' } });
     fireEvent.click(saveButton()!);
@@ -72,17 +73,16 @@ describe('UserProfileView', () => {
       phoneNumber: '',
       avatar: profile.avatar,
     });
-    expect(userService.updateReadingLanguage).not.toHaveBeenCalled();
   });
 
-  it('chỉ đổi ngôn ngữ đọc thì chỉ lưu ngôn ngữ, và trình đọc nhận được', async () => {
+  it('đổi ngôn ngữ thì giao diện đổi theo sau khi bấm Lưu', async () => {
     await renderView();
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'en' } });
+    expect(screen.getByText('Thông tin cá nhân')).toBeInTheDocument();
     fireEvent.click(saveButton()!);
 
-    await waitFor(() => expect(saveButton()).toBeNull());
-    expect(userService.updateReadingLanguage).toHaveBeenCalledWith('en');
-    expect(localStorage.getItem('preferred_reading_language')).toBe('en');
+    expect(await screen.findByText('Personal information')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     expect(userService.updateProfile).not.toHaveBeenCalled();
   });
 
