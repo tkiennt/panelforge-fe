@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Lock, FileText, ExternalLink, RotateCcw, Loader2 } from 'lucide-react';
+import { Lock, FileText, ExternalLink, RotateCcw } from 'lucide-react';
+import { Badge, Spinner } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
@@ -139,18 +140,17 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
           />
 
           {isLocked ? (
-            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300 border border-studio-line-soft dark:border-stone-700'>
-              <Lock className='w-3 h-3' />
+            <Badge tone='neutral' icon={<Lock aria-hidden='true' />}>
               {t('production.scriptTab.statusFrozen', 'Đã khoá')}
-            </span>
+            </Badge>
           ) : isInReview ? (
-            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800'>
+            <Badge tone='warning'>
               {t('production.scriptTab.statusInReview', 'Chờ Editor duyệt')}
-            </span>
+            </Badge>
           ) : isDraft ? (
-            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400 border border-studio-line-soft dark:border-stone-700'>
+            <Badge tone='neutral'>
               {t('production.scriptTab.statusDraft', 'Writer đang viết')}
-            </span>
+            </Badge>
           ) : null}
 
           <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
@@ -175,7 +175,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
         <div>
           {scriptLoading && (
             <div className='p-12 text-center text-xs text-studio-ink-subtle'>
-              <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
+              <Spinner size='xl' tone='brand' className='mx-auto mb-2 flex w-fit' />
               <p>{t('production.scriptTab.loadingScript', 'Đang tải kịch bản…')}</p>
             </div>
           )}
@@ -317,7 +317,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                 >
                   {isBibleLoading ? (
                     <div className='p-6 text-center text-xs text-studio-ink-subtle'>
-                      <Loader2 className='w-6 h-6 mx-auto mb-2 animate-spin text-orange-500' />
+                      <Spinner size='lg' tone='brand' className='mx-auto mb-2 flex w-fit' />
                       <p>
                         {t('production.scriptTab.loadingBible', 'Đang tải dữ liệu Series Bible…')}
                       </p>

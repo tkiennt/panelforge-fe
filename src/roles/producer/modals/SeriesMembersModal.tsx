@@ -6,7 +6,6 @@ import {
   Trash2,
   Shield,
   Mail,
-  Loader2,
   Search,
   CheckCircle2,
   Sparkles,
@@ -23,7 +22,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import '@/styles/modules/lucian/lucian-285.css';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 
 export interface SeriesMembersModalProps {
   isOpen: boolean;
@@ -516,7 +515,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
               <div className='flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5'>
                 {loading ? (
                   <div className='py-20 text-center text-studio-ink-subtle text-xs flex flex-col items-center justify-center gap-2'>
-                    <Loader2 className='w-6 h-6 animate-spin text-orange-500' />
+                    <Spinner size='lg' tone='brand' />
                     <span className='font-mono text-xs'>
                       {tProd('producer.seriesMembersModal.loadingCandidates')}
                     </span>
@@ -627,7 +626,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                             title={tProd('producer.seriesMembersModal.candidatePoolAddBtn')}
                           >
                             {isAdding ? (
-                              <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                              <Spinner size='sm' tone='current' />
                             ) : (
                               <>
                                 <Plus className='w-3.5 h-3.5 text-orange-400' />
@@ -714,7 +713,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
               <div className='flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5'>
                 {loading ? (
                   <div className='py-20 text-center text-studio-ink-subtle text-xs flex flex-col items-center justify-center gap-2'>
-                    <Loader2 className='w-6 h-6 animate-spin text-orange-500' />
+                    <Spinner size='lg' tone='brand' />
                     <span className='font-mono text-xs'>
                       {tProd('producer.seriesMembersModal.loadingSeriesMembers')}
                     </span>

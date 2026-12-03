@@ -14,6 +14,7 @@ import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
+import { Badge } from '@/shared/ui';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
@@ -625,17 +626,17 @@ export const StudioMembersView: React.FC = () => {
                     {/* Cột 5: Trạng thái */}
                     <td className='py-3 px-3'>
                       {isInvited ? (
-                        <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'>
+                        <Badge tone='warning' size='sm'>
                           {invitedDaysText}
-                        </span>
+                        </Badge>
                       ) : wl.open > OVERLOAD_THRESHOLD ? (
-                        <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'>
+                        <Badge tone='warning' size='sm' className='font-semibold'>
                           {t('producer.members.overloaded', 'Quá tải')}
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'>
+                        <Badge tone='success' size='sm'>
                           {t('producer.members.active', 'Đang hoạt động')}
-                        </span>
+                        </Badge>
                       )}
                     </td>
 

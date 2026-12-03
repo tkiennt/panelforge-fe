@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
-import { Check, ExternalLink, BookOpen, Users, RotateCcw, Loader2 } from 'lucide-react';
+import { Check, ExternalLink, BookOpen, Users, RotateCcw } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
@@ -128,7 +129,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
   if (isLoading) {
     return (
       <div className='p-12 text-center text-xs text-studio-ink-subtle'>
-        <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
+        <Spinner size='xl' tone='brand' className='mx-auto mb-2 flex w-fit' />
         <p>{t('production.scriptTab.loadingBible', 'Đang tải dữ liệu Series Bible…')}</p>
       </div>
     );

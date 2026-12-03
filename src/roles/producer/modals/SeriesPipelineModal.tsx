@@ -15,7 +15,6 @@ import {
   Clock,
   ArrowRight,
   Sparkles,
-  Loader2,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -30,7 +29,7 @@ import {
 import { assignmentService } from '@/services/assignment.service';
 import { useTranslation } from '@/lib/i18n';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 
 interface SeriesPipelineModalProps {
   isOpen: boolean;
@@ -421,7 +420,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
 
         {loading ? (
           <div className='py-16 text-center text-studio-ink-subtle space-y-2'>
-            <Loader2 className='w-6 h-6 animate-spin mx-auto text-studio-accent' />
+            <Spinner size='lg' tone='brand' className='mx-auto flex w-fit' />
             <p>{t('producer.seriesPipelineModal.loading')}</p>
           </div>
         ) : !pipeline ? (
@@ -701,7 +700,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                     disabled={actionLoading}
                     className='px-4 py-1.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50'
                   >
-                    {actionLoading ? <Loader2 className='w-3.5 h-3.5 animate-spin' /> : null}
+                    {actionLoading ? <Spinner size='sm' tone='current' /> : null}
                     <span>
                       {isEditing
                         ? t('producer.seriesPipelineModal.saveChangesBtn')

@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { Plus, Users, ChevronRight, X } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
-import { Card } from '@/shared/ui';
+import { Card, Skeleton } from '@/shared/ui';
 import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { CountChip } from '@/shared/ui/CountChip';
@@ -894,10 +894,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           {isPendingSeriesList ? (
             <div className='space-y-2' aria-busy='true'>
               {[0, 1].map((n) => (
-                <div
-                  key={n}
-                  className='h-4 rounded bg-studio-hover dark:bg-stone-800 animate-pulse'
-                />
+                <Skeleton key={n} className='h-4 rounded' />
               ))}
             </div>
           ) : isErrorSeriesList ? (
@@ -943,7 +940,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 if (data?.isPending || data?.isReviewPending || tq?.isPending) {
                   return statusRow(
                     <>
-                      <span className='h-3.5 rounded bg-studio-hover dark:bg-stone-800 animate-pulse' />
+                      <Skeleton className='h-3.5 rounded' />
                       <span className='text-studio-ink-subtle'>…</span>
                     </>,
                   );

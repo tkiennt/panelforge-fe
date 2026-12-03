@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw } from 'lucide-react';
+import { Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Badge, EmptyState, Alert } from '@/shared/ui';
+import { Badge, EmptyState, Alert, ProgressBar, Spinner } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
@@ -246,7 +246,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
       <div className='py-6 flex flex-col flex-1 overflow-y-auto max-w-[1640px] mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-5'>
         {isLoading ? (
           <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-faint gap-2'>
-            <Loader2 className='w-5 h-5 animate-spin text-studio-ink-faint' />
+            <Spinner size='md' tone='muted' />
             <span>{t('common.loading', 'Đang tải dữ liệu...')}</span>
           </div>
         ) : isSeriesError ? (
@@ -408,14 +408,12 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               </div>
 
               {quotaGb !== null && (
-                <div className='w-full h-2 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden'>
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      isAlmostFull ? 'bg-amber-500' : 'bg-blue-600'
-                    }`}
-                    style={{ width: `${storageRatioPct}%` }}
-                  />
-                </div>
+                <ProgressBar
+                  value={storageRatioPct}
+                  max={100}
+                  tone={isAlmostFull ? 'warning' : 'info'}
+                  label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
+                />
               )}
 
               <p className='text-xs text-studio-ink-subtle pt-1'>

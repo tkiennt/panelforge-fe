@@ -1,7 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
-import { Languages, ArrowRight, RotateCcw, Loader2 } from 'lucide-react';
+import { Languages, ArrowRight, RotateCcw } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import { ChapterLanguageEditions } from '@/shared/features/language-edition/ChapterLanguageEditions';
 import { canOpenEditionFor } from '@/shared/features/language-edition/editionFlow';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
@@ -46,7 +47,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
     if (embedded) return null;
     return (
       <div className='p-12 text-center text-xs text-studio-ink-subtle'>
-        <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
+        <Spinner size='xl' tone='brand' className='mx-auto mb-2 flex w-fit' />
         <p>{t('production.langTab.loadingSeries', 'Đang tải thông tin ngôn ngữ…')}</p>
       </div>
     );

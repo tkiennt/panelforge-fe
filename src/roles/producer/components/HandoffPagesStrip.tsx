@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import { ImageOff, Loader2 } from 'lucide-react';
+import { ImageOff } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Card, CardBody, CardHeader } from '@/shared/ui';
+import { Card, CardBody, CardHeader, Spinner } from '@/shared/ui';
 import { useChapterPagesLoader } from '@/shared/features/series-reader/useChapterPagesLoader';
 
 export interface HandoffPagesStripProps {
@@ -36,7 +36,7 @@ export const HandoffPagesStrip: React.FC<HandoffPagesStripProps> = ({ chapterId,
       <CardBody>
         {loading ? (
           <div className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
-            <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+            <Spinner size='sm' tone='current' />
             <span>{t('producer.exportView.pagesLoading')}</span>
           </div>
         ) : data?.status === 'error' ? (

@@ -4,7 +4,7 @@ import { useTranslation } from '@/lib/i18n';
 import { CheckCircle2 } from 'lucide-react';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { formatDate } from '@/shared/ui/dashboard/format';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { Badge } from '@/shared/ui';
 import { CheckRow } from './CheckRow';
 import { chapterService } from '@/services/chapter.service';
 import { ChapterAssignmentsModal } from '../../modals/ChapterAssignmentsModal';
@@ -60,12 +60,9 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <Panel
           title={t('production.preTab.panelTitle', 'Tiền sản xuất')}
           actions={
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${toneTokens.ok.chip}`}
-            >
-              <span className='size-1.5 rounded-full bg-emerald-500' aria-hidden='true' />
+            <Badge tone='success' size='sm' dot>
               {t('production.preTab.completedChip', 'Đã hoàn tất')}
-            </span>
+            </Badge>
           }
         >
           <div className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>

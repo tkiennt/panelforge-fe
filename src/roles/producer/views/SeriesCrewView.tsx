@@ -7,6 +7,7 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
+import { Badge } from '@/shared/ui';
 import { seriesService, type SeriesDto, type SeriesMemberDto } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
@@ -375,9 +376,13 @@ export const SeriesCrewView: React.FC = () => {
                             {openTasks}
                           </span>
                           {overdueTasks > 0 && (
-                            <span className='ml-1.5 px-1.5 py-px rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'>
+                            <Badge
+                              tone='danger'
+                              size='sm'
+                              className='ml-1.5 px-1.5 py-px font-semibold'
+                            >
                               {overdueTasks} {t('producer.crew.lateSuffix', 'trễ')}
-                            </span>
+                            </Badge>
                           )}
                         </td>
                       </tr>

@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
-import { EmptyState, Card, CardHeader, CardBody } from '@/shared/ui';
+import { EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
@@ -457,7 +457,7 @@ export const StudioRevenueView: React.FC = () => {
               className='p-4'
             >
               {isMonthlyLoading && !monthlyFailed ? (
-                <div className='h-48 rounded-lg bg-studio-hover dark:bg-stone-800 animate-pulse' />
+                <Skeleton className='h-48 rounded-lg' />
               ) : monthlyFailed ? (
                 <DashboardErrorState
                   title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
@@ -492,7 +492,7 @@ export const StudioRevenueView: React.FC = () => {
               className='p-4'
             >
               {isMonthlyLoading && !monthlyFailed ? (
-                <div className='h-48 rounded-lg bg-studio-hover dark:bg-stone-800 animate-pulse' />
+                <Skeleton className='h-48 rounded-lg' />
               ) : monthlyFailed ? (
                 <DashboardErrorState
                   title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
@@ -548,7 +548,7 @@ export const StudioRevenueView: React.FC = () => {
             className='p-4 mt-1'
           >
             {isLangLoading && !langFailed ? (
-              <div className='h-40 rounded-lg bg-studio-hover dark:bg-stone-800 animate-pulse' />
+              <Skeleton className='h-40 rounded-lg' />
             ) : langFailed ? (
               <DashboardErrorState
                 title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
@@ -645,7 +645,7 @@ export const StudioRevenueView: React.FC = () => {
         className='p-4 mt-1'
       >
         {isSeriesLoading && !seriesFailed ? (
-          <div className='h-40 rounded-lg bg-studio-hover dark:bg-stone-800 animate-pulse' />
+          <Skeleton className='h-40 rounded-lg' />
         ) : seriesFailed ? (
           <DashboardErrorState
             title={t('producer.revenue.loadError', 'Không thể tải số liệu series')}
@@ -741,7 +741,7 @@ export const StudioRevenueView: React.FC = () => {
         className='p-4 mt-1'
       >
         {isReaderLoading && !readerFailed ? (
-          <div className='h-48 rounded-lg bg-studio-hover dark:bg-stone-800 animate-pulse' />
+          <Skeleton className='h-48 rounded-lg' />
         ) : readerFailed ? (
           <DashboardErrorState
             title={t('producer.revenue.loadError', 'Không thể tải thống kê lượt đọc')}

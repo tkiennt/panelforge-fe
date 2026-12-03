@@ -12,7 +12,7 @@ import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getLanguageToken } from '@/roles/producer/lib/langTokens';
 import { fmt, money, formatDate } from '@/shared/ui/dashboard/format';
-import { Alert, Badge, Card, CardHeader, EmptyState } from '@/shared/ui';
+import { Alert, Badge, Card, CardHeader, EmptyState, ProgressBar, Skeleton } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 
 export interface SeriesRevenueViewProps {
@@ -341,13 +341,13 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
         )}
 
         {isLoadingInitial && (
-          <div className='space-y-4 animate-pulse'>
+          <div className='space-y-4'>
             <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-              <div className='h-28 rounded-xl bg-studio-track/70' />
-              <div className='h-28 rounded-xl bg-studio-track/70' />
-              <div className='h-28 rounded-xl bg-studio-track/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
             </div>
-            <div className='h-64 rounded-xl bg-studio-track/70' />
+            <Skeleton className='h-64 rounded-xl bg-studio-track/70' />
           </div>
         )}
 
@@ -373,7 +373,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   <TrendingUp className='w-4 h-4 text-orange-600' aria-hidden='true' />
                 </div>
                 {isRevenueLoading ? (
-                  <div className='h-8 w-24 bg-studio-track dark:bg-stone-700 rounded animate-pulse' />
+                  <Skeleton className='h-8 w-24 rounded' />
                 ) : isRevenueError ? (
                   <div className='flex items-center gap-2 text-rose-600 text-xs'>
                     <span>{t('producer.seriesRevenue.loadError', 'Lỗi')}</span>
@@ -406,7 +406,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   <Eye className='w-4 h-4 text-emerald-600' aria-hidden='true' />
                 </div>
                 {isReaderLoading ? (
-                  <div className='h-8 w-24 bg-studio-track dark:bg-stone-700 rounded animate-pulse' />
+                  <Skeleton className='h-8 w-24 rounded' />
                 ) : isReaderError ? (
                   <div className='flex items-center gap-2 text-rose-600 text-xs'>
                     <span>{t('producer.seriesRevenue.loadError', 'Lỗi')}</span>
@@ -735,12 +735,13 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                           {/* 4. Tổng doanh thu chương */}
                           <td className='py-3 px-4 text-right'>
                             <div className='flex items-center justify-end gap-2'>
-                              <div className='w-16 h-1.5 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden'>
-                                <div
-                                  className='h-full bg-orange-500 rounded-full'
-                                  style={{ width: `${ratio}%` }}
-                                />
-                              </div>
+                              <ProgressBar
+                                value={ratio}
+                                max={100}
+                                tone='brand'
+                                label={t('producer.seriesRevenue.colTotal', 'Tổng')}
+                                className='w-16 h-1.5'
+                              />
                               <span className='font-mono font-bold text-studio-ink dark:text-stone-100'>
                                 {chapterTotalRev > 0 ? money(chapterTotalRev, locale) : '—'}
                               </span>

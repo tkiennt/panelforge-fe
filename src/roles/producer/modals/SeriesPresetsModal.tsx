@@ -10,7 +10,6 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  Loader2,
   Sparkles,
   ToggleLeft,
   ToggleRight,
@@ -27,7 +26,7 @@ import {
   UpdateConsistencyRuleRequest,
 } from '@/services/series.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 interface SeriesPresetsModalProps {
@@ -598,7 +597,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                       className='px-3.5 py-1 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink font-semibold flex items-center gap-1.5'
                     >
                       {actionLoading ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
+                        <Spinner size='xs' tone='current' />
                       ) : (
                         <Save className='w-3 h-3' />
                       )}
@@ -611,7 +610,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
               {/* Presets Grid */}
               {loadingPresets ? (
                 <div className='py-8 text-center text-studio-ink-subtle'>
-                  <Loader2 className='w-5 h-5 animate-spin mx-auto mb-1 text-studio-accent' />
+                  <Spinner size='md' tone='brand' className='mx-auto mb-1 flex w-fit' />
                   <span>{t('producer.seriesPresetsModal.loadingPresets')}</span>
                 </div>
               ) : presets.length === 0 ? (
@@ -815,7 +814,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                       className='px-3.5 py-1 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink font-semibold flex items-center gap-1.5'
                     >
                       {actionLoading ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
+                        <Spinner size='xs' tone='current' />
                       ) : (
                         <Save className='w-3 h-3' />
                       )}
@@ -828,7 +827,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
               {/* Rules List */}
               {loadingRules ? (
                 <div className='py-8 text-center text-studio-ink-subtle'>
-                  <Loader2 className='w-5 h-5 animate-spin mx-auto mb-1 text-studio-accent' />
+                  <Spinner size='md' tone='brand' className='mx-auto mb-1 flex w-fit' />
                   <span>{t('producer.seriesPresetsModal.loadingRules')}</span>
                 </div>
               ) : rules.length === 0 ? (

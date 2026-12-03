@@ -9,6 +9,7 @@ import { useTranslation } from '@/lib/i18n';
 import { AlertCircle, Plus, ShieldCheck } from 'lucide-react';
 import { Card, PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
+import { Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
@@ -116,9 +117,9 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
 
   if (isPending) {
     return (
-      <div className='py-2.5 flex items-center justify-between text-xs animate-pulse'>
-        <div className='h-4 bg-studio-track dark:bg-stone-800 rounded w-1/3' />
-        <div className='h-4 bg-studio-track dark:bg-stone-800 rounded w-1/4' />
+      <div className='py-2.5 flex items-center justify-between text-xs'>
+        <Skeleton className='h-4 rounded w-1/3' />
+        <Skeleton className='h-4 rounded w-1/4' />
       </div>
     );
   }
@@ -600,8 +601,8 @@ export const SeriesOverviewView: React.FC = () => {
   if (isPendingSeries && !seriesFailed) {
     return (
       <div className='p-6 space-y-4'>
-        <div className='h-8 bg-studio-track dark:bg-stone-800 rounded w-1/4 animate-pulse' />
-        <div className='h-4 bg-studio-track dark:bg-stone-800 rounded w-1/3 animate-pulse' />
+        <Skeleton className='h-8 rounded w-1/4' />
+        <Skeleton className='h-4 rounded w-1/3' />
       </div>
     );
   }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Rocket, Loader2, HardDrive, Sparkles } from 'lucide-react';
+import { Rocket, HardDrive, Sparkles } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
 import {
   BYTES_PER_GB,
@@ -10,7 +10,7 @@ import {
   type StudioResourcesDto,
 } from '@/services/studioResources.service';
 import { WorkspaceDto, normalizeWorkspaceRole } from '@/types';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 /** Làm tròn xuống 1 chữ số thập phân để mặc định không vượt phần còn lại. */
@@ -305,7 +305,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           >
             {loading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />
+                <Spinner size='sm' tone='current' />
                 <span>{t('workspace.studioHub.createStudio.creating')}</span>
               </>
             ) : (

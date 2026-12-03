@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock, RotateCw, AlertCircle } from 'lucide-react';
+import { Lock, RotateCw, AlertCircle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { Alert } from '@/shared/ui';
+import { Alert, ProgressBar, Spinner } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import {
   workspaceService,
@@ -211,7 +211,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
       {section === 'info' &&
         (isLoading ? (
           <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-faint gap-2'>
-            <Loader2 className='w-5 h-5 animate-spin text-studio-ink-faint' />
+            <Spinner size='md' tone='muted' />
             <span>{t('producer.revenue.loading')}</span>
           </div>
         ) : isWsError ? (
@@ -307,12 +307,12 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                         </span>
                       </div>
                       {storagePct !== null && (
-                        <div className='w-full h-2 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden'>
-                          <div
-                            className='h-full bg-orange-600 rounded-full transition-all'
-                            style={{ width: `${storagePct}%` }}
-                          />
-                        </div>
+                        <ProgressBar
+                          value={storagePct}
+                          max={100}
+                          tone='brand'
+                          label={t('producer.settings.storageLabel')}
+                        />
                       )}
                     </div>
                   </Panel>
@@ -386,7 +386,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   disabled={updateMutation.isPending}
                   className='px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
                 >
-                  {updateMutation.isPending && <Loader2 className='w-3.5 h-3.5 animate-spin' />}
+                  {updateMutation.isPending && <Spinner size='sm' tone='current' />}
                   <span>{t('producer.settings.saveBtn')}</span>
                 </button>
               </div>
