@@ -178,10 +178,10 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       passed: assignCond.passed,
       chipText: assignCond.chipText,
       chipTone: assignCond.chipTone,
-      description: t(
-        'production.preTab.conditionAssignmentDesc',
-        'Mỗi công đoạn có người làm và hạn',
-      ),
+      description:
+        chapter.status === 'PreProduction'
+          ? t('production.preTab.conditionAssignmentDescGate1')
+          : t('production.preTab.conditionAssignmentDesc', 'Mỗi công đoạn có người làm và hạn'),
       actionButton: (
         <button
           type='button'

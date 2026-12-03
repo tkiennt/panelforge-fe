@@ -39,6 +39,9 @@ export interface PageReviewPanelProps {
   approvableStagesText: string;
   onApprove: () => void;
   onRequestChanges: () => void;
+  /** ASG-12: hạn sửa (yyyy-mm-dd) gửi kèm yêu cầu sửa; không truyền thì ẩn ô chọn hạn. */
+  reworkDue?: string;
+  onReworkDueChange?: (value: string) => void;
   changeRequests: ChangeRequestDto[];
   v3ReworkTasks: StageTaskDto[];
   totalPageOpenCount: number;
@@ -104,6 +107,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   approvableStagesText = '',
   onApprove,
   onRequestChanges,
+  reworkDue,
+  onReworkDueChange,
   changeRequests = [],
   v3ReworkTasks = [],
   totalPageOpenCount = 0,
@@ -828,6 +833,20 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               placeholder={t('production.review.commentPlaceholder', 'Cần sửa gì?')}
               className='w-full rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-2.5 text-xs text-stone-800 dark:text-stone-200 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 dark:focus:ring-orange-900/40 resize-none disabled:bg-stone-50 dark:disabled:bg-stone-800/50 disabled:opacity-60'
             />
+            {onReworkDueChange && (
+              <label className='flex items-center gap-2 text-xs font-semibold text-stone-700 dark:text-stone-300'>
+                <span className='shrink-0'>{t('production.review.reworkDueLabel')}</span>
+                <input
+                  type='date'
+                  value={reworkDue ?? ''}
+                  disabled={isSubmitting}
+                  min={new Date().toLocaleDateString('en-CA')}
+                  onChange={(e) => onReworkDueChange(e.target.value)}
+                  data-testid='review-rework-due'
+                  className='min-w-0 flex-1 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-2 py-1 text-xs font-normal text-stone-800 dark:text-stone-200 focus:outline-none focus:border-orange-500 disabled:opacity-60'
+                />
+              </label>
+            )}
             <div>
               <button
                 type='button'

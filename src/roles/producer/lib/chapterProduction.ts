@@ -366,7 +366,10 @@ export function evaluateChapterPreProductionConditions(
     bibleChipTone = 'warn';
   }
 
-  // 3. Phân công
+  // 3. Phân công. ASG-07/09: trước Gate 1 chưa có việc nào; người làm và hạn chọn trong hộp Bắt đầu
+  // sản xuất, nên mục này chỉ xét trang + công đoạn Artist đã sẵn sàng (các check nhóm SETUP).
+  const isBeforeGate1 = chapter.status === 'PreProduction';
+  const setupChecks = readiness?.checks?.filter((c) => c.group === 'SETUP') ?? [];
   const assignCheck = readiness?.checks?.find(
     (c) =>
       c.group === 'SETUP' ||
@@ -375,13 +378,24 @@ export function evaluateChapterPreProductionConditions(
   );
   const unassignedTasks = readiness?.production?.unassignedTasks ?? 0;
   const totalTasks = readiness?.production?.totalTasks ?? 0;
-  const isAssignmentPassed = assignCheck
-    ? assignCheck.passed
-    : unassignedTasks === 0 && totalTasks > 0;
+  const isAssignmentPassed = isBeforeGate1
+    ? setupChecks.length > 0 && setupChecks.every((c) => c.passed)
+    : assignCheck
+      ? assignCheck.passed
+      : unassignedTasks === 0 && totalTasks > 0;
 
   let assignChipText = translate('production.preTab.assignNone', undefined, 'Chưa phân công');
   let assignChipTone: 'ok' | 'warn' | 'todo' = 'todo';
-  if (isAssignmentPassed) {
+  if (isBeforeGate1) {
+    assignChipText = isAssignmentPassed
+      ? translate('production.preTab.assignAtGate1', undefined, 'Chia việc khi bắt đầu sản xuất')
+      : translate(
+          'production.preTab.assignSetupMissing',
+          undefined,
+          'Thiếu trang hoặc công đoạn Artist',
+        );
+    assignChipTone = isAssignmentPassed ? 'ok' : 'warn';
+  } else if (isAssignmentPassed) {
     const stageCount = readiness?.production?.stages?.length || 4;
     assignChipText = translate(
       'production.preTab.assignFull',

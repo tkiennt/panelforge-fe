@@ -436,6 +436,7 @@ describe('useStageTaskPageReview', () => {
 
     expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith('chap-1', 'task-1', {
       comment: 'Chỉnh sửa mắt và nét viền',
+      reworkDueDate: expect.any(String),
       items: [
         {
           panelId: 'panel-1',

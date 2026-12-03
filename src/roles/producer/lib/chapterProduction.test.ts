@@ -6,6 +6,7 @@ import {
   calculatePhaseProgress,
   computeProducerChapterInfo,
   computeProducerChaptersList,
+  evaluateChapterPreProductionConditions,
   getDefaultChapter,
   getDefaultTabForPhase,
   resolveProductionSelection,
@@ -554,6 +555,29 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
       const summary = buildPipelineSummary(grid, mockStages, 'published', true);
       expect(summary.producerSignOff.state).toBe('handed_off');
       expect(summary.producerSignOff.hasAccentBorder).toBe(false);
+    });
+  });
+
+  describe('ASG-07/09: mục Phân công trước Gate 1', () => {
+    const readiness = (setupPassed: boolean) =>
+      ({
+        checks: [
+          { code: 'CHAPTER_PAGES_READY', group: 'SETUP', passed: true },
+          { code: 'PIPELINE_STAGE_READY', group: 'SETUP', passed: setupPassed },
+        ],
+        production: { totalTasks: 0, unassignedTasks: 0, stages: [] },
+      }) as never;
+    const assignmentOf = (setupPassed: boolean) =>
+      evaluateChapterPreProductionConditions(makeChapter(), readiness(setupPassed)).conditions.find(
+        (c) => c.id === 'assignment',
+      )!;
+
+    it('đạt khi trang và công đoạn sẵn sàng, dù chưa có việc nào', () => {
+      expect(assignmentOf(true)).toMatchObject({ passed: true, chipTone: 'ok' });
+    });
+
+    it('không đạt khi thiếu công đoạn Artist', () => {
+      expect(assignmentOf(false)).toMatchObject({ passed: false, chipTone: 'warn' });
     });
   });
 });

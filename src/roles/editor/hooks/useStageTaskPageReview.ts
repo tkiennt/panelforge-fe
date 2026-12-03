@@ -25,6 +25,7 @@ import { useTranslation } from '@/lib/i18n';
 import { useToast } from '@/shared/context/ToastContext';
 import type { Box } from '@/roles/editor/views/artwork-review/artworkModel';
 import type { StageTaskChangeItemRequest } from '@/types/pipeline';
+import { suggestReworkDue } from '@/shared/lib/handover';
 
 /** Vùng khoanh tự do, toạ độ chuẩn hoá 0–1 theo ảnh trang, luôn gắn với một khung. */
 export interface DraftRegion {
@@ -664,6 +665,8 @@ export function useStageTaskPageReview({
   ]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // ASG-12: hạn sửa người trả về chọn (yyyy-mm-dd), gợi ý sau 2 ngày
+  const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
   const isSubmittingRef = useRef(false);
 
   // Không gán ref.current trong lúc render
@@ -872,7 +875,9 @@ export function useStageTaskPageReview({
       await assignmentService.requestStageTaskChanges(chapterId, targetTaskId, {
         comment: comment.trim(),
         items,
+        reworkDueDate: reworkDue ? new Date(`${reworkDue}T23:59:59`).toISOString() : null,
       });
+      setReworkDue(suggestReworkDue(new Date()));
 
       submittingSession?.untrackTask(targetTaskId);
       submittingSession?.unmarkDecisionInFlight([targetTaskId]);
@@ -973,6 +978,7 @@ export function useStageTaskPageReview({
     validSelectedPanelIds,
     targetTaskResult.backendLayer,
     comment,
+    reworkDue,
     chapterId,
     targetTaskSubmissionId,
     currentDraftKey,
@@ -1011,6 +1017,8 @@ export function useStageTaskPageReview({
     onRemoveRegion: handleRemoveRegion,
     comment,
     setComment: handleCommentChange,
+    reworkDue,
+    setReworkDue,
     /** Nháp yêu cầu sửa của trang được sửa trong lần mở này và chưa gửi (hỏi trước khi rời trang). */
     isDirty: isDraftTouched && hasUnsubmittedDraft,
     targetTask,
