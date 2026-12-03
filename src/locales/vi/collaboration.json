@@ -574,6 +574,7 @@
     "checkScriptReadiness": "Kiểm tra thực thể trong Script",
     "scriptReadinessDesc": "Chương {chapter} · Canon Readiness",
     "feedbackNeedsAction": "Góp ý cần xử lý",
+    "noOpenRevisions": "Bạn không có yêu cầu chỉnh sửa đang mở.",
     "feedbackNeedsActionDesc": "{count} yêu cầu chỉnh sửa đang mở",
     "artistCollaboration": "Đang phối hợp với họa sĩ",
     "defaultVariant": "Biến thể mặc định",

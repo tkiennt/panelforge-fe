@@ -89,6 +89,37 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(screen.queryByTestId('focus-zen-pill')).not.toBeInTheDocument();
   });
 
+  it('keeps the shared navigation in the Letterer desk without duplicating its header', () => {
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/letterer/desk?chapter=01']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
+            element={
+              <FocusWorkspaceLayout
+                currentUser={{ ...dummyUser, workspaceRole: 'LETTERER', activeRoles: ['LETTERER'] }}
+                activeWorkspace={{ id: 'ws-1', name: 'Manga Studio X' }}
+                activeSeries={{ id: 'ser-1', title: 'Chainsaw Blade', subtitle: 'Arc 1' }}
+              >
+                <div data-testid='letterer-desk-content' />
+              </FocusWorkspaceLayout>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const sidebar = within(screen.getByTestId('app-shell-sidebar'));
+    expect(sidebar.getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+      'href', '#/workspaces/ws-1/series/ser-1/my-work',
+    );
+    expect(sidebar.getByRole('link', { name: 'Lịch' })).toHaveAttribute(
+      'href', '#/workspaces/ws-1/schedule?series=ser-1',
+    );
+    expect(screen.getByTestId('letterer-desk-content')).toBeInTheDocument();
+    expect(screen.queryByTestId('focus-studio-header')).not.toBeInTheDocument();
+  });
+
   it('reuses and updates the persisted sidebar theme in focus routes', () => {
     localStorage.setItem('pf.sidebar.theme', 'ocean');
     renderLayout();

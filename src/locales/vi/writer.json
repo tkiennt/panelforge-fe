@@ -849,6 +849,7 @@
   },
   "scriptEditor": {
     "scriptActions": "Thao tác kịch bản",
+    "addFloatingLine": "Thêm dòng kịch bản",
     "openScriptActions": "Mở thao tác kịch bản",
     "closeScriptActions": "Đóng thao tác kịch bản",
     "importScriptBtn": "Nhập văn bản",

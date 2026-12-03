@@ -849,6 +849,7 @@
   },
   "scriptEditor": {
     "scriptActions": "Script actions",
+    "addFloatingLine": "Add script line",
     "openScriptActions": "Open script actions",
     "closeScriptActions": "Close script actions",
     "importScriptBtn": "Import text",

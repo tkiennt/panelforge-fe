@@ -505,6 +505,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     // Chèn mẫu định dạng nhanh để tạo thay đổi chưa lưu
     await user.click(await screen.findByTestId('script-actions-trigger'));
+    expect(screen.getByRole('button', { name: 'Thêm dòng kịch bản' })).toHaveAttribute(
+      'title', 'Thêm dòng kịch bản',
+    );
     await user.click(screen.getByTestId('rail-ai-btn'));
     await user.click(await screen.findByTestId('quick-template-sfx'));
 

@@ -763,7 +763,15 @@ export function AppShell({
       }
     }
 
-    const contributorNav = workspaceId ? contributorWorkNav(workspaceId, seriesId, t) : null;
+    const contributorNav = workspaceId
+      ? contributorWorkNav(workspaceId, seriesId, t, {
+          writer: effectiveRole === 'WRITER',
+          viewingFeedback:
+            effectiveRole === 'WRITER' &&
+            location.pathname.endsWith('/my-work') &&
+            searchParams.get('view') === 'feedback',
+        })
+      : null;
     if (contributorNav && effectiveRole === 'MEMBER') return [contributorNav];
 
     if (effectiveRole === 'WRITER') {

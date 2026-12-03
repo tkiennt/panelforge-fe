@@ -2613,16 +2613,18 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               {t('scriptStudio.recall.bannerText', 'Kịch bản đang được biên tập viên thẩm định.')}
             </span>
           </span>
-          <button
-            type='button'
-            data-testid='recall-script-btn'
-            disabled={isRecalling}
-            onClick={() => void handleRecallScript()}
-            className='inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-blue-300 text-blue-800 hover:bg-blue-100 font-medium cursor-pointer disabled:opacity-50'
-          >
-            <Undo2 className='w-3 h-3' aria-hidden='true' />
-            <span>{t('scriptStudio.recall.button', 'Rút về bản thảo')}</span>
-          </button>
+          {!focusHeader?.isInsideFocusLayout && (
+            <button
+              type='button'
+              data-testid='recall-script-btn'
+              disabled={isRecalling}
+              onClick={() => void handleRecallScript()}
+              className='inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-blue-300 text-blue-800 hover:bg-blue-100 font-medium cursor-pointer disabled:opacity-50'
+            >
+              <Undo2 className='w-3 h-3' aria-hidden='true' />
+              <span>{t('scriptStudio.recall.button', 'Rút về bản thảo')}</span>
+            </button>
+          )}
         </div>
       )}
 

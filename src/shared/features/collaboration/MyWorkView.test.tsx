@@ -250,6 +250,16 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(screen.queryByText('Model Sheet')).not.toBeInTheDocument();
   });
 
+  it('opens the Writer revision view with a clear empty state', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    renderMyWork(
+      { currentUserId: 'u-writer', workspaceRole: 'WRITER' },
+      '/workspaces/ws-1/series/se-1/my-work?view=feedback',
+    );
+    expect(await screen.findByText('Bạn không có yêu cầu chỉnh sửa đang mở.')).toBeVisible();
+    expect(screen.queryByTestId('writer-workspace-overview')).not.toBeInTheDocument();
+  });
+
   it('Artist xuyên chương mở Artist Desk thay vì hiện nút Bắt đầu thừa, và vẫn nộp ô đang làm', async () => {
     vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([
       {

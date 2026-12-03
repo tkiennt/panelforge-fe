@@ -662,7 +662,9 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
       ),
     };
-    const myWorkSections = workspaceId ? [contributorWorkNav(workspaceId, seriesId, t)] : [];
+    const myWorkSections = workspaceId
+      ? [contributorWorkNav(workspaceId, seriesId, t, { writer: effectiveRole === 'WRITER' })]
+      : [];
     const seriesManagementSection = {
       section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
       items: [
@@ -721,7 +723,8 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             {
               icon: Type,
               label: t('navigation.menu.letteringAndBalloons', 'Chèn chữ & Bóng thoại'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/letterer`,
+              href: productionHref,
+              isActive: isLettererDesk,
             },
             {
               icon: FileText,
@@ -814,6 +817,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     chapterQuery,
     productionHref,
     isWriterScriptEditor,
+    isLettererDesk,
     location.pathname,
   ]);
 
@@ -878,7 +882,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         }`}
         data-testid='focus-workspace-layout'
       >
-        {isLettererDesk ? null : isZenMode && !isWriterScriptEditor ? (
+        {isZenMode && !isWriterScriptEditor && !isLettererDesk ? (
           <div
             data-testid='focus-zen-pill'
             className='absolute top-3 right-4 z-50 animate-in fade-in zoom-in-95 duration-200'
