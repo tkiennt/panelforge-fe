@@ -1413,8 +1413,8 @@
       "overdueCr": "{count} yêu cầu sửa quá hạn",
       "waitingReview": "Chờ duyệt",
       "waitingReviewSub": "việc đã nộp, chờ Editor",
-      "dueSoon": "Sắp đến hạn",
-      "dueSoonSub": "chương đến hạn trong 7 ngày",
+      "dueSoon": "Chương sắp đến hạn",
+      "dueSoonSub": "hạn phát hành trong 7 ngày",
       "noDue": "{count} chương chưa đặt hạn"
     },
     "todos": {
@@ -1905,8 +1905,8 @@
       "toggle": "Chọn {cell} · {stage}"
     },
     "title": "Bảng việc",
-    "scopeNote": "Chỉ gồm các chương đang sản xuất.",
-    "chapterNote": "Việc đang làm của chương này",
+    "scopeNote": "Chỉ gồm ô đã sẵn sàng làm của các chương đang sản xuất. Ô còn chờ công đoạn trước nằm ở tab Phân công của chương.",
+    "chapterNote": "Mọi ô của chương này, kể cả ô còn chờ công đoạn trước",
     "columns": {
       "pencil": "Pencil",
       "ink": "Ink",

@@ -109,4 +109,20 @@ describe('useChapterBoardTasks', () => {
     expect(merged[1].openChangeRequests).toBe(2);
     expect(merged[1].gridTask?.id).toBe('assigned');
   });
+
+  it('bỏ qua công đoạn đã tắt khi tìm cổng bố cục: Pencil không chờ Script, Letter chờ Pencil', () => {
+    const withScript: TaskGridDto = {
+      ...grid,
+      stages: [
+        { ...grid.stages[0], id: 'script', name: 'Script', stageOrder: 0, isEnabled: false },
+        ...grid.stages,
+      ],
+      tasks: [task({ id: 'pencil-1' }), task({ id: 'letter-1', pipelineStageId: 'letter' })],
+    };
+
+    const [pencil, letter] = mapGridToBoardTasks(withScript, chapter, series, [], Date.now());
+
+    expect(pencil.awaitingStageName).toBeNull();
+    expect(letter.awaitingStageName).toBe('Pencil');
+  });
 });

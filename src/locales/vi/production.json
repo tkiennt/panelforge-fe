@@ -3639,6 +3639,8 @@
     "table": {
       "waitCr": "{count} yêu cầu sửa",
       "waitReview": "{count} việc chờ duyệt",
+      "waitNoTasks": "Chưa giao việc",
+      "waitUnassigned": "{count} ô chưa giao",
       "noDue": "Chưa đặt hạn",
       "colChapter": "Chương",
       "colPhase": "Giai đoạn",

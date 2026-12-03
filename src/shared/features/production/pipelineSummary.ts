@@ -1,7 +1,7 @@
 import type { TaskGridDto, TaskGridStageDto, StageTaskDto } from '@/types/pipeline';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
-import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
+import { mapGridTaskStatus, progressStatusOfGridTask } from '@/shared/lib/taskGridSelection';
 
 export interface PipelineStageSummary {
   id: string;
@@ -88,7 +88,7 @@ export function buildPipelineSummary(
     let todo = 0;
 
     for (const t of stageTasks) {
-      const st = mapGridTaskStatus(t.status);
+      const st = progressStatusOfGridTask(t);
       if (st === 'done') done++;
       else if (st === 'review') review++;
       else if (st === 'doing') doing++;

@@ -3639,6 +3639,8 @@
     "table": {
       "waitCr": "{count} change requests",
       "waitReview": "{count} waiting for review",
+      "waitNoTasks": "No work assigned yet",
+      "waitUnassigned": "{count} cells unassigned",
       "noDue": "No due date",
       "colChapter": "Chapter",
       "colPhase": "Phase",

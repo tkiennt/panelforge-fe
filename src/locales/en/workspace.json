@@ -1413,8 +1413,8 @@
       "overdueCr": "{count} change requests overdue",
       "waitingReview": "Waiting for review",
       "waitingReviewSub": "submitted, waiting for the Editor",
-      "dueSoon": "Due soon",
-      "dueSoonSub": "chapters due within 7 days",
+      "dueSoon": "Chapters due soon",
+      "dueSoonSub": "release date within 7 days",
       "noDue": "{count} chapters without a due date"
     },
     "todos": {
@@ -1905,8 +1905,8 @@
       "toggle": "Select {cell} · {stage}"
     },
     "title": "Task board",
-    "scopeNote": "Only chapters in production are included.",
-    "chapterNote": "Active tasks in this chapter",
+    "scopeNote": "Only cells ready to work on, in chapters in production. Cells still waiting on an earlier stage are in the chapter Assignments tab.",
+    "chapterNote": "Every cell of this chapter, including cells waiting on an earlier stage",
     "columns": {
       "pencil": "Pencil",
       "ink": "Ink",

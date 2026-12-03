@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
-import { isLayoutGateBlocked } from '@/shared/lib/taskGridSelection';
+import { isLayoutGateBlocked, layoutGateStageName } from '@/shared/lib/taskGridSelection';
 import type { TaskGridDto } from '@/types/pipeline';
 import { columnOf, type BoardSeries, type BoardTask } from './taskBoardModel';
 
@@ -31,7 +31,7 @@ export function mapGridToBoardTasks(
   now: number,
 ): BoardTask[] {
   const stages = new Map(grid.stages.map((s) => [s.id, s]));
-  const firstStage = [...grid.stages].sort((a, b) => a.stageOrder - b.stageOrder)[0];
+  const gateStageName = layoutGateStageName(grid);
   const pages = new Map(grid.pages.map((p) => [p.id, p.pageNumber]));
   const lots = new Map(grid.lots.map((l) => [l.id, l]));
   const names = new Map(members.map((m) => [m.userId, m.fullName || m.email.split('@')[0]]));
@@ -42,7 +42,7 @@ export function mapGridToBoardTasks(
     const lot = task.lotId ? lots.get(task.lotId) : undefined;
     const dueDate = lot?.dueDate ?? null;
     const waiting =
-      task.pageId && isLayoutGateBlocked(grid, task.pageId, stage.id) ? firstStage?.name : null;
+      task.pageId && isLayoutGateBlocked(grid, task.pageId, stage.id) ? gateStageName : null;
     const base = {
       taskId: task.id,
       chapterId: chapter.id,

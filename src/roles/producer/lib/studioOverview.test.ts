@@ -537,6 +537,18 @@ describe('studioOverview.ts', () => {
       expect(counts.todo).toBe(0);
       expect(counts.doing).toBe(0);
     });
+
+    it('tính ô đã giao là đang làm như làn của bảng việc, ô chưa giao vẫn là chưa làm', () => {
+      const grid = {
+        stages: [{ id: 'stg-1', isEnabled: true }],
+        tasks: [
+          { id: 't1', pipelineStageId: 'stg-1', status: 'Assigned', assigneeUserId: 'u1' },
+          { id: 't2', pipelineStageId: 'stg-1', status: 'Unassigned', assigneeUserId: null },
+        ],
+      };
+
+      expect(countTaskGridStages(grid as any)).toMatchObject({ doing: 1, todo: 1 });
+    });
   });
 
   describe('findSingleHighestFixChapter', () => {

@@ -123,6 +123,34 @@ export function formatPageRanges(pageNumbers: number[], prefix = 'Tr.'): string 
 }
 
 /**
+ * Trạng thái của ô trên thanh tiến độ: như mapGridTaskStatus, riêng ô đã có người nhận tính là
+ * "đang làm", khớp với làn "Đang làm" của bảng việc.
+ */
+export function progressStatusOfGridTask(task: {
+  status?: string | null;
+  assigneeUserId?: string | null;
+}): TaskStatus {
+  return task.status === 'Assigned' && task.assigneeUserId
+    ? 'doing'
+    : mapGridTaskStatus(task.status);
+}
+
+/**
+ * Công đoạn đang bật, theo thứ tự. Công đoạn tắt (vd Script, Thumbnail khi series bỏ qua) không có
+ * ô nào nên không được coi là cổng bố cục, nếu không mọi trang sẽ chờ mãi một công đoạn không tồn tại.
+ */
+function layoutGateStages(grid: Partial<TaskGridDto> | null | undefined) {
+  return [...(grid?.stages ?? [])]
+    .filter((s) => s.isEnabled !== false)
+    .sort((a, b) => a.stageOrder - b.stageOrder);
+}
+
+/** Công đoạn mở cổng bố cục: công đoạn đang bật đầu tiên. */
+export function layoutGateStageName(grid: Partial<TaskGridDto> | null | undefined): string | null {
+  return layoutGateStages(grid)[0]?.name ?? null;
+}
+
+/**
  * Kiểm tra cổng bố cục có đang chặn ô công đoạn hay không:
  * Ô công đoạn ≥ 2 của trang mà công đoạn 1 chưa Xong (Approved) → bị chặn bởi cổng bố cục.
  */
@@ -131,15 +159,15 @@ export function isLayoutGateBlocked(
   pageId: string,
   stageId: string,
 ): boolean {
-  if (!grid || !grid.stages || grid.stages.length < 2) return false;
+  const sortedStages = layoutGateStages(grid);
+  if (sortedStages.length < 2) return false;
 
-  const sortedStages = [...grid.stages].sort((a, b) => a.stageOrder - b.stageOrder);
   const stageIndex = sortedStages.findIndex((s) => s.id === stageId);
   // Cổng bố cục chỉ áp dụng cho công đoạn >= 2 (index >= 1 trong danh sách công đoạn đã sắp xếp)
   if (stageIndex < 1) return false;
 
   const stage1 = sortedStages[0];
-  const stage1Task = (grid.tasks || []).find(
+  const stage1Task = (grid?.tasks ?? []).find(
     (t) => t.pageId === pageId && t.pipelineStageId === stage1.id && t.status !== 'Cancelled',
   );
 

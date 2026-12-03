@@ -992,7 +992,7 @@ export const SeriesOverviewView: React.FC = () => {
                       <th className='py-2.5 px-3 w-[30%]'>
                         {t('producerOverview.table.colProgress', 'Tiến độ')}
                       </th>
-                      <th className='py-2.5 px-3'>
+                      <th className='py-2.5 px-3 whitespace-nowrap'>
                         {t('producerOverview.table.colWaiting', 'Đang chờ')}
                       </th>
                       <th className='py-2.5 pl-3 text-right'>
@@ -1031,11 +1031,19 @@ export const SeriesOverviewView: React.FC = () => {
                       } else if (c.phase === 'production' && c.reviewStats) {
                         // Chỉ nêu phần khác 0; cả hai bằng 0 thì ô để trống thay vì lặp "0 … · 0 …".
                         const { openChangeRequests: cr, waitingReview: review } = c.reviewStats;
+                        const byStatus = c.progress?.assignmentsByStatus ?? {};
+                        const taskTotal = Object.values(byStatus).reduce((sum, n) => sum + n, 0);
+                        const unassigned = byStatus.Unassigned ?? 0;
                         const parts = [
+                          c.progress &&
+                            taskTotal === 0 &&
+                            t('producerOverview.table.waitNoTasks'),
+                          unassigned > 0 &&
+                            t('producerOverview.table.waitUnassigned', { count: unassigned }),
                           cr > 0 && t('producerOverview.table.waitCr', { count: cr }),
                           review > 0 && t('producerOverview.table.waitReview', { count: review }),
                         ].filter(Boolean);
-                        waitText = parts.length > 0 ? parts.join(' · ') : '';
+                        waitText = parts.length > 0 ? parts.join(' · ') : '—';
                       } else if (c.phase === 'preProduction') {
                         waitText = '—';
                       }
@@ -1052,7 +1060,11 @@ export const SeriesOverviewView: React.FC = () => {
                           waitText && waitText !== '—' ? `${waitText} · ${overdueStr}` : overdueStr;
                       }
 
-                      const progressPercent = Math.round((c.prog[0] + c.prog[1] + c.prog[2]) / 3);
+                      // Chương đang sản xuất: số % là tiến độ sản xuất, khớp khung "Tiến độ công đoạn".
+                      const progressPercent =
+                        c.phase === 'production'
+                          ? c.prog[1]
+                          : Math.round((c.prog[0] + c.prog[1] + c.prog[2]) / 3);
                       const isOverdue = isDueDatePassed(c.targetReleaseDate, renderTime);
 
                       const handleRowClick = () => {

@@ -8,9 +8,9 @@ import { normalizeWorkspaceRole } from '@/types/auth';
 import { ROLE_MANIFEST, type AppRoleKey } from '@/roles/roles';
 import {
   evaluateChapterPreProductionConditions,
-  mapGridTaskStatus,
   type ProducerChapterInfo,
 } from './chapterProduction';
+import { progressStatusOfGridTask } from '@/shared/lib/taskGridSelection';
 import type { StageCounts } from '@/shared/ui/dashboard/StageStackBar';
 import { buildChapterProductionUrl, buildStudioBoardUrl } from '@/app/routePaths';
 
@@ -411,7 +411,7 @@ export function countTaskGridStages(grid: Partial<TaskGridDto> | null | undefine
     if (t.status === 'Cancelled') {
       continue;
     }
-    const st = mapGridTaskStatus(t.status);
+    const st = progressStatusOfGridTask(t);
     if (st === 'done') done++;
     else if (st === 'review') review++;
     else if (st === 'doing') doing++;
