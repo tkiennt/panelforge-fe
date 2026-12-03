@@ -173,7 +173,7 @@ export const ReaderStatsView: React.FC = () => {
 
       <div className='flex flex-wrap items-end justify-between gap-3'>
         <TimeseriesPresetTabs value={preset} onChange={setPreset} />
-        <label className='flex items-center gap-2 text-xs font-medium text-stone-600'>
+        <label className='flex items-center gap-2 text-xs font-medium text-studio-ink-muted'>
           {t('readerStats.languageFilter')}
           <Select
             value={language}
@@ -194,10 +194,10 @@ export const ReaderStatsView: React.FC = () => {
         <div className='space-y-4 animate-pulse'>
           <div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
             {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className='h-24 rounded-xl bg-stone-200/70' />
+              <div key={i} className='h-24 rounded-xl bg-studio-track/70' />
             ))}
           </div>
-          <div className='h-56 rounded-xl bg-stone-200/70' />
+          <div className='h-56 rounded-xl bg-studio-track/70' />
         </div>
       )}
       {error && <Alert tone='danger'>{error}</Alert>}
@@ -232,12 +232,12 @@ export const ReaderStatsView: React.FC = () => {
               })}
             />
             <Kpi
-              icon={<Clock className='w-4 h-4 text-stone-500' />}
+              icon={<Clock className='w-4 h-4 text-studio-ink-subtle' />}
               label={t('readerStats.avgTime')}
               value={sessionMetric(fmtDuration(totals.avgReadingTimeSeconds))}
             />
             <Kpi
-              icon={<MonitorSmartphone className='w-4 h-4 text-stone-500' />}
+              icon={<MonitorSmartphone className='w-4 h-4 text-studio-ink-subtle' />}
               label={t('readerStats.platform')}
               value={sessionMetric(`${fmtPct(totals.webShare)} · ${fmtPct(totals.mobileShare)}`)}
               hint={t('readerStats.platformHint', {
@@ -258,13 +258,15 @@ export const ReaderStatsView: React.FC = () => {
               hint={t('readerStats.unlocksHint', { count: fmt(totals.unlocks) })}
             />
             <Kpi
-              icon={<Gauge className='w-4 h-4 text-stone-500' />}
+              icon={<Gauge className='w-4 h-4 text-studio-ink-subtle' />}
               label={t('readerStats.rpm')}
               value={vnd.format(totals.rpm)}
               hint={t('readerStats.rpmHint')}
             />
           </div>
-          {!hasSessions && <p className='text-xs text-stone-500'>{t('readerStats.noSessions')}</p>}
+          {!hasSessions && (
+            <p className='text-xs text-studio-ink-subtle'>{t('readerStats.noSessions')}</p>
+          )}
 
           <TrendCard
             title={t('charts.viewsOverTime')}
@@ -295,10 +297,10 @@ export const ReaderStatsView: React.FC = () => {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-200'>
+                  <tbody className='divide-y divide-studio-line-soft'>
                     {data.byLanguage.map((l) => (
                       <tr key={l.language}>
-                        <td className='px-4 py-2.5 font-medium text-stone-900'>
+                        <td className='px-4 py-2.5 font-medium text-studio-ink'>
                           {formatContentLanguageName(l.language, lang)}
                         </td>
                         <td className='px-4 py-2.5 text-right font-mono tabular-nums'>
@@ -355,18 +357,18 @@ export const ReaderStatsView: React.FC = () => {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-200'>
+                  <tbody className='divide-y divide-studio-line-soft'>
                     {series.map((s) => {
                       const open = !!expanded[s.seriesId];
                       return (
                         <React.Fragment key={s.seriesId}>
-                          <tr className='hover:bg-stone-50/70'>
+                          <tr className='hover:bg-studio-paper-warm/70'>
                             <td className='px-4 py-2.5'>
                               <button
                                 type='button'
                                 onClick={() => setExpanded((e) => ({ ...e, [s.seriesId]: !open }))}
                                 aria-expanded={open}
-                                className='flex items-center gap-1.5 font-semibold text-stone-900 cursor-pointer'
+                                className='flex items-center gap-1.5 font-semibold text-studio-ink cursor-pointer'
                               >
                                 {open ? (
                                   <ChevronDown className='w-4 h-4' aria-hidden='true' />
@@ -389,15 +391,15 @@ export const ReaderStatsView: React.FC = () => {
                             s.chapters.map((c) => (
                               <tr
                                 key={c.chapterId}
-                                className='bg-[#FAF9F5]/60 text-xs text-stone-600'
+                                className='bg-studio-paper-warm/60 text-xs text-studio-ink-muted'
                               >
                                 <td className='pl-10 pr-4 py-2'>
-                                  <span className='font-medium text-stone-900'>
+                                  <span className='font-medium text-studio-ink'>
                                     {t('readerStats.chapterLabel', { number: c.chapterNumber })}
                                   </span>
                                   {c.title && <span> · {c.title}</span>}
                                   {!c.isPublished && (
-                                    <span className='ml-2 px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200'>
+                                    <span className='ml-2 px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-muted border border-studio-line-soft'>
                                       {t('readerStats.unpublished')}
                                     </span>
                                   )}
@@ -418,7 +420,7 @@ export const ReaderStatsView: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-              <p className='px-4 py-2 text-xs text-stone-500 border-t border-stone-200'>
+              <p className='px-4 py-2 text-xs text-studio-ink-subtle border-t border-studio-line-soft'>
                 {t('readerStats.ratingNote')}
               </p>
             </Card>
@@ -435,13 +437,13 @@ const Kpi: React.FC<{ icon: React.ReactNode; label: string; value: string; hint?
   value,
   hint,
 }) => (
-  <div className='rounded-xl border border-stone-200/90 bg-white p-4 shadow-xs'>
-    <div className='flex items-center gap-1.5 text-xs font-medium text-stone-500'>
+  <div className='rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 shadow-xs'>
+    <div className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-subtle'>
       {icon}
       {label}
     </div>
-    <div className='text-2xl font-mono font-bold text-stone-900 mt-1 tabular-nums'>{value}</div>
-    {hint && <div className='mt-0.5 text-xs text-stone-500'>{hint}</div>}
+    <div className='text-2xl font-mono font-bold text-studio-ink mt-1 tabular-nums'>{value}</div>
+    {hint && <div className='mt-0.5 text-xs text-studio-ink-subtle'>{hint}</div>}
   </div>
 );
 

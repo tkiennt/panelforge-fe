@@ -38,17 +38,17 @@ const ICON_TONE: Record<SurfaceTone, string> = {
   danger: 'border-rose-200/70 bg-rose-50 text-rose-700',
   success: 'border-emerald-200/70 bg-emerald-50 text-emerald-700',
   info: 'border-blue-200/70 bg-blue-50 text-blue-700',
-  neutral: 'border-stone-200/80 bg-stone-100 text-stone-600',
+  neutral: 'border-studio-line-soft/80 bg-studio-hover text-studio-ink-muted',
 };
 
 const PERCENT_TONE: Record<SurfaceTone, string> = {
-  brand: 'text-stone-600',
+  brand: 'text-studio-ink-muted',
   ai: 'text-violet-700',
   warning: 'text-amber-700',
   danger: 'text-rose-700',
   success: 'text-emerald-700',
   info: 'text-blue-700',
-  neutral: 'text-stone-600',
+  neutral: 'text-studio-ink-muted',
 };
 
 const ResourceItem: React.FC<{
@@ -74,10 +74,12 @@ const ResourceItem: React.FC<{
       </span>
       <div className='min-w-0 space-y-1'>
         <div className='flex items-baseline gap-1.5 whitespace-nowrap text-xs tabular-nums'>
-          <span className='font-medium text-stone-500'>{label}</span>
-          <span className='font-bold text-stone-900'>
+          <span className='font-medium text-studio-ink-subtle'>{label}</span>
+          <span className='font-bold text-studio-ink'>
             {used}
-            {quota !== null && <span className='font-normal text-stone-500'>{` / ${quota}`}</span>}
+            {quota !== null && (
+              <span className='font-normal text-studio-ink-subtle'>{` / ${quota}`}</span>
+            )}
           </span>
         </div>
 
@@ -132,7 +134,7 @@ export const SeriesResourceStrip: React.FC<SeriesResourceStripProps> = ({
     <section
       aria-label={t('workspace.studioHub.series.resourceHeading')}
       data-testid='series-resource-strip'
-      className='flex flex-wrap items-stretch divide-y divide-stone-200/80 rounded-xl border border-head-line bg-head-wash/65 sm:divide-x sm:divide-y-0'
+      className='flex flex-wrap items-stretch divide-y divide-studio-line-soft/80 rounded-xl border border-head-line bg-head-wash/65 sm:divide-x sm:divide-y-0'
     >
       <ResourceItem
         icon={<HardDrive className='size-4' />}
@@ -159,9 +161,9 @@ export const SeriesResourceStrip: React.FC<SeriesResourceStripProps> = ({
       )}
 
       {usage?.aiEnabled === false && (
-        <div className='flex items-center gap-2 px-3.5 py-2 text-xs text-stone-600'>
+        <div className='flex items-center gap-2 px-3.5 py-2 text-xs text-studio-ink-muted'>
           <span
-            className='grid size-7 shrink-0 place-items-center rounded-lg border border-stone-200/80 bg-stone-100 text-stone-500'
+            className='grid size-7 shrink-0 place-items-center rounded-lg border border-studio-line-soft/80 bg-studio-hover text-studio-ink-subtle'
             aria-hidden='true'
           >
             <Ban className='size-4' />

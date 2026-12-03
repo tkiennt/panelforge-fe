@@ -42,9 +42,9 @@ const ShelfSkeleton: React.FC<{ viewMode: SeriesViewMode }> = ({ viewMode }) => 
         <Card key={n} className='animate-pulse'>
           <div className='aspect-[3/4] w-full bg-head-wash' />
           <CardBody className='space-y-2.5 p-3.5'>
-            <div className='h-4 w-3/4 rounded-md bg-stone-200/70' />
-            <div className='h-3 w-1/2 rounded-md bg-stone-200/70' />
-            <div className='h-3 w-2/3 rounded-md bg-stone-200/70' />
+            <div className='h-4 w-3/4 rounded-md bg-studio-track/70' />
+            <div className='h-3 w-1/2 rounded-md bg-studio-track/70' />
+            <div className='h-3 w-2/3 rounded-md bg-studio-track/70' />
           </CardBody>
         </Card>
       ))}
@@ -72,14 +72,14 @@ export const SeriesShelf: React.FC<SeriesShelfProps> = ({
       <div className='border-2 border-dashed border-head-line bg-head-wash/60 rounded-xl p-8 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left'>
         <BlankPageSketch />
         <div className='flex-1 space-y-1.5'>
-          <h3 className='font-serif text-lg font-bold text-stone-900'>
+          <h3 className='font-serif text-lg font-bold text-studio-ink'>
             {t('workspace.seriesShelf.emptyTitle')}
           </h3>
-          <p className='text-sm text-stone-600 leading-relaxed max-w-xl'>
+          <p className='text-sm text-studio-ink-muted leading-relaxed max-w-xl'>
             {t('workspace.seriesShelf.emptyDesc')}
           </p>
           {!canCreate && (
-            <p className='text-xs text-stone-500'>
+            <p className='text-xs text-studio-ink-subtle'>
               {t('workspace.seriesShelf.onlyProducerCanCreate')}
             </p>
           )}
@@ -109,10 +109,10 @@ export const SeriesShelf: React.FC<SeriesShelfProps> = ({
             <Search className='w-5 h-5' />
           </div>
           <div className='flex-1'>
-            <h3 className='text-sm font-bold text-stone-900'>
+            <h3 className='text-sm font-bold text-studio-ink'>
               {t('workspace.seriesShelf.noMatchTitle')}
             </h3>
-            <p className='text-xs text-stone-600 leading-relaxed'>
+            <p className='text-xs text-studio-ink-muted leading-relaxed'>
               {t('workspace.seriesShelf.noMatchDesc')}
             </p>
           </div>

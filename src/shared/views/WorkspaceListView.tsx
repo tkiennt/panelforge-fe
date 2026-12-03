@@ -67,13 +67,19 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const [loadedWorkspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
-  const [personalCounts, setPersonalCounts] = useState<Record<string, { tasks: number; reviews: number }> | null>(null);
+  const [personalCounts, setPersonalCounts] = useState<Record<
+    string,
+    { tasks: number; reviews: number }
+  > | null>(null);
   const workspaces = useMemo(
-    () => !personalCounts ? loadedWorkspaces : loadedWorkspaces.map((workspace) => ({
-      ...workspace,
-      pendingTasks: personalCounts[workspace.id]?.tasks ?? 0,
-      pendingEditorReviews: personalCounts[workspace.id]?.reviews ?? 0,
-    })),
+    () =>
+      !personalCounts
+        ? loadedWorkspaces
+        : loadedWorkspaces.map((workspace) => ({
+            ...workspace,
+            pendingTasks: personalCounts[workspace.id]?.tasks ?? 0,
+            pendingEditorReviews: personalCounts[workspace.id]?.reviews ?? 0,
+          })),
     [loadedWorkspaces, personalCounts],
   );
   const [loading, setLoading] = useState(true);
@@ -113,9 +119,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         ...ws,
         currentUserRole: normalizeWorkspaceRole(ws.currentUserRole),
         pendingTasks: (ws as Partial<WorkspaceDto>).pendingTasks ?? 0,
-        pendingEditorReviews: normalizeWorkspaceRole(ws.currentUserRole) === 'EDITOR'
-          ? (ws as Partial<WorkspaceDto>).pendingEditorReviews ?? 0
-          : 0,
+        pendingEditorReviews:
+          normalizeWorkspaceRole(ws.currentUserRole) === 'EDITOR'
+            ? ((ws as Partial<WorkspaceDto>).pendingEditorReviews ?? 0)
+            : 0,
       }));
       setWorkspaces(mapped);
     } catch (error) {
@@ -203,33 +210,35 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         const tasks = flattenMyWork(studios).flatMap((item): TodayTask[] => {
           const workspace = byId.get(item.workspaceId);
           if (!workspace) return [];
-          const count = counts[item.workspaceId] ??= { tasks: 0, reviews: 0 };
+          const count = (counts[item.workspaceId] ??= { tasks: 0, reviews: 0 });
           const review = item.bucket === 'toReview';
           if (review) count.reviews++;
           else count.tasks++;
-          return [{
-            workspace,
-            assignment: {
-              id: item.key,
-              stageName: review
-                ? `${t('workspace.myWorkHub.bucket.toReview')} · ${workStageLabel(item.stageName)}`
-                : workStageLabel(item.stageName),
-              seriesTitle: item.seriesTitle,
-              chapterNumber: item.chapterNumber,
-              scopeLabel: pages(item.pages),
-              brief: item.brief,
-              dueDate: item.dueDate,
-              seriesId: item.seriesId,
-              chapterId: item.chapterId,
-              href: item.href,
-              reworkCount: item.reworkCount,
-              startableCount: item.startableCount,
-              outdatedCount: item.outdatedCount,
-              pageCount: item.pages.length,
-              note: item.note,
-              isUrgent: item.isOverdue || Boolean(item.reworkCount || item.outdatedCount),
+          return [
+            {
+              workspace,
+              assignment: {
+                id: item.key,
+                stageName: review
+                  ? `${t('workspace.myWorkHub.bucket.toReview')} · ${workStageLabel(item.stageName)}`
+                  : workStageLabel(item.stageName),
+                seriesTitle: item.seriesTitle,
+                chapterNumber: item.chapterNumber,
+                scopeLabel: pages(item.pages),
+                brief: item.brief,
+                dueDate: item.dueDate,
+                seriesId: item.seriesId,
+                chapterId: item.chapterId,
+                href: item.href,
+                reworkCount: item.reworkCount,
+                startableCount: item.startableCount,
+                outdatedCount: item.outdatedCount,
+                pageCount: item.pages.length,
+                note: item.note,
+                isUrgent: item.isOverdue || Boolean(item.reworkCount || item.outdatedCount),
+              },
             },
-          }];
+          ];
         });
         setPersonalCounts(counts);
         setTodayError(false);
@@ -594,7 +603,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 ? 'border-amber-400 ring-1 ring-amber-200'
                 : isFeatured
                   ? 'border-orange-400 ring-2 ring-orange-200'
-                  : 'border-stone-200/80 group-hover:border-orange-300'
+                  : 'border-studio-line-soft/80 group-hover:border-studio-accent-border'
             }`}
           >
             {studioArt(ws)}
@@ -650,7 +659,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               onClick={() => setCoverModalWorkspace(ws)}
               title={t('workspace.shelf.changeCover')}
               aria-label={t('workspace.shelf.changeCover')}
-              className='focus-ring absolute right-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full bg-white/90 text-stone-700 shadow-xs transition-colors hover:text-orange-600'
+              className='focus-ring absolute right-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full bg-studio-paper-pure/90 text-studio-ink-muted shadow-xs transition-colors hover:text-orange-600'
             >
               <Camera className='w-3.5 h-3.5' aria-hidden='true' />
             </button>
@@ -672,16 +681,18 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           </div>
 
           {metaParts.length > 0 && (
-            <p className='truncate text-xs text-stone-500'>{metaParts.join(' · ')}</p>
+            <p className='truncate text-xs text-studio-ink-subtle'>{metaParts.join(' · ')}</p>
           )}
 
           {descriptionText && (
-            <p className='line-clamp-2 text-xs leading-relaxed text-stone-600'>{descriptionText}</p>
+            <p className='line-clamp-2 text-xs leading-relaxed text-studio-ink-muted'>
+              {descriptionText}
+            </p>
           )}
 
           {previews.length > 0 && (
             <p
-              className='truncate text-xs text-stone-600'
+              className='truncate text-xs text-studio-ink-muted'
               data-testid='ws-series-shelf'
               title={previews.map((s) => s.title).join(', ')}
             >
@@ -694,7 +705,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 .map((s) => s.title)
                 .join(', ')}
               {moreSeries > 0 && (
-                <span className='ml-1 font-semibold text-stone-500 tabular-nums'>
+                <span className='ml-1 font-semibold text-studio-ink-subtle tabular-nums'>
                   +{moreSeries}
                 </span>
               )}
@@ -707,7 +718,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${
                   reviews > 0
                     ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-stone-200 bg-stone-100 text-stone-600'
+                    : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted'
                 }`}
               >
                 <ShieldCheck className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
@@ -757,19 +768,19 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
           {mayManageCover && quota > 0 && (
             <div className='pt-1' data-testid='ws-card-storage'>
-              <div className='mb-1 flex items-center justify-between text-xs text-stone-500 tabular-nums'>
+              <div className='mb-1 flex items-center justify-between text-xs text-studio-ink-subtle tabular-nums'>
                 <span>
                   {t('workspace.studioHub.directory.storageLabel', {
                     used: formatBytes(used),
                     quota: formatBytes(quota),
                   })}
                 </span>
-                <span className='font-mono font-semibold text-stone-600'>
+                <span className='font-mono font-semibold text-studio-ink-muted'>
                   {storagePercentLabel}
                 </span>
               </div>
               <div
-                className='h-1 w-full overflow-hidden rounded-full bg-stone-200/80'
+                className='h-1 w-full overflow-hidden rounded-full bg-studio-track/80'
                 role='progressbar'
                 aria-label={t('workspace.shelf.storage')}
                 aria-valuemin={0}
@@ -803,14 +814,14 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     return (
       <section
         aria-label={eyebrow}
-        className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/90 bg-white px-3.5 py-2.5 shadow-2xs'
+        className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure px-3.5 py-2.5 shadow-2xs'
       >
         <div className='flex min-w-0 flex-1 items-center gap-3'>
-          <div className='relative hidden h-11 w-20 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-head-wash sm:block'>
+          <div className='relative hidden h-11 w-20 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-head-wash sm:block'>
             {studioArt(ws, 'hero')}
           </div>
           <div className='min-w-0 flex-1'>
-            <div className='flex flex-wrap items-center gap-1.5 text-xs text-stone-500'>
+            <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
               <span className='inline-flex items-center gap-1 font-semibold text-orange-700'>
                 {isRecent ? (
                   <Clock className='w-3.5 h-3.5' aria-hidden='true' />
@@ -830,7 +841,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   : t('workspace.shelf.noSeries')}
               </span>
             </div>
-            <h2 className='truncate font-serif text-base font-bold text-stone-900'>{ws.name}</h2>
+            <h2 className='truncate font-serif text-base font-bold text-studio-ink'>{ws.name}</h2>
           </div>
         </div>
         <div className='flex flex-wrap items-center gap-2.5 shrink-0'>
@@ -875,10 +886,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         </span>
       </span>
       <span className='block px-0.5'>
-        <span className='block font-serif text-base font-bold text-stone-900 group-hover:text-studio-accent-hover'>
+        <span className='block font-serif text-base font-bold text-studio-ink group-hover:text-studio-accent-hover'>
           {t('workspace.studioHub.directory.createNewCard')}
         </span>
-        <span className='mt-0.5 block text-xs leading-relaxed text-stone-500'>
+        <span className='mt-0.5 block text-xs leading-relaxed text-studio-ink-subtle'>
           {t('workspace.studioHub.directory.createNewDesc')}
         </span>
       </span>
@@ -905,10 +916,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         </button>
       </div>
       <div className='px-0.5'>
-        <h3 className='font-serif text-base font-bold text-stone-900'>
+        <h3 className='font-serif text-base font-bold text-studio-ink'>
           {t('workspace.shelf.openOwn.title')}
         </h3>
-        <p className='mt-0.5 text-xs leading-relaxed text-stone-500'>
+        <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-subtle'>
           {t('workspace.shelf.openOwn.desc')}
         </p>
       </div>
@@ -936,12 +947,12 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         aria-label={ws.name}
         data-role={ws.currentUserRole || 'Member'}
         data-title={ws.name.toLowerCase()}
-        className={`group flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-2.5 shadow-2xs transition-colors hover:border-orange-300 ${
+        className={`group flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-studio-paper-pure px-3.5 py-2.5 shadow-2xs transition-colors hover:border-studio-accent-border ${
           isUrgentWs
-            ? 'border-l-4 border-l-rose-500 border-stone-200/90'
+            ? 'border-l-4 border-l-rose-500 border-studio-line-soft/90'
             : waiting > 0
               ? 'border-amber-300'
-              : 'border-stone-200/80'
+              : 'border-studio-line-soft/80'
         }`}
       >
         <div className='flex min-w-0 flex-1 items-center gap-3'>
@@ -949,7 +960,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             type='button'
             onClick={() => onSelectWorkspace(ws)}
             aria-label={`${t('workspace.shelf.enter')}: ${ws.name}`}
-            className='focus-ring relative h-11 w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-stone-200 bg-head-wash'
+            className='focus-ring relative h-11 w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-studio-line-soft bg-head-wash'
           >
             {studioArt(ws, 'hero')}
           </button>
@@ -958,7 +969,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               <button
                 type='button'
                 onClick={() => onSelectWorkspace(ws)}
-                className='focus-ring truncate text-left font-serif text-sm font-bold text-stone-900 hover:text-orange-700 cursor-pointer'
+                className='focus-ring truncate text-left font-serif text-sm font-bold text-studio-ink hover:text-orange-700 cursor-pointer'
               >
                 {ws.name}
               </button>
@@ -973,7 +984,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 </span>
               )}
             </div>
-            <p className='truncate text-xs text-stone-500'>
+            <p className='truncate text-xs text-studio-ink-subtle'>
               {ws.seriesCount
                 ? t('workspace.shelf.series', { count: ws.seriesCount })
                 : t('workspace.shelf.noSeries')}
@@ -1003,7 +1014,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           <button
             type='button'
             onClick={() => onSelectWorkspace(ws)}
-            className='focus-ring inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition-colors hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800 cursor-pointer'
+            className='focus-ring inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-accent-border hover:bg-studio-accent-soft hover:text-orange-800 cursor-pointer'
           >
             {ctaLabel}
             <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
@@ -1035,12 +1046,12 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     count: number,
     action?: React.ReactNode,
   ) => (
-    <div className='mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-stone-200/80 pb-2'>
+    <div className='mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-studio-line-soft/80 pb-2'>
       <div className='min-w-0'>
-        <h2 id={`dir-group-${id}`} className='font-serif text-xl font-bold text-stone-900'>
+        <h2 id={`dir-group-${id}`} className='font-serif text-xl font-bold text-studio-ink'>
           {title}
         </h2>
-        <p className='mt-0.5 text-xs text-stone-500'>
+        <p className='mt-0.5 text-xs text-studio-ink-subtle'>
           {t('workspace.shelf.count', { count })} · {hint}
         </p>
       </div>
@@ -1104,11 +1115,11 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   };
 
   return (
-    <div className='min-h-screen flex flex-col font-sans bg-[#FAF9F5] text-stone-900'>
+    <div className='min-h-screen flex flex-col font-sans bg-studio-paper-warm text-studio-ink'>
       <StudioDirectoryHeader currentUser={currentUser} onLogout={onLogout} />
 
       {/* 2. MAIN DIRECTORY CONTENT */}
-      <main className='w-full flex-1 bg-[#FAF9F5]'>
+      <main className='w-full flex-1 bg-studio-paper-warm'>
         <PageContainer className='py-4 md:py-5 flex flex-col gap-4 max-w-[1840px] mx-auto'>
           {/* Admin Role Limitation Notice */}
           {isAdmin && (
@@ -1124,17 +1135,17 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             <div aria-busy='true' className='space-y-6'>
               <span className='sr-only'>{t('workspace.loading')}</span>
               <div className='border-b border-head-line pb-4 space-y-2 animate-pulse'>
-                <div className='h-3 w-24 rounded bg-stone-200/70' />
-                <div className='h-7 w-64 rounded bg-stone-200/70' />
-                <div className='h-4 w-80 rounded bg-stone-200/70' />
+                <div className='h-3 w-24 rounded bg-studio-track/70' />
+                <div className='h-7 w-64 rounded bg-studio-track/70' />
+                <div className='h-4 w-80 rounded bg-studio-track/70' />
               </div>
               <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6'>
                 {[0, 1, 2].map((i) => (
                   <Card key={i} className='animate-pulse'>
                     <div className='h-14 bg-head-wash border-b border-head-line' />
                     <CardBody className='space-y-3'>
-                      <div className='h-16 rounded-xl bg-stone-200/70' />
-                      <div className='h-8 rounded-lg bg-stone-200/70' />
+                      <div className='h-16 rounded-xl bg-studio-track/70' />
+                      <div className='h-8 rounded-lg bg-studio-track/70' />
                     </CardBody>
                   </Card>
                 ))}
@@ -1143,7 +1154,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           ) : loadError ? (
             <Alert tone='danger' className='max-w-md mx-auto mt-10 text-center'>
               <AlertCircle className='w-6 h-6 text-rose-600 mx-auto mb-3' aria-hidden='true' />
-              <p className='text-xs text-stone-900 mb-4'>{t('workspace.shelf.loadError')}</p>
+              <p className='text-xs text-studio-ink mb-4'>{t('workspace.shelf.loadError')}</p>
               <button
                 type='button'
                 onClick={fetchWorkspaces}
@@ -1171,10 +1182,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               <div className='mt-4 bg-head-wash/60 border-2 border-dashed border-head-line rounded-2xl p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
                 <BlankPageSketch />
                 <div className='flex-1'>
-                  <h1 className='text-2xl font-serif font-bold text-stone-900 mb-2 tracking-tight'>
+                  <h1 className='text-2xl font-serif font-bold text-studio-ink mb-2 tracking-tight'>
                     {t('workspace.emptyTitle')}
                   </h1>
-                  <p className='text-sm text-stone-600 leading-relaxed max-w-prose'>
+                  <p className='text-sm text-studio-ink-muted leading-relaxed max-w-prose'>
                     {canCreate
                       ? t('workspace.shelf.emptyCreate')
                       : t('workspace.shelf.emptyInvite')}
@@ -1185,7 +1196,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   <button
                     type='button'
                     onClick={() => navigate('/catalog/pricing')}
-                    className='focus-ring bg-white hover:bg-orange-50 border border-stone-200 text-stone-800 font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer inline-flex items-center gap-2 shrink-0'
+                    className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer inline-flex items-center gap-2 shrink-0'
                   >
                     <Crown className='w-4 h-4 text-accent-dark' aria-hidden='true' />
                     {t('workspace.shelf.openOwn.cta')}
@@ -1212,7 +1223,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 }
                 description={
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
-                    <p className='text-stone-600 text-sm leading-relaxed' data-testid='ws-summary'>
+                    <p
+                      className='text-studio-ink-muted text-sm leading-relaxed'
+                      data-testid='ws-summary'
+                    >
                       {summary}
                     </p>
                     {(pendingTotal > 0 || reviewTotal > 0) && (
@@ -1246,7 +1260,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                       type='button'
                       onClick={() => navigate('/my-work')}
                       data-testid='open-my-work-hub'
-                      className='focus-ring bg-white hover:bg-orange-50 border border-stone-200 text-stone-800 font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer'
+                      className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer'
                     >
                       {t('workspace.myWorkHub.openMyWork')}
                     </button>
@@ -1255,7 +1269,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                         type='button'
                         onClick={() => navigate('/workspaces/resources')}
                         data-testid='open-studio-resources'
-                        className='focus-ring bg-white hover:bg-orange-50 border border-stone-200 text-stone-800 font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5'
+                        className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5'
                       >
                         <HardDrive className='w-4 h-4' aria-hidden='true' />
                         <span>{t('workspace.shelf.groups.manageResources')}</span>
@@ -1300,14 +1314,14 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               >
                 <div className='flex min-w-0 flex-col gap-6'>
                   {/* TOOLBAR (kiểu thanh tab của Reader): lọc vai trò hoặc tiêu đề + ô tìm kiếm dạng pill */}
-                  <div className='sticky top-16 z-20 -mx-1 flex flex-col gap-2.5 rounded-2xl border border-stone-200/80 bg-white px-3 py-2.5 shadow-xs 2xl:flex-row 2xl:items-center 2xl:justify-between'>
+                  <div className='sticky top-16 z-20 -mx-1 flex flex-col gap-2.5 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2.5 shadow-xs 2xl:flex-row 2xl:items-center 2xl:justify-between'>
                     {showFilter ? (
                       <div
                         className='flex min-w-0 flex-wrap items-center gap-1.5'
                         role='group'
                         aria-label={t('workspace.studioHub.directory.filterRoleLabel')}
                       >
-                        <span className='mr-1 shrink-0 text-xs font-semibold text-stone-500'>
+                        <span className='mr-1 shrink-0 text-xs font-semibold text-studio-ink-subtle'>
                           {t('workspace.studioHub.directory.filterRoleLabel')}
                         </span>
                         {roleFilters.map((pill) => {
@@ -1323,7 +1337,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                                   ? pill.id === 'all'
                                     ? 'border-stone-900 bg-stone-900 font-semibold text-white'
                                     : `ws-role-badge ws-role-${pill.id.toLowerCase()} border-transparent font-semibold`
-                                  : 'border-stone-200 bg-studio-paper-warm font-medium text-stone-600 hover:border-orange-300 hover:text-stone-900'
+                                  : 'border-studio-line-soft bg-studio-paper-warm font-medium text-studio-ink-muted hover:border-studio-accent-border hover:text-studio-ink'
                               }`}
                             >
                               {pill.label}
@@ -1332,9 +1346,9 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                         })}
                       </div>
                     ) : (
-                      <h2 className='px-1 font-serif text-lg font-bold text-stone-900'>
+                      <h2 className='px-1 font-serif text-lg font-bold text-studio-ink'>
                         {t('workspace.shelf.title')}
-                        <span className='ml-2 font-sans text-xs font-semibold text-stone-500 tabular-nums'>
+                        <span className='ml-2 font-sans text-xs font-semibold text-studio-ink-subtle tabular-nums'>
                           {q
                             ? `${visibleWorkspaces.length}/${workspaces.length}`
                             : workspaces.length}
@@ -1345,7 +1359,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                     <div className='flex w-full items-center gap-2 2xl:w-auto'>
                       <div className='relative flex-1 2xl:w-72'>
                         <Search
-                          className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-stone-400'
+                          className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
                           aria-hidden='true'
                         />
                         <input
@@ -1363,7 +1377,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                             type='button'
                             onClick={() => setQuery('')}
                             aria-label={t('workspace.portal.clearSearch')}
-                            className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-stone-400 hover:text-stone-700'
+                            className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-studio-ink-faint hover:text-studio-ink-muted'
                           >
                             <X className='w-3.5 h-3.5' aria-hidden='true' />
                           </button>
@@ -1375,21 +1389,21 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                             value={sort}
                             onChange={(e) => setSort(e.target.value as typeof sort)}
                             aria-label={t('workspace.shelf.search.sort')}
-                            className='cursor-pointer appearance-none rounded-full border border-studio-line-soft bg-studio-paper-warm py-2 pl-3 pr-7 text-xs font-medium text-stone-700 focus:border-studio-accent focus:outline-none'
+                            className='cursor-pointer appearance-none rounded-full border border-studio-line-soft bg-studio-paper-warm py-2 pl-3 pr-7 text-xs font-medium text-studio-ink-muted focus:border-studio-accent focus:outline-none'
                           >
                             <option value='created'>{t('workspace.shelf.search.created')}</option>
                             <option value='name'>{t('workspace.shelf.search.name')}</option>
                             <option value='recent'>{t('workspace.shelf.search.recent')}</option>
                           </select>
                           <ArrowUpDown
-                            className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-stone-400'
+                            className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-studio-ink-faint'
                             aria-hidden='true'
                           />
                         </div>
                       )}
                       {(pendingTotal > 0 || reviewTotal > 0) && (
                         <div
-                          className='hidden sm:inline-flex shrink-0 items-center rounded-full border border-stone-200 bg-studio-paper-warm p-0.5 text-xs'
+                          className='hidden sm:inline-flex shrink-0 items-center rounded-full border border-studio-line-soft bg-studio-paper-warm p-0.5 text-xs'
                           role='group'
                           aria-label={t('workspace.shelf.filterWork', 'Lọc theo việc')}
                         >
@@ -1400,7 +1414,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                             className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
                               workFilter === 'all'
                                 ? 'bg-stone-900 text-white'
-                                : 'text-stone-600 hover:text-stone-900'
+                                : 'text-studio-ink-muted hover:text-studio-ink'
                             }`}
                           >
                             {t('common.all', 'Tất cả')}
@@ -1412,7 +1426,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                             className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
                               workFilter === 'hasWork'
                                 ? 'bg-orange-600 text-white'
-                                : 'text-stone-600 hover:text-stone-900'
+                                : 'text-studio-ink-muted hover:text-studio-ink'
                             }`}
                           >
                             {t('workspace.shelf.filterHasWork', 'Có việc')}
@@ -1435,7 +1449,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                       )}
                       {workspaces.length > 1 && (
                         <div
-                          className='inline-flex shrink-0 items-center rounded-full border border-stone-200 bg-studio-paper-warm p-0.5'
+                          className='inline-flex shrink-0 items-center rounded-full border border-studio-line-soft bg-studio-paper-warm p-0.5'
                           role='group'
                           aria-label={t('workspace.shelf.viewMode', 'Chế độ hiển thị')}
                         >
@@ -1447,8 +1461,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                             aria-label={t('workspace.shelf.viewGrid', 'Dạng lưới')}
                             className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
                               viewMode === 'grid'
-                                ? 'bg-white text-stone-900 shadow-2xs'
-                                : 'text-stone-500 hover:text-stone-900'
+                                ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                                : 'text-studio-ink-subtle hover:text-studio-ink'
                             }`}
                           >
                             <LayoutGrid className='w-3.5 h-3.5' aria-hidden='true' />
@@ -1461,8 +1475,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                             aria-label={t('workspace.shelf.viewList', 'Dạng danh sách')}
                             className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
                               viewMode === 'list'
-                                ? 'bg-white text-stone-900 shadow-2xs'
-                                : 'text-stone-500 hover:text-stone-900'
+                                ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                                : 'text-studio-ink-subtle hover:text-studio-ink'
                             }`}
                           >
                             <List className='w-3.5 h-3.5' aria-hidden='true' />
@@ -1475,7 +1489,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   {q && visibleWorkspaces.length === 0 && (
                     <div className='border-2 border-dashed border-head-line bg-head-wash/60 rounded-xl p-8 flex flex-col items-center justify-center gap-2 text-center'>
                       <Search className='w-6 h-6 text-accent-dark' aria-hidden='true' />
-                      <p className='text-sm font-medium text-stone-800'>
+                      <p className='text-sm font-medium text-studio-ink'>
                         {t('workspace.shelf.search.empty', { query: query.trim() })}
                       </p>
                     </div>

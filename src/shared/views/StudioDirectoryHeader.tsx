@@ -39,27 +39,33 @@ export const StudioDirectoryHeader: React.FC<StudioDirectoryHeaderProps> = ({
   );
 
   return (
-    <header className='h-16 bg-white/95 backdrop-blur-md border-b border-stone-200 flex items-center sticky top-0 z-40 shadow-[inset_0_2px_0_var(--studio-accent)]'>
+    <header className='h-16 bg-studio-paper-pure/95 backdrop-blur-md border-b border-studio-line-soft flex items-center sticky top-0 z-40 shadow-[inset_0_2px_0_var(--studio-accent)]'>
       <PageContainer className='max-w-[1840px] mx-auto flex items-center justify-between gap-4'>
         <div className='flex items-center min-w-0'>
           {/* Logo dự án giống AppShell: BrandMark + chữ PanelForge */}
           <div className='flex items-center gap-2 select-none shrink-0'>
             <BrandMark size={26} className='shrink-0' />
-            <span className='font-serif text-lg font-medium tracking-tight text-stone-900'>
+            <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>
               {t('workspace.studioHub.brand')}
             </span>
           </div>
-          <div className='h-5 w-px bg-stone-200 mx-3 shrink-0' aria-hidden='true' />
-          <nav aria-label={t('navigation.breadcrumbs.directory')} className='flex items-center gap-1 text-xs min-w-0'>
+          <div className='h-5 w-px bg-studio-track mx-3 shrink-0' aria-hidden='true' />
+          <nav
+            aria-label={t('navigation.breadcrumbs.directory')}
+            className='flex items-center gap-1 text-xs min-w-0'
+          >
             {current ? (
               <>
                 <Link
                   to='/workspaces'
-                  className={`focus-ring ${chipClass} text-stone-600 bg-white hover:bg-head-wash hover:text-kraft-ink`}
+                  className={`focus-ring ${chipClass} text-studio-ink-muted bg-studio-paper-pure hover:bg-head-wash hover:text-kraft-ink`}
                 >
                   {workspacesChip}
                 </Link>
-                <ChevronRight className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
+                <ChevronRight
+                  className='w-3.5 h-3.5 text-studio-ink-faint shrink-0'
+                  aria-hidden='true'
+                />
                 <span
                   aria-current='page'
                   className={`${chipClass} text-kraft-ink bg-head-wash truncate`}
@@ -83,7 +89,7 @@ export const StudioDirectoryHeader: React.FC<StudioDirectoryHeaderProps> = ({
               aria-label={`${t('workspace.shelf.profile')}: ${currentUser.name}`}
               className='focus-ring flex items-center gap-2 bg-head-wash/70 hover:bg-head-wash pl-3 pr-1.5 py-1 rounded-full border border-head-line transition-colors text-xs cursor-pointer'
             >
-              <span className='font-semibold text-stone-800 truncate max-w-[160px]'>
+              <span className='font-semibold text-studio-ink truncate max-w-[160px]'>
                 {currentUser.name}
               </span>
               {/* Không hiện SystemRole thô (USER) cạnh tên; chỉ gắn nhãn Admin */}
@@ -117,7 +123,7 @@ export const StudioDirectoryHeader: React.FC<StudioDirectoryHeaderProps> = ({
               onClick={onLogout}
               title={t('profile.logout')}
               aria-label={t('profile.logout')}
-              className='focus-ring min-w-9 min-h-9 inline-flex items-center justify-center p-2 text-stone-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg border border-stone-200 bg-white transition-colors cursor-pointer'
+              className='focus-ring min-w-9 min-h-9 inline-flex items-center justify-center p-2 text-studio-ink-subtle hover:text-rose-700 hover:bg-rose-50 rounded-lg border border-studio-line-soft bg-studio-paper-pure transition-colors cursor-pointer'
             >
               <LogOut className='w-4 h-4' aria-hidden='true' />
             </button>

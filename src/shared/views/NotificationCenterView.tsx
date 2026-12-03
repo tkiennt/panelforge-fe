@@ -39,8 +39,8 @@ const TYPE_CONFIG: Record<
   AssignmentUnassigned: {
     labelKey: 'notifications.types.AssignmentUnassigned',
     icon: AlertTriangle,
-    color: 'text-stone-600',
-    bg: 'bg-stone-50 border-stone-200',
+    color: 'text-studio-ink-muted',
+    bg: 'bg-studio-paper-warm border-studio-line-soft',
   },
   AssignmentUpdated: {
     labelKey: 'notifications.types.AssignmentUpdated',
@@ -222,24 +222,24 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
   return (
     <div className='max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 animate-in fade-in duration-150'>
       {/* Editorial Header */}
-      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#D8D2C5]'>
+      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-studio-line'>
         <div>
           <div className='flex items-center gap-3'>
-            <div className='w-10 h-10 rounded-xl bg-[#FFF2E6] border border-[#F97316]/30 flex items-center justify-center text-[#F97316] shrink-0'>
+            <div className='w-10 h-10 rounded-xl bg-studio-accent-soft border border-studio-accent/30 flex items-center justify-center text-studio-accent shrink-0'>
               <Bell className='w-5 h-5' />
             </div>
             <div>
               <div className='flex items-center gap-2.5'>
-                <h1 className='text-2xl font-serif font-bold text-[#1C1917] tracking-tight'>
+                <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
                   {t('notifications.title')}
                 </h1>
                 {unreadCount > 0 && (
-                  <span className='px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#F97316]/15 text-[#C2410C] border border-[#F97316]/30'>
+                  <span className='px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-accent/15 text-studio-accent-text border border-studio-accent/30'>
                     {t('notifications.unread', { count: unreadCount })}
                   </span>
                 )}
               </div>
-              <p className='text-xs sm:text-sm text-[#57534E] mt-0.5'>
+              <p className='text-xs sm:text-sm text-studio-ink-muted mt-0.5'>
                 {t('notifications.subtitle')}
               </p>
             </div>
@@ -253,7 +253,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
             onClick={() => void fetchNotifications()}
             disabled={loading}
             title={t('notifications.refreshTooltip')}
-            className='px-3 py-2 rounded-lg border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-[#57534E] hover:text-[#1C1917] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50'
+            className='px-3 py-2 rounded-lg border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50'
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className='hidden sm:inline'>{t('notifications.refresh')}</span>
@@ -272,7 +272,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
               type='button'
               onClick={onClose}
               aria-label={t('common.actions.close')}
-              className='p-2 rounded-lg hover:bg-[#EFECE6] border border-transparent hover:border-[#D8D2C5] text-[#57534E] hover:text-[#1C1917] transition-colors cursor-pointer'
+              className='p-2 rounded-lg hover:bg-[#EFECE6] border border-transparent hover:border-studio-line text-studio-ink-muted hover:text-studio-ink transition-colors cursor-pointer'
             >
               <X className='w-5 h-5' />
             </button>
@@ -288,7 +288,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
           className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
             filter === 'all'
               ? 'bg-[#1C1917] text-[#FCFBF8]'
-              : 'text-[#57534E] hover:text-[#1C1917] hover:bg-[#F3F0E9]'
+              : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
           }`}
         >
           {t('notifications.allCount', { count: totalCount })}
@@ -299,14 +299,16 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
           className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
             filter === 'unread'
               ? 'bg-[#1C1917] text-[#FCFBF8]'
-              : 'text-[#57534E] hover:text-[#1C1917] hover:bg-[#F3F0E9]'
+              : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
           }`}
         >
           <span>{t('notifications.unreadTab')}</span>
           {unreadCount > 0 && (
             <span
               className={`px-1.5 py-0.2 rounded-full text-xs font-mono font-bold ${
-                filter === 'unread' ? 'bg-[#F97316] text-white' : 'bg-[#F97316]/20 text-[#C2410C]'
+                filter === 'unread'
+                  ? 'bg-studio-accent text-studio-accent-ink'
+                  : 'bg-studio-accent/20 text-studio-accent-text'
               }`}
             >
               {unreadCount}
@@ -316,22 +318,24 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       </div>
 
       {/* Notification List Container */}
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl shadow-soft-sm overflow-hidden'>
+      <div className='bg-studio-paper-card border border-studio-line rounded-2xl shadow-soft-sm overflow-hidden'>
         {loading ? (
-          <div className='py-20 text-center text-[#78716C] flex flex-col items-center justify-center gap-3'>
-            <RefreshCw className='w-7 h-7 animate-spin text-[#F97316]' />
-            <span className='text-sm font-medium text-[#57534E]'>{t('notifications.loading')}</span>
+          <div className='py-20 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3'>
+            <RefreshCw className='w-7 h-7 animate-spin text-studio-accent' />
+            <span className='text-sm font-medium text-studio-ink-muted'>
+              {t('notifications.loading')}
+            </span>
           </div>
         ) : displayedNotifications.length === 0 ? (
-          <div className='py-20 text-center text-[#78716C] flex flex-col items-center justify-center gap-3'>
-            <div className='w-14 h-14 rounded-2xl bg-[#F3F0E9] flex items-center justify-center text-[#A8A29E]'>
+          <div className='py-20 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3'>
+            <div className='w-14 h-14 rounded-2xl bg-studio-paper flex items-center justify-center text-studio-ink-faint'>
               <Inbox className='w-7 h-7' />
             </div>
             <div className='space-y-1'>
-              <h3 className='text-base font-semibold text-[#1C1917]'>
+              <h3 className='text-base font-semibold text-studio-ink'>
                 {filter === 'unread' ? t('notifications.emptyUnread') : t('notifications.emptyAll')}
               </h3>
-              <p className='text-xs text-[#78716C] max-w-sm mx-auto'>
+              <p className='text-xs text-studio-ink-subtle max-w-sm mx-auto'>
                 {t('notifications.emptyDesc')}
               </p>
             </div>
@@ -344,8 +348,8 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
               const config = TYPE_CONFIG[String(n.type)] || {
                 labelKey: 'notifications.types.default',
                 icon: Bell,
-                color: 'text-[#78716C]',
-                bg: 'bg-[#F1EEE8] border-[#D8D2C5]',
+                color: 'text-studio-ink-subtle',
+                bg: 'bg-[#F1EEE8] border-studio-line',
               };
               const Icon = config.icon;
 
@@ -355,8 +359,8 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                   onClick={() => void handleItemClick(n)}
                   className={`p-4 sm:p-5 flex gap-4 transition-colors cursor-pointer group relative ${
                     isUnread
-                      ? 'bg-[#FFF2E6]/40 hover:bg-[#FFF2E6]/70 border-l-4 border-l-[#F97316]'
-                      : 'hover:bg-[#F3F0E9]/50'
+                      ? 'bg-studio-accent-soft/40 hover:bg-studio-accent-soft/70 border-l-4 border-l-[#F97316]'
+                      : 'hover:bg-studio-paper/50'
                   }`}
                 >
                   {/* Icon Indicator */}
@@ -377,24 +381,24 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                         </span>
                         <h2
                           className={`text-sm font-semibold truncate ${
-                            isUnread ? 'text-[#1C1917]' : 'text-[#57534E]'
+                            isUnread ? 'text-studio-ink' : 'text-studio-ink-muted'
                           }`}
                         >
                           {copy.title}
                         </h2>
                       </div>
-                      <span className='text-xs text-[#78716C] font-mono whitespace-nowrap shrink-0 flex items-center gap-1'>
+                      <span className='text-xs text-studio-ink-subtle font-mono whitespace-nowrap shrink-0 flex items-center gap-1'>
                         <Clock className='w-3 h-3' />
                         {formatRelativeTime(n.createdAt)}
                       </span>
                     </div>
 
-                    <p className='text-xs sm:text-sm text-[#57534E] leading-relaxed mb-2.5 line-clamp-2'>
+                    <p className='text-xs sm:text-sm text-studio-ink-muted leading-relaxed mb-2.5 line-clamp-2'>
                       {copy.message}
                     </p>
 
                     <div className='flex items-center justify-between text-xs'>
-                      <div className='flex items-center text-[#F97316] group-hover:text-[#EA580C] font-semibold text-xs'>
+                      <div className='flex items-center text-studio-accent group-hover:text-studio-accent-hover font-semibold text-xs'>
                         <span>{t('notifications.viewTaskDetail')}</span>
                         <ArrowRight className='w-3.5 h-3.5 ml-1 transform group-hover:translate-x-1 transition-transform' />
                       </div>
@@ -404,7 +408,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                           type='button'
                           onClick={(e) => void handleMarkAsRead(e, n)}
                           title={t('notifications.markReadTooltip')}
-                          className='text-xs font-mono text-[#78716C] hover:text-[#1C1917] hover:underline flex items-center gap-1 p-1'
+                          className='text-xs font-mono text-studio-ink-subtle hover:text-studio-ink hover:underline flex items-center gap-1 p-1'
                         >
                           <CheckCheck className='w-3 h-3' />
                           <span>{t('notifications.markRead')}</span>

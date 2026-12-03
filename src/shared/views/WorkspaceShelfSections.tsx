@@ -33,7 +33,7 @@ export const PendingInvitations: React.FC<{
       icon={<Mail className='w-4 h-4' aria-hidden='true' />}
       title={
         <div className='flex items-center gap-2'>
-          <h2 id='ws-invitations-title' className='text-sm font-bold text-stone-900'>
+          <h2 id='ws-invitations-title' className='text-sm font-bold text-studio-ink'>
             {t('workspace.shelf.invitations.title')}
           </h2>
           <span className='rounded-full bg-kraft px-2 py-0.5 font-mono text-xs font-semibold text-kraft-ink tabular-nums'>
@@ -49,7 +49,7 @@ export const PendingInvitations: React.FC<{
           {error}
         </Alert>
       )}
-      <ul className='divide-y divide-stone-100' role='list'>
+      <ul className='divide-y divide-studio-line-soft' role='list'>
         {invitations.map((inv) => {
           const busy = busyId === inv.workspaceId;
           return (
@@ -58,15 +58,18 @@ export const PendingInvitations: React.FC<{
               className='py-3 flex flex-wrap items-center justify-between gap-3'
             >
               <div className='min-w-0'>
-                <p className='text-base font-serif font-bold text-stone-900 truncate'>
+                <p className='text-base font-serif font-bold text-studio-ink truncate'>
                   {inv.workspaceName}
                 </p>
-                <p className='text-sm text-stone-600'>
+                <p className='text-sm text-studio-ink-muted'>
                   {t('workspace.shelf.invitations.from', {
                     owner: inv.ownerName,
                     role: roleLabel(inv.role),
                   })}
-                  <span className='text-xs text-stone-500'> · {timeAgo(inv.invitedAt)}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
+                    {' '}
+                    · {timeAgo(inv.invitedAt)}
+                  </span>
                 </p>
               </div>
               <div className='flex items-center gap-2 shrink-0'>
@@ -130,10 +133,10 @@ export const TodayTasks: React.FC<{
     >
       <CardHeader
         icon={<ListTodo className='w-4 h-4 text-orange-600' aria-hidden='true' />}
-        className='bg-orange-50/70 border-b border-orange-100/80'
+        className='bg-studio-accent-soft/70 border-b border-orange-100/80'
         title={
           <div className='flex items-center gap-2'>
-            <h2 id='ws-today-title' className='text-sm font-bold text-stone-900'>
+            <h2 id='ws-today-title' className='text-sm font-bold text-studio-ink'>
               {t('workspace.shelf.today.title')}
             </h2>
             <span className='rounded-full bg-orange-600 px-2 py-0.5 font-mono text-xs font-bold text-white tabular-nums'>
@@ -171,7 +174,7 @@ export const TodayTasks: React.FC<{
         {error ? (
           <p className='text-sm text-rose-700 pt-1'>{t('workspace.shelf.today.error')}</p>
         ) : (
-          <ul className='divide-y divide-stone-100' role='list'>
+          <ul className='divide-y divide-studio-line-soft' role='list'>
             {tasks.map((task) => {
               const { workspace, assignment: a } = task;
               const tone = dueTone(a.dueDate, now);
@@ -194,18 +197,18 @@ export const TodayTasks: React.FC<{
                     <p
                       className={
                         compact
-                          ? 'text-sm font-semibold text-stone-900 line-clamp-2'
-                          : 'text-sm font-semibold text-stone-900 truncate'
+                          ? 'text-sm font-semibold text-studio-ink line-clamp-2'
+                          : 'text-sm font-semibold text-studio-ink truncate'
                       }
                     >
                       {a.stageName}
-                      <span className='font-normal text-stone-600'>
+                      <span className='font-normal text-studio-ink-muted'>
                         {' '}
                         · {a.seriesTitle} · Ch.{a.chapterNumber}
                         {a.scopeLabel ? ` · ${a.scopeLabel}` : ''}
                       </span>
                     </p>
-                    <p className='text-xs text-stone-500 truncate'>
+                    <p className='text-xs text-studio-ink-subtle truncate'>
                       {workspace.name}
                       {a.note ? ` · "${a.note}"` : a.brief ? ` · ${a.brief}` : ''}
                     </p>
@@ -226,7 +229,7 @@ export const TodayTasks: React.FC<{
                         ? 'bg-rose-50 text-rose-800 border-rose-200'
                         : tone === 'soon'
                           ? 'bg-amber-50 text-amber-800 border-amber-200'
-                          : 'bg-stone-100 text-stone-600 border-stone-200'
+                          : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
                     }`}
                   >
                     {tone === 'overdue'
@@ -238,7 +241,7 @@ export const TodayTasks: React.FC<{
                   <button
                     type='button'
                     onClick={handleOpen}
-                    className='ws-focus ml-auto inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-600 hover:text-white cursor-pointer'
+                    className='ws-focus ml-auto inline-flex items-center gap-1 rounded-full border border-orange-200 bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-600 hover:text-white cursor-pointer'
                     aria-label={`${t('workspace.shelf.today.open')}: ${workspace.name}`}
                   >
                     {t('workspace.shelf.today.open')}
@@ -250,7 +253,7 @@ export const TodayTasks: React.FC<{
           </ul>
         )}
         {!error && total > tasks.length && (
-          <p className='text-xs text-stone-500 mt-2'>
+          <p className='text-xs text-studio-ink-subtle mt-2'>
             {t('workspace.shelf.today.more', { count: total - tasks.length })}
           </p>
         )}
@@ -279,7 +282,7 @@ export const SeriesShelf: React.FC<{
           <div
             key={s.id}
             title={s.title}
-            className='relative h-full aspect-[2/3] rounded-sm overflow-hidden border border-black/10 shadow-sm bg-stone-200'
+            className='relative h-full aspect-[2/3] rounded-sm overflow-hidden border border-black/10 shadow-sm bg-studio-track'
           >
             <AuthenticatedImage
               src={s.coverUrl}
@@ -287,7 +290,7 @@ export const SeriesShelf: React.FC<{
               loading='lazy'
               className='absolute inset-0 w-full h-full object-cover !bg-transparent'
               fallback={
-                <span className='absolute inset-0 flex items-center justify-center p-2 text-center font-serif text-sm font-bold text-stone-700'>
+                <span className='absolute inset-0 flex items-center justify-center p-2 text-center font-serif text-sm font-bold text-studio-ink-muted'>
                   {s.title}
                 </span>
               }
@@ -310,7 +313,7 @@ export const SeriesShelf: React.FC<{
         ),
       )}
       {more > 0 && (
-        <div className='h-[70%] w-10 rounded-[3px] border border-stone-300 bg-white flex items-center justify-center text-xs font-mono font-semibold text-stone-600'>
+        <div className='h-[70%] w-10 rounded-[3px] border border-studio-line bg-studio-paper-pure flex items-center justify-center text-xs font-mono font-semibold text-studio-ink-muted'>
           +{more}
         </div>
       )}
