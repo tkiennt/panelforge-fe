@@ -24,7 +24,7 @@ import {
   defaultMeasure,
   type TailPoint,
 } from '@/shared/lib/lettering/balloonRender';
-import { glyphMeasure, hasGlyphEffects, placeGlyphLine } from '@/shared/lib/lettering/sfxWarp';
+import { glyphMeasure, hasGlyphEffects, placeGlyphLine, sfxWarpRoom } from '@/shared/lib/lettering/sfxWarp';
 import type { TextStyleDto } from '@/services/element.service';
 import { pageUnit, resolveTextStyle, textStyleCss } from '@/shared/lib/lettering/textStyle';
 import type { ResizeHandle } from './useLetteringBalloons';
@@ -388,7 +388,7 @@ const GlyphText: React.FC<{
   ].filter((p): p is NonNullable<typeof p> => !!p && (p.fill === 'none' || p.opacity > 0));
   const skew = -(style.skew ?? 0);
   const glyphs = lines.flatMap((line, i) =>
-    placeGlyphLine(line, x, align, font, style, boxH, defaultMeasure).map((g) => ({ ...g, y: top + i * lineHeightPx + g.dy })),
+    placeGlyphLine(line, x, align, font, style, sfxWarpRoom(boxH, layout.textHeight), defaultMeasure).map((g) => ({ ...g, y: top + i * lineHeightPx + g.dy })),
   );
 
   // Mỗi lượt vẽ cho cả khối chữ, để viền chữ sau không đè ruột chữ trước (giống ảnh xuất BE)

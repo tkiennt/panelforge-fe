@@ -7,7 +7,7 @@ const style = { fontFamily: 'Bangers', fontSize: 40 };
 describe('sfxWarpAt — cùng vector với BE SfxWarpTests', () => {
   it.each(vectors.cases)('$warp', (c) => {
     for (const g of c.glyphs) {
-      const t = sfxWarpAt(c.warp, c.amount, c.taper, g.u, vectors.width, vectors.height);
+      const t = sfxWarpAt(c.warp, c.amount, c.taper, g.u, vectors.width, vectors.room);
       expect(Math.abs(t.dy - g.dy)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(t.angleDeg - g.angleDeg)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(t.scale - g.scale)).toBeLessThanOrEqual(0.005);
@@ -40,10 +40,22 @@ describe('glyph helpers', () => {
     expect(placed.every((p) => p.dy === 0 && p.scale === 1)).toBe(true);
   });
 
-  it('lifts the middle glyph on an arc', () => {
+  it('lifts the middle glyph on an arc (∩) and tilts the ends outward', () => {
     const placed = placeGlyphLine('ABC', 100, 'center', '40px x', { ...style, warp: 'arc', warpAmount: 1 }, 80, () => 20);
-    expect(placed[1].dy).toBeGreaterThan(placed[0].dy);
-    expect(placed[0].angleDeg).toBeGreaterThan(0);
-    expect(placed[2].angleDeg).toBeLessThan(0);
+    expect(placed[1].dy).toBeLessThan(placed[0].dy);
+    expect(placed[0].angleDeg).toBeLessThan(0);
+    expect(placed[2].angleDeg).toBeGreaterThan(0);
+  });
+
+  it('keeps a short word inside the free room and its tilt gentle', () => {
+    // 3 glyph × 20 = 60px: độ cong bị chặn bởi 0.1·w = 6px, không phải khoảng trống 80px
+    const placed = placeGlyphLine('BÙM', 100, 'center', '40px x', { ...style, warp: 'arc', warpAmount: 1 }, 80, () => 20);
+    expect(Math.max(...placed.map((p) => Math.abs(p.dy)))).toBeLessThanOrEqual(6);
+    expect(Math.max(...placed.map((p) => Math.abs(p.angleDeg)))).toBeLessThan(30);
+  });
+
+  it('does not bend a line that already fills the box height', () => {
+    const placed = placeGlyphLine('ABC', 100, 'center', '40px x', { ...style, warp: 'wave', warpAmount: 1 }, 0, () => 20);
+    expect(placed.every((p) => p.dy === 0 && p.angleDeg === 0)).toBe(true);
   });
 });
