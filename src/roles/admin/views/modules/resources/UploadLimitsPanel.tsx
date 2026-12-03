@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
+import { Skeleton } from '@/shared/ui';
 import { setUploadLimits } from '@/hooks/useUploadLimit';
 import { formatMb, MIB } from '@/lib/uploadLimits';
 import { uploadLimitService, type UploadLimitsDto } from '@/services/uploadLimit.service';
@@ -63,7 +64,7 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
   if (!form || !limits)
     return (
       <AdminCard>
-        <div className='h-32 animate-pulse bg-admin-hover rounded-xl' aria-busy='true' />
+        <Skeleton className='h-32 rounded-xl bg-admin-hover' aria-busy='true' />
       </AdminCard>
     );
 
