@@ -59,6 +59,12 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
+import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
+import {
+  buildPanelChangeItems,
+  getPanelChangeItemsIssue,
+  type PanelCommentDraft,
+} from '@/shared/features/collaboration/panelChangeItems';
 import { canHoldStageRole, formatPageRangeLabel } from './productionBoard.utils';
 import { useTranslation } from '@/lib/i18n';
 import { chapterService } from '@/services/chapter.service';
@@ -230,6 +236,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   // Trạng thái yêu cầu sửa ô Submitted/UnderReview (Editor/Producer - BR-06)
   const [requestingChangesTaskId, setRequestingChangesTaskId] = useState<string | null>(null);
   const [requestChangesComment, setRequestChangesComment] = useState('');
+  const [requestChangesItems, setRequestChangesItems] = useState<PanelCommentDraft[]>([]);
   // ASG-12: hạn sửa do người trả về chọn, gợi ý sau 2 ngày
   const [requestChangesDue, setRequestChangesDue] = useState(() => suggestReworkDue(new Date()));
 
@@ -1298,42 +1305,34 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   };
 
   const handleRequestChanges = async (task: StageTaskDto) => {
+    if (getPanelChangeItemsIssue(requestChangesItems)) return;
     const trimmed = requestChangesComment.trim();
-    if (!trimmed) {
-      setError(t('taskGridV3.requestChangesRequired'));
-      return;
-    }
     setActionLoading(`requestChanges:${task.id}`);
     setError(null);
     try {
-      const panels = task.pageId
-        ? await panelService.getPanelsByPage(task.pageId).catch(() => [])
-        : [];
       const st = grid?.stages.find((s) => s.id === task.pipelineStageId);
       const isLettering =
         st?.allowedRole === 'Letterer' || Boolean(st?.name?.toLowerCase().includes('letter'));
       const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
-      const items: StageTaskChangeItemRequest[] = panels.map((p) => ({
-        panelId: p.id,
-        layer,
-        comment: trimmed,
-      }));
+      const items: StageTaskChangeItemRequest[] = buildPanelChangeItems(requestChangesItems, layer);
       const updated = await assignmentService.requestStageTaskChanges(chapterId, task.id, {
-        items: items.length > 0 ? items : undefined,
-        comment: trimmed,
+        items,
+        comment: trimmed || null,
         reworkDueDate: requestChangesDue
           ? new Date(`${requestChangesDue}T23:59:59`).toISOString()
           : null,
       });
       setRequestingChangesTaskId(null);
       setRequestChangesComment('');
+      setRequestChangesItems([]);
       applyUpdatedTasks([
         {
           ...updated,
           id: task.id,
           status: updated?.status ?? 'ReworkRequired',
           reviewerUserId: updated?.reviewerUserId ?? null,
-          lastDecisionComment: updated?.lastDecisionComment ?? trimmed,
+          lastDecisionComment:
+            updated?.lastDecisionComment ?? (trimmed || items.map((i) => i.comment).join('; ')),
         },
       ]);
       onShowToast?.(
@@ -1780,6 +1779,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     setReopenGate3Conflict(false);
     setRequestingChangesTaskId(null);
     setRequestChangesComment('');
+    setRequestChangesItems([]);
     setReassigningTaskId(null);
     setHistoryTaskId(null);
   };
@@ -3295,6 +3295,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             onClick={() => {
                               setRequestingChangesTaskId(drawerTask.id);
                               setRequestChangesComment('');
+                              setRequestChangesItems([]);
                               setRequestChangesDue(suggestReworkDue(new Date()));
                             }}
                             title={
@@ -3441,12 +3442,21 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     data-testid={`request-changes-form-${drawerTask.id}`}
                     className='w-full min-w-0 box-border rounded-lg border border-rose-300 bg-rose-50 p-3 space-y-2'
                   >
+                    <PanelChangeItemsPicker
+                      key={drawerTask.id}
+                      pageId={drawerTask.pageId}
+                      panels={drawerTask.pageId ? undefined : []}
+                      value={requestChangesItems}
+                      onChange={setRequestChangesItems}
+                      disabled={actionLoading === `requestChanges:${drawerTask.id}`}
+                      testIdPrefix={`request-changes-items-${drawerTask.id}`}
+                    />
                     <textarea
                       rows={3}
                       value={requestChangesComment}
                       onChange={(e) => setRequestChangesComment(e.target.value)}
-                      placeholder={t('taskGridV3.requestChangesPlaceholder')}
-                      aria-label={t('taskGridV3.requestChangesAria')}
+                      placeholder={t('review.changeItemsPicker.summaryPlaceholder')}
+                      aria-label={t('review.changeItemsPicker.summaryLabel')}
                       className='block w-full min-w-0 box-border resize-y rounded border border-rose-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-stone-900'
                     />
                     <label className='flex items-center gap-2 text-xs text-stone-700'>
@@ -3466,6 +3476,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         onClick={() => {
                           setRequestingChangesTaskId(null);
                           setRequestChangesComment('');
+                          setRequestChangesItems([]);
                         }}
                         className='shrink-0 whitespace-nowrap rounded border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 cursor-pointer'
                       >
@@ -3473,7 +3484,11 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       </button>
                       <button
                         type='button'
-                        disabled={actionLoading === `requestChanges:${drawerTask.id}`}
+                        data-testid={`confirm-request-changes-${drawerTask.id}`}
+                        disabled={
+                          actionLoading === `requestChanges:${drawerTask.id}` ||
+                          getPanelChangeItemsIssue(requestChangesItems) !== null
+                        }
                         onClick={() => void handleRequestChanges(drawerTask)}
                         className='shrink-0 whitespace-nowrap rounded bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >

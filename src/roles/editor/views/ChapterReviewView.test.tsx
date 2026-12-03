@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ChapterReviewView } from './ChapterReviewView';
 import type { AssignmentDto } from '@/types';
@@ -478,24 +478,33 @@ describe('ChapterReviewView Component', () => {
         ).not.toBeDisabled();
       });
 
-      // 2) Yêu cầu sửa kèm comment bắt buộc gọi requestStageTaskChanges + refetch getTaskGrid
+      // 2) Q35 / BR-39: phải tự chọn khung và nhận xét từng khung; nhận xét chung không bắt buộc
       fireEvent.click(screen.getByTestId('gate2-request-changes-toggle-grid-cell-ink-p1'));
-      const input = await screen.findByTestId('gate2-request-changes-input-grid-cell-ink-p1');
-      fireEvent.change(input, {
-        target: { value: 'Nét mực khung 2 bị đứt nét' },
-      });
       const confirmBtn = screen.getByTestId('gate2-confirm-request-changes-grid-cell-ink-p1');
+      expect(confirmBtn).toBeDisabled();
+      expect(
+        await screen.findByTestId('gate2-change-items-grid-cell-ink-p1-blocker'),
+      ).toHaveTextContent('Chọn ít nhất một khung cần sửa.');
+
+      fireEvent.click(
+        within(screen.getByTestId('gate2-change-items-grid-cell-ink-p1-panel-panel-2')).getByRole(
+          'checkbox',
+        ),
+      );
+      expect(confirmBtn).toBeDisabled();
+      fireEvent.change(
+        screen.getByTestId('gate2-change-items-grid-cell-ink-p1-comment-panel-2'),
+        { target: { value: 'Nét mực khung 2 bị đứt nét' } },
+      );
       expect(confirmBtn).not.toBeDisabled();
       fireEvent.click(confirmBtn);
 
       await waitFor(() => {
-        expect(requestStageTaskChangesMock).toHaveBeenCalledWith(
-          'chap-1',
-          'grid-cell-ink-p1',
-          expect.objectContaining({
-            comment: 'Nét mực khung 2 bị đứt nét',
-          }),
-        );
+        expect(requestStageTaskChangesMock).toHaveBeenCalledWith('chap-1', 'grid-cell-ink-p1', {
+          items: [{ panelId: 'panel-2', layer: 'Artwork', comment: 'Nét mực khung 2 bị đứt nét' }],
+          comment: null,
+          reworkDueDate: expect.any(String),
+        });
         expect(screen.getByTestId('gate2-cell-last-comment-grid-cell-ink-p1')).toHaveTextContent(
           'Nét mực khung 2 bị đứt nét',
         );
