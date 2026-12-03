@@ -63,7 +63,6 @@ export interface AddRevisionModalProps {
     stageName?: string;
     summary: string;
     detailsJson?: string;
-    age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
   }) => Promise<void>;
@@ -77,7 +76,6 @@ export interface AddRevisionModalProps {
     stageName?: string;
     summary: string;
     detailsJson?: string;
-    age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
   }) => void;
@@ -319,7 +317,6 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         stageName: payloadVariantLabel,
         summary: summary.trim(),
         detailsJson: detailsPayload,
-        age: legacyAge || undefined,
         attributes: updatedAttrs,
         isNewVariant: variantMode === 'new' && !supersedeTarget,
       };

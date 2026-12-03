@@ -755,7 +755,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     stageName?: string;
     summary: string;
     detailsJson?: string;
-    age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
   }) => {
@@ -787,7 +786,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               description: content.description,
               referenceImageUrl: content.referenceImageUrl,
               detailsJson: submittedContent?.detailsJson,
-              age: content.age,
               reason: summaryText,
             },
           );
