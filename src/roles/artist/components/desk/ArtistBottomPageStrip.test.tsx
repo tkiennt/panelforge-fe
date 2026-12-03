@@ -47,6 +47,9 @@ describe('ArtistBottomPageStrip', () => {
     const mismatchBadge = screen.getByTestId('panel-mismatch-badge-1');
     expect(mismatchBadge).toBeInTheDocument();
     expect(mismatchBadge).toHaveTextContent('3/4');
+    expect(mismatchBadge).toHaveAttribute(
+      'title', 'Trang 1: 3 khung trên bàn vẽ, 4 khung theo kịch bản',
+    );
 
     // Page 2 has 4 actual vs 4 expected -> no badge
     expect(screen.queryByTestId('panel-mismatch-badge-2')).not.toBeInTheDocument();

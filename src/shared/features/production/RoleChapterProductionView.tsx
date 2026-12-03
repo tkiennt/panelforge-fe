@@ -598,7 +598,7 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
             variant='secondary'
             onClick={() => navigate(`${myWorkUrl}?view=feedback`)}
           >
-            {t('production.roleProduction.writer.feedback', 'Góp ý & yêu cầu chỉnh sửa')}
+            {t('navigation.menu.writerRevisionRequests')}
           </Button>
         </div>
       </>

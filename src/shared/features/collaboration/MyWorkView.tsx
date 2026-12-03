@@ -938,9 +938,58 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     const lastEdited = writerActiveChapter?.updatedAt || writerActiveChapter?.createdAt;
 
     const scriptListHref = `/workspaces/${workspaceId}/series/${seriesId}/script`;
+    const writerFeedbackHref = `/workspaces/${workspaceId}/series/${seriesId}/my-work?view=feedback`;
     const writerPendingCount = Number(writerCharactersMissingNotes.length > 0) +
       Number(Boolean(writerActiveChapter)) + Math.min(writerBibleRework.length, 3) +
       Number(writerReworkCells.length > 0);
+
+    if (isFeedbackView) {
+      return (
+        <PageContainer className='space-y-5 py-6'>
+          <PageHeader
+            icon={<MessageSquare aria-hidden='true' />}
+            title={t('navigation.menu.writerRevisionRequests')}
+          />
+          <OverviewPanel
+            id='writer-feedback'
+            icon={<ClipboardList aria-hidden='true' />}
+            title={t('writerStudio.feedbackNeedsAction')}
+            count={feedbackCount}
+          >
+            {loadingWork ? (
+              <p role='status'>{t('common.loading')}</p>
+            ) : feedbackCount === 0 ? (
+              <OverviewEmpty icon={<MessageSquare aria-hidden='true' />}>
+                {t('writerStudio.noOpenRevisions')}
+              </OverviewEmpty>
+            ) : (
+              <OverviewList>
+                {writerReworkCells.map(({ lot, task }) => (
+                  <OverviewRow
+                    key={task.id}
+                    leading={<MessageSquare aria-hidden='true' />}
+                    to={`${scriptListHref}/editor?chapterId=${encodeURIComponent(lot.chapterId)}`}
+                    title={`${t('navigation.header.chapter')} ${lot.chapterNumber}`}
+                    meta={task.lastDecisionComment || t('writerStudio.feedbackNeedsAction')}
+                    tone='danger'
+                  />
+                ))}
+                {writerBibleRework.map((item) => (
+                  <OverviewRow
+                    key={item.revisionId}
+                    leading={<MessageSquare aria-hidden='true' />}
+                    to={buildBibleUrl(workspaceId, seriesId, { search: item.name })}
+                    title={item.name}
+                    meta={item.reworkFeedback || t('writerStudio.feedbackNeedsAction')}
+                    tone='danger'
+                  />
+                ))}
+              </OverviewList>
+            )}
+          </OverviewPanel>
+        </PageContainer>
+      );
+    }
 
     return (
       <PageContainer
@@ -989,10 +1038,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             {
               key: 'feedback',
               value: feedbackCount,
-              label: t('navigation.menu.writerFeedback'),
+              label: t('navigation.menu.writerRevisionRequests'),
               icon: <Palette />,
               tone: 'info',
-              onClick: () => scrollToSection('writer-action-center'),
+              to: writerFeedbackHref,
               testId: 'writer-metric-collaborating',
             },
             {
@@ -1128,7 +1177,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             icon={<ClipboardList />}
             title={t('writerStudio.actionCenter')}
             count={writerPendingCount}
-            emphasized={isFeedbackView}
           >
             <OverviewList>
               {writerCharactersMissingNotes.length > 0 && (

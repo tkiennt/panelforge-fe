@@ -17,6 +17,7 @@ import {
   FileText,
   Loader2,
   MessageSquare,
+  Plus,
   Save,
   Sparkles,
   X,
@@ -886,6 +887,13 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
             closeLabel={t('writer.scriptEditor.closeScriptActions', 'Đóng thao tác kịch bản')}
             triggerTestId='script-actions-trigger'
             actions={[
+              {
+                id: 'add-line',
+                label: t('writer.scriptEditor.addFloatingLine'),
+                icon: <Plus aria-hidden='true' />,
+                testId: 'flow-sheet-add-line-btn',
+                onSelect: () => insertQuickTemplate('action'),
+              },
               {
                 id: 'save',
                 label: isSaving
