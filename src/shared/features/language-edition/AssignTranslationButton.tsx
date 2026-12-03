@@ -134,7 +134,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
             </div>
           }
         >
-          <div className='space-y-3 text-xs text-stone-700'>
+          <div className='space-y-3 text-xs text-studio-ink-muted'>
             <p>{t('translationEdition.openHint')}</p>
             {unopened.length > 1 && (
               <>
@@ -145,7 +145,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
                   id='assign-translation-lang'
                   value={lang}
                   onChange={(e) => setLang(e.target.value)}
-                  className='h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm'
+                  className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
                 >
                   {unopened.map((code) => (
                     <option key={code} value={code}>
@@ -176,7 +176,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
               value={due}
               min={localDate(new Date())}
               onChange={(e) => setDue(e.target.value)}
-              className='h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm'
+              className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
             />
           </div>
         </Modal>

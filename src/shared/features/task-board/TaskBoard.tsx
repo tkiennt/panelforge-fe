@@ -86,8 +86,8 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
 }) =>
   embedded ? (
     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-      <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>{props.title}</h3>
-      <div className='text-xs text-stone-500 dark:text-stone-400'>{props.description}</div>
+      <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>{props.title}</h3>
+      <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>{props.description}</div>
       <div className='ml-auto'>{props.actions}</div>
     </div>
   ) : (
@@ -342,14 +342,14 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                   className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
                   aria-hidden='true'
                 />
-                <span className='font-medium text-stone-600 dark:text-stone-400'>
+                <span className='font-medium text-studio-ink-muted dark:text-stone-400'>
                   {task.seriesTitle}
                 </span>
               </>
             )}
             <span>{t('taskBoard.cell.chapter', { chapter: task.chapterNumber })}</span>
             {task.chapterTitle && (
-              <span className='truncate font-medium text-stone-600 dark:text-stone-400'>
+              <span className='truncate font-medium text-studio-ink-muted dark:text-stone-400'>
                 · {task.chapterTitle}
               </span>
             )}
@@ -464,13 +464,13 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           <div className='flex flex-wrap items-center gap-2'>
             {headerActions}
             {view === 'board' && (
-              <label className='inline-flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400'>
+              <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted dark:text-stone-400'>
                 {t('taskBoard.group.label')}
                 <select
                   data-testid='task-board-group'
                   value={group}
                   onChange={(event) => updateParams({ group: event.target.value })}
-                  className='h-8 rounded-lg border border-stone-200 bg-white px-2 text-xs text-stone-800 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                  className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
                 >
                   {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
                     <option key={g} value={g}>
@@ -559,7 +559,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
             </Alert>
           ))}
           {data.forbiddenCount > 0 && (
-            <p className='text-xs text-stone-500' data-testid='task-board-forbidden'>
+            <p className='text-xs text-studio-ink-subtle' data-testid='task-board-forbidden'>
               {t('taskBoard.errors.forbidden', { count: data.forbiddenCount })}
             </p>
           )}

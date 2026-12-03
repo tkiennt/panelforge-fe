@@ -84,7 +84,7 @@ export const PublisherMetadataModal: React.FC<PublisherMetadataModalProps> = ({
       onClose={onClose}
     >
       <div data-testid='publisher-metadata-modal' className='space-y-3'>
-        <label className='flex flex-col gap-1 text-xs font-medium text-stone-700'>
+        <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
           {t('aiAgents.metadata.instructionLabel')}
           <textarea
             data-testid='publisher-metadata-instruction'
@@ -93,7 +93,7 @@ export const PublisherMetadataModal: React.FC<PublisherMetadataModalProps> = ({
             placeholder={t('aiAgents.metadata.instructionPlaceholder')}
             rows={2}
             maxLength={500}
-            className='rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-[#F97316] focus:outline-none'
+            className='rounded-lg border border-studio-line-soft px-3 py-2 text-sm focus:border-studio-accent focus:outline-none'
           />
         </label>
         <button

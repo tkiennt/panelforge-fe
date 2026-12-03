@@ -142,7 +142,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
     setSelected(new Set(list.filter((p) => !isLocked(p)).map((p) => p.pageId)));
 
   if (pagesQuery.isLoading) {
-    return <p className='text-xs text-stone-500'>{t('translationEdition.loading')}</p>;
+    return <p className='text-xs text-studio-ink-subtle'>{t('translationEdition.loading')}</p>;
   }
   if (pagesQuery.isError) {
     return (
@@ -155,7 +155,9 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
     );
   }
   if (pages.length === 0) {
-    return <p className='text-xs text-stone-500'>{t('translationEdition.pages.noPages')}</p>;
+    return (
+      <p className='text-xs text-studio-ink-subtle'>{t('translationEdition.pages.noPages')}</p>
+    );
   }
 
   const lockedCount = pages.filter(isLocked).length;
@@ -164,19 +166,28 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   return (
     <section className='space-y-3' data-testid='edition-page-assignment'>
       <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums'>
-        <strong>{t('producerTranslation.progress', { approved: approvedCount, pages: pages.length,
-          percent: Math.round(approvedCount / pages.length * 100) })}</strong>
+        <strong>
+          {t('producerTranslation.progress', {
+            approved: approvedCount,
+            pages: pages.length,
+            percent: Math.round((approvedCount / pages.length) * 100),
+          })}
+        </strong>
         {Object.entries(STATE_TONE).map(([status, tone]) => {
           const count = pages.filter((page) => page.status === status).length;
-          return count ? <Badge key={status} tone={tone}>{t(`producerTranslation.pageStates.${status}`)} {count}</Badge> : null;
+          return count ? (
+            <Badge key={status} tone={tone}>
+              {t(`producerTranslation.pageStates.${status}`)} {count}
+            </Badge>
+          ) : null;
         })}
       </div>
       <div className='flex flex-wrap items-baseline justify-between gap-2'>
-        <h3 className='flex items-center gap-1.5 text-sm font-bold text-stone-900'>
-          <Users className='h-4 w-4 text-stone-500' aria-hidden='true' />
+        <h3 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
+          <Users className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
           {t('translationEdition.pages.title')}
         </h3>
-        <p className='text-xs text-stone-500'>
+        <p className='text-xs text-studio-ink-subtle'>
           {t('translationEdition.pages.hint', { lead: leadName ?? '—' })}
         </p>
       </div>
@@ -192,14 +203,16 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                 onClick={() => selectPeople(person.pages)}
                 title={canAssign ? t('translationEdition.pages.selectPersonHint') : undefined}
                 data-testid={`edition-person-${userId || 'none'}`}
-                className='inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs text-stone-700 enabled:cursor-pointer enabled:hover:border-orange-300 disabled:cursor-default'
+                className='inline-flex items-center gap-1.5 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs text-studio-ink-muted enabled:cursor-pointer enabled:hover:border-studio-accent-border disabled:cursor-default'
               >
-                <UserRound className='h-3.5 w-3.5 text-stone-500' aria-hidden='true' />
-                <span className='font-semibold text-stone-900'>{person.name}</span>
+                <UserRound className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
+                <span className='font-semibold text-studio-ink'>{person.name}</span>
                 {person.isLead && (
-                  <span className='text-stone-500'>· {t('translationEdition.pages.lead')}</span>
+                  <span className='text-studio-ink-subtle'>
+                    · {t('translationEdition.pages.lead')}
+                  </span>
                 )}
-                <span className='text-stone-500'>
+                <span className='text-studio-ink-subtle'>
                   ·{' '}
                   {t('translationEdition.pages.personPages', {
                     pages: formatPageRanges(
@@ -208,7 +221,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                     ),
                   })}
                 </span>
-                <span className='font-mono text-stone-500'>
+                <span className='font-mono text-studio-ink-subtle'>
                   {done}/{person.pages.length}
                 </span>
               </button>
@@ -234,21 +247,23 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                 data-testid={`edition-page-tile-${p.pageNumber}`}
                 title={locked ? t('translationEdition.pages.lockedHint') : undefined}
                 className={cn(
-                  'flex w-full flex-col gap-1 rounded-lg border bg-white px-2.5 py-2 text-left text-xs',
+                  'flex w-full flex-col gap-1 rounded-lg border bg-studio-paper-pure px-2.5 py-2 text-left text-xs',
                   isSelected
                     ? 'border-orange-500 ring-2 ring-orange-500/30'
-                    : 'border-stone-200/80',
-                  canAssign && !locked && 'cursor-pointer hover:border-orange-300',
-                  locked && 'bg-stone-50',
+                    : 'border-studio-line-soft/80',
+                  canAssign && !locked && 'cursor-pointer hover:border-studio-accent-border',
+                  locked && 'bg-studio-paper-warm',
                 )}
               >
                 <span className='flex items-center justify-between gap-1'>
-                  <span className='font-bold text-stone-900'>
+                  <span className='font-bold text-studio-ink'>
                     {t('translationEdition.pages.pageLabel', { n: p.pageNumber })}
                   </span>
-                  {locked && <Lock className='h-3.5 w-3.5 text-stone-400' aria-hidden='true' />}
+                  {locked && (
+                    <Lock className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
+                  )}
                 </span>
-                <span className='truncate text-stone-600'>
+                <span className='truncate text-studio-ink-muted'>
                   {p.assigneeName ?? t('translationEdition.pages.unassigned')}
                 </span>
                 <Badge tone={STATE_TONE[p.status]} className='self-start'>
@@ -261,17 +276,17 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
       </ul>
 
       {canAssign && lockedCount > 0 && (
-        <p className='text-xs text-stone-500'>
+        <p className='text-xs text-studio-ink-subtle'>
           {t('translationEdition.pages.lockedNote', { n: lockedCount })}
         </p>
       )}
 
       {canAssign && selected.size > 0 && (
         <div
-          className='flex flex-wrap items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2'
+          className='flex flex-wrap items-center gap-2 rounded-lg border border-orange-200 bg-studio-accent-soft px-3 py-2'
           data-testid='edition-page-assign-bar'
         >
-          <span className='text-xs font-semibold text-stone-900'>
+          <span className='text-xs font-semibold text-studio-ink'>
             {t('translationEdition.pages.selected', { n: selected.size })}
           </span>
           <MemberSelect

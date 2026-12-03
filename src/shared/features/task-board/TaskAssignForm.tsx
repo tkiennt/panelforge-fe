@@ -34,7 +34,7 @@ export interface TaskAssignFormProps {
 }
 
 const inputClass =
-  'h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100';
+  'h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm text-studio-ink focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100';
 
 /** Giao một hoặc nhiều ô của lưới công đoạn cho một người, gom theo công đoạn thành lô. */
 export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
@@ -200,7 +200,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       <div className={cn(inline && 'w-60')}>
         <label
           htmlFor={assigneeId}
-          className='mb-1 block text-xs text-stone-500 dark:text-stone-400'
+          className='mb-1 block text-xs text-studio-ink-subtle dark:text-stone-400'
         >
           {t('production.gridTab.assignToLabel')}
         </label>
@@ -235,7 +235,10 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
         )}
       </div>
       <div className={cn(inline && 'w-40')}>
-        <label htmlFor={dueId} className='mb-1 block text-xs text-stone-500 dark:text-stone-400'>
+        <label
+          htmlFor={dueId}
+          className='mb-1 block text-xs text-studio-ink-subtle dark:text-stone-400'
+        >
           {t('production.gridTab.dueDateLabel')}
         </label>
         <input
@@ -257,7 +260,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
               count: assignable.filter((task) => handoverInfo(task).group === 'handover').length,
             })}
           </p>
-          <label className='text-xs text-stone-500 dark:text-stone-400'>
+          <label className='text-xs text-studio-ink-subtle dark:text-stone-400'>
             {t('pipeline.taskGridV3.handover.reasonLabel')}
             <select
               value={reason}
@@ -273,7 +276,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
               ))}
             </select>
           </label>
-          <label className='text-xs text-stone-500 dark:text-stone-400'>
+          <label className='text-xs text-studio-ink-subtle dark:text-stone-400'>
             {t('pipeline.taskGridV3.handover.takeoverLabel')}
             <select
               value={takeover}
@@ -285,7 +288,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
               <option value='Restart'>{t('pipeline.taskGridV3.handover.takeoverRestart')}</option>
             </select>
           </label>
-          <label className='text-xs text-stone-500 dark:text-stone-400'>
+          <label className='text-xs text-studio-ink-subtle dark:text-stone-400'>
             {t('pipeline.taskGridV3.handover.noteLabel')}
             <textarea
               rows={2}
@@ -305,7 +308,10 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
         </fieldset>
       )}
       {skippedLocked > 0 && (
-        <p className='text-xs text-stone-500 dark:text-stone-400' data-testid='task-assign-skipped'>
+        <p
+          className='text-xs text-studio-ink-subtle dark:text-stone-400'
+          data-testid='task-assign-skipped'
+        >
           {t('production.gridTab.skippedLocked', { count: skippedLocked })}
         </p>
       )}
