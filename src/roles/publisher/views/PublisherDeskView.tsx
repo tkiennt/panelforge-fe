@@ -15,7 +15,6 @@ import {
   Filter,
   RefreshCw,
   FileStack,
-  Search,
   Briefcase,
   BookMarked,
   Languages,
@@ -37,6 +36,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
+import { SearchInput, Spinner } from '@/shared/ui';
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -219,7 +219,11 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
             disabled={loading}
             className='px-3 py-1.5 bg-[#FCFBF8] border border-[#D8D2C5] hover:bg-[#F3F0E9] text-xs font-semibold text-[#57534E] hover:text-[#1C1917] rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? (
+              <Spinner size='sm' tone='current' />
+            ) : (
+              <RefreshCw className='w-3.5 h-3.5' />
+            )}
             <span>{t('shared.refresh')}</span>
           </button>
           <button
@@ -299,16 +303,14 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
           </div>
 
           {/* Keyword Search */}
-          <div className='relative flex-1 min-w-[200px]'>
-            <Search className='w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2' />
-            <input
-              type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('desk.searchPlaceholder')}
-              className='w-full text-xs bg-[#F8F6F0] border border-[#D8D2C5] rounded-xl pl-9 pr-3 py-2 text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#F97316]/30'
-            />
-          </div>
+          <SearchInput
+            type='text'
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('desk.searchPlaceholder')}
+            clearLabel={t('common.clear')}
+            className='flex-1 min-w-[200px]'
+          />
 
           {(selectedWorkspaceId ||
             selectedSeriesId ||
