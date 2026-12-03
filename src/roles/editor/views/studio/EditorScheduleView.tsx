@@ -236,12 +236,12 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
                   <Skeleton className='h-16 w-full rounded-lg' />
                 ) : attention.length === 0 ? (
                   failedQueries.length === 0 && (
-                    <p className='py-4 text-center text-xs text-stone-400 dark:text-stone-500'>
+                    <p className='py-4 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
                       {t('production.schedule.noAttention', 'Không có chương nào sắp tới hạn')}
                     </p>
                   )
                 ) : (
-                  <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
+                  <ul className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                     {attention.map((r) => {
                       const phase = chapterStatusToPhase(r.chapter.status);
                       return (
@@ -253,10 +253,10 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
                             )}
                           />
                           <span className='min-w-0 flex-1'>
-                            <span className='block font-semibold text-stone-900 dark:text-stone-100'>
+                            <span className='block font-semibold text-studio-ink dark:text-stone-100'>
                               {`${r.seriesTitle} · ${t('production.schedule.chapterShort', { number: r.chapter.chapterNumber })}`}
                             </span>
-                            <span className='block text-stone-500 dark:text-stone-400'>
+                            <span className='block text-studio-ink-subtle dark:text-stone-400'>
                               {`${t(phaseTokens[phase].fullLabelKey, phaseTokens[phase].defaultFullLabel)} · ${editorStatus(r.chapter.id)}`}
                             </span>
                           </span>
@@ -264,7 +264,7 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
                             to={buildChapterProductionUrl(workspaceId, r.seriesId, {
                               chapterId: r.chapter.id,
                             })}
-                            className='rounded-lg border border-stone-200 px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+                            className='rounded-lg border border-studio-line-soft px-2.5 py-1 font-medium text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
                           >
                             {r.overdue
                               ? t('production.schedule.overdue', 'Trễ')

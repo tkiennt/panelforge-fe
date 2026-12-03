@@ -107,7 +107,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
     return {
       label: t('production.scriptBible.status.draft', 'Chưa có concept'),
       className:
-        'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700',
+        'bg-studio-hover text-studio-ink-muted border-studio-line-soft dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700',
     };
   })();
 
@@ -144,11 +144,11 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   };
 
   return (
-    <section className='rounded-xl border border-stone-200/80 bg-white p-4 dark:border-stone-800 dark:bg-stone-900'>
+    <section className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 dark:border-stone-800 dark:bg-stone-900'>
       <header className='flex flex-wrap items-start justify-between gap-2'>
         <div className='min-w-0'>
-          <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>{entry.name}</h3>
-          <p className='text-xs text-stone-500 dark:text-stone-400'>
+          <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>{entry.name}</h3>
+          <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
             {[
               entry.subtitle,
               item
@@ -202,7 +202,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
       </header>
 
       <div className='mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr]'>
-        <div className='aspect-[3/4] w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-50 dark:border-stone-700 dark:bg-stone-800/60'>
+        <div className='aspect-[3/4] w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm dark:border-stone-700 dark:bg-stone-800/60'>
           {imageUrl ? (
             <AuthenticatedImage
               src={imageUrl}
@@ -210,7 +210,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
               className='h-full w-full object-cover'
             />
           ) : (
-            <div className='flex h-full items-center justify-center p-3 text-center text-xs text-stone-400 dark:text-stone-500'>
+            <div className='flex h-full items-center justify-center p-3 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
               {t('production.scriptBible.noConcept', 'Chưa có concept')}
             </div>
           )}
@@ -225,48 +225,48 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           )}
           {item?.boundRevision && chapterNumber != null && (
             <div>
-              <dt className='text-stone-500 dark:text-stone-400'>
+              <dt className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.scriptBible.eraForChapter', { n: chapterNumber })}
               </dt>
-              <dd className='font-medium text-stone-800 dark:text-stone-200'>
+              <dd className='font-medium text-studio-ink dark:text-stone-200'>
                 {item.boundRevision.variantLabel || `v${item.boundRevision.versionNumber}`}
               </dd>
             </div>
           )}
           {entry.description && (
             <div>
-              <dt className='text-stone-500 dark:text-stone-400'>
+              <dt className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.scriptBible.description', 'Mô tả')}
               </dt>
-              <dd className='whitespace-pre-line text-stone-800 dark:text-stone-200'>
+              <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
                 {entry.description}
               </dd>
             </div>
           )}
           {details.age && (
             <div>
-              <dt className='text-stone-500 dark:text-stone-400'>
+              <dt className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.scriptBible.age', 'Tuổi')}
               </dt>
-              <dd className='text-stone-800 dark:text-stone-200'>{details.age}</dd>
+              <dd className='text-studio-ink dark:text-stone-200'>{details.age}</dd>
             </div>
           )}
           {details.artistNotes && (
             <div>
-              <dt className='text-stone-500 dark:text-stone-400'>
+              <dt className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.scriptBible.artistNotes', 'Ghi chú tạo hình')}
               </dt>
-              <dd className='whitespace-pre-line text-stone-800 dark:text-stone-200'>
+              <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
                 {details.artistNotes}
               </dd>
             </div>
           )}
           {revision && (
             <div>
-              <dt className='text-stone-500 dark:text-stone-400'>
+              <dt className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.scriptBible.version', 'Phiên bản')}
               </dt>
-              <dd className='text-stone-800 dark:text-stone-200'>{`v${revision.versionNumber}`}</dd>
+              <dd className='text-studio-ink dark:text-stone-200'>{`v${revision.versionNumber}`}</dd>
             </div>
           )}
         </dl>
@@ -282,7 +282,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
       )}
 
       {isPending && isEditor && (
-        <div className='mt-3 space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-800/60'>
+        <div className='mt-3 space-y-2 rounded-lg bg-studio-paper-warm p-3 dark:bg-stone-800/60'>
           <p className='flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300'>
             <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
             {chapterNumber != null
@@ -296,7 +296,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                 : t('production.scriptBible.pendingNote', 'Bản concept đang chờ xác nhận.')}
           </p>
           {revision?.writerEndorsement?.endorsed && (
-            <p className='text-xs text-stone-600 dark:text-stone-400'>
+            <p className='text-xs text-studio-ink-muted dark:text-stone-400'>
               {revision.writerEndorsement.endorsedByName && revision.writerEndorsement.endorsedAt
                 ? t(
                     'production.scriptBible.writerEndorsedWithDetails',
@@ -316,7 +316,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
             </p>
           )}
           {isOwnSubmission ? (
-            <p className='text-xs text-stone-600 dark:text-stone-400'>
+            <p className='text-xs text-studio-ink-muted dark:text-stone-400'>
               {t(
                 'production.scriptBible.ownSubmission',
                 'Bạn đã nộp bản này — cần Editor khác xác nhận',
@@ -325,7 +325,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           ) : (
             <>
               <label
-                className='block text-xs text-stone-600 dark:text-stone-400'
+                className='block text-xs text-studio-ink-muted dark:text-stone-400'
                 htmlFor={`rework-${entry.id}`}
               >
                 {t('production.scriptBible.reasonLabel', 'Lý do (bắt buộc khi yêu cầu làm lại)')}
@@ -338,7 +338,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                   setReasonError(null);
                 }}
                 rows={2}
-                className='w-full rounded-lg border border-stone-200 bg-white p-2 text-xs dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+                className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-xs dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
               />
               {reasonError && (
                 <p className='text-xs text-rose-600 dark:text-rose-400' role='alert'>

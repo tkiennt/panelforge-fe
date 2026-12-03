@@ -230,7 +230,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
       footer={
         <div className='flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
           <div
-            className='flex min-w-0 items-center gap-2 text-xs text-stone-600'
+            className='flex min-w-0 items-center gap-2 text-xs text-studio-ink-muted'
             aria-live='polite'
           >
             {parsedResult.pagesCount > 0 ? (
@@ -247,7 +247,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                     })}
               </Badge>
             ) : (
-              <span className='text-stone-500'>{t('scriptImport.emptyFooter')}</span>
+              <span className='text-studio-ink-subtle'>{t('scriptImport.emptyFooter')}</span>
             )}
           </div>
 
@@ -347,14 +347,14 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
             }
           />
           <CardBody className='py-3'>
-            <label className='grid max-w-32 gap-1 text-xs font-semibold text-stone-700'>
+            <label className='grid max-w-32 gap-1 text-xs font-semibold text-studio-ink-muted'>
               <span>{t('scriptImport.startingPage')}</span>
               <input
                 type='number'
                 min={1}
                 value={startingPage}
                 onChange={(e) => setStartingPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                className='min-h-9 w-full rounded-md border border-stone-300 bg-white px-3 text-sm font-bold text-stone-900 outline-none transition-colors focus:border-orange-500 focus:ring-2 focus:ring-orange-200'
+                className='min-h-9 w-full rounded-md border border-studio-line bg-studio-paper-pure px-3 text-sm font-bold text-studio-ink outline-none transition-colors focus:border-orange-500 focus:ring-2 focus:ring-orange-200'
               />
             </label>
           </CardBody>
@@ -375,7 +375,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               }
               actions={
                 <div
-                  className='flex items-center rounded-lg bg-stone-100 p-1'
+                  className='flex items-center rounded-lg bg-studio-hover p-1'
                   role='tablist'
                   aria-label={t('scriptImport.sourceTabsLabel')}
                 >
@@ -386,8 +386,8 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                     aria-selected={activeTab === 'paste'}
                     className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                       activeTab === 'paste'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
+                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
+                        : 'text-studio-ink-muted hover:text-studio-ink'
                     }`}
                   >
                     {t('scriptImport.pasteText')}
@@ -402,8 +402,8 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                     aria-selected={activeTab === 'file'}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                       activeTab === 'file'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
+                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
+                        : 'text-studio-ink-muted hover:text-studio-ink'
                     }`}
                   >
                     <Upload className='size-3.5' aria-hidden='true' />
@@ -431,10 +431,10 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                   setConfirmReplace(false);
                 }}
                 placeholder={t('scriptImport.placeholder')}
-                className='min-h-[22rem] w-full flex-1 resize-none border-0 bg-white p-4 font-mono text-xs leading-relaxed text-stone-800 outline-none placeholder:text-stone-400 focus:ring-2 focus:ring-inset focus:ring-orange-300'
+                className='min-h-[22rem] w-full flex-1 resize-none border-0 bg-studio-paper-pure p-4 font-mono text-xs leading-relaxed text-studio-ink outline-none placeholder:text-studio-ink-faint focus:ring-2 focus:ring-inset focus:ring-orange-300'
               />
 
-              <div className='flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-4 py-2 text-xs text-stone-500'>
+              <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft bg-studio-paper-warm px-4 py-2 text-xs text-studio-ink-subtle'>
                 <span>
                   {inputContent
                     ? t('scriptImport.inputStats', {
@@ -459,7 +459,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               subtitle={t('scriptImport.previewSubtitle')}
               actions={
                 <div
-                  className='flex items-center rounded-lg bg-stone-100 p-1'
+                  className='flex items-center rounded-lg bg-studio-hover p-1'
                   role='tablist'
                   aria-label={t('scriptImport.previewTabsLabel')}
                 >
@@ -470,8 +470,8 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                     aria-selected={previewTab === 'visual'}
                     className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                       previewTab === 'visual'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
+                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
+                        : 'text-studio-ink-muted hover:text-studio-ink'
                     }`}
                     title={t('scriptImport.visualPreviewTitle')}
                   >
@@ -484,8 +484,8 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                     aria-selected={previewTab === 'text'}
                     className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                       previewTab === 'text'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
+                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
+                        : 'text-studio-ink-muted hover:text-studio-ink'
                     }`}
                     title={t('scriptImport.scriptPreviewTitle')}
                   >
@@ -495,7 +495,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               }
             />
 
-            <CardBody className='flex min-h-0 flex-1 flex-col gap-3 bg-stone-50/70 p-3'>
+            <CardBody className='flex min-h-0 flex-1 flex-col gap-3 bg-studio-paper-warm/70 p-3'>
               {parsedResult.pagesCount > 0 && (
                 <div
                   className='flex flex-wrap gap-2'
@@ -518,14 +518,14 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                 </div>
               )}
 
-              <div className='min-h-[20rem] flex-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-3 [scrollbar-gutter:stable]'>
+              <div className='min-h-[20rem] flex-1 overflow-y-auto rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3 [scrollbar-gutter:stable]'>
                 {parsedResult.blocks.length === 0 ? (
-                  <div className='flex h-full flex-col items-center justify-center space-y-3 px-6 text-center text-stone-500'>
-                    <span className='grid size-12 place-items-center rounded-full bg-stone-100 text-stone-400'>
+                  <div className='flex h-full flex-col items-center justify-center space-y-3 px-6 text-center text-studio-ink-subtle'>
+                    <span className='grid size-12 place-items-center rounded-full bg-studio-hover text-studio-ink-faint'>
                       <Gauge className='size-6' aria-hidden='true' />
                     </span>
                     <div>
-                      <p className='text-sm font-semibold text-stone-700'>
+                      <p className='text-sm font-semibold text-studio-ink-muted'>
                         {t('scriptImport.emptyPreviewTitle')}
                       </p>
                       <p className='mt-1 text-xs'>{t('scriptImport.emptyPreviewDesc')}</p>
@@ -543,7 +543,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                             <span>
                               {t('scriptImport.pageHeading', { number: block.pageNumber || '01' })}
                             </span>
-                            <span className='font-normal text-stone-300'>
+                            <span className='font-normal text-studio-ink-faint'>
                               {t('scriptImport.pageBreak')}
                             </span>
                           </div>
@@ -554,7 +554,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='flex items-center justify-between rounded-r-md border-l-4 border-orange-500 bg-orange-50/80 p-2.5 text-xs'
+                            className='flex items-center justify-between rounded-r-md border-l-4 border-orange-500 bg-studio-accent-soft/80 p-2.5 text-xs'
                           >
                             <span className='font-bold text-orange-900'>
                               {t('scriptImport.panelHeading', {
@@ -574,16 +574,16 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='ml-4 p-2 bg-white border border-stone-200 rounded-lg text-xs space-y-0.5 shadow-2xs'
+                            className='ml-4 p-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs space-y-0.5 shadow-2xs'
                           >
                             <div
                               data-testid='dialogue-speaker'
-                              className='flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-stone-900'
+                              className='flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-studio-ink'
                             >
                               <span className='w-1.5 h-1.5 rounded-full bg-blue-600' />
                               <span>{block.character || t('scriptImport.characterFallback')}</span>
                             </div>
-                            <p className='text-stone-800 italic pl-3'>"{block.content}"</p>
+                            <p className='text-studio-ink italic pl-3'>"{block.content}"</p>
                           </div>
                         );
                       }
@@ -603,9 +603,9 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='ml-4 p-2 bg-stone-100 border border-stone-300 rounded text-xs text-stone-700 italic'
+                            className='ml-4 p-2 bg-studio-hover border border-studio-line rounded text-xs text-studio-ink-muted italic'
                           >
-                            <strong className='not-italic font-bold text-stone-800'>
+                            <strong className='not-italic font-bold text-studio-ink'>
                               {t('scriptImport.captionPrefix')}:
                             </strong>{' '}
                             {block.content}
@@ -616,7 +616,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                       return (
                         <div
                           key={idx}
-                          className='ml-4 text-xs text-stone-600 pl-2 border-l border-stone-300 leading-relaxed'
+                          className='ml-4 text-xs text-studio-ink-muted pl-2 border-l border-studio-line leading-relaxed'
                         >
                           {block.content}
                         </div>
@@ -624,7 +624,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                     })}
                   </div>
                 ) : (
-                  <pre className='font-mono text-xs text-stone-800 whitespace-pre-wrap leading-relaxed'>
+                  <pre className='font-mono text-xs text-studio-ink whitespace-pre-wrap leading-relaxed'>
                     {parsedResult.formattedScript}
                   </pre>
                 )}

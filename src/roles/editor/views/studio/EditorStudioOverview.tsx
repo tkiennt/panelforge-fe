@@ -241,7 +241,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
   return (
     <div
-      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-stone-900 dark:text-stone-100'
+      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-studio-ink dark:text-stone-100'
       data-testid='editor-studio-overview'
     >
       {/* 1. Header chào mừng & hành động */}
@@ -325,7 +325,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       { count: editorQueue.resubmittedCount },
                       '{count} đã nộp lại',
                     )}
-                  <span className='block truncate text-stone-400 dark:text-stone-500'>
+                  <span className='block truncate text-studio-ink-faint dark:text-stone-500'>
                     {t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')}
                   </span>
                 </>
@@ -422,7 +422,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
               <Skeleton className='h-12 w-full rounded-lg' />
             </div>
           ) : editorQueue.queue.length === 0 ? (
-            <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
+            <div className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
               {t('editorOverview.emptyQueue', 'Không còn mục nào cần duyệt.')}
             </div>
           ) : (
@@ -440,7 +440,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                   <Link
                     key={item.id ?? `do-now-${idx}`}
                     to={targetHref}
-                    className='focus-ring flex items-center justify-between gap-3 p-2.5 rounded-lg border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-300 dark:hover:border-stone-600 transition-colors'
+                    className='focus-ring flex items-center justify-between gap-3 p-2.5 rounded-lg border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 hover:border-studio-line dark:hover:border-stone-600 transition-colors'
                     data-testid={`do-now-item-${idx}`}
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
@@ -467,17 +467,17 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                         </span>
                       )}
                       <div className='min-w-0'>
-                        <div className='text-xs font-bold text-stone-900 dark:text-stone-100 truncate'>
+                        <div className='text-xs font-bold text-studio-ink dark:text-stone-100 truncate'>
                           {desc.title}
                         </div>
-                        <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
                           {item.seriesTitle ? `${item.seriesTitle} · ` : ''}
                           {desc.subtitle}
                         </div>
                       </div>
                     </div>
                     <span
-                      className='shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 px-2 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-300'
+                      className='shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded border border-studio-line-soft dark:border-stone-700 bg-studio-paper-warm dark:bg-stone-800 px-2 py-0.5 text-xs font-medium text-studio-ink-muted dark:text-stone-300'
                       data-testid={`wait-chip-${idx}`}
                     >
                       {waitText ? `${waitText} ›` : '›'}
@@ -513,7 +513,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
               </Alert>
             ) : assignedSeries.length === 0 ? (
-              <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
+              <div className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
                 {t(
                   'editorOverview.noAssignedSeries',
                   'Bạn chưa được phân công làm Editor cho series nào.',
@@ -531,7 +531,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                         key={s.id}
                         className='flex items-center justify-between gap-2 py-1 text-xs'
                       >
-                        <span className='truncate font-medium text-stone-700 dark:text-stone-300'>
+                        <span className='truncate font-medium text-studio-ink-muted dark:text-stone-300'>
                           {s.title}
                         </span>
                         <span className='flex shrink-0 items-center gap-2 text-rose-600 dark:text-rose-400'>
@@ -559,12 +559,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                     return (
                       <div
                         key={s.id}
-                        className='flex items-center justify-between py-1 text-xs text-stone-500 dark:text-stone-400'
+                        className='flex items-center justify-between py-1 text-xs text-studio-ink-subtle dark:text-stone-400'
                       >
-                        <span className='font-medium text-stone-700 dark:text-stone-300 truncate'>
+                        <span className='font-medium text-studio-ink-muted dark:text-stone-300 truncate'>
                           {s.title}
                         </span>
-                        <span className='text-stone-400 dark:text-stone-500'>
+                        <span className='text-studio-ink-faint dark:text-stone-500'>
                           {t('editorOverview.noActiveTasks', 'Chưa có việc')}
                         </span>
                       </div>
@@ -575,7 +575,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                     <Link
                       key={s.id}
                       to={buildChapterProductionUrl(workspaceId, s.id)}
-                      className='focus-ring block rounded-md px-1 -mx-1 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                      className='focus-ring block rounded-md px-1 -mx-1 hover:bg-studio-paper-warm dark:hover:bg-stone-800/60'
                       data-testid={`series-progress-link-${s.id}`}
                     >
                       <StageStackBar
@@ -607,7 +607,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           data-testid='panel-processed-by-day'
         >
           {editorQueue.processedByDay == null ? (
-            <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
+            <div className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
               {statsValue(null)}
             </div>
           ) : totalProcessed7Days > 0 ? (
@@ -618,7 +618,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
               data-testid='processed-by-day-chart'
             />
           ) : (
-            <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
+            <div className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
               {t('editorOverview.noData', 'Chưa có dữ liệu')}
             </div>
           )}
@@ -651,9 +651,9 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
       {/* 6. Danh sách Series phụ trách duyệt */}
       <div className='mt-6 pt-2'>
-        <h2 className='text-base font-bold text-stone-900 dark:text-stone-100 mb-3'>
+        <h2 className='text-base font-bold text-studio-ink dark:text-stone-100 mb-3'>
           {t('editorOverview.seriesSectionTitle', 'Series bạn phụ trách duyệt')}{' '}
-          <span className='font-normal text-stone-500 dark:text-stone-400 text-xs'>
+          <span className='font-normal text-studio-ink-subtle dark:text-stone-400 text-xs'>
             ·{' '}
             {t('editorOverview.seriesSectionSubtitle', 'chọn để mở tài nguyên và sản xuất chương')}
           </span>
@@ -687,7 +687,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             ))}
           </div>
         ) : assignedSeries.length === 0 ? (
-          <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500 bg-white dark:bg-stone-900 rounded-xl border border-stone-200/80 dark:border-stone-800 p-6'>
+          <div className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500 bg-studio-paper-pure dark:bg-stone-900 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 p-6'>
             {t(
               'editorOverview.noAssignedSeries',
               'Bạn chưa được phân công làm Editor cho series nào.',
@@ -699,7 +699,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             data-testid='editor-series-grid'
           >
             {visibleSeries.length === 0 && (
-              <div className='col-span-full py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
+              <div className='col-span-full py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
                 {t('editorOverview.noSeriesMatch', 'Không có series khớp')}
               </div>
             )}
@@ -717,12 +717,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 <Link
                   key={s.id}
                   to={seriesOverviewUrl}
-                  className='block p-4 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-400 dark:hover:border-stone-600 hover:shadow-xs transition-all cursor-pointer group text-stone-900 dark:text-stone-100 focus-visible:outline-2 focus-visible:outline-orange-500'
+                  className='block p-4 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 hover:border-stone-400 dark:hover:border-stone-600 hover:shadow-xs transition-all cursor-pointer group text-studio-ink dark:text-stone-100 focus-visible:outline-2 focus-visible:outline-orange-500'
                   data-testid={`editor-series-card-${s.id}`}
                 >
                   {/* Bìa series */}
                   {coverUrl ? (
-                    <div className='h-20 w-full rounded-lg overflow-hidden mb-3 bg-stone-100 dark:bg-stone-800'>
+                    <div className='h-20 w-full rounded-lg overflow-hidden mb-3 bg-studio-hover dark:bg-stone-800'>
                       <AuthenticatedImage
                         src={coverUrl}
                         alt={s.title}
@@ -730,14 +730,14 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       />
                     </div>
                   ) : (
-                    <div className='h-20 w-full rounded-lg mb-3 flex items-center justify-center bg-stone-100 dark:bg-stone-800 px-3 text-center font-bold text-sm text-stone-600 dark:text-stone-300'>
+                    <div className='h-20 w-full rounded-lg mb-3 flex items-center justify-center bg-studio-hover dark:bg-stone-800 px-3 text-center font-bold text-sm text-studio-ink-muted dark:text-stone-300'>
                       {s.title}
                     </div>
                   )}
 
                   {/* Tên series & Badge Chờ bạn */}
                   <div className='flex items-center justify-between gap-2'>
-                    <span className='font-bold text-sm text-stone-900 dark:text-stone-100 truncate'>
+                    <span className='font-bold text-sm text-studio-ink dark:text-stone-100 truncate'>
                       {s.title}
                     </span>
                     {waitingCount > 0 ? (
@@ -757,7 +757,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       {activeChapters.slice(0, 3).map((c) => (
                         <span
                           key={c.chapterId}
-                          className='inline-flex items-center gap-1 text-xs text-stone-600 dark:text-stone-400'
+                          className='inline-flex items-center gap-1 text-xs text-studio-ink-muted dark:text-stone-400'
                         >
                           {t('editorOverview.chapterShort', { number: c.chapterNumber })}
                           <PhasePill chapterStatus={c.status} variant='short' />
@@ -768,9 +768,9 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
                   {/* Thanh 3 giai đoạn của chương đang SX */}
                   {currentChap && (
-                    <div className='mt-3 pt-2.5 border-t border-stone-100 dark:border-stone-800/60'>
+                    <div className='mt-3 pt-2.5 border-t border-studio-line-soft dark:border-stone-800/60'>
                       <PhaseBar phases={phasePercents(currentChap)} />
-                      <div className='flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 mt-1.5'>
+                      <div className='flex items-center justify-between text-xs text-studio-ink-subtle dark:text-stone-400 mt-1.5'>
                         <span className='truncate'>
                           {t('editorOverview.chapterShort', { number: currentChap.chapterNumber })}
                           {currentChap.title ? ` · ${currentChap.title}` : ''}
