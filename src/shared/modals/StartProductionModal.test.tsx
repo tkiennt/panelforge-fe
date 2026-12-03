@@ -389,19 +389,16 @@ describe('StartProductionModal Component', () => {
       expect(screen.getByTestId('gate1-submit-error')).toBeInTheDocument();
       expect(screen.getByText('Lỗi xung đột khi bắt đầu sản xuất')).toBeInTheDocument();
       expect(screen.getByText(/Nhân vật Y/)).toBeInTheDocument();
-      expect(screen.getByTestId('gate1-quick-crowd-entry-2')).toBeInTheDocument();
       expect(defaultProps.onShowToast).toHaveBeenCalledWith(
         'Lỗi xung đột khi bắt đầu sản xuất',
         '',
       );
     });
 
-    // Producer quick-resolves background NPC as IsCrowd right inside 409 blocker list
-    fireEvent.click(screen.getByTestId('gate1-quick-crowd-entry-2'));
-    await waitFor(() => {
-      expect(bibleService.setBibleEntryCrowd).toHaveBeenCalledWith('series-1', 'entry-2', true);
-      expect(screen.queryByTestId('gate1-quick-crowd-entry-2')).not.toBeInTheDocument();
-    });
+    // Q19 (chốt 2026-12-03): chỉ Writer đặt Quần chúng; Producer chỉ thấy nhắc chuyển cho Writer
+    expect(screen.queryByTestId('gate1-quick-crowd-entry-2')).not.toBeInTheDocument();
+    expect(screen.getByText('Writer gắn Bible hoặc đặt Quần chúng')).toBeInTheDocument();
+    expect(bibleService.setBibleEntryCrowd).not.toHaveBeenCalled();
   });
 
   it('forwards lots in StartChapterProductionResultDto to onSuccess and surfaces exact 409 message when page range is already assigned', async () => {
@@ -485,7 +482,10 @@ describe('StartProductionModal Component', () => {
     await waitFor(() => {
       // A7: BE chỉ tạo lô công đoạn đầu; Letter vẫn gửi để lưu vào kế hoạch cho R1 (ASG-10)
       expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
-        stageAssignments: [pencilRange('user-artist-1', 1, 3), letterRange('user-letterer-1', 1, 3)],
+        stageAssignments: [
+          pencilRange('user-artist-1', 1, 3),
+          letterRange('user-letterer-1', 1, 3),
+        ],
         splitMode: 'ByPage',
         firstStageOnly: true,
       });

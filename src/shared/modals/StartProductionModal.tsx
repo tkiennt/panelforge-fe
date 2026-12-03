@@ -15,7 +15,6 @@ import {
   ChapterCastDto,
   ChapterCastBlockerDto,
 } from '@/services/chapterCast.service';
-import { bibleService } from '@/services/bible.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
@@ -90,7 +89,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     changes: ManifestBibleChangeDto[];
     panelLabels: Record<string, { pageNumber?: number; panelNumber: number }>;
   } | null>(null);
-  const [togglingCrowdId, setTogglingCrowdId] = useState<string | null>(null);
 
   const castLookup = useMemo(() => {
     const panels = new Map<string, { pageNumber?: number; panelNumber: number }>();
@@ -130,7 +128,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const resetForm = useCallback(() => {
     setSubmitError(null);
     setSubmitBlockers([]);
-    setTogglingCrowdId(null);
     setOutdated(null);
     setManifestOutdated(null);
   }, []);
@@ -242,40 +239,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
   const canSubmit = !loading && !submitting && !isBibleBlocked && plan.isValid && pages.length > 0;
-
-  const handleQuickMarkCrowd = async (bibleEntryId: string) => {
-    if (!seriesId || !bibleEntryId) return;
-    setTogglingCrowdId(bibleEntryId);
-    try {
-      await bibleService.setBibleEntryCrowd(seriesId, bibleEntryId, true);
-      const updatedCast = await chapterCastService.getChapterCast(chapterId).catch(() => null);
-      if (updatedCast) {
-        setCast(updatedCast);
-      }
-      setSubmitBlockers((prev) => {
-        const remaining = prev.filter((b) => b.bibleEntryId !== bibleEntryId);
-        if (remaining.length === 0) {
-          setSubmitError(null);
-        }
-        return remaining;
-      });
-      onShowToast?.(
-        t('seriesChaptersModal.startProductionModal.crowdMarkedTitle', 'Đã đánh dấu Quần chúng'),
-        '',
-      );
-    } catch (err: any) {
-      onShowToast?.(
-        err?.message ||
-          t(
-            'seriesChaptersModal.startProductionModal.crowdMarkFailed',
-            'Không thể đánh dấu Quần chúng',
-          ),
-        '',
-      );
-    } finally {
-      setTogglingCrowdId(null);
-    }
-  };
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -544,19 +507,13 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                                 <span className='font-bold'>{b.entryName}</span>: {b.reason}
                                 {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
                               </span>
-                              {b.bibleEntryId && seriesId && (
-                                <button
-                                  type='button'
-                                  disabled={togglingCrowdId === b.bibleEntryId}
-                                  onClick={() => void handleQuickMarkCrowd(b.bibleEntryId)}
-                                  data-testid={`gate1-quick-crowd-${b.bibleEntryId}`}
-                                  className='px-2 py-0.5 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-sans text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50'
-                                >
+                              {b.bibleEntryId && (
+                                <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
                                   {t(
-                                    'seriesChaptersModal.startProductionModal.markCrowdQuickBtn',
-                                    'Đánh dấu Quần chúng',
+                                    'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
+                                    'Writer gắn Bible hoặc đặt Quần chúng',
                                   )}
-                                </button>
+                                </span>
                               )}
                             </li>
                           ))}
@@ -746,19 +703,13 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                             <span className='font-bold'>{b.entryName}</span>: {b.reason}
                             {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
                           </span>
-                          {b.bibleEntryId && seriesId && (
-                            <button
-                              type='button'
-                              disabled={togglingCrowdId === b.bibleEntryId}
-                              onClick={() => void handleQuickMarkCrowd(b.bibleEntryId)}
-                              data-testid={`gate1-quick-crowd-${b.bibleEntryId}`}
-                              className='px-2 py-0.5 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-sans text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50'
-                            >
+                          {b.bibleEntryId && (
+                            <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
                               {t(
-                                'seriesChaptersModal.startProductionModal.markCrowdQuickBtn',
-                                'Đánh dấu Quần chúng',
+                                'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
+                                'Writer gắn Bible hoặc đặt Quần chúng',
                               )}
-                            </button>
+                            </span>
                           )}
                         </li>
                       ))}

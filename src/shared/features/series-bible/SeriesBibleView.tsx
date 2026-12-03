@@ -1341,10 +1341,15 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             entities={localEntities}
             rawEntries={rawEntries}
             chapters={chaptersList}
-            onAddEntity={() => setAddEntityOpen(true)}
-            onAddEra={(ent) => {
-              void handleOpenAddRevision(ent, null, false, undefined, false, true);
-            }}
+            // IMP-0.1: tạo mục/biến thể Bible chỉ dành cho Writer của Series; Producer chỉ xem
+            onAddEntity={canCreateDraft ? () => setAddEntityOpen(true) : undefined}
+            onAddEra={
+              canCreateDraft
+                ? (ent) => {
+                    void handleOpenAddRevision(ent, null, false, undefined, false, true);
+                  }
+                : undefined
+            }
             onOpenDetail={(ent) => {
               setSelectedEntity(ent);
               setWorkbenchOpen(true);
@@ -2039,23 +2044,35 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                               </button>
                             )}
 
-                            <button
-                              type='button'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleToggleCrowd(entity);
-                              }}
-                              className={`px-2 py-0.5 rounded text-xs font-semibold transition-colors ${
-                                entity.isCrowd
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                              }`}
-                              data-testid={`crowd-badge-${entity.id}`}
-                            >
-                              {entity.isCrowd
-                                ? t('bible.view.crowdStatusActive', 'Quần chúng')
-                                : t('bible.view.crowdStatusSet', 'Đặt Quần chúng')}
-                            </button>
+                            {/* Q19 (chốt 2026-12-03): chỉ Writer bật/tắt Quần chúng; vai khác chỉ thấy nhãn */}
+                            {isWriter ? (
+                              <button
+                                type='button'
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleToggleCrowd(entity);
+                                }}
+                                className={`px-2 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                  entity.isCrowd
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                                }`}
+                                data-testid={`crowd-badge-${entity.id}`}
+                              >
+                                {entity.isCrowd
+                                  ? t('bible.view.crowdStatusActive', 'Quần chúng')
+                                  : t('bible.view.crowdStatusSet', 'Đặt Quần chúng')}
+                              </button>
+                            ) : (
+                              entity.isCrowd && (
+                                <span
+                                  className='px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800'
+                                  data-testid={`crowd-badge-${entity.id}`}
+                                >
+                                  {t('bible.view.crowdStatusActive', 'Quần chúng')}
+                                </span>
+                              )
+                            )}
                           </div>
                         </div>
                       );
@@ -2304,24 +2321,22 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 </button>
                               )}
 
-                            {activeEffRev?.reviewStatus === 'CanonLocked' &&
-                              (isWriter || isProducer) && (
-                                <button
-                                  type='button'
-                                  onClick={() =>
-                                    runEntityMenuAction(
-                                      () =>
-                                        void handleOpenAddRevision(selectedEntity, activeEffRev),
-                                    )
-                                  }
-                                  className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-800 hover:bg-stone-50 flex items-center gap-2 transition-colors cursor-pointer'
-                                >
-                                  <Lock className='w-3.5 h-3.5 text-stone-600 shrink-0' />
-                                  <span>
-                                    {t('bible.canonLock.supersedeAction', 'Thay thế bản khoá')}
-                                  </span>
-                                </button>
-                              )}
+                            {activeEffRev?.reviewStatus === 'CanonLocked' && isWriter && (
+                              <button
+                                type='button'
+                                onClick={() =>
+                                  runEntityMenuAction(
+                                    () => void handleOpenAddRevision(selectedEntity, activeEffRev),
+                                  )
+                                }
+                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-800 hover:bg-stone-50 flex items-center gap-2 transition-colors cursor-pointer'
+                              >
+                                <Lock className='w-3.5 h-3.5 text-stone-600 shrink-0' />
+                                <span>
+                                  {t('bible.canonLock.supersedeAction', 'Thay thế bản khoá')}
+                                </span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -2515,7 +2530,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onRequestRework={(ent, rev) => handleOpenReworkModal(rev, ent)}
           onConfirmCanon={(rev) => handleConfirmCanon(rev, selectedEntity)}
           onShowToast={onShowToast}
-          onToggleCrowd={handleToggleCrowd}
+          onToggleCrowd={isWriter ? handleToggleCrowd : undefined}
           onZoomImage={(img) => setSelectedImageZoom(img)}
           onDeleteRevision={(ent, rev) => handleDeleteRevision(ent, rev)}
           onSubmitConceptFile={handleSubmitConceptFile}

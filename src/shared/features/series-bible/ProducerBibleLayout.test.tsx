@@ -225,6 +225,23 @@ describe('ProducerBibleLayout (P07)', () => {
 
     expect(mockOnAddEntity).toHaveBeenCalledTimes(1);
   });
+
+  it('hides add entry and add era buttons when the viewer cannot author the Bible (IMP-0.1)', () => {
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1']}>
+        <ProducerBibleLayout
+          seriesTitle='Dragon Quest'
+          entities={mockEntities}
+          rawEntries={mockRawEntries}
+          onOpenDetail={mockOnOpenDetail}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Kaito' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /\+ Thêm mục/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /\+ Era/i })).not.toBeInTheDocument();
+  });
 });
 
 describe('P07 · Workbench chi tiết (BibleEntityDetailModal) khi Producer mở', () => {

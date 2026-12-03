@@ -635,7 +635,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     });
 
     it('keeps controls compact and exposes the desktop viewport workspace', () => {
-      render(<BibleEntityDetailModal {...defaultProps} />);
+      render(<BibleEntityDetailModal {...defaultProps} isProducer={false} isWriter />);
 
       expect(screen.getByTestId('bible-control-deck')).toHaveClass('rounded-t-xl');
       expect(screen.getByTestId('variant-selector')).toHaveClass('-mt-3', 'rounded-b-xl');
@@ -652,6 +652,15 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(within(comments).getByTestId('concept-comments-section')).toBeInTheDocument();
       expect(within(comments).getByTestId('create-concept-comment-btn')).toBeInTheDocument();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows concept comments read-only to a Producer without a series craft role (§5.1)', () => {
+      render(<BibleEntityDetailModal {...defaultProps} />);
+
+      const comments = screen.getByTestId('bible-comments-column');
+      expect(within(comments).getByTestId('concept-comments-section')).toBeInTheDocument();
+      expect(within(comments).queryByTestId('create-concept-comment-btn')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('detail-toggle-crowd-btn')).not.toBeInTheDocument();
     });
 
     it('shows a compact handoff for Artist on a Draft visual entry', () => {

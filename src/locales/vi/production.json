@@ -1089,7 +1089,7 @@
       "submittingBtn": "Đang bắt đầu...",
       "toastSuccessTitle": "Đã bắt đầu sản xuất",
       "toastSuccessDesc": "Chương {number} đã chuyển sang InProduction. Kịch bản đã được đóng băng.",
-      "markCrowdQuickBtn": "Đánh dấu Quần chúng",
+      "writerResolvesBlocker": "Writer gắn Bible hoặc đặt Quần chúng",
       "versionOutdatedTitle": "Writer đã nộp kịch bản mới (v{version}).",
       "versionOutdatedDesc": "Bản bạn đang xem đã cũ. Xem thay đổi bên dưới rồi xác nhận bắt đầu sản xuất lại.",
       "manifestOutdatedTitle": "Series Bible của chương đã đổi sau khi Writer gửi duyệt.",
@@ -1105,8 +1105,6 @@
       "manifestOutdatedAddedVersion": "Mới thêm ({version})",
       "manifestOutdatedRemoved": "Đã gỡ",
       "manifestOutdatedRemovedVersion": "Đã gỡ ({version})",
-      "crowdMarkedTitle": "Đã đánh dấu Quần chúng",
-      "crowdMarkFailed": "Không thể đánh dấu Quần chúng",
       "firstStageOnlyLabel": "Chỉ giao công đoạn đầu",
       "firstStageOnlyHint": "Chỉ tạo việc cho công đoạn đầu. Người và hạn của các công đoạn sau được lưu vào kế hoạch của chương; hệ thống giao theo kế hoạch khi đến lượt.",
       "split": {

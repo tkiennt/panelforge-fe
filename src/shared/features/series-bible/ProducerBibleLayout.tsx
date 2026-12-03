@@ -30,8 +30,9 @@ export interface ProducerBibleLayoutProps {
   entities: BibleEntity[];
   rawEntries: Record<string, BibleEntryDto>;
   chapters?: ProducerBibleChapterRef[];
-  onAddEntity: () => void;
-  onAddEra: (entity: BibleEntity) => void;
+  /** Chỉ truyền khi người xem được soạn Bible (Writer của Series); bỏ trống thì ẩn nút. */
+  onAddEntity?: () => void;
+  onAddEra?: (entity: BibleEntity) => void;
   onOpenDetail?: (entity: BibleEntity) => void;
 }
 
@@ -440,17 +441,19 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 })}
               </div>
 
-              <div className='pt-2 border-t border-stone-100 dark:border-stone-800'>
-                <button
-                  type='button'
-                  onClick={onAddEntity}
-                  aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
-                  className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
-                >
-                  <Plus className='w-3.5 h-3.5' />
-                  <span>{t('producer.bible.newCharacter', '+ Nhân vật')}</span>
-                </button>
-              </div>
+              {onAddEntity && (
+                <div className='pt-2 border-t border-stone-100 dark:border-stone-800'>
+                  <button
+                    type='button'
+                    onClick={onAddEntity}
+                    aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
+                    className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
+                  >
+                    <Plus className='w-3.5 h-3.5' />
+                    <span>{t('producer.bible.newCharacter', '+ Nhân vật')}</span>
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -507,17 +510,19 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 })}
               </div>
 
-              <div className='pt-2 border-t border-stone-100 dark:border-stone-800'>
-                <button
-                  type='button'
-                  onClick={onAddEntity}
-                  aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
-                  className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
-                >
-                  <Plus className='w-3.5 h-3.5' />
-                  <span>{t('producer.bible.newEntry', '+ Mục mới')}</span>
-                </button>
-              </div>
+              {onAddEntity && (
+                <div className='pt-2 border-t border-stone-100 dark:border-stone-800'>
+                  <button
+                    type='button'
+                    onClick={onAddEntity}
+                    aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
+                    className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
+                  >
+                    <Plus className='w-3.5 h-3.5' />
+                    <span>{t('producer.bible.newEntry', '+ Mục mới')}</span>
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -530,13 +535,15 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 icon={<User className='w-8 h-8 text-stone-300' />}
                 title={t('producer.bible.emptyCharacters', 'Series chưa có nhân vật nào.')}
                 action={
-                  <button
-                    type='button'
-                    onClick={onAddEntity}
-                    className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer'
-                  >
-                    {t('producer.bible.newCharacter', '+ Nhân vật')}
-                  </button>
+                  onAddEntity && (
+                    <button
+                      type='button'
+                      onClick={onAddEntity}
+                      className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer'
+                    >
+                      {t('producer.bible.newCharacter', '+ Nhân vật')}
+                    </button>
+                  )
                 }
               />
             ) : (
@@ -567,14 +574,16 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         <span>{t('producer.bible.editOrDetail', 'Chi tiết / Sửa')}</span>
                       </button>
                     )}
-                    <button
-                      type='button'
-                      onClick={() => onAddEra(selectedItem)}
-                      className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 cursor-pointer shadow-2xs'
-                    >
-                      <Plus className='w-3.5 h-3.5' />
-                      <span>{t('producer.bible.newEra', '+ Era')}</span>
-                    </button>
+                    {onAddEra && (
+                      <button
+                        type='button'
+                        onClick={() => onAddEra(selectedItem)}
+                        className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 cursor-pointer shadow-2xs'
+                      >
+                        <Plus className='w-3.5 h-3.5' />
+                        <span>{t('producer.bible.newEra', '+ Era')}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -723,13 +732,15 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 'Chưa có mục {category}.',
               )}
               action={
-                <button
-                  type='button'
-                  onClick={onAddEntity}
-                  className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer'
-                >
-                  {t('producer.bible.newEntry', '+ Mục mới')}
-                </button>
+                onAddEntity && (
+                  <button
+                    type='button'
+                    onClick={onAddEntity}
+                    className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer'
+                  >
+                    {t('producer.bible.newEntry', '+ Mục mới')}
+                  </button>
+                )
               }
             />
           ) : (

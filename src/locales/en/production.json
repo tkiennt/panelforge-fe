@@ -1089,7 +1089,7 @@
       "submittingBtn": "Starting...",
       "toastSuccessTitle": "Production started",
       "toastSuccessDesc": "Chapter {number} transitioned to InProduction. Script has been frozen.",
-      "markCrowdQuickBtn": "Mark as Crowd",
+      "writerResolvesBlocker": "Writer links it to the Bible or marks it as Crowd",
       "versionOutdatedTitle": "The Writer submitted a newer script (v{version}).",
       "versionOutdatedDesc": "The version you are viewing is outdated. Review the changes below, then confirm starting production again.",
       "manifestOutdatedTitle": "The chapter's Series Bible changed after the Writer submitted.",
@@ -1105,8 +1105,6 @@
       "manifestOutdatedAddedVersion": "Added ({version})",
       "manifestOutdatedRemoved": "Removed",
       "manifestOutdatedRemovedVersion": "Removed ({version})",
-      "crowdMarkedTitle": "Marked as Crowd",
-      "crowdMarkFailed": "Failed to mark as Crowd",
       "firstStageOnlyLabel": "Assign first stage only",
       "firstStageOnlyHint": "Only the first stage gets tasks now. People and due dates for later stages are saved in the chapter plan and assigned automatically when each stage is reached.",
       "split": {
