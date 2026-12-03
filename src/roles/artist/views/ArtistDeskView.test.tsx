@@ -21,7 +21,6 @@ import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { beforeEach } from 'vitest';
 
 beforeEach(() => {
-  vi.spyOn(assignmentService, 'getAssignments').mockResolvedValue([]);
   vi.spyOn(assignmentService, 'getChangeRequests').mockResolvedValue([]);
   vi.spyOn(chapterEditionService, 'getChapterEditions').mockResolvedValue([]);
 });
@@ -393,17 +392,19 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
 describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Paths', () => {
   it('shows a waiting state when a pre-production chapter is opened directly', async () => {
     vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValueOnce({
-      items: [{
-        id: 'chap-draft',
-        seriesId: 'ser-1',
-        chapterNumber: 2,
-        status: 'PreProduction',
-        isScriptFrozen: false,
-        versionVector: 1,
-        createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 1,
-        pagesCount: 0,
-      }],
+      items: [
+        {
+          id: 'chap-draft',
+          seriesId: 'ser-1',
+          chapterNumber: 2,
+          status: 'PreProduction',
+          isScriptFrozen: false,
+          versionVector: 1,
+          createdAt: '2026-01-01T00:00:00Z',
+          scenesCount: 1,
+          pagesCount: 0,
+        },
+      ],
       totalCount: 1,
       pageIndex: 1,
       pageSize: 20,
@@ -411,7 +412,9 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     });
 
     render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist/desk?chapterId=chap-draft']}>
+      <MemoryRouter
+        initialEntries={['/workspaces/ws-1/series/ser-1/artist/desk?chapterId=chap-draft']}
+      >
         <Routes>
           <Route
             path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
@@ -520,68 +523,34 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
       transitions: [],
     });
 
-    vi.spyOn(assignmentService, 'getAssignments').mockResolvedValue([
-      {
-        id: 'assign-pencil',
-        seriesId: 'ser-1',
-        chapterId: 'chap-1',
-        entityType: 'Chapter',
-        targetEntityId: 'chap-1',
-        pipelineStageId: 'st-pencil',
-        assigneeUserId: 'user-1',
-        assignedRole: 'ARTIST',
-        brief: 'Vẽ chương 1',
-        status: 'InProgress',
-        priority: 'Medium',
-        createdAt: '2026-01-01T00:00:00Z',
-      },
-      {
-        id: 'assign-ink',
-        seriesId: 'ser-1',
-        chapterId: 'chap-1',
-        entityType: 'Chapter',
-        targetEntityId: 'chap-1',
-        pipelineStageId: 'st-ink',
-        assigneeUserId: 'user-1',
-        assignedRole: 'ARTIST',
-        brief: 'Đi nét chương 1',
-        status: 'Assigned',
-        priority: 'Medium',
-        createdAt: '2026-01-01T00:00:00Z',
-      },
-      {
-        id: 'assign-letter',
-        seriesId: 'ser-1',
-        chapterId: 'chap-1',
-        entityType: 'Chapter',
-        targetEntityId: 'chap-1',
-        pipelineStageId: 'st-dialogue',
-        assigneeUserId: 'user-1',
-        assignedRole: 'ARTIST',
-        brief: 'Đặt chữ chương 1',
-        status: 'Assigned',
-        priority: 'Medium',
-        createdAt: '2026-01-01T00:00:00Z',
-      },
-    ]);
-
-    vi.spyOn(assignmentService, 'startAssignment').mockResolvedValue(undefined as any);
+    const gridCell = (id: string, stage: string, status: string) => ({
+      id,
+      pipelineStageId: stage,
+      pageId: null,
+      status,
+      lotId: `lot-${id}`,
+      assigneeUserId: 'user-1',
+      isInputOutdated: false,
+      isStartable: true,
+      rowVersion: 1,
+    });
+    vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [],
+      pages: [],
+      lots: [],
+      tasks: [
+        gridCell('cell-pencil', 'st-pencil', 'InProgress'),
+        gridCell('cell-ink', 'st-ink', 'Assigned'),
+        gridCell('cell-letter', 'st-dialogue', 'Assigned'),
+      ],
+    } as any);
+    vi.spyOn(assignmentService, 'startStageTask').mockResolvedValue(undefined as any);
     const submitSpy = vi
-      .spyOn(assignmentService, 'submitAssignment')
-      .mockImplementation(async (_, id) => ({
-        id,
-        seriesId: 'ser-1',
-        chapterId: 'chap-1',
-        entityType: 'Chapter',
-        targetEntityId: 'chap-1',
-        pipelineStageId: id === 'assign-ink' ? 'st-ink' : 'st-pencil',
-        assigneeUserId: 'user-1',
-        assignedRole: 'ARTIST',
-        brief: 'Vẽ chương 1',
-        status: 'Submitted',
-        priority: 'Medium',
-        createdAt: '2026-01-01T00:00:00Z',
-      }));
+      .spyOn(assignmentService, 'submitStageTasks')
+      .mockImplementation(async (_, ids) =>
+        ids.map((id) => ({ ...gridCell(id, '', 'Submitted') }) as any),
+      );
 
     const pagesSpy = vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([]);
 
@@ -651,7 +620,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     // Submit 1: Pencil -> Ink
     fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
     await waitFor(() => {
-      expect(submitSpy).toHaveBeenCalledWith('chap-1', 'assign-pencil');
+      expect(submitSpy).toHaveBeenCalledWith('chap-1', ['cell-pencil']);
       expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute(
         'data-stage-state',
         'completed',
@@ -674,8 +643,8 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     // Submit 2: Ink completes the Artist workflow.
     fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
     await waitFor(() => {
-      expect(submitSpy).toHaveBeenCalledWith('chap-1', 'assign-ink');
-      expect(submitSpy).not.toHaveBeenCalledWith('chap-1', 'assign-letter');
+      expect(submitSpy).toHaveBeenCalledWith('chap-1', ['cell-ink']);
+      expect(submitSpy).not.toHaveBeenCalledWith('chap-1', ['cell-letter']);
       expect(screen.getByTestId('focus-stage-completed-badge')).toHaveTextContent(
         'Đã nộp chờ duyệt',
       );
@@ -930,23 +899,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
   });
 
   it('shows script coverage and blocks Submit Pencil below 100%', async () => {
-    vi.spyOn(assignmentService, 'getAssignments').mockResolvedValue([
-      {
-        id: 'assign-pencil',
-        seriesId: 'ser-1',
-        chapterId: 'chap-1',
-        entityType: 'Chapter',
-        targetEntityId: 'chap-1',
-        pipelineStageId: 'stage-pencil',
-        assigneeUserId: 'user-1',
-        assignedRole: 'ARTIST',
-        brief: 'Vẽ chì',
-        status: 'InProgress',
-        priority: 'Medium',
-        createdAt: '2026-01-01T00:00:00Z',
-      },
-    ]);
-    const submitSpy = vi.spyOn(assignmentService, 'submitAssignment');
+    const submitSpy = vi.spyOn(assignmentService, 'submitStageTasks');
 
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
@@ -1713,28 +1666,31 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           expiresAtUtc: new Date(Date.now() + 300000).toISOString(),
         };
       });
-      vi.spyOn(assignmentService, 'getAssignments').mockResolvedValue([
-        {
-          id: 'assign-pencil',
-          seriesId: 'ser-1',
-          chapterId: mockChapterId,
-          entityType: 'Chapter',
-          targetEntityId: mockChapterId,
-          pipelineStageId: pencilStageId,
-          assigneeUserId: 'user-1',
-          assignedRole: 'ARTIST',
-          brief: 'Vẽ chì',
-          status: 'Submitted',
-          priority: 'Medium',
-          createdAt: '2026-01-01T00:00:00Z',
-        },
-      ]);
+      const gridCell = (id: string, stage: string, status: string) => ({
+        id,
+        pipelineStageId: stage,
+        pageId: mockPageId,
+        status,
+        lotId: `lot-${id}`,
+        assigneeUserId: 'user-1',
+        isInputOutdated: false,
+        isStartable: true,
+        rowVersion: 1,
+      });
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: mockChapterId,
+        stages: [],
+        pages: [],
+        lots: [],
+        tasks: [
+          gridCell('cell-pencil', pencilStageId, 'Submitted'),
+          gridCell('cell-ink', inkStageId, 'Assigned'),
+        ],
+      } as any);
       render(
         <ToastProvider>
           <MemoryRouter
-            initialEntries={[
-              `/workspaces/ws-1/series/ser-1/artist?chapterId=${mockChapterId}&assignmentId=assign-pencil`,
-            ]}
+            initialEntries={[`/workspaces/ws-1/series/ser-1/artist?chapterId=${mockChapterId}`]}
           >
             <Routes>
               <Route
@@ -1751,7 +1707,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(screen.getByAltText('pencil-sketch.png')).toBeInTheDocument();
       });
 
-      // A submitted Pencil assignment unlocks Ink; saved artwork reloads for the new stage.
+      // A submitted Pencil cell unlocks Ink; saved artwork reloads for the new stage.
       await waitFor(() => {
         expect(getArtworksSpy).toHaveBeenCalledWith(mockChapterId, mockPageId, inkStageId);
         expect(screen.getByAltText('ink-drawing.png')).toBeInTheDocument();

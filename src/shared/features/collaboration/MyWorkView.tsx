@@ -3,10 +3,7 @@ import { Alert, Badge, Button, IconButton, PageHeader } from '@/shared/ui';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
-  Clapperboard,
   ClipboardList,
   CalendarClock,
   Film,
@@ -31,27 +28,9 @@ import {
   type BibleDesignQueueItemDto,
   type BibleEntryDto,
 } from '@/services/bible.service';
-import { scriptLineService, type SceneDto } from '@/services/scriptLine.service';
-import { pageService, type PageDto } from '@/services/page.service';
-import { panelService } from '@/services/panel.service';
-import type {
-  AssignmentDto,
-  PanelDto,
-  StageProgressDto,
-  StageTaskDto,
-  TaskGridReviewItemDto,
-  TaskGridStageDto,
-  WorkspaceAssignmentDto,
-} from '@/types';
-import { AssignmentWorkCard } from './AssignmentWorkCard';
+import type { StageTaskDto, TaskGridReviewItemDto, TaskGridStageDto } from '@/types';
 import { TaskGridReviewCard, TaskLotWorkCard, type MyTaskLotViewItem } from './TaskGridWorkCards';
-import {
-  compareWorkOrder,
-  errorMessage,
-  isReviewerRole,
-  resolveWorkScene,
-  type WorkOrderContext,
-} from './collaborationRules';
+import { errorMessage, isReviewerRole } from './collaborationRules';
 import { PageContainer } from '@/shared/components/PageContainer';
 import {
   ContinueCard,
@@ -69,7 +48,10 @@ import { buildArtistTaskGridUrl, buildBibleUrl, buildScriptEditorUrl } from '@/a
 import { isOpenTaskLot, isOpenWorkCell, writableChapters } from '@/shared/lib/personalWork';
 import { lotHref } from '@/shared/views/myWorkItems';
 import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
-import { formatChapterLabel, stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
+import {
+  formatChapterLabel,
+  stageKindOf,
+} from '@/shared/features/pipeline-board/productionBoard.utils';
 
 interface MyWorkViewProps {
   currentUserId?: string | null;
@@ -104,21 +86,15 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   const [seriesTitle, setSeriesTitle] = useState('');
   const [writerBibleEntries, setWriterBibleEntries] = useState<BibleEntryDto[]>([]);
   const [writerDesignQueue, setWriterDesignQueue] = useState<BibleDesignQueueItemDto[]>([]);
-  const [scenes, setScenes] = useState<SceneDto[]>([]);
-  const [pages, setPages] = useState<PageDto[]>([]);
-  const [panels, setPanels] = useState<PanelDto[]>([]);
-  const [selectedSceneId, setSelectedSceneId] = useState<string>('ALL');
-  const [collapsedScenes, setCollapsedScenes] = useState<Record<string, boolean>>({});
   const [chapterId, setChapterId] = useState<string>(searchParams.get('chapterId') ?? '');
-  const [assignments, setAssignments] = useState<AssignmentDto[]>([]);
-  const [progress, setProgress] = useState<StageProgressDto[]>([]);
   const [tab, setTab] = useState<Tab>(() => (reviewer ? 'review' : 'mine'));
-  const [deadlineFilter, setDeadlineFilter] = useState<(typeof deadlineBuckets)[number] | null>(null);
+  const [deadlineFilter, setDeadlineFilter] = useState<(typeof deadlineBuckets)[number] | null>(
+    null,
+  );
   const [loadingChapters, setLoadingChapters] = useState(true);
   const [chapterReload, setChapterReload] = useState(0);
   const [loadingWork, setLoadingWork] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [studioWork, setStudioWork] = useState<WorkspaceAssignmentDto[]>([]);
   const [studioLots, setStudioLots] = useState<MyTaskLotViewItem[]>([]);
   const [loadingStudio, setLoadingStudio] = useState(false);
   const [gridLots, setGridLots] = useState<MyTaskLotViewItem[]>([]);
@@ -191,11 +167,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           workspaceId ? workspaceService.getMembers(workspaceId) : Promise.resolve([]),
         ]);
         if (cancelled) return;
-        const extraPages = isWriter && chapterPage.totalPages > 1
-          ? await Promise.all(Array.from({ length: chapterPage.totalPages - 1 }, (_, index) =>
-              chapterService.getChaptersBySeries(seriesId, index + 2, 50),
-            ))
-          : [];
+        const extraPages =
+          isWriter && chapterPage.totalPages > 1
+            ? await Promise.all(
+                Array.from({ length: chapterPage.totalPages - 1 }, (_, index) =>
+                  chapterService.getChaptersBySeries(seriesId, index + 2, 50),
+                ),
+              )
+            : [];
         if (cancelled) return;
         setChapters([...chapterPage.items, ...extraPages.flatMap((page) => page.items)]);
         if (pipeline?.stages) setStages(pipeline.stages);
@@ -219,7 +198,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       try {
         if (chapterId === 'ALL_STUDIO') {
           if (!workspaceId) return;
-          const [myLotsRes, reviewQueueRes, legacyList] = await Promise.all([
+          const [myLotsRes, reviewQueueRes] = await Promise.all([
             typeof assignmentService.getMyTaskLots === 'function'
               ? assignmentService
                   .getMyTaskLots(workspaceId, {
@@ -241,13 +220,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                     throw err;
                   })
               : Promise.resolve([]),
-            typeof assignmentService.getMyWorkspaceAssignments === 'function'
-              ? assignmentService
-                  .getMyWorkspaceAssignments(workspaceId, {
-                    seriesId: seriesId || undefined,
-                  })
-                  .catch(() => [])
-              : Promise.resolve([]),
           ]);
           setGridLots(
             (myLotsRes || []).map((lot) => ({
@@ -256,12 +228,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             })),
           );
           setGridReviewItems(reviewQueueRes || []);
-          setAssignments(legacyList || []);
-          setProgress([]);
-          setScenes([]);
-          setPages([]);
-          setPanels([]);
-          setSelectedSceneId('ALL');
         } else {
           const grid =
             typeof assignmentService.getTaskGrid === 'function'
@@ -360,32 +326,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
             setGridLots(lotsFromGrid);
             setGridReviewItems(reviewsFromGrid);
-            setAssignments([]);
-            setProgress([]);
-            setScenes([]);
-            setPages([]);
-            setPanels([]);
-            setSelectedSceneId('ALL');
           } else {
             setGridLots([]);
             setGridReviewItems([]);
-            const [list, prog, sceneList, pageList] = await Promise.all([
-              assignmentService.getAssignments(chapterId),
-              assignmentService.getStageProgress(chapterId),
-              scriptLineService.getScenesByChapter(chapterId).catch(() => [] as SceneDto[]),
-              pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
-            ]);
-            // Cảnh gắn trên Panel (Page không có sceneId), nên cần panel của từng trang để quy việc vào cảnh
-            const panelLists = await Promise.all(
-              (pageList || []).map((p) =>
-                panelService.getPanelsByPage(p.id).catch(() => [] as PanelDto[]),
-              ),
-            );
-            setAssignments(list);
-            setProgress(prog);
-            setScenes(sceneList || []);
-            setPages(pageList || []);
-            setPanels(panelLists.flat());
           }
         }
       } catch (err) {
@@ -407,26 +350,21 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       if (!workspaceId) return;
       if (!silent) setLoadingStudio(true);
       try {
-        const [lotsRes, legacyStudio] = await Promise.all([
+        const lotsRes =
           typeof assignmentService.getMyTaskLots === 'function'
-            ? assignmentService
+            ? await assignmentService
                 .getMyTaskLots(workspaceId, { includeCompleted: true })
                 .catch((err) => {
                   if (err?.status === 404 || err?.response?.status === 404) return [];
                   throw err;
                 })
-            : Promise.resolve([]),
-          typeof assignmentService.getMyAssignments === 'function'
-            ? assignmentService.getMyAssignments(workspaceId).catch(() => [])
-            : Promise.resolve([]),
-        ]);
+            : [];
         setStudioLots(
           (lotsRes || []).map((lot) => ({
             ...lot,
             assigneeUserId: currentUserId ?? undefined,
           })),
         );
-        setStudioWork(legacyStudio || []);
       } catch (err) {
         setError(errorMessage(err, t('myWork.loadStudioError')));
       } finally {
@@ -491,14 +429,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     [],
   );
 
-  const stageName = (id: string, a?: AssignmentDto) => {
-    if ((a as any)?.stageName) {
-      const order = (a as any).stageOrder ? `${(a as any).stageOrder}. ` : '';
-      return `${order}${(a as any).stageName}`;
-    }
-    const s = stages.find((x) => x.id === id);
-    return s ? `${s.stageOrder}. ${s.name}` : t('myWork.defaultStage');
-  };
   const memberName = (userId: string) => {
     const m = members.find((x) => x.userId === userId);
     return m
@@ -527,7 +457,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
   const visibleGridLots = useMemo(() => {
     if (tab === 'mine') {
-      return deadlineFilter ? openGridLots.filter((lot) => workDeadlineBucket(lot.dueDate) === deadlineFilter) : openGridLots;
+      return deadlineFilter
+        ? openGridLots.filter((lot) => workDeadlineBucket(lot.dueDate) === deadlineFilter)
+        : openGridLots;
     }
     if (tab === 'completed') return completedLots;
     if (tab === 'all') return gridLots;
@@ -540,195 +472,21 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     return [];
   }, [tab, gridReviewItems, chapterId]);
 
-  const { approvedLegacyAssignments, openLegacyAssignments } = useMemo(() => {
-    const assigned = assignments.filter((assignment) => assignment.assigneeUserId === currentUserId);
-    const isApproved = (assignment: AssignmentDto) => ['Approved', '4'].includes(String(assignment.status));
-    return {
-      approvedLegacyAssignments: assigned.filter(isApproved),
-      openLegacyAssignments: seriesId && chapterId === 'ALL_STUDIO' && !reviewer
-        ? []
-        : assigned.filter((assignment) => !isApproved(assignment)),
-    };
-  }, [assignments, chapterId, currentUserId, reviewer, seriesId]);
-  const visible = useMemo(() => {
-    const status = (a: AssignmentDto) => String(a.status);
-    if (tab === 'completed') return approvedLegacyAssignments;
-    if (tab === 'mine') return openLegacyAssignments;
-    if (tab === 'review')
-      return assignments.filter((a) => status(a) === 'Submitted' || status(a) === 'UnderReview');
-    return assignments;
-  }, [assignments, tab, approvedLegacyAssignments, openLegacyAssignments]);
-
   const counts = {
-    mine: openGridLots.length + openLegacyAssignments.length,
-    review:
-      gridReviewItems.length +
-      assignments.filter((a) => ['Submitted', 'UnderReview'].includes(String(a.status))).length,
-    all:
-      gridLots.length +
-      (chapterId === 'ALL_STUDIO' ? gridReviewItems.length : 0) +
-      assignments.length,
-    studio: studioLots.length + studioWork.length,
-    completed: completedLots.length + approvedLegacyAssignments.length,
+    mine: openGridLots.length,
+    review: gridReviewItems.length,
+    all: gridLots.length + (chapterId === 'ALL_STUDIO' ? gridReviewItems.length : 0),
+    studio: studioLots.length,
+    completed: completedLots.length,
   };
 
   const hasHighlightedInData = useMemo(() => {
     if (!highlightedId) return false;
     return (
-      assignments.some((a) => a.id === highlightedId) ||
       gridLots.some((l) => l.id === highlightedId || l.tasks.some((c) => c.id === highlightedId)) ||
       gridReviewItems.some((r) => r.taskId === highlightedId)
     );
-  }, [highlightedId, assignments, gridLots, gridReviewItems]);
-
-  const orderCtx = useMemo<WorkOrderContext>(
-    () => ({
-      stageOrder: Object.fromEntries(stages.map((s) => [s.id, s.stageOrder])),
-      pageNumber: Object.fromEntries(pages.map((p) => [p.id, p.pageNumber])),
-      panels,
-      sceneNumber: Object.fromEntries(scenes.map((s) => [s.id, s.sceneNumber])),
-    }),
-    [stages, pages, panels, scenes],
-  );
-
-  const getAssignmentSceneInfo = useCallback(
-    (a: AssignmentDto) => resolveWorkScene(a, orderCtx),
-    [orderCtx],
-  );
-
-  // Toàn Studio: theo số chương rồi công đoạn 1 → 7; trong chương: công đoạn, trang, thứ tự đọc
-  const byWorkOrder = useCallback(
-    (list: AssignmentDto[]) =>
-      [...list].sort((a, b) => {
-        const ca = (a as Partial<WorkspaceAssignmentDto>).chapterNumber ?? 0;
-        const cb = (b as Partial<WorkspaceAssignmentDto>).chapterNumber ?? 0;
-        if (ca !== cb) return ca - cb;
-        const sa = (a as Partial<WorkspaceAssignmentDto>).stageOrder;
-        const sb = (b as Partial<WorkspaceAssignmentDto>).stageOrder;
-        if (sa !== undefined && sb !== undefined && sa !== sb) return sa - sb;
-        return compareWorkOrder(a, b, orderCtx);
-      }),
-    [orderCtx],
-  );
-
-  const sceneFilterCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    let unassigned = 0;
-    for (const a of visible) {
-      const { sceneId } = getAssignmentSceneInfo(a);
-      if (sceneId === 'UNASSIGNED') {
-        unassigned++;
-      } else {
-        map[sceneId] = (map[sceneId] || 0) + 1;
-      }
-    }
-    return { ...map, UNASSIGNED: unassigned };
-  }, [visible, getAssignmentSceneInfo]);
-
-  const filteredAssignments = useMemo(() => {
-    const list =
-      selectedSceneId === 'ALL'
-        ? visible
-        : visible.filter((a) => getAssignmentSceneInfo(a).sceneId === selectedSceneId);
-    return byWorkOrder(list); // nhóm cảnh dựng từ danh sách này nên giữ luôn thứ tự
-  }, [visible, selectedSceneId, getAssignmentSceneInfo, byWorkOrder]);
-
-  const sortedStudioWork = useMemo(
-    () => byWorkOrder(studioWork) as WorkspaceAssignmentDto[],
-    [studioWork, byWorkOrder],
-  );
-
-  interface SceneGroup {
-    sceneId: string;
-    scene: SceneDto | null;
-    title: string;
-    summary?: string | null;
-    assignments: AssignmentDto[];
-  }
-
-  const sceneGroups = useMemo((): SceneGroup[] => {
-    if (chapterId === 'ALL_STUDIO' || scenes.length === 0) {
-      return [
-        {
-          sceneId: 'ALL',
-          scene: null,
-          title: t('myWork.allTasks'),
-          assignments: filteredAssignments,
-        },
-      ];
-    }
-
-    const tasksByScene = new Map<string, AssignmentDto[]>();
-    const unassignedTasks: AssignmentDto[] = [];
-
-    for (const a of filteredAssignments) {
-      const { sceneId } = getAssignmentSceneInfo(a);
-      if (sceneId === 'UNASSIGNED') {
-        unassignedTasks.push(a);
-      } else {
-        const list = tasksByScene.get(sceneId) || [];
-        list.push(a);
-        tasksByScene.set(sceneId, list);
-      }
-    }
-
-    if (selectedSceneId !== 'ALL') {
-      if (selectedSceneId === 'UNASSIGNED') {
-        return unassignedTasks.length > 0
-          ? [
-              {
-                sceneId: 'UNASSIGNED',
-                scene: null,
-                title: t('myWork.wholeChapter'),
-                summary: t('myWork.wholeChapterDesc'),
-                assignments: unassignedTasks,
-              },
-            ]
-          : [];
-      }
-      const sc = scenes.find((s) => s.id === selectedSceneId);
-      const list = tasksByScene.get(selectedSceneId) || [];
-      if (sc) {
-        return [
-          {
-            sceneId: sc.id,
-            scene: sc,
-            title: `${t('myWork.scene', { number: sc.sceneNumber })}${sc.heading ? `: ${sc.heading}` : ''}`,
-            summary: sc.summary,
-            assignments: list,
-          },
-        ];
-      }
-      return [];
-    }
-
-    const groups: SceneGroup[] = [];
-    const sortedScenes = [...scenes].sort((a, b) => a.sceneNumber - b.sceneNumber);
-    for (const sc of sortedScenes) {
-      const list = tasksByScene.get(sc.id) || [];
-      if (list.length > 0) {
-        groups.push({
-          sceneId: sc.id,
-          scene: sc,
-          title: `${t('myWork.scene', { number: sc.sceneNumber })}${sc.heading ? `: ${sc.heading}` : ''}`,
-          summary: sc.summary,
-          assignments: list,
-        });
-      }
-    }
-
-    if (unassignedTasks.length > 0) {
-      groups.push({
-        sceneId: 'UNASSIGNED',
-        scene: null,
-        title: t('myWork.wholeChapter'),
-        summary: t('myWork.wholeChapterDesc'),
-        assignments: unassignedTasks,
-      });
-    }
-
-    return groups;
-  }, [chapterId, scenes, filteredAssignments, getAssignmentSceneInfo, selectedSceneId, t]);
+  }, [highlightedId, gridLots, gridReviewItems]);
 
   // Với Reviewer (Editor / Producer):
   // 1. Tự động chuyển khỏi tab 'mine' nếu không có việc cá nhân (tránh màn hình trống 0 việc)
@@ -746,35 +504,16 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   // Mở từ thông báo: cuộn tới đúng việc sau khi danh sách đã vẽ xong
   useEffect(() => {
     if (!highlightedId || loadingWork) return;
-    const target = assignments.find((a) => a.id === highlightedId);
-    if (target) {
-      const { sceneId } = getAssignmentSceneInfo(target);
-      if (sceneId && collapsedScenes[sceneId]) {
-        setCollapsedScenes((prev) => ({ ...prev, [sceneId]: false }));
-      }
-      if (selectedSceneId !== 'ALL' && selectedSceneId !== sceneId) {
-        setSelectedSceneId('ALL');
-      }
-    }
     const timer = setTimeout(() => {
       document
         .getElementById(`assignment-${highlightedId}`)
         ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     }, 150);
     return () => clearTimeout(timer);
-  }, [
-    highlightedId,
-    loadingWork,
-    assignments,
-    getAssignmentSceneInfo,
-    collapsedScenes,
-    selectedSceneId,
-  ]);
+  }, [highlightedId, loadingWork]);
 
   const selectChapter = (id: string) => {
     setChapterId(id);
-    setSelectedSceneId('ALL');
-    setCollapsedScenes({});
     setSearchParams(
       id && id !== 'ALL_STUDIO' ? { chapterId: id } : id === 'ALL_STUDIO' ? { view: 'all' } : {},
     );
@@ -825,8 +564,15 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         },
       ];
   const workTabs: TabItem[] = isArtist
-    ? [...baseTabs, { key: 'completed', label: t('workLabels.completed'), tooltip: t('workLabels.completed'),
-        icon: <CheckCircle2 className='w-3.5 h-3.5' /> }]
+    ? [
+        ...baseTabs,
+        {
+          key: 'completed',
+          label: t('workLabels.completed'),
+          tooltip: t('workLabels.completed'),
+          icon: <CheckCircle2 className='w-3.5 h-3.5' />,
+        },
+      ]
     : baseTabs;
   const tabs: TabItem[] = workspaceId
     ? [
@@ -859,8 +605,8 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   );
   const artistSummary = {
     assigned: openGridLots.length,
-    pendingReview:
-      artistCells.filter((cell) => ['Submitted', 'UnderReview'].includes(cell.status)).length,
+    pendingReview: artistCells.filter((cell) => ['Submitted', 'UnderReview'].includes(cell.status))
+      .length,
     revisions: artistRevisionCells.length + artistDesignReworks.length,
   };
 
@@ -872,12 +618,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   };
 
   const writerOpenChapters = useMemo(() => writableChapters(chapters), [chapters]);
-  const writerActiveChapter = writerOpenChapters.find((chapter) => chapter.scriptStatus !== 'InReview');
+  const writerActiveChapter = writerOpenChapters.find(
+    (chapter) => chapter.scriptStatus !== 'InReview',
+  );
   const writerAssignedChapterCount = writerOpenChapters.length;
 
   const writerWritingCount = useMemo(
-    () =>
-      writerOpenChapters.filter((chapter) => chapter.scriptStatus !== 'InReview').length,
+    () => writerOpenChapters.filter((chapter) => chapter.scriptStatus !== 'InReview').length,
     [writerOpenChapters],
   );
 
@@ -914,12 +661,23 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     return (
       <PageContainer className='py-6'>
         {error ? (
-          <Alert tone='danger' title={error} action={
-            <Button onClick={() => { setChapterReload((attempt) => attempt + 1); void loadWork(); }}>
-              {t('common.retry')}
-            </Button>
-          } />
-        ) : <p role='status'>{t('common.loading')}</p>}
+          <Alert
+            tone='danger'
+            title={error}
+            action={
+              <Button
+                onClick={() => {
+                  setChapterReload((attempt) => attempt + 1);
+                  void loadWork();
+                }}
+              >
+                {t('common.retry')}
+              </Button>
+            }
+          />
+        ) : (
+          <p role='status'>{t('common.loading')}</p>
+        )}
       </PageContainer>
     );
   }
@@ -939,8 +697,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
     const scriptListHref = `/workspaces/${workspaceId}/series/${seriesId}/script`;
     const writerFeedbackHref = `/workspaces/${workspaceId}/series/${seriesId}/my-work?view=feedback`;
-    const writerPendingCount = Number(writerCharactersMissingNotes.length > 0) +
-      Number(Boolean(writerActiveChapter)) + Math.min(writerBibleRework.length, 3) +
+    const writerPendingCount =
+      Number(writerCharactersMissingNotes.length > 0) +
+      Number(Boolean(writerActiveChapter)) +
+      Math.min(writerBibleRework.length, 3) +
       Number(writerReworkCells.length > 0);
 
     if (isFeedbackView) {
@@ -1087,10 +847,15 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           {writerActiveChapter ? (
             <>
               <div className='flex flex-wrap items-center gap-2 text-sm'>
-                <span>{deadline ? t('production.dueDate', { date: formatWorkDeadline(deadline, locale) })
-                  : t('writer.scriptEditor.noDueDate')}</span>
+                <span>
+                  {deadline
+                    ? t('production.dueDate', { date: formatWorkDeadline(deadline, locale) })
+                    : t('writer.scriptEditor.noDueDate')}
+                </span>
                 {(due === 'overdue' || due === 'soon') && (
-                  <Badge tone={due === 'overdue' ? 'danger' : 'warning'}>{t(`workLabels.${due}`)}</Badge>
+                  <Badge tone={due === 'overdue' ? 'danger' : 'warning'}>
+                    {t(`workLabels.${due}`)}
+                  </Badge>
                 )}
               </div>
               <p className='max-w-3xl text-sm leading-relaxed text-stone-700'>
@@ -1133,7 +898,12 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         </ContinueCard>
 
         {writerOpenChapters.length > 0 && workspaceId && seriesId && (
-          <OverviewPanel id='writer-open-chapters' title={t('writerStudio.assignedChapters')} count={writerAssignedChapterCount} icon={<PenLine />}>
+          <OverviewPanel
+            id='writer-open-chapters'
+            title={t('writerStudio.assignedChapters')}
+            count={writerAssignedChapterCount}
+            icon={<PenLine />}
+          >
             <OverviewList>
               {writerOpenChapters.map((chapter) => (
                 <OverviewRow
@@ -1141,9 +911,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   to={buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id })}
                   leading={<PenLine aria-hidden='true' />}
                   title={formatChapterLabel(chapter.chapterNumber, chapter.title)}
-                  meta={chapter.targetReleaseDate
-                    ? t('production.dueDate', { date: formatWorkDeadline(chapter.targetReleaseDate, locale) })
-                    : t('writer.scriptEditor.noDueDate')}
+                  meta={
+                    chapter.targetReleaseDate
+                      ? t('production.dueDate', {
+                          date: formatWorkDeadline(chapter.targetReleaseDate, locale),
+                        })
+                      : t('writer.scriptEditor.noDueDate')
+                  }
                   status={t(`writer.scriptEditor.status.${chapter.scriptStatus ?? 'Draft'}`)}
                 />
               ))}
@@ -1153,7 +927,8 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         {chapters.length > writerAssignedChapterCount && workspaceId && seriesId && (
           <details className='rounded-xl border border-head-line px-4 py-3'>
             <summary className='cursor-pointer text-sm font-semibold'>
-              {t('writer.scriptEditor.status.Frozen')} · {chapters.length - writerAssignedChapterCount}
+              {t('writer.scriptEditor.status.Frozen')} ·{' '}
+              {chapters.length - writerAssignedChapterCount}
             </summary>
             <OverviewList>
               {chapters
@@ -1189,14 +964,16 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   })}
                 />
               )}
-              {writerActiveChapter && <OverviewRow
-                to={activeChapterHref}
-                leading={<BookOpen className='text-accent-dark' aria-hidden='true' />}
-                title={t('writerStudio.checkScriptReadiness')}
-                meta={t('writerStudio.scriptReadinessDesc', {
-                  chapter: writerActiveChapter?.chapterNumber ?? '—',
-                })}
-              />}
+              {writerActiveChapter && (
+                <OverviewRow
+                  to={activeChapterHref}
+                  leading={<BookOpen className='text-accent-dark' aria-hidden='true' />}
+                  title={t('writerStudio.checkScriptReadiness')}
+                  meta={t('writerStudio.scriptReadinessDesc', {
+                    chapter: writerActiveChapter?.chapterNumber ?? '—',
+                  })}
+                />
+              )}
               {writerBibleRework.slice(0, 3).map((item) => (
                 <OverviewRow
                   key={item.revisionId}
@@ -1261,7 +1038,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
   const deskHref = `/workspaces/${workspaceId}/series/${seriesId}/artist`;
   const bibleListHref = buildBibleUrl(workspaceId, seriesId);
-  const drawingStages = stages.filter((stage) => ['pencil', 'ink', 'color'].includes(stageKindOf(stage.slug || stage.name)));
+  const drawingStages = stages.filter((stage) =>
+    ['pencil', 'ink', 'color'].includes(stageKindOf(stage.slug || stage.name)),
+  );
   const artistActiveStageIndex = artistPrimaryLot
     ? drawingStages.findIndex((stage) => stage.id === artistPrimaryLot.pipelineStageId)
     : -1;
@@ -1356,7 +1135,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         />
       )}
 
-      <div className={isArtist && workspaceId && seriesId ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]' : undefined}>
+      <div
+        className={
+          isArtist && workspaceId && seriesId
+            ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]'
+            : undefined
+        }
+      >
         <section
           id='my-work-list'
           className='scroll-mt-6 space-y-3'
@@ -1402,7 +1187,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               <button
                 key={tabItem.key}
                 type='button'
-                onClick={() => { setDeadlineFilter(null); setTab(tabItem.key); }}
+                onClick={() => {
+                  setDeadlineFilter(null);
+                  setTab(tabItem.key);
+                }}
                 title={tabItem.tooltip}
                 aria-pressed={tab === tabItem.key}
                 className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark ${
@@ -1440,14 +1228,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 ? formatChapterLabel(artistPrimaryLot.chapterNumber, artistPrimaryLot.chapterTitle)
                 : t('myWork.artistOverview.noActiveProduction')
             }
-            badge={artistPrimaryLot && <Badge tone='brand'>{workStageLabel(artistPrimaryLot.stageName, locale)}</Badge>}
+            badge={
+              artistPrimaryLot && (
+                <Badge tone='brand'>{workStageLabel(artistPrimaryLot.stageName, locale)}</Badge>
+              )
+            }
             action={
               <OverviewLinkButton
-                to={
-                  artistPrimaryLot
-                    ? lotHref(workspaceId, artistPrimaryLot)
-                    : deskHref
-                }
+                to={artistPrimaryLot ? lotHref(workspaceId, artistPrimaryLot) : deskHref}
                 trailingIcon={<ChevronRight aria-hidden='true' />}
               >
                 {t('myWork.artistOverview.openDesk')}
@@ -1458,10 +1246,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               <>
                 {artistPrimaryLot.dueDate && (
                   <p className='text-sm text-stone-700'>
-                    {t('production.dueDate', { date: formatWorkDeadline(artistPrimaryLot.dueDate, locale) })}
+                    {t('production.dueDate', {
+                      date: formatWorkDeadline(artistPrimaryLot.dueDate, locale),
+                    })}
                   </p>
                 )}
-                {artistPrimaryLot.brief && <p className='text-sm text-stone-700'>{artistPrimaryLot.brief}</p>}
+                {artistPrimaryLot.brief && (
+                  <p className='text-sm text-stone-700'>{artistPrimaryLot.brief}</p>
+                )}
                 <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-stone-600'>
                   <div className='flex items-center gap-1.5'>
                     <BookOpen className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
@@ -1508,7 +1300,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                             }`}
                           >
                             {state === 'done' && (
-                              <CheckCircle2 className='h-3 w-3 text-emerald-600' aria-hidden='true' />
+                              <CheckCircle2
+                                className='h-3 w-3 text-emerald-600'
+                                aria-hidden='true'
+                              />
                             )}
                             {workStageLabel(stage.name, locale)}
                           </span>
@@ -1529,91 +1324,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           </ContinueCard>
         )}
       </div>
-
-      {/* Lọc theo Phân cảnh trong Chương (CF2 & CF3) */}
-      {chapterId !== 'ALL_STUDIO' && scenes.length > 0 && !isStudioTab && (
-        <div className='flex items-center gap-2 overflow-x-auto pb-1.5 pt-1 text-xs border-t border-stone-200'>
-          <span className='flex items-center gap-1 font-bold text-stone-600 whitespace-nowrap text-xs uppercase tracking-wider shrink-0'>
-            <Clapperboard className='w-3.5 h-3.5 text-accent' />
-            {t('myWork.scenesLabel')}
-          </span>
-          <button
-            type='button'
-            onClick={() => setSelectedSceneId('ALL')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
-              selectedSceneId === 'ALL'
-                ? 'bg-accent-soft border-accent text-stone-900 font-bold shadow-xs'
-                : 'bg-white text-stone-600 border-stone-200 hover:bg-head-wash hover:text-stone-900'
-            }`}
-          >
-            <span>{t('myWork.allScenes')}</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-xs font-mono ${
-                selectedSceneId === 'ALL'
-                  ? 'bg-accent/20 text-accent-dark font-bold'
-                  : 'bg-kraft text-stone-500'
-              }`}
-            >
-              {visible.length}
-            </span>
-          </button>
-          {scenes
-            .slice()
-            .sort((a, b) => a.sceneNumber - b.sceneNumber)
-            .map((s) => {
-              const count = sceneFilterCounts[s.id] || 0;
-              const isSelected = selectedSceneId === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type='button'
-                  onClick={() => setSelectedSceneId(s.id)}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                    isSelected
-                      ? 'bg-accent-soft border-accent text-stone-900 font-bold shadow-xs'
-                      : 'bg-white text-stone-600 border-stone-200 hover:bg-head-wash hover:text-stone-900'
-                  }`}
-                >
-                  <span>
-                    {t('myWork.scene', { number: s.sceneNumber })}
-                    {s.heading ? `: ${s.heading}` : ''}
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-xs font-mono ${
-                      isSelected
-                        ? 'bg-accent/20 text-accent-dark font-bold'
-                        : 'bg-kraft text-stone-500'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          {sceneFilterCounts['UNASSIGNED'] > 0 && (
-            <button
-              type='button'
-              onClick={() => setSelectedSceneId('UNASSIGNED')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                selectedSceneId === 'UNASSIGNED'
-                  ? 'bg-accent-soft border-accent text-stone-900 font-bold shadow-xs'
-                  : 'bg-white text-stone-600 border-stone-200 hover:bg-head-wash hover:text-stone-900'
-              }`}
-            >
-              <span>{t('myWork.wholeChapter')}</span>
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-xs font-mono ${
-                  selectedSceneId === 'UNASSIGNED'
-                    ? 'bg-accent/20 text-accent-dark font-bold'
-                    : 'bg-kraft text-stone-500'
-                }`}
-              >
-                {sceneFilterCounts['UNASSIGNED']}
-              </span>
-            </button>
-          )}
-        </div>
-      )}
 
       {error && (
         <Alert tone='danger' className='text-xs whitespace-pre-line'>
@@ -1652,7 +1362,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-accent' />
             {t('myWork.loadingStudio')}
           </div>
-        ) : studioLots.length === 0 && studioWork.length === 0 ? (
+        ) : studioLots.length === 0 ? (
           <div
             className='py-12 text-center border border-dashed border-stone-200 bg-white rounded-xl text-xs text-stone-600'
             data-testid='studio-work-empty'
@@ -1674,26 +1384,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 onToast={onShowToast}
               />
             ))}
-            {sortedStudioWork.map((a) => (
-              <div key={a.id} className='space-y-1'>
-                <p className='text-xs font-semibold text-stone-600'>
-                  Series: {a.seriesTitle} | {t('myWork.chapterOption', { number: a.chapterNumber })}
-                  {a.scopeLabel ? ` | ${a.scopeLabel}` : ''}
-                </p>
-                <AssignmentWorkCard
-                  chapterId={a.chapterId}
-                  assignment={a}
-                  stageName={`${a.stageOrder}. ${a.stageName}`}
-                  assigneeName={memberName(a.assigneeUserId)}
-                  userId={currentUserId}
-                  workspaceRole={workspaceRole}
-                  stageProgress={[]}
-                  highlighted={a.id === highlightedId}
-                  onChanged={() => void loadStudioWork()}
-                  onToast={onShowToast}
-                />
-              </div>
-            ))}
           </div>
         )
       ) : loadingChapters || loadingWork ? (
@@ -1701,9 +1391,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-accent' />
           {t('myWork.loadingWork')}
         </div>
-      ) : visibleGridLots.length === 0 &&
-        visibleGridReviews.length === 0 &&
-        visible.length === 0 ? (
+      ) : visibleGridLots.length === 0 && visibleGridReviews.length === 0 ? (
         <div
           className='py-12 text-center border border-dashed border-stone-200 bg-white rounded-xl text-xs text-stone-600 space-y-2'
           data-testid='my-work-empty'
@@ -1767,179 +1455,42 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                     lots: visibleGridLots.filter((lot) => workDeadlineBucket(lot.dueDate) === id),
                   }))
                 : [{ id: null, lots: visibleGridLots }]
-              ).filter(({ lots }) => lots.length > 0).map(({ id, lots }) => (
-                <section className='space-y-3' key={id ?? 'all'}>
-                {id && <h3 className='text-sm font-semibold text-stone-800'>{t(`workLabels.${id}`)}</h3>}
-                {lots.map((lot) => {
-                const isOwner =
-                  !currentUserId || !lot.assigneeUserId || lot.assigneeUserId === currentUserId;
-                return (
-                  <TaskLotWorkCard
-                    key={lot.id}
-                    workspaceId={workspaceId}
-                    lot={lot}
-                    isOwner={isOwner}
-                    assigneeName={lot.assigneeUserId ? memberName(lot.assigneeUserId) : undefined}
-                    highlightedId={highlightedId}
-                    hideCompletedCells={tab === 'mine'}
-                    showSeriesHeader={chapterId === 'ALL_STUDIO'}
-                    onChanged={() => void loadWork(true)}
-                    onCellsUpdated={applyLotCellUpdates}
-                    onToast={onShowToast}
-                  />
-                );
-                })}
-                </section>
-              ))}
+              )
+                .filter(({ lots }) => lots.length > 0)
+                .map(({ id, lots }) => (
+                  <section className='space-y-3' key={id ?? 'all'}>
+                    {id && (
+                      <h3 className='text-sm font-semibold text-stone-800'>
+                        {t(`workLabels.${id}`)}
+                      </h3>
+                    )}
+                    {lots.map((lot) => {
+                      const isOwner =
+                        !currentUserId ||
+                        !lot.assigneeUserId ||
+                        lot.assigneeUserId === currentUserId;
+                      return (
+                        <TaskLotWorkCard
+                          key={lot.id}
+                          workspaceId={workspaceId}
+                          lot={lot}
+                          isOwner={isOwner}
+                          assigneeName={
+                            lot.assigneeUserId ? memberName(lot.assigneeUserId) : undefined
+                          }
+                          highlightedId={highlightedId}
+                          hideCompletedCells={tab === 'mine'}
+                          showSeriesHeader={chapterId === 'ALL_STUDIO'}
+                          onChanged={() => void loadWork(true)}
+                          onCellsUpdated={applyLotCellUpdates}
+                          onToast={onShowToast}
+                        />
+                      );
+                    })}
+                  </section>
+                ))}
             </div>
           )}
-
-          {visible.length > 0 &&
-            (filteredAssignments.length === 0 ? (
-              <div className='py-10 text-center border border-dashed border-stone-200 bg-white rounded-xl text-xs text-stone-600 space-y-2'>
-                <p>{t('myWork.emptyScene')}</p>
-                <button
-                  type='button'
-                  onClick={() => setSelectedSceneId('ALL')}
-                  className='text-xs font-semibold text-accent-dark hover:underline cursor-pointer'
-                >
-                  {t('myWork.viewAllChapterTasks', { count: visible.length })}
-                </button>
-              </div>
-            ) : chapterId === 'ALL_STUDIO' || scenes.length === 0 ? (
-              <div className='space-y-3'>
-                {filteredAssignments.map((a) => (
-                  <div key={a.id} className='space-y-1.5'>
-                    {(a as any).seriesTitle && (
-                      <div className='flex items-center gap-1.5 text-xs font-semibold text-accent-dark bg-accent-soft px-2.5 py-1 rounded-md border border-accent/30 w-fit'>
-                        <span>Series: {(a as any).seriesTitle}</span>
-                        <span className='text-accent'>|</span>
-                        <span>
-                          {t('myWork.chapterOption', { number: (a as any).chapterNumber })}
-                        </span>
-                        {(a as any).scopeLabel && (
-                          <>
-                            <span className='text-accent'>|</span>
-                            <span>{(a as any).scopeLabel}</span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                    <AssignmentWorkCard
-                      chapterId={a.chapterId || chapterId}
-                      assignment={a}
-                      stageName={stageName(a.pipelineStageId, a)}
-                      assigneeName={memberName(a.assigneeUserId)}
-                      userId={currentUserId}
-                      workspaceRole={workspaceRole}
-                      stageProgress={progress}
-                      highlighted={a.id === highlightedId}
-                      onChanged={() => void loadWork()}
-                      onToast={onShowToast}
-                      relatedAssignments={assignments}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className='space-y-6'>
-                {sceneGroups.map((group) => {
-                  const isCollapsed = Boolean(collapsedScenes[group.sceneId]);
-                  return (
-                    <section
-                      key={group.sceneId}
-                      className='rounded-2xl border border-stone-200 bg-white p-3.5 space-y-3 shadow-xs'
-                    >
-                      <div
-                        onClick={() =>
-                          setCollapsedScenes((prev) => ({
-                            ...prev,
-                            [group.sceneId]: !prev[group.sceneId],
-                          }))
-                        }
-                        className='flex items-center justify-between gap-3 cursor-pointer select-none'
-                      >
-                        <div className='flex items-center gap-2.5 min-w-0'>
-                          <div className='w-7 h-7 rounded-lg bg-accent-soft border border-accent/30 flex items-center justify-center text-accent shrink-0'>
-                            {group.scene ? (
-                              <Film className='w-4 h-4' />
-                            ) : (
-                              <Layers className='w-4 h-4' />
-                            )}
-                          </div>
-                          <div className='min-w-0'>
-                            <div className='flex items-center gap-2'>
-                              <h2 className='text-xs font-bold text-stone-900 truncate'>
-                                {group.title}
-                              </h2>
-                              <span className='px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-kraft border border-stone-200 text-stone-600'>
-                                {t('myWork.tasksCount', { count: group.assignments.length })}
-                              </span>
-                            </div>
-                            {group.summary && (
-                              <p className='text-xs text-stone-600 truncate max-w-xl'>
-                                {group.summary}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <div className='flex items-center gap-2 shrink-0'>
-                          <span className='text-xs font-semibold text-stone-600'>
-                            {isCollapsed ? t('myWork.expand') : t('myWork.collapse')}
-                          </span>
-                          <div className='p-1 rounded-md hover:bg-head-wash text-stone-500 hover:text-stone-900 transition-colors'>
-                            {isCollapsed ? (
-                              <ChevronDown className='w-4 h-4' />
-                            ) : (
-                              <ChevronUp className='w-4 h-4' />
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {!isCollapsed && (
-                        <div className='space-y-3 pt-1'>
-                          {group.assignments.map((a) => (
-                            <div key={a.id} className='space-y-1.5'>
-                              {(a as any).seriesTitle && (
-                                <div className='flex items-center gap-1.5 text-xs font-semibold text-orange-800 bg-orange-50 px-2.5 py-1 rounded-md border border-orange-200/80 w-fit'>
-                                  <span>Series: {(a as any).seriesTitle}</span>
-                                  <span className='text-orange-400'>|</span>
-                                  <span>
-                                    {t('myWork.chapterOption', {
-                                      number: (a as any).chapterNumber,
-                                    })}
-                                  </span>
-                                  {(a as any).scopeLabel && (
-                                    <>
-                                      <span className='text-orange-400'>|</span>
-                                      <span>{(a as any).scopeLabel}</span>
-                                    </>
-                                  )}
-                                </div>
-                              )}
-                              <AssignmentWorkCard
-                                chapterId={a.chapterId || chapterId}
-                                assignment={a}
-                                stageName={stageName(a.pipelineStageId, a)}
-                                assigneeName={memberName(a.assigneeUserId)}
-                                userId={currentUserId}
-                                workspaceRole={workspaceRole}
-                                stageProgress={progress}
-                                highlighted={a.id === highlightedId}
-                                onChanged={() => void loadWork()}
-                                onToast={onShowToast}
-                                relatedAssignments={assignments}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </section>
-                  );
-                })}
-              </div>
-            ))}
         </div>
       )}
 

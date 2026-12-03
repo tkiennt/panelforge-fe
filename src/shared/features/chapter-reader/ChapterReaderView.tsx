@@ -240,15 +240,12 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
     setSubmittingComment(true);
     try {
       if (currentTask) {
-        await assignmentService.requestChanges(chapterId, currentTask.id, {
-          comment: commentText.trim(),
-          changes: [
-            {
-              panelId: selectedPanel?.id,
-              description: commentText.trim(),
-              layer: 'Artwork',
-            },
-          ],
+        const comment = commentText.trim();
+        await assignmentService.requestStageTaskChanges(chapterId, currentTask.id, {
+          items: selectedPanel
+            ? [{ panelId: selectedPanel.id, layer: 'Artwork', comment }]
+            : undefined,
+          comment,
         });
         const updated = await assignmentService.getChangeRequests(chapterId);
         setChangeRequests(updated);

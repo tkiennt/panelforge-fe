@@ -23,11 +23,7 @@ vi.mock('@/services/assignment.service', async () => {
       ...actual.assignmentService,
       getMyTaskLots: vi.fn(),
       getTaskGridReviewQueue: vi.fn(),
-      getMyWorkspaceAssignments: vi.fn(),
-      getMyAssignments: vi.fn(),
       getTaskGrid: vi.fn(),
-      getAssignments: vi.fn(),
-      getStageProgress: vi.fn(),
       startStageTask: vi.fn(),
       submitStageTasks: vi.fn(),
       withdrawStageTask: vi.fn(),
@@ -107,8 +103,6 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     vi.mocked(workspaceService.getMembers).mockResolvedValue([
       { userId: 'u-artist', fullName: 'Minh Artist', email: 'artist@test.com', role: 'Artist' },
     ] as any);
-    vi.mocked(assignmentService.getMyWorkspaceAssignments).mockResolvedValue([]);
-    vi.mocked(assignmentService.getMyAssignments).mockResolvedValue([]);
     vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([]);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue([]);
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({
@@ -418,7 +412,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     });
   });
 
-  it('Chương cũ không có ô lưới V3 thì lùi về đọc GET /assignments như cũ', async () => {
+  it('Chương chưa có ô lưới V3 thì hiện trạng thái trống', async () => {
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-1',
       stages: [],
@@ -426,29 +420,11 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       tasks: [],
       lots: [],
     });
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([
-      {
-        id: 'asg-legacy-1',
-        seriesId: 'se-1',
-        chapterId: 'chap-1',
-        entityType: 'Chapter',
-        targetEntityId: 'chap-1',
-        pipelineStageId: 'stg-pencil',
-        assigneeUserId: 'u-artist',
-        assignedRole: 'Artist',
-        brief: 'Bản vẽ chương Published cũ (V2)',
-        priority: 'Medium',
-        status: 'Approved',
-        createdAt: '2026-10-01T00:00:00Z',
-      },
-    ] as any);
-    vi.mocked(assignmentService.getStageProgress).mockResolvedValue([]);
 
     renderMyWork({}, '/workspaces/ws-1/series/se-1/my-work?chapterId=chap-1');
 
-    await waitFor(() => expect(assignmentService.getAssignments).toHaveBeenCalledWith('chap-1'));
-    fireEvent.click(screen.getByRole('button', { name: /Đã duyệt/i }));
-    expect(await screen.findByText('Bản vẽ chương Published cũ (V2)')).toBeInTheDocument();
+    await waitFor(() => expect(assignmentService.getTaskGrid).toHaveBeenCalledWith('chap-1'));
+    expect(await screen.findByTestId('my-work-empty')).toBeInTheDocument();
   });
 
   it('Hiện lastDecisionComment trên ô ReworkRequired, "Lần nộp #N" khi attemptCount > 0, và nút Rút bài cho ô Submitted kèm refetch / xử lý 409', async () => {

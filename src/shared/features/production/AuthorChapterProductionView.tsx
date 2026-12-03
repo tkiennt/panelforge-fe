@@ -62,10 +62,6 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
     queryFn: () =>
       assignmentService.getMyTaskLots(workspaceId, { seriesId, includeCompleted: true }),
   });
-  const legacyAssignments = useQuery({
-    queryKey: ['author-series-assignments', workspaceId, seriesId],
-    queryFn: () => assignmentService.getMyWorkspaceAssignments(workspaceId, { seriesId }),
-  });
 
   const belongsToRole = (item: {
     seriesId: string;
@@ -76,8 +72,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
     item.assignedRole?.toUpperCase() === role &&
     (!isArtist || stageKindOf(item.stageName ?? '') !== 'letter');
   const myLots = (lots.data ?? []).filter(belongsToRole);
-  const myAssignments = (legacyAssignments.data ?? []).filter(belongsToRole);
-  const assignedChapters = new Set([...myLots, ...myAssignments].map((item) => item.chapterId));
+  const assignedChapters = new Set(myLots.map((item) => item.chapterId));
   const counts: Record<string, number> = {};
   for (const lot of myLots) {
     counts[lot.chapterId] =
@@ -86,22 +81,13 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
         ['Assigned', 'InProgress', 'ReworkRequired'].includes(status),
       ).length;
   }
-  const gridChapters = new Set(myLots.map(({ chapterId }) => chapterId));
-  for (const assignment of myAssignments) {
-    if (
-      !gridChapters.has(assignment.chapterId) &&
-      ['Assigned', 'InProgress', 'ReworkRequired'].includes(String(assignment.status))
-    ) {
-      counts[assignment.chapterId] = (counts[assignment.chapterId] ?? 0) + 1;
-    }
-  }
 
   const chapterParam = params.get('chapter') ?? params.get('chapterId');
   const chapterData = chapters.data;
   const allChapters = [
     ...(Array.isArray(chapterData) ? chapterData : (chapterData?.items ?? [])),
   ].sort((a, b) => a.chapterNumber - b.chapterNumber);
-  const isWorkLoading = lots.isLoading || legacyAssignments.isLoading;
+  const isWorkLoading = lots.isLoading;
   const showAllChapters =
     showAll ||
     (chapterParam !== null &&
@@ -189,35 +175,19 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
     : buildScriptEditorUrl(workspaceId, seriesId, { chapterId });
 
   const chapterLots = myLots.filter((lot) => lot.chapterId === chapterId);
-  const workItems = chapterLots.length
-    ? chapterLots.flatMap((lot) =>
-        lot.tasks
-          .filter(({ status }) => status !== 'Cancelled')
-          .map((task) => ({
-            id: task.id,
-            title: lot.stageName,
-            brief: lot.brief,
-            phaseStatus: mapGridTaskStatus(task.status),
-            due: lot.dueDate,
-            scope:
-              task.pageNumber != null
-                ? t('production.author.page', { page: task.pageNumber })
-                : null,
-          })),
-      )
-    : myAssignments
-        .filter((assignment) => assignment.chapterId === chapterId)
-        .map((assignment) => ({
-          id: assignment.id,
-          title: assignment.stageName || workLabel,
-          brief: assignment.brief,
-          phaseStatus:
-            typeof assignment.status === 'string' && assignment.status !== 'Blocked'
-              ? mapGridTaskStatus(assignment.status)
-              : null,
-          due: assignment.dueDate,
-          scope: assignment.scopeLabel,
-        }));
+  const workItems = chapterLots.flatMap((lot) =>
+    lot.tasks
+      .filter(({ status }) => status !== 'Cancelled')
+      .map((task) => ({
+        id: task.id,
+        title: lot.stageName,
+        brief: lot.brief,
+        phaseStatus: mapGridTaskStatus(task.status),
+        due: lot.dueDate,
+        scope:
+          task.pageNumber != null ? t('production.author.page', { page: task.pageNumber }) : null,
+      })),
+  );
 
   return (
     <div className='space-y-5 px-7 pb-10 pt-5 max-md:p-4' data-testid='author-chapter-production'>
@@ -408,7 +378,9 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                           {item.brief && <p className='text-sm text-stone-600'>{item.brief}</p>}
                           {item.due && (
                             <p className='text-xs text-stone-500'>
-                              {t('production.dueDate', { date: formatWorkDeadline(item.due, lang) })}
+                              {t('production.dueDate', {
+                                date: formatWorkDeadline(item.due, lang),
+                              })}
                             </p>
                           )}
                         </div>

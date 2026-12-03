@@ -99,7 +99,7 @@ export const PendingInvitations: React.FC<{
   </Card>
 );
 
-/** "Việc của bạn": việc chưa xong trên mọi studio, lấy từ /workspaces/{id}/my-assignments. */
+/** "Việc của bạn": việc chưa xong trên mọi studio, lấy từ GET /me/work. */
 export const TodayTasks: React.FC<{
   tasks: TodayTask[];
   total: number;
@@ -112,8 +112,13 @@ export const TodayTasks: React.FC<{
   compact?: boolean;
 }> = ({ tasks, total, error, now, t, onOpen, onOpenTask, compact = false }) => {
   const reworkTotal = tasks.reduce((sum, item) => sum + (item.assignment.reworkCount ?? 0), 0);
-  const startableTotal = tasks.reduce((sum, item) => sum + (item.assignment.startableCount ?? 0), 0);
-  const overdueTotal = tasks.filter((item) => dueTone(item.assignment.dueDate, now) === 'overdue').length;
+  const startableTotal = tasks.reduce(
+    (sum, item) => sum + (item.assignment.startableCount ?? 0),
+    0,
+  );
+  const overdueTotal = tasks.filter(
+    (item) => dueTone(item.assignment.dueDate, now) === 'overdue',
+  ).length;
 
   return (
     <Card

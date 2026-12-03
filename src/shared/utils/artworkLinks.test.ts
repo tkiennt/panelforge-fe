@@ -1,62 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  findUploadAssignment,
-  needsArtworkLink,
-  parseLinkExpiry,
-  ARTWORK_LINK_SKEW_MS,
-} from './artworkLinks';
+import { needsArtworkLink, parseLinkExpiry, ARTWORK_LINK_SKEW_MS } from './artworkLinks';
 import { errorMessage } from '@/shared/features/collaboration/collaborationRules';
-
-const asg = (over: Record<string, unknown>) =>
-  ({
-    id: 'a',
-    chapterId: 'c1',
-    entityType: 'Page',
-    targetEntityId: 'p1',
-    pipelineStageId: 'stage-page',
-    status: 'InProgress',
-    ...over,
-  }) as never;
-
-describe('findUploadAssignment', () => {
-  const target = { chapterId: 'c1', pageId: 'p1', panelId: 'pn1' };
-
-  it('ưu tiên việc theo Panel hơn việc theo Page', () => {
-    const list = [
-      asg({ id: 'page' }),
-      asg({
-        id: 'panel',
-        entityType: 'Panel',
-        targetEntityId: 'pn1',
-        pipelineStageId: 'stage-panel',
-      }),
-    ];
-    expect(findUploadAssignment(list, target)?.id).toBe('panel');
-  });
-
-  it('rơi về việc theo Page khi không có việc theo Panel', () => {
-    expect(findUploadAssignment([asg({ id: 'page' })], target)?.id).toBe('page');
-  });
-
-  it('rơi về việc theo Chapter khi không có việc theo Panel hoặc Page', () => {
-    expect(
-      findUploadAssignment(
-        [asg({ id: 'chap', entityType: 'Chapter', targetEntityId: 'c1' })],
-        target,
-      )?.id,
-    ).toBe('chap');
-  });
-
-  it('bỏ qua việc chưa InProgress, khác chương hoặc khác đối tượng', () => {
-    const list = [
-      asg({ status: 'Assigned' }),
-      asg({ chapterId: 'c2' }),
-      asg({ targetEntityId: 'other' }),
-      asg({ entityType: 'Panel', targetEntityId: 'pn-other' }),
-    ];
-    expect(findUploadAssignment(list, target)).toBeUndefined();
-  });
-});
 
 describe('needsArtworkLink / parseLinkExpiry', () => {
   const now = 1_000_000;

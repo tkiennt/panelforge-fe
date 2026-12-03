@@ -11,7 +11,7 @@ import { scriptLineService } from '@/services/scriptLine.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
-import { assignmentService, AssignmentDto, StageTaskDto } from '@/services/assignment.service';
+import { assignmentService, StageTaskDto } from '@/services/assignment.service';
 import { frameTemplateService, FrameTemplateDto } from '@/services/frameTemplate.service';
 import { artworkService } from '@/services/artwork.service';
 import { PanelDto, ChangeRequestDto, AssetReferenceDto } from '@/types/pipeline';
@@ -182,7 +182,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [batchCandidateTasks, setBatchCandidateTasks] = useState<StageTaskDto[]>([]);
   const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
-  const [chapterAssignments, setChapterAssignments] = useState<AssignmentDto[]>([]);
   const [gridTasks, setGridTasks] = useState<StageTaskDto[]>([]);
   const [gridLotDeadlines, setGridLotDeadlines] = useState<Record<string, string | null>>({});
   const [gridStages, setGridStages] = useState<
@@ -364,7 +363,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     };
   }, [seriesId, includeLettering]);
 
-  // Nạp công việc phân công của chương để đồng bộ công đoạn đang thực hiện (ưu tiên Lưới V3, lùi về V2 nếu chương cũ)
+  // Nạp công việc phân công của chương để đồng bộ công đoạn đang thực hiện (Lưới V3)
   useEffect(() => {
     let alive = true;
     if (stageIdFromUrl) {
@@ -393,7 +392,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }
           if (alive && fetchedGridTasks.length > 0) {
             setGridTasks(fetchedGridTasks);
-            setChapterAssignments([]);
             if (stageIdFromUrl && artistStages.some((s) => s.id === stageIdFromUrl)) return;
 
             if (assignmentIdFromUrl) {
@@ -419,62 +417,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }
           if (alive) {
             setGridTasks([]);
-          }
-        }
-
-        if (!assignmentService?.getAssignments) return;
-        const list = await assignmentService.getAssignments(currentChapterId);
-        if (!alive || !Array.isArray(list)) return;
-        setChapterAssignments(list);
-
-        if (stageIdFromUrl && artistStages.some((s) => s.id === stageIdFromUrl)) return;
-
-        if (assignmentIdFromUrl) {
-          const target = list.find((a) => a.id === assignmentIdFromUrl);
-          if (target) {
-            const idx = artistStages.findIndex((s) => s.id === target.pipelineStageId);
-            if (idx >= 0) {
-              const st = String(target.status || '').toLowerCase();
-              if (st === 'submitted' || st === 'underreview' || st === 'approved') {
-                if (idx < artistStages.length - 1) {
-                  setCurrentStageIndex(idx + 1);
-                  setIsStageFlowCompleted(false);
-                } else {
-                  setCurrentStageIndex(idx);
-                  setIsStageFlowCompleted(true);
-                }
-              } else {
-                setCurrentStageIndex(idx);
-                setIsStageFlowCompleted(false);
-              }
-              return;
-            }
-          }
-        }
-
-        const stageIds = new Set(artistStages.map((s) => s.id));
-        const related = list.filter((a) => stageIds.has(a.pipelineStageId));
-        if (related.length === 0) return;
-
-        const activeAssignment = related.find((a) => {
-          const st = String(a.status || '').toLowerCase();
-          return st === 'inprogress' || st === 'reworkrequired' || st === 'assigned';
-        });
-
-        if (activeAssignment) {
-          const idx = artistStages.findIndex((s) => s.id === activeAssignment.pipelineStageId);
-          if (idx >= 0) {
-            setCurrentStageIndex(idx);
-            setIsStageFlowCompleted(false);
-          }
-        } else {
-          const allSubmittedOrDone = related.every((a) => {
-            const st = String(a.status || '').toLowerCase();
-            return st === 'submitted' || st === 'underreview' || st === 'approved';
-          });
-          if (allSubmittedOrDone) {
-            setCurrentStageIndex(Math.max(0, artistStages.length - 1));
-            setIsStageFlowCompleted(true);
           }
         }
       } catch {
@@ -879,7 +821,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       loadPages(currentChapterId);
       loadScriptLines(currentChapterId);
       loadChangeRequests(currentChapterId);
-    } else {
     }
   }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests]);
 
@@ -1235,65 +1176,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       }
 
       if (!handledViaGrid) {
-        const matchingAssignment =
-          (assignmentIdFromUrl
-            ? chapterAssignments.find(
-                (a) => a.id === assignmentIdFromUrl && a.pipelineStageId === currentStage.id,
-              )
-            : undefined) ||
-          chapterAssignments.find((a) => {
-            const st = String(a.status || '').toLowerCase();
-            return (
-              a.pipelineStageId === currentStage.id &&
-              (st === 'assigned' || st === 'inprogress' || st === 'reworkrequired')
-            );
-          });
-
-        if (!matchingAssignment) {
-          toast.warning(
-            t('artist.deskView.cannotSubmitStageTitle'),
-            t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
-          );
-          return;
-        }
-
-        try {
-          const statusLower = String(matchingAssignment.status || '').toLowerCase();
-          if (
-            (statusLower === 'assigned' || statusLower === 'reworkrequired') &&
-            assignmentService?.startAssignment
-          ) {
-            await assignmentService.startAssignment(currentChapterId, matchingAssignment.id);
-          }
-          if (assignmentService?.submitAssignment) {
-            const updated = await assignmentService.submitAssignment(
-              currentChapterId,
-              matchingAssignment.id,
-            );
-            if (updated) {
-              setChapterAssignments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-            }
-          }
-        } catch (err: any) {
-          const backendMsg =
-            err?.response?.data?.message ||
-            err?.response?.data?.error ||
-            err?.data?.message ||
-            err?.data?.error ||
-            err?.message;
-          const isConflict409 =
-            err?.status === 409 ||
-            err?.response?.status === 409 ||
-            err?.code === 'CONFLICT' ||
-            /^Trang\s+\d+\s*:/i.test(backendMsg || '');
-          if (isConflict409 && backendMsg) {
-            toast.error(backendMsg);
-            return;
-          }
-        }
+        toast.warning(
+          t('artist.deskView.cannotSubmitStageTitle'),
+          t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
+        );
+        return;
       }
 
-      if (handledViaGrid && submittedPageViaGrid) {
+      if (submittedPageViaGrid) {
         toast.success(
           t('artist.deskView.submitPageSuccessTitle', {
             page: selectedPage?.pageNumber ?? 1,
@@ -1347,7 +1237,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     currentChapterId,
     selectedPageId,
     assignmentIdFromUrl,
-    chapterAssignments,
     scriptCoverage,
     panelsByPageId,
     panelArtworksByPageId,
@@ -1576,15 +1465,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     (task) =>
       task.pipelineStageId === currentStageId && task.pageId === selectedPage?.id && task.lotId,
   );
-  const legacyDeadline = chapterAssignments.find(
-    (task) =>
-      task.pipelineStageId === currentStageId &&
-      (task.pageId === selectedPage?.id || task.entityType === 'Chapter') &&
-      task.dueDate,
-  )?.dueDate;
-  const viewedTaskDeadline = viewedTask?.lotId
-    ? gridLotDeadlines[viewedTask.lotId]
-    : legacyDeadline;
+  const viewedTaskDeadline = viewedTask?.lotId ? gridLotDeadlines[viewedTask.lotId] : undefined;
   const viewedTaskDueDate = formatWorkDeadline(viewedTaskDeadline, lang);
   const chapterMeta = viewedTaskDueDate
     ? t('production.dueDate', { date: viewedTaskDueDate })
