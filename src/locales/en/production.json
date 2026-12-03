@@ -317,6 +317,7 @@
       "noLettering": "The pipeline has no lettering stage",
       "noSketch": "No approved sketch for this page yet"
     },
+    "sfxOnly": "SFX only",
     "markHint": "Click a panel or drag to mark an area",
     "sketchCaption": "Approved sketch",
     "regionOutsidePanel": "The marked area must be inside a panel",

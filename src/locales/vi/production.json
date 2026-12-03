@@ -317,6 +317,7 @@
       "noLettering": "Pipeline không có công đoạn chữ",
       "noSketch": "Chưa có phác thảo đã duyệt cho trang này"
     },
+    "sfxOnly": "Chỉ SFX",
     "markHint": "Bấm khung hoặc kéo để khoanh vùng",
     "sketchCaption": "Phác thảo đã duyệt",
     "regionOutsidePanel": "Vùng khoanh phải nằm trong một khung",

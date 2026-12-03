@@ -1,6 +1,9 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { Keyboard } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { elementService } from '@/services/element.service';
+import { pageService } from '@/services/page.service';
+import { SfxHighlightOverlay } from './SfxHighlightOverlay';
 import { useSearchParams } from 'react-router-dom';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto, StageTaskDto, TaskGridPageDto } from '@/types';
@@ -686,6 +689,18 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       { replace: true },
     );
 
+  const [sfxOnly, setSfxOnly] = useState(false);
+  const sfxElementsQuery = useQuery({
+    queryKey: ['pages', currentPageObj?.id, 'elements', 'sfx-filter'],
+    queryFn: async () => {
+      const id = currentPageObj!.id;
+      const [snapshot, page] = await Promise.all([elementService.fetchPageSnapshot(id), pageService.getPageById(id)]);
+      return { elements: snapshot.elements ?? [], width: page.widthPx || 1200, height: page.heightPx || 1800 };
+    },
+    enabled: Boolean(sfxOnly && currentPageObj?.id),
+    staleTime: 30 * 1000,
+  });
+
   const artOnlyQuery = useQuery({
     queryKey: [
       'chapters',
@@ -1175,6 +1190,18 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 onChange={setViewMode}
                 aria-label={t('production.review.viewMode.label', 'Chế độ xem')}
               />
+              <button
+                type='button'
+                aria-pressed={sfxOnly}
+                onClick={() => setSfxOnly((v) => !v)}
+                className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  sfxOnly
+                    ? 'border-amber-400 bg-amber-50 text-amber-800'
+                    : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                {t('production.review.sfxOnly')}
+              </button>
               {canMarkRegion && (
                 <span className='text-xs text-stone-500 dark:text-stone-400'>
                   {t('production.review.markHint', 'Bấm khung hoặc kéo để khoanh vùng')}
@@ -1261,6 +1288,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                   emptyText={t('production.review.noArtworkTitle', 'Chưa có ảnh')}
                   overlay={
                     viewMode === 'compare' ? undefined : (
+                      <>
+                      {sfxOnly && sfxElementsQuery.data && (
+                        <SfxHighlightOverlay
+                          elements={sfxElementsQuery.data.elements}
+                          pageWidth={sfxElementsQuery.data.width}
+                          pageHeight={sfxElementsQuery.data.height}
+                        />
+                      )}
                       <PagePanelOverlay
                         panels={pagePanels || []}
                         selectedPanelIds={stageReview.selectedPanelIds}
@@ -1269,6 +1304,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                         isReviewDataPending={isReviewDataPending}
                         canSelect={canReview && !stageReview.isSubmitting}
                       />
+                      </>
                     )
                   }
                 />
