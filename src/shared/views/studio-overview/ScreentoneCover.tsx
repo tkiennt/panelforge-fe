@@ -25,3 +25,26 @@ export const ScreentoneCover: React.FC<{ id: string; title: string; testId?: str
     <span className='ws-tone-title' data-title={title} />
   </div>
 );
+
+/**
+ * Ô vuông nhỏ của studio (menu chuyển studio): cùng tông/hoa văn với thẻ ở màn chọn studio,
+ * chữ cái đầu của tên studio làm "logo".
+ */
+export const StudioToneThumb: React.FC<{ id: string; name: string }> = ({ id, name }) => {
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w.charAt(0))
+      .join('') || '?';
+  return (
+    <div
+      className={`ws-tone-art ws-tone-art-thumb ws-tone-${toneIndex(id, 6)} ws-pattern-${toneIndex(`${id}#pattern`, 6) % 4}`}
+      data-testid={`studio-tone-thumb-${id}`}
+      aria-hidden='true'
+    >
+      <span className='ws-tone-title' data-title={initials} />
+    </div>
+  );
+};
