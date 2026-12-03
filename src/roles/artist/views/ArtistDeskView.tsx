@@ -1493,7 +1493,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)) &&
         (!t.pageId || t.pageId === selectedPage.id),
     );
-    return (currentStage && mine.find((t) => t.pipelineStageId === currentStage.id)) || mine[0] || null;
+    return (
+      (currentStage && mine.find((t) => t.pipelineStageId === currentStage.id)) || mine[0] || null
+    );
   }, [currentChapterId, selectedPage, withdrawableCell, gridTasks, currentStage]);
 
   // BR-27: ô còn chờ duyệt (Submitted) → nộp bản mới thay bản đang chờ, không cần rút bài
@@ -2031,9 +2033,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         (t.status === 'InProgress' || t.status === 'ReworkRequired') &&
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
     );
+    // Submitted: người giữ ô được tải ảnh để nộp bản mới khi còn chờ duyệt (TASK-38, BR-27).
     const holdsOpenStageCell = stagePageCells.some(
       (t) =>
-        (t.status === 'InProgress' || t.status === 'ReworkRequired') &&
+        (t.status === 'InProgress' || t.status === 'ReworkRequired' || t.status === 'Submitted') &&
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
     );
     const isProducerOnUnassignedStage =
