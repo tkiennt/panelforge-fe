@@ -3924,6 +3924,23 @@
     },
     "startCell": "Bắt đầu"
   },
+  "sfxInput": {
+    "textLabel": "Chữ SFX",
+    "placeholder": "Gõ để tìm trong kho SFX: bùm, rầm, vút…",
+    "lockedHint": "SFX gắn dòng kịch bản: chữ theo kịch bản, chỉ chỉnh font và cỡ.",
+    "suggestions": "Gợi ý từ kho SFX",
+    "previewFallback": "BÙM",
+    "fontLabel": "Font SFX",
+    "fontsError": "Không tải được danh mục font",
+    "sizeLabel": "Cỡ theo bậc",
+    "sizeShortcut": "Ctrl+[ / Ctrl+] để giảm/tăng một bậc",
+    "levels": {
+      "S": "Nhỏ ({px}px)",
+      "M": "Vừa ({px}px)",
+      "L": "Lớn ({px}px)",
+      "XL": "Rất lớn ({px}px)"
+    }
+  },
   "lettererProps": {
     "title": "Thuộc tính thoại",
     "close": "Đóng thuộc tính",

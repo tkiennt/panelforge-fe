@@ -35,6 +35,7 @@ import {
 } from '@/shared/utils/textStyle';
 import { BalloonTextEditor } from '@/shared/features/lettering/BalloonTextEditor';
 import { LetteringAiShorten } from '@/shared/features/lettering/LetteringAiShorten';
+import { SfxInput } from '@/shared/features/lettering/SfxInput';
 import type { ScriptLineItem } from '@/shared/features/lettering/types';
 
 export type PanelSide = 'left' | 'right';
@@ -47,6 +48,8 @@ export interface LettererPropertyPanelProps {
   canUseAiShorten: boolean;
   seriesId: string;
   pageId: string;
+  /** Chiều cao trang (px), để quy bậc cỡ SFX S/M/L/XL ra px. */
+  pageHeight?: number;
   keepOutCollision: KeepOutZone | null;
   onClose: () => void;
   onCommitText: (text: string) => void;
@@ -93,6 +96,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
   canUseAiShorten,
   seriesId,
   pageId,
+  pageHeight = 1800,
   keepOutCollision,
   onClose,
   onCommitText,
@@ -284,7 +288,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
         </div>
       )}
 
-      {diverges && (
+      {diverges && !isSfx && (
         <BalloonTextEditor
           key={`${element.elementId}-${element.version}`}
           element={element}
@@ -300,6 +304,19 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
           <p className={FIELD_LABEL}>
             {t('production.lettererProps.sfxTitle', 'Hiệu ứng âm thanh')}
           </p>
+          <SfxInput
+            key={element.elementId}
+            value={bubbleText}
+            language={originalLang}
+            fontFamily={text.fontFamily}
+            fontSize={text.fontSize}
+            pageHeight={pageHeight}
+            version={element.version}
+            readOnly={readOnly}
+            textLocked={Boolean(element.scriptLineId)}
+            onCommitText={onCommitText}
+            onChangeStyle={onChangeStyle}
+          />
           <div className='flex flex-wrap items-center gap-1.5'>
             {sizeControls}
             <button
