@@ -58,7 +58,7 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
-import { Modal, PageHeader, Spinner } from '@/shared/ui';
+import { Alert, Button, Modal, PageHeader, Spinner } from '@/shared/ui';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
 import {
@@ -223,6 +223,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Action status / Global 409
   const [actionBusy, setActionBusy] = useState(false);
   const [backendBlockError, setBackendBlockError] = useState<string | null>(null);
+  const [pageApprovalSuggestion, setPageApprovalSuggestion] = useState<{
+    pageId: string;
+    taskId: string;
+  } | null>(null);
   const [reopeningGridCellId, setReopeningGridCellId] = useState<string | null>(null);
   const [reopenGridCellError, setReopenGridCellError] = useState<string | null>(null);
   const [reopenGridCellGate3Conflict, setReopenGridCellGate3Conflict] = useState(false);
@@ -835,6 +839,33 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       );
   }, [isGridMode, taskGrid, currentPage, stages, stageMap]);
 
+  const getChangeRequestPageId = useCallback(
+    (changeRequest: ChangeRequestDto) => {
+      const taskId = changeRequest.stageTaskId || changeRequest.assignmentId;
+      const gridPageId = taskGrid?.tasks.find((item) => item.id === taskId)?.pageId;
+      if (gridPageId) return gridPageId;
+
+      if (changeRequest.panelId) {
+        for (const [pageId, panels] of Object.entries(pagePanelsMap)) {
+          if (panels.some((panel) => panel.id === changeRequest.panelId)) return pageId;
+        }
+      }
+
+      const requestAssignment = chapterAssignments.find(
+        (item) => item.id === changeRequest.assignmentId,
+      );
+      if (requestAssignment?.entityType === 'Page') return requestAssignment.targetEntityId;
+      if (requestAssignment?.entityType === 'Panel') {
+        for (const [pageId, panels] of Object.entries(pagePanelsMap)) {
+          if (panels.some((panel) => panel.id === requestAssignment.targetEntityId)) return pageId;
+        }
+      }
+
+      return null;
+    },
+    [taskGrid, pagePanelsMap, chapterAssignments],
+  );
+
   const applyUpdatedGridCell = useCallback(
     (cellId: string, updated?: Partial<StageTaskDto> | null) => {
       if (!updated) return;
@@ -885,11 +916,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         }),
       );
       await loadChapterData();
+      setPageApprovalSuggestion((current) => (current?.taskId === cell.id ? null : current));
     } catch (err: any) {
       const msg = extractError(err, t('chapterReview.toast.cellApproveErrorDesc'));
       setBackendBlockError(msg);
       toast(t('chapterReview.toast.cellApproveErrorTitle'), msg);
-      if (err?.status === 409) await loadChapterData();
+      await loadChapterData();
     } finally {
       setGridCellBusyId(null);
     }
@@ -1090,6 +1122,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Handle Verify Change Request
   const handleVerifyChangeRequest = async (crId: string) => {
     try {
+      const verifiedRequest = changeRequests.find((request) => request.id === crId);
       await assignmentService.verifyChangeRequest(
         chapterId,
         crId,
@@ -1098,6 +1131,22 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       toast(t('chapterReview.toast.verifiedTitle'), t('chapterReview.toast.verifiedDesc'));
       const crs = await assignmentService.getChangeRequests(chapterId);
       setChangeRequests(crs);
+
+      const pageId = verifiedRequest ? getChangeRequestPageId(verifiedRequest) : null;
+      const taskId = verifiedRequest?.stageTaskId || verifiedRequest?.assignmentId;
+      const pageTask = taskGrid?.tasks.find((item) => item.id === taskId);
+      const pageRequests = pageId
+        ? crs.filter((request) => getChangeRequestPageId(request) === pageId)
+        : [];
+      const allRequestsVerified =
+        pageRequests.some((request) => String(request.status) === 'Verified') &&
+        !pageRequests.some((request) => ['Open', 'Resolved'].includes(String(request.status)));
+
+      setPageApprovalSuggestion(
+        pageId && pageTask && pageTask.status !== 'Approved' && allRequestsVerified
+          ? { pageId, taskId: pageTask.id }
+          : null,
+      );
     } catch (err: any) {
       toast(
         t('chapterReview.toast.errorTitle'),
@@ -1281,23 +1330,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     for (const page of pages) {
       map.set(page.id, []);
     }
-    const panelToPage = new Map<string, string>();
-    for (const p of activePanels) {
-      panelToPage.set(p.id, p.pageId);
-    }
-
     for (const cr of filteredChangeRequests) {
-      let pageId: string | undefined = undefined;
-      if (cr.panelId && panelToPage.has(cr.panelId)) {
-        pageId = panelToPage.get(cr.panelId);
-      } else {
-        const as = chapterAssignments.find((a) => a.id === cr.assignmentId);
-        if (as?.entityType === 'Page') {
-          pageId = as.targetEntityId;
-        } else if (as?.entityType === 'Panel' && panelToPage.has(as.targetEntityId)) {
-          pageId = panelToPage.get(as.targetEntityId);
-        }
-      }
+      const pageId = getChangeRequestPageId(cr);
 
       if (pageId && map.has(pageId)) {
         map.get(pageId)!.push(cr);
@@ -1307,7 +1341,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       }
     }
     return map;
-  }, [filteredChangeRequests, pages, activePanels, chapterAssignments]);
+  }, [filteredChangeRequests, pages, getChangeRequestPageId]);
 
   // Active page change requests for bounding box overlay
   const activePageChangeRequests = useMemo(() => {
@@ -2660,14 +2694,20 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </div>
 
                 <div id='panel-comments-list' className='space-y-3'>
-                  {filteredChangeRequests.length === 0 ? (
+                  {filteredChangeRequests.length === 0 && !pageApprovalSuggestion ? (
                     <p className='text-center text-xs text-studio-ink-faint py-6'>
                       {t('chapterReview.crListEmpty')}
                     </p>
                   ) : (
                     pages.map((page) => {
                       const pageCrs = changeRequestsByPage.get(page.id) || [];
-                      if (pageCrs.length === 0) return null;
+                      const suggestedTask =
+                        pageApprovalSuggestion?.pageId === page.id
+                          ? taskGrid?.tasks.find(
+                              (item) => item.id === pageApprovalSuggestion.taskId,
+                            )
+                          : undefined;
+                      if (pageCrs.length === 0 && !suggestedTask) return null;
 
                       return (
                         <div key={page.id} className='space-y-2'>
@@ -2774,6 +2814,29 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               );
                             })}
                           </div>
+                          {suggestedTask && (
+                            <Alert
+                              tone='success'
+                              announce
+                              data-testid={`page-approval-suggestion-${page.id}`}
+                              action={
+                                <Button
+                                  variant='success'
+                                  size='sm'
+                                  className='mt-2'
+                                  loading={gridCellBusyId === `approve:${suggestedTask.id}`}
+                                  disabled={gridCellBusyId !== null}
+                                  onClick={() => void handleApproveGridCell(suggestedTask)}
+                                >
+                                  {t('chapterReview.pageApprovalSuggestion.approveButton')}
+                                </Button>
+                              }
+                            >
+                              {t('chapterReview.pageApprovalSuggestion.message', {
+                                page: page.pageNumber,
+                              })}
+                            </Alert>
+                          )}
                         </div>
                       );
                     })

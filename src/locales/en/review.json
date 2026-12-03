@@ -683,6 +683,10 @@
     "viewOnImage": "View on image",
     "reopenBtn": "Reopen",
     "verifyBtn": "Verify",
+    "pageApprovalSuggestion": {
+      "message": "All change requests for page {page} are complete. Approve this page?",
+      "approveButton": "Approve page"
+    },
     "checklistTitle": "Manga Quality Checklist",
     "checklistHint": "Checked items are automatically attached to notes when you Approve or Submit.",
     "runScriptConsistency": "Run consistency check (Script ↔ Bible)",

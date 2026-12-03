@@ -683,6 +683,10 @@
     "viewOnImage": "Xem trên ảnh",
     "reopenBtn": "Mở lại",
     "verifyBtn": "Xác minh đạt",
+    "pageApprovalSuggestion": {
+      "message": "Đã xử lý hết phiếu sửa của trang {page}. Duyệt trang này?",
+      "approveButton": "Duyệt trang"
+    },
     "checklistTitle": "Bảng kiểm tra chất lượng Manga",
     "checklistHint": "Các tiêu chí đã tick sẽ được tự động đính kèm vào ghi chú khi bạn Duyệt hoặc Nộp bài.",
     "runScriptConsistency": "Chạy kiểm tra nhất quán (Script ↔ Bible)",
