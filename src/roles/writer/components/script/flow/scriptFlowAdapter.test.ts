@@ -1,13 +1,20 @@
 // src/roles/writer/components/script/flow/scriptFlowAdapter.test.ts
 import { describe, it, expect } from 'vitest';
 import { Editor } from '@tiptap/core';
+import { EditorState } from '@tiptap/pm/state';
 import type { JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { ScriptLineKind, SceneDetailDto } from '@/services/scriptLine.service';
 import type { PageDto } from '@/services/page.service';
 import type { PanelDto } from '@/types/pipeline';
 import { ScriptDocument, ScriptLineBlockNode, BibleRefMark } from './nodes/ScriptLineBlockNode';
-import { docToScript, scriptToDoc, splitSpeakerLabel, docToScriptTree } from './scriptFlowAdapter';
+import {
+  docToScript,
+  scriptToDoc,
+  splitSpeakerLabel,
+  docToScriptTree,
+  panelCastUpdate,
+} from './scriptFlowAdapter';
 
 const PAGE_ID = '11111111-1111-4111-8111-111111111111';
 const PANEL_1 = '22222222-2222-4222-8222-222222222222';
@@ -487,5 +494,46 @@ describe('scriptFlowAdapter', () => {
     expect(outPanels[2].id).toBe(PANEL_3);
     expect(outPanels[2].lines?.[0].text).toBe('Khung 3 cũ nay mang số thứ tự 3');
     expect(outPanels[2].castRevisions).toEqual([{ entryId: entryB, revisionId: revB2 }]);
+  });
+});
+
+describe('panelCastUpdate', () => {
+  const ENTRY = '44444444-4444-4444-8444-444444444444';
+  const REV = '55555555-5555-4555-8555-555555555555';
+  const withStage: JSONContent = {
+    type: 'doc',
+    content: [
+      { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+      {
+        type: 'scriptLine',
+        attrs: { el: 'panel', refId: PANEL_1, castRevisions: [{ bibleEntryId: ENTRY, revisionId: REV }] },
+      },
+    ],
+  };
+  const setCast = (cast: Parameters<typeof panelCastUpdate>[3], panelNumber = 1) => {
+    const doc = toNode(withStage);
+    const update = panelCastUpdate(doc, 1, panelNumber, cast);
+    if (!update) return null;
+    return EditorState.create({ doc }).tr.setNodeMarkup(update.pos, undefined, update.attrs).doc;
+  };
+  const panelOf = (doc: ReturnType<typeof toNode>) => docToScriptTree(doc).pages?.[0].panels?.[0];
+
+  it('gỡ stage cuối cùng: lưu castRevisions [] để BE xoá stage của Panel', () => {
+    const doc = setCast([])!;
+    expect(panelOf(doc)?.castRevisions).toEqual([]);
+  });
+
+  it('null nghĩa là chưa đụng tới: không gửi castRevisions', () => {
+    const doc = setCast(null)!;
+    expect(panelOf(doc) && 'castRevisions' in panelOf(doc)!).toBe(false);
+  });
+
+  it('gán stage mới cho đúng Panel', () => {
+    const doc = setCast([{ bibleEntryId: ENTRY, revisionId: REV }])!;
+    expect(panelOf(doc)?.castRevisions).toEqual([{ entryId: ENTRY, revisionId: REV }]);
+  });
+
+  it('Panel không tồn tại: trả null', () => {
+    expect(setCast([], 2)).toBeNull();
   });
 });

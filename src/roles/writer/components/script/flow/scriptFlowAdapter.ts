@@ -582,6 +582,42 @@ export function docToScriptTree(
 
 export const docToChapterScript = docToScriptTree;
 
+export type PanelCastRevision = {
+  bibleEntryId: string;
+  revisionId: string;
+  entryName?: string;
+  variantLabel?: string;
+  versionNumber?: number;
+};
+
+/**
+ * Vị trí + attrs mới của Panel thứ `panelNumber` trên Trang `pageNumber` khi Writer đổi stage.
+ * Giữ nguyên `[]` (gỡ hết stage) để docToScriptTree gửi castRevisions: [] cho BE xoá;
+ * chỉ `null` mới là "không đụng tới" (BE giữ bản đã lưu).
+ */
+export function panelCastUpdate(
+  doc: PMNode,
+  pageNumber: number,
+  panelNumber: number,
+  castRevisions: PanelCastRevision[] | null,
+): { pos: number; attrs: Record<string, unknown> } | null {
+  let found: { pos: number; attrs: Record<string, unknown> } | null = null;
+  let curPage = 0;
+  let curPanel = 0;
+  doc.forEach((node, pos) => {
+    if (node.attrs.el === 'page') {
+      curPage += 1;
+      curPanel = 0;
+    } else if (node.attrs.el === 'panel') {
+      curPanel += 1;
+      if (curPage === pageNumber && curPanel === panelNumber) {
+        found = { pos, attrs: { ...node.attrs, castRevisions } };
+      }
+    }
+  });
+  return found;
+}
+
 /** Đọc tài liệu editor thành danh sách dòng + khung Trang/Panel để lưu. Dòng trống bị bỏ qua. */
 export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
   const lines: ExtractedScriptLinePayload[] = [];
