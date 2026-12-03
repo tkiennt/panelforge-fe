@@ -52,10 +52,10 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'BibleConceptSubmitted':
       return {
         icon: Clock,
-        bg: 'bg-orange-50',
+        bg: 'bg-studio-accent-soft',
         text: 'text-orange-600',
         border: 'border-orange-200',
-        containerClass: 'bg-orange-50 text-orange-600 border-orange-200',
+        containerClass: 'bg-studio-accent-soft text-orange-600 border-orange-200',
       };
 
     // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
@@ -158,19 +158,19 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AssignmentUnassigned':
       return {
         icon: XCircle,
-        bg: 'bg-stone-100',
-        text: 'text-stone-600',
-        border: 'border-stone-200',
-        containerClass: 'bg-stone-100 text-stone-600 border-stone-200',
+        bg: 'bg-studio-hover',
+        text: 'text-studio-ink-muted',
+        border: 'border-studio-line-soft',
+        containerClass: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
       };
 
     default:
       return {
         icon: Bell,
-        bg: 'bg-stone-100',
-        text: 'text-stone-600',
-        border: 'border-stone-200',
-        containerClass: 'bg-stone-100 text-stone-600 border-stone-200',
+        bg: 'bg-studio-hover',
+        text: 'text-studio-ink-muted',
+        border: 'border-studio-line-soft',
+        containerClass: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
       };
   }
 };

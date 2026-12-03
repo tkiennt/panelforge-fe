@@ -227,7 +227,7 @@ export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProp
               onClick={() => fileInputRef.current?.click()}
               className='cursor-pointer border-2 border-dashed border-studio-line hover:border-studio-accent rounded-xl p-5 text-center bg-studio-paper-warm hover:bg-studio-accent-soft/40 transition-colors group'
             >
-              <div className='w-10 h-10 rounded-full bg-studio-paper group-hover:bg-[#FFEDD5] text-studio-ink-subtle group-hover:text-studio-accent-text mx-auto flex items-center justify-center mb-2.5 transition-colors'>
+              <div className='w-10 h-10 rounded-full bg-studio-paper group-hover:bg-studio-accent-soft text-studio-ink-subtle group-hover:text-studio-accent-text mx-auto flex items-center justify-center mb-2.5 transition-colors'>
                 <Upload className='w-5 h-5' aria-hidden='true' />
               </div>
               <p className='text-xs font-semibold text-studio-ink mb-1'>

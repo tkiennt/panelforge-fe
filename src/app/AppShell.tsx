@@ -551,7 +551,7 @@ export function AppShell({
                         type: 'count',
                         count: unpublishedCount,
                         className: isProductionActive
-                          ? 'bg-[var(--studio-accent,#f97316)] text-white'
+                          ? 'bg-[var(--studio-accent,#f97316)] text-studio-accent-ink'
                           : 'bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
                       }
                     : undefined,
@@ -622,7 +622,7 @@ export function AppShell({
                         count: workspaceMembers.length,
                         className:
                           location.pathname === `/workspaces/${workspaceId}/members`
-                            ? 'bg-[var(--studio-accent,#f97316)] text-white'
+                            ? 'bg-[var(--studio-accent,#f97316)] text-studio-accent-ink'
                             : 'bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
                       }
                     : undefined,

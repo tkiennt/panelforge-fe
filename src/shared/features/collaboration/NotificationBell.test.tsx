@@ -687,13 +687,13 @@ describe('formatRelativeTime', () => {
 describe('getNotificationBadge', () => {
   it('trả về Clock với tông cam cho thông báo Chờ duyệt', () => {
     const badge = getNotificationBadge('AssignmentSubmitted');
-    expect(badge.bg).toBe('bg-orange-50');
+    expect(badge.bg).toBe('bg-studio-accent-soft');
     expect(badge.text).toBe('text-orange-600');
     expect(badge.border).toBe('border-orange-200');
-    expect(badge.containerClass).toContain('bg-orange-50 text-orange-600 border-orange-200');
+    expect(badge.containerClass).toContain('bg-studio-accent-soft text-orange-600 border-orange-200');
 
     const publication = getNotificationBadge('ChapterReadyForPublication');
-    expect(publication.containerClass).toContain('bg-orange-50 text-orange-600 border-orange-200');
+    expect(publication.containerClass).toContain('bg-studio-accent-soft text-orange-600 border-orange-200');
   });
 
   it('trả về FileEdit với tông xanh dương cho thông báo Đã sửa xong', () => {
@@ -730,7 +730,7 @@ describe('getNotificationBadge', () => {
     const assigned = getNotificationBadge('AssignmentAssigned');
     const fallback = getNotificationBadge('UnknownType');
     expect(assigned.containerClass).toContain('bg-indigo-50 text-indigo-600 border-indigo-200');
-    expect(fallback.containerClass).toContain('bg-stone-100 text-stone-600 border-stone-200');
+    expect(fallback.containerClass).toContain('bg-studio-hover text-studio-ink-muted border-studio-line-soft');
   });
 
   it('trả về tông cảnh báo nhất quán cho BibleChangeAffectsChapters (TASK-417)', () => {
