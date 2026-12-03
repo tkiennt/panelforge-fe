@@ -184,14 +184,14 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     <section
       data-testid='artwork-version-strip'
       aria-label={t('artworkVersions.title')}
-      className='shrink-0 border-t border-stone-200 bg-[#FCFBF8] px-3 py-2 space-y-2'
+      className='shrink-0 border-t border-studio-line-soft bg-studio-paper-card px-3 py-2 space-y-2'
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='flex items-center gap-1.5 text-xs font-bold text-stone-900'>
-          <History className='w-3.5 h-3.5 text-[#C2410C]' aria-hidden='true' />
+        <div className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
+          <History className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
           <span>{t('artworkVersions.title')}</span>
-          <span className='font-semibold text-stone-500'>· {scopeLabel}</span>
-          <span className='px-1.5 py-0.5 rounded-full bg-stone-100 border border-stone-200 font-mono text-xs font-semibold text-stone-700'>
+          <span className='font-semibold text-studio-ink-subtle'>· {scopeLabel}</span>
+          <span className='px-1.5 py-0.5 rounded-full bg-studio-hover border border-studio-line-soft font-mono text-xs font-semibold text-studio-ink-muted'>
             {scopedVersions.length}
           </span>
         </div>
@@ -241,12 +241,12 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
               data-version-latest={isLatest ? 'true' : 'false'}
               className={`shrink-0 min-w-[152px] rounded-lg border px-2.5 py-2 flex flex-col justify-between gap-1.5 ${
                 isLatest
-                  ? 'border-[#EA580C] bg-[#FFF7ED]/60 ring-1 ring-[#EA580C]/40'
-                  : 'border-stone-200 bg-white'
+                  ? 'border-studio-accent-hover bg-studio-accent-soft/60 ring-1 ring-studio-accent-hover/40'
+                  : 'border-studio-line-soft bg-studio-paper-pure'
               }`}
             >
               <div className='flex items-center justify-between gap-1.5'>
-                <span className='font-mono text-xs font-bold text-stone-900'>
+                <span className='font-mono text-xs font-bold text-studio-ink'>
                   v{ver.versionNumber}
                 </span>
                 <div className='flex items-center gap-1'>
@@ -267,7 +267,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                       onClick={() => void handlePreviewVersion(ver)}
                       aria-label={t('artworkVersions.previewAria', { version: ver.versionNumber })}
                       title={t('artworkVersions.previewAria', { version: ver.versionNumber })}
-                      className='inline-flex items-center justify-center w-6 h-6 rounded border border-stone-200 bg-white hover:bg-stone-100 text-stone-600 cursor-pointer disabled:opacity-50'
+                      className='inline-flex items-center justify-center w-6 h-6 rounded border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted cursor-pointer disabled:opacity-50'
                     >
                       {isPreviewing ? (
                         <Loader2 className='w-3 h-3 animate-spin' aria-hidden='true' />
@@ -279,7 +279,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                 </div>
               </div>
 
-              <div className='text-xs text-stone-500 truncate' title={ver.fileName}>
+              <div className='text-xs text-studio-ink-subtle truncate' title={ver.fileName}>
                 {formatTime(ver.createdAt) || ver.fileName}
               </div>
 
@@ -289,7 +289,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                   data-testid={`artwork-version-restore-${ver.id}`}
                   disabled={restoringId !== null}
                   onClick={() => void handleRestore(ver)}
-                  className='w-full inline-flex items-center justify-center gap-1 rounded-md border border-orange-300 bg-orange-50 hover:bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+                  className='w-full inline-flex items-center justify-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
                 >
                   {isRestoring ? (
                     <Loader2 className='w-3 h-3 animate-spin' aria-hidden='true' />

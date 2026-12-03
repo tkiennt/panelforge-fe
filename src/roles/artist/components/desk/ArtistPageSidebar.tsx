@@ -502,7 +502,7 @@ export const ArtistPageSidebar: React.FC<ArtistPageSidebarProps> = ({
 
                 {/* 2. Manga B5 Thumbnail Canvas Box */}
                 <div
-                  className={`w-12 h-16 bg-white border rounded-2xs relative flex flex-col items-center justify-center shrink-0 overflow-hidden shadow-xs transition-transform ${
+                  className={`w-12 h-16 bg-studio-paper-pure border rounded-2xs relative flex flex-col items-center justify-center shrink-0 overflow-hidden shadow-xs transition-transform ${
                     page.isVisible ? 'opacity-100' : 'opacity-30'
                   } ${isSelected ? 'border-white' : 'border-[#858585]/40'}`}
                 >

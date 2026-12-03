@@ -94,7 +94,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
     return (
       <div
         data-testid='panel-model-sheet-no-panel'
-        className={`p-3 rounded-xl border border-stone-200/80 bg-stone-50/50 text-center text-xs text-stone-400 font-sans ${className}`}
+        className={`p-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm/50 text-center text-xs text-studio-ink-faint font-sans ${className}`}
       >
         <BookOpen className='w-4 h-4 mx-auto mb-1 text-stone-300 stroke-[1.5]' />
         <p>{t('bible.drawer.noPanelSelection', 'Chưa chọn khung tranh')}</p>
@@ -107,9 +107,9 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
     return (
       <div
         data-testid='panel-model-sheet-loading'
-        className={`p-4 rounded-xl border border-stone-200/80 bg-stone-50/60 flex items-center justify-center gap-2 text-xs text-stone-500 font-sans ${className}`}
+        className={`p-4 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm/60 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle font-sans ${className}`}
       >
-        <Loader2 className='w-4 h-4 animate-spin text-[#F97316]' />
+        <Loader2 className='w-4 h-4 animate-spin text-studio-accent' />
         <span>{t('bible.panelModelSheet.loading', 'Đang tải Model Sheet...')}</span>
       </div>
     );
@@ -132,7 +132,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
           type='button'
           data-testid='panel-model-sheet-retry-btn'
           onClick={fetchPanelBible}
-          className='self-start px-2.5 py-1 rounded-md bg-white border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition-colors cursor-pointer shadow-2xs'
+          className='self-start px-2.5 py-1 rounded-md bg-studio-paper-pure border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition-colors cursor-pointer shadow-2xs'
         >
           {t('bible.panelModelSheet.retry', 'Thử lại')}
         </button>
@@ -145,7 +145,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
     return (
       <div
         data-testid='panel-model-sheet-empty'
-        className={`p-4 rounded-xl border border-dashed border-stone-200 bg-white text-center text-xs text-stone-400 font-sans ${className}`}
+        className={`p-4 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-pure text-center text-xs text-studio-ink-faint font-sans ${className}`}
       >
         <BookOpen className='w-5 h-5 mx-auto mb-1.5 text-stone-300 stroke-[1.5]' />
         <p>{t('bible.panelModelSheet.empty', 'Khung này chưa có Model Sheet tham chiếu.')}</p>
@@ -157,18 +157,18 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
   return (
     <div data-testid='panel-model-sheet-block' className={`space-y-2.5 font-sans ${className}`}>
       <div className='flex items-center justify-between gap-2'>
-        <div className='flex items-center gap-1.5 text-stone-700'>
+        <div className='flex items-center gap-1.5 text-studio-ink-muted'>
           <div className='w-5 h-5 rounded-md bg-violet-100 flex items-center justify-center text-violet-700 shrink-0'>
             <Sparkles className='w-3.5 h-3.5' />
           </div>
-          <span className='text-xs font-bold uppercase tracking-wider text-stone-700'>
+          <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-muted'>
             {t('bible.panelModelSheet.title', 'Model Sheet tham chiếu')}
             {panelNumber !== undefined && panelNumber !== null && (
-              <span className='ml-1 text-[#F97316] font-mono'>#{panelNumber}</span>
+              <span className='ml-1 text-studio-accent font-mono'>#{panelNumber}</span>
             )}
           </span>
         </div>
-        <span className='text-xs font-mono font-semibold px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200/80'>
+        <span className='text-xs font-mono font-semibold px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-muted border border-studio-line-soft/80'>
           {entries.length}
         </span>
       </div>
@@ -218,10 +218,10 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                 onSelectEntry?.(entry);
                 setPreviewEntry(entry);
               }}
-              className='p-2.5 rounded-xl border border-stone-200/80 bg-white hover:border-[#F97316]/50 hover:shadow-2xs transition-all cursor-pointer flex items-start gap-2.5 group'
+              className='p-2.5 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure hover:border-studio-accent/50 hover:shadow-2xs transition-all cursor-pointer flex items-start gap-2.5 group'
             >
               {/* Ảnh Model Sheet / Avatar */}
-              <div className='w-12 h-12 rounded-lg overflow-hidden bg-stone-50 border border-stone-200 shrink-0 flex items-center justify-center relative'>
+              <div className='w-12 h-12 rounded-lg overflow-hidden bg-studio-paper-warm border border-studio-line-soft shrink-0 flex items-center justify-center relative'>
                 {imageUrl ? (
                   <img
                     src={imageUrl}
@@ -245,16 +245,16 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                 <div className='flex items-center justify-between gap-1.5'>
                   <h4
                     data-testid='model-sheet-entry-name'
-                    className='text-xs font-bold text-stone-900 truncate'
+                    className='text-xs font-bold text-studio-ink truncate'
                     title={`${entry.name} — ${variantName} (v${versionNum})`}
                   >
                     <span>{entry.name}</span>
-                    <span className='font-normal text-stone-500 font-sans'>
+                    <span className='font-normal text-studio-ink-subtle font-sans'>
                       {' '}
                       — {variantName} (v{versionNum})
                     </span>
                   </h4>
-                  <ExternalLink className='w-3 h-3 text-stone-300 group-hover:text-[#F97316] transition-colors shrink-0' />
+                  <ExternalLink className='w-3 h-3 text-stone-300 group-hover:text-studio-accent transition-colors shrink-0' />
                 </div>
 
                 {/* Nhãn biến thể: "Flashback - <variant> v1" hoặc "<variant> v1" */}
@@ -264,7 +264,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                     className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-mono font-medium border ${
                       isPanelSpecificStage
                         ? 'bg-violet-50 text-violet-700 border-violet-200/80 font-bold'
-                        : 'bg-stone-50 text-stone-600 border-stone-200/80'
+                        : 'bg-studio-paper-warm text-stone-600 border-studio-line-soft/80'
                     }`}
                   >
                     {stageLabel}
@@ -278,7 +278,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                   </p>
                 )}
                 {entry.artistNotes && (
-                  <p className='text-xs text-stone-500 line-clamp-2 font-sans'>
+                  <p className='text-xs text-studio-ink-subtle line-clamp-2 font-sans'>
                     {entry.artistNotes}
                   </p>
                 )}
@@ -297,7 +297,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
         data-testid='panel-model-sheet-preview-modal'
         title={
           <div>
-            <h3 className='font-bold text-sm text-stone-900'>{previewEntry?.name}</h3>
+            <h3 className='font-bold text-sm text-studio-ink'>{previewEntry?.name}</h3>
           </div>
         }
       >
@@ -313,7 +313,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
             </button>
 
             {/* Ảnh lớn */}
-            <div className='w-full h-52 rounded-xl bg-stone-50 border border-stone-200 overflow-hidden flex items-center justify-center'>
+            <div className='w-full h-52 rounded-xl bg-studio-paper-warm border border-studio-line-soft overflow-hidden flex items-center justify-center'>
               {previewEntry.referenceImageUrl || previewEntry.effectiveRevision?.conceptImageUrl ? (
                 <img
                   src={
@@ -325,7 +325,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                   className='w-full h-full object-contain'
                 />
               ) : (
-                <div className='text-center text-stone-400 space-y-1'>
+                <div className='text-center text-studio-ink-faint space-y-1'>
                   <User className='w-10 h-10 mx-auto text-stone-300' />
                   <p className='text-xs'>{t('bible.panelModelSheet.noImage', 'Chưa có ảnh')}</p>
                 </div>
@@ -333,30 +333,30 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
             </div>
 
             {/* Chi tiết biến thể & phiên bản */}
-            <div className='space-y-1.5 text-xs text-stone-600 bg-stone-50 p-2.5 rounded-lg border border-stone-200'>
+            <div className='space-y-1.5 text-xs text-studio-ink-muted bg-studio-paper-warm p-2.5 rounded-lg border border-studio-line-soft'>
               <div className='flex items-center justify-between'>
-                <span className='text-stone-500 font-medium'>
+                <span className='text-studio-ink-subtle font-medium'>
                   {t('bible.panelModelSheet.variant', 'Biến thể')}:
                 </span>
-                <span className='font-semibold text-stone-800'>
+                <span className='font-semibold text-studio-ink'>
                   {previewEntry.effectiveRevision?.stageName ||
                     t('bible.panelModelSheet.defaultVariant', 'Mặc định')}
                 </span>
               </div>
               <div className='flex items-center justify-between'>
-                <span className='text-stone-500 font-medium'>
+                <span className='text-studio-ink-subtle font-medium'>
                   {t('bible.panelModelSheet.revision', 'Bản')}:
                 </span>
-                <span className='font-mono font-bold text-stone-800'>
+                <span className='font-mono font-bold text-studio-ink'>
                   v{previewEntry.effectiveRevision?.versionNumber ?? 1}
                 </span>
               </div>
               {previewEntry.age && (
-                <div className='flex items-center justify-between pt-1 border-t border-stone-200'>
-                  <span className='text-stone-500 font-medium'>
+                <div className='flex items-center justify-between pt-1 border-t border-studio-line-soft'>
+                  <span className='text-studio-ink-subtle font-medium'>
                     {t('bible.spec.fields.age.label', 'Tuổi')}:
                   </span>
-                  <span className='font-semibold text-stone-800'>{previewEntry.age}</span>
+                  <span className='font-semibold text-studio-ink'>{previewEntry.age}</span>
                 </div>
               )}
             </div>
@@ -371,7 +371,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
             )}
 
             {previewEntry.description && (
-              <p className='text-xs text-stone-600 leading-relaxed max-h-24 overflow-y-auto'>
+              <p className='text-xs text-studio-ink-muted leading-relaxed max-h-24 overflow-y-auto'>
                 {previewEntry.description}
               </p>
             )}

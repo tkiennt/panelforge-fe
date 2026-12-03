@@ -67,7 +67,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
 
   return (
     <footer
-      className='w-full h-16 shrink-0 bg-white border-t border-[#E7E5E4] px-2 flex items-center justify-between gap-1.5 select-none z-20'
+      className='w-full h-16 shrink-0 bg-studio-paper-pure border-t border-studio-line-soft px-2 flex items-center justify-between gap-1.5 select-none z-20'
       data-testid='canva-bottom-page-manager'
     >
       {/* 1. HÀNG THUMBNAIL CÁC TRANG (COMPACT STITCH STRIP) */}
@@ -101,8 +101,8 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                     }}
                     className={`relative w-7 h-8 rounded-sm cursor-pointer transition-colors flex items-center justify-center text-xs ${
                       isSelected
-                        ? 'bg-orange-50 border-2 border-[#EA580C] font-bold text-[#EA580C]'
-                        : 'bg-[#FAF9F5] border border-[#E7E5E4] text-stone-400 group-hover:border-stone-400 group-hover:text-stone-700'
+                        ? 'bg-studio-accent-soft border-2 border-studio-accent-hover font-bold text-studio-accent-hover'
+                        : 'bg-studio-paper-warm border border-studio-line-soft text-studio-ink-faint group-hover:border-stone-400 group-hover:text-studio-ink-muted'
                     }`}
                     aria-label={t('bottomPageStrip.pageAria', { pageNumber: page.pageNumber })}
                   >
@@ -163,8 +163,8 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                   <span
                     className={`text-xs leading-tight whitespace-nowrap transition-colors ${
                       isSelected
-                        ? 'font-semibold text-[#EA580C]'
-                        : 'text-stone-600 group-hover:text-stone-900'
+                        ? 'font-semibold text-studio-accent-hover'
+                        : 'text-studio-ink-muted group-hover:text-studio-ink'
                     }`}
                   >
                     {t('bottomPageStrip.pageAria', { pageNumber: page.pageNumber })}
@@ -182,10 +182,10 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                 data-testid='canva-add-page-btn'
                 className='flex flex-col items-center gap-0.5 shrink-0 group cursor-pointer'
               >
-                <div className='w-7 h-8 rounded-sm border border-dashed border-stone-300 group-hover:border-[#EA580C] group-hover:bg-orange-50/50 text-stone-400 group-hover:text-[#EA580C] flex items-center justify-center transition-colors'>
+                <div className='w-7 h-8 rounded-sm border border-dashed border-studio-line group-hover:border-studio-accent-hover group-hover:bg-studio-accent-soft/50 text-studio-ink-faint group-hover:text-studio-accent-hover flex items-center justify-center transition-colors'>
                   <Plus className='w-3.5 h-3.5' />
                 </div>
-                <span className='text-xs leading-tight text-stone-500 group-hover:text-[#EA580C] whitespace-nowrap'>
+                <span className='text-xs leading-tight text-studio-ink-subtle group-hover:text-studio-accent-hover whitespace-nowrap'>
                   {t('bottomPageStrip.addPageShort')}
                 </span>
               </button>
@@ -198,7 +198,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             type='button'
             onClick={onToggleFilmstrip}
             data-testid='canva-toggle-pages-btn'
-            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#FAF9F5] border border-[#E7E5E4] text-xs font-medium text-stone-700 hover:text-[#EA580C] cursor-pointer'
+            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-paper-warm border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover cursor-pointer'
             title={t('bottomPageStrip.expandFilmstrip')}
           >
             <LayoutGrid className='w-3.5 h-3.5' />
@@ -217,7 +217,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             type='button'
             onClick={onOpenReader}
             data-testid='artist-bottom-strip-read-btn'
-            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#FAF9F5] border border-[#E7E5E4] text-xs font-medium text-stone-700 hover:text-[#EA580C] hover:border-orange-300 transition-colors cursor-pointer shadow-2xs'
+            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-paper-warm border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover hover:border-studio-accent-border transition-colors cursor-pointer shadow-2xs'
             title={t('bottomPageStrip.readChapterTooltip', 'Đọc thử toàn bộ chương')}
           >
             <BookOpen className='w-3.5 h-3.5 text-orange-600' />
@@ -226,7 +226,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
         )}
 
         <div
-          className='flex items-center gap-0.5 shrink-0 bg-[#FAF9F5] border border-[#E7E5E4] px-1.5 py-1 rounded text-xs text-stone-700'
+          className='flex items-center gap-0.5 shrink-0 bg-studio-paper-warm border border-studio-line-soft px-1.5 py-1 rounded text-xs text-studio-ink-muted'
           data-testid='canva-bottom-bar'
         >
           <span className='sr-only' data-testid='canva-page-counter'>
@@ -236,21 +236,21 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
           <button
             type='button'
             onClick={() => onZoomChange(Math.max(0.3, Math.round((zoomScale - 0.1) * 100) / 100))}
-            className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors font-bold text-xs cursor-pointer'
+            className='w-5 h-5 flex items-center justify-center rounded text-studio-ink-muted hover:bg-studio-paper-pure transition-colors font-bold text-xs cursor-pointer'
             title={t('bottomPageStrip.zoomOutTitle')}
             aria-label={t('bottomPageStrip.zoomOutTitle')}
           >
             −
           </button>
 
-          <span className='font-mono text-xs font-semibold text-stone-800 px-1 min-w-[36px] text-center'>
+          <span className='font-mono text-xs font-semibold text-studio-ink px-1 min-w-[36px] text-center'>
             {Math.round(zoomScale * 100)}%
           </span>
 
           <button
             type='button'
             onClick={() => onZoomChange(Math.min(4.0, Math.round((zoomScale + 0.1) * 100) / 100))}
-            className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors font-bold text-xs cursor-pointer'
+            className='w-5 h-5 flex items-center justify-center rounded text-studio-ink-muted hover:bg-studio-paper-pure transition-colors font-bold text-xs cursor-pointer'
             title={t('bottomPageStrip.zoomInTitle')}
             aria-label={t('bottomPageStrip.zoomInTitle')}
           >
@@ -263,7 +263,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
               <button
                 type='button'
                 onClick={onToggleFullscreen}
-                className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors cursor-pointer'
+                className='w-5 h-5 flex items-center justify-center rounded text-studio-ink-muted hover:bg-studio-paper-pure transition-colors cursor-pointer'
                 title={
                   isFullscreen
                     ? t('bottomPageStrip.exitFullscreen')
