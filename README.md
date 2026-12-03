@@ -62,6 +62,8 @@ The Cloudflare Pages project `panelforge` (domain `panelforge-dx3.pages.dev`) is
 
 Build variables are set in the Cloudflare dashboard (**Settings → Variables and Secrets**): copy `.env.production.example` into *Production* (main backend) and `.env.staging.example` into *Preview* (test backend on port 8443), then redeploy, since values are baked in at build time. A new preview domain must be added to Firebase Auth **Authorized domains** and to the backend CORS list (`PanelForge_FA26SE251/deploy/staging/docker-compose.yml`). Full setup: `panelforge-hub/docs/architecture/deployment-architecture.md`.
 
+Backup host: Netlify builds `main` from `netlify.toml` with the same `VITE_*` values. Setup and failover steps: `PanelForge_FA26SE251/deploy/standby/README.md`.
+
 ---
 
 ## Project Structure
