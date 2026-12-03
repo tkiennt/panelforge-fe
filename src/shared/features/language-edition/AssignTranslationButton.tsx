@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Button, Modal } from '@/shared/ui';
+import { Button, MemberSelect, Modal } from '@/shared/ui';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -158,20 +158,14 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
             <label className='block font-semibold' htmlFor='assign-translation-assignee'>
               {t('translationEdition.assigneeLabel')}
             </label>
-            <select
+            <MemberSelect
               id='assign-translation-assignee'
               data-testid='assign-translation-assignee'
               value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
-              className='h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm'
-            >
-              <option value=''>{t('translationEdition.assigneePlaceholder')}</option>
-              {letterers.map((m) => (
-                <option key={m.userId} value={m.userId}>
-                  {m.fullName}
-                </option>
-              ))}
-            </select>
+              onChange={setAssigneeId}
+              members={letterers}
+              placeholder={t('translationEdition.assigneePlaceholder')}
+            />
             <label className='block font-semibold' htmlFor='assign-translation-due'>
               {t('translationEdition.dueLabel')}
             </label>

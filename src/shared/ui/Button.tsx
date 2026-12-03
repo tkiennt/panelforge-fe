@@ -70,25 +70,41 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
+export type IconButtonSize = ButtonSize | 'xs';
+
+const iconButtonSizeClasses: Record<IconButtonSize, string> = {
+  xs: 'size-7 min-h-7 p-0 [&_svg]:size-3.5',
+  sm: 'size-8 min-h-8 p-0',
+  md: 'size-9 min-h-9 p-0',
+};
+
 export interface IconButtonProps extends Omit<
   ButtonProps,
-  'children' | 'leadingIcon' | 'trailingIcon' | 'variant'
+  'children' | 'leadingIcon' | 'trailingIcon' | 'variant' | 'size'
 > {
   'aria-label': string;
   icon: React.ReactNode;
-  variant?: Extract<ButtonVariant, 'ghost' | 'secondary'>;
+  /** `toolbar`: nút vuông bo nhẹ cho thanh công cụ; dùng `aria-pressed` để hiện trạng thái đang bật. */
+  variant?: Extract<ButtonVariant, 'ghost' | 'secondary'> | 'toolbar';
+  size?: IconButtonSize;
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { icon, size = 'md', variant = 'ghost', className, ...props },
   ref,
 ) {
+  const isToolbar = variant === 'toolbar';
   return (
     <Button
       ref={ref}
-      size={size}
-      variant={variant}
-      className={cn(size === 'sm' ? 'size-8 min-h-8 p-0' : 'size-9 min-h-9 p-0', className)}
+      size={size === 'xs' ? 'sm' : size}
+      variant={isToolbar ? 'ghost' : variant}
+      className={cn(
+        iconButtonSizeClasses[size],
+        isToolbar &&
+          'rounded-md aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-dark',
+        className,
+      )}
       {...props}
     >
       {icon}

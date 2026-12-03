@@ -11,10 +11,12 @@ import {
   CardHeader,
   ConfirmDialog,
   CountChip,
+  DataTable,
   Drawer,
   EmptyState,
   Field,
   IconButton,
+  MemberSelect,
   Input,
   Modal,
   PageHeader,
@@ -24,6 +26,7 @@ import {
   SidebarItem,
   SidebarSection,
   Skeleton,
+  Spinner,
   StatusBadge,
   Tabs,
   Textarea,
@@ -531,6 +534,75 @@ describe('UIQ-10 shared primitives', () => {
     render(<EmptyState title='Trống' actionLabel='Tạo chương' onAction={onAction} />);
     fireEvent.click(screen.getByRole('button', { name: 'Tạo chương' }));
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders Spinner as status only when labelled', () => {
+    render(
+      <>
+        <Spinner label='Đang tải' data-testid='labelled' />
+        <Spinner data-testid='decorative' size='xs' tone='brand' />
+      </>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải');
+    const deco = screen.getByTestId('decorative');
+    expect(deco).toHaveAttribute('aria-hidden', 'true');
+    expect(deco.querySelector('svg')).toHaveClass('size-3', 'motion-reduce:animate-none');
+  });
+
+  it('renders DataTable with density classes and min width', () => {
+    render(
+      <DataTable density='compact' minWidth={640} data-testid='table'>
+        <thead>
+          <tr>
+            <th>Tên</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mai Anh</td>
+          </tr>
+        </tbody>
+      </DataTable>,
+    );
+    const table = screen.getByTestId('table');
+    expect(table).toHaveClass('text-xs');
+    expect(table).toHaveStyle({ minWidth: '640px' });
+    expect(screen.getByRole('columnheader', { name: 'Tên' })).toBeInTheDocument();
+  });
+
+  it('selects a member and shows role labels and loading text', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <MemberSelect
+        aria-label='Người nhận'
+        value=''
+        onChange={onChange}
+        placeholder='Chọn người'
+        members={[{ userId: 'u1', fullName: 'Mai Anh', role: 'Letterer' }]}
+      />,
+    );
+    const select = screen.getByRole('combobox', { name: 'Người nhận' });
+    expect(screen.getByRole('option', { name: 'Mai Anh — Letterer' })).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'u1' } });
+    expect(onChange).toHaveBeenCalledWith('u1');
+    rerender(
+      <MemberSelect
+        aria-label='Người nhận'
+        value=''
+        onChange={onChange}
+        placeholder='Chọn người'
+        loading
+        loadingLabel='Đang tải'
+        members={[]}
+      />,
+    );
+    expect(screen.getByRole('option', { name: 'Đang tải' })).toBeInTheDocument();
+  });
+
+  it('renders xs toolbar IconButton with pressed state', () => {
+    render(<IconButton aria-label='Bút' icon={<Home />} size='xs' variant='toolbar' aria-pressed />);
+    const btn = screen.getByRole('button', { name: 'Bút' });
+    expect(btn).toHaveClass('size-7', 'rounded-md', 'aria-pressed:bg-studio-accent-soft');
   });
 
   it('renders empty, loading, count, and progress states accessibly', () => {
