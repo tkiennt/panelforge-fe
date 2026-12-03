@@ -447,7 +447,7 @@ export const StudioMembersView: React.FC = () => {
       {/* Bảng 6 cột */}
       <Panel className='p-0 overflow-x-auto'>
         <table className='w-full text-sm text-left border-collapse min-w-[760px]'>
-          <thead className='text-xs font-medium text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50'>
+          <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
             <tr>
               <th scope='col' className='py-2.5 px-4'>
                 {t('producer.members.colMember', 'Thành viên')}
@@ -460,7 +460,7 @@ export const StudioMembersView: React.FC = () => {
               </th>
               <th scope='col' className='py-2.5 px-3 w-[24%]'>
                 {t('producer.members.colWorkload', 'Khối lượng')}
-                <span className='ml-1.5 font-normal text-stone-400 dark:text-stone-500'>
+                <span className='ml-1.5 font-normal text-studio-ink-faint dark:text-stone-500'>
                   {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
                 </span>
               </th>
@@ -473,12 +473,12 @@ export const StudioMembersView: React.FC = () => {
             </tr>
           </thead>
           <tbody
-            className='divide-y divide-stone-100 dark:divide-stone-800'
+            className='divide-y divide-studio-line-soft dark:divide-stone-800'
             data-testid='members-table-body'
           >
             {isMembersLoading && !membersFailed ? (
               <tr>
-                <td colSpan={6} className='py-12 text-center text-stone-400'>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
                   {t('common.loading', 'Đang tải dữ liệu...')}
                 </td>
               </tr>
@@ -493,7 +493,7 @@ export const StudioMembersView: React.FC = () => {
               </tr>
             ) : filteredMembers.length === 0 ? (
               <tr>
-                <td colSpan={6} className='py-12 text-center text-stone-400'>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
                   {t('producer.members.empty', 'Không có ai')}
                 </td>
               </tr>
@@ -527,7 +527,7 @@ export const StudioMembersView: React.FC = () => {
                 return (
                   <tr
                     key={member.userId}
-                    className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors'
+                    className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 transition-colors'
                     data-testid={`member-row-${member.userId}`}
                   >
                     {/* Cột 1: Thành viên */}
@@ -539,11 +539,11 @@ export const StudioMembersView: React.FC = () => {
                           size={28}
                         />
                         <div className='min-w-0'>
-                          <div className='font-semibold text-stone-900 dark:text-stone-100 truncate'>
+                          <div className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
                             {member.fullName || member.email}
                           </div>
                           {member.email && member.fullName && (
-                            <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+                            <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
                               {member.email}
                             </div>
                           )}
@@ -558,7 +558,7 @@ export const StudioMembersView: React.FC = () => {
                         disabled={isSelf}
                         onChange={(e) => handleRoleChange(member, e.target.value)}
                         aria-label={`Vai trò của ${member.fullName || member.email}`}
-                        className='text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 py-1 px-2 focus-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
+                        className='text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900 py-1 px-2 focus-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
                       >
                         {ROLES.map((role) => (
                           <option key={role} value={role}>
@@ -575,21 +575,21 @@ export const StudioMembersView: React.FC = () => {
                           {seriesNames.map((name) => (
                             <span
                               key={name}
-                              className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                              className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-400'
                             >
                               {name}
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <span className='text-stone-400'>—</span>
+                        <span className='text-studio-ink-faint'>—</span>
                       )}
                     </td>
 
                     {/* Cột 4: Khối lượng */}
                     <td className='py-3 px-3'>
                       {isInvited ? (
-                        <span className='text-stone-400'>—</span>
+                        <span className='text-studio-ink-faint'>—</span>
                       ) : (
                         <div className='flex items-center gap-2'>
                           <BulletBar
@@ -609,7 +609,7 @@ export const StudioMembersView: React.FC = () => {
                               limit: OVERLOAD_THRESHOLD,
                             })}
                           />
-                          <span className='text-xs text-stone-500 dark:text-stone-400 tabular-nums w-[72px] text-right shrink-0'>
+                          <span className='text-xs text-studio-ink-subtle dark:text-stone-400 tabular-nums w-[72px] text-right shrink-0'>
                             {wl.open} {t('producer.members.tasksUnit', 'việc')}
                             {wl.overdue > 0 && (
                               <span className='text-rose-600 font-medium'>
@@ -646,7 +646,7 @@ export const StudioMembersView: React.FC = () => {
                           <button
                             type='button'
                             onClick={() => handleResend(member)}
-                            className='px-2.5 py-1 text-xs font-semibold rounded-lg border border-stone-200 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                            className='px-2.5 py-1 text-xs font-semibold rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             {t('producer.members.resendBtn', 'Gửi lại')}
                           </button>
@@ -658,7 +658,7 @@ export const StudioMembersView: React.FC = () => {
                                 buildStudioBoardUrl(workspaceId, { assigneeId: member.userId }),
                               )
                             }
-                            className='px-2.5 py-1 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                            className='px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             {t('producer.members.viewWorkBtn', 'Xem việc')}
                           </button>
@@ -669,7 +669,7 @@ export const StudioMembersView: React.FC = () => {
                             type='button'
                             onClick={() => handleDelete(member)}
                             title={t('producer.members.deleteMember', 'Xóa thành viên')}
-                            className='p-1 text-stone-400 hover:text-rose-600 rounded-md transition-colors cursor-pointer'
+                            className='p-1 text-studio-ink-faint hover:text-rose-600 rounded-md transition-colors cursor-pointer'
                           >
                             <Trash2 className='w-3.5 h-3.5' />
                           </button>

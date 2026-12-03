@@ -210,8 +210,8 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
 
       {section === 'info' &&
         (isLoading ? (
-          <div className='py-12 flex flex-col items-center justify-center text-sm text-stone-400 gap-2'>
-            <Loader2 className='w-5 h-5 animate-spin text-stone-400' />
+          <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-faint gap-2'>
+            <Loader2 className='w-5 h-5 animate-spin text-studio-ink-faint' />
             <span>{t('producer.revenue.loading')}</span>
           </div>
         ) : isWsError ? (
@@ -221,7 +221,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             <button
               type='button'
               onClick={() => refetchWorkspace()}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white rounded-lg border border-stone-300 hover:bg-stone-50 cursor-pointer shadow-2xs'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-studio-paper-pure rounded-lg border border-studio-line hover:bg-studio-paper-warm cursor-pointer shadow-2xs'
             >
               <RotateCw className='w-3.5 h-3.5' />
               <span>{t('common.retry')}</span>
@@ -237,7 +237,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   <div>
                     <label
                       htmlFor='studio-name'
-                      className='block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5'
+                      className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300 mb-1.5'
                     >
                       {t('producer.settings.studioNameLabel')}
                     </label>
@@ -251,10 +251,10 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                         setName(e.target.value);
                         if (nameError) setNameError(null);
                       }}
-                      className={`w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 ${
+                      className={`w-full px-3 py-2 text-sm rounded-lg border bg-studio-paper-pure dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-hidden focus:ring-2 ${
                         nameError
                           ? 'border-rose-500 focus:ring-rose-500/20'
-                          : 'border-stone-200 dark:border-stone-700 focus:ring-orange-500/20'
+                          : 'border-studio-line-soft dark:border-stone-700 focus:ring-orange-500/20'
                       }`}
                     />
                     {nameError && (
@@ -269,9 +269,9 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   </div>
 
                   {workspace?.ownerName && (
-                    <div className='pt-2 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 flex justify-between'>
+                    <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle flex justify-between'>
                       <span>{t('producer.settings.ownerLabel')}</span>
-                      <span className='font-medium text-stone-700 dark:text-stone-300'>
+                      <span className='font-medium text-studio-ink-muted dark:text-stone-300'>
                         {workspace.ownerName} ({workspace.ownerEmail})
                       </span>
                     </div>
@@ -287,10 +287,10 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   >
                     {/* Hàng 1: Thành viên */}
                     <div className='flex items-center justify-between text-xs'>
-                      <span className='text-stone-700 dark:text-stone-300 font-medium'>
+                      <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
                         {t('producer.settings.membersLabel')}
                       </span>
-                      <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                      <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
                         {totalMembersCount}
                       </span>
                     </div>
@@ -298,16 +298,16 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                     {/* Hàng 2: Lưu trữ */}
                     <div className='space-y-1.5 pt-1'>
                       <div className='flex items-center justify-between text-xs'>
-                        <span className='text-stone-700 dark:text-stone-300 font-medium'>
+                        <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
                           {t('producer.settings.storageLabel')}
                         </span>
-                        <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                        <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
                           {usedGb !== null ? usedGb : '—'}
                           {quotaGb !== null ? ` / ${quotaGb} GB` : ''}
                         </span>
                       </div>
                       {storagePct !== null && (
-                        <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                        <div className='w-full h-2 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden'>
                           <div
                             className='h-full bg-orange-600 rounded-full transition-all'
                             style={{ width: `${storagePct}%` }}
@@ -320,20 +320,20 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   {/* Panel Quy tắc quy trình */}
                   <Panel
                     title={t('producer.settings.pipelineRulesTitle')}
-                    className='p-4 space-y-3 divide-y divide-stone-100 dark:divide-stone-800'
+                    className='p-4 space-y-3 divide-y divide-studio-line-soft dark:divide-stone-800'
                   >
                     {/* Rule 1 */}
                     <div className='pt-2 first:pt-0 flex items-center justify-between gap-3'>
                       <div className='space-y-0.5'>
-                        <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
+                        <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
                           <span>{t('producer.settings.ruleBibleTitle')}</span>
-                          <Lock className='w-3 h-3 text-stone-400' />
+                          <Lock className='w-3 h-3 text-studio-ink-faint' />
                         </div>
-                        <p className='text-xs text-stone-500'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {t('producer.settings.ruleBibleDesc')}
                         </p>
                       </div>
-                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'>
+                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
                         {t('producer.settings.lockedBadge')}
                       </span>
                     </div>
@@ -341,15 +341,15 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                     {/* Rule 2 */}
                     <div className='pt-2.5 flex items-center justify-between gap-3'>
                       <div className='space-y-0.5'>
-                        <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
+                        <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
                           <span>{t('producer.settings.rulePageReviewTitle')}</span>
-                          <Lock className='w-3 h-3 text-stone-400' />
+                          <Lock className='w-3 h-3 text-studio-ink-faint' />
                         </div>
-                        <p className='text-xs text-stone-500'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {t('producer.settings.rulePageReviewDesc')}
                         </p>
                       </div>
-                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'>
+                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
                         {t('producer.settings.lockedBadge')}
                       </span>
                     </div>
@@ -357,10 +357,10 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                     {/* Rule 3 */}
                     <div className='pt-2.5 flex items-center justify-between gap-3'>
                       <div className='space-y-0.5'>
-                        <div className='text-xs font-semibold text-stone-900 dark:text-stone-100'>
+                        <div className='text-xs font-semibold text-studio-ink dark:text-stone-100'>
                           {t('producer.settings.ruleAiTitle')}
                         </div>
-                        <p className='text-xs text-stone-500'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {t('producer.settings.ruleAiDesc')}
                         </p>
                       </div>
@@ -372,7 +372,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                           className='sr-only peer'
                           aria-label={t('producer.settings.ruleAiTitle')}
                         />
-                        <div className='w-9 h-5 bg-orange-600 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all' />
+                        <div className='w-9 h-5 bg-orange-600 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:bg-studio-paper-pure after:border-studio-line after:border after:rounded-full after:h-4 after:w-4 after:transition-all' />
                       </label>
                     </div>
                   </Panel>
@@ -405,7 +405,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
               <button
                 type='button'
                 onClick={() => refetchAudit()}
-                className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm cursor-pointer'
               >
                 <RotateCw className='w-3.5 h-3.5' />
                 <span>{t('common.retry')}</span>
