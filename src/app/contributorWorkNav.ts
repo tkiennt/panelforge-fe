@@ -7,6 +7,7 @@ import {
   Kanban,
   Layers,
   MessageSquare,
+  Users,
 } from 'lucide-react';
 import type { SidebarNavItem } from './AppShellSidebar';
 import {
@@ -109,6 +110,7 @@ export const contributorSeriesNav = (
     ...(role === 'WRITER'
       ? [{ icon: BookOpen, label: t('navigation.menu.readSeries'), href: series('read') }]
       : []),
+    { icon: Users, label: t('navigation.menu.seriesMembers'), href: series('crew') },
   ];
 
   const script: SidebarNavItem =

@@ -71,7 +71,9 @@ const SeriesIndexRedirect: React.FC<
         <Alert
           tone='warning'
           title={t(
-            seriesUnavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole',
+            seriesUnavailable
+              ? 'navigation.guard.seriesUnavailable'
+              : 'navigation.guard.noSeriesRole',
           )}
         />
         <Button
@@ -330,6 +332,11 @@ const StudioScheduleView = lazy(() =>
 const StudioMembersView = lazy(() =>
   import('@/roles/producer/views/StudioMembersView').then((m) => ({
     default: m.StudioMembersView,
+  })),
+);
+const SeriesMembersView = lazy(() =>
+  import('@/shared/features/series-crew/SeriesMembersView').then((m) => ({
+    default: m.SeriesMembersView,
   })),
 );
 const SeriesCrewView = lazy(() =>
@@ -955,7 +962,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         ),
                         LETTERER: <LettererScheduleView />,
                       }}
-                      fallback={<StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />}
+                      fallback={
+                        <StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />
+                      }
                     />
                   }
                 />
@@ -1127,7 +1136,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     element={
                       <ByRole
                         {...rp}
-                        cases={{ EDITOR: <EditorSeriesCrewView /> }}
+                        cases={{
+                          EDITOR: <EditorSeriesCrewView />,
+                          WRITER: <SeriesMembersView />,
+                          ARTIST: <SeriesMembersView />,
+                          LETTERER: <SeriesMembersView />,
+                        }}
                         fallback={guard(['PRODUCER'], <SeriesCrewView />)}
                       />
                     }

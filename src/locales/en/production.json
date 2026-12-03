@@ -3285,6 +3285,7 @@
   },
   "seriesCrew": {
     "title": "Crew",
+    "membersTitle": "Members",
     "panelTitle": "Crew by chapter · chapters in progress",
     "readOnly": "View only · assigned by the producer",
     "loadError": "Could not load the crew",

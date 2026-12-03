@@ -2,9 +2,14 @@ import React, { useMemo } from 'react';
 import { chapterReadinessQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { Link, useParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Users } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
+import {
+  isForbiddenError,
+  retryUnlessForbidden,
+  seriesService,
+  type SeriesMemberDto,
+} from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pipelineService } from '@/services/pipeline.service';
@@ -13,8 +18,8 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { EmptyState } from '@/shared/ui/EmptyState';
-import { AvatarInitials, Panel, PhasePill } from '@/shared/ui/dashboard';
+import { SeriesCrewList } from '@/shared/features/series-crew/SeriesCrewList';
+import { Panel, PhasePill } from '@/shared/ui/dashboard';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
 import type { TaskGridDto } from '@/types';
 
@@ -46,11 +51,6 @@ export const EditorSeriesCrewView: React.FC = () => {
   const seriesQuery = useQuery({
     queryKey: ['series', seriesId],
     queryFn: () => seriesService.getSeriesById(seriesId),
-    enabled: Boolean(seriesId),
-  });
-  const membersQuery = useQuery({
-    queryKey: ['series-members', seriesId],
-    queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
     enabled: Boolean(seriesId),
   });
   const chaptersQuery = useQuery({
@@ -99,11 +99,6 @@ export const EditorSeriesCrewView: React.FC = () => {
   const stageName = useMemo(
     () => new Map((pipelineQuery.data?.stages ?? []).map((s) => [s.id, s.name])),
     [pipelineQuery.data],
-  );
-
-  const members = useMemo(
-    () => (membersQuery.data ?? []).filter((m) => m.status === undefined || m.status === 'Active'),
-    [membersQuery.data],
   );
 
   const workload = useMemo(
@@ -171,9 +166,6 @@ export const EditorSeriesCrewView: React.FC = () => {
     return checks.some((ch) => ch.group === 'SETUP' && ch.mandatory && !ch.passed);
   });
 
-  const isLoading = membersQuery.isLoading || chaptersQuery.isLoading;
-  const loadError = membersQuery.error ?? chaptersQuery.error;
-
   return (
     <div className='space-y-3.5 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-series-crew'>
       <PageHeader
@@ -188,110 +180,52 @@ export const EditorSeriesCrewView: React.FC = () => {
           </span>
         }
       >
-        {isLoading ? (
-          <Skeleton className='h-40 w-full' />
-        ) : loadError ? (
-          <Alert
-            tone='danger'
-            title={t('production.seriesCrew.loadError', 'Không tải được nhân sự')}
-            action={
-              <Button
-                size='sm'
-                variant='secondary'
-                onClick={() => {
-                  void membersQuery.refetch();
-                  void chaptersQuery.refetch();
-                }}
-              >
-                {t('production.retry', 'Thử lại')}
-              </Button>
-            }
-          />
-        ) : members.length === 0 ? (
-          <EmptyState
-            icon={<Users className='h-4 w-4' aria-hidden='true' />}
-            title={t('production.seriesCrew.emptyTitle', 'Series chưa có thành viên')}
-            description={t(
-              'production.seriesCrew.emptyDesc',
-              'Producer thêm thành viên và phân công trong màn Nhân sự của series.',
-            )}
-          />
-        ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full min-w-[640px] text-left text-sm'>
-              <thead>
-                <tr className='border-b border-studio-line-soft text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesCrew.member', 'Thành viên')}
-                  </th>
-                  {activeChapters.map((c) => (
-                    <th key={c.id} className='p-2 font-medium'>
-                      <Link
-                        to={buildChapterProductionUrl(workspaceId, seriesId, { chapterId: c.id })}
-                        className='inline-flex items-center gap-1.5 hover:text-studio-ink hover:underline dark:hover:text-stone-100'
-                      >
-                        {chapterShort(c.chapterNumber)}
-                        <PhasePill chapterStatus={c.status} variant='short' />
-                      </Link>
-                    </th>
-                  ))}
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesCrew.openWork', 'Việc mở')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((m) => {
-                  const work = openWork(m.userId);
-                  return (
-                    <tr
-                      key={m.userId}
-                      className='border-b border-studio-line-soft dark:border-stone-800'
-                    >
-                      <td className='p-2'>
-                        <span className='flex items-center gap-2'>
-                          <AvatarInitials id={m.userId} name={m.fullName} />
-                          <span>
-                            <span className='block font-semibold text-studio-ink dark:text-stone-100'>
-                              {m.fullName}
-                            </span>
-                            <span className='block text-xs text-studio-ink-subtle dark:text-stone-400'>
-                              {roleLabel(m.seriesRole)}
-                            </span>
-                          </span>
-                        </span>
-                      </td>
-                      {activeChapters.map((c, idx) => {
-                        const q = gridQueries[idx];
-                        const text = cellText(q?.data ?? undefined, m.userId);
-                        return (
-                          <td
-                            key={c.id}
-                            className='p-2 text-xs text-studio-ink-muted dark:text-stone-300'
-                          >
-                            {q?.isLoading ? <Skeleton className='h-4 w-16' /> : (text ?? '—')}
-                          </td>
-                        );
-                      })}
-                      <td className='p-2 text-xs'>
-                        <span className='tabular-nums'>{work.open}</span>
-                        {work.overdue > 0 && (
-                          <span className='ml-1.5 rounded-full border border-rose-200 bg-rose-50 px-1.5 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400'>
-                            {t(
-                              'production.seriesCrew.overdue',
-                              { n: work.overdue },
-                              `${work.overdue} trễ`,
-                            )}
-                          </span>
+        <SeriesCrewList
+          seriesId={seriesId}
+          loading={chaptersQuery.isLoading}
+          error={chaptersQuery.error}
+          onRetry={() => void chaptersQuery.refetch()}
+          columns={[
+            ...activeChapters.map((c, idx) => ({
+              key: c.id,
+              header: (
+                <Link
+                  to={buildChapterProductionUrl(workspaceId, seriesId, { chapterId: c.id })}
+                  className='inline-flex items-center gap-1.5 hover:text-studio-ink hover:underline dark:hover:text-stone-100'
+                >
+                  {chapterShort(c.chapterNumber)}
+                  <PhasePill chapterStatus={c.status} variant='short' />
+                </Link>
+              ),
+              render: (m: SeriesMemberDto) => {
+                const q = gridQueries[idx];
+                if (q?.isLoading) return <Skeleton className='h-4 w-16' />;
+                return cellText(q?.data ?? undefined, m.userId) ?? '—';
+              },
+            })),
+            {
+              key: 'open-work',
+              header: t('production.seriesCrew.openWork', 'Việc mở'),
+              render: (m: SeriesMemberDto) => {
+                const work = openWork(m.userId);
+                return (
+                  <>
+                    <span className='tabular-nums'>{work.open}</span>
+                    {work.overdue > 0 && (
+                      <span className='ml-1.5 rounded-full border border-rose-200 bg-rose-50 px-1.5 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400'>
+                        {t(
+                          'production.seriesCrew.overdue',
+                          { n: work.overdue },
+                          `${work.overdue} trễ`,
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                      </span>
+                    )}
+                  </>
+                );
+              },
+            },
+          ]}
+        />
         {missingSetup.length > 0 && (
           <p className='mt-3 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-400'>
             <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
