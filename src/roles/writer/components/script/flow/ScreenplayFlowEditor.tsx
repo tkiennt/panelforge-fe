@@ -57,6 +57,7 @@ import {
 import { BibleRefFloatingMenu } from './BibleRefFloatingMenu';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
 import { ScriptImportModal } from './converter';
+import { applyImportToDoc, type ScriptImportMode } from './converter/importIntoDoc';
 import { WriterSfxHintBar } from './WriterSfxHintBar';
 import type { ScriptLineSfxHint } from '@/services/chapter.service';
 
@@ -729,11 +730,12 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   );
 
   const handleApplyImportedScript = useCallback(
-    (nodes: JSONContent[], mode: 'append' | 'insert' | 'replace') => {
+    (nodes: JSONContent[], mode: ScriptImportMode) => {
       if (!editor || isReadOnly) return;
 
-      if (mode === 'replace') {
-        editor.commands.setContent({ type: 'doc', content: nodes }, { emitUpdate: true });
+      const nextDoc = applyImportToDoc(editor.getJSON(), nodes, mode);
+      if (nextDoc) {
+        editor.commands.setContent(nextDoc, { emitUpdate: true });
         editor.commands.focus('start');
       } else if (mode === 'append') {
         const endPos = editor.state.doc.content.size;
