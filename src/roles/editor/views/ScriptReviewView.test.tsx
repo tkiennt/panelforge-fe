@@ -271,4 +271,74 @@ describe('ScriptReviewView', () => {
     expect(screen.queryByTestId('open-comments-warning')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Bắt đầu sản xuất/i })).toBeEnabled();
   });
+
+  it('ChecksTab (TASK-396/398): hiển thị ghi chú tự kiểm đúng, panel theo panelId, bắt buộc lý do Rejected và báo tải lại khi 409', async () => {
+    const imageFinding = {
+      id: 'f-img-1',
+      chapterId: 'chap-101',
+      ruleCode: 'IMAGE_INCONSISTENCY',
+      severity: 'Warning',
+      message: 'Thiết kế địa điểm sân ga lệch chi tiết mái vòm',
+      sceneId: null,
+      panelId: 'panel-guid-123456',
+      scriptLineId: null,
+      status: 'Open',
+      lastDetectedAt: '2026-11-30T08:00:00Z',
+      createdAt: '2026-11-30T08:00:00Z',
+    };
+    const conflictErr: any = new Error(
+      'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+    );
+    conflictErr.status = 409;
+    conflictErr.code = 'CONFLICT';
+
+    const getFindingsSpy = vi
+      .spyOn(assignmentService, 'getConsistencyFindings')
+      .mockResolvedValueOnce([imageFinding] as any)
+      .mockResolvedValueOnce([{ ...imageFinding, status: 'Confirmed' }] as any);
+    const triageSpy = vi
+      .spyOn(assignmentService, 'triageConsistencyFinding')
+      .mockRejectedValueOnce(conflictErr)
+      .mockResolvedValueOnce({
+        ...imageFinding,
+        status: 'Rejected',
+        triageNote: 'Góc máy xa',
+      } as any);
+
+    renderView();
+    await screen.findByText(/Chương 5: Hồi Kết Ở Đỉnh Núi Tuyết/);
+    fireEvent.click(screen.getByRole('tab', { name: /Tài liệu tham chiếu/i }));
+
+    // TASK-396: không còn ghi chú sai "tự chạy khi mở duyệt"
+    expect(
+      await screen.findByText(
+        /Tự kiểm khi bắt đầu sản xuất, khi Accept kịch bản AI và khi Producer duyệt chương/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Tự chạy khi mở duyệt/i)).not.toBeInTheDocument();
+
+    // TASK-398: finding ảnh hiển thị panel theo panelId (sceneId = null)
+    const panelEl = screen.getByText(/khung #panel-gu/i);
+    expect(panelEl).toHaveAttribute('data-panel-id', 'panel-guid-123456');
+
+    // TASK-398: bấm Không phải lỗi (Rejected) phải mở ô lý do bắt buộc
+    fireEvent.click(screen.getByRole('button', { name: 'Không phải lỗi' }));
+    const reasonInput = screen.getByLabelText(/Lý do không phải lỗi/i);
+    const submitRejectBtn = screen.getAllByRole('button', { name: 'Không phải lỗi' }).at(-1)!;
+    expect(submitRejectBtn).toBeDisabled();
+    fireEvent.change(reasonInput, { target: { value: 'Góc máy xa' } });
+    expect(submitRejectBtn).toBeEnabled();
+
+    // Lần 1 gặp 409 xmin → báo người dùng tải lại
+    fireEvent.click(submitRejectBtn);
+    expect(await screen.findByTestId('checks-triage-conflict')).toHaveTextContent(
+      /Tải lại rồi quyết định lại/i,
+    );
+    expect(triageSpy).toHaveBeenCalledWith('chap-101', 'f-img-1', 'Rejected', 'Góc máy xa');
+
+    // Bấm Tải lại nạp danh sách mới và ẩn cảnh báo
+    fireEvent.click(screen.getByTestId('checks-triage-reload-btn'));
+    await waitFor(() => expect(getFindingsSpy).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('checks-triage-conflict')).not.toBeInTheDocument();
+  });
 });
