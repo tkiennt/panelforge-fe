@@ -35,6 +35,14 @@ export interface ChapterEditionDto {
   baseSnapshotId?: string | null;
   isSourceOutdated?: boolean;
   lastReviewComment?: string | null;
+  /** Ấn bản là ngôn ngữ gốc của Series (phát hành cùng chương). */
+  isOriginal?: boolean;
+  /** IMP-6.1: Producer đã bàn giao ấn bản này cho Publisher. */
+  isHandedOver?: boolean;
+  handedOverAt?: string | null;
+  /** IMP-6.2: lần Publisher trả lại gần nhất (xoá khi bàn giao lại). */
+  sentBackAt?: string | null;
+  sendBackReason?: string | null;
 }
 
 export interface TextStyleDto {
@@ -287,15 +295,6 @@ export const chapterEditionService = {
     }
   },
 
-  submitEditionTranslation: async (chapterId: string, lang: string): Promise<ChapterEditionDto> => {
-    try {
-      const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/submit`);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.chapterEdition.submitFailed')));
-    }
-  },
-
   reviewEdition: async (
     chapterId: string,
     lang: string,
@@ -322,12 +321,33 @@ export const chapterEditionService = {
     }
   },
 
-  publishEdition: async (chapterId: string, lang: string): Promise<ChapterEditionDto> => {
+  /** IMP-6.1: Producer bàn giao một ấn bản cho Publisher; gọi lại khi đã bàn giao trả cùng kết quả. */
+  handOverEdition: async (chapterId: string, lang: string): Promise<ChapterEditionDto> => {
     try {
-      const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/publish`);
+      const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/hand-over`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.chapterEdition.publishFailed')));
+      throw new Error(
+        extractError(err, translate('errors.services.chapterEdition.handOverFailed')),
+      );
+    }
+  },
+
+  /** IMP-6.2: Publisher trả lại ấn bản đã bàn giao, lý do bắt buộc. */
+  sendBackEdition: async (
+    chapterId: string,
+    lang: string,
+    reason: string,
+  ): Promise<ChapterEditionDto> => {
+    try {
+      const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/send-back`, {
+        reason,
+      });
+      return res.data;
+    } catch (err: any) {
+      throw new Error(
+        extractError(err, translate('errors.services.chapterEdition.sendBackFailed')),
+      );
     }
   },
 

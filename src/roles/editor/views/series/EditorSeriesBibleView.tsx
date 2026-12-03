@@ -256,7 +256,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                 label: t(`production.scriptBible.category.${key}`, key),
                 count: (
                   <span className='inline-flex items-center gap-1'>
-                    <span className='text-xs text-stone-500 dark:text-stone-400'>
+                    <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                       {items.length}
                     </span>
                     {pending > 0 && (
@@ -287,11 +287,11 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                   aria-label={t('production.seriesBible.searchPlaceholder', 'Tìm theo tên hoặc mã')}
                 />
                 {list.length === 0 ? (
-                  <p className='rounded-xl border border-stone-200/80 bg-white p-3 text-center text-xs text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400'>
+                  <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 text-center text-xs text-studio-ink-subtle dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400'>
                     {t('production.seriesBible.noMatch', 'Không có mục khớp')}
                   </p>
                 ) : (
-                  <ul className='space-y-1 rounded-xl border border-stone-200/80 bg-white p-2 dark:border-stone-800 dark:bg-stone-900'>
+                  <ul className='space-y-1 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 dark:border-stone-800 dark:bg-stone-900'>
                     {list.map((entry) => {
                       const active = entry.id === selected?.id;
                       const pending = pendingByEntry.has(entry.id);
@@ -305,13 +305,13 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                             className={cn(
                               'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs',
                               active
-                                ? 'bg-orange-50 text-stone-900 dark:bg-orange-950/30 dark:text-stone-100'
-                                : 'text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800',
+                                ? 'bg-studio-accent-soft text-studio-ink dark:bg-orange-950/30 dark:text-stone-100'
+                                : 'text-studio-ink-muted hover:bg-studio-paper-warm dark:text-stone-300 dark:hover:bg-stone-800',
                             )}
                           >
                             <span className='min-w-0'>
                               <span className='block truncate font-semibold'>{entry.name}</span>
-                              <span className='block truncate text-stone-500 dark:text-stone-400'>
+                              <span className='block truncate text-studio-ink-subtle dark:text-stone-400'>
                                 {entry.subtitle || entry.code}
                               </span>
                             </span>
@@ -325,7 +325,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                               </span>
                             ) : isCanonEntry(entry) ? (
                               <Check
-                                className='h-3.5 w-3.5 shrink-0 text-stone-400 dark:text-stone-500'
+                                className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint dark:text-stone-500'
                                 aria-hidden='true'
                               />
                             ) : null}
@@ -341,7 +341,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                 <div className='min-w-0 space-y-3'>
                   {currentEra && (
                     <div className='space-y-1.5'>
-                      <p className='text-xs text-stone-500 dark:text-stone-400'>
+                      <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                         {t(
                           'production.seriesBible.eraCount',
                           { count: eras.length },
@@ -392,15 +392,15 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     }}
                     onError={(message) => toast.danger(t('common.error', 'Lỗi'), message)}
                   />
-                  <details className='group rounded-xl border border-stone-200/80 bg-white p-3 dark:border-stone-800 dark:bg-stone-900'>
-                    <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300'>
+                  <details className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 dark:border-stone-800 dark:bg-stone-900'>
+                    <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
                       <ChevronRight
                         className='h-3.5 w-3.5 transition-transform group-open:rotate-90'
                         aria-hidden='true'
                       />
                       {t('production.seriesBible.historyTitle', 'Lịch sử phiên bản')}
                       {historyQuery.data && (
-                        <span className='font-normal text-stone-500 dark:text-stone-400'>
+                        <span className='font-normal text-studio-ink-subtle dark:text-stone-400'>
                           {`(${historyQuery.data.length})`}
                         </span>
                       )}
@@ -426,11 +426,11 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                           }
                         />
                       ) : history.length === 0 ? (
-                        <p className='text-xs text-stone-500 dark:text-stone-400'>
+                        <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                           {t('production.seriesBible.historyEmpty', 'Chưa có phiên bản nào')}
                         </p>
                       ) : (
-                        <ol className='divide-y divide-stone-100 dark:divide-stone-800'>
+                        <ol className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                           {history.map((rev) => {
                             const status = rev.reviewStatus
                               ? REVIEW_STATUS_LABEL[rev.reviewStatus]
@@ -438,25 +438,25 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                             return (
                               <li key={rev.id} className='py-2 text-xs'>
                                 <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5'>
-                                  <span className='font-semibold text-stone-900 dark:text-stone-100'>
+                                  <span className='font-semibold text-studio-ink dark:text-stone-100'>
                                     {`v${rev.versionNumber}`}
                                   </span>
                                   {rev.stageName && (
-                                    <span className='text-stone-600 dark:text-stone-300'>
+                                    <span className='text-studio-ink-muted dark:text-stone-300'>
                                       {rev.stageName}
                                     </span>
                                   )}
                                   {status && (
-                                    <span className='text-stone-500 dark:text-stone-400'>
+                                    <span className='text-studio-ink-subtle dark:text-stone-400'>
                                       {t(status.key, status.fallback)}
                                     </span>
                                   )}
-                                  <span className='ml-auto tabular-nums text-stone-500 dark:text-stone-400'>
+                                  <span className='ml-auto tabular-nums text-studio-ink-subtle dark:text-stone-400'>
                                     {formatDate(rev.createdAt)}
                                   </span>
                                 </div>
                                 {rev.summary && (
-                                  <p className='mt-0.5 text-stone-600 dark:text-stone-400'>
+                                  <p className='mt-0.5 text-studio-ink-muted dark:text-stone-400'>
                                     {rev.summary}
                                   </p>
                                 )}

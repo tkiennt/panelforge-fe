@@ -123,12 +123,12 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
       return (
         <div className='mt-2 space-y-1'>
           {reworkCandidates.length > 1 && (
-            <label className='block text-xs font-semibold text-stone-700 dark:text-stone-300'>
+            <label className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
               {t('production.review.pageNotes.reworkTarget', 'Ô nhận yêu cầu sửa')}
               <select
                 value={reworkTaskId ?? ''}
                 onChange={(e) => setPickedReworkTaskId(e.target.value)}
-                className='mt-1 w-full rounded-md border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 px-2 py-1 text-xs text-stone-800 dark:text-stone-200'
+                className='mt-1 w-full rounded-md border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 px-2 py-1 text-xs text-studio-ink dark:text-stone-200'
               >
                 {reworkCandidates.map((task) => (
                   <option key={task.id} value={task.id}>
@@ -167,7 +167,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
 
     if (comment.status === 'Open') {
       return (
-        <div className='flex flex-wrap items-center gap-3 pt-1.5 mt-1.5 border-t border-stone-200/80 dark:border-stone-800'>
+        <div className='flex flex-wrap items-center gap-3 pt-1.5 mt-1.5 border-t border-studio-line-soft/80 dark:border-stone-800'>
           <button
             type='button'
             disabled={isBusy}
@@ -198,7 +198,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
 
     if (comment.status === 'Resolved') {
       return (
-        <div className='pt-1.5 mt-1.5 border-t border-stone-200/80 dark:border-stone-800'>
+        <div className='pt-1.5 mt-1.5 border-t border-studio-line-soft/80 dark:border-stone-800'>
           <button
             type='button'
             disabled={isBusy}
@@ -222,10 +222,10 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
 
   return (
     <div
-      className='space-y-2 pt-2 border-t border-stone-200 dark:border-stone-800'
+      className='space-y-2 pt-2 border-t border-studio-line-soft dark:border-stone-800'
       data-testid='page-notes-section'
     >
-      <h4 className='text-xs font-bold text-stone-700 dark:text-stone-300'>
+      <h4 className='text-xs font-bold text-studio-ink-muted dark:text-stone-300'>
         {t(
           'production.review.pageNotes.title',
           { count: comments.length },

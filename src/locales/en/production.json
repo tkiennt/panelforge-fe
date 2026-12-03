@@ -1108,7 +1108,7 @@
       "crowdMarkedTitle": "Marked as Crowd",
       "crowdMarkFailed": "Failed to mark as Crowd",
       "firstStageOnlyLabel": "Assign first stage only",
-      "firstStageOnlyHint": "Later stages stay unassigned; enable 'Auto-assign next stage' in the Automation tab to hand off automatically.",
+      "firstStageOnlyHint": "Only the first stage gets tasks now. People and due dates for later stages are saved in the chapter plan and assigned automatically when each stage is reached.",
       "split": {
         "title": "Split production work",
         "mode": {
@@ -1126,7 +1126,8 @@
         "pageCount": "{count} pages",
         "resplit": "Split evenly again",
         "dueDate": "{stage} due",
-        "autoLater": "Assigned later (R1)",
+        "autoLater": "Assigned when due, per this plan",
+        "missingDue": "No due date for: {stages}. Every stage with an assignee needs a due date.",
         "unassignedTitle": "Some pages have no one yet. You can still start and assign them on the grid later.",
         "unassignedLine": "{stage}: pages {pages}",
         "previewTitle": "Preview",
@@ -2181,7 +2182,8 @@
         "ScriptUnfrozen": "Script unfrozen",
         "ProductionStarted": "Production started",
         "ChangesRequested": "Changes requested",
-        "ChapterReopened": "Chapter reopened"
+        "ChapterReopened": "Chapter reopened",
+        "PublisherSentBack": "Publisher sent an edition back"
       },
       "overview": {
         "scopeTitle": "Planned production scope",
@@ -2909,7 +2911,6 @@
     "assignedToast": "Assignee changed",
     "approvedToast": "Edition accepted",
     "reopenedToast": "Edition reopened",
-    "submittedToast": "Submitted for review",
     "reviewApprovedToast": "Translation approved",
     "reviewReturnedToast": "Translation sent back for changes",
     "myTasksTitle": "My translation work",
@@ -2919,7 +2920,6 @@
       "title": "Translate {from} → {to}",
       "progress": "{done}/{total} balloons filled",
       "overflowCount": "{count} overflowing",
-      "submit": "Submit for review",
       "noPages": "This chapter has no pages yet.",
       "pages": "Pages",
       "page": "Page {n}",
@@ -2972,6 +2972,18 @@
         "Approved": "Approved",
         "ReworkRequired": "Needs changes"
       }
+    },
+    "handover": {
+      "panelTitle": "Handover by language",
+      "panelNote": "each translated edition is handed over separately",
+      "handedOver": "Handed over",
+      "sentBack": "Sent back by Publisher",
+      "ready": "Ready to hand over",
+      "notApproved": "Not approved yet",
+      "sentBackReason": "Reason: {reason}",
+      "handOverBtn": "Hand over edition",
+      "handOverAgainBtn": "Hand over again",
+      "handedOverToast": "Edition handed over"
     }
   },
   "scriptTab": {

@@ -24,6 +24,9 @@ import {
   getWorkActions,
 } from '@/shared/features/collaboration/collaborationRules';
 import { ChapterReviewView } from './ChapterReviewView';
+import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { suggestReworkDue } from '@/shared/lib/handover';
+import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { findIntersectingPanelIds } from './chapterReviewViewUtils';
 import { ArtworkCanvas } from './artwork-review/ArtworkCanvas';
 import { parseRegion, type Box, type CanvasRegion } from './artwork-review/artworkModel';
@@ -51,6 +54,7 @@ import {
   readDrafts,
   writeDrafts,
 } from '@/shared/features/script-review/reviewModel';
+import { Skeleton } from '@/shared/ui';
 
 interface ReviewViewProps {
   currentUserId?: string | null;
@@ -119,6 +123,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [zoomIndex, setZoomIndex] = useState(2);
   const [tab, setTab] = useState<'notes' | 'checks'>('notes');
   const [summary, setSummary] = useState('');
+  // C2: hạn sửa do người trả bài chọn, gợi ý +2 ngày
+  const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
   const [busy, setBusy] = useState<string | null>(null);
   const [impactDecision, setImpactDecision] = useState<'Keep' | 'Rework' | null>(null);
 
@@ -561,7 +567,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           const updated = await assignmentService.requestStageTaskChanges(chapterId, taskId, {
             items,
             comment: summary.trim() || undefined,
+            reworkDueDate: dueInputToIso(reworkDue),
           });
+          setReworkDue(suggestReworkDue(new Date()));
           decisionMadeRef.current = true;
           heldReviewLockRef.current = false;
           autoOpenedTaskRef.current = taskId;
@@ -775,7 +783,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   }
   if (!chapterId) {
     return (
-      <p className='p-8 text-center text-sm text-stone-500'>
+      <p className='p-8 text-center text-sm text-studio-ink-subtle'>
         {t('artworkReview.errors.noChapter')}
       </p>
     );
@@ -783,36 +791,36 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   if (loading && !assignment) {
     return (
-      <div className='flex flex-1 gap-6 bg-[#FAF9F5] p-6' aria-busy='true'>
-        <div className='h-[70vh] flex-1 animate-pulse rounded-xl bg-stone-200/70' />
-        <div className='hidden h-[70vh] w-96 animate-pulse rounded-xl bg-stone-200/70 lg:block' />
+      <div className='flex flex-1 gap-6 bg-studio-paper-warm p-6' aria-busy='true'>
+        <Skeleton className='h-[70vh] flex-1 rounded-xl bg-studio-track/70' />
+        <Skeleton className='hidden h-[70vh] w-96 rounded-xl bg-studio-track/70 lg:block' />
       </div>
     );
   }
 
   if (loadError || !assignment) {
     return (
-      <div className='flex flex-1 items-center justify-center bg-[#FAF9F5] p-6'>
-        <div className='max-w-md rounded-xl border border-stone-200/80 bg-white p-6 text-center shadow-xs'>
+      <div className='flex flex-1 items-center justify-center bg-studio-paper-warm p-6'>
+        <div className='max-w-md rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center shadow-xs'>
           <AlertTriangle className='mx-auto h-8 w-8 text-rose-600' aria-hidden='true' />
-          <p className='mt-2 font-serif text-base font-bold text-stone-900'>
+          <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
             {t('artworkReview.errors.loadTitle')}
           </p>
-          <p className='mt-1 text-xs text-stone-500'>
+          <p className='mt-1 text-xs text-studio-ink-subtle'>
             {loadError ?? t('artworkReview.errors.notFound')}
           </p>
           <div className='mt-4 flex justify-center gap-2'>
             <button
               type='button'
               onClick={loadData}
-              className='rounded-full bg-[#EA580C] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#C2410C]'
+              className='rounded-full bg-studio-accent-hover px-4 py-1.5 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark'
             >
               {t('scriptReview.common.retry')}
             </button>
             <button
               type='button'
               onClick={backToDesk}
-              className='rounded-full border border-stone-200 bg-white px-4 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+              className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-4 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
             >
               {t('scriptReview.common.backToDesk')}
             </button>
@@ -897,8 +905,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   };
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col bg-[#FAF9F5] font-sans text-stone-900'>
-      <header className='flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3'>
+    <div className='flex min-h-0 flex-1 flex-col bg-studio-paper-warm font-sans text-studio-ink'>
+      <header className='flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-3'>
         <div className='flex min-w-0 items-center gap-3'>
           <button
             type='button'
@@ -906,13 +914,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             onClick={() => void handleCloseWithoutDecision()}
             aria-label={t('scriptReview.common.backToDesk', 'Về Sản xuất chương')}
             title={t('scriptReview.common.backToDesk', 'Về Sản xuất chương')}
-            className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 cursor-pointer'
+            className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer'
           >
             <ArrowLeft className='h-4 w-4' />
           </button>
           <div className='min-w-0'>
             <div className='flex flex-wrap items-center gap-2'>
-              <h1 className='truncate font-serif text-lg font-bold tracking-tight text-stone-900'>
+              <h1 className='truncate font-serif text-lg font-bold tracking-tight text-studio-ink'>
                 {[
                   chapterNumber !== null
                     ? t('scriptReview.header.title', { number: chapterNumber })
@@ -937,14 +945,14 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               {langParam && (
                 <span
                   data-testid='edition-review-badge'
-                  className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 border border-orange-300 font-bold text-xs'
+                  className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 border border-studio-accent-border font-bold text-xs'
                 >
                   <Globe className='w-3.5 h-3.5 text-orange-600' />
                   {t('artworkReview.header.editionBadge', { lang: langParam.toUpperCase() })}
                 </span>
               )}
             </div>
-            <p className='text-xs text-stone-500'>
+            <p className='text-xs text-studio-ink-subtle'>
               {latestSub
                 ? t('scriptReview.header.submission', {
                     attempt: latestSub.attemptNumber,
@@ -965,8 +973,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               onClick={() => setCompare((v) => !v)}
               className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
                 compare
-                  ? 'border-orange-200 bg-orange-50 text-orange-800'
-                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                  ? 'border-orange-200 bg-studio-accent-soft text-orange-800'
+                  : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
               }`}
             >
               {t('artworkReview.toolbar.compare')}
@@ -980,7 +988,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
               draftRequestCount + liveCrCount > 0
                 ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                : 'bg-studio-paper-warm text-stone-600 border-studio-line-soft hover:bg-studio-hover'
             }`}
           >
             <AlertTriangle className='w-3.5 h-3.5 text-rose-600' />
@@ -989,12 +997,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             </span>
           </button>
 
-          <div className='flex items-center rounded-full border border-stone-200 bg-white'>
+          <div className='flex items-center rounded-full border border-studio-line-soft bg-studio-paper-pure'>
             <button
               type='button'
               onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
               disabled={zoomIndex === 0}
-              className='rounded-l-full p-1.5 text-stone-600 hover:bg-stone-100 disabled:opacity-40'
+              className='rounded-l-full p-1.5 text-studio-ink-muted hover:bg-studio-hover disabled:opacity-40'
               aria-label={t('artworkReview.toolbar.zoomOut')}
             >
               <Minus className='h-4 w-4' />
@@ -1002,7 +1010,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             <button
               type='button'
               onClick={() => setZoomIndex(2)}
-              className='min-w-12 px-1 font-mono text-xs text-stone-700 hover:text-stone-900'
+              className='min-w-12 px-1 font-mono text-xs text-studio-ink-muted hover:text-studio-ink'
               title={t('artworkReview.toolbar.zoomReset')}
             >
               {Math.round(zoom * 100)}%
@@ -1011,7 +1019,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               type='button'
               onClick={() => setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
               disabled={zoomIndex === ZOOM_STEPS.length - 1}
-              className='rounded-r-full p-1.5 text-stone-600 hover:bg-stone-100 disabled:opacity-40'
+              className='rounded-r-full p-1.5 text-studio-ink-muted hover:bg-studio-hover disabled:opacity-40'
               aria-label={t('artworkReview.toolbar.zoomIn')}
             >
               <Plus className='h-4 w-4' />
@@ -1033,14 +1041,14 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   <button
                     type='button'
                     onClick={() => setImpactDecision('Keep')}
-                    className='rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                    className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                   >
                     {t('artworkReview.impact.keep')}
                   </button>
                   <button
                     type='button'
                     onClick={() => setImpactDecision('Rework')}
-                    className='rounded-full border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50'
+                    className='rounded-full border border-rose-300 bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50'
                   >
                     {t('artworkReview.impact.rework')}
                   </button>
@@ -1124,7 +1132,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           )}
 
           {canDecide && current && (
-            <p className='px-4 pt-3 text-xs text-stone-500'>{t('artworkReview.canvas.drawHint')}</p>
+            <p className='px-4 pt-3 text-xs text-studio-ink-subtle'>
+              {t('artworkReview.canvas.drawHint')}
+            </p>
           )}
 
           {arts.orphans.length > 0 && (
@@ -1139,7 +1149,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                           key={art.id}
                           src={arts.urls[art.id]}
                           alt={art.fileName || art.id}
-                          className='h-16 w-auto rounded border border-amber-300 bg-white object-contain'
+                          className='h-16 w-auto rounded border border-amber-300 bg-studio-paper-pure object-contain'
                         />
                       ) : null,
                     )}
@@ -1151,7 +1161,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
           <div className='min-h-0 flex-1 overflow-auto'>
             {arts.loading && !current ? (
-              <div className='m-6 h-[60vh] animate-pulse rounded-xl bg-stone-200/70' />
+              <Skeleton className='m-6 h-[60vh] rounded-xl bg-studio-track/70' />
             ) : arts.loadError ? (
               <p className='p-8 text-center text-sm text-rose-800'>
                 {errorMessage(arts.loadError, t('artworkReview.errors.artwork'))}
@@ -1175,8 +1185,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           </div>
         </main>
 
-        <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-stone-200 bg-white lg:max-h-none lg:w-96 lg:border-l lg:border-t-0'>
-          <div role='tablist' className='flex shrink-0 border-b border-stone-200 px-2'>
+        <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-soft bg-studio-paper-pure lg:max-h-none lg:w-96 lg:border-l lg:border-t-0'>
+          <div role='tablist' className='flex shrink-0 border-b border-studio-line-soft px-2'>
             {(['notes', 'checks'] as const).map((key) => (
               <button
                 key={key}
@@ -1187,7 +1197,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                 className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${
                   tab === key
                     ? 'border-orange-500 text-orange-800'
-                    : 'border-transparent text-stone-600 hover:text-stone-900'
+                    : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 {key === 'notes'
@@ -1246,6 +1256,16 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             <DecisionBar
               summary={summary}
               onSummaryChange={setSummary}
+              extra={
+                langParam ? undefined : (
+                  <ReworkDueField
+                    value={reworkDue}
+                    onChange={setReworkDue}
+                    disabled={busy !== null}
+                    testId='review-decision-rework-due'
+                  />
+                )
+              }
               labels={{
                 summary: t('artworkReview.decision.summaryLabel'),
                 summaryPlaceholder: t('scriptReview.decision.summaryPlaceholder'),
@@ -1280,7 +1300,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           )}
 
           {canReopenGridCell && (
-            <div className='shrink-0 border-t border-stone-200 bg-[#FCFBF8] p-3'>
+            <div className='shrink-0 border-t border-studio-line-soft bg-studio-paper-card p-3'>
               {!reopenOpen ? (
                 <button
                   type='button'

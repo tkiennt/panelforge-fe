@@ -233,6 +233,10 @@ export interface ChapterLanguageStatusDto {
   priceVnd: number;
   /** N trang đầu người chưa mua được xem (Free = 0). */
   freePreviewPages: number;
+  /** IMP-6.1: Producer đã bàn giao ấn bản này. */
+  isHandedOver?: boolean;
+  sentBackAt?: string | null;
+  sendBackReason?: string | null;
 }
 
 /** ManagedPageDto */

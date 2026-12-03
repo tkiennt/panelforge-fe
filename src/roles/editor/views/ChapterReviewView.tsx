@@ -11,7 +11,6 @@ import {
   Move,
   Square,
   Sparkles,
-  Loader2,
   Play,
   MinusCircle,
   HelpCircle,
@@ -59,7 +58,10 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
-import { Modal, PageHeader } from '@/shared/ui';
+import { Modal, PageHeader, Spinner } from '@/shared/ui';
+import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { suggestReworkDue } from '@/shared/lib/handover';
+import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import {
@@ -107,7 +109,7 @@ type ReviewTab = 'changes' | 'checklist' | 'consistency';
 const SEVERITY_STYLE: Record<string, string> = {
   Blocking: 'bg-red-50 text-red-700 border-red-200',
   Warning: 'bg-amber-50 text-amber-700 border-amber-200',
-  Info: 'bg-stone-100 text-stone-600 border-stone-200',
+  Info: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
 };
 
 const OPEN_FINDING = ['Open', 'Confirmed', 'NeedsClarification'];
@@ -184,7 +186,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Return Work Form State
   const [targetAssignmentId, setTargetAssignmentId] = useState<string>('');
   const [returnDescription, setReturnDescription] = useState<string>('');
-  const [returnDueDate, setReturnDueDate] = useState<string>('');
+  // C2: hạn sửa do người trả sửa chọn, gợi ý +2 ngày
+  const [returnDueDate, setReturnDueDate] = useState<string>(() => suggestReworkDue(new Date()));
+  const [rejectGridCellDue, setRejectGridCellDue] = useState<string>(() =>
+    suggestReworkDue(new Date()),
+  );
   const [submittingReturn, setSubmittingReturn] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -903,9 +909,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       const updated = await assignmentService.requestStageTaskChanges(chapterId, cell.id, {
         items: items.length > 0 ? items : undefined,
         comment: trimmed,
+        reworkDueDate: dueInputToIso(rejectGridCellDue),
       });
       setRejectingGridCellId(null);
       setRejectGridCellComment('');
+      setRejectGridCellDue(suggestReworkDue(new Date()));
       applyUpdatedGridCell(cell.id, {
         ...updated,
         status: updated?.status ?? 'ReworkRequired',
@@ -1038,6 +1046,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           {
             items: items.length > 0 ? items : undefined,
             comment: trimmed,
+            reworkDueDate: dueInputToIso(returnDueDate),
           },
         );
         applyUpdatedGridCell(targetAssignmentId, {
@@ -1052,7 +1061,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         );
       }
       setReturnDescription('');
-      setReturnDueDate('');
+      setReturnDueDate(suggestReworkDue(new Date()));
       setDraftRegion(null);
       if (reopened) {
         await loadChapterData();
@@ -1327,9 +1336,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   if (loading) {
     return (
-      <div className='w-full h-full flex flex-col items-center justify-center bg-[#FAF8F4] gap-3'>
-        <Loader2 className='w-8 h-8 animate-spin text-[#171717]' />
-        <span className='text-xs font-semibold text-stone-600'>
+      <div className='w-full h-full flex flex-col items-center justify-center bg-studio-paper-warm gap-3'>
+        <Spinner size='xl' tone='current' className='mx-auto flex w-fit text-studio-ink' />
+        <span className='text-xs font-semibold text-studio-ink-muted'>
           {t('chapterReview.loadingGate2')}
         </span>
       </div>
@@ -1384,7 +1393,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   return (
     <div
-      className='w-full h-full flex flex-col bg-[#F3F0E9] overflow-hidden select-none font-sans'
+      className='w-full h-full flex flex-col bg-studio-paper overflow-hidden select-none font-sans'
       data-testid='chapter-review-view'
     >
       {/* 1. TOP BAR / HEADER */}
@@ -1407,18 +1416,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               }
             }}
             aria-label={t('chapterReview.backToDeskAria')}
-            className='w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#F3F0E9] text-stone-600 hover:text-stone-900 cursor-pointer transition-colors shadow-2xs border border-head-line shrink-0'
+            className='w-8 h-8 flex items-center justify-center rounded-lg hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink cursor-pointer transition-colors shadow-2xs border border-head-line shrink-0'
           >
             <ArrowLeft className='w-4 h-4' />
           </button>
 
           <div className='min-w-0 flex-1'>
             <div className='flex flex-nowrap items-center gap-2 min-w-0'>
-              <span className='px-2 py-0.5 rounded text-xs font-bold bg-[#FFF2E6] text-[#C2410C] border border-[#F97316]/30 uppercase tracking-wide shrink-0'>
+              <span className='px-2 py-0.5 rounded text-xs font-bold bg-studio-accent-soft text-studio-accent-text border border-studio-accent/30 uppercase tracking-wide shrink-0'>
                 {t('chapterReview.gate2Badge')}
               </span>
               <h2
-                className='text-sm sm:text-base font-serif font-bold text-stone-900 truncate min-w-0 min-w-[12rem]'
+                className='text-sm sm:text-base font-serif font-bold text-studio-ink truncate min-w-0 min-w-[12rem]'
                 title={
                   chapterTitle
                     ? `${chapterTitle} · ${t('chapterReview.gate2Subtitle')}`
@@ -1447,9 +1456,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </span>
               )}
             </div>
-            <p className='text-xs text-stone-600 font-medium truncate'>
+            <p className='text-xs text-studio-ink-muted font-medium truncate'>
               {t('chapterReview.roleLabel')}:{' '}
-              <span className='font-semibold text-stone-900'>{effectiveRole || 'Editor'}</span> ·{' '}
+              <span className='font-semibold text-studio-ink'>{effectiveRole || 'Editor'}</span> ·{' '}
               {t('chapterReview.finishedPagesCount', { count: pages.length })}
             </p>
           </div>
@@ -1463,13 +1472,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <span>1</span>
               <span>{t('chapterReview.stepper.editor')}</span>
             </span>
-            <span className='text-stone-400'>→</span>
-            <span className='px-2 py-0.5 rounded-full text-stone-500 flex items-center gap-1'>
+            <span className='text-studio-ink-faint'>→</span>
+            <span className='px-2 py-0.5 rounded-full text-studio-ink-subtle flex items-center gap-1'>
               <span>2</span>
               <span>{t('chapterReview.stepper.producer')}</span>
             </span>
-            <span className='text-stone-400'>→</span>
-            <span className='px-2 py-0.5 rounded-full text-stone-500 flex items-center gap-1'>
+            <span className='text-studio-ink-faint'>→</span>
+            <span className='px-2 py-0.5 rounded-full text-studio-ink-subtle flex items-center gap-1'>
               <span>3</span>
               <span>{t('chapterReview.stepper.publisher')}</span>
             </span>
@@ -1487,7 +1496,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 ${
                 totalOpenCrs > 0
                   ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                  : 'bg-white text-stone-600 border-head-line hover:bg-stone-50'
+                  : 'bg-studio-paper-pure text-stone-600 border-head-line hover:bg-studio-paper-warm'
               }`}
             >
               <AlertTriangle className='w-3.5 h-3.5 text-rose-600 shrink-0' />
@@ -1496,7 +1505,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </span>
               <span
                 className={`xl:hidden px-1.5 py-0.5 rounded-full text-xs font-bold leading-none ${
-                  totalOpenCrs > 0 ? 'bg-rose-100 text-rose-700' : 'bg-stone-100 text-stone-600'
+                  totalOpenCrs > 0 ? 'bg-rose-100 text-rose-700' : 'bg-studio-hover text-stone-600'
                 }`}
               >
                 {totalOpenCrs}
@@ -1510,7 +1519,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   tab: String(effectiveRole || '').toUpperCase() === 'EDITOR' ? 'review' : 'read',
                 })}
                 data-testid='open-chapter-scroll-review'
-                className='px-3 py-1.5 flex items-center gap-1.5 border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-semibold rounded-full shadow-xs transition-colors shrink-0'
+                className='px-3 py-1.5 flex items-center gap-1.5 border border-orange-200 bg-studio-accent-soft hover:bg-orange-100 text-orange-800 text-xs font-semibold rounded-full shadow-xs transition-colors shrink-0'
               >
                 <span>{t('scrollReview.openPrototypeBtn')}</span>
               </Link>
@@ -1522,9 +1531,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               aria-label={t('chapterReview.provenance')}
               title={t('chapterReview.provenanceTitle')}
               data-testid='btn-provenance-modal'
-              className='px-3 py-1.5 flex items-center gap-1.5 border border-head-line bg-white hover:bg-stone-50 text-stone-900 text-xs font-semibold rounded-full cursor-pointer shadow-xs transition-colors shrink-0'
+              className='px-3 py-1.5 flex items-center gap-1.5 border border-head-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink text-xs font-semibold rounded-full cursor-pointer shadow-xs transition-colors shrink-0'
             >
-              <History className='w-3.5 h-3.5 text-stone-500 shrink-0' />
+              <History className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' />
               <span className='hidden xl:inline'>{t('chapterReview.provenance')}</span>
             </button>
 
@@ -1534,13 +1543,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               aria-label={t('chapterReview.historyCount', { count: submissions.length })}
               title={t('chapterReview.submissionsTitle')}
               data-testid='btn-submissions-history'
-              className='px-3 py-1.5 flex items-center gap-1.5 border border-head-line bg-white hover:bg-stone-50 text-stone-900 text-xs font-semibold rounded-full cursor-pointer shadow-xs transition-colors shrink-0'
+              className='px-3 py-1.5 flex items-center gap-1.5 border border-head-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink text-xs font-semibold rounded-full cursor-pointer shadow-xs transition-colors shrink-0'
             >
-              <Clock className='w-3.5 h-3.5 text-stone-500 shrink-0' />
+              <Clock className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' />
               <span className='hidden xl:inline'>
                 {t('chapterReview.historyCount', { count: submissions.length })}
               </span>
-              <span className='xl:hidden px-1.5 py-0.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-600 leading-none'>
+              <span className='xl:hidden px-1.5 py-0.5 rounded-full text-xs font-semibold bg-studio-hover text-studio-ink-muted leading-none'>
                 {submissions.length}
               </span>
             </button>
@@ -1582,7 +1591,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     ? t('chapterReview.approveBlockedTitle')
                     : t('chapterReview.approveTooltip')
                 }
-                className='px-5 py-2 flex items-center gap-1.5 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold rounded-full disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs transition-all active:scale-98'
+                className='px-5 py-2 flex items-center gap-1.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-bold rounded-full disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs transition-all active:scale-98'
                 data-testid='btn-approve-chapter-review'
               >
                 <CheckCircle2 className='w-4 h-4' />
@@ -1638,16 +1647,16 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       {/* 2. THREE-COLUMN MAIN LAYOUT */}
       <div className='flex-1 flex overflow-hidden'>
         {/* COLUMN 1: LEFT SIDEBAR - PAGE LIST */}
-        <div className='w-72 md:w-80 shrink-0 border-r border-head-line bg-[#FCFBF8] flex flex-col h-full overflow-hidden'>
+        <div className='w-72 md:w-80 shrink-0 border-r border-head-line bg-studio-paper-card flex flex-col h-full overflow-hidden'>
           <div className='p-2.5 border-b border-head-line bg-head-wash flex items-center justify-between gap-1'>
-            <div className='inline-flex p-0.5 rounded-lg bg-stone-200/70 text-xs font-semibold'>
+            <div className='inline-flex p-0.5 rounded-lg bg-studio-track/70 text-xs font-semibold'>
               <button
                 type='button'
                 onClick={() => setLeftSidebarTab('pages')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                   leftSidebarTab === 'pages'
-                    ? 'bg-white text-stone-900 shadow-2xs font-bold'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-studio-paper-pure text-studio-ink shadow-2xs font-bold'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 Trang ({pages.length})
@@ -1657,39 +1666,39 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 onClick={() => setLeftSidebarTab('script')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
                   leftSidebarTab === 'script'
-                    ? 'bg-white text-stone-900 shadow-2xs font-bold'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-studio-paper-pure text-studio-ink shadow-2xs font-bold'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 <BookOpen className='w-3 h-3 text-orange-600' />
                 <span>{t('chapterReview.scriptTab')}</span>
               </button>
             </div>
-            <span className='text-xs text-stone-600 font-medium'>
+            <span className='text-xs text-studio-ink-muted font-medium'>
               {t('chapterReview.selectedPageLabel', { page: currentPage?.pageNumber || 1 })}
             </span>
           </div>
 
           {leftSidebarTab === 'script' ? (
             <div className='p-3.5 space-y-3 flex-1 overflow-y-auto'>
-              <div className='pb-2 border-b border-stone-200'>
+              <div className='pb-2 border-b border-studio-line-soft'>
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-bold text-stone-900 uppercase tracking-wider flex items-center gap-1.5'>
+                  <span className='text-xs font-bold text-studio-ink uppercase tracking-wider flex items-center gap-1.5'>
                     <BookOpen className='w-3.5 h-3.5 text-orange-600' />
                     {t('chapterReview.scriptReferenceTitle')}
                   </span>
-                  <span className='text-xs font-mono px-1.5 py-0.5 bg-stone-200 text-stone-700 rounded'>
+                  <span className='text-xs font-mono px-1.5 py-0.5 bg-studio-track text-studio-ink-muted rounded'>
                     {t('chapterReview.pageBadge', { page: currentPage?.pageNumber || 1 })}
                   </span>
                 </div>
-                <p className='text-xs text-stone-500 mt-0.5'>
+                <p className='text-xs text-studio-ink-subtle mt-0.5'>
                   {t('chapterReview.scriptReferenceHint')}
                 </p>
               </div>
 
               <div className='space-y-2'>
                 {currentPagePanels.length === 0 ? (
-                  <p className='text-xs text-stone-400 py-4 text-center'>
+                  <p className='text-xs text-studio-ink-faint py-4 text-center'>
                     {t('chapterReview.noPanelsOnPage')}
                   </p>
                 ) : (
@@ -1706,12 +1715,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         onClick={() => setSelectedPanelId(p.id)}
                         className={`p-2.5 rounded-xl border cursor-pointer shadow-xs transition-all space-y-1.5 ${
                           isSelected
-                            ? 'bg-orange-50/70 border-2 border-orange-500'
-                            : 'bg-white border-stone-200 hover:border-stone-400'
+                            ? 'bg-studio-accent-soft/70 border-2 border-orange-500'
+                            : 'bg-studio-paper-pure border-studio-line-soft hover:border-stone-400'
                         }`}
                       >
                         <div className='flex items-center justify-between'>
-                          <span className='text-xs font-bold text-stone-900'>
+                          <span className='text-xs font-bold text-studio-ink'>
                             {t('chapterReview.panelLabel', {
                               page: currentPage?.pageNumber || 1,
                               panel: pNum,
@@ -1727,7 +1736,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             </span>
                           )}
                         </div>
-                        <p className='text-xs text-stone-600 italic leading-relaxed'>
+                        <p className='text-xs text-studio-ink-muted italic leading-relaxed'>
                           {p.direction || t('chapterReview.panelDirectionFallback')}
                         </p>
                       </div>
@@ -1779,12 +1788,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     data-testid={`page-item-${page.id}`}
                     className={`p-2.5 rounded-xl border transition-all cursor-pointer flex gap-3 ${
                       isSelected
-                        ? 'bg-[#FFF2E6] border-[#C2410C] ring-2 ring-[#F97316]/30 shadow-xs'
-                        : 'bg-[#FCFBF8] border-[#D8D2C5] hover:border-[#F97316]/50 hover:bg-[#F3F0E9]'
+                        ? 'bg-studio-accent-soft border-studio-accent-dark ring-2 ring-studio-accent/30 shadow-xs'
+                        : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50 hover:bg-studio-paper'
                     }`}
                   >
                     {/* Thumbnail */}
-                    <div className='w-16 h-24 shrink-0 rounded-lg border border-stone-200 bg-stone-100 overflow-hidden flex items-center justify-center relative'>
+                    <div className='w-16 h-24 shrink-0 rounded-lg border border-studio-line-soft bg-studio-hover overflow-hidden flex items-center justify-center relative'>
                       {cached?.dataUrl ? (
                         <img
                           src={cached.dataUrl}
@@ -1792,7 +1801,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                           className='w-full h-full object-contain'
                         />
                       ) : (
-                        <span className='text-xs text-stone-400 font-medium text-center px-1'>
+                        <span className='text-xs text-studio-ink-faint font-medium text-center px-1'>
                           {cached
                             ? cached.hasArtwork
                               ? t('chapterReview.thumbImage')
@@ -1817,7 +1826,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     <div className='flex-1 min-w-0 flex flex-col justify-between py-0.5'>
                       <div>
                         <div className='flex items-center justify-between gap-1'>
-                          <h4 className='text-xs font-bold text-stone-900 truncate'>
+                          <h4 className='text-xs font-bold text-studio-ink truncate'>
                             {t('artworkReview.header.page', { number: page.pageNumber })}
                           </h4>
                           {pageCrCount > 0 ? (
@@ -1834,7 +1843,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             </span>
                           )}
                         </div>
-                        <p className='text-xs text-stone-500'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {panelCount > 0
                             ? t('chapterReview.panelsCount', { count: panelCount })
                             : t('chapterReview.singlePage')}{' '}
@@ -1847,7 +1856,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       </div>
 
                       {/* Mini 1->7 stage progress bar */}
-                      <div className='pt-1.5 border-t border-stone-100 flex items-center gap-1 flex-wrap'>
+                      <div className='pt-1.5 border-t border-studio-line-soft flex items-center gap-1 flex-wrap'>
                         {stages.map((st) => {
                           const status = summary.stageStatuses[st.id] || 'NotStarted';
                           const cfg = STAGE_STATUS_CONFIG[status];
@@ -1869,22 +1878,22 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         </div>
 
         {/* COLUMN 2: CENTER - MAIN COMPOSITE VIEWER */}
-        <div className='flex-1 flex flex-col h-full overflow-hidden bg-[#F3F0E9] relative'>
+        <div className='flex-1 flex flex-col h-full overflow-hidden bg-studio-paper relative'>
           {/* Top Viewer Toolbar */}
-          <div className='h-11 shrink-0 bg-head-wash/95 backdrop-blur-md border-b border-head-line px-4 flex items-center justify-between text-stone-900 z-10'>
+          <div className='h-11 shrink-0 bg-head-wash/95 backdrop-blur-md border-b border-head-line px-4 flex items-center justify-between text-studio-ink z-10'>
             {/* Page navigation */}
             <div className='flex items-center gap-2'>
               <button
                 type='button'
                 disabled={selectedPageIndex <= 0}
                 onClick={() => setSelectedPageId(pages[selectedPageIndex - 1].id)}
-                className='p-1 rounded-lg hover:bg-[#F3F0E9] text-stone-600 hover:text-stone-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors'
+                className='p-1 rounded-lg hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors'
                 title={t('chapterReview.prevPageTitle')}
                 data-testid='btn-prev-page'
               >
                 <ChevronLeft className='w-4 h-4' />
               </button>
-              <span className='text-xs font-semibold font-mono text-stone-900'>
+              <span className='text-xs font-semibold font-mono text-studio-ink'>
                 {t('chapterReview.pageCounter', {
                   current: currentPage?.pageNumber || 1,
                   total: pages.length,
@@ -1894,7 +1903,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 type='button'
                 disabled={selectedPageIndex >= pages.length - 1}
                 onClick={() => setSelectedPageId(pages[selectedPageIndex + 1].id)}
-                className='p-1 rounded-lg hover:bg-[#F3F0E9] text-stone-600 hover:text-stone-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors'
+                className='p-1 rounded-lg hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors'
                 title={t('chapterReview.nextPageTitle')}
                 data-testid='btn-next-page'
               >
@@ -1904,18 +1913,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
             {/* Mode: Khoanh vùng vs Di chuyển */}
             <div className='flex items-center gap-2'>
-              <div className='flex items-center bg-[#F3F0E9] border border-head-line rounded-lg p-0.5'>
+              <div className='flex items-center bg-studio-paper border border-head-line rounded-lg p-0.5'>
                 <button
                   type='button'
                   onClick={() => setIsDrawTool(true)}
                   className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     isDrawTool
-                      ? 'bg-orange-50 text-stone-900 border border-[#C2410C] shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-studio-accent-soft text-studio-ink border border-studio-accent-dark shadow-xs'
+                      : 'text-studio-ink-muted hover:text-studio-ink'
                   }`}
                   data-testid='btn-tool-draw'
                 >
-                  <Square className='w-3.5 h-3.5 text-[#C2410C]' />
+                  <Square className='w-3.5 h-3.5 text-studio-accent-text' />
                   <span>{t('chapterReview.toolDraw')}</span>
                 </button>
                 <button
@@ -1923,12 +1932,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   onClick={() => setIsDrawTool(false)}
                   className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     !isDrawTool
-                      ? 'bg-orange-50 text-stone-900 border border-[#C2410C] shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-studio-accent-soft text-studio-ink border border-studio-accent-dark shadow-xs'
+                      : 'text-studio-ink-muted hover:text-studio-ink'
                   }`}
                   data-testid='btn-tool-pan'
                 >
-                  <Move className='w-3.5 h-3.5 text-[#C2410C]' />
+                  <Move className='w-3.5 h-3.5 text-studio-accent-text' />
                   <span>{t('chapterReview.toolPan')}</span>
                 </button>
               </div>
@@ -1945,18 +1954,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <button
                 type='button'
                 onClick={() => handleZoom(0.2)}
-                className='p-1.5 rounded hover:bg-[#E7E5E4] text-stone-600 hover:text-stone-900 cursor-pointer'
+                className='p-1.5 rounded hover:bg-[#E7E5E4] text-studio-ink-muted hover:text-studio-ink cursor-pointer'
                 title={t('artworkReview.toolbar.zoomIn')}
               >
                 <ZoomIn className='w-3.5 h-3.5' />
               </button>
-              <span className='text-xs font-mono text-stone-600 w-12 text-center'>
+              <span className='text-xs font-mono text-studio-ink-muted w-12 text-center'>
                 {Math.round(zoomTransform.scale * 100)}%
               </span>
               <button
                 type='button'
                 onClick={() => handleZoom(-0.2)}
-                className='p-1.5 rounded hover:bg-[#E7E5E4] text-stone-600 hover:text-stone-900 cursor-pointer'
+                className='p-1.5 rounded hover:bg-[#E7E5E4] text-studio-ink-muted hover:text-studio-ink cursor-pointer'
                 title={t('artworkReview.toolbar.zoomOut')}
               >
                 <ZoomOut className='w-3.5 h-3.5' />
@@ -1964,7 +1973,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <button
                 type='button'
                 onClick={resetZoom}
-                className='px-2 py-1 rounded border border-[#E7E7E7] hover:bg-[#E7E5E4] text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer'
+                className='px-2 py-1 rounded border border-studio-line-soft hover:bg-[#E7E5E4] text-xs font-semibold text-studio-ink-muted hover:text-studio-ink cursor-pointer'
                 title={t('chapterReview.resetZoomTitle')}
               >
                 Fit
@@ -1978,19 +1987,19 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
             onMouseDown={onMouseDownViewer}
           >
             {loadingComposite ? (
-              <div className='flex flex-col items-center justify-center gap-2 text-stone-500'>
-                <Loader2 className='w-8 h-8 animate-spin text-amber-500' />
+              <div className='flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
+                <Spinner size='xl' tone='current' className='mx-auto flex w-fit text-amber-500' />
                 <span className='text-xs font-semibold'>
                   {t('chapterReview.buildingComposite')}
                 </span>
               </div>
             ) : !activeComposite?.dataUrl ? (
-              <div className='w-96 h-[32rem] bg-white border-2 border-dashed border-[#E7E7E7] rounded-2xl flex flex-col items-center justify-center gap-3 text-stone-500 p-6 text-center'>
+              <div className='w-96 h-[32rem] bg-studio-paper-pure border-2 border-dashed border-studio-line-soft rounded-2xl flex flex-col items-center justify-center gap-3 text-studio-ink-subtle p-6 text-center'>
                 <AlertTriangle className='w-10 h-10 text-amber-500' />
-                <p className='text-sm font-bold text-stone-700'>
+                <p className='text-sm font-bold text-studio-ink-muted'>
                   {t('chapterReview.noArtworkTitle')}
                 </p>
-                <p className='text-xs text-stone-500'>{t('chapterReview.noArtworkDesc')}</p>
+                <p className='text-xs text-studio-ink-subtle'>{t('chapterReview.noArtworkDesc')}</p>
               </div>
             ) : (
               <div
@@ -2000,7 +2009,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   transformOrigin: 'center center',
                   transition: isPanning ? 'none' : 'transform 0.1s ease-out',
                 }}
-                className={`relative inline-block select-none shadow-2xl rounded border border-[#E7E7E7] max-h-[85vh] ${
+                className={`relative inline-block select-none shadow-2xl rounded border border-studio-line-soft max-h-[85vh] ${
                   isDrawTool ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
                 }`}
                 data-testid='composite-page-canvas'
@@ -2122,7 +2131,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         </div>
 
         {/* COLUMN 3: RIGHT TAB PANEL */}
-        <div className='w-96 shrink-0 border-l border-head-line bg-[#FCFBF8] flex flex-col h-full overflow-hidden'>
+        <div className='w-96 shrink-0 border-l border-head-line bg-studio-paper-card flex flex-col h-full overflow-hidden'>
           {/* Tab Navigation */}
           <div className='flex border-b border-head-line bg-head-wash shrink-0 text-xs font-bold'>
             <button
@@ -2130,8 +2139,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               onClick={() => setActiveTab('changes')}
               className={`flex-1 py-3 px-2 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                 activeTab === 'changes'
-                  ? 'border-[#C2410C] text-stone-900 bg-orange-50/60'
-                  : 'border-transparent text-stone-600 hover:text-stone-900 hover:bg-[#F3F0E9]'
+                  ? 'border-studio-accent-dark text-studio-ink bg-studio-accent-soft/60'
+                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
               }`}
             >
               <span>{t('chapterReview.changeRequests', 'Yêu cầu sửa')}</span>
@@ -2146,13 +2155,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               onClick={() => setActiveTab('checklist')}
               className={`flex-1 py-3 px-2 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                 activeTab === 'checklist'
-                  ? 'border-[#C2410C] text-stone-900 bg-orange-50/60'
-                  : 'border-transparent text-stone-600 hover:text-stone-900 hover:bg-[#F3F0E9]'
+                  ? 'border-studio-accent-dark text-studio-ink bg-studio-accent-soft/60'
+                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
               }`}
             >
-              <CheckSquare className='w-3.5 h-3.5 text-[#C2410C]' />
+              <CheckSquare className='w-3.5 h-3.5 text-studio-accent-text' />
               <span>{t('chapterReview.checklist', 'Checklist')}</span>
-              <span className='px-1.5 py-0.5 rounded-full text-xs font-mono font-bold bg-stone-100 text-stone-600'>
+              <span className='px-1.5 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-hover text-studio-ink-muted'>
                 {Object.values(checklist).filter(Boolean).length}/5
               </span>
             </button>
@@ -2161,14 +2170,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               onClick={() => setActiveTab('consistency')}
               className={`flex-1 py-3 px-2 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                 activeTab === 'consistency'
-                  ? 'border-[#C2410C] text-stone-900 bg-orange-50/60'
-                  : 'border-transparent text-stone-600 hover:text-stone-900 hover:bg-[#F3F0E9]'
+                  ? 'border-studio-accent-dark text-studio-ink bg-studio-accent-soft/60'
+                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
               }`}
             >
-              <Sparkles className='w-3.5 h-3.5 text-[#C2410C]' />
+              <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
               <span>{t('chapterReview.consistency', 'Nhất quán')}</span>
               {findings.length > 0 && (
-                <span className='px-1.5 py-0.5 rounded-full text-xs font-mono font-bold bg-stone-100 text-stone-600'>
+                <span className='px-1.5 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-hover text-studio-ink-muted'>
                   {findings.length}
                 </span>
               )}
@@ -2182,11 +2191,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               {isGridMode && currentPage && currentPageGridCells.length > 0 && (
                 <div
                   data-testid='gate2-grid-cells-panel'
-                  className='p-3.5 rounded-xl border border-head-line bg-white space-y-2.5 shadow-2xs'
+                  className='p-3.5 rounded-xl border border-head-line bg-studio-paper-pure space-y-2.5 shadow-2xs'
                 >
                   <div className='flex items-center justify-between gap-2'>
-                    <span className='text-xs font-bold text-stone-900 flex items-center gap-1.5'>
-                      <Layers className='w-3.5 h-3.5 text-[#C2410C]' />
+                    <span className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
+                      <Layers className='w-3.5 h-3.5 text-studio-accent-text' />
                       <span>
                         {t('chapterReview.gate2GridTitle', {
                           page: currentPage.pageNumber,
@@ -2234,15 +2243,15 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         <div
                           key={cell.id}
                           data-testid={`gate2-grid-cell-${cell.id}`}
-                          className='rounded-lg border border-stone-200 bg-[#FCFBF8] p-2.5 space-y-2 text-xs'
+                          className='rounded-lg border border-studio-line-soft bg-studio-paper-card p-2.5 space-y-2 text-xs'
                         >
                           <div className='flex items-center justify-between gap-2 flex-wrap'>
                             <div className='min-w-0'>
-                              <div className='font-bold text-stone-900'>
+                              <div className='font-bold text-studio-ink'>
                                 {st?.stageOrder ? `${st.stageOrder}. ` : ''}
                                 {st?.name || 'Stage'}
                               </div>
-                              <div className='text-xs text-stone-500 truncate'>
+                              <div className='text-xs text-studio-ink-subtle truncate'>
                                 👤 {assigneeLabel}
                               </div>
                             </div>
@@ -2258,7 +2267,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                   </span>
                                 </span>
                               )}
-                              <span className='px-2 py-0.5 rounded border border-stone-300 bg-white text-xs font-semibold text-stone-800'>
+                              <span className='px-2 py-0.5 rounded border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink'>
                                 {cell.status}
                               </span>
                             </div>
@@ -2348,7 +2357,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                     className='inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                                   >
                                     {gridCellBusyId === `approve:${cell.id}` ? (
-                                      <Loader2 className='w-3 h-3 animate-spin' />
+                                      <Spinner size='xs' tone='current' />
                                     ) : (
                                       <CheckCircle2 className='w-3 h-3' />
                                     )}
@@ -2389,7 +2398,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                   'chapterReview.gate2GridCommentPlaceholder',
                                   'Nhập nhận xét yêu cầu sửa bắt buộc (BR-06)...',
                                 )}
-                                className='w-full rounded border border-rose-300 bg-white px-2 py-1.5 text-xs text-stone-900'
+                                className='w-full rounded border border-rose-300 bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink'
+                              />
+                              <ReworkDueField
+                                value={rejectGridCellDue}
+                                onChange={setRejectGridCellDue}
+                                disabled={gridCellBusyId !== null}
+                                testId={`gate2-rework-due-${cell.id}`}
                               />
                               <div className='flex items-center justify-end gap-1.5'>
                                 <button
@@ -2398,7 +2413,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                     setRejectingGridCellId(null);
                                     setRejectGridCellComment('');
                                   }}
-                                  className='px-2 py-1 rounded border border-stone-300 bg-white text-xs font-semibold text-stone-700 cursor-pointer'
+                                  className='px-2 py-1 rounded border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted cursor-pointer'
                                 >
                                   {t('desk.cancel')}
                                 </button>
@@ -2461,9 +2476,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               )}
 
               {/* Form tạo yêu cầu sửa mới cho trang đang chọn */}
-              <div className='p-3.5 rounded-xl border border-stone-200 bg-stone-50/70 space-y-3'>
+              <div className='p-3.5 rounded-xl border border-studio-line-soft bg-studio-paper-warm/70 space-y-3'>
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-bold text-stone-900 flex items-center gap-1.5'>
+                  <span className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
                     <Send className='w-3.5 h-3.5 text-amber-600' />
                     {t('chapterReview.form.title', { page: currentPage?.pageNumber ?? '' })}
                   </span>
@@ -2471,7 +2486,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     <button
                       type='button'
                       onClick={() => setDraftRegion(null)}
-                      className='text-xs font-semibold text-stone-500 hover:text-red-600 flex items-center gap-1 cursor-pointer'
+                      className='text-xs font-semibold text-studio-ink-subtle hover:text-red-600 flex items-center gap-1 cursor-pointer'
                     >
                       <Trash2 className='w-3 h-3' /> {t('chapterReview.form.clearRegion')}
                     </button>
@@ -2498,13 +2513,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 {/* Form fields */}
                 <form onSubmit={handleSubmitReturnWork} className='space-y-2.5'>
                   <div>
-                    <label className='block text-xs font-bold text-stone-700 mb-1'>
+                    <label className='block text-xs font-bold text-studio-ink-muted mb-1'>
                       {t('chapterReview.form.stageLabel')} <span className='text-red-500'>*</span>
                     </label>
                     <select
                       value={targetAssignmentId}
                       onChange={(e) => setTargetAssignmentId(e.target.value)}
-                      className='w-full px-2.5 py-2 text-xs border border-stone-300 rounded-lg bg-white text-stone-900 font-medium focus:outline-hidden focus:ring-2 focus:ring-amber-500'
+                      className='w-full px-2.5 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink font-medium focus:outline-hidden focus:ring-2 focus:ring-amber-500'
                       data-testid='select-target-assignment'
                     >
                       <option value=''>{t('chapterReview.form.stagePlaceholder')}</option>
@@ -2518,12 +2533,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                   <div>
                     <div className='flex items-center justify-between mb-1'>
-                      <label className='block text-xs font-bold text-stone-700'>
+                      <label className='block text-xs font-bold text-studio-ink-muted'>
                         {t('chapterReview.form.descLabel')} <span className='text-red-500'>*</span>
                       </label>
                       <span
                         id='selected-panel-badge'
-                        className='font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200 text-xs'
+                        className='font-bold text-orange-700 bg-studio-accent-soft px-2 py-0.5 rounded border border-orange-200 text-xs'
                       >
                         {t('readerView.selectedPanelBadge', { number: selectedPanelNumber })}
                       </span>
@@ -2534,20 +2549,22 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       value={returnDescription}
                       onChange={(e) => setReturnDescription(e.target.value)}
                       placeholder={t('chapterReview.form.descPlaceholder')}
-                      className='w-full px-2.5 py-2 text-xs border border-stone-300 rounded-lg bg-white text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500'
+                      className='w-full px-2.5 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink focus:outline-hidden focus:ring-2 focus:ring-amber-500'
                       data-testid='input-return-description'
                     />
                   </div>
 
                   <div>
-                    <label className='block text-xs font-bold text-stone-700 mb-1'>
+                    <label className='block text-xs font-bold text-studio-ink-muted mb-1'>
                       {t('chapterReview.form.dueDateLabel')}
                     </label>
                     <input
                       type='date'
                       value={returnDueDate}
+                      min={suggestReworkDue(new Date(), 0)}
                       onChange={(e) => setReturnDueDate(e.target.value)}
-                      className='w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded-lg bg-white text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500'
+                      data-testid='input-return-due'
+                      className='w-full px-2.5 py-1.5 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink focus:outline-hidden focus:ring-2 focus:ring-amber-500'
                     />
                   </div>
 
@@ -2564,7 +2581,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     data-testid='btn-submit-return-work'
                   >
                     {submittingReturn ? (
-                      <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                      <Spinner size='sm' tone='current' />
                     ) : (
                       <Send className='w-3.5 h-3.5' />
                     )}
@@ -2576,7 +2593,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               {/* Danh sách yêu cầu sửa của cả chương nhóm theo trang */}
               <div className='space-y-3 pt-2'>
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-bold text-stone-900'>
+                  <span className='text-xs font-bold text-studio-ink'>
                     {t('chapterReview.crListTitle', { count: changeRequests.length })}
                   </span>
                   <div className='flex items-center gap-1 text-xs'>
@@ -2588,7 +2605,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
                           crFilter === st
                             ? 'bg-stone-800 text-white'
-                            : 'text-stone-500 hover:bg-stone-100'
+                            : 'text-stone-500 hover:bg-studio-hover'
                         }`}
                       >
                         {st === 'All' ? t('chapterReview.filterAll') : st}
@@ -2599,7 +2616,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                 <div id='panel-comments-list' className='space-y-3'>
                   {filteredChangeRequests.length === 0 ? (
-                    <p className='text-center text-xs text-stone-400 py-6'>
+                    <p className='text-center text-xs text-studio-ink-faint py-6'>
                       {t('chapterReview.crListEmpty')}
                     </p>
                   ) : (
@@ -2609,7 +2626,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                       return (
                         <div key={page.id} className='space-y-2'>
-                          <div className='text-xs font-bold text-stone-500 bg-stone-100 px-2 py-1 rounded flex items-center justify-between'>
+                          <div className='text-xs font-bold text-studio-ink-subtle bg-studio-hover px-2 py-1 rounded flex items-center justify-between'>
                             <span>
                               {t('artworkReview.header.page', { number: page.pageNumber })}
                             </span>
@@ -2628,10 +2645,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               return (
                                 <div
                                   key={cr.id}
-                                  className={`p-3 rounded-xl border bg-white space-y-2 text-xs transition-all ${
+                                  className={`p-3 rounded-xl border bg-studio-paper-pure space-y-2 text-xs transition-all ${
                                     highlightedCrId === cr.id
                                       ? 'ring-2 ring-amber-400'
-                                      : 'border-stone-200'
+                                      : 'border-studio-line-soft'
                                   }`}
                                 >
                                   <div className='flex items-center justify-between gap-1'>
@@ -2647,18 +2664,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                       >
                                         {cr.status}
                                       </span>
-                                      <span className='font-bold text-stone-800'>
+                                      <span className='font-bold text-studio-ink'>
                                         {st?.name || t('chapterReview.defaultStageName')}
                                       </span>
                                     </div>
-                                    <span className='text-xs text-stone-400'>
+                                    <span className='text-xs text-studio-ink-faint'>
                                       {member?.fullName ||
                                         member?.email ||
                                         t('chapterReview.defaultAssignee')}
                                     </span>
                                   </div>
 
-                                  <p className='text-stone-800'>{cr.description}</p>
+                                  <p className='text-studio-ink'>{cr.description}</p>
 
                                   {cr.regionJson && (
                                     <div className='flex items-center gap-2'>
@@ -2678,11 +2695,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                                   {/* Action Buttons for Editor */}
                                   {isRes && (
-                                    <div className='pt-2 border-t border-stone-100 flex items-center justify-end gap-2'>
+                                    <div className='pt-2 border-t border-studio-line-soft flex items-center justify-end gap-2'>
                                       <button
                                         type='button'
                                         onClick={() => setReopenPromptCrId(cr.id)}
-                                        className='px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer'
+                                        className='px-2 py-1 rounded bg-studio-hover hover:bg-studio-track text-studio-ink-muted text-xs font-bold cursor-pointer'
                                       >
                                         {t('chapterReview.reopenBtn')}
                                       </button>
@@ -2741,7 +2758,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       className={`p-3 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
                         isChecked
                           ? 'bg-emerald-50/60 border-emerald-300'
-                          : 'bg-white border-stone-200 hover:border-stone-300'
+                          : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-line'
                       }`}
                     >
                       <input
@@ -2753,11 +2770,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             [item.id]: e.target.checked,
                           }))
                         }
-                        className='mt-0.5 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer'
+                        className='mt-0.5 rounded border-studio-line text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer'
                       />
                       <div className='flex-1'>
                         <span
-                          className={`text-xs font-semibold ${isChecked ? 'text-emerald-900' : 'text-stone-800'}`}
+                          className={`text-xs font-semibold ${isChecked ? 'text-emerald-900' : 'text-studio-ink'}`}
                         >
                           {t(item.labelKey)}
                         </span>
@@ -2780,16 +2797,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   onClick={() => void handleRunConsistency()}
                   className='w-full py-2.5 flex items-center justify-center gap-2 bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200 rounded-xl cursor-pointer'
                 >
-                  {actionBusy ? (
-                    <Loader2 className='w-4 h-4 animate-spin' />
-                  ) : (
-                    <Play className='w-4 h-4' />
-                  )}
+                  {actionBusy ? <Spinner size='sm' tone='current' /> : <Play className='w-4 h-4' />}
                   <span>{t('chapterReview.runScriptConsistency')}</span>
                 </button>
 
                 {findings.length === 0 ? (
-                  <p className='text-center text-xs text-stone-400 py-4'>
+                  <p className='text-center text-xs text-studio-ink-faint py-4'>
                     {t('chapterReview.noScriptFindings')}
                   </p>
                 ) : (
@@ -2797,28 +2810,29 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     {findings.map((f) => (
                       <div
                         key={f.id}
-                        className='p-3 rounded-xl border border-stone-200 bg-white space-y-2 text-xs'
+                        className='p-3 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-2 text-xs'
                       >
                         <div className='flex items-center justify-between'>
                           <span
                             className={`px-1.5 py-0.5 rounded text-xs font-bold ${
-                              SEVERITY_STYLE[String(f.severity)] || 'bg-stone-100 text-stone-600'
+                              SEVERITY_STYLE[String(f.severity)] ||
+                              'bg-studio-hover text-studio-ink-muted'
                             }`}
                           >
                             {f.severity} · {f.ruleCode}
                           </span>
-                          <span className='text-xs text-stone-500 font-bold'>
+                          <span className='text-xs text-studio-ink-subtle font-bold'>
                             {t(`chapterReview.findingStatus.${String(f.status)}`, String(f.status))}
                           </span>
                         </div>
-                        <p className='text-stone-800'>{f.message}</p>
+                        <p className='text-studio-ink'>{f.message}</p>
                         {f.evidence && (
-                          <blockquote className='text-xs text-stone-500 border-l-2 border-stone-300 pl-2 italic'>
+                          <blockquote className='text-xs text-studio-ink-subtle border-l-2 border-studio-line pl-2 italic'>
                             {f.evidence}
                           </blockquote>
                         )}
                         {OPEN_FINDING.includes(String(f.status)) && (
-                          <div className='flex items-center gap-1.5 pt-1 border-t border-stone-100'>
+                          <div className='flex items-center gap-1.5 pt-1 border-t border-studio-line-soft'>
                             <button
                               type='button'
                               onClick={() => void handleTriageFinding(f, 'Confirmed')}
@@ -2880,11 +2894,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </div>
 
               {/* Visual Consistency Section */}
-              <div className='pt-4 border-t border-stone-200 space-y-3'>
+              <div className='pt-4 border-t border-studio-line-soft space-y-3'>
                 <div className='p-3 bg-violet-50/60 border border-violet-200 rounded-xl space-y-2.5'>
                   <div className='flex items-center justify-between text-xs font-bold text-violet-900'>
                     <span>{t('chapterReview.aiThresholdLabel')}</span>
-                    <span className='font-mono bg-white px-2 py-0.5 rounded border border-violet-200'>
+                    <span className='font-mono bg-studio-paper-pure px-2 py-0.5 rounded border border-violet-200'>
                       {Math.round(visualThreshold * 100)}%
                     </span>
                   </div>
@@ -2909,13 +2923,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </div>
 
                 {visualReport && (
-                  <div className='p-3 bg-white border border-stone-200 rounded-xl space-y-2 text-xs'>
+                  <div className='p-3 bg-studio-paper-pure border border-studio-line-soft rounded-xl space-y-2 text-xs'>
                     <div className='grid grid-cols-3 gap-2 text-center'>
-                      <div className='p-2 bg-stone-50 rounded-lg'>
-                        <span className='text-xs text-stone-400'>
+                      <div className='p-2 bg-studio-paper-warm rounded-lg'>
+                        <span className='text-xs text-studio-ink-faint'>
                           {t('chapterReview.visualTotalPanels')}
                         </span>
-                        <p className='font-bold text-stone-900'>{visualReport.totalEvaluated}</p>
+                        <p className='font-bold text-studio-ink'>{visualReport.totalEvaluated}</p>
                       </div>
                       <div className='p-2 bg-emerald-50 rounded-lg'>
                         <span className='text-xs text-emerald-600'>
@@ -2955,7 +2969,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         size='md'
         title={
           <span className='text-sm font-bold flex items-center gap-2'>
-            <Clock className='w-4 h-4 text-stone-600' />
+            <Clock className='w-4 h-4 text-studio-ink-muted' />
             {t('chapterReview.submissionsModalTitle')}
           </span>
         }

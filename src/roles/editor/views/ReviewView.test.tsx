@@ -266,6 +266,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
           },
         ],
         comment: 'Chưa ổn',
+        reworkDueDate: expect.any(String),
       }),
     );
   });

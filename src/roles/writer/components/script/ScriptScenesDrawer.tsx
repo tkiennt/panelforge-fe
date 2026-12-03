@@ -1,16 +1,9 @@
 import React, { useState } from 'react';
-import {
-  Clapperboard,
-  Edit2,
-  PanelLeftClose,
-  Plus,
-  PlusCircle,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { Clapperboard, Edit2, PanelLeftClose, Plus, PlusCircle, Trash2 } from 'lucide-react';
 import type { SceneDetailDto, SceneDto } from '@/services/scriptLine.service';
 import { useTranslation } from '@/lib/i18n';
 import { parseScenePanelRange } from '../../utils/sceneUtils';
+import { SearchInput } from '@/shared/ui';
 
 interface ScriptScenesDrawerProps {
   scenes: SceneDto[];
@@ -54,15 +47,15 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
       data-testid='script-scenes-drawer'
       className='w-72 bg-[#FBF9F4] border-r border-[#E8E3DA] flex flex-col shrink-0 z-20 animate-in slide-in-from-left-2 fade-in duration-150 select-none'
     >
-      <div className='p-3.5 border-b border-stone-200/80 flex items-start justify-between bg-white'>
+      <div className='p-3.5 border-b border-studio-line-soft/80 flex items-start justify-between bg-studio-paper-pure'>
         <div className='min-w-0 pr-2'>
           <div className='flex items-center gap-1.5'>
-            <Clapperboard className='w-4 h-4 text-[#EA580C]' />
-            <h3 className='font-headline-sm text-[15px] font-bold text-stone-900 leading-tight'>
+            <Clapperboard className='w-4 h-4 text-studio-accent-hover' />
+            <h3 className='font-headline-sm text-[15px] font-bold text-studio-ink leading-tight'>
               {t('scriptStudio.scenes.title', 'Phân cảnh')}
             </h3>
           </div>
-          <p className='text-xs text-stone-500 mt-0.5'>
+          <p className='text-xs text-studio-ink-subtle mt-0.5'>
             {t(
               'collaboration.writerStudio.sceneOutlineHint',
               'Ghi chú phân đoạn · Không ảnh hưởng logic',
@@ -77,7 +70,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
               onClick={onAdd}
               title={t('scriptStudio.scenes.add', 'Thêm cảnh mới')}
               aria-label={t('scriptStudio.scenes.add', 'Thêm cảnh mới')}
-              className='p-1 text-[#EA580C] hover:bg-orange-50 rounded transition-colors cursor-pointer'
+              className='p-1 text-studio-accent-hover hover:bg-studio-accent-soft rounded transition-colors cursor-pointer'
             >
               <Plus className='w-4 h-4' />
             </button>
@@ -88,7 +81,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
             onClick={onClose}
             title={t('common.close', 'Đóng')}
             aria-label={t('common.close', 'Đóng')}
-            className='p-1 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors cursor-pointer'
+            className='p-1 text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-hover rounded transition-colors cursor-pointer'
           >
             <PanelLeftClose className='w-4 h-4' />
           </button>
@@ -96,23 +89,19 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
       </div>
 
       {scenes.length > 3 && (
-        <div className='px-3 pt-3 bg-white/50'>
-          <label className='relative block'>
-            <Search className='w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5' />
-            <input
-              type='text'
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('scriptStudio.scenes.search', 'Tìm phân cảnh...')}
-              className='w-full pl-8 pr-2 py-1.5 text-xs rounded-lg border border-stone-200 bg-white outline-none focus:border-primary text-stone-900 placeholder:text-stone-400'
-            />
-          </label>
+        <div className='px-3 pt-3 bg-studio-paper-pure/50'>
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('scriptStudio.scenes.search', 'Tìm phân cảnh...')}
+            clearLabel={t('common.clear')}
+          />
         </div>
       )}
 
       <div className='flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar'>
         {scenes.length === 0 ? (
-          <div className='text-xs text-stone-500 text-center py-10 bg-white rounded-xl border border-dashed border-stone-200 p-4'>
+          <div className='text-xs text-studio-ink-subtle text-center py-10 bg-studio-paper-pure rounded-xl border border-dashed border-studio-line-soft p-4'>
             <p>{t('scriptStudio.scenes.empty', 'Chưa có phân cảnh nào.')}</p>
             {canEdit && (
               <button
@@ -130,45 +119,49 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
             const rangeInfo = parseScenePanelRange(s.summary);
             const pageNumbers = [
               ...new Set(
-                sceneDetails?.find((scene) => scene.id === s.id)?.scriptLines.flatMap((line) =>
-                  line.pageNumber && line.pageNumber > 0 ? [line.pageNumber] : [],
-                ),
+                sceneDetails
+                  ?.find((scene) => scene.id === s.id)
+                  ?.scriptLines.flatMap((line) =>
+                    line.pageNumber && line.pageNumber > 0 ? [line.pageNumber] : [],
+                  ),
               ),
             ].sort((a, b) => a - b);
             const rangeLabel =
               pageNumbers.length > 0
                 ? t('writer.scriptEditor.scenePages', { pages: pageNumbers.join(', ') })
                 : rangeInfo.fromPanel && rangeInfo.toPanel
-                ? rangeInfo.fromPanel === rangeInfo.toPanel
-                  ? `Panel ${rangeInfo.fromPanel}`
-                  : t('writer.scenesDrawer.panelRange', {
-                      from: rangeInfo.fromPanel,
-                      to: rangeInfo.toPanel,
-                    })
-                : t('collaboration.writerStudio.unassignedPages', 'Chưa gán trang');
+                  ? rangeInfo.fromPanel === rangeInfo.toPanel
+                    ? `Panel ${rangeInfo.fromPanel}`
+                    : t('writer.scenesDrawer.panelRange', {
+                        from: rangeInfo.fromPanel,
+                        to: rangeInfo.toPanel,
+                      })
+                  : t('collaboration.writerStudio.unassignedPages', 'Chưa gán trang');
 
             return (
               <div
                 key={s.id}
                 onClick={() => onSelect(s)}
-                className={`bg-white rounded-xl p-3 shadow-xs transition-all relative overflow-hidden group cursor-pointer ${
+                className={`bg-studio-paper-pure rounded-xl p-3 shadow-xs transition-all relative overflow-hidden group cursor-pointer ${
                   isSelected
-                    ? 'border border-[#EA580C]/40'
-                    : 'border border-stone-200/80 hover:border-[#EA580C]/40'
+                    ? 'border border-studio-accent-hover/40'
+                    : 'border border-studio-line-soft/80 hover:border-studio-accent-hover/40'
                 }`}
               >
-                {isSelected && <div className='absolute top-0 left-0 w-1 h-full bg-[#EA580C]' />}
+                {isSelected && (
+                  <div className='absolute top-0 left-0 w-1 h-full bg-studio-accent-hover' />
+                )}
                 <div className={`${isSelected ? 'pl-1.5' : ''} space-y-2`}>
                   <div className='flex items-center justify-between gap-1'>
                     <div className='flex items-center gap-1.5 min-w-0'>
-                      <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-[#EA580C]/10 text-[#EA580C] border border-[#EA580C]/20 shrink-0 font-mono'>
+                      <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-studio-accent-hover/10 text-studio-accent-hover border border-studio-accent-hover/20 shrink-0 font-mono'>
                         {t('collaboration.writerStudio.sceneNumber', { n: s.sceneNumber })}
                       </span>
                       <h4
                         className={`text-xs font-bold truncate transition-colors uppercase ${
                           isSelected
-                            ? 'text-[#EA580C]'
-                            : 'text-stone-900 group-hover:text-[#EA580C]'
+                            ? 'text-studio-accent-hover'
+                            : 'text-studio-ink group-hover:text-studio-accent-hover'
                         }`}
                       >
                         {s.heading ||
@@ -187,7 +180,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
                             onRenameSelected();
                           }}
                           title={t('scriptStudio.scenes.rename', 'Sửa tên cảnh')}
-                          className='p-1 text-stone-400 hover:text-primary hover:bg-orange-50 rounded transition-colors cursor-pointer'
+                          className='p-1 text-studio-ink-faint hover:text-primary hover:bg-studio-accent-soft rounded transition-colors cursor-pointer'
                         >
                           <Edit2 className='w-3.5 h-3.5' />
                         </button>
@@ -199,7 +192,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
                             onDelete(s);
                           }}
                           title={t('scriptStudio.scenes.delete', 'Xoá cảnh')}
-                          className='p-1 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer'
+                          className='p-1 text-studio-ink-faint hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer'
                         >
                           <Trash2 className='w-3.5 h-3.5' />
                         </button>
@@ -207,16 +200,16 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
                     )}
                   </div>
 
-                  <div className='flex flex-wrap items-center gap-2 text-xs text-stone-500'>
-                    <span className='font-mono font-medium text-stone-900'>{rangeLabel}</span>
+                  <div className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-subtle'>
+                    <span className='font-mono font-medium text-studio-ink'>{rangeLabel}</span>
                     <span>•</span>
-                    <span className='font-mono text-stone-500'>
+                    <span className='font-mono text-studio-ink-subtle'>
                       {t('scriptStudio.scenes.lines', { count: s.scriptLinesCount })}
                     </span>
                   </div>
 
                   {rangeInfo.cleanSummary && (
-                    <p className='text-xs text-stone-600 leading-relaxed line-clamp-2 bg-[#FAF9F5] p-2 rounded-lg border border-stone-200/80'>
+                    <p className='text-xs text-studio-ink-muted leading-relaxed line-clamp-2 bg-studio-paper-warm p-2 rounded-lg border border-studio-line-soft/80'>
                       {rangeInfo.cleanSummary}
                     </p>
                   )}
@@ -231,7 +224,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
             type='button'
             data-testid='add-scene-dashed-btn'
             onClick={onAdd}
-            className='w-full py-2.5 px-3 rounded-xl border border-dashed border-stone-300 hover:border-primary text-stone-500 hover:text-primary text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors bg-white/60 shadow-xs cursor-pointer'
+            className='w-full py-2.5 px-3 rounded-xl border border-dashed border-studio-line hover:border-primary text-studio-ink-subtle hover:text-primary text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors bg-studio-paper-pure/60 shadow-xs cursor-pointer'
           >
             <PlusCircle className='w-4 h-4' />
             <span>{t('collaboration.writerStudio.addScene', '+ Thêm phân cảnh')}</span>
@@ -240,7 +233,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
       </div>
 
       {onDeleteChapter && (
-        <div className='p-3 border-t border-stone-200/80 bg-white'>
+        <div className='p-3 border-t border-studio-line-soft/80 bg-studio-paper-pure'>
           <button
             type='button'
             data-testid='delete-current-chapter-btn'

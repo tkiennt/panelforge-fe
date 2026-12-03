@@ -418,23 +418,6 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
           </Badge>
         )}
         <span className='ml-auto flex flex-wrap items-center gap-2'>
-          {canEdit && (
-            <Button
-              variant='primary'
-              size='sm'
-              disabled={busy || totals.filled < totals.balloons || totals.overflow > 0}
-              data-testid='translation-submit-btn'
-              onClick={() =>
-                void runEditionAction(
-                  () => chapterEditionService.submitEditionTranslation(chapterId, lang),
-                  t('translationEdition.submittedToast'),
-                )
-              }
-              leadingIcon={<Send aria-hidden='true' />}
-            >
-              {t('translationEdition.desk.submit')}
-            </Button>
-          )}
           {isProducer && step === 'EditorApproved' && (
             <Button
               variant='success'

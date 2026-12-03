@@ -1435,6 +1435,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           taskIds: ['t-p1', 't-p2', 't-p3', 't-p5'],
           pageNumbers: [1, 2, 3, 5],
           openTaskCount: 2,
+          suggestedDueDate: '2027-06-20T10:00:00Z',
         },
         {
           pipelineStageId: 'stg-pencil',
@@ -1445,6 +1446,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           taskIds: ['t-p4'],
           pageNumbers: [4],
           openTaskCount: 1,
+          suggestedDueDate: '2027-06-20T10:00:00Z',
         },
         {
           pipelineStageId: 'stg-review',
@@ -1455,6 +1457,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           taskIds: ['t-review-ch'],
           pageNumbers: [],
           openTaskCount: 0,
+          suggestedDueDate: '2027-06-20T10:00:00Z',
         },
       ],
       skipped: [
@@ -1580,21 +1583,21 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
             assigneeUserId: 'user-artist-1',
             taskIds: ['t-p1', 't-p2', 't-p3', 't-p5'],
             brief: null,
-            dueDate: null,
+            dueDate: expect.any(String),
           },
           {
             pipelineStageId: 'stg-pencil',
             assigneeUserId: 'user-artist-2',
             taskIds: ['t-p4'],
             brief: null,
-            dueDate: null,
+            dueDate: expect.any(String),
           },
           {
             pipelineStageId: 'stg-review',
             assigneeUserId: 'user-editor-1',
             taskIds: ['t-review-ch'],
             brief: null,
-            dueDate: null,
+            dueDate: expect.any(String),
           },
         ],
         dryRun: false,
@@ -1657,7 +1660,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
               assigneeUserId: 'user-artist-1',
               taskIds: ['t-p1', 't-p2', 't-p3', 't-p5', 't-p4'],
               brief: null,
-              dueDate: null,
+              dueDate: expect.any(String),
             },
           ],
           dryRun: false,
@@ -1763,6 +1766,27 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
       expect(screen.queryByRole('button', { name: /Giao tự động/i })).not.toBeInTheDocument();
+    });
+
+    it('ASG-09: lô không có hạn thì không cho xác nhận và báo số lô thiếu hạn', async () => {
+      vi.mocked(assignmentService.getAutoAssignPlan).mockResolvedValueOnce({
+        ...mockAutoAssignPlan,
+        lots: [{ ...mockAutoAssignPlan.lots[0], suggestedDueDate: null }],
+      });
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+        />,
+      );
+
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
+      expect(await screen.findByTestId('auto-assign-missing-due')).toBeInTheDocument();
+      expect(screen.getByTestId('auto-assign-confirm-btn')).toBeDisabled();
     });
 
     it('hiển thị N panel, đang có M việc (K panel), điền sẵn suggestedDueDate, cảnh báo hạn đã qua và gửi brief + dueDate đã chỉnh (kể cả khi gộp lô)', async () => {
