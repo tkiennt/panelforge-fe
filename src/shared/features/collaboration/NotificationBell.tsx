@@ -273,7 +273,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                       <span className='text-orange-700 font-bold'>
                         {t('notifications.types.WorkspaceInvitation')}
                       </span>
-                      <small className='font-mono text-[10.5px] text-[#8E8A97]'>
+                      <small className='font-mono text-[10.5px] text-studio-ink-subtle'>
                         {formatRelativeTime(inv.invitedAt)}
                       </small>
                     </div>
@@ -364,7 +364,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                               ? t(`notifications.types.${String(n.type)}`)
                               : t('notifications.defaultLabel')}
                           </span>
-                          <small className='font-mono text-[10.5px] text-[#8E8A97]'>
+                          <small className='font-mono text-[10.5px] text-studio-ink-subtle'>
                             {formatRelativeTime(n.createdAt)}
                           </small>
                         </div>
@@ -375,7 +375,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             fontSize: '12.5px',
                             lineHeight: '1.35',
                             marginBottom: '2px',
-                            color: n.readAt ? '#44403C' : '#1C1917',
+                            color: n.readAt ? 'var(--studio-ink-muted)' : 'var(--studio-ink)',
                           }}
                         >
                           {copy.title}
