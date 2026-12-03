@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useRef, useState } from 'react';
+import { RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
@@ -8,7 +9,22 @@ import type {
 import type { TextStyleDto } from '@/services/element.service';
 import { pageUnit, textStyleCss } from '@/shared/lib/lettering/textStyle';
 import {
+  appearanceFromStyle,
+  defaultTail,
+  resizeFromCorner,
+  resolveAppearance,
+  tailFromStyle,
+  type ResizeCorner,
+  type TailPoint,
+} from '@/shared/lib/lettering/balloonRender';
+import {
+  BalloonShape,
+  TailHandle,
+  useFontsVersion,
+} from '@/shared/features/lettering/LetteringBalloonOverlay';
+import {
   cellStyle,
+  textStyleOf,
   type CellFit,
   type TranslationCell,
 } from '@/roles/letterer/lib/translationCells';
@@ -83,13 +99,27 @@ const textCss = (style: TextStyleDto, W: number): React.CSSProperties => ({
   fontSize: pageUnit(style.fontSize, W),
 });
 
-type DragMode = 'move' | 'resize';
+const CORNERS: { id: ResizeCorner; position: string; cursor: string }[] = [
+  { id: 'nw', position: '-top-2 -left-2', cursor: 'cursor-nwse-resize' },
+  { id: 'ne', position: '-top-2 -right-2', cursor: 'cursor-nesw-resize' },
+  { id: 'se', position: '-bottom-2 -right-2', cursor: 'cursor-nwse-resize' },
+  { id: 'sw', position: '-bottom-2 -left-2', cursor: 'cursor-nesw-resize' },
+];
+
+type DragMode = { kind: 'move' } | { kind: 'resize'; corner: ResizeCorner } | { kind: 'rotate' };
+
+/** Bóng đang kéo (chưa lưu): khung, góc xoay hoặc đuôi. */
+interface DragDraft {
+  box?: Box;
+  rotation?: number;
+  tail?: TailPoint;
+}
 
 interface BalloonProps {
   cell: TranslationCell;
   text: string;
   fit?: CellFit;
-  dragBox: Box | null;
+  draft: DragDraft | null;
   selected: boolean;
   hovered: boolean;
   readOnly: boolean;
@@ -97,14 +127,16 @@ interface BalloonProps {
   H: number;
   onPointerDown: (e: React.PointerEvent, cell: TranslationCell, mode: DragMode) => void;
   onSelect: (key: string) => void;
+  onTailMove: (key: string, tail: TailPoint) => void;
+  onTailCommit: (cell: TranslationCell, tail: TailPoint) => void;
 }
 
-/** Một bóng dịch; chỉ render lại khi chữ, khung, cỡ hay trạng thái chọn của chính nó đổi. */
+/** Một bóng dịch, vẽ cùng hình bóng / đuôi / bố cục chữ với bàn chữ gốc; chỉ render lại khi chính nó đổi. */
 const TranslationBalloon = memo(function TranslationBalloon({
   cell,
   text,
   fit,
-  dragBox,
+  draft,
   selected,
   hovered,
   readOnly,
@@ -112,65 +144,105 @@ const TranslationBalloon = memo(function TranslationBalloon({
   H,
   onPointerDown,
   onSelect,
+  onTailMove,
+  onTailCommit,
 }: BalloonProps) {
   const { t } = useTranslation();
   const el = cell.element;
-  const box = dragBox ? { ...el, ...dragBox } : el;
+  const box = draft?.box ? { ...el, ...draft.box } : el;
+  const rotation = draft?.rotation ?? el.rotation;
+  const style = textStyleOf(el.style);
+  const shape = resolveAppearance(el.elementType, appearanceFromStyle(style)).shape;
+  const tail =
+    draft?.tail ?? tailFromStyle(style) ?? defaultTail(Math.round(box.width), Math.round(box.height));
   const isEmpty = !text.trim();
   const overflowLines = fit && fit.overflow ? Math.max(1, fit.lines - fit.capacity) : 0;
+  const shapeElement = {
+    elementId: cell.key,
+    elementType: el.elementType,
+    style,
+    width: box.width,
+    height: box.height,
+    content: isEmpty ? '' : text,
+  };
   return (
     <div
       role='button'
       tabIndex={-1}
       aria-label={t('production.lettererTranslate.balloonAria', { n: cell.order })}
       data-testid={`translation-balloon-${cell.key}`}
-      onPointerDown={(e) => onPointerDown(e, cell, 'move')}
+      onPointerDown={(e) => onPointerDown(e, cell, { kind: 'move' })}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(cell.key);
       }}
       className={cn(
-        'absolute flex items-center justify-center border bg-white px-[4%] text-center',
-        isNarration(el.elementType) ? 'rounded-sm' : 'rounded-[40%]',
-        cell.isSfx && 'border-dotted',
-        isEmpty && 'border-dashed border-rose-400',
-        overflowLines > 0 && 'border-2 border-rose-500',
-        !isEmpty && overflowLines === 0 && 'border-stone-800',
-        hovered && 'border-2',
-        selected && 'border-orange-500 ring-2 ring-orange-400',
+        'absolute select-none',
+        // Bóng không có hình (SFX, chữ trơn) vẫn cần khung để thấy và kéo được
+        shape === 'none' && 'rounded-sm border border-dotted border-stone-500/70',
+        isEmpty && 'ring-2 ring-dashed ring-rose-400',
+        overflowLines > 0 && 'ring-2 ring-rose-500',
+        hovered && !selected && 'ring-2 ring-stone-900/60',
+        selected && 'ring-[3px] ring-orange-500',
         !readOnly && 'cursor-move touch-none',
       )}
-      style={{ ...place(box, W, H), zIndex: el.zIndex + 1 }}
+      style={{
+        ...place({ ...box, rotation }, W, H),
+        zIndex: selected ? 1000 : el.zIndex + 1,
+      }}
     >
+      <BalloonShape element={shapeElement} pageWidth={W} tailOverride={draft?.tail ?? null} />
+      {isEmpty && (
+        <span className='pointer-events-none absolute inset-0 flex items-center justify-center text-xs italic text-rose-500'>
+          {t('production.lettererTranslate.untranslatedMark')}
+        </span>
+      )}
       <span
         aria-hidden='true'
-        className='absolute -left-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1 text-xs font-bold text-white'
+        className='absolute -left-2 -top-2 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1 text-xs font-bold text-white'
       >
         {cell.order}
       </span>
-      <span className='overflow-hidden'>
-        {isEmpty ? (
-          <span className='text-xs italic text-rose-500'>
-            {t('production.lettererTranslate.untranslatedMark')}
-          </span>
-        ) : (
-          <span className='whitespace-pre-wrap break-words' style={textCss(cellStyle(el), W)}>
-            {text}
-          </span>
-        )}
-      </span>
       {overflowLines > 0 && (
-        <span className='absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-rose-600 px-1 text-xs font-bold text-white'>
+        <span className='absolute left-1/2 top-full z-10 mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-rose-600 px-1 text-xs font-bold text-white'>
           {t('production.lettererTranslate.overflowMark', { n: overflowLines })}
         </span>
       )}
       {!readOnly && selected && (
-        <span
-          aria-hidden='true'
-          title={t('production.lettererTranslate.resizeHandle')}
-          onPointerDown={(e) => onPointerDown(e, cell, 'resize')}
-          className='absolute bottom-0 right-0 h-3 w-3 cursor-se-resize rounded-sm bg-orange-500'
-        />
+        <>
+          {CORNERS.map((c) => (
+            <span
+              key={c.id}
+              aria-hidden='true'
+              data-testid={`translation-resize-${c.id}-${cell.key}`}
+              title={t('production.lettererTranslate.resizeHandle')}
+              onPointerDown={(e) => onPointerDown(e, cell, { kind: 'resize', corner: c.id })}
+              className={cn(
+                'absolute z-20 h-4 w-4 touch-none rounded-full border-2 border-orange-500 bg-white',
+                c.position,
+                c.cursor,
+              )}
+            />
+          ))}
+          <span
+            aria-hidden='true'
+            data-testid={`translation-rotate-${cell.key}`}
+            title={t('production.lettererTranslate.rotateHandle')}
+            onPointerDown={(e) => onPointerDown(e, cell, { kind: 'rotate' })}
+            className='absolute -top-8 left-1/2 z-20 flex h-5 w-5 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full border-2 border-orange-500 bg-white text-orange-600'
+          >
+            <RotateCw className='h-3 w-3' />
+          </span>
+          {shape === 'oval' && (
+            <TailHandle
+              element={{ elementId: cell.key, width: box.width, height: box.height }}
+              tail={tail}
+              title={t('production.lettererTranslate.tailHandle')}
+              onMove={(next) => onTailMove(cell.key, next)}
+              onCommit={(next) => onTailCommit(cell, next)}
+            />
+          )}
+        </>
       )}
     </div>
   );
@@ -193,6 +265,8 @@ export interface TranslationDeskCanvasProps {
   translationLabel: string;
   onSelect: (key: string | null) => void;
   onCommitBox: (cell: TranslationCell, box: Box) => void;
+  onCommitRotation: (cell: TranslationCell, degrees: number) => void;
+  onCommitTail: (cell: TranslationCell, tail: TailPoint) => void;
 }
 
 /** Trang dịch L12: bản dịch đặt đúng chỗ bóng gốc, số thứ tự đọc khớp mã K ở cột phải. */
@@ -212,11 +286,14 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
   translationLabel,
   onSelect,
   onCommitBox,
+  onCommitRotation,
+  onCommitTail,
 }) => {
   const frameRef = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{ key: string; box: Box } | null>(null);
+  const [drag, setDrag] = useState<{ key: string; draft: DragDraft } | null>(null);
   const W = page.widthPx || 1200;
   const H = page.heightPx || 1800;
+  useFontsVersion();
 
   const startDrag = (e: React.PointerEvent, cell: TranslationCell, mode: DragMode) => {
     if (readOnly || e.button !== 0) return;
@@ -228,55 +305,108 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
     const origin = { x: e.clientX, y: e.clientY };
     const el = cell.element;
     const start: Box = { x: el.x, y: el.y, width: el.width, height: el.height };
-    let latest = start;
+    // Tâm bóng trên màn hình: góc xoay đo từ tâm tới con trỏ
+    const center = {
+      x: rect.left + ((el.x + el.width / 2) / W) * rect.width,
+      y: rect.top + ((el.y + el.height / 2) / H) * rect.height,
+    };
+    let latestDraft: DragDraft | null = null;
     const move = (ev: PointerEvent) => {
       const dx = (ev.clientX - origin.x) * scale;
       const dy = (ev.clientY - origin.y) * scale;
-      latest =
-        mode === 'move'
-          ? { ...start, x: Math.round(start.x + dx), y: Math.round(start.y + dy) }
-          : {
-              ...start,
-              width: Math.max(MIN_BOX.width, Math.round(start.width + dx)),
-              height: Math.max(MIN_BOX.height, Math.round(start.height + dy)),
-            };
-      setDrag({ key: cell.key, box: latest });
+      if (mode.kind === 'move') {
+        latestDraft = { box: { ...start, x: Math.round(start.x + dx), y: Math.round(start.y + dy) } };
+      } else if (mode.kind === 'resize') {
+        const r = resizeFromCorner(
+          { x: start.x, y: start.y, w: start.width, h: start.height },
+          mode.corner,
+          dx,
+          dy,
+          { w: MIN_BOX.width, h: MIN_BOX.height },
+          { width: W, height: H },
+        );
+        latestDraft = { box: { x: r.x, y: r.y, width: r.w, height: r.h } };
+      } else {
+        const raw =
+          (Math.atan2(ev.clientY - center.y, ev.clientX - center.x) * 180) / Math.PI + 90;
+        const step = ev.shiftKey ? 15 : 1;
+        let deg = Math.round(raw / step) * step;
+        if (deg > 180) deg -= 360;
+        latestDraft = { rotation: deg === -180 ? 180 : deg };
+      }
+      setDrag({ key: cell.key, draft: latestDraft });
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       setDrag(null);
-      if (latest !== start) onCommitBox(cell, latest);
+      const done = latestDraft as DragDraft | null;
+      if (!done) return;
+      if (done.box) onCommitBox(cell, done.box);
+      else if (done.rotation !== undefined && done.rotation !== (el.rotation ?? 0))
+        onCommitRotation(cell, done.rotation);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
 
-  const latest = useRef({ startDrag, onSelect });
-  latest.current = { startDrag, onSelect };
+  const commitTail = (cell: TranslationCell, tail: TailPoint) => {
+    setDrag(null);
+    onCommitTail(cell, tail);
+  };
+
+  const latest = useRef({ startDrag, onSelect, commitTail });
+  latest.current = { startDrag, onSelect, commitTail };
   const onBalloonPointerDown = useCallback(
     (e: React.PointerEvent, cell: TranslationCell, mode: DragMode) =>
       latest.current.startDrag(e, cell, mode),
     [],
   );
   const onBalloonSelect = useCallback((key: string) => latest.current.onSelect(key), []);
+  const onTailMove = useCallback(
+    (key: string, tail: TailPoint) => setDrag({ key, draft: { tail } }),
+    [],
+  );
+  const onTailCommit = useCallback(
+    (cell: TranslationCell, tail: TailPoint) => latest.current.commitTail(cell, tail),
+    [],
+  );
 
-  const sourceBalloon = (src: TranslationSourceElementDto, ghost: boolean) => (
+  /** Chữ gốc mờ đè lên trang dịch (phím `\`): chỉ để đối chiếu, không bắt chuột. */
+  const ghostBalloon = (src: TranslationSourceElementDto) => (
     <div
-      key={`src-${src.elementId}`}
-      aria-hidden={ghost ? 'true' : undefined}
+      key={`ghost-${src.elementId}`}
+      aria-hidden='true'
       className={cn(
-        'absolute flex items-center justify-center overflow-hidden border px-[4%] text-center',
+        'pointer-events-none absolute flex items-center justify-center overflow-hidden border border-dashed border-stone-400 bg-white/60 px-[4%] text-center opacity-70',
         isNarration(src.elementType) ? 'rounded-sm' : 'rounded-[40%]',
-        ghost
-          ? 'pointer-events-none border-dashed border-stone-400 bg-white/60 opacity-70'
-          : 'border-stone-800 bg-white',
       )}
       style={{ ...place(src, W, H), zIndex: src.zIndex + 1 }}
     >
       <span className='whitespace-pre-wrap break-words' style={textCss(cellStyle(src), W)}>
         {src.text}
       </span>
+    </div>
+  );
+
+  /** Bóng gốc ở chế độ song song: cùng hình bóng, đuôi, góc xoay như bàn chữ gốc. */
+  const sourceBalloon = (src: TranslationSourceElementDto) => (
+    <div
+      key={`src-${src.elementId}`}
+      className='pointer-events-none absolute'
+      style={{ ...place(src, W, H), zIndex: src.zIndex + 1 }}
+    >
+      <BalloonShape
+        element={{
+          elementId: src.elementId,
+          elementType: src.elementType,
+          style: textStyleOf(src.style),
+          width: src.width,
+          height: src.height,
+          content: src.text ?? '',
+        }}
+        pageWidth={W}
+      />
     </div>
   );
 
@@ -289,14 +419,14 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
       frameRef={frameRef}
       onBackgroundClick={() => onSelect(null)}
     >
-      {showSourceText && page.sourceElements.map((src) => sourceBalloon(src, true))}
+      {showSourceText && page.sourceElements.map(ghostBalloon)}
       {cells.map((cell) => (
         <TranslationBalloon
           key={cell.key}
           cell={cell}
           text={drafts[cell.key] ?? cell.element.text ?? ''}
           fit={fits.get(cell.key)}
-          dragBox={drag?.key === cell.key ? drag.box : null}
+          draft={drag?.key === cell.key ? drag.draft : null}
           selected={selectedKey === cell.key}
           hovered={hoveredKey === cell.key}
           readOnly={readOnly}
@@ -304,6 +434,8 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
           H={H}
           onPointerDown={onBalloonPointerDown}
           onSelect={onBalloonSelect}
+          onTailMove={onTailMove}
+          onTailCommit={onTailCommit}
         />
       ))}
     </Stage>
@@ -316,7 +448,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
       data-testid='translation-side-by-side'
     >
       <Stage page={page} artUrl={artUrl} zoom={zoom} label={originalLabel}>
-        {page.sourceElements.map((src) => sourceBalloon(src, false))}
+        {page.sourceElements.map(sourceBalloon)}
       </Stage>
       {translated}
     </div>

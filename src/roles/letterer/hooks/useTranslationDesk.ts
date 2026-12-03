@@ -14,6 +14,11 @@ import {
 } from '@/services/chapter-edition.service';
 import type { TextStyleDto } from '@/services/element.service';
 import {
+  tailFromStyle,
+  withAppearance,
+  type TailPoint,
+} from '@/shared/lib/lettering/balloonRender';
+import {
   buildCells,
   cellKeyOf,
   cellStyle,
@@ -32,10 +37,13 @@ const NEW_BALLOON = { elementType: 'SPEECH_BALLOON', width: 320, height: 160 };
 
 export type Box = Pick<TranslationElementDto, 'x' | 'y' | 'width' | 'height'>;
 
-/** Thay đổi một ô: chữ, khung bóng, cỡ chữ. */
+/** Thay đổi một ô: chữ, khung bóng, góc xoay, đuôi bóng, cỡ chữ. */
 export interface CellPatch {
   text?: string;
   box?: Box;
+  rotation?: number;
+  /** Đầu đuôi bóng (toạ độ nội bộ của bóng); null = về đuôi mặc định. */
+  tail?: TailPoint | null;
   fontSize?: number;
   disposition?: TranslationDisposition;
   dispositionReason?: string;
@@ -43,7 +51,7 @@ export interface CellPatch {
 
 interface UndoEntry {
   key: string;
-  kind: 'box' | 'fontSize' | 'text';
+  kind: 'box' | 'rotation' | 'tail' | 'fontSize' | 'text';
   before: CellPatch;
   after: CellPatch;
   at: number;
@@ -339,10 +347,14 @@ export function useTranslationDesk({
     current: TranslationElementDto,
     patch: CellPatch,
   ): UpsertTranslationElementRequest => {
-    const style: TextStyleDto | null =
+    const sized: TextStyleDto | null =
       patch.fontSize != null
         ? { ...cellStyle(current), fontSize: patch.fontSize, preset: null }
         : textStyleOf(current.style);
+    const style =
+      patch.tail !== undefined
+        ? withAppearance(sized, cellStyle(current), { tail: patch.tail })
+        : sized;
     const box = patch.box ?? current;
     return {
       elementType: current.elementType,
@@ -350,7 +362,7 @@ export function useTranslationDesk({
       y: box.y,
       width: box.width,
       height: box.height,
-      rotation: current.rotation,
+      rotation: patch.rotation ?? current.rotation,
       zIndex: current.zIndex,
       text: patch.text ?? current.text ?? null,
       style: toEditionStyle(style),
@@ -508,6 +520,8 @@ export function useTranslationDesk({
   const snapshot = (cell: TranslationCell, kind: UndoEntry['kind']): CellPatch => {
     const el = cell.element;
     if (kind === 'box') return { box: { x: el.x, y: el.y, width: el.width, height: el.height } };
+    if (kind === 'rotation') return { rotation: el.rotation };
+    if (kind === 'tail') return { tail: tailFromStyle(textStyleOf(el.style)) };
     if (kind === 'fontSize') return { fontSize: cellStyle(el).fontSize };
     return { text: draftsRef.current[cell.key] ?? el.text ?? '' };
   };

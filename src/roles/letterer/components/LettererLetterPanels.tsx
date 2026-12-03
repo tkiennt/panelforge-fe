@@ -274,6 +274,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
               canUseAiShorten={canUseAiShorten}
               seriesId={seriesId}
               pageId={page.id}
+              pageHeight={page.heightPx || 1800}
               keepOutCollision={desk.selectedKeepOutCollision}
               onClose={() => balloons.setSelectedElementId(null)}
               onCommitText={(text) => balloons.updateElementText(selectedBalloon.elementId, text)}

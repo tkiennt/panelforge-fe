@@ -10,6 +10,11 @@ vi.mock('@/shared/features/lettering/LetteringAiShorten', () => ({
   ),
 }));
 
+// Ô nhập SFX gọi kho SFX qua React Query, ngoài phạm vi các test bảng Thuộc tính này
+vi.mock('@/shared/features/lettering/SfxInput', () => ({
+  SfxInput: () => <div data-testid='sfx-input-mock' />,
+}));
+
 const makeBalloon = (over: Partial<ElementSnapshotDto> = {}): ElementSnapshotDto =>
   ({
     elementId: 'el-1',

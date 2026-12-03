@@ -3930,6 +3930,23 @@
     },
     "startCell": "Start"
   },
+  "sfxInput": {
+    "textLabel": "SFX text",
+    "placeholder": "Type to search the SFX library: boom, crash, whoosh…",
+    "lockedHint": "This SFX follows its script line: only font and size can change.",
+    "suggestions": "SFX library suggestions",
+    "previewFallback": "BOOM",
+    "fontLabel": "SFX font",
+    "fontsError": "Could not load the font catalog",
+    "sizeLabel": "Size level",
+    "sizeShortcut": "Ctrl+[ / Ctrl+] to step the size down or up",
+    "levels": {
+      "S": "Small ({px}px)",
+      "M": "Medium ({px}px)",
+      "L": "Large ({px}px)",
+      "XL": "Extra large ({px}px)"
+    }
+  },
   "lettererProps": {
     "title": "Balloon properties",
     "close": "Close properties",
@@ -4012,6 +4029,8 @@
     "untranslatedMark": "(untranslated)",
     "overflowMark": "OVERFLOW +{n} lines",
     "resizeHandle": "Drag to resize the balloon",
+    "rotateHandle": "Drag to rotate the balloon (hold Shift to snap to 15°)",
+    "tailHandle": "Drag the tail toward the speaker",
     "reviewNoteTitle": "Editor requested changes",
     "terms": "Terms to keep:",
     "pendingSuggestions": "{count} suggestions pending",
