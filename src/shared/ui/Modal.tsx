@@ -141,7 +141,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
         'border border-[var(--studio-line)] bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
         'rounded-[var(--studio-radius-lg)] shadow-[var(--studio-shadow-3)]',
         'max-h-[calc(100dvh-32px)] w-full overflow-hidden',
-        'backdrop:bg-[color-mix(in_srgb,var(--studio-ink)_60%,transparent)] backdrop:backdrop-blur-xs',
+        'backdrop:bg-[var(--studio-scrim)] backdrop:backdrop-blur-xs',
         'backdrop:overscroll-contain overscroll-contain',
         layer === 'confirm' ? 'z-[calc(var(--studio-z-modal)+1)]' : 'z-[var(--studio-z-modal)]',
         sizeClasses[size],

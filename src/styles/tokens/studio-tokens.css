@@ -61,6 +61,8 @@
   --studio-surface-2: var(--studio-paper-pure);
   --studio-surface-3: var(--studio-paper-pure);
   --studio-accent-ink: #fff;
+  /* Lớp phủ sau modal/drawer: luôn làm tối trang phía sau */
+  --studio-scrim: rgb(28 25 23 / 60%);
   --studio-status-success: var(--studio-mint);
   --studio-status-success-soft: var(--studio-mint-soft);
   --studio-status-success-line: #6ee7b7;
@@ -123,6 +125,7 @@
   --studio-accent-text: #fdba74;
   /* Chữ trên nền cam sáng của dark: trắng chỉ đạt 2.3–2.8:1, mực đậm đạt 4.9–7.7:1 */
   --studio-accent-ink: #1c1917;
+  --studio-scrim: rgb(0 0 0 / 65%);
 
   /* --- HEADER ACCENTS & KRAFT (UIQ-09) --- */
   --studio-head-wash: #1f1a15;
