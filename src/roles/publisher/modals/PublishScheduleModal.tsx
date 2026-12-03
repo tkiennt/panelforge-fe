@@ -225,7 +225,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
         )}
 
         <div className='space-y-2'>
-          <label className='block text-xs font-bold text-[#1C1917]'>
+          <label className='block text-xs font-bold text-studio-ink'>
             {t('scheduleModal.releaseModeLabel')}
           </label>
           <div className='grid grid-cols-2 gap-2.5'>
@@ -234,15 +234,15 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               onClick={() => setPublishMode('now')}
               className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
                 publishMode === 'now'
-                  ? 'border-[#F97316] bg-[#FFF2E6] ring-1 ring-[#F97316]'
-                  : 'border-[#D8D2C5] hover:border-[#F97316]/60 bg-[#FCFBF8]'
+                  ? 'border-studio-accent bg-studio-accent-soft ring-1 ring-studio-accent'
+                  : 'border-studio-line hover:border-studio-accent/60 bg-studio-paper-card'
               }`}
             >
-              <div className='flex items-center gap-1.5 font-bold text-xs text-[#1C1917]'>
-                <Sparkles className='w-3.5 h-3.5 text-[#C2410C]' />
+              <div className='flex items-center gap-1.5 font-bold text-xs text-studio-ink'>
+                <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
                 <span>{t('scheduleModal.publishNow')}</span>
               </div>
-              <span className='text-xs text-[#57534E] leading-relaxed'>
+              <span className='text-xs text-studio-ink-muted leading-relaxed'>
                 {t('scheduleModal.publishNowDesc')}
               </span>
             </button>
@@ -252,15 +252,15 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               onClick={() => setPublishMode('schedule')}
               className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
                 publishMode === 'schedule'
-                  ? 'border-[#F97316] bg-[#FFF2E6] ring-1 ring-[#F97316]'
-                  : 'border-[#D8D2C5] hover:border-[#F97316]/60 bg-[#FCFBF8]'
+                  ? 'border-studio-accent bg-studio-accent-soft ring-1 ring-studio-accent'
+                  : 'border-studio-line hover:border-studio-accent/60 bg-studio-paper-card'
               }`}
             >
-              <div className='flex items-center gap-1.5 font-bold text-xs text-[#1C1917]'>
-                <Calendar className='w-3.5 h-3.5 text-[#C2410C]' />
+              <div className='flex items-center gap-1.5 font-bold text-xs text-studio-ink'>
+                <Calendar className='w-3.5 h-3.5 text-studio-accent-text' />
                 <span>{t('scheduleModal.scheduleRelease')}</span>
               </div>
-              <span className='text-xs text-[#57534E] leading-relaxed'>
+              <span className='text-xs text-studio-ink-muted leading-relaxed'>
                 {t('scheduleModal.scheduleReleaseDesc')}
               </span>
             </button>
@@ -268,9 +268,9 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
         </div>
 
         {publishMode === 'schedule' && (
-          <div className='space-y-1.5 p-3.5 bg-[#F8F6F0] border border-[#D8D2C5] rounded-xl animate-in fade-in duration-150'>
-            <label className='block text-xs font-semibold text-[#1C1917] flex items-center gap-1.5'>
-              <Clock className='w-3.5 h-3.5 text-[#F97316]' />
+          <div className='space-y-1.5 p-3.5 bg-studio-paper-warm border border-studio-line rounded-xl animate-in fade-in duration-150'>
+            <label className='block text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
+              <Clock className='w-3.5 h-3.5 text-studio-accent' />
               <span>{t('scheduleModal.selectDateTime')}</span>
             </label>
             <input
@@ -278,22 +278,22 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               required
               value={scheduleDate}
               onChange={(e) => setScheduleDate(e.target.value)}
-              className='w-full px-3 py-2 bg-[#FCFBF8] border border-[#D8D2C5] rounded-lg text-xs font-mono text-[#1C1917] focus:outline-none focus:border-[#F97316]'
+              className='w-full px-3 py-2 bg-studio-paper-card border border-studio-line rounded-lg text-xs font-mono text-studio-ink focus:outline-none focus:border-studio-accent'
             />
-            <p className='text-xs text-[#57534E] mt-1'>{t('scheduleModal.utcNotice')}</p>
+            <p className='text-xs text-studio-ink-muted mt-1'>{t('scheduleModal.utcNotice')}</p>
           </div>
         )}
 
         {manage && (
           <div className='space-y-2' data-testid='publish-editions-section'>
-            <span className='block text-xs font-bold text-[#1C1917]'>
+            <span className='block text-xs font-bold text-studio-ink'>
               {t('scheduleModal.editionsLabel')}
             </span>
             <ul className='space-y-1.5'>
-              <li className='flex items-center gap-2 p-2.5 rounded-xl border border-[#F97316] bg-[#FFF2E6] text-xs'>
-                <CheckCircle2 className='w-3.5 h-3.5 text-[#C2410C] shrink-0' />
-                <span className='font-bold text-[#1C1917]'>{langName(originalLanguage)}</span>
-                <span className='text-[#57534E]'>{t('scheduleModal.editionOriginal')}</span>
+              <li className='flex items-center gap-2 p-2.5 rounded-xl border border-studio-accent bg-studio-accent-soft text-xs'>
+                <CheckCircle2 className='w-3.5 h-3.5 text-studio-accent-text shrink-0' />
+                <span className='font-bold text-studio-ink'>{langName(originalLanguage)}</span>
+                <span className='text-studio-ink-muted'>{t('scheduleModal.editionOriginal')}</span>
               </li>
               {translations.map((edition) => {
                 const state = translationState(edition);
@@ -314,8 +314,8 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                     <label
                       className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs ${
                         selectable
-                          ? 'border-[#D8D2C5] bg-[#FCFBF8] cursor-pointer hover:border-[#F97316]/60'
-                          : 'border-[#E7E2D7] bg-[#F8F6F0] opacity-70 cursor-not-allowed'
+                          ? 'border-studio-line bg-studio-paper-card cursor-pointer hover:border-studio-accent/60'
+                          : 'border-[#E7E2D7] bg-studio-paper-warm opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <input
@@ -326,15 +326,19 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                         onChange={() => toggleTranslation(edition.language)}
                         className='accent-[#F97316]'
                       />
-                      <span className='font-bold text-[#1C1917]'>{langName(edition.language)}</span>
+                      <span className='font-bold text-studio-ink'>
+                        {langName(edition.language)}
+                      </span>
                       {edition.isMonetizationConfigured && (
-                        <span className='text-[#57534E] whitespace-nowrap shrink-0'>
+                        <span className='text-studio-ink-muted whitespace-nowrap shrink-0'>
                           {edition.isPaid
                             ? `${edition.priceVnd.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')} VNĐ`
                             : t('scheduleModal.pricingFree')}
                         </span>
                       )}
-                      {hint && <span className='ml-auto text-xs text-[#78716C]'>{hint}</span>}
+                      {hint && (
+                        <span className='ml-auto text-xs text-studio-ink-subtle'>{hint}</span>
+                      )}
                     </label>
                   </li>
                 );
@@ -345,11 +349,11 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
 
         {manage && (
           <div className='space-y-2' data-testid='publish-pricing-section'>
-            <label className='block text-xs font-bold text-[#1C1917]'>
+            <label className='block text-xs font-bold text-studio-ink'>
               {t('scheduleModal.pricingLabel', { lang: originalLanguage.toUpperCase() })}
             </label>
             {!needsPricing && originalEdition ? (
-              <p className='text-xs text-[#57534E]' data-testid='publish-pricing-summary'>
+              <p className='text-xs text-studio-ink-muted' data-testid='publish-pricing-summary'>
                 {originalEdition.isPaid
                   ? t('scheduleModal.pricingPaidSummary', {
                       price: originalEdition.priceVnd.toLocaleString(
@@ -372,8 +376,8 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                       onClick={() => setPriceType(type)}
                       className={`p-2.5 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         priceType === type
-                          ? 'border-[#F97316] bg-[#FFF2E6] ring-1 ring-[#F97316]'
-                          : 'border-[#D8D2C5] hover:border-[#F97316]/60 bg-[#FCFBF8]'
+                          ? 'border-studio-accent bg-studio-accent-soft ring-1 ring-studio-accent'
+                          : 'border-studio-line hover:border-studio-accent/60 bg-studio-paper-card'
                       }`}
                     >
                       {type === 'free'
@@ -384,7 +388,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                 </div>
                 {priceType === 'paid' && (
                   <div className='grid grid-cols-2 gap-2.5'>
-                    <label className='flex flex-col gap-1 text-xs text-[#57534E]'>
+                    <label className='flex flex-col gap-1 text-xs text-studio-ink-muted'>
                       {t('scheduleModal.priceLabel')}
                       <input
                         type='number'
@@ -394,10 +398,10 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                         max={manage.maxPriceVnd}
                         value={price}
                         onChange={(e) => setPrice(e.target.value)}
-                        className='px-2.5 py-1.5 rounded-lg border border-[#D8D2C5] bg-[#FCFBF8] text-xs font-mono'
+                        className='px-2.5 py-1.5 rounded-lg border border-studio-line bg-studio-paper-card text-xs font-mono'
                       />
                     </label>
-                    <label className='flex flex-col gap-1 text-xs text-[#57534E]'>
+                    <label className='flex flex-col gap-1 text-xs text-studio-ink-muted'>
                       {t('scheduleModal.previewLabel', { total: pageCount })}
                       <input
                         type='number'
@@ -407,7 +411,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                         max={Math.max(0, pageCount - 1)}
                         value={previewPages}
                         onChange={(e) => setPreviewPages(Number(e.target.value))}
-                        className='px-2.5 py-1.5 rounded-lg border border-[#D8D2C5] bg-[#FCFBF8] text-xs font-mono'
+                        className='px-2.5 py-1.5 rounded-lg border border-studio-line bg-studio-paper-card text-xs font-mono'
                       />
                     </label>
                   </div>
@@ -420,7 +424,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
         {/* Explicit Release Confirmation Summary */}
         <div
           data-testid='publish-confirmation-summary'
-          className='p-3 rounded-xl bg-[#FAF8F5] border border-[#D8D2C5] text-xs text-[#1C1917] space-y-1'
+          className='p-3 rounded-xl bg-studio-paper-warm border border-studio-line text-xs text-studio-ink space-y-1'
         >
           <div className='font-bold'>
             {publishMode === 'now'
@@ -431,7 +435,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                 ? `Scheduling Chapter ${chapterNumber} — ${langName(originalLanguage)} (${originalLanguage.toUpperCase()})`
                 : `Lên lịch Chương ${chapterNumber} — ${langName(originalLanguage)} (${originalLanguage.toUpperCase()})`}
             {' — '}
-            <span className='font-mono text-[#C2410C]'>
+            <span className='font-mono text-studio-accent-text'>
               {needsPricing
                 ? priceType === 'paid' && price
                   ? `${Number(price).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')} VND`
@@ -450,7 +454,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
             </span>
           </div>
           {translationsToPublish.length > 0 && (
-            <div className='text-xs text-[#57534E]'>
+            <div className='text-xs text-studio-ink-muted'>
               {lang === 'en' ? 'Also publishing translations:' : 'Phát hành kèm bản dịch:'}{' '}
               <strong>
                 {translationsToPublish.map((c) => `${langName(c)} (${c.toUpperCase()})`).join(', ')}
@@ -466,12 +470,12 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
         </div>
 
         {/* Action buttons */}
-        <div className='flex items-center justify-end gap-2 pt-2 border-t border-[#D8D2C5]'>
+        <div className='flex items-center justify-end gap-2 pt-2 border-t border-studio-line'>
           <button
             type='button'
             onClick={onClose}
             disabled={loading}
-            className='px-3.5 py-1.5 text-xs text-[#57534E] hover:bg-[#F3F0E9] hover:text-[#1C1917] rounded-xl border border-[#D8D2C5] transition-colors cursor-pointer'
+            className='px-3.5 py-1.5 text-xs text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink rounded-xl border border-studio-line transition-colors cursor-pointer'
           >
             {t('common.actions.cancel')}
           </button>
@@ -479,7 +483,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
             type='submit'
             data-testid='publish-submit'
             disabled={loading || (needsPricing && priceType === null)}
-            className='px-4 py-1.5 text-xs font-semibold bg-[#F97316] hover:bg-[#EA580C] text-white rounded-xl shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer active:scale-95'
+            className='px-4 py-1.5 text-xs font-semibold bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-xl shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer active:scale-95'
           >
             {loading ? <Spinner size='sm' tone='current' /> : <Send className='w-3.5 h-3.5' />}
             <span>

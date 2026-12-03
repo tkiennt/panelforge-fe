@@ -194,21 +194,21 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
   };
 
   return (
-    <div className='min-h-full bg-[#F3F0E9] p-6 space-y-6'>
+    <div className='min-h-full bg-studio-paper p-6 space-y-6'>
       {/* Header Banner */}
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
+      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
         <div className='flex items-center gap-3.5'>
-          <div className='w-12 h-12 rounded-2xl bg-[#FFF2E6] border border-[#FDBA74] text-[#C2410C] flex items-center justify-center shadow-xs'>
+          <div className='w-12 h-12 rounded-2xl bg-studio-accent-soft border border-studio-accent-border text-studio-accent-text flex items-center justify-center shadow-xs'>
             <Send className='w-6 h-6' />
           </div>
           <div>
             <div className='flex items-center gap-2'>
-              <h1 className='text-xl font-serif font-bold text-[#1C1917]'>{t('desk.title')}</h1>
-              <span className='px-2 py-0.5 rounded bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] text-xs font-mono font-bold'>
+              <h1 className='text-xl font-serif font-bold text-studio-ink'>{t('desk.title')}</h1>
+              <span className='px-2 py-0.5 rounded bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
                 STAGE: PUBLISHING
               </span>
             </div>
-            <p className='text-xs text-[#57534E] mt-1'>{t('desk.subtitle')}</p>
+            <p className='text-xs text-studio-ink-muted mt-1'>{t('desk.subtitle')}</p>
           </div>
         </div>
 
@@ -217,7 +217,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
             type='button'
             onClick={fetchChapters}
             disabled={loading}
-            className='px-3 py-1.5 bg-[#FCFBF8] border border-[#D8D2C5] hover:bg-[#F3F0E9] text-xs font-semibold text-[#57534E] hover:text-[#1C1917] rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
+            className='px-3 py-1.5 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
           >
             {loading ? <Spinner size='sm' tone='current' /> : <RefreshCw className='w-3.5 h-3.5' />}
             <span>{t('shared.refresh')}</span>
@@ -225,7 +225,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
           <button
             type='button'
             onClick={() => navigate('/publisher/series')}
-            className='px-3.5 py-1.5 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm active:scale-95'
+            className='px-3.5 py-1.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm active:scale-95'
           >
             <BookMarked className='w-3.5 h-3.5' />
             <span>{t('desk.manageSeries')}</span>
@@ -234,18 +234,18 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
       </div>
 
       {/* Filter Bar: Cross-Studio & Series */}
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
+      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-3 flex-1'>
           {/* Studio Filter */}
           <div className='flex items-center gap-1.5'>
-            <Briefcase className='w-4 h-4 text-[#C2410C] shrink-0' />
+            <Briefcase className='w-4 h-4 text-studio-accent-text shrink-0' />
             <select
               value={selectedWorkspaceId}
               onChange={(e) => {
                 setSelectedWorkspaceId(e.target.value);
                 setSelectedSeriesId('');
               }}
-              className='text-xs font-medium bg-[#F8F6F0] border border-[#D8D2C5] rounded-xl px-3 py-2 text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 cursor-pointer min-w-[160px]'
+              className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
             >
               <option value=''>{t('desk.studioFilter')}</option>
               {workspaces.map((ws) => (
@@ -261,11 +261,11 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
 
           {/* Series Filter */}
           <div className='flex items-center gap-1.5'>
-            <BookOpen className='w-4 h-4 text-[#C2410C] shrink-0' />
+            <BookOpen className='w-4 h-4 text-studio-accent-text shrink-0' />
             <select
               value={selectedSeriesId}
               onChange={(e) => setSelectedSeriesId(e.target.value)}
-              className='text-xs font-medium bg-[#F8F6F0] border border-[#D8D2C5] rounded-xl px-3 py-2 text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 cursor-pointer min-w-[180px]'
+              className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[180px]'
             >
               <option value=''>{t('desk.seriesFilter')}</option>
               {seriesList.map((s) => (
@@ -278,14 +278,14 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
 
           {/* Content Language Filter */}
           <div className='flex items-center gap-1.5'>
-            <Languages className='w-4 h-4 text-[#C2410C] shrink-0' />
+            <Languages className='w-4 h-4 text-studio-accent-text shrink-0' />
             <select
               aria-label={
                 lang === 'en' ? 'Filter by content language' : 'Lọc theo ngôn ngữ nội dung'
               }
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
-              className='text-xs font-medium bg-[#F8F6F0] border border-[#D8D2C5] rounded-xl px-3 py-2 text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#F97316]/30 cursor-pointer min-w-[160px]'
+              className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
             >
               <option value='all'>
                 {lang === 'en' ? 'All content languages' : 'Tất cả ngôn ngữ'}
@@ -315,7 +315,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
             <button
               type='button'
               onClick={clearFilters}
-              className='px-2.5 py-1.5 rounded-xl border border-stone-300 hover:bg-stone-200 text-xs font-semibold text-stone-600 flex items-center gap-1 transition-colors cursor-pointer'
+              className='px-2.5 py-1.5 rounded-xl border border-studio-line hover:bg-studio-track text-xs font-semibold text-studio-ink-muted flex items-center gap-1 transition-colors cursor-pointer'
               title={t('desk.clearFilterTooltip')}
             >
               <X className='w-3.5 h-3.5' />
@@ -331,36 +331,38 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
           onClick={() => setActiveTab('approved')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer ${
             activeTab === 'approved'
-              ? 'bg-[#FFF2E6] border-[#FDBA74] ring-2 ring-[#F97316]/20 shadow-xs'
-              : 'bg-[#FCFBF8] border-[#D8D2C5] hover:border-[#F97316]/50'
+              ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
+              : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
           }`}
         >
-          <div className='flex items-center justify-between text-xs text-[#57534E]'>
+          <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
             <span className='font-semibold'>{t('desk.waitingApproval')}</span>
-            <CheckCircle2 className='w-4 h-4 text-[#C2410C]' />
+            <CheckCircle2 className='w-4 h-4 text-studio-accent-text' />
           </div>
-          <div className='text-2xl font-bold font-mono tabular-nums text-[#1C1917] mt-1.5'>
+          <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
             {approvedChapters.length}
           </div>
-          <p className='text-xs text-[#C2410C] mt-1 font-medium'>{t('desk.waitingApprovalDesc')}</p>
+          <p className='text-xs text-studio-accent-text mt-1 font-medium'>
+            {t('desk.waitingApprovalDesc')}
+          </p>
         </div>
 
         <div
           onClick={() => setActiveTab('published')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer ${
             activeTab === 'published'
-              ? 'bg-[#FFF2E6] border-[#FDBA74] ring-2 ring-[#F97316]/20 shadow-xs'
-              : 'bg-[#FCFBF8] border-[#D8D2C5] hover:border-[#F97316]/50'
+              ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
+              : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
           }`}
         >
-          <div className='flex items-center justify-between text-xs text-[#57534E]'>
+          <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
             <span className='font-semibold'>{t('desk.publishedAndScheduled')}</span>
-            <Sparkles className='w-4 h-4 text-[#C2410C]' />
+            <Sparkles className='w-4 h-4 text-studio-accent-text' />
           </div>
-          <div className='text-2xl font-bold font-mono tabular-nums text-[#1C1917] mt-1.5'>
+          <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
             {publishedChapters.length}
           </div>
-          <p className='text-xs text-[#57534E] mt-1 font-medium'>
+          <p className='text-xs text-studio-ink-muted mt-1 font-medium'>
             {t('desk.publishedAndScheduledDesc')}
           </p>
         </div>
@@ -369,18 +371,18 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
           onClick={() => setActiveTab('all')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer ${
             activeTab === 'all'
-              ? 'bg-[#FFF2E6] border-[#FDBA74] ring-2 ring-[#F97316]/20 shadow-xs'
-              : 'bg-[#FCFBF8] border-[#D8D2C5] hover:border-[#F97316]/50'
+              ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
+              : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
           }`}
         >
-          <div className='flex items-center justify-between text-xs text-[#57534E]'>
+          <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
             <span className='font-semibold'>{t('desk.totalHandedOff')}</span>
-            <BookOpen className='w-4 h-4 text-[#57534E]' />
+            <BookOpen className='w-4 h-4 text-studio-ink-muted' />
           </div>
-          <div className='text-2xl font-bold font-mono tabular-nums text-[#1C1917] mt-1.5'>
+          <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
             {handedOffChapters.length}
           </div>
-          <p className='text-xs text-[#57534E] mt-1 font-medium'>
+          <p className='text-xs text-studio-ink-muted mt-1 font-medium'>
             {totalLoadedEditions > 0
               ? lang === 'en'
                 ? `${handedOffChapters.length} source chapters · ${totalLoadedEditions} language editions`
@@ -391,18 +393,18 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
       </div>
 
       {/* Chapters Table */}
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl overflow-hidden shadow-2xs'>
-        <div className='p-4 bg-[#F8F6F0] border-b border-[#D8D2C5] flex items-center justify-between flex-wrap gap-2'>
+      <div className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden shadow-2xs'>
+        <div className='p-4 bg-studio-paper-warm border-b border-studio-line flex items-center justify-between flex-wrap gap-2'>
           <div className='flex items-center gap-2'>
-            <Filter className='w-4 h-4 text-[#57534E]' />
-            <span className='text-xs font-serif font-bold text-[#1C1917]'>
+            <Filter className='w-4 h-4 text-studio-ink-muted' />
+            <span className='text-xs font-serif font-bold text-studio-ink'>
               {activeTab === 'approved'
                 ? t('desk.tableTitleApproved')
                 : activeTab === 'published'
                   ? t('desk.tableTitlePublished')
                   : t('desk.tableTitleAll')}
             </span>
-            <span className='px-2 py-0.5 rounded-full bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] text-xs font-mono font-bold'>
+            <span className='px-2 py-0.5 rounded-full bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
               {filteredChapters.length}
             </span>
           </div>
@@ -413,8 +415,8 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
               onClick={() => setActiveTab('approved')}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'approved'
-                  ? 'bg-[#FCFBF8] text-[#C2410C] shadow-2xs border border-[#D8D2C5]'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
+                  ? 'bg-studio-paper-card text-studio-accent-text shadow-2xs border border-studio-line'
+                  : 'text-studio-ink-muted hover:text-studio-ink'
               }`}
             >
               {t('desk.tabPending', { count: approvedChapters.length })}
@@ -424,8 +426,8 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
               onClick={() => setActiveTab('published')}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'published'
-                  ? 'bg-[#FCFBF8] text-[#C2410C] shadow-2xs border border-[#D8D2C5]'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
+                  ? 'bg-studio-paper-card text-studio-accent-text shadow-2xs border border-studio-line'
+                  : 'text-studio-ink-muted hover:text-studio-ink'
               }`}
             >
               {t('desk.tabPublished', { count: publishedChapters.length })}
@@ -435,8 +437,8 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'all'
-                  ? 'bg-[#FCFBF8] text-[#1C1917] shadow-2xs border border-[#D8D2C5]'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
+                  ? 'bg-studio-paper-card text-studio-ink shadow-2xs border border-studio-line'
+                  : 'text-studio-ink-muted hover:text-studio-ink'
               }`}
             >
               {t('desk.tabAll', { count: handedOffChapters.length })}
@@ -445,12 +447,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
         </div>
 
         {filteredChapters.length === 0 ? (
-          <div className='p-12 text-center text-[#57534E] space-y-2'>
-            <CheckCircle2 className='w-8 h-8 text-[#D8D2C5] mx-auto' />
-            <div className='font-serif font-bold text-sm text-[#1C1917]'>
+          <div className='p-12 text-center text-studio-ink-muted space-y-2'>
+            <CheckCircle2 className='w-8 h-8 text-studio-ink-faint mx-auto' />
+            <div className='font-serif font-bold text-sm text-studio-ink'>
               {activeTab === 'approved' ? t('desk.emptyApprovedTitle') : t('desk.emptyOtherTitle')}
             </div>
-            <p className='text-xs text-[#57534E] max-w-sm mx-auto'>
+            <p className='text-xs text-studio-ink-muted max-w-sm mx-auto'>
               {activeTab === 'approved' ? t('desk.emptyApprovedDesc') : t('desk.emptyOtherDesc')}
             </p>
           </div>
@@ -462,7 +464,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
               return (
                 <div
                   key={chap.id}
-                  className='p-5 hover:bg-[#F8F6F0] transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4'
+                  className='p-5 hover:bg-studio-paper-warm transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4'
                 >
                   {/* Left: Info */}
                   <div className='flex items-start sm:items-center gap-3.5 min-w-0'>
@@ -470,24 +472,24 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                       <AuthenticatedImage
                         src={chap.coverUrl}
                         alt={t('desk.chapterCoverAlt', { number: chap.chapterNumber })}
-                        className='w-11 h-15 object-cover rounded-lg border border-[#D8D2C5] shadow-2xs shrink-0 bg-stone-100'
+                        className='w-11 h-15 object-cover rounded-lg border border-studio-line shadow-2xs shrink-0 bg-studio-hover'
                         fallback={
-                          <div className='w-11 h-15 rounded-lg bg-[#FAF8F5] border border-[#D8D2C5] flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                            <span className='text-[8px] text-stone-400 font-bold'>
+                          <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
+                            <span className='text-[8px] text-studio-ink-faint font-bold'>
                               {t('desk.chapterShortUpper')}
                             </span>
-                            <span className='text-xs font-bold text-[#F97316]'>
+                            <span className='text-xs font-bold text-studio-accent'>
                               {chap.chapterNumber}
                             </span>
                           </div>
                         }
                       />
                     ) : (
-                      <div className='w-11 h-15 rounded-lg bg-[#FAF8F5] border border-[#D8D2C5] flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                        <span className='text-[8px] text-stone-400 font-bold'>
+                      <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
+                        <span className='text-[8px] text-studio-ink-faint font-bold'>
                           {t('desk.chapterShortUpper')}
                         </span>
-                        <span className='text-xs font-bold text-[#F97316]'>
+                        <span className='text-xs font-bold text-studio-accent'>
                           {chap.chapterNumber}
                         </span>
                       </div>
@@ -495,8 +497,8 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                     <div className='space-y-1.5 min-w-0'>
                       <div className='flex items-center gap-2.5 flex-wrap'>
                         {/* Studio Badge */}
-                        <span className='px-2 py-0.5 rounded bg-stone-200 text-stone-800 font-sans font-semibold text-xs flex items-center gap-1 border border-stone-300'>
-                          <Briefcase className='w-3 h-3 text-[#C2410C]' />
+                        <span className='px-2 py-0.5 rounded bg-studio-track text-studio-ink font-sans font-semibold text-xs flex items-center gap-1 border border-studio-line'>
+                          <Briefcase className='w-3 h-3 text-studio-accent-text' />
                           <span>{chap.workspaceName}</span>
                         </span>
 
@@ -509,7 +511,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                           {t('desk.chapterNumber', { number: chap.chapterNumber })}
                         </span>
 
-                        <h3 className='font-bold text-sm text-[#1C1917]'>
+                        <h3 className='font-bold text-sm text-studio-ink'>
                           {chap.title || t('desk.untitled')}
                         </h3>
 
@@ -547,8 +549,8 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                         )}
 
                         {chap.status === 'ChapterApproved' && (
-                          <span className='px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] flex items-center gap-1'>
-                            <Clock className='w-3 h-3 text-[#C2410C]' />
+                          <span className='px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border flex items-center gap-1'>
+                            <Clock className='w-3 h-3 text-studio-accent-text' />
                             <span>{t('desk.badgePending')}</span>
                           </span>
                         )}
@@ -572,7 +574,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                         )}
                       </div>
 
-                      <div className='flex items-center gap-4 text-xs text-[#57534E] font-mono flex-wrap'>
+                      <div className='flex items-center gap-4 text-xs text-studio-ink-muted font-mono flex-wrap'>
                         <span>
                           {t('desk.scopeLabel')}: <strong>{chap.scenesCount || 0}</strong>{' '}
                           {t('desk.scenesUnit')} • <strong>{chap.pagesCount || 0}</strong>{' '}
@@ -580,13 +582,13 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                         </span>
                         <span>Version: v.{chap.versionVector}</span>
                         {chap.targetReleaseDate && (
-                          <span className='flex items-center gap-1 text-[#57534E]'>
+                          <span className='flex items-center gap-1 text-studio-ink-muted'>
                             <Calendar className='w-3 h-3' />
                             {t('desk.targetReleaseDate', { date: chap.targetReleaseDate })}
                           </span>
                         )}
                         {chap.publishedAt && (
-                          <span className='flex items-center gap-1 text-[#C2410C] font-semibold'>
+                          <span className='flex items-center gap-1 text-studio-accent-text font-semibold'>
                             <Clock className='w-3 h-3' />
                             {t('desk.publishedAt', { date: formatDate(chap.publishedAt) })}
                           </span>
@@ -594,7 +596,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                       </div>
 
                       {chap.outline && (
-                        <p className='text-xs text-[#57534E] italic line-clamp-1'>
+                        <p className='text-xs text-studio-ink-muted italic line-clamp-1'>
                           {t('desk.outline', { outline: chap.outline })}
                         </p>
                       )}
@@ -606,20 +608,20 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                     <button
                       type='button'
                       onClick={() => setReviewingChapter(chap)}
-                      className='px-3.5 py-1.5 rounded-full border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-xs font-semibold text-[#57534E] hover:text-[#1C1917] flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
+                      className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                       title={t('desk.historyTooltip')}
                     >
-                      <History className='w-3.5 h-3.5 text-[#57534E]' />
+                      <History className='w-3.5 h-3.5 text-studio-ink-muted' />
                       <span>{t('detail.reviewHistory')}</span>
                     </button>
 
                     <button
                       type='button'
                       onClick={() => setSnapshotChapter(chap)}
-                      className='px-3.5 py-1.5 rounded-full border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-xs font-semibold text-[#57534E] hover:text-[#1C1917] flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
+                      className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                       title={t('desk.manifestTooltip')}
                     >
-                      <FileStack className='w-3.5 h-3.5 text-[#57534E]' />
+                      <FileStack className='w-3.5 h-3.5 text-studio-ink-muted' />
                       <span>{t('detail.viewManifest')}</span>
                     </button>
 
@@ -627,10 +629,10 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                       <button
                         type='button'
                         onClick={() => setReadingChapter(chap)}
-                        className='px-3.5 py-1.5 rounded-full border border-[#D8D2C5] bg-[#F8F6F0] hover:bg-[#F3F0E9] text-xs font-semibold text-[#1C1917] flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
+                        className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-warm hover:bg-studio-paper text-xs font-semibold text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                         title={t('desk.readPreviewTooltip')}
                       >
-                        <BookOpen className='w-3.5 h-3.5 text-[#C2410C]' />
+                        <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
                         <span>{t('desk.readPreview')}</span>
                       </button>
                     )}
@@ -639,7 +641,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                       <button
                         type='button'
                         onClick={() => setPublishingChapter(chap)}
-                        className='px-4 py-1.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-soft-sm active:scale-95'
+                        className='px-4 py-1.5 rounded-full bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-soft-sm active:scale-95'
                         title={t('desk.publishScheduleTooltip')}
                       >
                         <Send className='w-3.5 h-3.5' />

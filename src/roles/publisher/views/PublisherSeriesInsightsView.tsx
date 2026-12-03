@@ -81,33 +81,33 @@ export const PublisherSeriesInsightsView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <div className='flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-[#E7E7E7]'>
+      <div className='flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-studio-line-soft'>
         <div>
           <Link
             to='/publisher/revenue'
-            className='inline-flex items-center gap-1 text-xs text-[#737373] hover:text-[#171717]'
+            className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
           >
             <ArrowLeft className='w-3.5 h-3.5' />
             {t('insights.back')}
           </Link>
-          <h1 className='text-xl font-bold text-[#171717] tracking-tight mt-1'>
+          <h1 className='text-xl font-bold text-studio-ink tracking-tight mt-1'>
             {data?.title ?? '…'}
           </h1>
-          {data && <p className='text-xs text-[#737373]'>{data.workspaceName}</p>}
+          {data && <p className='text-xs text-studio-ink-subtle'>{data.workspaceName}</p>}
         </div>
         <div className='flex flex-wrap items-center gap-2'>
           <LanguageFilter value={language} onChange={handleLanguageChange} />
           <Link
             to={`/publisher/series/${seriesId}`}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7E7E7] text-xs font-medium hover:bg-[#FAF8F4]'
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
           >
-            <Grid3X3 className='w-3.5 h-3.5 text-[#F97316]' />
+            <Grid3X3 className='w-3.5 h-3.5 text-studio-accent' />
             {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
           </Link>
           {data && (
             <Link
               to={`/publisher/revenue/workspaces/${data.workspaceId}?seriesId=${data.seriesId}`}
-              className='px-3 py-1.5 rounded-xl border border-[#E7E7E7] text-xs font-medium hover:bg-[#FAF8F4]'
+              className='px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
             >
               {t('insights.transactions')}
             </Link>
@@ -123,7 +123,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
       )}
 
       {loading && !data ? (
-        <div className='flex justify-center py-16 text-[#737373]'>
+        <div className='flex justify-center py-16 text-studio-ink-subtle'>
           <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       ) : (
@@ -206,12 +206,12 @@ export const PublisherSeriesInsightsView: React.FC = () => {
 
             {!language && (
               <section>
-                <h2 className='text-sm font-bold text-[#171717] mb-2'>
+                <h2 className='text-sm font-bold text-studio-ink mb-2'>
                   {t('insights.byLanguage')}
                 </h2>
-                <div className='rounded-2xl border border-[#E7E7E7] bg-white overflow-x-auto'>
+                <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
                   <table className='w-full text-sm min-w-[560px]'>
-                    <thead className='bg-[#FAF8F4] text-xs text-[#737373]'>
+                    <thead className='bg-studio-paper-warm text-xs text-studio-ink-subtle'>
                       <tr>
                         <th className='text-left font-medium px-4 py-2'>
                           {t('insights.filterLabel')}
@@ -235,7 +235,9 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                           <td className='px-4 py-2 font-medium'>
                             {formatContentLanguageName(l.language, uiLang)}
                           </td>
-                          <td className='px-4 py-2 text-xs font-mono text-[#737373]'>VND</td>
+                          <td className='px-4 py-2 text-xs font-mono text-studio-ink-subtle'>
+                            VND
+                          </td>
                           <td className='px-4 py-2 text-right tabular-nums'>
                             {num(l.stats.views)}
                           </td>
@@ -259,13 +261,17 @@ export const PublisherSeriesInsightsView: React.FC = () => {
             )}
 
             <section>
-              <h2 className='text-sm font-bold text-[#171717] mb-2'>{t('insights.chapterList')}</h2>
+              <h2 className='text-sm font-bold text-studio-ink mb-2'>
+                {t('insights.chapterList')}
+              </h2>
               {data.chapters.length === 0 ? (
-                <p className='text-center text-sm text-[#737373] py-10'>{t('insights.empty')}</p>
+                <p className='text-center text-sm text-studio-ink-subtle py-10'>
+                  {t('insights.empty')}
+                </p>
               ) : (
-                <div className='rounded-2xl border border-[#E7E7E7] bg-white overflow-x-auto'>
+                <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
                   <table className='w-full text-sm min-w-[820px]'>
-                    <thead className='bg-[#FAF8F4] text-xs text-[#737373]'>
+                    <thead className='bg-studio-paper-warm text-xs text-studio-ink-subtle'>
                       <tr>
                         <th className='text-left font-medium px-4 py-2'>{t('insights.chapter')}</th>
                         <th className='text-left font-medium px-4 py-2'>
@@ -288,7 +294,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                       {data.chapters.map((c) => (
                         <tr
                           key={c.chapterId}
-                          className='border-t border-[#F0F0F0] hover:bg-[#FAF8F4] cursor-pointer'
+                          className='border-t border-[#F0F0F0] hover:bg-studio-paper-warm cursor-pointer'
                           onClick={() =>
                             navigate(
                               `/publisher/revenue/series/${seriesId}/chapters/${c.chapterId}${
@@ -298,17 +304,20 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                           }
                         >
                           <td className='px-4 py-2.5'>
-                            <div className='font-semibold text-[#171717]'>
+                            <div className='font-semibold text-studio-ink'>
                               {t('insights.chapterLabel', { number: c.chapterNumber })}
                               {c.title && (
-                                <span className='font-normal text-[#555555]'> · {c.title}</span>
+                                <span className='font-normal text-studio-ink-muted'>
+                                  {' '}
+                                  · {c.title}
+                                </span>
                               )}
                             </div>
                             <div className='flex gap-1.5 mt-0.5 text-xs'>
                               <span
                                 className={`px-1.5 py-0.5 rounded ${
                                   c.isLocked
-                                    ? 'bg-orange-50 text-orange-700'
+                                    ? 'bg-studio-accent-soft text-orange-700'
                                     : 'bg-emerald-50 text-emerald-700'
                                 }`}
                               >
@@ -317,13 +326,13 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                                   : t('insights.free')}
                               </span>
                               {!c.isPublished && (
-                                <span className='px-1.5 py-0.5 rounded bg-stone-100 text-stone-500'>
+                                <span className='px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-subtle'>
                                   {t('insights.unpublished')}
                                 </span>
                               )}
                             </div>
                           </td>
-                          <td className='px-4 py-2.5 text-xs uppercase tracking-wide text-[#555555]'>
+                          <td className='px-4 py-2.5 text-xs uppercase tracking-wide text-studio-ink-muted'>
                             {c.availableLanguages.join(' · ')}
                           </td>
                           <td className='px-4 py-2.5 text-right tabular-nums'>
@@ -346,7 +355,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                             {vnd(c.stats.revenueVnd)}
                           </td>
                           <td className='px-4 py-2.5 text-right'>
-                            <span className='inline-flex items-center gap-1 text-xs font-medium text-[#F97316]'>
+                            <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent'>
                               {t('insights.manage')}
                               <ChevronRight className='w-3.5 h-3.5' />
                             </span>
