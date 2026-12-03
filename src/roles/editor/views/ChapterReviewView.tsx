@@ -11,7 +11,6 @@ import {
   Move,
   Square,
   Sparkles,
-  Loader2,
   Play,
   MinusCircle,
   HelpCircle,
@@ -59,7 +58,7 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
-import { Modal, PageHeader } from '@/shared/ui';
+import { Modal, PageHeader, Spinner } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import {
@@ -1328,7 +1327,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   if (loading) {
     return (
       <div className='w-full h-full flex flex-col items-center justify-center bg-studio-paper-warm gap-3'>
-        <Loader2 className='w-8 h-8 animate-spin text-studio-ink' />
+        <Spinner size='xl' tone='current' className='mx-auto flex w-fit text-studio-ink' />
         <span className='text-xs font-semibold text-studio-ink-muted'>
           {t('chapterReview.loadingGate2')}
         </span>
@@ -1979,7 +1978,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           >
             {loadingComposite ? (
               <div className='flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
-                <Loader2 className='w-8 h-8 animate-spin text-amber-500' />
+                <Spinner size='xl' tone='current' className='mx-auto flex w-fit text-amber-500' />
                 <span className='text-xs font-semibold'>
                   {t('chapterReview.buildingComposite')}
                 </span>
@@ -2348,7 +2347,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                     className='inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                                   >
                                     {gridCellBusyId === `approve:${cell.id}` ? (
-                                      <Loader2 className='w-3 h-3 animate-spin' />
+                                      <Spinner size='xs' tone='current' />
                                     ) : (
                                       <CheckCircle2 className='w-3 h-3' />
                                     )}
@@ -2564,7 +2563,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     data-testid='btn-submit-return-work'
                   >
                     {submittingReturn ? (
-                      <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                      <Spinner size='sm' tone='current' />
                     ) : (
                       <Send className='w-3.5 h-3.5' />
                     )}
@@ -2780,11 +2779,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   onClick={() => void handleRunConsistency()}
                   className='w-full py-2.5 flex items-center justify-center gap-2 bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200 rounded-xl cursor-pointer'
                 >
-                  {actionBusy ? (
-                    <Loader2 className='w-4 h-4 animate-spin' />
-                  ) : (
-                    <Play className='w-4 h-4' />
-                  )}
+                  {actionBusy ? <Spinner size='sm' tone='current' /> : <Play className='w-4 h-4' />}
                   <span>{t('chapterReview.runScriptConsistency')}</span>
                 </button>
 

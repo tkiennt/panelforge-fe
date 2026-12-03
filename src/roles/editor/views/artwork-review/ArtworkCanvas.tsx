@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 import type { Box, CanvasRegion } from './artworkModel';
 
 export type { Box, CanvasRegion } from './artworkModel';
@@ -32,7 +33,19 @@ const Frame: React.FC<{
   onMouseDown?: (e: React.MouseEvent<HTMLDivElement>) => void;
   drawable?: boolean;
   testId: string;
-}> = ({ url, alt, zoom, caption, children, wrapperRef, onMouseDown, drawable, testId }) => (
+  loadingLabel: string;
+}> = ({
+  url,
+  alt,
+  zoom,
+  caption,
+  children,
+  wrapperRef,
+  onMouseDown,
+  drawable,
+  testId,
+  loadingLabel,
+}) => (
   <figure className='flex min-w-0 flex-col items-center gap-2'>
     <figcaption className='text-xs font-semibold text-studio-ink-muted'>{caption}</figcaption>
     <div
@@ -52,7 +65,7 @@ const Frame: React.FC<{
         />
       ) : (
         <div className='flex aspect-[2/3] h-[60vh] items-center justify-center border border-studio-line-soft bg-studio-paper-pure'>
-          <Loader2 className='h-4 w-4 animate-spin text-studio-ink-subtle' aria-hidden='true' />
+          <Spinner size='sm' tone='muted' label={loadingLabel} className='mx-auto flex w-fit' />
         </div>
       )}
       {children}
@@ -95,6 +108,7 @@ export const ArtworkCanvas: React.FC<{
   emptyText,
   overlay,
 }) => {
+  const { t } = useTranslation('common');
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const [drawing, setDrawingState] = useState<Box | null>(null);
@@ -195,6 +209,7 @@ export const ArtworkCanvas: React.FC<{
           caption={previousCaption}
           zoom={zoom}
           testId='review-previous-image'
+          loadingLabel={t('loading')}
         >
           {renderRegions(previousRegions)}
         </Frame>
@@ -208,6 +223,7 @@ export const ArtworkCanvas: React.FC<{
         wrapperRef={wrapperRef}
         onMouseDown={startDraw}
         drawable={canDraw}
+        loadingLabel={t('loading')}
       >
         {renderRegions(regions)}
         {drawing && (
