@@ -181,7 +181,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
 
   return (
     <div
-      className='w-full min-h-screen bg-stone-50 dark:bg-stone-900 font-sans text-stone-900 dark:text-stone-100 flex flex-col min-w-0'
+      className='w-full min-h-screen bg-studio-paper-warm dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'
       data-testid='series-settings-view'
     >
       <ProducerSharedHeader
@@ -200,7 +200,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
             <button
               type='button'
               onClick={() => setIsPresetsModalOpen(true)}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 shadow-2xs cursor-pointer transition-colors'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 hover:bg-studio-paper-warm dark:hover:bg-stone-700 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 shadow-2xs cursor-pointer transition-colors'
             >
               <Sliders className='w-3.5 h-3.5' />
               <span>{t('producer.seriesSettings.presetsBtn', 'Quy chuẩn chữ')}</span>
@@ -214,7 +214,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   )}
                   value={activePreviewChapter?.id || ''}
                   onChange={(e) => setSelectedPreviewChapterId(e.target.value)}
-                  className='px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 shadow-2xs cursor-pointer'
+                  className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 shadow-2xs cursor-pointer'
                 >
                   {sortedChapters.map((ch) => (
                     <option key={ch.id} value={ch.id}>
@@ -232,7 +232,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 <button
                   type='button'
                   onClick={() => setIsPreviewLinksModalOpen(true)}
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 shadow-2xs cursor-pointer transition-colors'
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 hover:bg-studio-paper-warm dark:hover:bg-stone-700 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 shadow-2xs cursor-pointer transition-colors'
                 >
                   <Share2 className='w-3.5 h-3.5' />
                   <span>{t('producer.seriesSettings.previewLinksBtn', 'Liên kết xem trước')}</span>
@@ -245,8 +245,8 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
 
       <div className='py-6 flex flex-col flex-1 overflow-y-auto max-w-[1640px] mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-5'>
         {isLoading ? (
-          <div className='py-12 flex flex-col items-center justify-center text-sm text-stone-400 gap-2'>
-            <Loader2 className='w-5 h-5 animate-spin text-stone-400' />
+          <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-faint gap-2'>
+            <Loader2 className='w-5 h-5 animate-spin text-studio-ink-faint' />
             <span>{t('common.loading', 'Đang tải dữ liệu...')}</span>
           </div>
         ) : isSeriesError ? (
@@ -258,7 +258,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
             <button
               type='button'
               onClick={() => refetchSeries()}
-              className='mt-3 px-3 py-1.5 text-xs font-semibold bg-white rounded-lg border border-stone-300 cursor-pointer shadow-2xs'
+              className='mt-3 px-3 py-1.5 text-xs font-semibold bg-studio-paper-pure rounded-lg border border-studio-line cursor-pointer shadow-2xs'
             >
               {t('common.retry', 'Thử lại')}
             </button>
@@ -282,7 +282,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   <button
                     type='button'
                     onClick={() => refetchPipeline()}
-                    className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-50 cursor-pointer'
+                    className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-paper-warm cursor-pointer'
                   >
                     <RotateCw className='w-3.5 h-3.5' />
                     <span>{t('common.retry', 'Thử lại')}</span>
@@ -305,13 +305,13 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                       </span>
                       {idx === 0 && (
                         <>
-                          <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
+                          <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint' />
                           <Badge tone='success'>
                             {t('producer.seriesSettings.layoutApprovalGate', 'Editor duyệt bố cục')}
                           </Badge>
                         </>
                       )}
-                      <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
+                      <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint' />
                     </React.Fragment>
                   ))}
                   <Badge tone='success'>
@@ -320,8 +320,8 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 </div>
               )}
 
-              <div className='flex items-center justify-between pt-3 border-t border-stone-100 dark:border-stone-800'>
-                <p className='text-xs text-stone-500 max-w-xl'>
+              <div className='flex items-center justify-between pt-3 border-t border-studio-line-soft dark:border-stone-800'>
+                <p className='text-xs text-studio-ink-subtle max-w-xl'>
                   {t(
                     'producer.seriesSettings.pipelineDisclaimer',
                     { count: activeChaptersCount },
@@ -331,7 +331,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 <button
                   type='button'
                   onClick={() => setIsPipelineModalOpen(true)}
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 shadow-2xs cursor-pointer transition-colors'
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-700 shadow-2xs cursor-pointer transition-colors'
                 >
                   <Layers className='w-3.5 h-3.5' />
                   <span>{t('producer.seriesSettings.editPipelineBtn', 'Chỉnh sửa quy trình')}</span>
@@ -355,14 +355,14 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   return (
                     <label
                       key={code}
-                      className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-stone-800 dark:text-stone-200'
+                      className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
                     >
                       <input
                         type='checkbox'
                         checked={isChecked}
                         onChange={() => handleToggleLanguage(code)}
                         disabled={updateLanguagesMutation.isPending}
-                        className='w-4 h-4 rounded-sm border-stone-300 text-orange-600 focus:ring-orange-500/20 cursor-pointer'
+                        className='w-4 h-4 rounded-sm border-studio-line text-orange-600 focus:ring-orange-500/20 cursor-pointer'
                       />
                       <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
                       <span>{token.label}</span>
@@ -371,7 +371,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 })}
               </div>
 
-              <p className='text-xs text-stone-500 pt-2 border-t border-stone-100 dark:border-stone-800'>
+              <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                 {t(
                   'producer.seriesSettings.languagesDisclaimer',
                   'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
@@ -391,10 +391,10 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
             >
               <div className='flex items-baseline justify-between'>
                 <div className='flex items-baseline gap-1.5'>
-                  <span className='text-xl font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                  <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
                     {usedGb !== null ? `${usedGb} GB` : '—'}
                   </span>
-                  <span className='text-xs text-stone-500 font-mono'>
+                  <span className='text-xs text-studio-ink-subtle font-mono'>
                     {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
                   </span>
                 </div>
@@ -408,7 +408,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               </div>
 
               {quotaGb !== null && (
-                <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                <div className='w-full h-2 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden'>
                   <div
                     className={`h-full rounded-full transition-all ${
                       isAlmostFull ? 'bg-amber-500' : 'bg-blue-600'
@@ -418,7 +418,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 </div>
               )}
 
-              <p className='text-xs text-stone-500 pt-1'>
+              <p className='text-xs text-studio-ink-subtle pt-1'>
                 {t(
                   'producer.seriesSettings.storageHint',
                   'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',

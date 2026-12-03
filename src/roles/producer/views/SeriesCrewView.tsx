@@ -244,7 +244,7 @@ export const SeriesCrewView: React.FC = () => {
           <div className='flex items-center gap-2'>
             <Link
               to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
-              className='focus-ring inline-flex items-center gap-1.5 text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors shadow-2xs'
+              className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs'
             >
               <Kanban className='w-3.5 h-3.5' />
               <span>{t('producer.crew.workBoard', 'Bảng việc')}</span>
@@ -252,7 +252,7 @@ export const SeriesCrewView: React.FC = () => {
             <button
               type='button'
               onClick={() => setIsMembersModalOpen(true)}
-              className='focus-ring inline-flex items-center gap-1.5 text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors shadow-2xs cursor-pointer'
+              className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs cursor-pointer'
             >
               <Users className='w-3.5 h-3.5' />
               <span>{t('producer.crew.manageMembers', 'Quản lý thành viên')}</span>
@@ -281,17 +281,17 @@ export const SeriesCrewView: React.FC = () => {
         className='p-4 overflow-x-auto'
       >
         {isChaptersLoading ? (
-          <div className='py-8 text-center text-sm text-stone-400'>
+          <div className='py-8 text-center text-sm text-studio-ink-faint'>
             {t('common.loading', 'Đang tải dữ liệu...')}
           </div>
         ) : activeChapters.length === 0 ? (
-          <div className='py-8 text-center text-sm text-stone-400'>
+          <div className='py-8 text-center text-sm text-studio-ink-faint'>
             {t('producer.crew.noActiveChapters', 'Không có chương nào đang sản xuất.')}
           </div>
         ) : (
           <div>
             <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
-              <thead className='text-xs font-medium text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50'>
+              <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
                 <tr>
                   <th scope='col' className='py-2.5 px-3 min-w-[180px]'>
                     {t('producer.crew.colMember', 'Thành viên')}
@@ -299,7 +299,7 @@ export const SeriesCrewView: React.FC = () => {
                   {activeChapters.map((chapter) => (
                     <th key={chapter.id} scope='col' className='py-2.5 px-3'>
                       <div className='flex items-center gap-1.5 whitespace-nowrap'>
-                        <span className='font-bold text-stone-900 dark:text-stone-100'>
+                        <span className='font-bold text-studio-ink dark:text-stone-100'>
                           Ch.{chapter.chapterNumber}
                         </span>
                         <PhasePill chapterStatus={chapter.status} variant='full' />
@@ -312,14 +312,14 @@ export const SeriesCrewView: React.FC = () => {
                 </tr>
               </thead>
               <tbody
-                className='divide-y divide-stone-100 dark:divide-stone-800'
+                className='divide-y divide-studio-line-soft dark:divide-stone-800'
                 data-testid='crew-table-body'
               >
                 {allCrewMembers.length === 0 ? (
                   <tr>
                     <td
                       colSpan={activeChapters.length + 2}
-                      className='py-8 text-center text-stone-400'
+                      className='py-8 text-center text-studio-ink-faint'
                     >
                       {t('producer.crew.empty', 'Chưa có nhân sự được phân công')}
                     </td>
@@ -333,7 +333,7 @@ export const SeriesCrewView: React.FC = () => {
                     return (
                       <tr
                         key={member.userId}
-                        className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors'
+                        className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 transition-colors'
                         data-testid={`crew-row-${member.userId}`}
                       >
                         {/* Cột Thành viên */}
@@ -341,10 +341,10 @@ export const SeriesCrewView: React.FC = () => {
                           <div className='flex items-center gap-2.5'>
                             <AvatarInitials id={member.userId} name={member.name} size={26} />
                             <div className='min-w-0'>
-                              <div className='font-bold text-stone-900 dark:text-stone-100 truncate'>
+                              <div className='font-bold text-studio-ink dark:text-stone-100 truncate'>
                                 {member.name}
                               </div>
-                              <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+                              <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
                                 {member.role}
                               </div>
                             </div>
@@ -357,11 +357,11 @@ export const SeriesCrewView: React.FC = () => {
                           return (
                             <td key={chapter.id} className='py-2.5 px-3 text-[13px]'>
                               {assignmentText === '—' ? (
-                                <span className='text-stone-400 dark:text-stone-500 font-normal'>
+                                <span className='text-studio-ink-faint dark:text-stone-500 font-normal'>
                                   —
                                 </span>
                               ) : (
-                                <span className='text-stone-800 dark:text-stone-200 font-medium'>
+                                <span className='text-studio-ink dark:text-stone-200 font-medium'>
                                   {assignmentText}
                                 </span>
                               )}
@@ -371,7 +371,7 @@ export const SeriesCrewView: React.FC = () => {
 
                         {/* Cột Việc mở */}
                         <td className='py-2.5 px-3 text-right tabular-nums'>
-                          <span className='font-mono font-medium text-stone-700 dark:text-stone-300'>
+                          <span className='font-mono font-medium text-studio-ink-muted dark:text-stone-300'>
                             {openTasks}
                           </span>
                           {overdueTasks > 0 && (
@@ -389,7 +389,7 @@ export const SeriesCrewView: React.FC = () => {
 
             {/* Cảnh báo chưa phân công đủ */}
             {incompleteChapters.length > 0 && (
-              <p className='text-xs text-stone-500 dark:text-stone-400 mt-3 flex items-center gap-1.5'>
+              <p className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-3 flex items-center gap-1.5'>
                 <span>
                   ⚠ {incompleteChapters.map((c) => `Ch.${c.chapterNumber}`).join(', ')}{' '}
                   {t('producer.crew.missingAssignmentWarning', 'chưa phân công đủ')}{' '}
@@ -407,7 +407,7 @@ export const SeriesCrewView: React.FC = () => {
         className='p-0 overflow-x-auto'
       >
         <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
-          <thead className='text-xs font-semibold text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50'>
+          <thead className='text-xs font-semibold text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
             <tr>
               <th scope='col' className='px-4 py-2.5 font-semibold'>
                 {t('producer.crew.workload.colName', 'Thành viên')}
@@ -430,38 +430,43 @@ export const SeriesCrewView: React.FC = () => {
             </tr>
           </thead>
           <tbody
-            className='divide-y divide-stone-100 dark:divide-stone-800'
+            className='divide-y divide-studio-line-soft dark:divide-stone-800'
             data-testid='workload-table-body'
           >
             {workloadList.length === 0 ? (
               <tr>
-                <td colSpan={6} className='py-8 text-center text-stone-400'>
+                <td colSpan={6} className='py-8 text-center text-studio-ink-faint'>
                   {t('common.empty', 'Không có dữ liệu')}
                 </td>
               </tr>
             ) : (
               workloadList.map((w) => (
-                <tr key={w.userId} className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40'>
-                  <td className='px-4 py-2.5 font-medium text-stone-900 dark:text-stone-100'>
+                <tr
+                  key={w.userId}
+                  className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40'
+                >
+                  <td className='px-4 py-2.5 font-medium text-studio-ink dark:text-stone-100'>
                     {w.fullName}
                   </td>
-                  <td className='px-4 py-2.5 text-stone-600 dark:text-stone-400'>{w.role}</td>
-                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-stone-700 dark:text-stone-300'>
+                  <td className='px-4 py-2.5 text-studio-ink-muted dark:text-stone-400'>
+                    {w.role}
+                  </td>
+                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
                     {numberFmt.format(w.open)}
                   </td>
                   <td
                     className={`px-4 py-2.5 text-right font-mono tabular-nums ${
                       w.overdue > 0
                         ? 'font-semibold text-rose-700 dark:text-rose-400'
-                        : 'text-stone-400'
+                        : 'text-studio-ink-faint'
                     }`}
                   >
                     {numberFmt.format(w.overdue)}
                   </td>
-                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-stone-700 dark:text-stone-300'>
+                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
                     {numberFmt.format(w.waitingReview)}
                   </td>
-                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-stone-700 dark:text-stone-300'>
+                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
                     {numberFmt.format(w.done)}
                   </td>
                 </tr>
