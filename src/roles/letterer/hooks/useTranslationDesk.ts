@@ -47,6 +47,10 @@ export interface CellPatch {
   fontSize?: number;
   /** Font của bóng dịch (ô SFX chọn font SFX theo hệ chữ ngôn ngữ đích). */
   fontFamily?: string;
+  /** Chú thích SFX giữ gốc; '' = xoá. */
+  gloss?: string;
+  /** Vị trí chú thích (px trang); null = về chỗ mặc định dưới SFX. */
+  glossPos?: { x: number; y: number } | null;
   /** Thứ tự lớp của bóng dịch (nút Lên trên/Xuống dưới). */
   zIndex?: number;
   disposition?: TranslationDisposition;
@@ -55,7 +59,7 @@ export interface CellPatch {
 
 interface UndoEntry {
   key: string;
-  kind: 'box' | 'rotation' | 'tail' | 'fontSize' | 'sfx' | 'zIndex' | 'text';
+  kind: 'box' | 'rotation' | 'tail' | 'fontSize' | 'sfx' | 'zIndex' | 'gloss' | 'text';
   before: CellPatch;
   after: CellPatch;
   at: number;
@@ -378,6 +382,13 @@ export function useTranslationDesk({
       overflowAckReason: null,
       disposition: patch.disposition,
       dispositionReason: patch.dispositionReason,
+      ...(patch.gloss !== undefined || patch.glossPos !== undefined
+        ? {
+            gloss: patch.gloss ?? current.gloss ?? '',
+            glossX: patch.glossPos !== undefined ? (patch.glossPos?.x ?? null) : (current.glossX ?? null),
+            glossY: patch.glossPos !== undefined ? (patch.glossPos?.y ?? null) : (current.glossY ?? null),
+          }
+        : {}),
       expectedVersion:
         current.version === 0 && current.elementId === current.sourceElementId
           ? null
@@ -537,6 +548,11 @@ export function useTranslationDesk({
     if (kind === 'tail') return { tail: tailFromStyle(textStyleOf(el.style)) };
     if (kind === 'fontSize') return { fontSize: cellStyle(el).fontSize };
     if (kind === 'zIndex') return { zIndex: el.zIndex };
+    if (kind === 'gloss')
+      return {
+        gloss: el.gloss ?? '',
+        glossPos: el.glossX != null && el.glossY != null ? { x: el.glossX, y: el.glossY } : null,
+      };
     if (kind === 'sfx') {
       const style = cellStyle(el);
       return {

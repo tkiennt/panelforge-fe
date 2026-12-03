@@ -67,6 +67,10 @@ export interface TranslationElementDto {
   providerUsed?: 'Azure' | 'Gemini' | 'OpenAI' | null;
   isFallbackUsed?: boolean | null;
   isHumanEdited?: boolean | null;
+  /** SFX giữ gốc: chú thích nhỏ ≤ 40 ký tự; toạ độ px trang (tâm cạnh trên), null = ngay dưới SFX. */
+  gloss?: string | null;
+  glossX?: number | null;
+  glossY?: number | null;
 }
 
 export interface TranslationSourceElementDto {
@@ -130,6 +134,10 @@ export interface UpsertTranslationElementRequest {
   acceptanceToken?: string;
   disposition?: TranslationDisposition;
   dispositionReason?: string;
+  /** null/bỏ trống = giữ chú thích cũ, '' = xoá. */
+  gloss?: string | null;
+  glossX?: number | null;
+  glossY?: number | null;
 }
 
 export interface TranslationSuggestionDto {

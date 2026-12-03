@@ -832,6 +832,7 @@ export default function LettererTranslationMode({
         onCommitBox={(cell, box) => desk.editCell(cell, 'box', { box })}
         onCommitRotation={(cell, rotation) => desk.editCell(cell, 'rotation', { rotation })}
         onCommitTail={(cell, tail) => desk.editCell(cell, 'tail', { tail })}
+        onCommitGloss={(cell, pos) => desk.editCell(cell, 'gloss', { glossPos: pos })}
       />
     </div>
   );
@@ -865,6 +866,7 @@ export default function LettererTranslationMode({
     onScaleBox: scaleBox,
     onRemove: desk.removeBalloon,
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
+    onGloss: (cell, gloss) => desk.editCell(cell, 'gloss', { gloss }),
     onSfx: (cell, patch) =>
       desk.editCell(cell, 'sfx', {
         ...patch,

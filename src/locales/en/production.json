@@ -4121,6 +4121,11 @@
     },
     "bringToFront": "Bring balloon to front",
     "sendToBack": "Send balloon to back",
+    "gloss": {
+      "label": "Gloss for kept-original SFX",
+      "placeholder": "Short meaning, e.g. BOOM",
+      "hint": "{n}/{max} characters · drag the gloss on the page to move it"
+    },
     "sideBySide": "Side by side with original",
     "sourceLayer": "Source text",
     "undo": "Undo balloon change",

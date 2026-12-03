@@ -4121,6 +4121,11 @@
     },
     "bringToFront": "Đưa bóng lên trên",
     "sendToBack": "Đưa bóng xuống dưới",
+    "gloss": {
+      "label": "Chú thích cho SFX giữ gốc",
+      "placeholder": "Nghĩa ngắn, ví dụ: BÙM",
+      "hint": "{n}/{max} ký tự · kéo chú thích trên trang để dời chỗ"
+    },
     "sideBySide": "Song song bản gốc",
     "sourceLayer": "Chữ gốc",
     "undo": "Hoàn tác thao tác bóng",

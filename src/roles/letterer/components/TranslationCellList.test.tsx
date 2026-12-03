@@ -425,4 +425,49 @@ describe('TranslationCellList (L12)', () => {
     fireEvent.click(useServerBtn);
     expect(onResolveConflict).toHaveBeenCalledWith(cell, 'server');
   });
+  it('ô SFX giữ gốc có ô chú thích, Enter lưu chú thích đã cắt khoảng trắng', () => {
+    const onGloss = vi.fn();
+    const cell: TranslationCell = {
+      key: 'c-sfx',
+      order: 1,
+      element: makeElement({ elementType: 'SOUND_EFFECT', disposition: 'KeepOriginal', text: 'ドン', gloss: null }),
+      source: null,
+      speakerId: null,
+      isSfx: true,
+      isVirtual: false,
+    };
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell]}
+        drafts={{}}
+        fits={new Map()}
+        conflicts={{}}
+        selectedKey='c-sfx'
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={false}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={createHandlers({ onGloss })}
+      />,
+    );
+
+    const input = screen.getByTestId('sfx-gloss-input');
+    expect(input).toHaveAttribute('maxLength', '40');
+    fireEvent.change(input, { target: { value: '  BOOM ' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onGloss).toHaveBeenCalledWith(cell, 'BOOM');
+  });
 });
