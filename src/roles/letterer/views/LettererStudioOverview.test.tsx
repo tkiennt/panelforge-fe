@@ -250,10 +250,10 @@ describe('LettererStudioOverview (L01)', () => {
     const startButton = screen.getByRole('button', { name: 'Bắt đầu' });
 
     // isPrimary = todo.level === 'bad' || todo.dueInfo.days <= 3
-    // Button primary dùng variant='primary' có nền cam #EA580C
-    expect(openButton.className).toMatch(/bg-\[#EA580C\]/);
+    // Button primary dùng variant='primary' có nền cam (bg-studio-accent-hover)
+    expect(openButton.className).toMatch(/bg-studio-accent-hover/);
     // Button normal dùng secondary variant không có nền cam primary
-    expect(startButton.className).not.toMatch(/bg-\[#EA580C\]/);
+    expect(startButton.className).not.toMatch(/bg-studio-accent-hover/);
   });
 
   it('hiển thị trạng thái rỗng khi "Bản dịch của bạn" không có việc', () => {

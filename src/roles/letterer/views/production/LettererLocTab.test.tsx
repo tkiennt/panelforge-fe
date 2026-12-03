@@ -172,9 +172,9 @@ describe('LettererLocTab (L06)', () => {
     const viewDeskBtn = screen.getByRole('button', { name: /Xem bản dịch/i });
 
     // Draft có variant='primary' -> nền cam
-    expect(openDeskBtn.className).toMatch(/bg-\[#EA580C\]/);
+    expect(openDeskBtn.className).toMatch(/bg-studio-accent-hover/);
     // Approved có variant='secondary' -> không có nền cam
-    expect(viewDeskBtn.className).not.toMatch(/bg-\[#EA580C\]/);
+    expect(viewDeskBtn.className).not.toMatch(/bg-studio-accent-hover/);
     await waitFor(() => expect(openDeskBtn).toHaveTextContent('Trang 2'));
     fireEvent.click(openDeskBtn);
     expect(mockNavigate).toHaveBeenLastCalledWith(
