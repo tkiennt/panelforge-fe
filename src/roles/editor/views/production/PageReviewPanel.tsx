@@ -465,7 +465,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     const s = String(severity).toLowerCase();
     if (s === 'error' || s === '3') return 'bg-rose-100 text-rose-800 border border-rose-200';
     if (s === 'warning' || s === '2') return 'bg-amber-100 text-amber-800 border border-amber-200';
-    return 'bg-stone-100 text-stone-700 border border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
+    return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
   };
 
   const layerLabel =
@@ -491,13 +491,13 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   });
 
   return (
-    <div className='bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
+    <div className='bg-studio-paper-pure dark:bg-stone-900 border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
       {/* Tiêu đề & Số phiếu đang mở */}
-      <div className='flex items-center justify-between pb-2.5 border-b border-stone-200 dark:border-stone-800'>
-        <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
+      <div className='flex items-center justify-between pb-2.5 border-b border-studio-line-soft dark:border-stone-800'>
+        <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
           <span>{t('production.review.changeRequestsTitle', 'Yêu cầu sửa')}</span>
           {isReviewDataLoading ? (
-            <small className='text-xs font-normal text-stone-500 dark:text-stone-400'>
+            <small className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400'>
               · {t('production.loading', 'Đang tải...')}
             </small>
           ) : isReviewDataError ? (
@@ -505,7 +505,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               · {t('production.error', 'Lỗi')}
             </small>
           ) : isV2Chapter ? null : (
-            <small className='text-xs font-normal text-stone-500 dark:text-stone-400'>
+            <small className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400'>
               ·{' '}
               {t(
                 'production.review.openCount',
@@ -636,7 +636,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       {/* Thông báo chương chưa có việc sản xuất */}
       {isNoProductionTasks && (
         <div
-          className='p-3 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50 text-xs text-stone-700 dark:text-stone-300'
+          className='p-3 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-800/50 text-xs text-studio-ink-muted dark:text-stone-300'
           data-testid='no-production-tasks-notice'
         >
           <p className='font-semibold'>
@@ -661,7 +661,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         isGate1Review &&
         currentPhase === 'production' &&
         canReview && (
-          <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-orange-50/50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 text-xs'>
+          <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-studio-accent-soft/50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 text-xs'>
             <b className='text-orange-900 dark:text-orange-200'>
               {t('production.review.gate1ReviewHeading', 'Duyệt bố cục (phác thảo)')}
             </b>
@@ -679,7 +679,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         <>
           {/* 2. Khung đã chọn */}
           <div className='space-y-1.5' data-testid='selected-panels-container'>
-            <div className='flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300'>
+            <div className='flex items-center justify-between text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
               <span>{t('production.review.selectedPanels', 'Khung đã chọn')}:</span>
               {selectedPanelIds.length > 0 && (
                 <button
@@ -691,10 +691,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     }
                   }}
                   className={cn(
-                    'text-stone-400 dark:text-stone-500 text-xs underline',
+                    'text-studio-ink-faint dark:text-stone-500 text-xs underline',
                     isSubmitting
                       ? 'cursor-not-allowed opacity-50'
-                      : 'hover:text-stone-600 dark:hover:text-stone-300 cursor-pointer',
+                      : 'hover:text-studio-ink-muted dark:hover:text-stone-300 cursor-pointer',
                   )}
                 >
                   {t('common.clear', 'Bỏ chọn tất cả')}
@@ -704,7 +704,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
             {selectedPanelIds.length === 0 ? (
               <p
-                className='text-xs text-stone-400 dark:text-stone-500 italic'
+                className='text-xs text-studio-ink-faint dark:text-stone-500 italic'
                 data-testid='no-panels-selected'
               >
                 {t('production.review.noPanelsSelected', 'Chưa chọn khung nào')}
@@ -717,7 +717,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   return (
                     <span
                       key={pid}
-                      className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800'
+                      className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-studio-accent-soft dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800'
                     >
                       <span>
                         {num != null
@@ -751,7 +751,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             {/* Danh sách các khung để bấm chọn trực tiếp */}
             {panels.length > 0 && (
               <div className='pt-1 flex flex-wrap gap-1 items-center'>
-                <span className='text-xs text-stone-400 dark:text-stone-500 mr-1'>
+                <span className='text-xs text-studio-ink-faint dark:text-stone-500 mr-1'>
                   {t('production.review.clickPanelToSelect', 'Bấm khung để chọn')}:
                 </span>
                 {panels.map((p) => {
@@ -769,7 +769,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         !isSubmitting && 'cursor-pointer',
                         isSelected
                           ? 'bg-orange-500 text-white border-orange-600 shadow-xs'
-                          : 'bg-stone-50 dark:bg-stone-800/50 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800',
+                          : 'bg-studio-paper-warm dark:bg-stone-800/50 text-studio-ink-muted dark:text-stone-300 border-studio-line-soft dark:border-stone-800 hover:bg-studio-hover dark:hover:bg-stone-800',
                       )}
                     >
                       K{p.panelNumber}
@@ -782,15 +782,15 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
           {/* 3. Lớp */}
           <div className='space-y-1.5' data-testid='layer-selection-container'>
-            <label className='block text-xs font-semibold text-stone-700 dark:text-stone-300'>
+            <label className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
               {t('production.review.layer', 'Lớp')}:
             </label>
             {isGate1Review ? (
-              <div className='inline-flex px-3 py-1 rounded-lg text-xs font-bold bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800'>
+              <div className='inline-flex px-3 py-1 rounded-lg text-xs font-bold bg-studio-accent-soft dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800'>
                 {t('production.review.layerLayout', 'Bố cục')}
               </div>
             ) : (
-              <div className='flex rounded-lg border border-stone-200 dark:border-stone-800 p-0.5 bg-stone-50 dark:bg-stone-800/50'>
+              <div className='flex rounded-lg border border-studio-line-soft dark:border-stone-800 p-0.5 bg-studio-paper-warm dark:bg-stone-800/50'>
                 <button
                   type='button'
                   disabled={isSubmitting}
@@ -799,8 +799,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     'flex-1 py-1 text-xs font-semibold rounded-md transition-all',
                     isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                     selectedLayer === 'Artwork'
-                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
-                      : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200',
+                      ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
+                      : 'text-studio-ink-subtle dark:text-stone-400 hover:text-studio-ink-muted dark:hover:text-stone-200',
                   )}
                 >
                   {t('production.review.layerArtwork', 'Tranh')}
@@ -813,8 +813,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     'flex-1 py-1 text-xs font-semibold rounded-md transition-all',
                     isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                     selectedLayer === 'Lettering'
-                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
-                      : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200',
+                      ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
+                      : 'text-studio-ink-subtle dark:text-stone-400 hover:text-studio-ink-muted dark:hover:text-stone-200',
                   )}
                 >
                   {t('production.review.layerLettering', 'Chữ')}
@@ -831,10 +831,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               disabled={isSubmitting}
               onChange={(e) => onCommentChange(e.target.value)}
               placeholder={t('production.review.commentPlaceholder', 'Cần sửa gì?')}
-              className='w-full rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-2.5 text-xs text-stone-800 dark:text-stone-200 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 dark:focus:ring-orange-900/40 resize-none disabled:bg-stone-50 dark:disabled:bg-stone-800/50 disabled:opacity-60'
+              className='w-full rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-2.5 text-xs text-studio-ink dark:text-stone-200 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 dark:focus:ring-orange-900/40 resize-none disabled:bg-studio-paper-warm dark:disabled:bg-stone-800/50 disabled:opacity-60'
             />
             {onReworkDueChange && (
-              <label className='flex items-center gap-2 text-xs font-semibold text-stone-700 dark:text-stone-300'>
+              <label className='flex items-center gap-2 text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
                 <span className='shrink-0'>{t('production.review.reworkDueLabel')}</span>
                 <input
                   type='date'
@@ -843,7 +843,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   min={new Date().toLocaleDateString('en-CA')}
                   onChange={(e) => onReworkDueChange(e.target.value)}
                   data-testid='review-rework-due'
-                  className='min-w-0 flex-1 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-2 py-1 text-xs font-normal text-stone-800 dark:text-stone-200 focus:outline-none focus:border-orange-500 disabled:opacity-60'
+                  className='min-w-0 flex-1 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 px-2 py-1 text-xs font-normal text-studio-ink dark:text-stone-200 focus:outline-none focus:border-orange-500 disabled:opacity-60'
                 />
               </label>
             )}
@@ -870,7 +870,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               </button>
               {requestChangesBlockText && (
                 <p
-                  className='text-xs text-stone-500 dark:text-stone-400 mt-1 italic'
+                  className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-1 italic'
                   data-testid='request-changes-block-reason'
                 >
                   {requestChangesBlockText}
@@ -882,8 +882,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       )}
 
       {/* 6. Danh sách yêu cầu sửa của trang */}
-      <div className='space-y-2 pt-2 border-t border-stone-200 dark:border-stone-800'>
-        <h4 className='text-xs font-bold text-stone-700 dark:text-stone-300'>
+      <div className='space-y-2 pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+        <h4 className='text-xs font-bold text-studio-ink-muted dark:text-stone-300'>
           {t('production.review.changeRequestsListHeading', 'Danh sách yêu cầu sửa')}
         </h4>
 
@@ -926,7 +926,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
             {isTaskGridError && changeRequests.length === 0 ? (
               <div
-                className='text-xs text-stone-500 dark:text-stone-400 py-1 italic'
+                className='text-xs text-studio-ink-subtle dark:text-stone-400 py-1 italic'
                 data-testid='cr-grid-error-placeholder'
               >
                 {t(
@@ -938,7 +938,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               openCrs.length === 0 &&
               closedCrs.length === 0 &&
               v3ReworkTasks.length === 0 ? (
-              <div className='text-xs text-stone-500 dark:text-stone-400 py-1' data-testid='no-crs'>
+              <div
+                className='text-xs text-studio-ink-subtle dark:text-stone-400 py-1'
+                data-testid='no-crs'
+              >
                 {t('production.review.noCrForPage', 'Không có yêu cầu sửa cho trang này.')}
               </div>
             ) : (
@@ -962,18 +965,18 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         'p-2.5 rounded-lg border text-xs space-y-1.5 transition-colors',
                         isDisputed
                           ? 'border-rose-200 dark:border-rose-800 bg-rose-50/30 dark:bg-rose-950/20'
-                          : 'border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40',
+                          : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/40',
                       )}
                       data-testid={`cr-item-${cr.id}`}
                     >
                       <div className='flex items-center justify-between gap-1'>
-                        <span className='font-semibold text-stone-800 dark:text-stone-200 truncate'>
+                        <span className='font-semibold text-studio-ink dark:text-stone-200 truncate'>
                           {resolveFrameLabel(cr)}
                         </span>
                         <StatusPill status={st.status} label={st.label} />
                       </div>
 
-                      <p className='text-stone-700 dark:text-stone-300 line-clamp-3'>
+                      <p className='text-studio-ink-muted dark:text-stone-300 line-clamp-3'>
                         {cr.description}
                       </p>
 
@@ -1008,7 +1011,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                       )}
 
                       {metaText && (
-                        <div className='text-xs text-stone-400 dark:text-stone-500 font-normal'>
+                        <div className='text-xs text-studio-ink-faint dark:text-stone-500 font-normal'>
                           {metaText}
                         </div>
                       )}
@@ -1016,7 +1019,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                       {/* Nút hành động theo trạng thái §4.1 */}
                       {canReview && !isPromptOpen && (
                         <div
-                          className='flex items-center gap-2 pt-1 border-t border-stone-200/80 dark:border-stone-800 flex-wrap'
+                          className='flex items-center gap-2 pt-1 border-t border-studio-line-soft/80 dark:border-stone-800 flex-wrap'
                           data-testid={`cr-actions-${cr.id}`}
                         >
                           {/* Open không tranh luận -> Bỏ yêu cầu */}
@@ -1046,7 +1049,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                                       crId: cr.id,
                                     })
                                   }
-                                  className='text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 cursor-pointer disabled:opacity-50'
+                                  className='text-xs font-semibold text-studio-ink-muted dark:text-stone-300 hover:text-studio-ink dark:hover:text-stone-100 cursor-pointer disabled:opacity-50'
                                 >
                                   {t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')}
                                 </button>
@@ -1065,7 +1068,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                               )}
                               {canRejectCr(cr) && !features.crKeep && !isProducer && (
                                 <p
-                                  className='w-full text-xs text-stone-500 dark:text-stone-400'
+                                  className='w-full text-xs text-studio-ink-subtle dark:text-stone-400'
                                   data-testid='keep-cr-disabled-hint'
                                 >
                                   {t(
@@ -1187,12 +1190,12 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         />
                       </div>
                       {task.lastDecisionComment && (
-                        <p className='text-stone-700 dark:text-stone-300'>
+                        <p className='text-studio-ink-muted dark:text-stone-300'>
                           {task.lastDecisionComment}
                         </p>
                       )}
                       {taskMetaText && (
-                        <div className='text-xs text-stone-400 dark:text-stone-500 font-normal'>
+                        <div className='text-xs text-studio-ink-faint dark:text-stone-500 font-normal'>
                           {taskMetaText}
                         </div>
                       )}
@@ -1203,10 +1206,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                 {/* Phiếu đã đóng gập trong <details> */}
                 {closedCrs.length > 0 && (
                   <details
-                    className='mt-2 pt-2 border-t border-stone-200 dark:border-stone-800 text-xs'
+                    className='mt-2 pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs'
                     data-testid='closed-crs-details'
                   >
-                    <summary className='font-semibold text-stone-600 dark:text-stone-400 cursor-pointer hover:text-stone-900 dark:hover:text-stone-200'>
+                    <summary className='font-semibold text-studio-ink-muted dark:text-stone-400 cursor-pointer hover:text-studio-ink dark:hover:text-stone-200'>
                       {t(
                         'production.review.closedCrsHeading',
                         { count: closedCrs.length },
@@ -1224,16 +1227,16 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         return (
                           <div
                             key={cr.id}
-                            className='p-2.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-800/30 text-xs space-y-1 opacity-80'
+                            className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/40 dark:bg-stone-800/30 text-xs space-y-1 opacity-80'
                             data-testid={`closed-cr-item-${cr.id}`}
                           >
                             <div className='flex items-center justify-between gap-1'>
-                              <span className='font-semibold text-stone-800 dark:text-stone-200 truncate'>
+                              <span className='font-semibold text-studio-ink dark:text-stone-200 truncate'>
                                 {resolveFrameLabel(cr)}
                               </span>
                               <StatusPill status={st.status} label={st.label} />
                             </div>
-                            <p className='text-stone-600 dark:text-stone-400 line-clamp-2'>
+                            <p className='text-studio-ink-muted dark:text-stone-400 line-clamp-2'>
                               {cr.description}
                             </p>
                             {cr.resolutionNote && (
@@ -1246,7 +1249,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                               </p>
                             )}
                             {metaText && (
-                              <div className='text-xs text-stone-400 dark:text-stone-500 font-normal'>
+                              <div className='text-xs text-studio-ink-faint dark:text-stone-500 font-normal'>
                                 {metaText}
                               </div>
                             )}
@@ -1263,10 +1266,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
         {/* 4. Kiểm tra nhất quán (BR-21): dưới danh sách phiếu */}
         <details
-          className='pt-2 border-t border-stone-200 dark:border-stone-800 text-xs'
+          className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs'
           data-testid='consistency-details'
         >
-          <summary className='font-semibold text-stone-700 dark:text-stone-300 cursor-pointer hover:text-stone-900 dark:hover:text-stone-100 flex items-center justify-between'>
+          <summary className='font-semibold text-studio-ink-muted dark:text-stone-300 cursor-pointer hover:text-studio-ink dark:hover:text-stone-100 flex items-center justify-between'>
             <span>
               {t(
                 'production.review.consistencyTitle',
@@ -1278,7 +1281,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           <div className='mt-2 space-y-2' data-testid='consistency-list'>
             {consistencyFindings.length === 0 ? (
               <p
-                className='text-xs text-stone-400 dark:text-stone-500 italic py-1'
+                className='text-xs text-studio-ink-faint dark:text-stone-500 italic py-1'
                 data-testid='no-findings'
               >
                 {t('production.review.noConsistencyFindings', 'Không có phát hiện nhất quán nào.')}
@@ -1293,7 +1296,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                 return (
                   <div
                     key={f.id}
-                    className='p-2.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 text-xs space-y-1.5'
+                    className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/40 text-xs space-y-1.5'
                     data-testid={`finding-item-${f.id}`}
                   >
                     <div className='flex items-center justify-between gap-1'>
@@ -1307,23 +1310,23 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                           {String(f.severity)}
                         </span>
                         {frameStr && (
-                          <span className='font-bold text-stone-800 dark:text-stone-200'>
+                          <span className='font-bold text-studio-ink dark:text-stone-200'>
                             {frameStr}
                           </span>
                         )}
-                        <span className='font-mono text-stone-500 dark:text-stone-400 font-semibold'>
+                        <span className='font-mono text-studio-ink-subtle dark:text-stone-400 font-semibold'>
                           {f.ruleCode}
                         </span>
                       </div>
-                      <span className='text-stone-500 dark:text-stone-400 font-medium'>
+                      <span className='text-studio-ink-subtle dark:text-stone-400 font-medium'>
                         {String(f.status)}
                       </span>
                     </div>
 
-                    <p className='text-stone-700 dark:text-stone-300'>{f.message}</p>
+                    <p className='text-studio-ink-muted dark:text-stone-300'>{f.message}</p>
 
                     {f.evidence && (
-                      <blockquote className='border-l-2 border-stone-300 dark:border-stone-700 pl-2 text-stone-500 dark:text-stone-400 italic'>
+                      <blockquote className='border-l-2 border-studio-line dark:border-stone-700 pl-2 text-studio-ink-subtle dark:text-stone-400 italic'>
                         {f.evidence}
                       </blockquote>
                     )}
@@ -1331,7 +1334,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     {/* Hành động phân loại: chỉ hiện khi canReview */}
                     {canReview && !isPromptOpen && (
                       <div
-                        className='flex items-center gap-2 pt-1 border-t border-stone-200/80 dark:border-stone-800 flex-wrap'
+                        className='flex items-center gap-2 pt-1 border-t border-studio-line-soft/80 dark:border-stone-800 flex-wrap'
                         data-testid={`finding-actions-${f.id}`}
                       >
                         <button
@@ -1346,7 +1349,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                           type='button'
                           disabled={isBusy}
                           onClick={() => handleTriage(f.id, 'Rejected')}
-                          className='text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 cursor-pointer disabled:opacity-50'
+                          className='text-xs font-semibold text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200 cursor-pointer disabled:opacity-50'
                         >
                           {t('production.review.triageRejectTitle', 'Bác bỏ')}
                         </button>
@@ -1415,11 +1418,11 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       {/* 7. Khối Duyệt trang (chỉ hiện khi canReview và không phải V2) */}
       {canReview && !isV2Chapter && (
         <div
-          className='space-y-1.5 pt-2 border-t border-stone-200 dark:border-stone-800'
+          className='space-y-1.5 pt-2 border-t border-studio-line-soft dark:border-stone-800'
           data-testid='approve-section'
         >
           {approvableStagesText && !approvalBlockReason && (
-            <p className='text-xs text-stone-500 dark:text-stone-400'>
+            <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
               {t(
                 'production.review.approvingStages',
                 { stages: approvableStagesText },
@@ -1434,7 +1437,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             className={cn(
               'w-full py-2.5 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
               Boolean(approvalBlockReason) || isSubmitting
-                ? 'bg-stone-200 dark:bg-stone-800 text-stone-400 dark:text-stone-500 cursor-not-allowed'
+                ? 'bg-studio-track dark:bg-stone-800 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
                 : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer',
             )}
           >
@@ -1444,7 +1447,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           </button>
           {approvalBlockText && (
             <p
-              className='text-xs text-stone-500 dark:text-stone-400 mt-1 italic'
+              className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-1 italic'
               data-testid='approval-block-reason'
             >
               {approvalBlockText}
@@ -1455,7 +1458,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
       {/* Dòng trạng thái E10: chỉ hiện khi ở chế độ xem lại (không được duyệt) */}
       {!canReview && !isV2Chapter && (
-        <div className='pt-2 border-t border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400'>
+        <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
           {currentPhase === 'postProduction' ? (
             <p>
               {t('production.review.postProdNotice', 'Chương đã qua duyệt — chờ Producer chốt.')}

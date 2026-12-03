@@ -575,7 +575,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }
 
   return (
-    <div className='min-h-0 flex-1 bg-stone-50/50 dark:bg-stone-950 font-sans text-stone-900 dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
+    <div className='min-h-0 flex-1 bg-studio-paper-warm/50 dark:bg-stone-950 font-sans text-studio-ink dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
       {/* 1. Page Header */}
       <PageHeader
         title={t('production.title', 'Sản xuất chương')}
@@ -613,11 +613,11 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
       {/* 3. Panel chương */}
       {selectedChapter && (
-        <div className='bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 p-4 sm:p-5 shadow-xs space-y-4'>
+        <div className='bg-studio-paper-pure dark:bg-stone-900 rounded-2xl border border-studio-line-soft/90 dark:border-stone-800 p-4 sm:p-5 shadow-xs space-y-4'>
           {/* Hàng thông tin chương + Nút lịch sử + Tabs */}
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex flex-wrap items-center gap-2.5'>
-              <h2 className='text-base font-bold text-stone-900 dark:text-stone-100'>
+              <h2 className='text-base font-bold text-studio-ink dark:text-stone-100'>
                 {t('production.chapterShort', 'Ch.')}
                 {selectedChapter.chapterNumber} ·{' '}
                 {selectedChapter.title ||
@@ -628,7 +628,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   )}
               </h2>
               <PhasePill chapterStatus={selectedChapter.status} />
-              <span className='text-xs text-stone-500 dark:text-stone-400'>
+              <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.totalPages', { count: totalPages }, `${totalPages} trang`)} ·{' '}
                 {isCurrentChapterPublished
                   ? t(
@@ -693,7 +693,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           )}
 
           {/* Thanh 3 giai đoạn */}
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-stone-50/70 dark:bg-stone-800/50 rounded-xl border border-stone-200/80 dark:border-stone-800'>
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-studio-paper-warm/70 dark:bg-stone-800/50 rounded-xl border border-studio-line-soft/80 dark:border-stone-800'>
             {threePhases.map((p, i) => {
               const isDone = stepIdx > i || stepIdx === 3;
               const isCurrent = stepIdx === i && stepIdx < 3;
@@ -703,10 +703,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   className={cn(
                     'flex items-center gap-2.5 p-2 rounded-lg border transition-all',
                     isCurrent
-                      ? 'bg-white dark:bg-stone-900 border-orange-500 shadow-xs'
+                      ? 'bg-studio-paper-pure dark:bg-stone-900 border-orange-500 shadow-xs'
                       : isDone
                         ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
-                        : 'bg-stone-100/40 dark:bg-stone-800/40 border-transparent opacity-60',
+                        : 'bg-studio-hover/40 dark:bg-stone-800/40 border-transparent opacity-60',
                   )}
                 >
                   <span
@@ -716,16 +716,16 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                         ? 'bg-emerald-500 text-white'
                         : isCurrent
                           ? 'bg-orange-500 text-white'
-                          : 'bg-stone-200 dark:bg-stone-700 text-stone-500 dark:text-stone-400',
+                          : 'bg-studio-track dark:bg-stone-700 text-studio-ink-subtle dark:text-stone-400',
                     )}
                   >
                     {isDone ? '✓' : i + 1}
                   </span>
                   <div className='min-w-0'>
-                    <div className='text-xs font-bold text-stone-900 dark:text-stone-100'>
+                    <div className='text-xs font-bold text-studio-ink dark:text-stone-100'>
                       {p.name}
                     </div>
-                    <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+                    <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
                       {p.subtitle}
                     </div>
                   </div>

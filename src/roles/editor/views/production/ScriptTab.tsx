@@ -326,7 +326,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
       return {
         label: t('production.scriptTab.status.frozen', 'Đã khoá'),
         className:
-          'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700',
+          'bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-300 border-studio-line-soft dark:border-stone-700',
       };
     if (scriptStatus === 'InReview')
       return {
@@ -361,7 +361,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
           ]}
         />
         {notCanonCount !== null && (
-          <span className='text-xs text-stone-500 dark:text-stone-400'>
+          <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
             {notCanonCount > 0
               ? t(
                   'production.scriptTab.bibleNotCanon',
@@ -409,10 +409,10 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
         />
       ) : (
         <div className='grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px] items-start'>
-          <section className='min-w-0 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900'>
-            <header className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 px-4 py-2.5'>
+          <section className='min-w-0 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900'>
+            <header className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft dark:border-stone-800 px-4 py-2.5'>
               <div className='flex items-center gap-2'>
-                <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>
+                <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
                   {t('production.scriptTab.script', 'Kịch bản')}
                 </h3>
                 {statusChip && (
@@ -426,7 +426,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                   </span>
                 )}
               </div>
-              <div className='flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-stone-400'>
+              <div className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
                 {writerName && <span>{`Writer ${writerName}`}</span>}
                 {submittedVersions.length > 0 && (
                   <select
@@ -437,7 +437,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                       setComposer(null);
                       setActiveLineId(null);
                     }}
-                    className='rounded-md border border-stone-200 bg-white px-2 py-1 text-xs text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'
+                    className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'
                   >
                     {submittedVersions.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -480,7 +480,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
             )}
             {!isLatestVersion && (
               <p
-                className='border-b border-stone-100 px-4 py-2 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'
+                className='border-b border-studio-line-soft px-4 py-2 text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'
                 data-testid='script-old-version-notice'
               >
                 {t(
@@ -545,8 +545,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
           </section>
 
           <aside className='space-y-3 lg:sticky lg:top-3'>
-            <section className='rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 p-4'>
-              <h3 className='mb-2 text-sm font-bold text-stone-900 dark:text-stone-100'>
+            <section className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4'>
+              <h3 className='mb-2 text-sm font-bold text-studio-ink dark:text-stone-100'>
                 {t(
                   'production.scriptTab.commentsTitle',
                   { count: openComments.length },
@@ -570,12 +570,12 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
               ) : (
                 <div className='space-y-2'>
                   {canComment && !composer && (
-                    <p className='text-xs text-stone-500 dark:text-stone-400'>
+                    <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                       {t('production.scriptTab.pickLine', 'Bấm một dòng kịch bản để góp ý.')}
                     </p>
                   )}
                   {comments.length === 0 ? (
-                    <p className='text-xs text-stone-400 dark:text-stone-500'>
+                    <p className='text-xs text-studio-ink-faint dark:text-stone-500'>
                       {t('production.scriptTab.noComments', 'Chưa có góp ý.')}
                     </p>
                   ) : (
@@ -601,12 +601,12 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
             </section>
 
             <details
-              className='group rounded-xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-stone-900'
+              className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure dark:border-stone-800 dark:bg-stone-900'
               data-testid='script-checks-section'
             >
-              <summary className='flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-bold text-stone-900 dark:text-stone-100 [&::-webkit-details-marker]:hidden'>
+              <summary className='flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-bold text-studio-ink dark:text-stone-100 [&::-webkit-details-marker]:hidden'>
                 <ChevronRight
-                  className='h-4 w-4 text-stone-500 dark:text-stone-400 transition-transform group-open:rotate-90'
+                  className='h-4 w-4 text-studio-ink-subtle dark:text-stone-400 transition-transform group-open:rotate-90'
                   aria-hidden='true'
                 />
                 {findingsQuery.isSuccess
@@ -657,10 +657,10 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                   onFindingToComment={handleFindingToComment}
                 />
               )}
-              <div className='border-t border-stone-100 px-4 py-2.5 dark:border-stone-800'>
+              <div className='border-t border-studio-line-soft px-4 py-2.5 dark:border-stone-800'>
                 <Link
                   to={buildScriptReviewUrl(workspaceId, seriesId, chapter.id)}
-                  className='text-xs text-stone-500 hover:text-stone-800 hover:underline dark:text-stone-400 dark:hover:text-stone-200'
+                  className='text-xs text-studio-ink-subtle hover:text-studio-ink hover:underline dark:text-stone-400 dark:hover:text-stone-200'
                 >
                   {t('production.scriptTab.openFull', 'Mở màn duyệt đầy đủ')}
                 </Link>
@@ -669,10 +669,10 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
 
             {scriptStatus === 'InReview' && (
               <section
-                className='rounded-xl border border-stone-200/80 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50 p-4 text-xs text-stone-700 dark:text-stone-300'
+                className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-800/50 p-4 text-xs text-studio-ink-muted dark:text-stone-300'
                 data-testid='script-status-block'
               >
-                <h3 className='mb-1 text-sm font-bold text-stone-900 dark:text-stone-100'>
+                <h3 className='mb-1 text-sm font-bold text-studio-ink dark:text-stone-100'>
                   {t('production.scriptTab.statusTitle', 'Trạng thái')}
                 </h3>
                 {openComments.length > 0
