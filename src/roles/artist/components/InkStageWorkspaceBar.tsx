@@ -1,7 +1,8 @@
 /* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/ */
 import React, { useEffect } from 'react';
-import { Eye, EyeOff, ShieldCheck, Upload, CheckCircle2, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, Upload, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 
 export type InkingNib = 'g-pen' | 'maru-pen' | 'turnip-pen' | 'fill-bucket';
 export type ScreenToneLpi = 60 | 80 | 100;
@@ -102,7 +103,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
           }`}
         >
           {isUploading ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin' />
+            <Spinner size='sm' tone='current' />
           ) : hasInkArtwork ? (
             <CheckCircle2 className='w-3.5 h-3.5 text-indigo-700' />
           ) : (
@@ -132,7 +133,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
             className={`flex items-center gap-1 font-semibold cursor-pointer ${
               pencilUnderlayVisible && hasPencilArt
                 ? 'text-cyan-700 font-bold'
-                : 'text-stone-500 hover:text-stone-800'
+                : 'text-studio-ink-subtle hover:text-studio-ink'
             } ${!hasPencilArt ? 'opacity-40 cursor-not-allowed' : ''}`}
           >
             {pencilUnderlayVisible && hasPencilArt ? (
@@ -153,7 +154,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
             disabled={!hasPencilArt || !pencilUnderlayVisible}
             className='w-14 accent-cyan-600 h-1 bg-stone-300 rounded cursor-pointer disabled:opacity-40'
           />
-          <span className='font-mono text-xs text-stone-600 w-6 text-right'>
+          <span className='font-mono text-xs text-studio-ink-muted w-6 text-right'>
             {pencilUnderlayVisible && hasPencilArt ? `${pencilUnderlayOpacity}%` : '0%'}
           </span>
         </div>
@@ -169,7 +170,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
           className={`h-7 flex items-center gap-1 px-2.5 rounded-lg border font-semibold text-xs cursor-pointer transition-colors ${
             safeZoneVisible
               ? 'bg-emerald-50 text-emerald-900 border-emerald-300 font-bold'
-              : 'bg-[#F3EFE6] text-stone-700 border-[#DDD6C8] hover:bg-stone-100'
+              : 'bg-[#F3EFE6] text-stone-700 border-[#DDD6C8] hover:bg-studio-hover'
           }`}
         >
           <ShieldCheck className='w-3 h-3 text-emerald-600' />

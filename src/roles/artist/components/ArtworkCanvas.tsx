@@ -59,21 +59,21 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
   };
 
   return (
-    <div className='flex-1 flex flex-col md:flex-row bg-[#FAF8F4] overflow-hidden'>
+    <div className='flex-1 flex flex-col md:flex-row bg-studio-paper-warm overflow-hidden'>
       {/* Left Panel: Canvas Area */}
       <div className='flex-1 flex flex-col p-6 overflow-hidden'>
         <div className='flex items-center justify-between mb-4'>
-          <h3 className='font-display font-bold text-xl text-[#171717] flex items-center gap-2'>
+          <h3 className='font-display font-bold text-xl text-studio-ink flex items-center gap-2'>
             <ImageIcon className='w-5 h-5 text-[#3B82F6]' />
             Artwork Canvas
           </h3>
           <div className='flex items-center gap-3'>
             {isReadOnly && (
-              <span className='px-2 py-1 bg-[#F3F3F3] text-[#737373] text-xs font-bold rounded uppercase'>
+              <span className='px-2 py-1 bg-[#F3F3F3] text-studio-ink-subtle text-xs font-bold rounded uppercase'>
                 Read-Only
               </span>
             )}
-            <div className='flex bg-white border border-[#E7E7E7] rounded p-1'>
+            <div className='flex bg-studio-paper-pure border border-studio-line-soft rounded p-1'>
               <button
                 onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}
                 className='p-1 hover:bg-[#F3F3F3] rounded'
@@ -102,7 +102,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
         />
 
         <div
-          className={`flex-1 relative border-2 border-dashed ${fileInfo ? 'border-transparent bg-[#E0E0E0] shadow-inner' : 'border-[#D4D4D4] bg-white hover:border-[#3B82F6] hover:bg-[#EFF6FF] transition-colors cursor-pointer'} rounded-xl overflow-auto flex items-center justify-center`}
+          className={`flex-1 relative border-2 border-dashed ${fileInfo ? 'border-transparent bg-[#E0E0E0] shadow-inner' : 'border-[#D4D4D4] bg-studio-paper-pure hover:border-[#3B82F6] hover:bg-[#EFF6FF] transition-colors cursor-pointer'} rounded-xl overflow-auto flex items-center justify-center`}
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           onClick={() => {
@@ -112,13 +112,13 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
           {!fileInfo ? (
             <div className='flex flex-col items-center justify-center text-[#A3A3A3] p-6 text-center'>
               <div className='w-16 h-16 bg-[#F3F3F3] rounded-full flex items-center justify-center mb-4'>
-                <UploadCloud className='w-8 h-8 text-[#555555]' />
+                <UploadCloud className='w-8 h-8 text-studio-ink-muted' />
               </div>
-              <p className='font-bold text-[#171717] text-lg mb-1'>
+              <p className='font-bold text-studio-ink text-lg mb-1'>
                 {isReadOnly ? t('artworkCanvas.emptyReadOnly') : t('artworkCanvas.dropHere')}
               </p>
               {!isReadOnly && <p className='text-sm'>{t('artworkCanvas.orClickToSelect')}</p>}
-              <p className='text-xs font-mono mt-4 border border-[#E7E7E7] px-2 py-1 rounded bg-white'>
+              <p className='text-xs font-mono mt-4 border border-studio-line-soft px-2 py-1 rounded bg-studio-paper-pure'>
                 {t('artworkCanvas.fileFormatsLimit')}
               </p>
             </div>
@@ -127,7 +127,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
               className='relative'
               style={{ transform: `scale(${scale})`, transition: 'transform 0.2s ease-out' }}
             >
-              <div className='w-[600px] h-[800px] bg-white shadow-2xl flex flex-col items-center justify-center border border-[#E7E7E7] overflow-hidden'>
+              <div className='pf-paper-light w-[600px] h-[800px] bg-studio-paper-pure shadow-2xl flex flex-col items-center justify-center border border-studio-line-soft overflow-hidden'>
                 {fileInfo.previewUrl ? (
                   <img
                     src={fileInfo.previewUrl}
@@ -147,10 +147,10 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
       </div>
 
       {/* Right Panel: Tools & Layers */}
-      <div className='w-full md:w-[280px] shrink-0 bg-white border-l border-[#E7E7E7] flex flex-col'>
-        <div className='p-4 border-b border-[#E7E7E7] flex items-center gap-2'>
+      <div className='w-full md:w-[280px] shrink-0 bg-studio-paper-pure border-l border-studio-line-soft flex flex-col'>
+        <div className='p-4 border-b border-studio-line-soft flex items-center gap-2'>
           <Layers className='w-4 h-4 text-[#3B82F6]' />
-          <h4 className='font-bold text-sm uppercase tracking-wider text-[#171717]'>
+          <h4 className='font-bold text-sm uppercase tracking-wider text-studio-ink'>
             {t('artworkCanvas.artworkInfo')}
           </h4>
         </div>
@@ -164,18 +164,18 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
               <div className='bg-[#F8F6F0] rounded-lg p-3 space-y-2 text-xs font-mono text-[#555555]'>
                 <div className='flex justify-between'>
                   <span className='text-[#A3A3A3]'>{t('artworkCanvas.fileName')}</span>
-                  <span className='font-bold text-[#171717] truncate max-w-[140px]'>
+                  <span className='font-bold text-studio-ink truncate max-w-[140px]'>
                     {fileInfo.name}
                   </span>
                 </div>
                 <div className='flex justify-between'>
                   <span className='text-[#A3A3A3]'>{t('artworkCanvas.fileSize')}</span>
-                  <span className='font-bold text-[#171717]'>{fileInfo.size}</span>
+                  <span className='font-bold text-studio-ink'>{fileInfo.size}</span>
                 </div>
               </div>
             </div>
 
-            <div className='pt-4 border-t border-[#E7E7E7] flex gap-2'>
+            <div className='pt-4 border-t border-studio-line-soft flex gap-2'>
               {!isReadOnly && (
                 <button
                   onClick={() => setFileInfo(null)}

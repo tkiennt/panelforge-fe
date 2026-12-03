@@ -145,10 +145,10 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
           width: '580px',
           height: '820px',
         }}
-        className='bg-white shadow-xl border border-stone-300 rounded-sm relative transition-transform duration-200 ease-out shrink-0 p-8 flex flex-col justify-between'
+        className='pf-paper-light bg-studio-paper-pure shadow-xl border border-studio-line rounded-sm relative transition-transform duration-200 ease-out shrink-0 p-8 flex flex-col justify-between'
       >
         {/* Subtle Manga Margins & Bleed Guides */}
-        <div className='absolute inset-4 border border-dashed border-stone-200 pointer-events-none' />
+        <div className='absolute inset-4 border border-dashed border-studio-line-soft pointer-events-none' />
 
         {/* Dynamic Panels Layout Container */}
         <div className='relative w-full h-full'>
@@ -178,7 +178,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                   isSelected
                     ? 'ring-4 ring-orange-500/80 shadow-md z-20'
                     : 'hover:border-orange-500/70 z-10'
-                } ${isDragOver ? 'ring-4 ring-orange-500 bg-orange-500/10' : 'bg-stone-50/50'}`}
+                } ${isDragOver ? 'ring-4 ring-orange-500 bg-orange-500/10' : 'bg-studio-paper-warm/50'}`}
               >
                 {/* Top-Left Header Badges: Panel Number & Reading Order */}
                 <div className='absolute top-2 left-2 flex items-center gap-1 z-30 pointer-events-none'>
@@ -189,11 +189,11 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                   >
                     #{panel.panelNumber}
                   </span>
-                  <span className='text-xs font-mono font-medium px-1.5 py-0.5 rounded bg-white/90 text-stone-800 border border-stone-200 shadow-2xs'>
+                  <span className='text-xs font-mono font-medium px-1.5 py-0.5 rounded bg-studio-paper-pure/90 text-studio-ink border border-studio-line-soft shadow-2xs'>
                     {t('artworkDropzone.readingOrder', { order: panel.readingOrder })}
                   </span>
                   {panel.cameraAngle && (
-                    <span className='text-xs font-mono px-1 py-0.5 rounded bg-stone-100/90 text-stone-600 border border-stone-200 uppercase'>
+                    <span className='text-xs font-mono px-1 py-0.5 rounded bg-studio-hover/90 text-studio-ink-muted border border-studio-line-soft uppercase'>
                       {panel.cameraAngle}
                     </span>
                   )}
@@ -225,7 +225,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                           e.stopPropagation();
                           triggerFileInput(panel.id);
                         }}
-                        className='p-1.5 rounded-md bg-white hover:bg-orange-50 text-stone-800 hover:text-orange-600 transition-colors shadow-sm cursor-pointer'
+                        className='p-1.5 rounded-md bg-studio-paper-pure hover:bg-studio-accent-soft text-studio-ink hover:text-orange-600 transition-colors shadow-sm cursor-pointer'
                       >
                         <RefreshCw className='w-3.5 h-3.5' />
                       </button>
@@ -237,7 +237,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                           e.stopPropagation();
                           onZoomArtwork?.(panel.id);
                         }}
-                        className='p-1.5 rounded-md bg-white hover:bg-stone-100 text-stone-800 transition-colors shadow-sm cursor-pointer'
+                        className='p-1.5 rounded-md bg-studio-paper-pure hover:bg-studio-hover text-studio-ink transition-colors shadow-sm cursor-pointer'
                       >
                         <Eye className='w-3.5 h-3.5' />
                       </button>
@@ -249,7 +249,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                           e.stopPropagation();
                           onDeleteArtwork?.(panel.id);
                         }}
-                        className='p-1.5 rounded-md bg-white hover:bg-red-50 text-stone-800 hover:text-red-600 transition-colors shadow-sm cursor-pointer'
+                        className='p-1.5 rounded-md bg-studio-paper-pure hover:bg-red-50 text-studio-ink hover:text-red-600 transition-colors shadow-sm cursor-pointer'
                       >
                         <Trash2 className='w-3.5 h-3.5' />
                       </button>
@@ -257,7 +257,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                   </div>
                 ) : (
                   /* Empty Dropzone Target State */
-                  <div className='w-full h-full flex flex-col items-center justify-center p-3 text-center transition-colors border border-dashed border-stone-300 m-1 rounded-sm bg-white/60 hover:bg-orange-50/40'>
+                  <div className='w-full h-full flex flex-col items-center justify-center p-3 text-center transition-colors border border-dashed border-studio-line m-1 rounded-sm bg-studio-paper-pure/60 hover:bg-studio-accent-soft/40'>
                     {isDragOver ? (
                       <div className='flex flex-col items-center gap-1 text-orange-600 animate-pulse'>
                         <Upload className='w-6 h-6 stroke-[2]' />
@@ -267,15 +267,15 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                       </div>
                     ) : (
                       <div className='flex flex-col items-center gap-2'>
-                        <div className='w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-400 group-hover:bg-orange-100 group-hover:text-orange-600 transition-colors'>
+                        <div className='w-8 h-8 rounded-full bg-studio-hover flex items-center justify-center text-studio-ink-faint group-hover:bg-orange-100 group-hover:text-orange-600 transition-colors'>
                           <ImageIcon className='w-4 h-4' />
                         </div>
 
                         <div className='space-y-0.5'>
-                          <p className='text-xs font-semibold text-stone-700'>
+                          <p className='text-xs font-semibold text-studio-ink-muted'>
                             {t('artworkDropzone.dragDropHere')}
                           </p>
-                          <p className='text-xs text-stone-400'>
+                          <p className='text-xs text-studio-ink-faint'>
                             {t('artworkDropzone.supportedFormats')}
                           </p>
                         </div>
@@ -300,7 +300,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                               onSelectPanel(panel.id);
                             }}
                             title={t('artworkDropzone.pasteTitle')}
-                            className='px-2 py-1 text-xs font-medium rounded bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 transition-colors cursor-pointer shadow-2xs flex items-center gap-1'
+                            className='px-2 py-1 text-xs font-medium rounded bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted border border-studio-line transition-colors cursor-pointer shadow-2xs flex items-center gap-1'
                           >
                             <Clipboard className='w-3 h-3' />
                             <span>{t('artworkDropzone.pasteButton')}</span>
@@ -316,8 +316,8 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
         </div>
 
         {/* Page Footer Note */}
-        <div className='text-center pt-2 border-t border-stone-100'>
-          <span className='text-xs font-mono text-stone-400 uppercase tracking-widest'>
+        <div className='text-center pt-2 border-t border-studio-line-soft'>
+          <span className='text-xs font-mono text-studio-ink-faint uppercase tracking-widest'>
             {t('artworkDropzone.footerNote', { pageNumber })}
           </span>
         </div>
@@ -327,18 +327,18 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
       <div
         data-testid='canvas-zoom-control-bar'
         onClick={(e) => e.stopPropagation()}
-        className='absolute bottom-5 right-5 bg-white/95 backdrop-blur-xs border border-stone-300 rounded-xl p-1.5 shadow-lg flex items-center gap-1 text-stone-700 z-40'
+        className='absolute bottom-5 right-5 bg-studio-paper-pure/95 backdrop-blur-xs border border-studio-line rounded-xl p-1.5 shadow-lg flex items-center gap-1 text-studio-ink-muted z-40'
       >
         <button
           type='button'
           onClick={() => setZoomLevel((z) => Math.max(50, z - 10))}
           title={t('artworkDropzone.zoomOutTitle')}
-          className='p-1.5 rounded-lg hover:bg-stone-100 active:bg-stone-200 transition-colors cursor-pointer'
+          className='p-1.5 rounded-lg hover:bg-studio-hover active:bg-studio-track transition-colors cursor-pointer'
         >
           <ZoomOut className='w-4 h-4' />
         </button>
 
-        <span className='text-xs font-mono font-bold w-12 text-center text-stone-900 select-none'>
+        <span className='text-xs font-mono font-bold w-12 text-center text-studio-ink select-none'>
           {zoomLevel}%
         </span>
 
@@ -346,7 +346,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
           type='button'
           onClick={() => setZoomLevel((z) => Math.min(180, z + 10))}
           title={t('artworkDropzone.zoomInTitle')}
-          className='p-1.5 rounded-lg hover:bg-stone-100 active:bg-stone-200 transition-colors cursor-pointer'
+          className='p-1.5 rounded-lg hover:bg-studio-hover active:bg-studio-track transition-colors cursor-pointer'
         >
           <ZoomIn className='w-4 h-4' />
         </button>
@@ -357,7 +357,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
           type='button'
           onClick={() => setZoomLevel(100)}
           title={t('artworkDropzone.resetZoomTitle')}
-          className='p-1.5 rounded-lg hover:bg-stone-100 active:bg-stone-200 transition-colors cursor-pointer text-xs font-mono font-semibold'
+          className='p-1.5 rounded-lg hover:bg-studio-hover active:bg-studio-track transition-colors cursor-pointer text-xs font-mono font-semibold'
         >
           <Maximize2 className='w-3.5 h-3.5' />
         </button>
