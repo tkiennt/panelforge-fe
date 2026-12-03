@@ -179,9 +179,9 @@ const EditionCard: React.FC<EditionCardProps> = ({
   const isNotOpened = pagesError instanceof EditionApiError && pagesError.status === 409;
 
   return (
-    <article className='flex flex-col gap-3 rounded-xl border border-stone-200/80 bg-white p-4'>
+    <article className='flex flex-col gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
       <header className='flex flex-wrap items-center justify-between gap-2'>
-        <span className='flex min-w-0 items-center gap-2 text-sm font-bold text-stone-900'>
+        <span className='flex min-w-0 items-center gap-2 text-sm font-bold text-studio-ink'>
           <span
             className={cn('size-3 shrink-0 rounded-sm', getLangToken(languageCode).colorClass)}
             aria-hidden='true'
@@ -199,9 +199,9 @@ const EditionCard: React.FC<EditionCardProps> = ({
       </header>
 
       {(task.isLead || task.myPageNumbers.length > 0) && (
-        <p className='flex flex-wrap items-center gap-x-2 text-xs text-stone-600'>
+        <p className='flex flex-wrap items-center gap-x-2 text-xs text-studio-ink-muted'>
           {task.isLead && (
-            <span className='rounded-full border border-orange-200 bg-orange-50 px-2 font-semibold text-orange-700'>
+            <span className='rounded-full border border-orange-200 bg-studio-accent-soft px-2 font-semibold text-orange-700'>
               {t('production.lettererLoc.leadAssignee')}
             </span>
           )}
@@ -247,7 +247,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
         </Alert>
       ) : pages.length > 0 ? (
         <div className='space-y-2'>
-          <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-stone-100'>
+          <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-studio-hover'>
             {PAGE_STATE_ORDER.filter((s) => (counts.get(s) ?? 0) > 0).map((s) => (
               <span
                 key={s}
@@ -256,11 +256,11 @@ const EditionCard: React.FC<EditionCardProps> = ({
               />
             ))}
           </div>
-          <p className='text-xs text-stone-600'>
+          <p className='text-xs text-studio-ink-muted'>
             {PAGE_STATE_ORDER.filter((s) => (counts.get(s) ?? 0) > 0).map((s, idx) => (
               <React.Fragment key={s}>
                 {idx > 0 && ' · '}
-                <strong className='font-bold text-stone-900'>{counts.get(s) ?? 0}</strong>{' '}
+                <strong className='font-bold text-studio-ink'>{counts.get(s) ?? 0}</strong>{' '}
                 {pageStateLabel[s]}
               </React.Fragment>
             ))}
@@ -276,12 +276,12 @@ const EditionCard: React.FC<EditionCardProps> = ({
               return (
                 <li
                   key={p.pageId}
-                  className='flex flex-wrap items-start justify-between gap-2 rounded-md px-1.5 py-1.5 text-xs hover:bg-stone-50'
+                  className='flex flex-wrap items-start justify-between gap-2 rounded-md px-1.5 py-1.5 text-xs hover:bg-studio-paper-warm'
                 >
                   <span className='min-w-0'>
                     <button
                       type='button'
-                      className='rounded px-1 py-0.5 font-semibold text-stone-900 underline decoration-stone-300 underline-offset-4 hover:text-orange-700 focus-visible:outline-orange-500'
+                      className='rounded px-1 py-0.5 font-semibold text-studio-ink underline decoration-stone-300 underline-offset-4 hover:text-orange-700 focus-visible:outline-orange-500'
                       onClick={() => navigate(deskUrl(p.pageNumber))}
                     >
                       {t(
@@ -290,10 +290,12 @@ const EditionCard: React.FC<EditionCardProps> = ({
                         `Trang ${p.pageNumber}`,
                       )}
                     </button>{' '}
-                    <span className='text-stone-500 tabular-nums'>
+                    <span className='text-studio-ink-subtle tabular-nums'>
                       {p.translatedBalloons}/{p.totalBalloons}
                     </span>
-                    {canSubmit && block && <span className='block text-stone-600'>{block}</span>}
+                    {canSubmit && block && (
+                      <span className='block text-studio-ink-muted'>{block}</span>
+                    )}
                     {p.status === 'ReworkRequired' && p.reviewNote && (
                       <span
                         className={cn('block break-words', toneTokens.bad.text)}
@@ -401,7 +403,7 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
   if (myEditionTasks.length === 0) {
     return (
       <EmptyState
-        className='border-solid bg-stone-50/70'
+        className='border-solid bg-studio-paper-warm/70'
         icon={<Languages aria-hidden='true' />}
         title={t(
           'production.lettererLoc.emptyTitle',

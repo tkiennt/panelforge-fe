@@ -218,12 +218,12 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
       )}
     >
       <section className='min-w-0 space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50/60 p-4'>
+        <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-studio-accent-soft/60 p-4'>
           <div>
-            <h3 className='text-sm font-bold text-stone-900'>
+            <h3 className='text-sm font-bold text-studio-ink'>
               {t('production.lettererLetter.pageList', 'Trang đặt chữ')}
             </h3>
-            <p className='mt-0.5 text-xs text-stone-600'>
+            <p className='mt-0.5 text-xs text-studio-ink-muted'>
               {t('production.lettererLetter.stripHint', 'Bấm một trang để mở bàn chữ tại trang đó')}
             </p>
           </div>
@@ -239,7 +239,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
         </div>
 
         {myTasks.length === 0 ? (
-          <p className='text-sm text-stone-600'>
+          <p className='text-sm text-studio-ink-muted'>
             {t(
               'production.lettererLetter.noPagesAssigned',
               'Bạn chưa được giao trang nào ở chương này.',
@@ -294,14 +294,16 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
                 onClick={() => navigate(deskUrl(page.pageNumber))}
                 className={cn(
                   'flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500',
-                  canOpen ? 'cursor-pointer bg-white hover:border-orange-400' : 'bg-stone-50',
+                  canOpen
+                    ? 'cursor-pointer bg-studio-paper-pure hover:border-orange-400'
+                    : 'bg-studio-paper-warm',
                   recommended || wasOpened
-                    ? 'border-orange-400 bg-orange-50/40'
-                    : 'border-stone-200',
+                    ? 'border-orange-400 bg-studio-accent-soft/40'
+                    : 'border-studio-line-soft',
                   wasOpened && 'ring-1 ring-orange-400/60',
                 )}
               >
-                <span className='text-sm font-bold text-stone-900'>
+                <span className='text-sm font-bold text-studio-ink'>
                   {t('production.lettererLetter.page', { page: page.pageNumber })}
                 </span>
                 <span className={cn('flex items-center gap-1.5 text-xs font-medium', tone.text)}>
@@ -317,7 +319,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
         </div>
 
         {!hasRequestsPanel && (
-          <p className='flex items-center gap-2 border-t border-stone-200 pt-3 text-xs text-stone-600'>
+          <p className='flex items-center gap-2 border-t border-studio-line-soft pt-3 text-xs text-studio-ink-muted'>
             <CheckCircle2 className='size-4 text-emerald-600' aria-hidden='true' />
             {pagesByState.get('fix')?.length
               ? t('production.lettererLetter.noReworkNotes', 'Chưa có ghi chú sửa từ Editor.')
@@ -327,8 +329,8 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
       </section>
 
       {hasRequestsPanel && (
-        <section className='space-y-3 rounded-xl border border-stone-200/80 bg-white p-4'>
-          <h3 className='text-sm font-bold text-stone-900'>
+        <section className='space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+          <h3 className='text-sm font-bold text-studio-ink'>
             {t('production.lettererLetter.crTitle', 'Yêu cầu sửa cho bạn')}
           </h3>
           {crQuery.isLoading ? (

@@ -145,9 +145,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
       onShowToast?.(t('production.lettering.chapterSelection.cannotOpenTitle'), blockReason);
       return;
     }
-    navigate(
-      buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id }),
-    );
+    navigate(buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id }));
   };
 
   const getStatusBadge = (chapter: ChapterDto) => {
@@ -184,7 +182,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
   return (
     <PageContainer
       data-testid='letterer-chapter-selection-view'
-      className='space-y-6 py-6 text-stone-900 font-sans'
+      className='space-y-6 py-6 text-studio-ink font-sans'
     >
       {/* 1. TOP-BAR: TIÊU ĐỀ & THỐNG KÊ NHANH */}
       <PageHeader
@@ -193,7 +191,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
         title={t('production.lettering.chapterSelection.heading', { series: seriesTitle })}
         description={
           <span>
-            <strong className='text-stone-900 font-semibold'>
+            <strong className='text-studio-ink font-semibold'>
               {t('production.lettering.chapterSelection.subHeadingStrong')}
             </strong>{' '}
             {t('production.lettering.chapterSelection.subHeadingDesc')}
@@ -203,12 +201,12 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
           <div className='flex items-center gap-3 flex-wrap shrink-0'>
             <div
               data-testid='letterer-stats-total'
-              className='bg-white border border-head-line rounded-xl px-4 py-2.5 shadow-2xs min-w-[100px]'
+              className='bg-studio-paper-pure border border-head-line rounded-xl px-4 py-2.5 shadow-2xs min-w-[100px]'
             >
-              <div className='text-xs uppercase font-bold tracking-wider text-stone-500'>
+              <div className='text-xs uppercase font-bold tracking-wider text-studio-ink-subtle'>
                 {t('production.lettering.chapterSelection.statsTotal')}
               </div>
-              <div className='text-xl font-black text-stone-900 mt-0.5'>{stats.total}</div>
+              <div className='text-xl font-black text-studio-ink mt-0.5'>{stats.total}</div>
             </div>
 
             <div
@@ -235,21 +233,21 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
       />
 
       {/* 2. THANH CÔNG CỤ TÌM KIẾM, BỘ LỌC VÀ CHUYỂN DẠNG HIỂN THỊ */}
-      <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-stone-200/80 shadow-2xs'>
-        <div className='flex-1 flex items-center gap-2.5 bg-white border border-head-line rounded-xl px-3.5 py-2 focus-within:border-[#C2410C] focus-within:ring-2 focus-within:ring-[#C2410C]/15 transition-all shadow-inner'>
-          <Search className='w-4 h-4 text-stone-500 shrink-0' />
+      <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-studio-paper-pure p-3.5 rounded-2xl border border-studio-line-soft/80 shadow-2xs'>
+        <div className='flex-1 flex items-center gap-2.5 bg-studio-paper-pure border border-head-line rounded-xl px-3.5 py-2 focus-within:border-studio-accent-dark focus-within:ring-2 focus-within:ring-[#C2410C]/15 transition-all shadow-inner'>
+          <Search className='w-4 h-4 text-studio-ink-subtle shrink-0' />
           <input
             type='text'
             data-testid='letterer-chapter-search-input'
             placeholder={t('production.lettering.chapterSelection.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className='w-full bg-transparent text-xs text-stone-900 placeholder:text-stone-400 outline-none'
+            className='w-full bg-transparent text-xs text-studio-ink placeholder:text-studio-ink-faint outline-none'
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className='text-stone-500 hover:text-stone-900 text-xs font-bold px-1 cursor-pointer'
+              className='text-studio-ink-subtle hover:text-studio-ink text-xs font-bold px-1 cursor-pointer'
             >
               ✕
             </button>
@@ -257,7 +255,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
         </div>
 
         <div className='flex items-center gap-2 flex-wrap'>
-          <div className='flex items-center bg-[#F3F0E9] p-1 rounded-xl border border-head-line text-xs'>
+          <div className='flex items-center bg-studio-paper p-1 rounded-xl border border-head-line text-xs'>
             {(
               [
                 { id: 'all', label: t('production.lettering.chapterSelection.filterAll') },
@@ -277,8 +275,8 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-white text-[#C2410C] font-bold shadow-2xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-studio-paper-pure text-studio-accent-text font-bold shadow-2xs'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 {tab.label}
@@ -286,12 +284,12 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
             ))}
           </div>
 
-          <div className='flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-head-line text-xs'>
-            <ArrowUpDown className='w-3.5 h-3.5 text-stone-500' />
+          <div className='flex items-center gap-1.5 bg-studio-paper-pure px-3 py-1.5 rounded-xl border border-head-line text-xs'>
+            <ArrowUpDown className='w-3.5 h-3.5 text-studio-ink-subtle' />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortByType)}
-              className='bg-transparent text-xs font-medium text-stone-900 outline-none cursor-pointer'
+              className='bg-transparent text-xs font-medium text-studio-ink outline-none cursor-pointer'
             >
               <option value='chapter_asc'>
                 {t('production.lettering.chapterSelection.sortChapterAsc')}
@@ -308,13 +306,13 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
             </select>
           </div>
 
-          <div className='flex items-center bg-[#F3F0E9] p-1 rounded-xl border border-head-line'>
+          <div className='flex items-center bg-studio-paper p-1 rounded-xl border border-head-line'>
             <button
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'grid'
-                  ? 'bg-white text-[#C2410C] shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-900'
+                  ? 'bg-studio-paper-pure text-studio-accent-text shadow-2xs'
+                  : 'text-studio-ink-subtle hover:text-studio-ink'
               }`}
               title={t('production.lettering.chapterSelection.viewGridTitle')}
             >
@@ -324,8 +322,8 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'table'
-                  ? 'bg-white text-[#C2410C] shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-900'
+                  ? 'bg-studio-paper-pure text-studio-accent-text shadow-2xs'
+                  : 'text-studio-ink-subtle hover:text-studio-ink'
               }`}
               title={t('production.lettering.chapterSelection.viewTableTitle')}
             >
@@ -336,19 +334,21 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
           <button
             onClick={loadData}
             disabled={loading}
-            className='p-2 rounded-xl bg-white hover:bg-stone-50 border border-head-line text-stone-600 hover:text-stone-900 transition-colors shadow-2xs cursor-pointer'
+            className='p-2 rounded-xl bg-studio-paper-pure hover:bg-studio-paper-warm border border-head-line text-studio-ink-muted hover:text-studio-ink transition-colors shadow-2xs cursor-pointer'
             title={t('production.lettering.chapterSelection.reloadTitle')}
           >
-            <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin text-[#C2410C]' : ''}`} />
+            <RotateCcw
+              className={`w-4 h-4 ${loading ? 'animate-spin text-studio-accent-text' : ''}`}
+            />
           </button>
         </div>
       </div>
 
       {/* 3. NỘI DUNG CHÍNH: DANH SÁCH CHƯƠNG */}
       {loading ? (
-        <div className='bg-white rounded-2xl border border-head-line p-16 flex flex-col items-center justify-center gap-3 shadow-xs'>
-          <Loader2 className='w-8 h-8 text-[#C2410C] animate-spin' />
-          <span className='text-xs font-semibold text-stone-500'>
+        <div className='bg-studio-paper-pure rounded-2xl border border-head-line p-16 flex flex-col items-center justify-center gap-3 shadow-xs'>
+          <Loader2 className='w-8 h-8 text-studio-accent-text animate-spin' />
+          <span className='text-xs font-semibold text-studio-ink-subtle'>
             {t('production.lettering.chapterSelection.loading')}
           </span>
         </div>
@@ -358,22 +358,22 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
           <p className='text-sm font-bold text-red-900'>{error}</p>
           <button
             onClick={loadData}
-            className='px-4 py-2 bg-white border border-red-300 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 shadow-xs cursor-pointer'
+            className='px-4 py-2 bg-studio-paper-pure border border-red-300 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 shadow-xs cursor-pointer'
           >
             {t('production.lettering.chapterSelection.retry')}
           </button>
         </div>
       ) : filteredChapters.length === 0 ? (
         <div className='bg-head-wash rounded-2xl border border-dashed border-head-line p-12 text-center flex flex-col items-center gap-3'>
-          <div className='w-12 h-12 rounded-2xl bg-[#FFF2E6] border border-[#F97316]/30 flex items-center justify-center text-[#C2410C]'>
+          <div className='w-12 h-12 rounded-2xl bg-studio-accent-soft border border-studio-accent/30 flex items-center justify-center text-studio-accent-text'>
             <Type className='w-6 h-6' />
           </div>
-          <h3 className='text-sm font-bold font-serif text-stone-900'>
+          <h3 className='text-sm font-bold font-serif text-studio-ink'>
             {searchQuery || statusFilter !== 'all'
               ? t('production.lettering.chapterSelection.emptyFilteredTitle')
               : t('production.lettering.chapterSelection.emptySeriesTitle')}
           </h3>
-          <p className='text-xs text-stone-500 max-w-sm'>
+          <p className='text-xs text-studio-ink-subtle max-w-sm'>
             {searchQuery || statusFilter !== 'all'
               ? t('production.lettering.chapterSelection.emptyFilteredDesc')
               : t('production.lettering.chapterSelection.emptySeriesDesc')}
@@ -390,15 +390,15 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                 onClick={() => !blockReason && handleSelectChapter(chap)}
                 aria-disabled={blockReason ? 'true' : undefined}
                 title={blockReason || undefined}
-                className={`group bg-white border border-stone-200/80 rounded-2xl p-5 shadow-2xs transition-all duration-200 flex flex-col justify-between gap-4 ${
+                className={`group bg-studio-paper-pure border border-studio-line-soft/80 rounded-2xl p-5 shadow-2xs transition-all duration-200 flex flex-col justify-between gap-4 ${
                   blockReason
                     ? 'cursor-not-allowed opacity-70'
-                    : 'hover:border-[#F97316]/60 hover:shadow-md cursor-pointer'
+                    : 'hover:border-studio-accent/60 hover:shadow-md cursor-pointer'
                 }`}
               >
                 <div className='space-y-3'>
                   <div className='flex items-center justify-between gap-2 flex-wrap'>
-                    <span className='font-mono text-xs font-black px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E5E0D8] text-stone-900 group-hover:border-[#F97316]/50 transition-colors'>
+                    <span className='font-mono text-xs font-black px-2.5 py-1 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-studio-ink group-hover:border-studio-accent/50 transition-colors'>
                       {t('production.lettering.chapterSelection.chapterBadge', {
                         number: chap.chapterNumber,
                       })}
@@ -407,26 +407,26 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                   </div>
 
                   <div>
-                    <h3 className='text-sm font-bold font-serif text-stone-900 group-hover:text-[#C2410C] transition-colors line-clamp-2 leading-snug'>
+                    <h3 className='text-sm font-bold font-serif text-studio-ink group-hover:text-studio-accent-text transition-colors line-clamp-2 leading-snug'>
                       {chap.title ||
                         t('production.lettering.chapterSelection.chapterNumber', {
                           number: chap.chapterNumber,
                         })}
                     </h3>
                     {chap.outline && (
-                      <p className='text-xs text-[#57534E] line-clamp-3 mt-1.5 leading-relaxed bg-[#FAF8F5] p-2.5 rounded-xl border border-[#EBE7DF]'>
+                      <p className='text-xs text-studio-ink-muted line-clamp-3 mt-1.5 leading-relaxed bg-studio-paper-warm p-2.5 rounded-xl border border-[#EBE7DF]'>
                         {chap.outline}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className='pt-3 border-t border-[#EBE7DF] flex items-center justify-between text-xs text-stone-500'>
+                <div className='pt-3 border-t border-[#EBE7DF] flex items-center justify-between text-xs text-studio-ink-subtle'>
                   <span className='flex items-center gap-1 font-mono text-xs'>
-                    <Type className='w-3 h-3 text-[#C2410C]' />
+                    <Type className='w-3 h-3 text-studio-accent-text' />
                     <span>{t('production.lettering.chapterSelection.cardTag')}</span>
                   </span>
-                  <span className='flex items-center gap-1 text-[#C2410C] font-bold group-hover:translate-x-0.5 transition-transform'>
+                  <span className='flex items-center gap-1 text-studio-accent-text font-bold group-hover:translate-x-0.5 transition-transform'>
                     <span>{t('production.lettering.chapterSelection.enterDesk')}</span>
                     <ArrowRight className='w-3.5 h-3.5' />
                   </span>
@@ -436,7 +436,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
           })}
         </div>
       ) : (
-        <div className='bg-white rounded-2xl border border-head-line shadow-2xs overflow-hidden'>
+        <div className='bg-studio-paper-pure rounded-2xl border border-head-line shadow-2xs overflow-hidden'>
           <table className='w-full text-left text-xs'>
             <thead className='bg-head-wash border-b border-head-line text-kraft-ink font-bold uppercase tracking-wider text-xs'>
               <tr>
@@ -452,7 +452,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                 </th>
               </tr>
             </thead>
-            <tbody className='divide-y divide-head-line text-stone-900'>
+            <tbody className='divide-y divide-head-line text-studio-ink'>
               {filteredChapters.map((chap) => {
                 const blockReason = getOpenBlockReason(chap, t);
                 return (
@@ -467,12 +467,12 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                         : 'hover:bg-[#FFF8F2] cursor-pointer'
                     }`}
                   >
-                    <td className='py-3 px-4 font-mono font-bold text-[#C2410C]'>
+                    <td className='py-3 px-4 font-mono font-bold text-studio-accent-text'>
                       {t('production.lettering.chapterSelection.chapterNumber', {
                         number: chap.chapterNumber,
                       })}
                     </td>
-                    <td className='py-3 px-4 font-bold font-serif max-w-md truncate group-hover:text-[#C2410C]'>
+                    <td className='py-3 px-4 font-bold font-serif max-w-md truncate group-hover:text-studio-accent-text'>
                       {chap.title ||
                         t('production.lettering.chapterSelection.chapterNumber', {
                           number: chap.chapterNumber,
@@ -484,7 +484,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                         type='button'
                         disabled={Boolean(blockReason)}
                         title={blockReason || undefined}
-                        className='inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] group-hover:underline disabled:cursor-not-allowed disabled:text-[#A8A29E] disabled:no-underline'
+                        className='inline-flex items-center gap-1 text-xs font-bold text-studio-accent-text group-hover:underline disabled:cursor-not-allowed disabled:text-studio-ink-faint disabled:no-underline'
                       >
                         <span>{t('production.lettering.chapterSelection.openDesk')}</span>
                         <ArrowRight className='w-3.5 h-3.5' />

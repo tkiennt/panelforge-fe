@@ -239,7 +239,9 @@ function LettererLetterMode({
     const cell = data.letterTaskByPageId.get(p.id);
     const state = cell ? classifyLetterTask(cell.task) : null;
     const { lines, placed } = pageLetteringProgress(
-      p, data.scriptLines ?? [], desk.balloons.elementsByPageId[p.id] ?? [],
+      p,
+      data.scriptLines ?? [],
+      desk.balloons.elementsByPageId[p.id] ?? [],
     );
     return {
       id: p.id,
@@ -293,12 +295,14 @@ function LettererLetterMode({
     ? pageLetteringProgress(page, data.scriptLines ?? [], desk.balloons.pageElements)
     : { lines: [], placed: 0 };
   const linesById = new Map((data.scriptLines ?? []).map((line) => [line.id, line]));
-  const misplaced = page ? desk.balloons.pageElements.flatMap((element) => {
-    const line = element.scriptLineId ? linesById.get(element.scriptLineId) : undefined;
-    return line && (line.pageId || line.pageNumber != null) && !isOnScriptPage(line, page)
-      ? [{ element, line }]
-      : [];
-  }) : [];
+  const misplaced = page
+    ? desk.balloons.pageElements.flatMap((element) => {
+        const line = element.scriptLineId ? linesById.get(element.scriptLineId) : undefined;
+        return line && (line.pageId || line.pageNumber != null) && !isOnScriptPage(line, page)
+          ? [{ element, line }]
+          : [];
+      })
+    : [];
   const unplacedOnPage = pageLines.length - placedOnPage;
   const staleOnPage = desk.balloons.pageElements.filter((el) => el.isStale).length;
   const submitBlockedReason = !data.hasLoadedScript
@@ -309,18 +313,18 @@ function LettererLetterMode({
     : misplaced.length > 0
       ? t('production.lettererDesk.misplacedTitle', { count: misplaced.length })
       : unplacedOnPage > 0
-      ? t(
-          'production.lettererDesk.blockedUnplaced',
-          { count: unplacedOnPage },
-          `Còn ${unplacedOnPage} lời chưa đặt`,
-        )
-      : staleOnPage > 0
         ? t(
-            'production.lettererDesk.blockedStale',
-            { count: staleOnPage },
-            `Còn ${staleOnPage} bóng lệch kịch bản`,
+            'production.lettererDesk.blockedUnplaced',
+            { count: unplacedOnPage },
+            `Còn ${unplacedOnPage} lời chưa đặt`,
           )
-        : null;
+        : staleOnPage > 0
+          ? t(
+              'production.lettererDesk.blockedStale',
+              { count: staleOnPage },
+              `Còn ${staleOnPage} bóng lệch kịch bản`,
+            )
+          : null;
 
   const resubmitChangeRequest = async (item: LettererCrItem) => {
     const target = data.pages.find((p) => p.pageNumber === item.pageNumber);
@@ -444,7 +448,7 @@ function LettererLetterMode({
         >
           <Minus className='h-4 w-4' aria-hidden='true' />
         </Button>
-        <span className='w-12 text-center text-xs font-semibold text-stone-700'>
+        <span className='w-12 text-center text-xs font-semibold text-studio-ink-muted'>
           {Math.round(zoom * 100)}%
         </span>
         <Button
@@ -466,7 +470,7 @@ function LettererLetterMode({
       >
         {t('production.lettererDesk.panelFrames')}
       </Button>
-      <label className='flex items-center gap-1.5 text-xs font-medium text-stone-600'>
+      <label className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-muted'>
         {t('production.lettererDesk.background', 'Nền')}
         <input
           type='range'
@@ -479,7 +483,7 @@ function LettererLetterMode({
         />
       </label>
       <span
-        className='ml-auto text-xs text-stone-500'
+        className='ml-auto text-xs text-studio-ink-subtle'
         title={
           readOnly
             ? undefined
@@ -658,65 +662,78 @@ function LettererLetterMode({
         aside={
           page && !isLoading && !data.deskError ? (
             <>
-            {misplaced.length > 0 && (
-              <Alert tone='warning' title={t('production.lettererDesk.misplacedTitle', { count: misplaced.length })}>
-                <ul className='space-y-2'>
-                  {misplaced.map(({ element, line }) => (
-                    <li key={element.elementId} className='flex items-center justify-between gap-2'>
-                      <span>{t('production.lettererDesk.misplacedLine', { page: line.pageNumber ?? '—' })} · {element.content}</span>
-                      {!readOnly && (
-                        <Button
-                          variant='secondary'
-                          size='sm'
-                          disabled={desk.balloons.pendingElementIds.has(element.elementId)}
-                          onClick={() => void desk.balloons.deleteElement(element.elementId)}
-                        >
-                          {t('production.lettererDesk.removeMisplaced')}
-                        </Button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Alert>
-            )}
-            <LettererLetterPanels
-              page={page}
-              chapterTitle={data.chapter?.title ?? undefined}
-              seriesId={seriesId}
-              scriptLines={data.scriptLines ?? []}
-              chapterPanels={data.pages.flatMap((pg) =>
-                (data.panelsByPageId[pg.id] ?? []).map((panel) => ({
-                  id: panel.id,
-                  pageId: pg.id,
-                  pageNumber: pg.pageNumber,
-                  panelNumber: panel.panelNumber || panel.readingOrder || 1,
-                })),
+              {misplaced.length > 0 && (
+                <Alert
+                  tone='warning'
+                  title={t('production.lettererDesk.misplacedTitle', { count: misplaced.length })}
+                >
+                  <ul className='space-y-2'>
+                    {misplaced.map(({ element, line }) => (
+                      <li
+                        key={element.elementId}
+                        className='flex items-center justify-between gap-2'
+                      >
+                        <span>
+                          {t('production.lettererDesk.misplacedLine', {
+                            page: line.pageNumber ?? '—',
+                          })}{' '}
+                          · {element.content}
+                        </span>
+                        {!readOnly && (
+                          <Button
+                            variant='secondary'
+                            size='sm'
+                            disabled={desk.balloons.pendingElementIds.has(element.elementId)}
+                            onClick={() => void desk.balloons.deleteElement(element.elementId)}
+                          >
+                            {t('production.lettererDesk.removeMisplaced')}
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Alert>
               )}
-              desk={desk}
-              dialogueTools={dialogueTools}
-              readOnly={readOnly}
-              canUseAiShorten={
-                normalizeWorkspaceRole(workspaceRole) === 'LETTERER' && Boolean(seriesId)
-              }
-              originalLang={data.originalLang}
-              changeRequests={changeRequests.items}
-              onOpenPage={(n) => {
-                const target = data.pages.find((p) => p.pageNumber === n);
-                if (target) selectPage(target.id);
-              }}
-              onObjectChangeRequest={changeRequests.objectChangeRequest}
-              onResubmitChangeRequest={resubmitChangeRequest}
-              isResubmitting={isResubmitting || cellActions.isBusy || Boolean(pendingResubmitItem)}
-              tab={panelTab}
-              onTabChange={setPanelTab}
-              bibleEntries={data.bibleEntries}
-              scriptAlerts={
-                sourceErrors.script || sourceErrors.bible || sourceErrors.cast
-                  ? scriptAlerts
-                  : undefined
-              }
-              isScriptLoading={data.isScriptLoading}
-            />
+              <LettererLetterPanels
+                page={page}
+                chapterTitle={data.chapter?.title ?? undefined}
+                seriesId={seriesId}
+                scriptLines={data.scriptLines ?? []}
+                chapterPanels={data.pages.flatMap((pg) =>
+                  (data.panelsByPageId[pg.id] ?? []).map((panel) => ({
+                    id: panel.id,
+                    pageId: pg.id,
+                    pageNumber: pg.pageNumber,
+                    panelNumber: panel.panelNumber || panel.readingOrder || 1,
+                  })),
+                )}
+                desk={desk}
+                dialogueTools={dialogueTools}
+                readOnly={readOnly}
+                canUseAiShorten={
+                  normalizeWorkspaceRole(workspaceRole) === 'LETTERER' && Boolean(seriesId)
+                }
+                originalLang={data.originalLang}
+                changeRequests={changeRequests.items}
+                onOpenPage={(n) => {
+                  const target = data.pages.find((p) => p.pageNumber === n);
+                  if (target) selectPage(target.id);
+                }}
+                onObjectChangeRequest={changeRequests.objectChangeRequest}
+                onResubmitChangeRequest={resubmitChangeRequest}
+                isResubmitting={
+                  isResubmitting || cellActions.isBusy || Boolean(pendingResubmitItem)
+                }
+                tab={panelTab}
+                onTabChange={setPanelTab}
+                bibleEntries={data.bibleEntries}
+                scriptAlerts={
+                  sourceErrors.script || sourceErrors.bible || sourceErrors.cast
+                    ? scriptAlerts
+                    : undefined
+                }
+                isScriptLoading={data.isScriptLoading}
+              />
             </>
           ) : undefined
         }
