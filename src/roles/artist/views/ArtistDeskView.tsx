@@ -3461,6 +3461,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             isVisible: true,
           }))}
           selectedPageId={selectedPageId || ''}
+          suggestedPanelCount={
+            selectedPage ? expectedPanelCounts[selectedPage.pageNumber] : undefined
+          }
           onSelectPage={(id) => setSelectedPageId(id)}
           onAddPage={handleAddPage}
           onDuplicatePage={() => {

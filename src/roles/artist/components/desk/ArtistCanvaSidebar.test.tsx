@@ -397,6 +397,41 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     );
   });
 
+  it('lists templates matching suggestedPanelCount first with a badge', () => {
+    const mk = (id: string, n: number) =>
+      ({
+        id,
+        name: 'T' + n,
+        code: 'c' + n,
+        category: 'narrative',
+        panelCount: n,
+        slots: [],
+      }) as any;
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+        templates={[mk('a2', 2), mk('a3', 3), mk('a4', 4)]}
+        suggestedPanelCount={3}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('canva-tab-templates'));
+    const cards = screen.getAllByTestId(/^canva-template-card-/);
+    expect(cards.map((c) => c.getAttribute('data-testid'))).toEqual([
+      'canva-template-card-a3',
+      'canva-template-card-a2',
+      'canva-template-card-a4',
+    ]);
+    expect(screen.getAllByTestId('canva-template-match-badge')).toHaveLength(1);
+    expect(cards[0]).toContainElement(screen.getByTestId('canva-template-match-badge'));
+  });
+
   it('renders Sidetab Changes (Tab 5) with badge counter, filters, and resolve actions', () => {
     const handleResolve = vi.fn();
     const handleNavigate = vi.fn();

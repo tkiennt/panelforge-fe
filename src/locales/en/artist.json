@@ -639,6 +639,8 @@
     "templatesApplying": "Applying...",
     "templatesTitle": "Reference Panel Templates",
     "templatesSubtitle": "Choose a template to apply directly to Page {page}",
+    "matchesScript": "Matches script · {{count}} panels",
+    "suggestedHint": "This page has {{count}} panels in the script; matching templates are listed first.",
     "clearTemplateTitle": "Clear reference panels on this page",
     "resetBtn": "Reset",
     "searchTemplatesPlaceholder": "Search templates (TPL-MANGA-01, Shonen, 4-Koma...)",
