@@ -24,7 +24,16 @@
     "notDrawn": "Not drawn",
     "unpagedScenes": "Unassigned scenes",
     "directionLabel": "Direction",
-    "emptyPanelNotice": "Empty panel — no description or dialogue yet"
+    "emptyPanelNotice": "Empty panel — no description or dialogue yet",
+    "toDraw": "To draw",
+    "dialogueCount": "Dialogue ({count})",
+    "progress": "Drawn {done}/{total} panels",
+    "onlyUndrawn": "Undrawn only",
+    "prevPanel": "Previous panel",
+    "nextPanel": "Next panel",
+    "moreOptions": "Display options",
+    "fontSize": "Text size",
+    "pagePanel": "Page {page} · Panel {panel}"
   },
   "letteringScript": {
     "title": "Comic Script",
