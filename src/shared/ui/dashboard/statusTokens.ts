@@ -158,17 +158,17 @@ export interface SurfaceToneToken {
 export const surfaceToneTokens: Record<SurfaceTone, SurfaceToneToken> = {
   brand: {
     soft: 'border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300',
-    solid: 'border-transparent bg-orange-600 text-white dark:bg-orange-500 dark:text-stone-950',
+    solid: 'border-transparent bg-orange-700 text-white dark:bg-orange-500 dark:text-stone-950',
     dot: 'bg-orange-500 dark:bg-orange-400',
   },
   ai: {
     soft: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-800/60 dark:bg-violet-950/40 dark:text-violet-300',
-    solid: 'border-transparent bg-violet-600 text-white dark:bg-violet-500',
+    solid: 'border-transparent bg-violet-600 text-white',
     dot: 'bg-violet-500 dark:bg-violet-400',
   },
   success: {
     soft: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300',
-    solid: 'border-transparent bg-emerald-600 text-white dark:bg-emerald-500 dark:text-stone-950',
+    solid: 'border-transparent bg-emerald-700 text-white dark:bg-emerald-500 dark:text-stone-950',
     dot: 'bg-emerald-500 dark:bg-emerald-400',
   },
   warning: {
@@ -178,12 +178,12 @@ export const surfaceToneTokens: Record<SurfaceTone, SurfaceToneToken> = {
   },
   danger: {
     soft: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300',
-    solid: 'border-transparent bg-rose-600 text-white dark:bg-rose-500',
+    solid: 'border-transparent bg-rose-600 text-white',
     dot: 'bg-rose-500 dark:bg-rose-400',
   },
   info: {
     soft: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-300',
-    solid: 'border-transparent bg-blue-600 text-white dark:bg-blue-500',
+    solid: 'border-transparent bg-blue-600 text-white',
     dot: 'bg-blue-500 dark:bg-blue-400',
   },
   neutral: {

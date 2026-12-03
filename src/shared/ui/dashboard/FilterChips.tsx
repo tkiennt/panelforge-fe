@@ -61,7 +61,7 @@ export const FilterChips = forwardRef<HTMLDivElement, FilterChipsProps>(function
                   'text-xs tabular-nums',
                   selected
                     ? 'text-stone-300 dark:text-stone-600 font-normal'
-                    : 'text-stone-400 dark:text-stone-500',
+                    : 'text-studio-ink-subtle',
                 )}
               >
                 ({opt.count})

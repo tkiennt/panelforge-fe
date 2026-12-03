@@ -40,7 +40,7 @@ export const StageLegend = forwardRef<HTMLDivElement, StageLegendProps>(function
       </div>
 
       {showDoneHint && (
-        <span className='text-stone-400 dark:text-stone-500 text-xs shrink-0'>
+        <span className='text-studio-ink-subtle text-xs shrink-0'>
           {t('dashboard.stageStack.legendSuffix', '% = đã xong')}
         </span>
       )}

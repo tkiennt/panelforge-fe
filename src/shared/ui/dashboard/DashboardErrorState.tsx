@@ -159,7 +159,7 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
         <div className='mt-2 w-full max-w-sm'>
           <button
             type='button'
-            className='u090-more inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-stone-100 [&_svg]:size-3.5'
+            className='u090-more inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink [&_svg]:size-3.5'
             aria-expanded={showDetails}
             aria-controls={detailsId}
             onClick={() => setShowDetails((v) => !v)}

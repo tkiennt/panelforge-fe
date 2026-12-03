@@ -37,7 +37,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
         <div
           ref={ref}
           className={cn(
-            'flex items-center justify-center text-xs text-stone-400 dark:text-stone-500',
+            'flex items-center justify-center text-xs text-studio-ink-subtle',
             className,
           )}
           style={{ height }}

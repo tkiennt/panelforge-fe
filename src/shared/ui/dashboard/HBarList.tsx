@@ -31,7 +31,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
     return (
       <div
         ref={ref}
-        className={cn('text-xs text-stone-400 dark:text-stone-500 py-3 text-center', className)}
+        className={cn('text-xs text-studio-ink-subtle py-3 text-center', className)}
         {...props}
       >
         Chưa có dữ liệu

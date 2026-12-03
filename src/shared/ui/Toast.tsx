@@ -101,7 +101,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
         {toast.action && (
           <button
             type='button'
-            className='u070-act text-xs font-semibold text-[#F97316] hover:underline mt-1 text-left cursor-pointer'
+            className='u070-act text-xs font-semibold text-studio-accent-text hover:underline mt-1 text-left cursor-pointer'
             onClick={toast.action.onClick}
           >
             {toast.action.label}
