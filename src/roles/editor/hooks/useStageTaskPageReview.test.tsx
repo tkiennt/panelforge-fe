@@ -1092,4 +1092,58 @@ describe('useStageTaskPageReview', () => {
     expect(result.current.selectedPanelIds).toEqual(['panel-art-1']);
     expect(result.current.comment).toBe('Nhận xét lớp vẽ');
   });
+
+  it('BR-27: duyệt gửi kèm lần nộp mới nhất đang xem, không phải bản đã có bản mới', async () => {
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 'sub-2',
+        stageTaskId: 'task-1',
+        submittedByUserId: 'user-artist',
+        status: 'Pending',
+        attemptNumber: 2,
+        submittedAt: '2026-12-03T10:00:00Z',
+      } as any,
+      {
+        id: 'sub-1',
+        stageTaskId: 'task-1',
+        submittedByUserId: 'user-artist',
+        status: 'Superseded',
+        attemptNumber: 1,
+        submittedAt: '2026-12-03T08:00:00Z',
+      } as any,
+    ]);
+    vi.mocked(assignmentService.approveStageTask).mockResolvedValueOnce({} as any);
+    const task = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      attemptCount: 2,
+    });
+
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: makeGrid([task]),
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.approvalBlockReason).toBeNull();
+    });
+    await act(async () => {
+      await result.current.approvePage();
+    });
+
+    expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'task-1', 'sub-2');
+  });
 });

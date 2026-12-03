@@ -146,8 +146,9 @@
       "Pending": "Pending",
       "Approved": "Approved",
       "Rejected": "Rejected",
-      "Superseded": "Superseded"
+      "Superseded": "Newer version submitted"
     },
+    "supersededHint": "This version is no longer waiting for review; review the newest one.",
     "empty": "No submissions yet.",
     "title": "Submission History ({count})",
     "attempt": "Attempt {attempt}",

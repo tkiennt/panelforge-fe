@@ -632,6 +632,8 @@ export interface StageTaskDto {
   openChangeRequestCount?: number;
   /** ASG-12: hạn sửa sớm nhất của các phiếu sửa còn mở. */
   reworkDueDate?: string | null;
+  /** BR-27: lần nộp mới nhất của ô (bản Editor duyệt khi ô đang chờ duyệt). */
+  currentSubmissionId?: string | null;
 }
 
 export interface StageTaskLotDto {
