@@ -130,7 +130,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
             </div>
           </div>
         ) : (
-          <div className='w-full h-32 bg-[#F8F6F0] rounded-xl border border-studio-line flex items-center justify-center text-center p-4'>
+          <div className='w-full h-32 bg-studio-paper-warm rounded-xl border border-studio-line flex items-center justify-center text-center p-4'>
             <div>
               <div className='font-mono text-sm font-bold text-studio-ink'>
                 {pageNumber}: {card.title}
@@ -181,7 +181,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
                 className={`px-3 py-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                   card.stage === s.key
                     ? 'bg-studio-accent text-studio-accent-ink shadow-soft-sm'
-                    : 'bg-[#F8F6F0] text-[#57534E] hover:bg-studio-paper hover:text-studio-ink border border-studio-line'
+                    : 'bg-studio-paper-warm text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink border border-studio-line'
                 }`}
               >
                 {workStageLabel(s.label, lang)}
@@ -191,7 +191,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
         </div>
 
         {/* Metadata Grid */}
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-[#F8F6F0] rounded-xl border border-studio-line text-xs font-mono'>
+        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-studio-paper-warm rounded-xl border border-studio-line text-xs font-mono'>
           <div className='flex items-center justify-between'>
             <span className='text-studio-ink-muted'>{t('pageDetailModal.assigneeLabel')}</span>
             <strong className='text-studio-ink'>

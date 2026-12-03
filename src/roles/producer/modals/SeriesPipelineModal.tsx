@@ -838,7 +838,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                       onClick={() => handleToggleStage(stage)}
                       className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed ${
                         stage.isEnabled === false
-                          ? 'text-stone-600 bg-studio-paper-warm border-studio-line hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300'
+                          ? 'text-studio-ink-muted bg-studio-paper-warm border-studio-line hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300'
                           : 'text-emerald-700 bg-emerald-50/70 border-emerald-200 hover:text-studio-ink-muted hover:bg-studio-hover hover:border-studio-line'
                       }`}
                       title={
@@ -911,7 +911,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                       className={`p-2 rounded-lg border text-xs flex items-center justify-between ${
                         tr.isBackwardTransition
                           ? 'bg-rose-50 border-rose-200 text-rose-900'
-                          : 'bg-studio-paper-pure border-studio-line-soft text-[#171717]'
+                          : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink'
                       }`}
                     >
                       <div className='flex items-center gap-1.5 font-medium truncate'>

@@ -63,13 +63,13 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
             )}
           >
             <span
-              className='truncate text-stone-700 dark:text-stone-300 font-medium'
+              className='truncate text-studio-ink-muted dark:text-stone-300 font-medium'
               title={item.label}
             >
               {item.label}
             </span>
 
-            <div className='h-2.5 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden'>
+            <div className='h-2.5 w-full rounded-full bg-studio-hover dark:bg-stone-800 overflow-hidden'>
               <div
                 className={cn(
                   'h-full rounded-full transition-all duration-300 group-hover:brightness-105',
@@ -79,7 +79,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
               />
             </div>
 
-            <span className='text-right font-semibold text-stone-900 dark:text-stone-100 tabular-nums'>
+            <span className='text-right font-semibold text-studio-ink dark:text-stone-100 tabular-nums'>
               {displayCount}
             </span>
           </div>

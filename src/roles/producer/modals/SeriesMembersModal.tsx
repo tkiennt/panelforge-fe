@@ -402,7 +402,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-2 rounded-xl bg-studio-paper-pure hover:bg-studio-paper active:scale-[0.98] border border-studio-line-soft text-[#171717] text-xs font-bold transition-all cursor-pointer shadow-2xs'
+            className='px-4 py-2 rounded-xl bg-studio-paper-pure hover:bg-studio-paper active:scale-[0.98] border border-studio-line-soft text-studio-ink text-xs font-bold transition-all cursor-pointer shadow-2xs'
           >
             {tProd('producer.seriesMembersModal.footerClose')}
           </button>
@@ -422,7 +422,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     ? 'bg-rose-50/70 border-rose-200/90 text-rose-950'
                     : statusAlert.type === 'warning'
                       ? 'bg-amber-50/70 border-amber-200/90 text-amber-950'
-                      : 'bg-studio-paper-warm border-studio-line-soft text-stone-900'
+                      : 'bg-studio-paper-warm border-studio-line-soft text-studio-ink'
               }`}
               role='status'
             >
@@ -435,7 +435,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         ? 'bg-rose-100 text-rose-700'
                         : statusAlert.type === 'warning'
                           ? 'bg-amber-100 text-amber-700'
-                          : 'bg-studio-track/80 text-stone-700'
+                          : 'bg-studio-track/80 text-studio-ink-muted'
                   }`}
                 >
                   {statusAlert.type === 'success' && <CheckCircle2 className='w-3.5 h-3.5' />}
@@ -542,7 +542,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         <a
                           href={`/workspaces/${workspaceId}/members`}
                           onClick={onClose}
-                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-warm hover:bg-orange-50 border border-studio-line-soft hover:border-orange-200 text-studio-ink-muted hover:text-orange-600 text-xs font-medium transition-colors cursor-pointer shadow-2xs'
+                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-warm hover:bg-studio-accent-soft border border-studio-line-soft hover:border-orange-200 text-studio-ink-muted hover:text-orange-600 text-xs font-medium transition-colors cursor-pointer shadow-2xs'
                         >
                           <UserPlus className='w-3.5 h-3.5' />
                           <span>{tProd('producer.seriesMembersModal.manageWorkspaceMembers')}</span>
@@ -720,7 +720,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                   </div>
                 ) : filteredSeriesMembers.length === 0 ? (
                   <div className='py-20 px-4 text-center space-y-2 text-studio-ink-subtle'>
-                    <Users className='w-9 h-9 text-stone-300 mx-auto' />
+                    <Users className='w-9 h-9 text-studio-ink-faint mx-auto' />
                     <p className='text-xs font-semibold text-studio-ink'>
                       {seriesSearchQuery || filterRole !== 'ALL'
                         ? tProd('producer.seriesMembersModal.rosterEmptySearch')

@@ -206,7 +206,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
                       className={`w-full flex items-center gap-2 p-1.5 rounded-lg text-xs text-left cursor-pointer transition-colors ${
                         selectedBibleEntryId === b.id
                           ? 'bg-purple-100 text-purple-900 font-bold'
-                          : 'hover:bg-studio-paper-warm text-stone-800'
+                          : 'hover:bg-studio-paper-warm text-studio-ink'
                       }`}
                     >
                       {b.referenceImageUrl ? (
@@ -243,7 +243,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
           className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md transition-all cursor-pointer ${
             sketchColor === 'blue'
               ? 'bg-sky-600 text-white shadow-2xs font-bold'
-              : 'text-stone-600 hover:text-studio-ink'
+              : 'text-studio-ink-muted hover:text-studio-ink'
           }`}
         >
           <span className='w-1.5 h-1.5 rounded-full bg-sky-400 border border-white' />
@@ -257,7 +257,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
           className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md transition-all cursor-pointer ${
             sketchColor === 'graphite'
               ? 'bg-stone-800 text-white shadow-2xs font-bold'
-              : 'text-stone-600 hover:text-studio-ink'
+              : 'text-studio-ink-muted hover:text-studio-ink'
           }`}
         >
           <span className='w-1.5 h-1.5 rounded-full bg-stone-700 border border-white' />

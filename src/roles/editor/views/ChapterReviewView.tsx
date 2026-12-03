@@ -1536,7 +1536,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 ${
                 totalOpenCrs > 0
                   ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                  : 'bg-studio-paper-pure text-stone-600 border-head-line hover:bg-studio-paper-warm'
+                  : 'bg-studio-paper-pure text-studio-ink-muted border-head-line hover:bg-studio-paper-warm'
               }`}
             >
               <AlertTriangle className='w-3.5 h-3.5 text-rose-600 shrink-0' />
@@ -1545,7 +1545,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </span>
               <span
                 className={`xl:hidden px-1.5 py-0.5 rounded-full text-xs font-bold leading-none ${
-                  totalOpenCrs > 0 ? 'bg-rose-100 text-rose-700' : 'bg-studio-hover text-stone-600'
+                  totalOpenCrs > 0
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-studio-hover text-studio-ink-muted'
                 }`}
               >
                 {totalOpenCrs}
@@ -2684,7 +2686,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
                           crFilter === st
                             ? 'bg-stone-800 text-white'
-                            : 'text-stone-500 hover:bg-studio-hover'
+                            : 'text-studio-ink-subtle hover:bg-studio-hover'
                         }`}
                       >
                         {st === 'All' ? t('chapterReview.filterAll') : st}

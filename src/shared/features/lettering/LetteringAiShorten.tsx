@@ -111,7 +111,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
       data-testid='lettering-ai-shorten-section'
       className='space-y-2.5 rounded-xl border border-violet-200 bg-violet-50/40 p-3'
     >
-      <h4 className='text-xs font-semibold text-stone-800 flex items-center gap-1.5'>
+      <h4 className='text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
         <Sparkles className='w-3.5 h-3.5 text-violet-600' aria-hidden='true' />{' '}
         {t('letteringProperty.aiShortenTitle')}
       </h4>
@@ -119,7 +119,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
         <div className='flex-1'>
           <label
             htmlFor={`shorten-max-chars-${element.elementId}`}
-            className='block text-xs font-semibold text-stone-700 mb-1'
+            className='block text-xs font-semibold text-studio-ink-muted mb-1'
           >
             {t('letteringProperty.maxCharsLabel')}
           </label>
@@ -138,7 +138,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
                 void handleRunShorten();
               }
             }}
-            className='w-full h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs font-semibold text-stone-900 focus:outline-none focus:border-violet-500'
+            className='w-full h-8 px-2.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs font-semibold text-studio-ink focus:outline-none focus:border-violet-500'
           />
         </div>
         <button

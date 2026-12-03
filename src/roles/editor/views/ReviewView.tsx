@@ -990,7 +990,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
               draftRequestCount + liveCrCount > 0
                 ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                : 'bg-studio-paper-warm text-stone-600 border-studio-line-soft hover:bg-studio-hover'
+                : 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
             }`}
           >
             <AlertTriangle className='w-3.5 h-3.5 text-rose-600' />

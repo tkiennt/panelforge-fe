@@ -422,7 +422,7 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
         {/* Dòng bộ lọc trạng thái (Status Filter Pills/Tabs) */}
         <div className='flex items-center gap-1.5 overflow-x-auto custom-scrollbar pt-1 border-t border-head-line'>
           <span className='text-xs font-semibold text-studio-ink-subtle uppercase tracking-wider mr-1.5 shrink-0 flex items-center gap-1'>
-            <SlidersHorizontal className='w-3 h-3 text-[#A8A29E]' />
+            <SlidersHorizontal className='w-3 h-3 text-studio-ink-faint' />
             {t('chapterSelectionView.filterLabel')}
           </span>
 

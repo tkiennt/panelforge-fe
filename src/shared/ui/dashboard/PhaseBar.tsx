@@ -47,7 +47,7 @@ export const PhaseBar = forwardRef<HTMLDivElement, PhaseBarProps>(function Phase
         ref={trackRef}
         data-in={inView}
         className={cn(
-          'u472-bar h-2 w-full rounded-full bg-stone-100 dark:bg-stone-800 flex overflow-hidden',
+          'u472-bar h-2 w-full rounded-full bg-studio-hover dark:bg-stone-800 flex overflow-hidden',
         )}
         role='progressbar'
         aria-label={values.map((_, i) => describe(i)).join(' · ')}
@@ -63,7 +63,7 @@ export const PhaseBar = forwardRef<HTMLDivElement, PhaseBarProps>(function Phase
       </div>
 
       {showLabels && (
-        <div className='flex items-center justify-between mt-1 text-xs text-stone-500 dark:text-stone-400 max-md:hidden'>
+        <div className='flex items-center justify-between mt-1 text-xs text-studio-ink-subtle dark:text-stone-400 max-md:hidden'>
           {PHASE_KEYS.map((key, i) => (
             <span key={key}>{describe(i)}</span>
           ))}

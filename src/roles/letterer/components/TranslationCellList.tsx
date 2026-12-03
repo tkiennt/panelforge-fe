@@ -27,7 +27,10 @@ import type {
 import type { BibleEntryDto } from '@/services/bible.service';
 import { MIN_LETTERING_FONT_PX } from '@/shared/lib/lettering/letteringPrimitives';
 import { MAX_TEXT_FONT_PX } from '@/shared/lib/lettering/textStyle';
-import { SfxTranslationTools, type SfxApplyPatch } from '@/roles/letterer/components/SfxTranslationTools';
+import {
+  SfxTranslationTools,
+  type SfxApplyPatch,
+} from '@/roles/letterer/components/SfxTranslationTools';
 import { SfxAiSuggest } from '@/roles/letterer/components/SfxAiSuggest';
 import {
   cellStyle,
@@ -53,7 +56,10 @@ export interface ChapterSearchHit {
 const GLOSS_MAX = 40;
 
 /** Chú thích SFX giữ gốc (plan 14 Q1): lưu khi rời ô hoặc Enter, không lưu từng phím. */
-const GlossInput: React.FC<{ initial: string; onCommit: (gloss: string) => void }> = ({ initial, onCommit }) => {
+const GlossInput: React.FC<{ initial: string; onCommit: (gloss: string) => void }> = ({
+  initial,
+  onCommit,
+}) => {
   const { t } = useTranslation();
   const [value, setValue] = React.useState(initial);
   const commit = () => {
@@ -62,7 +68,9 @@ const GlossInput: React.FC<{ initial: string; onCommit: (gloss: string) => void 
   };
   return (
     <label className='block space-y-1 text-xs'>
-      <span className='font-semibold text-stone-700'>{t('production.lettererTranslate.gloss.label')}</span>
+      <span className='font-semibold text-studio-ink-muted'>
+        {t('production.lettererTranslate.gloss.label')}
+      </span>
       <input
         type='text'
         value={value}
@@ -77,9 +85,9 @@ const GlossInput: React.FC<{ initial: string; onCommit: (gloss: string) => void 
             commit();
           }
         }}
-        className='w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-sm text-stone-900'
+        className='w-full rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-sm text-studio-ink'
       />
-      <span className='text-stone-500'>
+      <span className='text-studio-ink-subtle'>
         {t('production.lettererTranslate.gloss.hint', { n: value.length, max: GLOSS_MAX })}
       </span>
     </label>
@@ -96,7 +104,11 @@ export type TranslationCellHandlers = {
   onSuggest: (cell: TranslationCell) => void;
   onAcceptSuggestion: (cell: TranslationCell, focusAfter: boolean) => void;
   onDropSuggestion: (key: string) => void;
-  onDisposition?: (cell: TranslationCell, disposition: TranslationDisposition, reason: string) => void;
+  onDisposition?: (
+    cell: TranslationCell,
+    disposition: TranslationDisposition,
+    reason: string,
+  ) => void;
   onUseMemory: (cell: TranslationCell, text: string) => void;
   onFontSize: (cell: TranslationCell, size: number) => void;
   onFit: (cell: TranslationCell) => void;
@@ -221,12 +233,12 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   aria-label={t('production.lettererTranslate.balloonRequests.jump', {
                     n: cell.order,
                   })}
-                  className='flex w-full items-baseline gap-2 rounded-md border border-rose-200 bg-white px-2 py-1 text-left text-xs hover:border-rose-400'
+                  className='flex w-full items-baseline gap-2 rounded-md border border-rose-200 bg-studio-paper-pure px-2 py-1 text-left text-xs hover:border-rose-400'
                 >
                   <span className='shrink-0 rounded bg-violet-600 px-1.5 font-bold text-white'>
                     {t('production.lettererTranslate.kCode', { n: cell.order })}
                   </span>
-                  <span className='min-w-0 text-stone-800'>
+                  <span className='min-w-0 text-studio-ink'>
                     {requests.map((r) => r.comment).join(' · ')}
                   </span>
                 </button>
@@ -238,7 +250,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
 
       {terminology.length > 0 && (
         <div className='flex flex-wrap items-center gap-1.5 text-xs'>
-          <span className='font-semibold text-stone-600'>
+          <span className='font-semibold text-studio-ink-muted'>
             {t('production.lettererTranslate.terms')}
           </span>
           {terminology.map((entry) => (
@@ -270,8 +282,8 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
       )}
 
       <div className='space-y-1.5'>
-        <label className='flex items-center gap-1.5 rounded-md border border-stone-200/80 bg-white px-2 py-1'>
-          <Search className='h-3.5 w-3.5 text-stone-400' aria-hidden='true' />
+        <label className='flex items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
+          <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
           <input
             type='search'
             value={search}
@@ -295,7 +307,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
       {needle && searchScope === 'chapter' ? (
         <ul className='space-y-1' aria-label={t('production.lettererTranslate.resultsAria')}>
           {chapterHits.length === 0 && (
-            <li className='text-xs text-stone-500'>
+            <li className='text-xs text-studio-ink-subtle'>
               {t('production.lettererTranslate.noResults')}
             </li>
           )}
@@ -304,15 +316,15 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
               <button
                 type='button'
                 onClick={() => props.onJump(hit.pageNumber, hit.key)}
-                className='flex w-full items-baseline gap-2 rounded-md border border-stone-200/80 bg-white px-2 py-1 text-left text-xs hover:border-orange-300'
+                className='flex w-full items-baseline gap-2 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 text-left text-xs hover:border-studio-accent-border'
               >
-                <span className='shrink-0 font-semibold text-stone-700'>
+                <span className='shrink-0 font-semibold text-studio-ink-muted'>
                   {t('production.lettererTranslate.hitLabel', {
                     page: hit.pageNumber,
                     n: hit.order,
                   })}
                 </span>
-                <span className='truncate text-stone-600'>{hit.snippet}</span>
+                <span className='truncate text-studio-ink-muted'>{hit.snippet}</span>
               </button>
             </li>
           ))}
@@ -320,23 +332,27 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
       ) : (
         <>
           <div className='flex items-baseline justify-between gap-2'>
-            <h2 className='text-xs font-bold text-stone-900'>
+            <h2 className='text-xs font-bold text-studio-ink'>
               {t('production.lettererTranslate.groupTitle', {
                 page: page.pageNumber,
                 lang: langName,
               })}
             </h2>
-            <span className='text-xs text-stone-500'>
+            <span className='text-xs text-studio-ink-subtle'>
               {readOnly
                 ? t('production.lettererDesk.viewOnly')
                 : t('production.lettererTranslate.enterHint')}
             </span>
           </div>
           {cells.length === 0 && (
-            <p className='text-xs text-stone-500'>{t('production.lettererTranslate.emptyPage')}</p>
+            <p className='text-xs text-studio-ink-subtle'>
+              {t('production.lettererTranslate.emptyPage')}
+            </p>
           )}
           {needle && visible.length === 0 && cells.length > 0 && (
-            <p className='text-xs text-stone-500'>{t('production.lettererTranslate.noResults')}</p>
+            <p className='text-xs text-studio-ink-subtle'>
+              {t('production.lettererTranslate.noResults')}
+            </p>
           )}
           <ol className='space-y-2'>
             {visible.map((cell) => {
@@ -476,19 +492,19 @@ const TranslationCellItem = memo(function TranslationCellItem({
       onMouseLeave={() => onHover(null)}
       onClick={() => onSelect(cell.key)}
       className={cn(
-        'space-y-1.5 rounded-lg border bg-white p-2.5',
+        'space-y-1.5 rounded-lg border bg-studio-paper-pure p-2.5',
         selected
-          ? 'border-l-4 border-orange-500 bg-orange-50/40'
+          ? 'border-l-4 border-orange-500 bg-studio-accent-soft/40'
           : requests
             ? 'border-l-4 border-rose-400'
-            : 'border-stone-200/80',
+            : 'border-studio-line-soft/80',
       )}
     >
       <div className='flex flex-wrap items-center gap-1.5 text-xs'>
         <span className='rounded bg-violet-600 px-1.5 font-bold text-white'>
           {t('production.lettererTranslate.kCode', { n: cell.order })}
         </span>
-        {speaker && <span className='font-semibold text-stone-800'>{speaker}</span>}
+        {speaker && <span className='font-semibold text-studio-ink'>{speaker}</span>}
         {cell.isSfx && (
           <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>
             {t('production.lettererTranslate.sfxChip')}
@@ -499,14 +515,20 @@ const TranslationCellItem = memo(function TranslationCellItem({
             {t('production.lettererTranslate.reshaped')}
           </span>
         )}
-        {el.providerUsed && <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>{el.providerUsed}</span>}
+        {el.providerUsed && (
+          <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>
+            {el.providerUsed}
+          </span>
+        )}
         {el.isFallbackUsed && <span>{t('production.lettererTranslate.fallbackUsed')}</span>}
         {el.isHumanEdited && <span>{t('production.lettererTranslate.humanEdited')}</span>}
         {(el.disposition === 'KeepOriginal' || el.disposition === 'NotApplicable') && (
-          <span title={el.dispositionReason ?? undefined}>{t(`production.lettererTranslate.disposition.${el.disposition}`)}</span>
+          <span title={el.dispositionReason ?? undefined}>
+            {t(`production.lettererTranslate.disposition.${el.disposition}`)}
+          </span>
         )}
       </div>
-      <p className='text-xs text-stone-500'>
+      <p className='text-xs text-studio-ink-subtle'>
         {el.sourceText ?? t('production.lettererTranslate.addedBalloon')}
       </p>
       {requests && (
@@ -514,7 +536,9 @@ const TranslationCellItem = memo(function TranslationCellItem({
           data-testid={`translation-row-request-${cell.key}`}
           className='rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-900'
         >
-          <p className='font-semibold'>{t('production.lettererTranslate.balloonRequests.rowTitle')}</p>
+          <p className='font-semibold'>
+            {t('production.lettererTranslate.balloonRequests.rowTitle')}
+          </p>
           {requests.map((r) => (
             <p key={r.id} className='whitespace-pre-wrap'>
               {r.comment}
@@ -538,27 +562,44 @@ const TranslationCellItem = memo(function TranslationCellItem({
             onChange={(event) => setDisposition(event.currentTarget.value as typeof disposition)}
           >
             <option value=''>{t('production.lettererTranslate.disposition.label')}</option>
-            {!!el.sourceText?.trim() && <option value='KeepOriginal'>{t('production.lettererTranslate.disposition.KeepOriginal')}</option>}
-            <option value='NotApplicable'>{t('production.lettererTranslate.disposition.NotApplicable')}</option>
+            {!!el.sourceText?.trim() && (
+              <option value='KeepOriginal'>
+                {t('production.lettererTranslate.disposition.KeepOriginal')}
+              </option>
+            )}
+            <option value='NotApplicable'>
+              {t('production.lettererTranslate.disposition.NotApplicable')}
+            </option>
           </Select>
           {disposition && (
             <>
-              <Input className='min-w-24 flex-1 text-xs' maxLength={500} value={reason}
+              <Input
+                className='min-w-24 flex-1 text-xs'
+                maxLength={500}
+                value={reason}
                 aria-label={t('production.lettererTranslate.disposition.reason')}
                 placeholder={t('production.lettererTranslate.disposition.reason')}
-                onChange={(event) => setReason(event.currentTarget.value)} />
-              <Button size='sm' variant='secondary' disabled={!reason.trim()} onClick={() => {
-                handlers.onDisposition?.(cell, disposition, reason.trim());
-                setDisposition('');
-                setReason('');
-              }}>{t('production.lettererTranslate.disposition.apply')}</Button>
+                onChange={(event) => setReason(event.currentTarget.value)}
+              />
+              <Button
+                size='sm'
+                variant='secondary'
+                disabled={!reason.trim()}
+                onClick={() => {
+                  handlers.onDisposition?.(cell, disposition, reason.trim());
+                  setDisposition('');
+                  setReason('');
+                }}
+              >
+                {t('production.lettererTranslate.disposition.apply')}
+              </Button>
             </>
           )}
         </div>
       )}
 
       {memory && !readOnly && (
-        <p className='flex flex-wrap items-center gap-1.5 text-xs text-stone-500'>
+        <p className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
           {t('production.lettererTranslate.memory', { page: memory.pageNumber, text: memory.text })}
           <Button size='sm' variant='ghost' onClick={() => onUseMemory(cell, memory.text)}>
             {t('production.lettererTranslate.use')}
@@ -618,7 +659,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
               </span>
             )}
           </p>
-          <p className='whitespace-pre-wrap text-stone-800'>{suggestion}</p>
+          <p className='whitespace-pre-wrap text-studio-ink'>{suggestion}</p>
           <div className='flex flex-wrap gap-1'>
             <Button size='sm' variant='secondary' onClick={() => onAcceptSuggestion(cell, false)}>
               {t('production.lettererTranslate.use')}
@@ -644,13 +685,13 @@ const TranslationCellItem = memo(function TranslationCellItem({
         onChange={(e) => onType(cell, e.target.value)}
         onBlur={() => onBlurCell(cell)}
         onKeyDown={(e) => onCellKeyDown(cell, e)}
-        className='w-full rounded-md border border-stone-200/80 p-2 text-sm'
+        className='w-full rounded-md border border-studio-line-soft/80 p-2 text-sm'
       />
 
       <p className='flex flex-wrap items-center justify-between gap-2 text-xs'>
         <span className={toneTokens[meter.tone].text}>{meter.text}</span>
         {!isEmpty && (
-          <span className='text-stone-500'>
+          <span className='text-studio-ink-subtle'>
             {t('production.lettererTranslate.meterDetail', {
               chars: fit?.chars ?? 0,
               size: fontSize,
@@ -670,14 +711,19 @@ const TranslationCellItem = memo(function TranslationCellItem({
         />
       )}
 
-      {selected && !readOnly && cell.isSfx && canSuggest && el.sourceElementId && handlers.onSuggestSfx && (
-        <SfxAiSuggest
-          key={`${cell.key}-${el.version}`}
-          request={() => handlers.onSuggestSfx!(cell)}
-          onUse={(text, token) => handlers.onUseSfxOption?.(cell, text, token)}
-          onKeepWithGloss={(gloss) => handlers.onKeepSfxWithGloss?.(cell, gloss)}
-        />
-      )}
+      {selected &&
+        !readOnly &&
+        cell.isSfx &&
+        canSuggest &&
+        el.sourceElementId &&
+        handlers.onSuggestSfx && (
+          <SfxAiSuggest
+            key={`${cell.key}-${el.version}`}
+            request={() => handlers.onSuggestSfx!(cell)}
+            onUse={(text, token) => handlers.onUseSfxOption?.(cell, text, token)}
+            onKeepWithGloss={(gloss) => handlers.onKeepSfxWithGloss?.(cell, gloss)}
+          />
+        )}
 
       {selected && !readOnly && cell.isSfx && handlers.onCopyShape && !sameShapeAsSource(cell) && (
         <Button
@@ -692,9 +738,17 @@ const TranslationCellItem = memo(function TranslationCellItem({
         </Button>
       )}
 
-      {selected && !readOnly && cell.isSfx && el.disposition === 'KeepOriginal' && handlers.onGloss && (
-        <GlossInput key={`${cell.key}-${el.version}`} initial={el.gloss ?? ''} onCommit={(g) => handlers.onGloss?.(cell, g)} />
-      )}
+      {selected &&
+        !readOnly &&
+        cell.isSfx &&
+        el.disposition === 'KeepOriginal' &&
+        handlers.onGloss && (
+          <GlossInput
+            key={`${cell.key}-${el.version}`}
+            initial={el.gloss ?? ''}
+            onCommit={(g) => handlers.onGloss?.(cell, g)}
+          />
+        )}
 
       {serverOverflow && (
         <div className='space-y-1 rounded-md bg-amber-50 p-2 text-xs text-amber-900'>
@@ -706,7 +760,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
       )}
 
       {selected && !readOnly && (
-        <div className='flex flex-wrap items-center gap-1.5 border-t border-stone-200/80 pt-2 text-xs'>
+        <div className='flex flex-wrap items-center gap-1.5 border-t border-studio-line-soft/80 pt-2 text-xs'>
           {canSuggest && el.sourceElementId && el.sourceText && (
             <Button
               size='sm'
@@ -721,7 +775,9 @@ const TranslationCellItem = memo(function TranslationCellItem({
             </Button>
           )}
           <span className='flex items-center gap-1'>
-            <span className='text-stone-600'>{t('production.lettererTranslate.fontSize')}</span>
+            <span className='text-studio-ink-muted'>
+              {t('production.lettererTranslate.fontSize')}
+            </span>
             <Button
               size='sm'
               variant='ghost'
@@ -731,7 +787,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
             >
               <Minus className='h-3.5 w-3.5' aria-hidden='true' />
             </Button>
-            <span className='w-10 text-center font-semibold text-stone-800'>
+            <span className='w-10 text-center font-semibold text-studio-ink'>
               {t('production.lettererTranslate.px', { n: fontSize })}
             </span>
             <Button
@@ -758,7 +814,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
             {t('production.lettererTranslate.applyFontAll')}
           </Button>
           <span className='flex items-center gap-1'>
-            <span className='text-stone-600'>{t('production.lettererTranslate.box')}</span>
+            <span className='text-studio-ink-muted'>{t('production.lettererTranslate.box')}</span>
             <Button size='sm' variant='ghost' onClick={() => onScaleBox(cell, 1 - BOX_STEP)}>
               {t('production.lettererTranslate.boxSmaller')}
             </Button>

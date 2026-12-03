@@ -271,8 +271,10 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               aria-pressed={n === page}
               onClick={() => setParam('page', String(n))}
               className={cn(
-                'flex min-h-10 w-10 flex-col items-center gap-1 rounded-md border bg-white px-1 py-1 text-xs font-semibold text-stone-800',
-                n === page ? 'border-orange-500' : 'border-stone-200/80 hover:border-stone-300',
+                'flex min-h-10 w-10 flex-col items-center gap-1 rounded-md border bg-studio-paper-pure px-1 py-1 text-xs font-semibold text-studio-ink',
+                n === page
+                  ? 'border-orange-500'
+                  : 'border-studio-line-soft/80 hover:border-studio-line',
               )}
             >
               {n}
@@ -286,13 +288,13 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
       </div>
 
       <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]'>
-        <section className='space-y-3 rounded-xl border border-stone-200/80 bg-white p-4'>
+        <section className='space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
           <div className='flex flex-wrap items-start justify-between gap-2'>
             <div>
-              <h3 className='text-sm font-bold text-stone-900'>
+              <h3 className='text-sm font-bold text-studio-ink'>
                 {t('production.lettererScript.pageHeading', { page }, `Trang ${page}`)}
               </h3>
-              <p className='text-xs text-stone-500'>
+              <p className='text-xs text-studio-ink-subtle'>
                 {t(
                   'production.lettererScript.pageStats',
                   { panels: pageStats.panels, lines: pageStats.lines, sfx: pageStats.sfx },
@@ -329,7 +331,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
           )}
 
           {visiblePanels.length === 0 ? (
-            <p className='text-xs text-stone-500'>
+            <p className='text-xs text-studio-ink-subtle'>
               {panels.length > 0
                 ? t('production.lettererScript.emptyFilter')
                 : t('production.lettererScript.emptyPage', 'Trang này chưa có dòng kịch bản.')}
@@ -338,7 +340,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
             <div className='space-y-3'>
               {visiblePanels.map(({ panelNumber, items }) => (
                 <div key={panelNumber} className='space-y-1.5'>
-                  <h4 className='text-xs font-bold uppercase tracking-wide text-stone-500'>
+                  <h4 className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
                     {t(
                       'production.lettererScript.panel',
                       { n: panelNumber },
@@ -350,7 +352,10 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                       const lineId = rowLineId(row);
                       const isPlaced = lineId ? placedLineIds.has(lineId) : false;
                       return (
-                        <li key={row.key} className='flex items-start gap-2 text-xs text-stone-800'>
+                        <li
+                          key={row.key}
+                          className='flex items-start gap-2 text-xs text-studio-ink'
+                        >
                           <span
                             className={cn(
                               'mt-0.5 shrink-0 rounded border px-1.5 font-semibold',
@@ -366,7 +371,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                           <span
                             className={cn(
                               'min-w-0 flex-1',
-                              kind === 'art' && 'italic text-stone-600',
+                              kind === 'art' && 'italic text-studio-ink-muted',
                               kind === 'sfx' && 'font-bold',
                             )}
                           >
@@ -383,7 +388,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                               <span
                                 className={cn(
                                   'shrink-0',
-                                  isPlaced ? toneTokens.ok.text : 'text-stone-500',
+                                  isPlaced ? toneTokens.ok.text : 'text-studio-ink-subtle',
                                 )}
                               >
                                 {isPlaced
@@ -400,7 +405,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
             </div>
           )}
 
-          <div className='flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/80 pt-3'>
+          <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft/80 pt-3'>
             <Button
               size='sm'
               variant='ghost'
@@ -451,8 +456,8 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
           </div>
         </section>
 
-        <section className='space-y-3 rounded-xl border border-stone-200/80 bg-white p-4'>
-          <h3 className='text-sm font-bold text-stone-900'>
+        <section className='space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+          <h3 className='text-sm font-bold text-studio-ink'>
             {t(
               'production.lettererScript.castTitle',
               { page },
@@ -475,7 +480,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               }
             />
           ) : pageCast.characters.length === 0 && pageCast.related.length === 0 ? (
-            <p className='text-xs text-stone-500'>
+            <p className='text-xs text-studio-ink-subtle'>
               {t('production.lettererScript.noCast', 'Trang này không nhắc tới mục Bible nào.')}
             </p>
           ) : (
@@ -488,12 +493,12 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                   return (
                     <li
                       key={entity.bibleEntryId}
-                      className='rounded-lg border border-stone-200/80 p-2.5 text-xs'
+                      className='rounded-lg border border-studio-line-soft/80 p-2.5 text-xs'
                     >
                       <div className='flex flex-wrap items-center gap-1.5'>
-                        <span className='font-semibold text-stone-900'>{entity.name}</span>
+                        <span className='font-semibold text-studio-ink'>{entity.name}</span>
                         {entity.boundRevision?.variantLabel && (
-                          <span className='text-stone-500'>
+                          <span className='text-studio-ink-subtle'>
                             {entity.boundRevision.variantLabel}
                           </span>
                         )}
@@ -521,7 +526,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                         )}
                       </div>
                       {entity.boundRevision?.summary && (
-                        <p className='mt-1 text-stone-600'>{entity.boundRevision.summary}</p>
+                        <p className='mt-1 text-studio-ink-muted'>{entity.boundRevision.summary}</p>
                       )}
                     </li>
                   );
@@ -529,7 +534,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               </ul>
               {pageCast.related.length > 0 && (
                 <div className='space-y-1.5'>
-                  <p className='text-xs font-semibold text-stone-600'>
+                  <p className='text-xs font-semibold text-studio-ink-muted'>
                     {t('production.lettererScript.relatedBible', 'Bible liên quan')}
                   </p>
                   <div className='flex flex-wrap gap-1.5'>

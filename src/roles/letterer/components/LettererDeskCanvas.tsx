@@ -54,7 +54,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
   return (
     <div
       data-testid={LETTERER_CANVAS_SURFACE_ID}
-      className='relative mx-auto shrink-0 overflow-hidden rounded-sm border border-stone-300/80 bg-white shadow-md'
+      className='pf-paper-light relative mx-auto shrink-0 overflow-hidden rounded-sm border border-studio-line/80 bg-studio-paper-pure shadow-md'
       style={{
         width: LETTERER_CANVAS_BASE_WIDTH * zoom,
         aspectRatio: `${pageWidth} / ${pageHeight}`,
@@ -94,15 +94,16 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
                   top: `${box.percentY}%`,
                   width: `${box.percentW}%`,
                   height: `${box.percentH}%`,
-                  clipPath: box.corners && box.corners.length >= 3
-                    ? `polygon(${box.corners.map(({ x, y }) => `${x * 100}% ${y * 100}%`).join(', ')})`
-                    : undefined,
+                  clipPath:
+                    box.corners && box.corners.length >= 3
+                      ? `polygon(${box.corners.map(({ x, y }) => `${x * 100}% ${y * 100}%`).join(', ')})`
+                      : undefined,
                 }}
               />
             );
           })
         ) : (
-          <div className='flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-stone-500'>
+          <div className='flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
             <ImageOff className='h-4 w-4' aria-hidden='true' />
             {t('production.lettererDesk.noArtwork', 'Chưa có ảnh')}
           </div>

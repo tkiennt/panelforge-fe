@@ -80,7 +80,7 @@ export const LettererCellStatus: React.FC<LettererCellStatusProps> = ({
       case 'doing':
         return (
           <>
-            <span className='text-xs text-stone-500 whitespace-nowrap'>
+            <span className='text-xs text-studio-ink-subtle whitespace-nowrap'>
               {t(
                 'production.lettererDesk.placedCount',
                 { placed, total },

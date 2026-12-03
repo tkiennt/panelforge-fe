@@ -33,10 +33,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
     return (
       <div
         ref={ref}
-        className={cn(
-          'flex items-center justify-center text-xs text-studio-ink-subtle',
-          className,
-        )}
+        className={cn('flex items-center justify-center text-xs text-studio-ink-subtle', className)}
         style={{ height }}
         {...props}
       >
@@ -97,7 +94,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
               stroke='currentColor'
               strokeDasharray='4 4'
               strokeWidth='1'
-              className='text-stone-400 dark:text-stone-500'
+              className='text-studio-ink-faint dark:text-stone-500'
             />
             <text
               x={paddingLeft + 4}

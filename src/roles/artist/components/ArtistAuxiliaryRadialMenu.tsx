@@ -410,7 +410,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
                   className={`w-full flex items-center gap-2 p-1.5 rounded-lg text-xs text-left cursor-pointer transition-colors ${
                     selectedBibleEntryId === b.id
                       ? 'bg-purple-100 text-purple-900 font-bold'
-                      : 'hover:bg-studio-paper-warm text-stone-800'
+                      : 'hover:bg-studio-paper-warm text-studio-ink'
                   }`}
                 >
                   {b.referenceImageUrl ? (

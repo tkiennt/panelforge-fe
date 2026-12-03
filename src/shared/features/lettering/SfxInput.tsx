@@ -15,8 +15,8 @@ const OPTION_BTN = (active: boolean) =>
   cn(
     'h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
     active
-      ? 'bg-orange-50 border-orange-400 text-orange-700'
-      : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50',
+      ? 'bg-studio-accent-soft border-orange-400 text-orange-700'
+      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm',
   );
 
 export interface SfxStylePatch {
@@ -69,8 +69,14 @@ export const SfxFontPicker: React.FC<{
   const preview = previewText.trim() || t('production.sfxInput.previewFallback');
   return (
     <div>
-      <p className='text-xs font-semibold text-stone-700'>{t('production.sfxInput.fontLabel')}</p>
-      <div role='radiogroup' aria-label={t('production.sfxInput.fontLabel')} className='mt-1 grid gap-1.5'>
+      <p className='text-xs font-semibold text-studio-ink-muted'>
+        {t('production.sfxInput.fontLabel')}
+      </p>
+      <div
+        role='radiogroup'
+        aria-label={t('production.sfxInput.fontLabel')}
+        className='mt-1 grid gap-1.5'
+      >
         {fonts.map((f) => {
           const selected = f.family === fontFamily;
           return (
@@ -85,14 +91,17 @@ export const SfxFontPicker: React.FC<{
               className={cn(
                 'flex items-baseline justify-between gap-2 rounded-lg border px-2.5 py-1 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40',
                 selected
-                  ? 'border-orange-400 bg-orange-50'
-                  : 'cursor-pointer border-stone-200 bg-white hover:bg-stone-50',
+                  ? 'border-orange-400 bg-studio-accent-soft'
+                  : 'cursor-pointer border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm',
               )}
             >
-              <span className='truncate text-lg text-stone-900' style={{ fontFamily: f.family }}>
+              <span className='truncate text-lg text-studio-ink' style={{ fontFamily: f.family }}>
                 {preview}
               </span>
-              <span className='shrink-0 text-xs text-stone-500' style={{ fontFamily: f.family }}>
+              <span
+                className='shrink-0 text-xs text-studio-ink-subtle'
+                style={{ fontFamily: f.family }}
+              >
                 {f.family}
               </span>
             </button>
@@ -115,11 +124,14 @@ export const SfxSizeLevelButtons: React.FC<{
 }> = ({ fontSize, pageHeight, disabled = false, onPick }) => {
   const { t } = useTranslation();
   const catalog = useFontCatalog().data;
-  const levelPx = (level: SfxSizeLevel) => (catalog ? sfxSizeToPx(catalog, level, pageHeight) : null);
+  const levelPx = (level: SfxSizeLevel) =>
+    catalog ? sfxSizeToPx(catalog, level, pageHeight) : null;
   const activeLevel = SFX_SIZE_LEVELS.find((l) => levelPx(l) === fontSize) ?? null;
   return (
     <div>
-      <p className='text-xs font-semibold text-stone-700'>{t('production.sfxInput.sizeLabel')}</p>
+      <p className='text-xs font-semibold text-studio-ink-muted'>
+        {t('production.sfxInput.sizeLabel')}
+      </p>
       <div className='mt-1 flex items-center gap-1.5' title={t('production.sfxInput.sizeShortcut')}>
         {SFX_SIZE_LEVELS.map((level) => {
           const px = levelPx(level);
@@ -161,7 +173,8 @@ export const SfxInput: React.FC<SfxInputProps> = ({
   useEffect(() => setDraft(value), [value]);
 
   const catalog = useFontCatalog().data;
-  const levelPx = (level: SfxSizeLevel) => (catalog ? sfxSizeToPx(catalog, level, pageHeight) : null);
+  const levelPx = (level: SfxSizeLevel) =>
+    catalog ? sfxSizeToPx(catalog, level, pageHeight) : null;
   const activeLevel = SFX_SIZE_LEVELS.find((l) => levelPx(l) === fontSize) ?? null;
 
   const commitDraft = () => {
@@ -191,7 +204,7 @@ export const SfxInput: React.FC<SfxInputProps> = ({
   return (
     <div data-testid='sfx-input' className='space-y-3'>
       <div>
-        <label htmlFor={inputId} className='block text-xs font-semibold text-stone-700'>
+        <label htmlFor={inputId} className='block text-xs font-semibold text-studio-ink-muted'>
           {t('production.sfxInput.textLabel')}
         </label>
         <input
@@ -204,10 +217,12 @@ export const SfxInput: React.FC<SfxInputProps> = ({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitDraft}
           onKeyDown={onKeyDown}
-          className='mt-1 h-9 w-full rounded-lg border border-stone-200 bg-white px-2.5 text-sm text-stone-900 focus:border-orange-400 focus:outline-none disabled:bg-stone-50 disabled:text-stone-500'
+          className='mt-1 h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-sm text-studio-ink focus:border-orange-400 focus:outline-none disabled:bg-studio-paper-warm disabled:text-studio-ink-subtle'
         />
         {textLocked && (
-          <p className='mt-1 text-xs text-stone-500'>{t('production.sfxInput.lockedHint')}</p>
+          <p className='mt-1 text-xs text-studio-ink-subtle'>
+            {t('production.sfxInput.lockedHint')}
+          </p>
         )}
       </div>
 
