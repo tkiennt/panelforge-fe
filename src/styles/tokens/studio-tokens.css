@@ -22,6 +22,10 @@
   --studio-line-soft: #e8e4da;
   --studio-line-strong: #a8a29e;
 
+  /* --- FILL (nền hover của nút/hàng, rãnh skeleton/thanh tiến độ) --- */
+  --studio-hover: #f5f5f4;
+  --studio-track: #e7e5e4;
+
   /* --- ACCENT (Điểm nhấn màu cam Studio PanelForge) --- */
   --studio-accent: #f97316;
   --studio-accent-hover: #ea580c;
@@ -102,6 +106,8 @@
   --studio-line: rgba(244, 240, 232, 0.14);
   --studio-line-soft: rgba(244, 240, 232, 0.08);
   --studio-line-strong: rgba(244, 240, 232, 0.25);
+  --studio-hover: rgba(244, 240, 232, 0.08);
+  --studio-track: rgba(244, 240, 232, 0.12);
 
   --studio-accent: #fb923c;
   --studio-accent-hover: #f97316;
@@ -153,6 +159,8 @@
   --color-studio-line: var(--studio-line);
   --color-studio-line-soft: var(--studio-line-soft);
   --color-studio-line-strong: var(--studio-line-strong);
+  --color-studio-hover: var(--studio-hover);
+  --color-studio-track: var(--studio-track);
   --color-studio-accent: var(--studio-accent);
   --color-studio-accent-hover: var(--studio-accent-hover);
   --color-studio-accent-dark: var(--studio-accent-dark);

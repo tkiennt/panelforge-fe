@@ -31,7 +31,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function
       aria-valuemin={0}
       aria-valuemax={safeMax}
       aria-valuenow={safeValue}
-      className={cn('h-2 overflow-hidden rounded-full bg-stone-200/80', className)}
+      className={cn('h-2 overflow-hidden rounded-full bg-studio-track', className)}
       {...props}
     >
       <div

@@ -33,7 +33,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
       ref={ref}
       role='tablist'
       aria-label={ariaLabel}
-      className={cn('flex max-w-full overflow-x-auto border-b border-stone-200', className)}
+      className={cn('flex max-w-full overflow-x-auto border-b border-studio-line-soft', className)}
       {...props}
     >
       {items.map((item, index) => {
@@ -65,8 +65,8 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
             className={cn(
               'relative inline-flex min-h-10 shrink-0 items-center gap-2 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-orange-600 focus-visible:outline-offset-[-2px] after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-transparent',
               selected
-                ? 'text-stone-900 after:border-accent'
-                : 'text-stone-600 hover:text-stone-900',
+                ? 'text-studio-ink after:border-accent'
+                : 'text-studio-ink-muted hover:text-studio-ink',
             )}
           >
             {item.icon && <span className='[&_svg]:size-4'>{item.icon}</span>}

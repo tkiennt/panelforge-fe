@@ -8,17 +8,17 @@ export type ButtonSize = 'sm' | 'md';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#EA580C] text-white shadow-soft-sm hover:bg-[#C2410C] active:scale-[0.98] focus-visible:outline-[#EA580C]',
+    'bg-studio-accent-hover text-white shadow-soft-sm hover:bg-studio-accent-dark active:scale-[0.98] focus-visible:outline-studio-accent-hover',
   secondary:
-    'border border-[#E7E5E4] bg-white text-[#292524] shadow-soft-sm hover:bg-[#F5F5F4] focus-visible:outline-stone-500',
+    'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
   ai: 'bg-violet-600 text-white shadow-soft-sm hover:bg-violet-700 focus-visible:outline-violet-600',
   success:
     'bg-emerald-600 text-white shadow-soft-sm hover:bg-emerald-700 focus-visible:outline-emerald-600',
   warning:
     'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 focus-visible:outline-amber-600',
   danger:
-    'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 focus-visible:outline-rose-600',
-  ghost: 'bg-transparent text-stone-700 hover:bg-stone-100 focus-visible:outline-stone-500',
+    'border border-rose-300 bg-studio-paper-pure text-rose-700 hover:bg-rose-50 focus-visible:outline-rose-600',
+  ghost: 'bg-transparent text-studio-ink-muted hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

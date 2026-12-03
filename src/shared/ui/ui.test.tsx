@@ -310,7 +310,7 @@ describe('Surface primitives', () => {
       <PageHeader data-testid='page-header' variant='toolbar' as='h2' title='Toolbar Title' />,
     );
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Toolbar Title');
-    expect(screen.getByTestId('page-header')).toHaveClass('bg-white/95');
+    expect(screen.getByTestId('page-header')).toHaveClass('bg-studio-paper-pure/95');
     expect(screen.getByTestId('page-header').querySelector('span[aria-hidden="true"]')).toBeNull();
 
     rerender(
@@ -407,7 +407,7 @@ describe('UIQ-10 shared primitives', () => {
         <IconButton aria-label='Home' icon={<Home />} />
       </>,
     );
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('bg-[#EA580C]');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('bg-studio-accent-hover');
     expect(screen.getByRole('button', { name: 'Saving' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Saving' })).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
@@ -509,6 +509,28 @@ describe('UIQ-10 shared primitives', () => {
     expect(screen.getByRole('tab', { name: 'Three' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Three' }), { key: 'Home' });
     expect(first).toHaveFocus();
+  });
+
+  it('keeps Card defaults and applies optional padding and radius', () => {
+    render(
+      <>
+        <Card data-testid='plain'>A</Card>
+        <Card data-testid='padded' padding='md' radius='2xl'>
+          B
+        </Card>
+      </>,
+    );
+    const plain = screen.getByTestId('plain');
+    expect(plain).toHaveClass('rounded-xl', 'bg-studio-paper-pure');
+    expect(plain.className).not.toMatch(/\bp-\d/);
+    expect(screen.getByTestId('padded')).toHaveClass('p-4', 'rounded-2xl');
+  });
+
+  it('renders an EmptyState primary action from actionLabel and onAction', () => {
+    const onAction = vi.fn();
+    render(<EmptyState title='Trống' actionLabel='Tạo chương' onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo chương' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
   });
 
   it('renders empty, loading, count, and progress states accessibly', () => {

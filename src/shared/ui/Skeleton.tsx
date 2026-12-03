@@ -13,7 +13,7 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(function Skele
     <div
       ref={ref}
       aria-hidden='true'
-      className={cn('animate-pulse rounded-md bg-stone-200/70', className)}
+      className={cn('animate-pulse rounded-md bg-studio-track motion-reduce:animate-none', className)}
       style={{ width, height, ...style }}
       {...props}
     />

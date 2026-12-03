@@ -30,6 +30,8 @@
   --color-studio-line: var(--studio-line, #d8d2c5);
   --color-studio-line-soft: var(--studio-line-soft, #e8e4da);
   --color-studio-line-strong: var(--studio-line-strong, #a8a29e);
+  --color-studio-hover: var(--studio-hover, #f5f5f4);
+  --color-studio-track: var(--studio-track, #e7e5e4);
 
   --color-studio-accent: var(--studio-accent, #f97316);
   --color-studio-accent-hover: var(--studio-accent-hover, #ea580c);
