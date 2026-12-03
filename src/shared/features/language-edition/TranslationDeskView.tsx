@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -22,7 +22,7 @@ import {
 import { isAutoTranslateSupportedPair, translateText } from '@/services/translation.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { EDITION_STEP_TONE, editionStep } from './editionFlow';
-import { buildChapterProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildEditorTranslationReviewUrl } from '@/app/routePaths';
 
 const TEXT_OVERFLOW = 'TEXT_OVERFLOW';
 const NEW_BALLOON = { elementType: 'SPEECH_BALLOON', width: 320, height: 160 };
@@ -206,6 +206,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
     chapterId = '',
     lang = '',
   } = useParams<{ workspaceId: string; seriesId: string; chapterId: string; lang: string }>();
+  const navigate = useNavigate();
   const [ws, setWs] = useState<TranslationWorkspaceDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
@@ -729,23 +730,19 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   >
                     {t('translationEdition.desk.reviewApprove')}
                   </Button>
+                  {/* IMP-8.5: yêu cầu sửa phải chỉ ra từng bóng, làm ở màn thẩm định bản dịch theo trang */}
                   <Button
                     size='sm'
                     variant='danger'
-                    disabled={busy || !reviewComment.trim()}
+                    disabled={busy}
                     data-testid='translation-review-request-change'
                     onClick={() =>
-                      void runEditionAction(
-                        () =>
-                          chapterEditionService.reviewEdition(chapterId, lang, {
-                            action: 'RequestChange',
-                            comment: reviewComment.trim(),
-                          }),
-                        t('translationEdition.reviewReturnedToast'),
+                      navigate(
+                        buildEditorTranslationReviewUrl(workspaceId, seriesId, chapterId, lang),
                       )
                     }
                   >
-                    {t('translationEdition.desk.reviewRequestChange')}
+                    {t('translationEdition.desk.reviewPickBalloons')}
                   </Button>
                 </div>
               </div>

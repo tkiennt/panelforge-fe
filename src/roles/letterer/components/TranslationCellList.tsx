@@ -18,6 +18,7 @@ import { Input, Select } from '@/shared/ui/Field';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type {
+  EditionBalloonChangeRequestDto,
   ElementWarningDto,
   SfxSuggestionDto,
   TranslationDisposition,
@@ -146,6 +147,8 @@ export interface TranslationCellListProps {
   handlers: TranslationCellHandlers;
   /** Chỗ cho "Dịch trang bằng AI" khi BE lên (TASK-10.5/10.7). */
   pageTools?: React.ReactNode;
+  /** IMP-8.5: yêu cầu sửa của Editor còn mở, theo khoá ô (xem `balloonRequestsByCell`). */
+  balloonRequests?: ReadonlyMap<string, EditionBalloonChangeRequestDto[]>;
 }
 
 /** Cột phải L12: danh sách ô dịch theo thứ tự đọc, nối hai chiều với bóng trên trang. */
@@ -169,6 +172,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
     chapterHits,
     handlers,
     pageTools,
+    balloonRequests,
   } = props;
   const { t } = useTranslation();
   const needle = search.trim().toLocaleLowerCase();
@@ -181,6 +185,10 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         )
       : cells;
   const pendingSuggestions = cells.filter((c) => suggestions[c.key] !== undefined).length;
+  const flaggedCells = cells.flatMap((cell) => {
+    const requests = balloonRequests?.get(cell.key);
+    return requests ? [{ cell, requests }] : [];
+  });
 
   return (
     <div className='flex flex-col gap-3 p-3' data-testid='translation-sheet'>
@@ -191,6 +199,41 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
           </p>
           <p className='mt-0.5 whitespace-pre-wrap'>{reviewNote}</p>
         </div>
+      )}
+
+      {flaggedCells.length > 0 && (
+        <section
+          aria-labelledby='balloon-requests-title'
+          data-testid='balloon-requests'
+          className='space-y-1.5 rounded-lg border border-rose-200 bg-rose-50/70 p-2.5'
+        >
+          <h2 id='balloon-requests-title' className={cn('text-xs font-bold', toneTokens.bad.text)}>
+            {t('production.lettererTranslate.balloonRequests.title', {
+              count: flaggedCells.length,
+            })}
+          </h2>
+          <ul className='space-y-1'>
+            {flaggedCells.map(({ cell, requests }) => (
+              <li key={cell.key}>
+                <button
+                  type='button'
+                  onClick={() => props.onJump(page.pageNumber, cell.key)}
+                  aria-label={t('production.lettererTranslate.balloonRequests.jump', {
+                    n: cell.order,
+                  })}
+                  className='flex w-full items-baseline gap-2 rounded-md border border-rose-200 bg-white px-2 py-1 text-left text-xs hover:border-rose-400'
+                >
+                  <span className='shrink-0 rounded bg-violet-600 px-1.5 font-bold text-white'>
+                    {t('production.lettererTranslate.kCode', { n: cell.order })}
+                  </span>
+                  <span className='min-w-0 text-stone-800'>
+                    {requests.map((r) => r.comment).join(' · ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {terminology.length > 0 && (
@@ -319,6 +362,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   originalLang={props.originalLang ?? 'vi'}
                   pageHeight={page.heightPx || 1800}
                   handlers={handlers}
+                  requests={balloonRequests?.get(cell.key)}
                 />
               );
             })}
@@ -346,6 +390,7 @@ interface ItemProps {
   originalLang: string;
   pageHeight: number;
   handlers: TranslationCellHandlers;
+  requests?: EditionBalloonChangeRequestDto[];
 }
 
 const TranslationCellItem = memo(function TranslationCellItem({
@@ -365,6 +410,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
   originalLang,
   pageHeight,
   handlers,
+  requests,
 }: ItemProps) {
   const {
     onSelect,
@@ -431,7 +477,11 @@ const TranslationCellItem = memo(function TranslationCellItem({
       onClick={() => onSelect(cell.key)}
       className={cn(
         'space-y-1.5 rounded-lg border bg-white p-2.5',
-        selected ? 'border-l-4 border-orange-500 bg-orange-50/40' : 'border-stone-200/80',
+        selected
+          ? 'border-l-4 border-orange-500 bg-orange-50/40'
+          : requests
+            ? 'border-l-4 border-rose-400'
+            : 'border-stone-200/80',
       )}
     >
       <div className='flex flex-wrap items-center gap-1.5 text-xs'>
@@ -459,6 +509,19 @@ const TranslationCellItem = memo(function TranslationCellItem({
       <p className='text-xs text-stone-500'>
         {el.sourceText ?? t('production.lettererTranslate.addedBalloon')}
       </p>
+      {requests && (
+        <div
+          data-testid={`translation-row-request-${cell.key}`}
+          className='rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-900'
+        >
+          <p className='font-semibold'>{t('production.lettererTranslate.balloonRequests.rowTitle')}</p>
+          {requests.map((r) => (
+            <p key={r.id} className='whitespace-pre-wrap'>
+              {r.comment}
+            </p>
+          ))}
+        </div>
+      )}
 
       {el.isSourceChanged && (
         <div className='rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900'>

@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useRef, useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { MessageSquareWarning, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
@@ -122,6 +122,8 @@ interface BalloonProps {
   draft: DragDraft | null;
   selected: boolean;
   hovered: boolean;
+  /** IMP-8.5: Editor yêu cầu sửa bóng này. */
+  flagged?: boolean;
   readOnly: boolean;
   W: number;
   H: number;
@@ -139,6 +141,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
   draft,
   selected,
   hovered,
+  flagged = false,
   readOnly,
   W,
   H,
@@ -182,6 +185,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
         shape === 'none' && 'rounded-sm border border-dotted border-stone-500/70',
         isEmpty && 'ring-2 ring-dashed ring-rose-400',
         overflowLines > 0 && 'ring-2 ring-rose-500',
+        flagged && !hovered && !selected && 'ring-[3px] ring-rose-500 ring-offset-1',
         hovered && !selected && 'ring-2 ring-stone-900/60',
         selected && 'ring-[3px] ring-orange-500',
         !readOnly && 'cursor-move touch-none',
@@ -203,6 +207,15 @@ const TranslationBalloon = memo(function TranslationBalloon({
       >
         {cell.order}
       </span>
+      {flagged && (
+        <span
+          aria-hidden='true'
+          data-testid={`translation-balloon-flag-${cell.key}`}
+          className='absolute -right-2 -top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white'
+        >
+          <MessageSquareWarning className='h-3.5 w-3.5' />
+        </span>
+      )}
       {overflowLines > 0 && (
         <span className='absolute left-1/2 top-full z-10 mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-rose-600 px-1 text-xs font-bold text-white'>
           {t('production.lettererTranslate.overflowMark', { n: overflowLines })}
@@ -262,6 +275,8 @@ export interface TranslationDeskCanvasProps {
   zoom: number;
   selectedKey: string | null;
   hoveredKey: string | null;
+  /** IMP-8.5: khoá ô các bóng Editor yêu cầu sửa (viền đỏ). */
+  flaggedKeys?: ReadonlySet<string>;
   readOnly: boolean;
   /** Phím `\`: hiện chữ gốc mờ ngay trên trang dịch. */
   showSourceText: boolean;
@@ -295,6 +310,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
   zoom,
   selectedKey,
   hoveredKey,
+  flaggedKeys,
   readOnly,
   showSourceText,
   sideBySide,
@@ -510,6 +526,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
           draft={drag?.key === cell.key ? drag.draft : null}
           selected={selectedKey === cell.key}
           hovered={hoveredKey === cell.key}
+          flagged={flaggedKeys?.has(cell.key) ?? false}
           readOnly={readOnly}
           W={W}
           H={H}

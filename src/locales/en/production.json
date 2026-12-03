@@ -113,6 +113,18 @@
     "requestFix": "Request text fix…",
     "commentPlaceholder": "Which bubble, what to fix?",
     "sendFix": "Send fix request",
+    "balloonFix": {
+      "pickAtLeastOne": "Pick at least one balloon to fix.",
+      "missingComments": "{count} picked balloon(s) still need a comment.",
+      "hint": "Pick balloons on the page or in the list and add one comment per balloon.",
+      "balloonLabel": "Balloon {n}",
+      "untranslated": "untranslated",
+      "commentPlaceholder": "What should change in this balloon?",
+      "commentFor": "Comment for balloon {n}",
+      "overallLabel": "Overall comment (optional)",
+      "overallPlaceholder": "A note for the whole page",
+      "sendWithCount": "Request fixes on {count} balloon(s)"
+    },
     "artError": "Failed to load page artwork",
     "noArt": "No artwork yet"
   },
@@ -2944,7 +2956,8 @@
       "conflict": "Someone else just edited this balloon; reloaded",
       "reviewComment": "Comment for the translator",
       "reviewApprove": "Approve",
-      "reviewRequestChange": "Request changes"
+      "reviewRequestChange": "Request changes",
+      "reviewPickBalloons": "Pick balloons to fix"
     },
     "leadAssignee": "Lead: {name}",
     "reassignLeadBtn": "Change lead translator",
@@ -4123,6 +4136,11 @@
     "meterDetail": "{chars} chars · {size}px",
     "reshaped": "balloon adjusted",
     "addedBalloon": "Balloon added in translation",
+    "balloonRequests": {
+      "title": "Editor requested fixes on {count} balloon(s)",
+      "jump": "Go to balloon K{n}",
+      "rowTitle": "Editor requested a fix"
+    },
     "staleTitle": "Source text changed — review the translation",
     "staleNew": "New source: {text}",
     "memory": "Translated on P.{page}: {text}",
