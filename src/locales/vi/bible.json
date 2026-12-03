@@ -444,6 +444,15 @@
     "specSaveFailedTitle": "Không lưu được đặc tả",
     "artistMustSubmit": "Họa sĩ cần nộp:",
     "zoomImageTitle": "Phóng to ảnh",
+    "appearsInChaptersTitle": "Xuất hiện ở chương",
+    "nextStepTitle": "Việc cần làm tiếp",
+    "nextStepUpload": "Nộp bản vẽ đầu tiên cho mục này.",
+    "nextStepRework": "Sửa bản vẽ theo yêu cầu rồi nộp lại.",
+    "nextStepReworkWithNote": "Sửa bản vẽ theo yêu cầu: {note}",
+    "nextStepDone": "Đã khoá Canon. Hiện không còn việc cho mục này.",
+    "nextStepMissingAngles": "Còn thiếu {tab}.",
+    "nextStepWaiting": "Đang chờ biên kịch và Editor duyệt bản vẽ.",
+    "approvalHistoryTitle": "Lịch sử duyệt",
     "zoomToViewFull": "Bấm để phóng to xem đầy đủ",
     "anglesAndExpressions": "Góc nhìn & Biểu cảm ({count}):",
     "clickToChangeAngle": "Bấm để đổi góc xem",
@@ -679,7 +688,9 @@
     "cancelingReplacementBtn": "Đang huỷ...",
     "cancelReplacementSuccessTitle": "Đã huỷ bản thay thế",
     "cancelReplacementErrorTitle": "Không thể huỷ bản thay thế",
-    "imageTooLargeDesc": "Ảnh phải nhỏ hơn hoặc bằng {max} MB."
+    "imageTooLargeDesc": "Ảnh phải nhỏ hơn hoặc bằng {max} MB.",
+    "artworkLoadFailed": "Không tải được bản vẽ",
+    "artworkRetry": "Thử lại"
   },
   "view": {
     "canonHub": "Kho Canon",
@@ -747,7 +758,7 @@
     "artistOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Artist",
       "overviewTitle": "Tổng quan Artist",
-      "todoCompact": "{count} cần làm",
+      "todoCompact": "{count} cần thiết kế",
       "reviewCompact": "{count} chờ duyệt",
       "canonCompact": "{count} đã khóa Canon",
       "todoMetric": "Cần thiết kế",
@@ -773,7 +784,10 @@
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
       "noDescription": "Chưa có mô tả cho hồ sơ này.",
-      "openEntity": "Mở hồ sơ"
+      "openEntity": "Mở hồ sơ",
+      "designNow": "Thiết kế ngay",
+      "variantCount": "{count} biến thể",
+      "libraryHint": "Mục mới do Biên kịch hoặc Producer thêm vào Bible sẽ hiện ở đây."
     },
     "writerOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Writer",
@@ -792,7 +806,9 @@
       "libraryTitle": "Hồ sơ thiết kế",
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
-      "openEntity": "Mở Workbench"
+      "openEntity": "Mở Workbench",
+      "variantCount": "{count} biến thể",
+      "libraryHint": "Bấm \"Tạo mục nháp\" ở đầu trang để thêm hồ sơ mới."
     },
     "editorOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Editor",
@@ -811,7 +827,9 @@
       "libraryTitle": "Hồ sơ thiết kế",
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
-      "openEntity": "Mở Workbench"
+      "openEntity": "Mở Workbench",
+      "variantCount": "{count} biến thể",
+      "libraryHint": "Mục mới được thêm vào Bible sẽ hiện ở đây để bạn duyệt."
     },
     "clearSearchAria": "Xóa từ khóa tìm kiếm",
     "statusFilterConceptSubmitted": "Concept đã nộp",

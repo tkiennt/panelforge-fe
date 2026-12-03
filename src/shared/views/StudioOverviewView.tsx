@@ -723,7 +723,13 @@ export const StudioOverviewView: React.FC = () => {
 
   const handleOpenSeries = (sId: string) => {
     const wsId = activeWorkspace?.id || workspaceId;
-    const dest = getRoleDefaultPath(wsRole || userRole, wsId, sId);
+    const role = String(wsRole || userRole || '').toUpperCase();
+    // Giống Letterer: bấm series đi thẳng vào màn chọn chương sản xuất của vai.
+    const productionEntry = role === 'WRITER' ? 'script' : role === 'ARTIST' ? 'artist' : null;
+    const dest =
+      productionEntry && wsId
+        ? `/workspaces/${wsId}/series/${sId}/${productionEntry}`
+        : getRoleDefaultPath(wsRole || userRole, wsId, sId);
     navigate(dest);
   };
 

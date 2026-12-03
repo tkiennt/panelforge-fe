@@ -259,7 +259,7 @@
     "production": "Sản xuất",
     "chapterProduction": "Sản xuất chương",
     "noChapters": "Chưa có chương",
-    "studioOverviewBack": "← Tổng quan studio",
+    "studioOverviewBack": "Tổng quan studio",
     "switchSeries": "Đổi series",
     "resources": "Tài nguyên",
     "studioGroup": "Studio",
@@ -269,7 +269,7 @@
   "letterer": {
     "myWork": "Việc của tôi",
     "schedule": "Lịch hạn",
-    "backToMyWork": "← Việc của tôi",
+    "backToMyWork": "Việc của tôi",
     "switchSeries": "Đổi series",
     "seriesResources": "TÀI NGUYÊN SERIES",
     "seriesBible": "Series Bible",

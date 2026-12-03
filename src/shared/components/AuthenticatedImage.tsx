@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axiosClient from '@/api/axiosClient';
-import { ImageOff, Loader2 } from 'lucide-react';
+import { ImageOff, Loader2, RotateCw } from 'lucide-react';
 
 interface AuthenticatedImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src?: string | null;
   alt: string;
   fallback?: React.ReactNode;
   showLoader?: boolean;
+  /** Khi có: ảnh lỗi hiện dòng chữ này kèm nút thử lại thay cho biểu tượng trống. */
+  errorText?: string;
+  retryLabel?: string;
 }
 
 // In-memory cache for blob URLs to avoid re-fetching the same hash repeatedly in the same session
@@ -53,6 +56,8 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
   alt,
   fallback,
   showLoader = false,
+  errorText,
+  retryLabel,
   className = '',
   ...props
 }) => {
@@ -71,6 +76,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     return !blobCache.has(src);
   });
   const [hasError, setHasError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const placeholderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,10 +143,40 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
       isCancelled = true;
       observer.disconnect();
     };
-  }, [src]);
+  }, [src, attempt]);
 
   if (!src || hasError) {
     if (fallback) return <>{fallback}</>;
+    if (src && errorText) {
+      return (
+        <div
+          className={`flex flex-col items-center justify-center gap-2 bg-stone-800 p-3 text-center text-stone-200 ${className}`}
+          data-testid='authenticated-image-error'
+          role='alert'
+        >
+          <ImageOff className='size-6 text-stone-400' aria-hidden='true' />
+          <span className='text-sm font-semibold'>{errorText}</span>
+          {retryLabel && (
+            <button
+              type='button'
+              onClick={(event) => {
+                event.stopPropagation();
+                const cached = blobCache.get(src);
+                if (cached) URL.revokeObjectURL(cached);
+                blobCache.delete(src);
+                setHasError(false);
+                setAttempt((n) => n + 1);
+              }}
+              className='inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-900 hover:bg-orange-50'
+              data-testid='authenticated-image-retry'
+            >
+              <RotateCw className='size-3.5' aria-hidden='true' />
+              {retryLabel}
+            </button>
+          )}
+        </div>
+      );
+    }
     return (
       <div
         className={`flex flex-col items-center justify-center bg-stone-800 text-stone-500 ${className}`}
@@ -166,6 +202,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
 
   return (
     <img
+      key={attempt}
       src={resolvedUrl || ''}
       alt={alt}
       className={className}

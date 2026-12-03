@@ -1776,7 +1776,14 @@
       "loadError": "Không tải được việc của tôi",
       "seriesError": "Không tải được danh sách series",
       "editionsError": "Không tải được bản dịch",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "studioWorkTitle": "Việc chung của studio",
+      "studioWorkNote": "chương đang làm của từng series · trang × công đoạn",
+      "progressError": "Không tải được tiến độ",
+      "noActiveStudioWork": "Chưa có việc đang mở",
+      "tabOverview": "Tổng quan",
+      "tabBoard": "Bảng việc",
+      "tabsAria": "Chế độ xem việc của tôi"
     },
     "kpis": {
       "readyLabel": "Trang làm được",
@@ -1837,6 +1844,17 @@
       "statusApproved": "Đã duyệt · chờ phát hành",
       "statusPublished": "Đã phát hành",
       "actionContinue": "Tiếp tục"
+    },
+    "board": {
+      "ready": "Làm được",
+      "doing": "Đang làm",
+      "fix": "Cần sửa",
+      "review": "Chờ Editor duyệt",
+      "done": "Đã duyệt",
+      "locked": "Chờ duyệt bố cục",
+      "error": "Không tải được việc của bạn",
+      "empty": "Trống",
+      "page": "Tr."
     }
   },
   "taskBoard": {

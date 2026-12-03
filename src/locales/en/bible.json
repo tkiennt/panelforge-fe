@@ -444,6 +444,15 @@
     "specSaveFailedTitle": "Could not save specs",
     "artistMustSubmit": "Artist deliverables:",
     "zoomImageTitle": "Zoom image",
+    "appearsInChaptersTitle": "Appears in chapters",
+    "nextStepTitle": "Next step",
+    "nextStepUpload": "Submit the first drawing for this entry.",
+    "nextStepRework": "Revise the drawing as requested and submit again.",
+    "nextStepReworkWithNote": "Revise the drawing as requested: {note}",
+    "nextStepDone": "Canon is locked. Nothing left to do for this entry.",
+    "nextStepMissingAngles": "{tab} still missing.",
+    "nextStepWaiting": "Waiting for the writer and editor to review the drawing.",
+    "approvalHistoryTitle": "Approval history",
     "zoomToViewFull": "Click to view full size",
     "anglesAndExpressions": "Perspectives & Expressions ({count}):",
     "clickToChangeAngle": "Click to change view",
@@ -679,7 +688,9 @@
     "cancelingReplacementBtn": "Canceling...",
     "cancelReplacementSuccessTitle": "Replacement canceled",
     "cancelReplacementErrorTitle": "Could not cancel replacement",
-    "imageTooLargeDesc": "Image must be {max} MB or smaller."
+    "imageTooLargeDesc": "Image must be {max} MB or smaller.",
+    "artworkLoadFailed": "Could not load the drawing",
+    "artworkRetry": "Try again"
   },
   "view": {
     "canonHub": "Canon Hub",
@@ -747,7 +758,7 @@
     "artistOverview": {
       "summaryAria": "Artist Series Bible work overview",
       "overviewTitle": "Artist overview",
-      "todoCompact": "{count} to do",
+      "todoCompact": "{count} to design",
       "reviewCompact": "{count} in review",
       "canonCompact": "{count} Canon locked",
       "todoMetric": "Needs design",
@@ -773,7 +784,10 @@
       "libraryCount": "{count} records",
       "libraryEmpty": "No records match the current filters.",
       "noDescription": "No description is available for this record.",
-      "openEntity": "Open record"
+      "openEntity": "Open record",
+      "designNow": "Design now",
+      "variantCount": "{count} variants",
+      "libraryHint": "New entries added to the Bible by the Writer or Producer will appear here."
     },
     "writerOverview": {
       "summaryAria": "Writer Series Bible work overview",
@@ -792,7 +806,9 @@
       "libraryTitle": "Design records",
       "libraryCount": "{count} records",
       "libraryEmpty": "No records match the current filters.",
-      "openEntity": "Open Workbench"
+      "openEntity": "Open Workbench",
+      "variantCount": "{count} variants",
+      "libraryHint": "Use \"Create Draft Entry\" at the top to add a new entry."
     },
     "editorOverview": {
       "summaryAria": "Editor Series Bible work overview",
@@ -811,7 +827,9 @@
       "libraryTitle": "Design profiles",
       "libraryCount": "{count} profiles",
       "libraryEmpty": "No profiles match the current filter.",
-      "openEntity": "Open Workbench"
+      "openEntity": "Open Workbench",
+      "variantCount": "{count} variants",
+      "libraryHint": "New Bible entries will appear here for your review."
     },
     "clearSearchAria": "Clear search keyword",
     "statusFilterConceptSubmitted": "Concept Submitted",

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import { BibleEntity } from '@/types';
 import { BibleEntryDto, BibleEntryRevisionDto, bibleService } from '@/services/bible.service';
@@ -647,10 +647,11 @@ describe('BibleEntityDetailModal UX/UI', () => {
         'xl:grid-rows-[minmax(0,0.65fr)_minmax(0,1.35fr)]',
       );
 
-      const comments = screen.getByTestId('concept-comments-section');
-      expect(comments).toHaveClass('xl:absolute', 'xl:w-64');
-      fireEvent.click(screen.getByRole('button', { name: /Nhận xét/i }));
-      expect(comments).toHaveFocus();
+      // Ba cột: ghi chú | bản vẽ | nhận xét — ô nhận xét luôn hiện, không cần bấm vào ảnh.
+      const comments = screen.getByTestId('bible-comments-column');
+      expect(within(comments).getByTestId('concept-comments-section')).toBeInTheDocument();
+      expect(within(comments).getByTestId('create-concept-comment-btn')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('shows a compact handoff for Artist on a Draft visual entry', () => {
@@ -671,6 +672,42 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(handoff.textContent).toContain('Họa sĩ · Bản vẽ');
       expect(handoff.textContent).toContain('Đã nộp');
       expect(screen.getByTestId('bible-status-strip')).not.toHaveTextContent('Đang chờ');
+      localStorage.removeItem('activeWorkspace');
+    });
+
+    it('fills the Artist columns with entry info, chapters, next step and approval history', async () => {
+      localStorage.setItem(
+        'activeWorkspace',
+        JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST' }),
+      );
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([]);
+      vi.spyOn(bibleService, 'getEntryUsages').mockResolvedValue([
+        {
+          chapterId: 'c3',
+          chapterNumber: 3,
+          chapterTitle: 'Biến cố',
+          lineCount: 1,
+          isScriptFrozen: false,
+          isCanonSatisfied: false,
+        },
+      ]);
+      render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          isProducer={false}
+          isArtist
+          rawEntry={draftEntry}
+        />,
+      );
+
+      const chapters = await screen.findByTestId('artist-entry-chapters');
+      expect(within(chapters).getByText('Biến cố')).toBeInTheDocument();
+      expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
+      // Tên/vai trò/tag gộp vào thẻ ghi chú, không còn thẻ thông tin riêng.
+      expect(screen.getByTestId('artist-entry-summary')).toBeInTheDocument();
+      expect(screen.queryByTestId('artist-entry-info')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
       localStorage.removeItem('activeWorkspace');
     });
 

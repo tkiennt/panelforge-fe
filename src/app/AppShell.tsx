@@ -791,46 +791,32 @@ export function AppShell({
 
     if (effectiveRole === 'WRITER') {
       if (isSeriesContext) {
+        // Cùng bố cục với Letterer: Tài nguyên series → Sản xuất.
         return [
           {
-            section: t('navigation.writerSections.overview', 'TỔNG QUAN'),
+            section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
               {
-                icon: Layers,
-                label: t('navigation.menu.writerWorkspace', 'Không gian sáng tác'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
+                icon: BookMarked,
+                label: t('navigation.menu.bible', 'Series Bible'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
               },
-            ],
-          },
-          {
-            section: t('navigation.writerSections.writing', 'SÁNG TÁC'),
-            items: [
-              {
-                icon: FileText,
-                label: t('navigation.menu.chapterScript', 'Kịch bản Chương'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-              },
-            ],
-          },
-          {
-            section: t('navigation.writerSections.storyWorld', 'THẾ GIỚI TRUYỆN'),
-            items: [
               {
                 icon: BookOpen,
                 label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
               },
-              {
-                icon: BookMarked,
-                label: t('navigation.menu.bible', 'Series Bible'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-                badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
-              },
             ],
           },
           {
-            section: t('navigation.writerSections.collaboration', 'PHỐI HỢP'),
+            section: t('navigation.letterer.production', 'SẢN XUẤT'),
             items: [
+              {
+                icon: Kanban,
+                label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+                isActive: location.pathname.includes('/script'),
+              },
               {
                 icon: MessageSquare,
                 label: t('navigation.menu.writerFeedback', 'Góp ý & Yêu cầu chỉnh sửa'),
@@ -857,29 +843,26 @@ export function AppShell({
 
     if (effectiveRole === 'ARTIST') {
       if (isSeriesContext) {
+        // Cùng bố cục với Letterer: Tài nguyên series → Sản xuất.
         return [
           {
-            section: '',
+            section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
               {
-                icon: Layers,
-                label: t('navigation.menu.artistMyWork', 'Công việc của tôi'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-              },
-              {
-                icon: Grid,
-                label: t('navigation.menu.taskGrid', 'Lưới việc'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
+                icon: BookMarked,
+                label: t('navigation.menu.bible', 'Series Bible'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
               },
             ],
           },
           {
-            section: t('navigation.sidebar.comicProduction', 'SẢN XUẤT TRUYỆN'),
+            section: t('navigation.letterer.production', 'SẢN XUẤT'),
             items: [
               {
-                icon: LayoutTemplate,
-                label: t('navigation.menu.artistDesk', 'Bàn vẽ truyện'),
+                icon: Kanban,
+                label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/artist`,
+                isActive: location.pathname.includes('/artist'),
               },
               {
                 icon: FileText,
@@ -890,16 +873,6 @@ export function AppShell({
                   'navigation.sidebar.scriptReadOnlyTooltip',
                   'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
                 ),
-              },
-            ],
-          },
-          {
-            section: t('navigation.sidebar.designAssets', 'THIẾT KẾ TÀI NGUYÊN'),
-            items: [
-              {
-                icon: BookMarked,
-                label: t('navigation.menu.bible', 'Series Bible'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
               },
             ],
           },

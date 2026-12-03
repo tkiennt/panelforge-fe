@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { AuthenticatedImage } from './AuthenticatedImage';
 import axiosClient from '@/api/axiosClient';
@@ -82,5 +82,24 @@ describe('AuthenticatedImage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('custom-fallback')).toBeInTheDocument();
     });
+  });
+
+  it('hiện chữ lỗi kèm nút Thử lại và tải lại ảnh khi bấm', () => {
+    render(
+      <AuthenticatedImage
+        src='https://example.com/concept.png'
+        alt='Concept'
+        errorText='Không tải được bản vẽ'
+        retryLabel='Thử lại'
+      />,
+    );
+
+    fireEvent.error(screen.getByAltText('Concept'));
+    expect(screen.getByTestId('authenticated-image-error')).toHaveTextContent(
+      'Không tải được bản vẽ',
+    );
+
+    fireEvent.click(screen.getByTestId('authenticated-image-retry'));
+    expect(screen.getByAltText('Concept')).toBeInTheDocument();
   });
 });

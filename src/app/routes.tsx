@@ -69,7 +69,7 @@ const StudioWorkspaceIndex: React.FC<SeriesIndexRedirectProps> = ({
     activeProjectRoles,
     currentRole,
   );
-  if (effectiveRole === 'EDITOR' || effectiveRole === 'LETTERER') {
+  if (['EDITOR', 'LETTERER', 'WRITER', 'ARTIST'].includes(effectiveRole)) {
     return <Navigate to='overview' replace />;
   }
   return <ProducerStudioHome effectiveRole={effectiveRole} currentRole={currentRole} />;
@@ -216,6 +216,27 @@ const ChapterReaderRoleBoundary: React.FC<ChapterReaderRoleBoundaryProps> = ({
     );
   }
 
+  return <>{children}</>;
+};
+
+const RoleChapterProductionView = lazy(() =>
+  import('@/shared/features/production/RoleChapterProductionView').then((m) => ({
+    default: m.RoleChapterProductionView,
+  })),
+);
+
+/**
+ * Writer vào `script` thấy màn Sản xuất chương (cùng bố cục Letterer); link cũ `script?chapterId=`
+ * vẫn đi thẳng vào soạn kịch bản qua màn chọn chương cũ.
+ */
+const WriterScriptEntry: React.FC<{ isWriter: boolean; children: React.ReactNode }> = ({
+  isWriter,
+  children,
+}) => {
+  const [searchParams] = useSearchParams();
+  if (isWriter && !searchParams.get('chapterId')) {
+    return <RoleChapterProductionView role='WRITER' />;
+  }
   return <>{children}</>;
 };
 
@@ -1486,7 +1507,15 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <ArtistChapterSelectionView onShowToast={showToast} />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'ARTIST' ? (
+                        <RoleChapterProductionView role='ARTIST' />
+                      ) : (
+                        <ArtistChapterSelectionView onShowToast={showToast} />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />
@@ -1499,10 +1528,20 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <ScriptChapterSelectionView
-                        onShowToast={showToast}
-                        workspaceRole={currentWorkspaceRole}
-                      />
+                      <WriterScriptEntry
+                        isWriter={
+                          resolveCurrentWorkspaceRole(
+                            currentWorkspaceRole,
+                            activeProjectRoles,
+                            currentRole,
+                          ) === 'WRITER'
+                        }
+                      >
+                        <ScriptChapterSelectionView
+                          onShowToast={showToast}
+                          workspaceRole={currentWorkspaceRole}
+                        />
+                      </WriterScriptEntry>
                     </RequireWorkspaceRole>
                   }
                 />

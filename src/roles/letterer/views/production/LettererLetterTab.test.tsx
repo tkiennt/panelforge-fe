@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LettererLetterTab } from './LettererLetterTab';
@@ -112,12 +112,13 @@ describe('LettererLetterTab (L05)', () => {
 
     renderLetterTab({ taskGrid });
 
-    expect(screen.getByText('Cần sửa')).toBeInTheDocument();
-    expect(screen.getByText('Đang làm')).toBeInTheDocument();
-    expect(screen.getByText('Làm được')).toBeInTheDocument();
-    expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
-    expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
-    expect(screen.getByText('Đang khoá')).toBeInTheDocument();
+    const summary = within(screen.getByRole('list'));
+    expect(summary.getByText('Cần sửa')).toBeInTheDocument();
+    expect(summary.getByText('Đang làm')).toBeInTheDocument();
+    expect(summary.getByText('Làm được')).toBeInTheDocument();
+    expect(summary.getByText('Chờ duyệt')).toBeInTheDocument();
+    expect(summary.getByText('Đã duyệt')).toBeInTheDocument();
+    expect(summary.getByText('Đang khoá')).toBeInTheDocument();
   });
 
   it('trang khoá không mở được (nút bị disabled)', () => {
@@ -181,6 +182,10 @@ describe('LettererLetterTab (L05)', () => {
     };
 
     renderLetterTab({ taskGrid });
+
+    expect(
+      screen.getByText('Có trang cần sửa. Chưa có ghi chú sửa được gửi kèm.'),
+    ).toBeInTheDocument();
 
     // Ưu tiên cao nhất là trang 5 (fix)
     const openDeskBtn = screen.getByRole('button', { name: /Mở bàn chữ · Trang 5/i });

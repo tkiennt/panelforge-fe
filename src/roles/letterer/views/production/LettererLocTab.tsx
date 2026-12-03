@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Languages } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -391,6 +392,8 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
   if (myEditionTasks.length === 0) {
     return (
       <EmptyState
+        className='border-solid bg-stone-50/70'
+        icon={<Languages aria-hidden='true' />}
         title={t(
           'production.lettererLoc.emptyTitle',
           { n: chapter.chapterNumber },

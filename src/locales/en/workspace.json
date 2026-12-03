@@ -1776,7 +1776,14 @@
       "loadError": "Failed to load tasks",
       "seriesError": "Failed to load series",
       "editionsError": "Failed to load editions",
-      "retry": "Retry"
+      "retry": "Retry",
+      "studioWorkTitle": "Studio work",
+      "studioWorkNote": "current chapter of each series · pages × stage",
+      "progressError": "Could not load progress",
+      "noActiveStudioWork": "No open work",
+      "tabOverview": "Overview",
+      "tabBoard": "Board",
+      "tabsAria": "My work view"
     },
     "kpis": {
       "readyLabel": "Ready pages",
@@ -1837,6 +1844,17 @@
       "statusApproved": "Approved · awaiting release",
       "statusPublished": "Published",
       "actionContinue": "Continue"
+    },
+    "board": {
+      "ready": "Ready",
+      "doing": "In progress",
+      "fix": "Needs fixes",
+      "review": "Waiting for Editor",
+      "done": "Approved",
+      "locked": "Waiting for layout approval",
+      "error": "Could not load your work",
+      "empty": "Empty",
+      "page": "P."
     }
   },
   "taskBoard": {

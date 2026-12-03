@@ -228,7 +228,11 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const isEditor = currentUser.workspaceRole === 'EDITOR' || currentUser.role === 'EDITOR';
   const isEditorSeries = isEditor && Boolean(seriesId);
   const isLetterer = currentUser.workspaceRole === 'LETTERER' || currentUser.role === 'LETTERER';
-  const isLettererSeries = isLetterer && Boolean(seriesId);
+  // Writer/Artist đi cùng luồng với Letterer: quay về "Việc của tôi", đổi series bằng ô chọn gọn.
+  const isMemberRole =
+    isLetterer ||
+    ['WRITER', 'ARTIST'].includes(String(currentUser.workspaceRole || currentUser.role || ''));
+  const isLettererSeries = isMemberRole && Boolean(seriesId);
 
   const loadSeries = React.useCallback(() => {
     if (!workspaceId) return;
@@ -576,7 +580,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     navigate(buildSeriesPath(workspaceId, newSid, sub));
   };
   const backToStudioHref = workspaceId
-    ? isEditor || isLetterer
+    ? isEditor || isMemberRole
       ? `/workspaces/${workspaceId}/overview`
       : isProducer
         ? `/workspaces/${workspaceId}`
@@ -800,9 +804,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   <ArrowLeft className='w-4 h-4 shrink-0' />
                   <span className='truncate'>
                     {isProducer
-                      ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
+                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
                       : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
                         : isEditorSeries
                           ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
                           : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')}
@@ -836,18 +840,18 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   className='pf-sb-action w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer'
                   title={
                     isProducer
-                      ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
+                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
                       : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
                         : isEditorSeries
                           ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
                           : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')
                   }
                   {...railTip(
                     isProducer
-                      ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
+                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
                       : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
                         : isEditorSeries
                           ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
                           : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio'),
@@ -928,7 +932,16 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                           `/series/${encodeURIComponent(newSid)}`,
                         );
                         if (!newPath.includes(`/series/${encodeURIComponent(newSid)}`)) {
-                          newPath = `/workspaces/${encodeURIComponent(workspaceId || '')}/series/${encodeURIComponent(newSid)}/production`;
+                          const memberRole = String(
+                            currentUser.workspaceRole || currentUser.role || '',
+                          );
+                          const sub =
+                            memberRole === 'ARTIST'
+                              ? 'artist'
+                              : memberRole === 'WRITER'
+                                ? 'script'
+                                : 'production';
+                          newPath = `/workspaces/${encodeURIComponent(workspaceId || '')}/series/${encodeURIComponent(newSid)}/${sub}`;
                         }
                         const nextParams = new URLSearchParams(location.search);
                         nextParams.delete('chapter');

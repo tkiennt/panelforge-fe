@@ -3669,6 +3669,7 @@
     "editionsError": "Couldn't load your assigned translations"
   },
   "lettererLetter": {
+    "unassigned": "Not assigned to you",
     "notLetteringPhase": "Ch.{n} is past the lettering stage.",
     "viewLoc": "View Translations tab",
     "title": "Lettering Ch.{n}",
@@ -3679,6 +3680,7 @@
     "noTask": "No lettering cell",
     "pageTitle": "Page {page} · {state}",
     "lockedTitle": "Awaiting Editor layout approval",
+    "fixWithoutNotes": "Some pages need changes. No revision notes have been provided.",
     "crTitle": "Change requests for you",
     "crError": "Could not load change requests",
     "state": {
@@ -3688,7 +3690,8 @@
       "review": "In review",
       "done": "Approved",
       "locked": "Locked"
-    }
+    },
+    "fixWithoutCr": "Page {pages} was sent back for fixes without a note. Open the lettering desk to see comments on the page."
   },
   "lettererCr": {
     "empty": "No change requests.",
@@ -4065,5 +4068,31 @@
     "approved": "Approved",
     "delivered": "Delivered",
     "readinessLoadFailed": "Could not load the chapter readiness."
+  },
+  "roleProduction": {
+    "tabs": {
+      "draw": "Draw",
+      "write": "Write script"
+    },
+    "artistSubtitle": "{series} · pencil, ink and color page by page",
+    "writerSubtitle": "{series} · write and finish each chapter's script",
+    "noChapters": "This series has no chapters yet.",
+    "stripHint": "Click a page to open the art desk on that page",
+    "noTask": "No task of yours",
+    "artistTitle": "Art Ch.{n}",
+    "writerTitle": "Script Ch.{n}",
+    "artistHint": "Pencil → Ink → Color; lettering is done by the Letterer on their own desk",
+    "writerHint": "freeze the script so the chapter can move into production",
+    "openArtistDesk": "Open art desk · Page {page}",
+    "openScriptEditor": "Open script editor",
+    "writer": {
+      "scriptState": "Script",
+      "frozen": "Frozen",
+      "draft": "In progress",
+      "scenes": "Scenes",
+      "pages": "Pages",
+      "read": "Read chapter",
+      "feedback": "Feedback & change requests"
+    }
   }
 }
