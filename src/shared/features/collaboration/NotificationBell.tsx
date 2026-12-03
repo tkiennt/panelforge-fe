@@ -37,6 +37,7 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'ExportCompleted',
   'ExportFailed',
   'ChapterHandedOff',
+  'EditionSentBack',
   'ScriptCommentAdded',
   'PageCommentAdded',
   'PageCommentResolved',

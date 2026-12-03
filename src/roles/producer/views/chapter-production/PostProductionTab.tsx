@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CheckSquare } from 'lucide-react';
+import { ArrowRight, CheckSquare, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Button, EmptyState } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -19,6 +19,11 @@ import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 import { buildPipelineSummary } from '@/shared/features/production/pipelineSummary';
 import { buildGateRows } from '../../lib/postProduction';
 import { CheckRow } from './CheckRow';
+import {
+  EditionHandoverStatus,
+  editionHandoverState,
+} from '@/shared/features/language-edition/EditionHandoverStatus';
+import { useHandOverEdition } from '@/shared/features/language-edition/useHandOverEdition';
 
 export interface PostProductionTabProps {
   chapterInfo: ProducerChapterInfo;
@@ -86,10 +91,19 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   });
   const activeLinks = links.filter((l) => l.status === 'Active' && !l.revokedAt);
 
+  const { data: editions = [] } = useQuery({
+    queryKey: ['chapter-editions', chapter.id],
+    queryFn: () => chapterEditionService.getChapterEditions(chapter.id),
+    enabled: locked || phase === 'published',
+  });
+  const originalEdition = editions.find((e) => e.isOriginal);
+  const translatedEditions = editions.filter((e) => !e.isOriginal && e.isOpened !== false);
+
   const invalidateChapter = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['series', seriesId] }),
       queryClient.invalidateQueries({ queryKey: ['chapters', chapter.id] }),
+      queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapter.id] }),
     ]);
 
   const onMutationError = (title: string) => (err: Error) => {
@@ -113,6 +127,15 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
       return invalidateChapter();
     },
     onError: onMutationError(t('producer.exportView.handOffError')),
+  });
+
+  const handOverEdition = useHandOverEdition(chapter.id, {
+    onSuccess: (edition) =>
+      onShowToast?.(
+        t('translationEdition.handover.handedOverToast'),
+        edition.languageCode.toUpperCase(),
+      ),
+    onError: onMutationError(t('translationEdition.actionError')),
   });
 
   const unlock = useMutation({
@@ -294,6 +317,9 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                 >
                   {t('production.postTab.lockedStatus', 'Đã chốt')}
                 </span>
+                {originalEdition && editionHandoverState(originalEdition) === 'sentBack' && (
+                  <EditionHandoverStatus edition={originalEdition} />
+                )}
                 <Button
                   variant='success'
                   className='w-full'
@@ -339,6 +365,43 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             )}
           </div>
         </Panel>
+
+        {translatedEditions.length > 0 && (
+          <Panel
+            title={t('translationEdition.handover.panelTitle')}
+            note={t('translationEdition.handover.panelNote')}
+          >
+            <ul className='grid gap-2 text-xs' data-testid='edition-handover-list'>
+              {translatedEditions.map((edition) => (
+                <li key={edition.languageCode} className='flex flex-wrap items-center gap-2'>
+                  <span className='font-semibold text-studio-ink dark:text-stone-200'>
+                    {edition.languageCode.toUpperCase()}
+                  </span>
+                  <EditionHandoverStatus edition={edition} />
+                  <span className='flex-1' />
+                  {edition.status === 'Approved' && !edition.isHandedOver && (
+                    <Button
+                      size='sm'
+                      variant='success'
+                      loading={
+                        handOverEdition.isPending &&
+                        handOverEdition.variables === edition.languageCode
+                      }
+                      disabled={handOverEdition.isPending}
+                      data-testid={`post-edition-handover-${edition.languageCode}`}
+                      onClick={() => handOverEdition.mutate(edition.languageCode)}
+                      leadingIcon={<Send aria-hidden='true' />}
+                    >
+                      {editionHandoverState(edition) === 'sentBack'
+                        ? t('translationEdition.handover.handOverAgainBtn')
+                        : t('translationEdition.handover.handOverBtn')}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
 
         <Panel
           title={t('production.postTab.previewTitle', 'Bản xem trước')}

@@ -48,6 +48,8 @@ vi.mock('@/services/previewLink.service', () => ({
 vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: {
     getPageArtUrl: vi.fn(),
+    getChapterEditions: vi.fn(),
+    handOverEdition: vi.fn(),
   },
 }));
 
@@ -78,6 +80,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue([]);
     vi.mocked(previewLinkService.getPreviewLinks).mockResolvedValue([]);
     vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue(null);
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
     vi.mocked(exportService.getExports).mockResolvedValue([]);
     vi.mocked(chapterService.getChapterLockGate).mockResolvedValue({
       chapterId: 'chap-1',
@@ -284,6 +287,49 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         expect(mockConfirm).toHaveBeenCalled();
         expect(chapterService.handOffChapter).toHaveBeenCalledWith('chap-1');
       });
+    });
+
+    it('bàn giao từng ấn bản dịch và hiện lý do Publisher trả lại (IMP-6.1/6.2)', async () => {
+      const base = {
+        chapterId: 'chap-1',
+        isPaid: false,
+        priceVnd: 0,
+        freePreviewPages: 0,
+        version: 1,
+        createdAt: '2026-12-01T00:00:00Z',
+        isOpened: true,
+      };
+      vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+        { ...base, id: 'ed-vi', languageCode: 'vi', status: 'Approved', isOriginal: true },
+        {
+          ...base,
+          id: 'ed-en',
+          languageCode: 'en',
+          status: 'Approved',
+          sentBackAt: '2026-12-02T00:00:00Z',
+          sendBackReason: 'Sai tên riêng',
+        },
+      ]);
+      vi.mocked(chapterEditionService.handOverEdition).mockResolvedValue({
+        ...base,
+        id: 'ed-en',
+        languageCode: 'en',
+        status: 'Approved',
+        isHandedOver: true,
+      });
+      renderComponent({
+        chapterInfo: createChapterInfo({ phase: 'postProduction', locked: true }),
+      });
+
+      expect(await screen.findByTestId('edition-sendback-reason-en')).toHaveTextContent(
+        'Sai tên riêng',
+      );
+      fireEvent.click(screen.getByTestId('post-edition-handover-en'));
+
+      await waitFor(() =>
+        expect(chapterEditionService.handOverEdition).toHaveBeenCalledWith('chap-1', 'en'),
+      );
+      expect(chapterService.handOffChapter).not.toHaveBeenCalled();
     });
 
     it('Huỷ chốt không có lý do thì không gọi reopenChapter', async () => {

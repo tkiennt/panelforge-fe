@@ -7,6 +7,7 @@ import {
   Globe,
   PenLine,
   RotateCcw,
+  Send,
   UserRound,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -25,6 +26,8 @@ import {
 } from './editionFlow';
 import { dueInputToIso, localDate } from '@/shared/lib/taskGridSelection';
 import { EditionPageAssignment } from './EditionPageAssignment';
+import { EditionHandoverStatus, editionHandoverState } from './EditionHandoverStatus';
+import { useHandOverEdition } from './useHandOverEdition';
 
 export interface ChapterLanguageEditionsProps {
   workspaceId: string;
@@ -150,6 +153,19 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     }
   };
 
+  const handOver = useHandOverEdition(chapter.id, {
+    onSuccess: (handed) => {
+      onShowToast?.(
+        t('translationEdition.handover.handedOverToast'),
+        langName(handed.languageCode),
+      );
+      void load();
+    },
+    onError: (err) => onShowToast?.(t('translationEdition.actionError'), err.message),
+  });
+  const canHandOver =
+    isProducer && !!edition && edition.status === 'Approved' && !edition.isHandedOver;
+
   const deskUrl = selectedLang
     ? buildTranslationDeskUrl(workspaceId, seriesId, chapter.id, selectedLang)
     : '';
@@ -245,6 +261,26 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               <p className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'>
                 {t('translationEdition.sourceOutdated')}
               </p>
+            )}
+            {edition && (step === 'Approved' || step === 'Published') && (
+              <div className='flex flex-wrap items-center gap-2' data-testid='edition-handover'>
+                <EditionHandoverStatus edition={edition} />
+                {canHandOver && (
+                  <Button
+                    variant='success'
+                    size='sm'
+                    disabled={busy}
+                    loading={handOver.isPending}
+                    data-testid='edition-handover-btn'
+                    onClick={() => handOver.mutate(edition.languageCode)}
+                    leadingIcon={<Send aria-hidden='true' />}
+                  >
+                    {editionHandoverState(edition) === 'sentBack'
+                      ? t('translationEdition.handover.handOverAgainBtn')
+                      : t('translationEdition.handover.handOverBtn')}
+                  </Button>
+                )}
+              </div>
             )}
             {step === 'Draft' && edition?.lastReviewComment && (
               <p className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900'>
@@ -397,7 +433,11 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               data-testid='edition-assignee-select'
               value={assigneeId}
               onChange={setAssigneeId}
-              members={members.map((m) => ({ userId: m.userId, fullName: m.fullName, role: m.seriesRole }))}
+              members={members.map((m) => ({
+                userId: m.userId,
+                fullName: m.fullName,
+                role: m.seriesRole,
+              }))}
               placeholder={t('translationEdition.assigneePlaceholder')}
             />
             <label className='block font-semibold' htmlFor='edition-due'>

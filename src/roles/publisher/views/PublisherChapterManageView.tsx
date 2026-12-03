@@ -8,6 +8,7 @@ import {
   Lock,
   AlertTriangle,
   ImageOff,
+  Undo2,
 } from 'lucide-react';
 import { seriesService } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
@@ -29,7 +30,9 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
-import { Badge, Spinner } from '@/shared/ui';
+import { Badge, Button, Spinner } from '@/shared/ui';
+import { ReasonForm } from '@/shared/components/ReasonForm';
+import { chapterEditionService } from '@/services/chapter-edition.service';
 
 type Section = 'general' | 'editions';
 
@@ -294,6 +297,7 @@ const EditionsSection: React.FC<{
   onReload: () => Promise<void>;
 }> = ({ manage, language, onLanguageChange, onSaved, onError, onReload }) => {
   const { t, lang: uiLang } = useTranslation('payments');
+  const toast = useToast();
   const { vnd } = useMoney();
   const edition = manage.languages.find((l) => l.language === language);
   const [draft, setDraft] = useState<Draft>(() => draftOf(edition));
@@ -301,10 +305,13 @@ const EditionsSection: React.FC<{
   const [publishing, setPublishing] = useState(false);
   const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
   const [originalLanguage, setOriginalLanguage] = useState<string | null>(null);
+  const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [sendingBack, setSendingBack] = useState(false);
 
   useEffect(() => {
     setDraft(draftOf(edition));
     setConfirmPublishOpen(false);
+    setSendBackOpen(false);
   }, [edition]);
 
   useEffect(() => {
@@ -369,7 +376,8 @@ const EditionsSection: React.FC<{
   const isOriginalBeforeRelease = !manage.isPublished && language === originalLanguage;
   const canPublish =
     !edition?.isAvailable && edition?.editionStatus === 'Approved' && !isOriginalBeforeRelease;
-  const pricingConfigured = edition?.isPricingConfigured ?? edition?.isMonetizationConfigured ?? false;
+  const pricingConfigured =
+    edition?.isPricingConfigured ?? edition?.isMonetizationConfigured ?? false;
   const publishBlockers = edition?.publishBlockers ?? [];
   const readyToPublish = canPublish && pricingConfigured && publishBlockers.length === 0;
   const publish = async () => {
@@ -382,6 +390,23 @@ const EditionsSection: React.FC<{
       onError(err);
     } finally {
       setPublishing(false);
+    }
+  };
+
+  // IMP-6.2: trả lại ấn bản đã bàn giao nhưng chưa phát hành / hẹn giờ.
+  const canSendBack =
+    !!edition?.isHandedOver && edition.editionStatus === 'Approved' && !edition.isAvailable;
+  const sendBack = async (reason: string) => {
+    setSendingBack(true);
+    try {
+      await chapterEditionService.sendBackEdition(manage.chapterId, language, reason);
+      toast.success(t('edition.sendBack.toast'), formatContentLanguageName(language, uiLang));
+      setSendBackOpen(false);
+      await onReload();
+    } catch (err) {
+      onError(err);
+    } finally {
+      setSendingBack(false);
     }
   };
 
@@ -483,6 +508,41 @@ const EditionsSection: React.FC<{
             </Badge>
           )}
         </div>
+
+        {!edition?.isHandedOver && edition?.sendBackReason && (
+          <p
+            className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900'
+            data-testid='edition-sent-back-note'
+          >
+            {t('edition.sendBack.sentNote', { reason: edition.sendBackReason })}
+          </p>
+        )}
+        {canSendBack && (
+          <div className='rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs'>
+            {sendBackOpen ? (
+              <ReasonForm
+                label={t('edition.sendBack.reasonLabel')}
+                confirmLabel={t('edition.sendBack.confirm')}
+                busy={sendingBack}
+                onConfirm={(reason) => void sendBack(reason)}
+                onCancel={() => setSendBackOpen(false)}
+              />
+            ) : (
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <span className='text-stone-600'>{t('edition.sendBack.hint')}</span>
+                <Button
+                  size='sm'
+                  variant='danger'
+                  data-testid='edition-send-back-btn'
+                  onClick={() => setSendBackOpen(true)}
+                  leadingIcon={<Undo2 aria-hidden='true' />}
+                >
+                  {t('edition.sendBack.button')}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
 
         <fieldset className='space-y-2'>
           <legend className='text-sm font-semibold text-[#171717]'>{t('edition.typeLabel')}</legend>
@@ -622,8 +682,13 @@ const EditionsSection: React.FC<{
             </span>
           )}
           {publishBlockers.length > 0 && (
-            <ul className='space-y-1 text-xs text-amber-800' aria-label={t('edition.publishBlockers.title')}>
-              {publishBlockers.map((reason) => <li key={reason}>{t(`edition.publishBlockers.${reason}`)}</li>)}
+            <ul
+              className='space-y-1 text-xs text-amber-800'
+              aria-label={t('edition.publishBlockers.title')}
+            >
+              {publishBlockers.map((reason) => (
+                <li key={reason}>{t(`edition.publishBlockers.${reason}`)}</li>
+              ))}
             </ul>
           )}
           {canPublish && (

@@ -4,6 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PublisherChapterManageView } from './PublisherChapterManageView';
 import { monetizationService, type ChapterManageDto } from '@/services/payment.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
+
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: { sendBackEdition: vi.fn() },
+}));
 
 vi.mock('@/services/payment.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/payment.service')>();
@@ -185,6 +190,51 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Trang 1' })).toBeDisabled();
     expect(screen.queryByLabelText(/Số trang đầu xem trước/i)).not.toBeInTheDocument();
+  });
+
+  it('IMP-6.2: trả lại ấn bản đã bàn giao bắt buộc lý do rồi tải lại', async () => {
+    vi.mocked(monetizationService.getChapterManage).mockResolvedValue({
+      ...manage,
+      languages: manage.languages.map((l) =>
+        l.language === 'en' ? { ...l, isHandedOver: true } : l,
+      ),
+    });
+    vi.mocked(chapterEditionService.sendBackEdition).mockResolvedValue({} as any);
+    const user = userEvent.setup();
+    renderView();
+    await openEditions(user);
+    await user.click(screen.getByRole('tab', { name: /\(EN\)/ }));
+
+    await user.click(screen.getByTestId('edition-send-back-btn'));
+    const confirm = screen.getByRole('button', { name: 'Trả lại ấn bản' });
+    expect(confirm).toBeDisabled();
+    await user.type(screen.getByLabelText(/Lý do trả lại/i), 'Sai tên nhân vật');
+    await user.click(confirm);
+
+    await waitFor(() =>
+      expect(chapterEditionService.sendBackEdition).toHaveBeenCalledWith(
+        'chap-1',
+        'en',
+        'Sai tên nhân vật',
+      ),
+    );
+    await waitFor(() => expect(monetizationService.getChapterManage).toHaveBeenCalledTimes(2));
+  });
+
+  it('IMP-6.2: ấn bản chưa bàn giao thì không có nút Trả lại, hiện lý do lần trả trước', async () => {
+    vi.mocked(monetizationService.getChapterManage).mockResolvedValue({
+      ...manage,
+      languages: manage.languages.map((l) =>
+        l.language === 'en' ? { ...l, isHandedOver: false, sendBackReason: 'Thiếu trang 2' } : l,
+      ),
+    });
+    const user = userEvent.setup();
+    renderView();
+    await openEditions(user);
+    await user.click(screen.getByRole('tab', { name: /\(EN\)/ }));
+
+    expect(screen.queryByTestId('edition-send-back-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('edition-sent-back-note')).toHaveTextContent('Thiếu trang 2');
   });
 
   it('giá ngoài khoảng cho phép thì không lưu được', async () => {

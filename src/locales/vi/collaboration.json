@@ -203,7 +203,8 @@
       "AiRunCompleted": "Workflow AI đã xong",
       "AiRunFailed": "Workflow AI thất bại",
       "AiRunWaitingForHuman": "AI cần bạn quyết định",
-      "WorkspaceInvitation": "Lời mời Studio"
+      "WorkspaceInvitation": "Lời mời Studio",
+      "EditionSentBack": "Ấn bản bị trả lại"
     },
     "defaultLabel": "Thông báo",
     "bellAriaUnread": "Thông báo, {count} chưa đọc",
