@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import {
-  X,
   Plus,
   Play,
   Send,
@@ -268,400 +267,362 @@ export const ChapterAssignmentsModal: React.FC<ChapterAssignmentsModalProps> = (
         isOpen={isOpen}
         onClose={onClose}
         size='xl'
-        title={t('chapterAssignmentsModal.title', {
+        title={`${t('chapterAssignmentsModal.title', {
           chapterNumber: chapterNumber || '',
-        })}
+        })}${chapterTitle ? ` (${chapterTitle})` : ''}`}
         closeLabel={t('common.actions.close', 'Đóng modal')}
       >
-        <div className='bg-white border border-[#E7E7E7] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150'>
-          {/* Header */}
-          <div className='p-5 border-b border-[#E7E7E7] flex items-center justify-between bg-[#FAF8F5] rounded-t-2xl'>
-            <div className='flex items-center gap-3'>
-              <div className='w-9 h-9 rounded-xl bg-[#FFF7ED] border border-[#FDBA74] flex items-center justify-center text-[#F97316] shadow-2xs'>
-                <Layers className='w-5 h-5' />
-              </div>
-              <div>
-                <div className='flex items-center gap-2'>
-                  <span className='px-2 py-0.5 rounded bg-[#171717] text-white font-mono text-xs font-bold'>
-                    UC-05 // TASK &amp; PROGRESS MATRIX
-                  </span>
-                  <span className='text-xs text-[#888888] font-mono'>StageProgress Tracking</span>
-                </div>
-                <h2 className='text-base font-bold text-[#171717] mt-0.5'>
-                  {t('chapterAssignmentsModal.title', {
-                    chapterNumber: chapterNumber || '',
-                  })}
-                  {chapterTitle ? ` (${chapterTitle})` : ''}
-                </h2>
-              </div>
-            </div>
+        <div className='space-y-5 text-xs'>
+          <div className='inline-flex rounded-xl border border-[#E7E7E7] bg-[#FAF8F5] p-1 gap-1'>
             <button
-              onClick={onClose}
-              className='w-8 h-8 rounded-lg hover:bg-white border border-transparent hover:border-[#E7E7E7] flex items-center justify-center text-[#888888] hover:text-[#171717] transition-all cursor-pointer'
+              type='button'
+              onClick={() => setActiveTab('assignments')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'assignments'
+                  ? 'bg-[#171717] text-white shadow-2xs'
+                  : 'text-[#666666] hover:text-[#171717]'
+              }`}
             >
-              <X className='w-4 h-4' />
+              {t('chapterAssignmentsModal.tabAssignments', 'Danh sách phân công')}
+            </button>
+            <button
+              type='button'
+              onClick={() => setActiveTab('task-grid')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'task-grid'
+                  ? 'bg-[#F97316] text-white shadow-2xs'
+                  : 'text-[#666666] hover:text-[#171717]'
+              }`}
+            >
+              {t('chapterAssignmentsModal.tabTaskGridV3', 'Lưới Trang × Công đoạn')}
             </button>
           </div>
 
-          {/* Body */}
-          <div className='p-6 overflow-y-auto space-y-5 flex-1 custom-scrollbar text-xs'>
-            <div className='inline-flex rounded-xl border border-[#E7E7E7] bg-[#FAF8F5] p-1 gap-1'>
-              <button
-                type='button'
-                onClick={() => setActiveTab('assignments')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'assignments'
-                    ? 'bg-[#171717] text-white shadow-2xs'
-                    : 'text-[#666666] hover:text-[#171717]'
-                }`}
-              >
-                {t('chapterAssignmentsModal.tabAssignments', 'Danh sách phân công')}
-              </button>
-              <button
-                type='button'
-                onClick={() => setActiveTab('task-grid')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'task-grid'
-                    ? 'bg-[#F97316] text-white shadow-2xs'
-                    : 'text-[#666666] hover:text-[#171717]'
-                }`}
-              >
-                {t('chapterAssignmentsModal.tabTaskGridV3', 'Lưới Trang × Công đoạn (V3)')}
-              </button>
-            </div>
+          {activeTab === 'task-grid' ? (
+            <TaskGridBoard
+              chapterId={chapterId}
+              seriesId={seriesId}
+              workspaceId={workspaceId}
+              currentUserId={currentUserId}
+              currentUserRole={resolvedWorkspaceRole}
+              isProducer={resolvedWorkspaceRole ? resolvedWorkspaceRole === 'PRODUCER' : true}
+              isEditor={resolvedWorkspaceRole === 'EDITOR'}
+              onShowToast={onShowToast}
+            />
+          ) : (
+            <>
+              {error && (
+                <div className='p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center gap-2'>
+                  <AlertCircle className='w-4 h-4 shrink-0' />
+                  <span>{error}</span>
+                </div>
+              )}
 
-            {activeTab === 'task-grid' ? (
-              <TaskGridBoard
-                chapterId={chapterId}
-                seriesId={seriesId}
-                workspaceId={workspaceId}
-                currentUserId={currentUserId}
-                currentUserRole={resolvedWorkspaceRole}
-                isProducer={resolvedWorkspaceRole ? resolvedWorkspaceRole === 'PRODUCER' : true}
-                isEditor={resolvedWorkspaceRole === 'EDITOR'}
-                onShowToast={onShowToast}
-              />
-            ) : (
-              <>
-                {error && (
-                  <div className='p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center gap-2'>
-                    <AlertCircle className='w-4 h-4 shrink-0' />
-                    <span>{error}</span>
+              {/* Quick Stats & Progress Bar */}
+              <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
+                <div className='p-3 bg-[#FAF8F5] rounded-xl border border-[#E7E7E7]'>
+                  <div className='text-xs font-mono text-[#888888] uppercase'>
+                    {t('chapterAssignmentsModal.totalTasks', 'Tổng số nhiệm vụ')}
                   </div>
-                )}
-
-                {/* Quick Stats & Progress Bar */}
-                <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
-                  <div className='p-3 bg-[#FAF8F5] rounded-xl border border-[#E7E7E7]'>
-                    <div className='text-xs font-mono text-[#888888] uppercase'>
-                      {t('chapterAssignmentsModal.totalTasks', 'Tổng số nhiệm vụ')}
-                    </div>
-                    <div className='text-lg font-bold text-[#171717] font-mono mt-0.5'>
-                      {assignments.length}
-                    </div>
-                  </div>
-                  <div className='p-3 bg-amber-50/60 rounded-xl border border-amber-200'>
-                    <div className='text-xs font-mono text-amber-700 uppercase'>
-                      {t('chapterAssignmentsModal.inProgressCount', 'Đang thực hiện (InProgress)')}
-                    </div>
-                    <div className='text-lg font-bold text-amber-900 font-mono mt-0.5'>
-                      {assignments.filter((a) => a.status === 'InProgress').length}
-                    </div>
-                  </div>
-                  <div className='p-3 bg-violet-50/60 rounded-xl border border-violet-200'>
-                    <div className='text-xs font-mono text-violet-700 uppercase'>
-                      {t('chapterAssignmentsModal.submittedCount', 'Đã nộp chờ duyệt')}
-                    </div>
-                    <div className='text-lg font-bold text-violet-900 font-mono mt-0.5'>
-                      {
-                        assignments.filter(
-                          (a) => a.status === 'Submitted' || a.status === 'UnderReview',
-                        ).length
-                      }
-                    </div>
-                  </div>
-                  <div className='p-3 bg-emerald-50/60 rounded-xl border border-emerald-200'>
-                    <div className='text-xs font-mono text-emerald-700 uppercase'>
-                      {t('chapterAssignmentsModal.panelProgress', 'Tiến độ panel (Approved)')}
-                    </div>
-                    <div className='text-lg font-bold text-emerald-900 font-mono mt-0.5'>
-                      {stageProgressList.filter((p) => p.status === 'Approved').length} /{' '}
-                      {stageProgressList.length || 0}
-                    </div>
+                  <div className='text-lg font-bold text-[#171717] font-mono mt-0.5'>
+                    {assignments.length}
                   </div>
                 </div>
-
-                {/* Stage Progress Matrix Preview if panels exist */}
-                {stageProgressList.length > 0 && (
-                  <div className='p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-2'>
-                    <div className='flex items-center justify-between'>
-                      <span className='font-bold text-[#171717] flex items-center gap-1.5'>
-                        <Sparkles className='w-3.5 h-3.5 text-[#F97316]' />
-                        <span>{t('chapterAssignmentsModal.stageProgressMatrix')}</span>
-                      </span>
-                      <span className='text-xs font-mono text-stone-500'>
-                        {t('chapterAssignmentsModal.controlPoints', {
-                          count: stageProgressList.length,
-                        })}
-                      </span>
-                    </div>
-                    <div className='flex flex-wrap gap-2 pt-1'>
-                      {stageProgressList.map((prog) => (
-                        <div
-                          key={prog.id}
-                          className={`px-2 py-1 rounded border text-xs font-mono flex items-center gap-1.5 ${
-                            prog.status === 'Approved'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                              : prog.status === 'Submitted'
-                                ? 'bg-violet-50 text-violet-800 border-violet-300'
-                                : prog.status === 'InProgress'
-                                  ? 'bg-amber-50 text-amber-800 border-amber-300'
-                                  : 'bg-white text-stone-600 border-stone-300'
-                          }`}
-                        >
-                          <span className='font-bold'>
-                            {prog.panelId ? `Panel #${prog.panelId.slice(0, 4)}` : 'Chapter'}
-                          </span>
-                          <span>•</span>
-                          <span>{getStageName(prog.pipelineStageId)}</span>
-                          <span>({String(prog.status)})</span>
-                        </div>
-                      ))}
-                    </div>
+                <div className='p-3 bg-amber-50/60 rounded-xl border border-amber-200'>
+                  <div className='text-xs font-mono text-amber-700 uppercase'>
+                    {t('chapterAssignmentsModal.inProgressCount', 'Đang thực hiện (InProgress)')}
                   </div>
-                )}
-
-                {/* Action Bar & Filters */}
-                <div className='flex flex-wrap items-center justify-between gap-3 pt-2'>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <div className='flex items-center gap-1 text-stone-500'>
-                      <Filter className='w-3.5 h-3.5' />
-                      <span>{t('chapterAssignmentsModal.filterLabel', 'Bộ lọc:')}</span>
-                    </div>
-
-                    <select
-                      value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value)}
-                      className='px-2.5 py-1 bg-white border border-[#E7E7E7] rounded-lg text-xs font-semibold'
-                    >
-                      <option value='ALL'>
-                        {t('chapterAssignmentsModal.allStatus', 'Tất cả trạng thái')}
-                      </option>
-                      <option value='Assigned'>
-                        {t('chapterAssignmentsModal.statusBadges.assigned', 'Đã giao (Assigned)')}
-                      </option>
-                      <option value='InProgress'>
-                        {t('chapterAssignmentsModal.statusBadges.inProgress')}
-                      </option>
-                      <option value='Submitted'>
-                        {t('chapterAssignmentsModal.statusBadges.submitted', 'Đã nộp (Submitted)')}
-                      </option>
-                      <option value='UnderReview'>
-                        {t('chapterAssignmentsModal.statusBadges.underReview')}
-                      </option>
-                      <option value='Approved'>
-                        {t('chapterAssignmentsModal.statusBadges.approved', 'Đã duyệt (Approved)')}
-                      </option>
-                    </select>
-
-                    <select
-                      value={stageFilter}
-                      onChange={(e) => setStageFilter(e.target.value)}
-                      className='px-2.5 py-1 bg-white border border-[#E7E7E7] rounded-lg text-xs font-semibold'
-                    >
-                      <option value='ALL'>
-                        {t('chapterAssignmentsModal.allStages', 'Tất cả công đoạn')}
-                      </option>
-                      {stages.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.stageOrder}. {s.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    <button
-                      onClick={fetchData}
-                      className='p-1.5 text-stone-500 hover:text-black rounded-lg hover:bg-stone-100 transition-colors'
-                      title={t('chapterAssignmentsModal.reload', 'Tải lại')}
-                    >
-                      <RefreshCw className='w-3.5 h-3.5' />
-                    </button>
+                  <div className='text-lg font-bold text-amber-900 font-mono mt-0.5'>
+                    {assignments.filter((a) => a.status === 'InProgress').length}
                   </div>
+                </div>
+                <div className='p-3 bg-violet-50/60 rounded-xl border border-violet-200'>
+                  <div className='text-xs font-mono text-violet-700 uppercase'>
+                    {t('chapterAssignmentsModal.submittedCount', 'Đã nộp chờ duyệt')}
+                  </div>
+                  <div className='text-lg font-bold text-violet-900 font-mono mt-0.5'>
+                    {
+                      assignments.filter(
+                        (a) => a.status === 'Submitted' || a.status === 'UnderReview',
+                      ).length
+                    }
+                  </div>
+                </div>
+                <div className='p-3 bg-emerald-50/60 rounded-xl border border-emerald-200'>
+                  <div className='text-xs font-mono text-emerald-700 uppercase'>
+                    {t('chapterAssignmentsModal.panelProgress', 'Tiến độ panel (Approved)')}
+                  </div>
+                  <div className='text-lg font-bold text-emerald-900 font-mono mt-0.5'>
+                    {stageProgressList.filter((p) => p.status === 'Approved').length} /{' '}
+                    {stageProgressList.length || 0}
+                  </div>
+                </div>
+              </div>
+
+              {/* Stage Progress Matrix Preview if panels exist */}
+              {stageProgressList.length > 0 && (
+                <div className='p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-2'>
+                  <div className='flex items-center justify-between'>
+                    <span className='font-bold text-[#171717] flex items-center gap-1.5'>
+                      <Sparkles className='w-3.5 h-3.5 text-[#F97316]' />
+                      <span>{t('chapterAssignmentsModal.stageProgressMatrix')}</span>
+                    </span>
+                    <span className='text-xs font-mono text-stone-500'>
+                      {t('chapterAssignmentsModal.controlPoints', {
+                        count: stageProgressList.length,
+                      })}
+                    </span>
+                  </div>
+                  <div className='flex flex-wrap gap-2 pt-1'>
+                    {stageProgressList.map((prog) => (
+                      <div
+                        key={prog.id}
+                        className={`px-2 py-1 rounded border text-xs font-mono flex items-center gap-1.5 ${
+                          prog.status === 'Approved'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                            : prog.status === 'Submitted'
+                              ? 'bg-violet-50 text-violet-800 border-violet-300'
+                              : prog.status === 'InProgress'
+                                ? 'bg-amber-50 text-amber-800 border-amber-300'
+                                : 'bg-white text-stone-600 border-stone-300'
+                        }`}
+                      >
+                        <span className='font-bold'>
+                          {prog.panelId ? `Panel #${prog.panelId.slice(0, 4)}` : 'Chapter'}
+                        </span>
+                        <span>•</span>
+                        <span>{getStageName(prog.pipelineStageId)}</span>
+                        <span>({String(prog.status)})</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Action Bar & Filters */}
+              <div className='flex flex-wrap items-center justify-between gap-3 pt-2'>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <div className='flex items-center gap-1 text-stone-500'>
+                    <Filter className='w-3.5 h-3.5' />
+                    <span>{t('chapterAssignmentsModal.filterLabel', 'Bộ lọc:')}</span>
+                  </div>
+
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className='px-2.5 py-1 bg-white border border-[#E7E7E7] rounded-lg text-xs font-semibold'
+                  >
+                    <option value='ALL'>
+                      {t('chapterAssignmentsModal.allStatus', 'Tất cả trạng thái')}
+                    </option>
+                    <option value='Assigned'>
+                      {t('chapterAssignmentsModal.statusBadges.assigned', 'Đã giao (Assigned)')}
+                    </option>
+                    <option value='InProgress'>
+                      {t('chapterAssignmentsModal.statusBadges.inProgress')}
+                    </option>
+                    <option value='Submitted'>
+                      {t('chapterAssignmentsModal.statusBadges.submitted', 'Đã nộp (Submitted)')}
+                    </option>
+                    <option value='UnderReview'>
+                      {t('chapterAssignmentsModal.statusBadges.underReview')}
+                    </option>
+                    <option value='Approved'>
+                      {t('chapterAssignmentsModal.statusBadges.approved', 'Đã duyệt (Approved)')}
+                    </option>
+                  </select>
+
+                  <select
+                    value={stageFilter}
+                    onChange={(e) => setStageFilter(e.target.value)}
+                    className='px-2.5 py-1 bg-white border border-[#E7E7E7] rounded-lg text-xs font-semibold'
+                  >
+                    <option value='ALL'>
+                      {t('chapterAssignmentsModal.allStages', 'Tất cả công đoạn')}
+                    </option>
+                    {stages.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.stageOrder}. {s.name}
+                      </option>
+                    ))}
+                  </select>
 
                   <button
-                    type='button'
-                    onClick={() => setActiveTab('task-grid')}
-                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold shadow-xs cursor-pointer'
+                    onClick={fetchData}
+                    className='p-1.5 text-stone-500 hover:text-black rounded-lg hover:bg-stone-100 transition-colors'
+                    title={t('chapterAssignmentsModal.reload', 'Tải lại')}
                   >
-                    <Plus className='w-3.5 h-3.5' />
-                    <span>
-                      {t('chapterAssignmentsModal.openTaskGridBtn', 'Giao việc trên Lưới V3')}
-                    </span>
+                    <RefreshCw className='w-3.5 h-3.5' />
                   </button>
                 </div>
 
-                {/* Assignments List */}
-                <div className='space-y-3'>
-                  {loading ? (
-                    <div className='py-12 text-center text-[#888888]'>
-                      <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-[#F97316]' />
-                      <span>
-                        {t('chapterAssignmentsModal.loading', 'Đang nạp danh sách công việc...')}
-                      </span>
+                <button
+                  type='button'
+                  onClick={() => setActiveTab('task-grid')}
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold shadow-xs cursor-pointer'
+                >
+                  <Plus className='w-3.5 h-3.5' />
+                  <span>
+                    {t('chapterAssignmentsModal.openTaskGridBtn', 'Giao việc trên Lưới V3')}
+                  </span>
+                </button>
+              </div>
+
+              {/* Assignments List */}
+              <div className='space-y-3'>
+                {loading ? (
+                  <div className='py-12 text-center text-[#888888]'>
+                    <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-[#F97316]' />
+                    <span>
+                      {t('chapterAssignmentsModal.loading', 'Đang nạp danh sách công việc...')}
+                    </span>
+                  </div>
+                ) : filteredAssignments.length === 0 ? (
+                  <div className='py-12 text-center text-[#888888] border border-dashed border-[#E7E7E7] rounded-xl space-y-2'>
+                    <Layers className='w-8 h-8 mx-auto text-[#CCCCCC]' />
+                    <div className='font-bold text-[#171717]'>
+                      {t('chapterAssignmentsModal.emptyTitle', 'Chưa có công việc nào')}
                     </div>
-                  ) : filteredAssignments.length === 0 ? (
-                    <div className='py-12 text-center text-[#888888] border border-dashed border-[#E7E7E7] rounded-xl space-y-2'>
-                      <Layers className='w-8 h-8 mx-auto text-[#CCCCCC]' />
-                      <div className='font-bold text-[#171717]'>
-                        {t('chapterAssignmentsModal.emptyTitle', 'Chưa có công việc nào')}
-                      </div>
-                      <div className='text-xs text-[#737373]'>
-                        {t(
-                          'chapterAssignmentsModal.emptySubtitle',
-                          'Bấm "+ Giao Việc Mới" để phân công kịch bản, nét vẽ, thoại cho các thành viên.',
-                        )}
-                      </div>
+                    <div className='text-xs text-[#737373]'>
+                      {t(
+                        'chapterAssignmentsModal.emptySubtitle',
+                        'Bấm "+ Giao Việc Mới" để phân công kịch bản, nét vẽ, thoại cho các thành viên.',
+                      )}
                     </div>
-                  ) : (
-                    filteredAssignments.map((assignment) => {
-                      const isLoadingThis = actionLoadingId === assignment.id;
-                      const canStart = assignment.status === 'Assigned';
-                      const canSubmit = assignment.status === 'InProgress';
+                  </div>
+                ) : (
+                  filteredAssignments.map((assignment) => {
+                    const isLoadingThis = actionLoadingId === assignment.id;
+                    const canStart = assignment.status === 'Assigned';
+                    const canSubmit = assignment.status === 'InProgress';
 
-                      return (
-                        <div
-                          key={assignment.id}
-                          className='p-4 bg-white border border-[#E7E7E7] rounded-xl hover:border-stone-400 transition-all space-y-3 shadow-2xs'
-                        >
-                          <div className='flex flex-wrap items-center justify-between gap-2'>
-                            <div className='flex items-center gap-2'>
-                              <span className='px-2 py-0.5 rounded bg-stone-800 text-white font-mono text-xs font-bold'>
-                                {assignment.entityType}{' '}
-                                {assignment.targetEntityId ? `#${assignment.targetEntityId}` : ''}
-                              </span>
-                              <span className='font-bold text-sm text-[#171717]'>
-                                {getStageName(assignment.pipelineStageId)}
-                              </span>
-                              {renderPriorityBadge(assignment.priority)}
-                            </div>
-                            <div className='flex items-center gap-2'>
-                              {renderStatusBadge(assignment.status)}
-                            </div>
+                    return (
+                      <div
+                        key={assignment.id}
+                        className='p-4 bg-white border border-[#E7E7E7] rounded-xl hover:border-stone-400 transition-all space-y-3 shadow-2xs'
+                      >
+                        <div className='flex flex-wrap items-center justify-between gap-2'>
+                          <div className='flex items-center gap-2'>
+                            <span className='px-2 py-0.5 rounded bg-stone-800 text-white font-mono text-xs font-bold'>
+                              {assignment.entityType}{' '}
+                              {assignment.targetEntityId ? `#${assignment.targetEntityId}` : ''}
+                            </span>
+                            <span className='font-bold text-sm text-[#171717]'>
+                              {getStageName(assignment.pipelineStageId)}
+                            </span>
+                            {renderPriorityBadge(assignment.priority)}
                           </div>
-
-                          <div className='text-xs text-[#333333] font-medium leading-relaxed bg-[#FAF8F5] p-3 rounded-lg border border-[#F0ECE1]'>
-                            {assignment.brief}
-                          </div>
-
-                          {assignment.referenceNotes && (
-                            <div className='text-xs text-[#666666] flex items-center gap-1.5'>
-                              <span className='font-bold text-stone-500 font-mono'>
-                                {t('chapterAssignmentsModal.reference', 'Tham chiếu:')}
-                              </span>
-                              <span>{assignment.referenceNotes}</span>
-                            </div>
-                          )}
-
-                          <div className='flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F3F3F3] text-xs text-[#737373]'>
-                            <div className='flex items-center gap-4'>
-                              <span className='flex items-center gap-1'>
-                                <User className='w-3 h-3 text-[#F97316]' />
-                                <strong>
-                                  {t('chapterAssignmentsModal.assignee', 'Người làm:')}
-                                </strong>{' '}
-                                {getAssigneeName(assignment.assigneeUserId)}
-                              </span>
-                              {assignment.dueDate && (
-                                <span className='flex items-center gap-1 font-mono'>
-                                  <Calendar className='w-3 h-3 text-stone-500' />
-                                  <strong>
-                                    {t('chapterAssignmentsModal.dueDate', 'Hạn:')}
-                                  </strong>{' '}
-                                  {new Date(assignment.dueDate).toLocaleDateString(
-                                    lang === 'en' ? 'en-US' : 'vi-VN',
-                                  )}
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Action Buttons: Start & Submit */}
-                            <div className='flex items-center gap-2'>
-                              {canStart &&
-                                (() => {
-                                  const pendingDeps = pendingDependencyCount(
-                                    assignment,
-                                    assignments,
-                                  );
-                                  const lockedReason =
-                                    pendingDeps > 0
-                                      ? t('chapterAssignmentsModal.startLockedPrefix', {
-                                          count: pendingDeps,
-                                        })
-                                      : null;
-                                  return (
-                                    <button
-                                      onClick={() => handleStart(assignment)}
-                                      disabled={isLoadingThis || !!lockedReason}
-                                      className='px-3 py-1.5 rounded-lg bg-[#171717] hover:bg-black text-white font-semibold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs'
-                                      title={
-                                        lockedReason ??
-                                        t('chapterAssignmentsModal.startWorkTooltip')
-                                      }
-                                    >
-                                      {isLoadingThis ? (
-                                        <Loader2 className='w-3 h-3 animate-spin' />
-                                      ) : (
-                                        <Play className='w-3 h-3 text-[#F97316]' />
-                                      )}
-                                      <span>
-                                        {lockedReason
-                                          ? t('chapterAssignmentsModal.waitingDeps')
-                                          : t('chapterAssignmentsModal.startWork', 'Bắt đầu làm')}
-                                      </span>
-                                    </button>
-                                  );
-                                })()}
-
-                              {canSubmit && (
-                                <button
-                                  onClick={() => handleSubmit(assignment)}
-                                  disabled={isLoadingThis}
-                                  className='px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs'
-                                  title={t('chapterAssignmentsModal.submitTooltip')}
-                                >
-                                  {isLoadingThis ? (
-                                    <Loader2 className='w-3 h-3 animate-spin' />
-                                  ) : (
-                                    <Send className='w-3 h-3' />
-                                  )}
-                                  <span>{t('chapterAssignmentsModal.submitWork', 'Nộp bài')}</span>
-                                </button>
-                              )}
-
-                              {/* Disabled Submit Button with Tooltip when still Assigned */}
-                              {assignment.status === 'Assigned' && (
-                                <button
-                                  disabled
-                                  title={t(
-                                    'chapterAssignmentsModal.submitNotStartedTooltip',
-                                    'Phải bấm "Bắt đầu làm" (InProgress) trước khi nộp theo ràng buộc hệ thống!',
-                                  )}
-                                  className='px-2.5 py-1.5 rounded-lg bg-stone-100 text-stone-400 font-semibold flex items-center gap-1 cursor-not-allowed text-xs'
-                                >
-                                  <Send className='w-3 h-3' />
-                                  <span>{t('chapterAssignmentsModal.submitNotStarted')}</span>
-                                </button>
-                              )}
-                            </div>
+                          <div className='flex items-center gap-2'>
+                            {renderStatusBadge(assignment.status)}
                           </div>
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+
+                        <div className='text-xs text-[#333333] font-medium leading-relaxed bg-[#FAF8F5] p-3 rounded-lg border border-[#F0ECE1]'>
+                          {assignment.brief}
+                        </div>
+
+                        {assignment.referenceNotes && (
+                          <div className='text-xs text-[#666666] flex items-center gap-1.5'>
+                            <span className='font-bold text-stone-500 font-mono'>
+                              {t('chapterAssignmentsModal.reference', 'Tham chiếu:')}
+                            </span>
+                            <span>{assignment.referenceNotes}</span>
+                          </div>
+                        )}
+
+                        <div className='flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F3F3F3] text-xs text-[#737373]'>
+                          <div className='flex items-center gap-4'>
+                            <span className='flex items-center gap-1'>
+                              <User className='w-3 h-3 text-[#F97316]' />
+                              <strong>
+                                {t('chapterAssignmentsModal.assignee', 'Người làm:')}
+                              </strong>{' '}
+                              {getAssigneeName(assignment.assigneeUserId)}
+                            </span>
+                            {assignment.dueDate && (
+                              <span className='flex items-center gap-1 font-mono'>
+                                <Calendar className='w-3 h-3 text-stone-500' />
+                                <strong>{t('chapterAssignmentsModal.dueDate', 'Hạn:')}</strong>{' '}
+                                {new Date(assignment.dueDate).toLocaleDateString(
+                                  lang === 'en' ? 'en-US' : 'vi-VN',
+                                )}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Action Buttons: Start & Submit */}
+                          <div className='flex items-center gap-2'>
+                            {canStart &&
+                              (() => {
+                                const pendingDeps = pendingDependencyCount(assignment, assignments);
+                                const lockedReason =
+                                  pendingDeps > 0
+                                    ? t('chapterAssignmentsModal.startLockedPrefix', {
+                                        count: pendingDeps,
+                                      })
+                                    : null;
+                                return (
+                                  <button
+                                    onClick={() => handleStart(assignment)}
+                                    disabled={isLoadingThis || !!lockedReason}
+                                    className='px-3 py-1.5 rounded-lg bg-[#171717] hover:bg-black text-white font-semibold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs'
+                                    title={
+                                      lockedReason ?? t('chapterAssignmentsModal.startWorkTooltip')
+                                    }
+                                  >
+                                    {isLoadingThis ? (
+                                      <Loader2 className='w-3 h-3 animate-spin' />
+                                    ) : (
+                                      <Play className='w-3 h-3 text-[#F97316]' />
+                                    )}
+                                    <span>
+                                      {lockedReason
+                                        ? t('chapterAssignmentsModal.waitingDeps')
+                                        : t('chapterAssignmentsModal.startWork', 'Bắt đầu làm')}
+                                    </span>
+                                  </button>
+                                );
+                              })()}
+
+                            {canSubmit && (
+                              <button
+                                onClick={() => handleSubmit(assignment)}
+                                disabled={isLoadingThis}
+                                className='px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs'
+                                title={t('chapterAssignmentsModal.submitTooltip')}
+                              >
+                                {isLoadingThis ? (
+                                  <Loader2 className='w-3 h-3 animate-spin' />
+                                ) : (
+                                  <Send className='w-3 h-3' />
+                                )}
+                                <span>{t('chapterAssignmentsModal.submitWork', 'Nộp bài')}</span>
+                              </button>
+                            )}
+
+                            {/* Disabled Submit Button with Tooltip when still Assigned */}
+                            {assignment.status === 'Assigned' && (
+                              <button
+                                disabled
+                                title={t(
+                                  'chapterAssignmentsModal.submitNotStartedTooltip',
+                                  'Phải bấm "Bắt đầu làm" (InProgress) trước khi nộp theo ràng buộc hệ thống!',
+                                )}
+                                className='px-2.5 py-1.5 rounded-lg bg-stone-100 text-stone-400 font-semibold flex items-center gap-1 cursor-not-allowed text-xs'
+                              >
+                                <Send className='w-3 h-3' />
+                                <span>{t('chapterAssignmentsModal.submitNotStarted')}</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
         </div>
       </Modal>
     </>

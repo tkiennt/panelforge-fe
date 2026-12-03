@@ -165,7 +165,7 @@
       "reworkRequired": "Rework Required"
     },
     "tabAssignments": "Assignment List",
-    "tabTaskGridV3": "Page × Stage Grid (V3)",
+    "tabTaskGridV3": "Page × Stage grid",
     "openTaskGridBtn": "Assign Tasks on Grid (V3)"
   },
   "createAssignmentModal": {

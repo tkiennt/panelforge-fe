@@ -165,7 +165,7 @@
       "reworkRequired": "Cần sửa lại (Rework)"
     },
     "tabAssignments": "Danh sách phân công",
-    "tabTaskGridV3": "Lưới Trang × Công đoạn (V3)",
+    "tabTaskGridV3": "Lưới Trang × Công đoạn",
     "openTaskGridBtn": "Giao việc trên Lưới V3"
   },
   "createAssignmentModal": {
