@@ -406,6 +406,30 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(screen.queryByText(/Robotic prosthetic arm/i)).not.toBeInTheDocument();
   });
 
+  it('shows the notes section only when the entry has artist notes', () => {
+    const base: BibleEntity = {
+      id: 'ent-notes',
+      code: 'CHR-998',
+      name: 'Nhân vật ghi chú',
+      category: 'characters',
+      description: 'Mô tả',
+    };
+    const { unmount } = render(
+      <BibleEntityDetailModal {...defaultProps} entity={base} rawEntry={undefined} />,
+    );
+    expect(screen.queryByText('Tóc ngắn, áo choàng xanh')).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        entity={{ ...base, attributes: { artistNotes: 'Tóc ngắn, áo choàng xanh' } } as BibleEntity}
+        rawEntry={undefined}
+      />,
+    );
+    expect(screen.getByText('Tóc ngắn, áo choàng xanh')).toBeInTheDocument();
+  });
+
   it('lets editors type empty spec fields inline and saves them as a new draft', async () => {
     const onSaveSpecFields = vi.fn().mockResolvedValue(true);
     const characterWithoutAttributes: BibleEntity = {
