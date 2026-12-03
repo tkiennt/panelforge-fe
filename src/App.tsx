@@ -927,7 +927,7 @@ function AppContent() {
   };
 
   return (
-    <div className='min-h-screen bg-[#F8F6F0] text-[#171717] font-sans antialiased selection:bg-[#F97316]/20 selection:text-[#EA580C] relative'>
+    <div className='min-h-screen bg-studio-paper-warm text-studio-ink font-sans antialiased selection:bg-studio-accent/20 selection:text-studio-accent-hover relative'>
       <AppRoutes
         isAuthenticated={isAuthenticated}
         defaultRedirectPath={defaultRedirectPath}
@@ -1068,10 +1068,10 @@ function AppContent() {
 
       {!isAuthenticated && (
         <div className='fixed bottom-6 right-6 z-[200]'>
-          <div className='glass rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.14)] border border-[#e7e7e7]/80 p-1.5 flex items-center gap-1'>
+          <div className='glass rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.14)] border border-studio-line-soft/80 p-1.5 flex items-center gap-1'>
             <div className='hidden sm:flex items-center gap-1.5 pl-2 pr-1.5 py-1'>
-              <span className='w-1.5 h-1.5 rounded-full bg-[#f97316] pulse-dot'></span>
-              <span className='text-xs font-semibold text-[#404040] uppercase tracking-[0.15em]'>
+              <span className='w-1.5 h-1.5 rounded-full bg-studio-accent pulse-dot'></span>
+              <span className='text-xs font-semibold text-studio-ink-muted uppercase tracking-[0.15em]'>
                 Preview
               </span>
             </div>
@@ -1096,7 +1096,7 @@ function AppContent() {
                     className={`w-9 h-9 rounded-full transition flex items-center justify-center text-sm cursor-pointer ${
                       isActive
                         ? 'bg-[#171717] text-white'
-                        : 'text-[#404040] hover:text-[#f97316] hover:bg-[#fff7ed]'
+                        : 'text-studio-ink-muted hover:text-studio-accent hover:bg-studio-accent-soft'
                     }`}
                     aria-label={`Preview as ${label}`}
                   >
