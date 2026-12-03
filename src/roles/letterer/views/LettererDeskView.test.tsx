@@ -217,6 +217,40 @@ describe('LettererDeskView', () => {
     });
   });
 
+  // TASK-9.2 / ART-06: Letterer gỡ cờ kiểm tra lại bóng thoại ngay ở bàn chữ.
+  it('trang có cờ kiểm tra bóng thoại: hiện banner, xác nhận thì gỡ cờ và banner biến mất', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'panel-1',
+        pageId: 'page-1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({ normalized: { x: 0.1, y: 0.1, w: 0.5, h: 0.5 } }),
+        balloonCheckRequired: true,
+        createdAt: '2026-12-01T00:00:00Z',
+      },
+    ] as any);
+    vi.mocked(assignmentService.acknowledgeBalloonCheck).mockResolvedValue({} as any);
+
+    renderDesk('LETTERER');
+
+    const banner = await screen.findByTestId('balloon-check-banner');
+    fireEvent.click(within(banner).getByRole('button'));
+
+    await waitFor(() =>
+      expect(assignmentService.acknowledgeBalloonCheck).toHaveBeenCalledWith('chap-1', 'page-1'),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId('balloon-check-banner')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('trang không có cờ kiểm tra bóng thoại: không hiện banner', async () => {
+    renderDesk('LETTERER');
+    expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
+    expect(screen.queryByTestId('balloon-check-banner')).not.toBeInTheDocument();
+  });
+
   // Bố cục mới (lt-03): bàn chữ riêng thay cho bàn vẽ Artist; đọc ?page=N để chọn trang mở đầu.
   it('render bàn chữ với chương có việc của mình và mở đúng trang theo ?page=', async () => {
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
