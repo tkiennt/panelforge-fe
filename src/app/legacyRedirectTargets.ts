@@ -175,7 +175,7 @@ export const fromSeriesWorkBoard: RedirectResolver = (ctx) => {
     tab: 'grid',
   });
   const query = new URLSearchParams(url.split('?')[1] ?? '');
-  for (const key of ['flags', 'assignee', 'q', 'view', 'group']) {
+  for (const key of ['flags', 'st', 'assignee', 'q', 'view', 'group']) {
     const value = ctx.search.get(key);
     if (value) query.set(key, value);
   }

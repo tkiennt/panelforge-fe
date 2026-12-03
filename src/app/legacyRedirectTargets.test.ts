@@ -114,6 +114,9 @@ describe('legacy series redirects', () => {
       `${SS}/production?chapter=c1&tab=grid&flags=overdue`,
     );
     expect(fromSeriesWorkBoard(ctx('PRODUCER'))).toBe(`${SS}/production?tab=grid`);
+    expect(fromSeriesWorkBoard(ctx('PRODUCER', 'st=review'))).toBe(
+      `${SS}/production?tab=grid&st=review`,
+    );
   });
 
   it('bible: entityId becomes entry, tab is dropped, cat/era/search are kept', () => {
