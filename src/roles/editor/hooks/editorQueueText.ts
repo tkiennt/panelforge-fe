@@ -17,7 +17,7 @@ export type QueueTranslateFn = (
  * Tuân thủ spec E02:
  * - Bible: Tiêu đề entryName (entryCode) hoặc entryName, Phụ đề "Thiết lập {category}" / "Thiết lập Bible"
  * - Script: Tiêu đề "Ch.{chapter} · Kịch bản", Phụ đề chapterTitle hoặc "Chờ duyệt kịch bản"
- * - Layout / Page: Tiêu đề "Ch.{chapter} · Tr.{pageRange}" hoặc "Ch.{chapter} · {stageName}",
+ * - Pencil / Page: Tiêu đề "Ch.{chapter} · Tr.{pageRange}" hoặc "Ch.{chapter} · {stageName}",
  *   Phụ đề "{count} trang phác thảo · {stageName} đang chờ bạn duyệt" / "{count} trang · {stageName} đang chờ bạn duyệt"
  * - Dispute: Tiêu đề "Ch.{chapter} · Tr.{page}", Phụ đề disputeReason
  * - Resubmitted: Tiêu đề "Ch.{chapter} · Nộp lại", Phụ đề feedbackText
@@ -101,7 +101,7 @@ export function describeQueueItem(
       return { title, subtitle };
     }
 
-    case 'Layout': {
+    case 'Pencil': {
       const pageRange = formatPageRange(item.pageNumbers);
       const title = pageRange
         ? tr(

@@ -27,7 +27,7 @@ export interface EditorReviewQueueViewProps {
 }
 
 const KINDS: EditorQueueKind[] = [
-  'Layout',
+  'Pencil',
   'Page',
   'Script',
   'Bible',

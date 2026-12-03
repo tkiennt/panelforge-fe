@@ -23,7 +23,7 @@ export const makeEditorQueueResult = (
   countsByKind: {
     bible: 0,
     script: 0,
-    layout: 0,
+    pencil: 0,
     page: 0,
     resubmitted: 0,
     dispute: 0,
