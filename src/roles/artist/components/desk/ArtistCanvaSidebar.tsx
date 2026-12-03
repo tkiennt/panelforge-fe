@@ -76,12 +76,6 @@ export interface BibleEntityItem {
   status?: string;
 }
 
-export interface SidebarChapterOption {
-  id: string;
-  chapterNumber: number;
-  title?: string | null;
-}
-
 export interface ArtistCanvaSidebarProps {
   pages: ArtistPageItem[];
   selectedPageId: string;
@@ -97,9 +91,6 @@ export interface ArtistCanvaSidebarProps {
   sceneTitle?: string;
   sceneSlugline?: string;
   chapterTitle?: string;
-  chapters?: SidebarChapterOption[];
-  selectedChapterId?: string | null;
-  onSelectChapter?: (chapterId: string) => void;
   isLoadingScript?: boolean;
   selectedPanelId?: string | null;
   selectedPanelNumber?: number | null;
@@ -187,9 +178,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   scriptLines = DEFAULT_SCRIPT_LINES,
   chapterPanels,
   chapterTitle,
-  chapters,
-  selectedChapterId,
-  onSelectChapter,
   isLoadingScript = false,
   selectedPanelId = null,
   selectedPanelNumber = null,
@@ -1044,10 +1032,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             scriptLines={scriptLines}
             chapterPanels={chapterPanels}
             activePageNumber={activePageNumber}
-            chapterTitle={chapterTitle}
-            chapters={chapters}
-            selectedChapterId={selectedChapterId}
-            onSelectChapter={onSelectChapter}
             isLoading={isLoadingScript}
             bibleEntities={bibleEntities}
             selectedPanelId={selectedPanelId}

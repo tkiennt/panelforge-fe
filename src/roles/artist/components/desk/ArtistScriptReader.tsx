@@ -1,20 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  ImageOff,
-  MessageSquare,
-  Minus,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Volume2,
-} from 'lucide-react';
+import { CheckCircle2, FileText, Minus, MoreHorizontal, Plus, Search, Volume2 } from 'lucide-react';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import type { BibleEntityItem, ScriptLineItem, SidebarChapterOption } from './ArtistCanvaSidebar';
+import type { BibleEntityItem, ScriptLineItem } from './ArtistCanvaSidebar';
 import type { ChapterPanelRef } from '@/shared/features/lettering/types';
 import { displaySceneTitle, isDefaultVariant } from './scriptLabels';
 
@@ -26,10 +14,6 @@ export interface ArtistScriptReaderProps {
   scriptLines: ScriptLineItem[];
   chapterPanels?: ChapterPanelRef[];
   activePageNumber: number;
-  chapterTitle?: string;
-  chapters?: SidebarChapterOption[];
-  selectedChapterId?: string | null;
-  onSelectChapter?: (chapterId: string) => void;
   isLoading?: boolean;
   bibleEntities: BibleEntityItem[];
   selectedPanelId?: string | null;
@@ -110,7 +94,7 @@ function mentionedEntities(lines: ScriptLineItem[], entities: BibleEntityItem[])
 }
 
 const EntityChip: React.FC<{ entity: BibleEntityItem }> = ({ entity }) => (
-  <span className='group/entity relative inline-flex'>
+  <span className='group/entity inline-flex'>
     <span
       tabIndex={0}
       className='inline-flex items-center gap-1.5 rounded-full border border-[var(--sb-border)] bg-[var(--sb-surface)] py-0.5 pl-0.5 pr-2 text-xs font-semibold text-[var(--sb-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sb-accent)]'
@@ -128,7 +112,7 @@ const EntityChip: React.FC<{ entity: BibleEntityItem }> = ({ entity }) => (
       )}
       {entity.name}
     </span>
-    <span className='pointer-events-none invisible absolute bottom-full left-0 z-50 mb-2 w-56 rounded-lg border border-[var(--sb-border)] bg-[var(--sb-popover,var(--sb-bg))] p-2 opacity-0 shadow-xl transition-opacity group-hover/entity:visible group-hover/entity:opacity-100 group-focus-within/entity:visible group-focus-within/entity:opacity-100'>
+    <span className='pointer-events-none invisible absolute left-0 top-full z-50 mt-1 w-56 rounded-lg border border-[var(--sb-border)] bg-[var(--sb-popover,var(--sb-bg))] p-2 opacity-0 shadow-xl transition-opacity group-hover/entity:visible group-hover/entity:opacity-100 group-focus-within/entity:visible group-focus-within/entity:opacity-100'>
       {entity.imageUrl && (
         <AuthenticatedImage
           src={entity.imageUrl}
@@ -146,75 +130,46 @@ const EntityChip: React.FC<{ entity: BibleEntityItem }> = ({ entity }) => (
   </span>
 );
 
-const ScriptLine: React.FC<{
-  line: ScriptLineItem;
-  fontSize: number;
-  showDirection?: boolean;
-}> = ({ line, fontSize, showDirection = true }) => {
+/** Gộp số khung liên tiếp: [2, 3, 4, 7] → "2–4, 7". */
+function formatPanelRanges(numbers: number[]): string {
+  const ranges: Array<[number, number]> = [];
+  numbers.forEach((number) => {
+    const last = ranges[ranges.length - 1];
+    if (last && number === last[1] + 1) last[1] = number;
+    else ranges.push([number, number]);
+  });
+  return ranges.map(([from, to]) => (from === to ? `${from}` : `${from}–${to}`)).join(', ');
+}
+
+const ScriptLine: React.FC<{ line: ScriptLineItem; fontSize: number }> = ({ line, fontSize }) => {
   const { t } = useTranslation('artist');
   const kind = lineKind(line);
   const narrationMode = formatNarrationMode(line.narrationMode, t);
+  const speaker =
+    kind === 'caption' ? narrationMode || t('scriptReader.narrationVoice') : line.characterName;
   return (
-    <div data-testid={`script-line-${line.id}`} className='space-y-1.5'>
-      {showDirection && line.stageDirection && (
-        <p
-          className='font-sans font-medium leading-relaxed text-[var(--sb-text)]'
-          style={{ fontSize }}
-        >
-          {line.stageDirection}
-        </p>
+    <div data-testid={`script-line-${line.id}`} className='space-y-2' style={{ fontSize }}>
+      {line.stageDirection && (
+        <p className='leading-relaxed text-[var(--sb-text)]'>{line.stageDirection}</p>
       )}
       {line.dialogueText && kind === 'sfx' && (
-        <div className='flex items-start gap-2 rounded-md border border-[var(--sb-border)] bg-[var(--sb-hover)] px-2.5 py-2 text-[var(--sb-accent)]'>
-          <Volume2 className='mt-0.5 h-4 w-4 shrink-0' aria-hidden='true' />
-          <strong className='uppercase tracking-wider' style={{ fontSize }}>
-            {line.dialogueText}
-          </strong>
-        </div>
+        <p className='flex items-center gap-2 pl-4 font-bold uppercase tracking-wider text-[var(--sb-accent)]'>
+          <Volume2 className='h-4 w-4 shrink-0' aria-hidden='true' />
+          {line.dialogueText}
+        </p>
       )}
-      {line.dialogueText && kind === 'caption' && (
-        <div className='border-l-2 border-[var(--sb-accent)] bg-[var(--sb-surface)] px-3 py-2'>
-          <span className='mb-1 block text-xs font-bold uppercase tracking-wider text-[var(--sb-muted)]'>
-            {narrationMode || t('scriptReader.narrationVoice')}
-          </span>
-          <p className='font-serif leading-relaxed text-[var(--sb-text)]' style={{ fontSize }}>
-            {line.dialogueText}
-          </p>
-        </div>
-      )}
-      {line.dialogueText && kind === 'dialogue' && (
-        <div>
-          <div className='mb-1 flex flex-wrap items-center gap-1.5'>
-            {line.characterName && (
-              <span
-                className='rounded-full border border-[var(--sb-border)] bg-[var(--sb-surface)] px-2 py-0.5 text-xs font-bold uppercase tracking-wide inline-flex items-center gap-1.5'
-                style={{ color: line.characterColor || 'var(--sb-accent)' }}
-              >
-                <span
-                  className='w-1.5 h-1.5 rounded-full shrink-0'
-                  style={{ backgroundColor: line.characterColor || 'var(--sb-accent)' }}
-                  aria-hidden='true'
-                />
-                <span>{line.characterName}</span>
-              </span>
-            )}
-            {line.characterName &&
-              line.characterVariant &&
-              !isDefaultVariant(line.characterVariant) && (
-                <span
-                  className='rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800'
-                  data-testid={`script-line-variant-${line.id}`}
-                >
-                  {line.characterVariant}
-                </span>
+      {line.dialogueText && kind !== 'sfx' && (
+        <div className='border-l-2 border-[var(--sb-border)] pl-3'>
+          {speaker && (
+            <div className='flex flex-wrap items-center gap-1.5 text-xs text-[var(--sb-muted)]'>
+              <strong className='text-[var(--sb-text)]'>{speaker}</strong>
+              {kind === 'dialogue' && !isDefaultVariant(line.characterVariant) && (
+                <span data-testid={`script-line-variant-${line.id}`}>{line.characterVariant}</span>
               )}
-            {narrationMode && (
-              <span className='text-xs text-[var(--sb-muted)]'>({narrationMode})</span>
-            )}
-          </div>
-          <p className='font-serif leading-relaxed text-[var(--sb-text)]' style={{ fontSize }}>
-            “{line.dialogueText}”
-          </p>
+              {kind === 'dialogue' && narrationMode && <span>({narrationMode})</span>}
+            </div>
+          )}
+          <p className='leading-relaxed text-[var(--sb-text)]'>“{line.dialogueText}”</p>
         </div>
       )}
     </div>
@@ -225,10 +180,6 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
   scriptLines,
   chapterPanels,
   activePageNumber,
-  chapterTitle,
-  chapters,
-  selectedChapterId,
-  onSelectChapter,
   isLoading = false,
   bibleEntities,
   selectedPanelId = null,
@@ -244,8 +195,6 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
   const [fontStep, setFontStep] = useState(readFontStep);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [onlyUndrawn, setOnlyUndrawn] = useState(false);
-  const [openKey, setOpenKey] = useState<string | null>(null);
   const selectedCardRef = useRef<HTMLElement | null>(null);
 
   const groups = useMemo(() => {
@@ -321,8 +270,6 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
     return { panels, unpaged: viewMode === 'all' ? unpaged : [] };
   }, [activePageNumber, chapterPanels, query, scriptLines, viewMode]);
 
-  const hasSelectedPanel = selectedPanelId !== null || selectedPanelNumber !== null;
-
   useEffect(() => {
     if (typeof selectedCardRef.current?.scrollIntoView !== 'function') return;
     let reduceMotion = false;
@@ -365,7 +312,6 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
   };
 
   const fontSize = FONT_STEPS[fontStep];
-  const keyOf = (group: PanelGroup) => `${group.pageNumber}:${group.panelNumber}`;
   const hasArtworkFor = (group: PanelGroup) => {
     const panelId = group.panelId || group.lines.find((line) => line.panelId)?.panelId;
     return (
@@ -385,145 +331,98 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
     );
   };
 
-  const pagePanels = groups.panels.filter(
-    (group) => group.pageNumber === activePageNumber && group.panelNumber > 0,
-  );
-  const drawnCount = pagePanels.filter(hasArtworkFor).length;
-  // Khung ghim: khung đang chọn trên canvas; chưa chọn thì khung đầu của trang đang vẽ.
-  const pinned =
-    groups.panels.find(isSelectedGroup) ??
-    (hasSelectedPanel ? undefined : (pagePanels[0] ?? groups.panels[0]));
-  const pinnedIndex = pinned ? pagePanels.indexOf(pinned) : -1;
-  const listPanels = groups.panels.filter(
-    (group) =>
-      group !== pinned &&
-      (!onlyUndrawn || (group.pageNumber === activePageNumber && !hasArtworkFor(group))),
-  );
+  const pageNumbers = [...new Set(groups.panels.map((group) => group.pageNumber))];
 
-  const selectGroup = (group: PanelGroup) => {
-    if (group.panelNumber > 0 && onSelectPanel) {
-      onSelectPanel(group.pageNumber, group.panelNumber);
-      setOpenKey(null);
-    } else {
-      setOpenKey((current) => (current === keyOf(group) ? null : keyOf(group)));
-    }
-  };
-
-  const panelTitle = (group: PanelGroup) =>
-    group.panelNumber > 0
-      ? t('scriptReader.panelLabel', { number: group.panelNumber })
-      : t('scriptReader.unassignedPanel');
-
-  const statusBadge = (group: PanelGroup) => {
-    if (group.panelNumber <= 0 || group.pageNumber !== activePageNumber) return null;
-    const drawn = hasArtworkFor(group);
+  const renderPanel = (group: PanelGroup, previous?: PanelGroup) => {
+    const selected = isSelectedGroup(group);
+    const first = group.lines[0];
+    const sceneTitle = displaySceneTitle(first?.sceneTitle);
+    const showScene =
+      Boolean(sceneTitle || first?.sceneSlugline) &&
+      (!previous || first?.sceneId !== previous.lines[0]?.sceneId);
+    const title =
+      group.panelNumber > 0
+        ? t('scriptReader.panelLabel', { number: group.panelNumber })
+        : t('scriptReader.unassignedPanel');
     return (
-      <span
-        className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold ${drawn ? 'text-[var(--sb-accent)]' : 'text-[var(--sb-muted)]'}`}
-      >
-        {drawn ? (
-          <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
-        ) : (
-          <ImageOff className='h-3.5 w-3.5' aria-hidden='true' />
+      <React.Fragment key={`${group.pageNumber}:${group.panelNumber}`}>
+        {showScene && (
+          <div className='pt-2 text-xs text-[var(--sb-muted)]'>
+            {sceneTitle && <p className='font-semibold'>{sceneTitle}</p>}
+            {first?.sceneSlugline && <p>{first.sceneSlugline}</p>}
+          </div>
         )}
-        {drawn ? t('scriptReader.hasArtwork') : t('scriptReader.notDrawn')}
-      </span>
+        <section
+          ref={selected ? selectedCardRef : undefined}
+          className={`-mx-2 space-y-3 rounded-lg px-2 py-2 ${selected ? 'bg-[var(--sb-hover)]' : ''}`}
+        >
+          <button
+            type='button'
+            disabled={group.panelNumber <= 0 || !onSelectPanel}
+            aria-current={selected ? 'true' : undefined}
+            onClick={() => onSelectPanel?.(group.pageNumber, group.panelNumber)}
+            data-testid={`script-panel-section-${group.pageNumber}-${group.panelNumber}`}
+            className='focus-ring flex items-center gap-1.5 rounded text-sm font-bold text-[var(--sb-accent)] enabled:cursor-pointer enabled:hover:underline'
+          >
+            {title}
+            {hasArtworkFor(group) && (
+              <>
+                <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
+                <span className='sr-only'>{t('scriptReader.hasArtwork')}</span>
+              </>
+            )}
+          </button>
+          {group.direction && (
+            <p className='leading-relaxed text-[var(--sb-text)]' style={{ fontSize }}>
+              {group.direction}
+            </p>
+          )}
+          {group.lines.map((line) => (
+            <ScriptLine key={line.id} line={line} fontSize={fontSize} />
+          ))}
+        </section>
+      </React.Fragment>
     );
   };
 
-  const panelBody = (group: PanelGroup, pinnedCard: boolean) => {
-    const drawItems: Array<{ key: string; text: string; testId?: string }> = [];
-    if (group.direction) drawItems.push({ key: 'direction', text: group.direction });
-    group.lines.forEach((line) => {
-      if (line.stageDirection) {
-        drawItems.push({
-          key: line.id,
-          text: line.stageDirection,
-          testId: line.dialogueText ? undefined : `script-line-${line.id}`,
-        });
-      }
-    });
-    const talkLines = group.lines.filter((line) => line.dialogueText || !line.stageDirection);
-    const entities = mentionedEntities(group.lines, bibleEntities);
+  const renderPage = (pageNumber: number) => {
+    const panels = groups.panels.filter((group) => group.pageNumber === pageNumber);
+    const written = panels.filter((group) => group.direction || group.lines.length > 0);
+    const blank = panels.filter((group) => !written.includes(group) && group.panelNumber > 0);
+    const entities = mentionedEntities(
+      panels.flatMap((group) => group.lines),
+      bibleEntities,
+    );
     return (
-      <div className='space-y-3 border-t border-[var(--sb-border)] px-3 py-3'>
-        <div>
-          <h4 className='mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--sb-accent)]'>
-            {t('scriptReader.toDraw')}
-          </h4>
-          {drawItems.length > 0 ? (
-            <div className='space-y-1.5'>
-              {drawItems.map((item) => (
-                <p
-                  key={item.key}
-                  data-testid={item.testId}
-                  className={`leading-relaxed text-[var(--sb-text)] ${pinnedCard ? 'font-semibold' : 'font-medium'}`}
-                  style={{ fontSize: pinnedCard ? fontSize + 1 : fontSize }}
-                >
-                  {item.text}
-                </p>
-              ))}
-            </div>
-          ) : (
-            <p className='text-xs italic text-[var(--sb-muted)]'>
-              {t('scriptReader.emptyPanelNotice', 'Khung trống — chưa có mô tả/thoại')}
-            </p>
-          )}
-        </div>
+      <div key={pageNumber} className='space-y-2 pb-6'>
+        <h3 className='text-base font-bold text-[var(--sb-text)]'>
+          {t('scriptReader.pageHeading', { page: pageNumber })}
+        </h3>
         {entities.length > 0 && (
-          <div className='flex flex-wrap gap-1.5'>
+          <div className='relative flex flex-wrap gap-1.5'>
             {entities.map((entity) => (
               <EntityChip key={entity.id} entity={entity} />
             ))}
           </div>
         )}
-        {talkLines.length > 0 && (
-          <details className='group/talk rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg)]'>
-            <summary className='flex cursor-pointer list-none items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[var(--sb-muted)] [&::-webkit-details-marker]:hidden'>
-              <MessageSquare className='h-3.5 w-3.5' aria-hidden='true' />
-              {t('scriptReader.dialogueCount', { count: talkLines.length })}
-              <ChevronRight
-                className='ml-auto h-3.5 w-3.5 transition-transform group-open/talk:rotate-90'
-                aria-hidden='true'
-              />
-            </summary>
-            <div className='space-y-3 border-t border-[var(--sb-border)] p-2.5'>
-              {talkLines.map((line) => (
-                <ScriptLine
-                  key={line.id}
-                  line={line}
-                  fontSize={Math.max(FONT_STEPS[0], fontSize - 1)}
-                  showDirection={false}
-                />
-              ))}
-            </div>
-          </details>
+        {written.map((group, index) =>
+          renderPanel(
+            group,
+            written
+              .slice(0, index)
+              .reverse()
+              .find((other) => other.lines.length > 0),
+          ),
         )}
-      </div>
-    );
-  };
-
-  const oneLine = (group: PanelGroup) =>
-    group.direction || group.lines.find((line) => line.stageDirection)?.stageDirection || '';
-  const talkCount = (group: PanelGroup) => group.lines.filter((line) => line.dialogueText).length;
-
-  let previousSceneKey = '';
-  const sceneHeader = (group: PanelGroup) => {
-    const first = group.lines[0];
-    const sceneKey = `${first?.sceneId || ''}|${first?.sceneTitle || ''}|${first?.sceneSlugline || ''}`;
-    const show = Boolean(sceneKey.replaceAll('|', '') && sceneKey !== previousSceneKey);
-    if (sceneKey.replaceAll('|', '')) previousSceneKey = sceneKey;
-    if (!show) return null;
-    return (
-      <div className='flex min-w-0 items-baseline gap-2 px-1 pt-1'>
-        <span className='truncate text-xs font-bold uppercase tracking-wide text-[var(--sb-accent)]'>
-          {displaySceneTitle(first?.sceneTitle) ||
-            t('scriptReader.sceneFallback', { number: first?.sceneNumber || '' })}
-        </span>
-        {first?.sceneSlugline && (
-          <span className='truncate text-xs font-semibold uppercase tracking-wide text-[var(--sb-muted)]'>
-            {first.sceneSlugline}
-          </span>
+        {blank.length > 0 && (
+          <p
+            data-testid={`script-blank-panels-${pageNumber}`}
+            className='text-xs text-[var(--sb-muted)]'
+          >
+            {t('scriptReader.blankPanels', {
+              panels: formatPanelRanges(blank.map((group) => group.panelNumber)),
+            })}
+          </p>
         )}
       </div>
     );
@@ -558,39 +457,36 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
 
       <div className='shrink-0 space-y-2 border-b border-[var(--sb-border)] bg-[var(--sb-surface)] p-3 pl-4'>
         <div className='flex items-center gap-1.5'>
-          <div className='min-w-0 flex-1'>
-            {chapters && chapters.length > 1 && onSelectChapter ? (
-              <select
-                aria-label={t('scriptReader.selectChapterAriaLabel')}
-                value={selectedChapterId || ''}
-                onChange={(event) => onSelectChapter(event.target.value)}
-                data-testid='canva-script-chapter-select'
-                className='w-full max-w-full rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg)] px-2 py-1.5 text-sm font-bold text-[var(--sb-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sb-accent)]'
+          <div className='mr-auto inline-flex rounded-lg bg-[var(--sb-bg)] p-0.5'>
+            {(['current-page', 'all'] as const).map((mode) => (
+              <button
+                key={mode}
+                type='button'
+                data-testid={
+                  mode === 'all' ? 'canva-script-mode-all' : 'canva-script-mode-current-page'
+                }
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                  viewMode === mode
+                    ? 'bg-[var(--sb-accent)] text-[var(--sb-bg)]'
+                    : 'text-[var(--sb-muted)] hover:text-[var(--sb-text)]'
+                }`}
               >
-                {chapters.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {t('scriptReader.chapterOption', {
-                      number: chapter.chapterNumber,
-                      title: chapter.title ? `: ${chapter.title}` : '',
-                    })}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <h2 className='truncate text-sm font-bold text-[var(--sb-text)]'>
-                {chapterTitle || t('scriptReader.fallbackTitle')}
-              </h2>
-            )}
-            {isLoading && (
-              <span className='text-xs text-[var(--sb-muted)]'>{t('scriptReader.loading')}</span>
-            )}
+                {mode === 'all' ? t('scriptReader.allChapter') : t('scriptReader.currentPage')}
+              </button>
+            ))}
           </div>
           <button
             type='button'
             aria-label={t('scriptReader.searchLabel')}
             aria-expanded={searchOpen || Boolean(query)}
             data-testid='canva-script-search-toggle'
-            onClick={() => setSearchOpen((open) => !open)}
+            onClick={() => {
+              const isOpen = searchOpen || Boolean(query);
+              if (isOpen) setQuery('');
+              setSearchOpen(!isOpen);
+            }}
             className={`rounded-md p-1.5 hover:bg-[var(--sb-hover)] ${searchOpen || query ? 'text-[var(--sb-accent)]' : 'text-[var(--sb-text)]'}`}
           >
             <Search className='h-4 w-4' aria-hidden='true' />
@@ -660,64 +556,15 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
             />
           </label>
         )}
-
-        <div className='flex items-center justify-between gap-2'>
-          <div className='inline-flex rounded-lg bg-[var(--sb-bg)] p-0.5'>
-            {(['current-page', 'all'] as const).map((mode) => (
-              <button
-                key={mode}
-                type='button'
-                data-testid={
-                  mode === 'all' ? 'canva-script-mode-all' : 'canva-script-mode-current-page'
-                }
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                  viewMode === mode
-                    ? 'bg-[var(--sb-accent)] text-[var(--sb-bg)]'
-                    : 'text-[var(--sb-muted)] hover:text-[var(--sb-text)]'
-                }`}
-              >
-                {mode === 'all' ? t('scriptReader.allChapter') : t('scriptReader.currentPage')}
-              </button>
-            ))}
-          </div>
-          {pagePanels.length > 0 && (
-            <button
-              type='button'
-              aria-pressed={onlyUndrawn}
-              data-testid='canva-script-only-undrawn'
-              onClick={() => setOnlyUndrawn((value) => !value)}
-              className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                onlyUndrawn
-                  ? 'border-[var(--sb-accent)] text-[var(--sb-accent)]'
-                  : 'border-[var(--sb-border)] text-[var(--sb-muted)] hover:text-[var(--sb-text)]'
-              }`}
-            >
-              {t('scriptReader.onlyUndrawn')}
-            </button>
-          )}
-        </div>
-
-        {pagePanels.length > 0 && (
-          <div data-testid='canva-script-progress' className='space-y-1'>
-            <div className='text-xs font-semibold text-[var(--sb-muted)]'>
-              {t('scriptReader.progress', { done: drawnCount, total: pagePanels.length })}
-            </div>
-            <div className='h-1.5 overflow-hidden rounded-full bg-[var(--sb-bg)]'>
-              <div
-                className='h-full rounded-full bg-[var(--sb-accent)]'
-                style={{ width: `${Math.round((drawnCount / pagePanels.length) * 100)}%` }}
-              />
-            </div>
-          </div>
-        )}
       </div>
 
       <div
         data-testid='canva-script-manuscript-flow'
-        className='custom-scrollbar flex-1 space-y-2 overflow-y-auto bg-[var(--sb-bg)] p-3 pl-4'
+        className='custom-scrollbar flex-1 overflow-y-auto bg-[var(--sb-bg)] p-4'
       >
+        {isLoading && (
+          <p className='pb-2 text-xs text-[var(--sb-muted)]'>{t('scriptReader.loading')}</p>
+        )}
         {groups.panels.length === 0 && groups.unpaged.length === 0 ? (
           <div className='py-10 text-center text-sm text-[var(--sb-muted)]'>
             <FileText className='mx-auto mb-2 h-6 w-6' aria-hidden='true' />
@@ -737,113 +584,15 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
             )}
           </div>
         ) : (
-          <>
-            {pinned && (
-              <div className='space-y-1.5' data-testid='canva-script-pinned'>
-                {pinned.pageNumber === activePageNumber && pagePanels.length > 1 && (
-                  <div className='flex items-center justify-between gap-2'>
-                    <button
-                      type='button'
-                      aria-label={t('scriptReader.prevPanel')}
-                      disabled={pinnedIndex <= 0}
-                      onClick={() => selectGroup(pagePanels[pinnedIndex - 1])}
-                      className='rounded-md p-1 text-[var(--sb-text)] hover:bg-[var(--sb-hover)] disabled:opacity-35'
-                    >
-                      <ChevronLeft className='h-4 w-4' aria-hidden='true' />
-                    </button>
-                    <span className='text-xs font-bold uppercase tracking-wide text-[var(--sb-muted)]'>
-                      {t('scriptReader.pagePanel', {
-                        page: pinned.pageNumber,
-                        panel: pinned.panelNumber,
-                      })}
-                    </span>
-                    <button
-                      type='button'
-                      aria-label={t('scriptReader.nextPanel')}
-                      disabled={pinnedIndex < 0 || pinnedIndex >= pagePanels.length - 1}
-                      onClick={() => selectGroup(pagePanels[pinnedIndex + 1])}
-                      className='rounded-md p-1 text-[var(--sb-text)] hover:bg-[var(--sb-hover)] disabled:opacity-35'
-                    >
-                      <ChevronRight className='h-4 w-4' aria-hidden='true' />
-                    </button>
-                  </div>
-                )}
-                <details
-                  open
-                  className='overflow-hidden rounded-lg border border-[var(--sb-accent)] bg-[var(--sb-surface)] shadow-sm ring-1 ring-[var(--sb-accent)]'
-                >
-                  <summary
-                    ref={isSelectedGroup(pinned) ? selectedCardRef : undefined}
-                    aria-current={isSelectedGroup(pinned) ? 'true' : undefined}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      if (pinned.panelNumber > 0)
-                        onSelectPanel?.(pinned.pageNumber, pinned.panelNumber);
-                    }}
-                    data-testid={`script-panel-section-${pinned.pageNumber}-${pinned.panelNumber}`}
-                    className='focus-ring flex cursor-pointer list-none items-center justify-between gap-2 p-2.5 [&::-webkit-details-marker]:hidden'
-                  >
-                    <strong className='text-sm text-[var(--sb-text)]'>{panelTitle(pinned)}</strong>
-                    {statusBadge(pinned)}
-                  </summary>
-                  {panelBody(pinned, true)}
-                </details>
-              </div>
-            )}
-
-            {listPanels.map((group) => {
-              const key = keyOf(group);
-              const isOpen = openKey === key;
-              const summaryText = oneLine(group);
-              const talks = talkCount(group);
-              return (
-                <React.Fragment key={key}>
-                  {sceneHeader(group)}
-                  <details
-                    open={isOpen || undefined}
-                    className={`group overflow-hidden rounded-lg border bg-[var(--sb-surface)] ${isOpen ? 'border-[var(--sb-accent)]' : 'border-[var(--sb-border)]'}`}
-                  >
-                    <summary
-                      onClick={(event) => {
-                        event.preventDefault();
-                        selectGroup(group);
-                      }}
-                      data-testid={`script-panel-section-${group.pageNumber}-${group.panelNumber}`}
-                      className='focus-ring flex cursor-pointer list-none items-center gap-2 px-2.5 py-2 text-left [&::-webkit-details-marker]:hidden'
-                    >
-                      <strong className='shrink-0 text-sm text-[var(--sb-text)]'>
-                        {viewMode === 'all' && group.panelNumber > 0
-                          ? t('scriptReader.pagePanel', {
-                              page: group.pageNumber,
-                              panel: group.panelNumber,
-                            })
-                          : panelTitle(group)}
-                      </strong>
-                      <span className='min-w-0 flex-1 truncate text-xs text-[var(--sb-muted)]'>
-                        {summaryText}
-                      </span>
-                      {talks > 0 && (
-                        <span className='inline-flex shrink-0 items-center gap-0.5 text-xs text-[var(--sb-muted)]'>
-                          <MessageSquare className='h-3.5 w-3.5' aria-hidden='true' />
-                          {talks}
-                        </span>
-                      )}
-                      {statusBadge(group)}
-                    </summary>
-                    {panelBody(group, false)}
-                  </details>
-                </React.Fragment>
-              );
-            })}
-          </>
+          pageNumbers.map(renderPage)
         )}
 
         {groups.unpaged.length > 0 && (
           <section
             data-testid='script-unpaged-scenes'
-            className='rounded-xl border border-dashed border-[var(--sb-border)] bg-[var(--sb-surface)] p-3'
+            className='border-t border-[var(--sb-border)] pt-4'
           >
-            <h3 className='mb-3 text-xs font-bold uppercase tracking-wide text-[var(--sb-muted)]'>
+            <h3 className='mb-3 text-base font-bold text-[var(--sb-text)]'>
               {t('scriptReader.unpagedScenes')}
             </h3>
             <div className='space-y-3'>
