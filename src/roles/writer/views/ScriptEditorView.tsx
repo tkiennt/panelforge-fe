@@ -2353,9 +2353,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const scriptDueDate = formatWorkDeadline(currentChapter?.targetReleaseDate, lang);
   const chapterMeta = [
     t(`writer.scriptEditor.status.${scriptStatus}`),
-    scriptDueDate
-      ? t('dueDate', { date: scriptDueDate })
-      : t('writer.scriptEditor.noDueDate'),
+    scriptDueDate ? t('dueDate', { date: scriptDueDate }) : t('writer.scriptEditor.noDueDate'),
   ].join(' · ');
 
   useEffect(() => {
@@ -2421,7 +2419,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   // Nếu chưa chọn Chapter (hoặc vừa vào trang chưa có query chapterId): Hiển thị màn hình Chọn Chương
   if (!currentChapter) {
     return (
-      <div className='w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-[#FAF8F5] text-[#1C1917] custom-scrollbar'>
+      <div className='w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-studio-paper-warm text-studio-ink custom-scrollbar'>
         <ChapterSelectionView
           chapters={chapters}
           seriesDetail={seriesDetail}
@@ -2444,7 +2442,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   };
 
   return (
-    <div className='flex-1 flex flex-col bg-[#F3F0E9] h-[calc(100vh-64px)] overflow-hidden text-[#1C1917]'>
+    <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100vh-64px)] overflow-hidden text-studio-ink'>
       <h1 className='sr-only'>
         {isArtistReference
           ? t('writer.scriptEditor.referenceSrHeading')
@@ -2513,7 +2511,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                 type='button'
                 data-testid='save-before-submit-btn'
                 onClick={triggerManualSave}
-                className='px-2.5 py-1 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold cursor-pointer'
+                className='px-2.5 py-1 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-semibold cursor-pointer'
               >
                 {t('scriptStudio.autosave.saveNowBtn', 'Lưu ngay (Ctrl+S)')}
               </button>
@@ -2582,7 +2580,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                 (loadingScenes && chapterScenesDetail.length === 0 && !selectedScene)
               }
               onClick={handleRestorePendingDraft}
-              className='px-2.5 py-1 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold cursor-pointer disabled:opacity-50'
+              className='px-2.5 py-1 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-semibold cursor-pointer disabled:opacity-50'
             >
               {t('scriptStudio.autosave.restoreDraftBtn', 'Khôi phục bản nháp')}
             </button>
@@ -2591,7 +2589,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               data-testid='discard-script-draft-btn'
               disabled={discardingDraft}
               onClick={() => void handleDiscardPendingDraft()}
-              className='px-2.5 py-1 rounded border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold cursor-pointer disabled:opacity-50'
+              className='px-2.5 py-1 rounded border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted font-semibold cursor-pointer disabled:opacity-50'
             >
               {discardingDraft
                 ? t('scriptStudio.autosave.discardingDraftBtn', 'Đang bỏ...')
@@ -2618,7 +2616,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               data-testid='recall-script-btn'
               disabled={isRecalling}
               onClick={() => void handleRecallScript()}
-              className='inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-blue-300 text-blue-800 hover:bg-blue-100 font-medium cursor-pointer disabled:opacity-50'
+              className='inline-flex items-center gap-1 px-2.5 py-1 rounded bg-studio-paper-pure border border-blue-300 text-blue-800 hover:bg-blue-100 font-medium cursor-pointer disabled:opacity-50'
             >
               <Undo2 className='w-3 h-3' aria-hidden='true' />
               <span>{t('scriptStudio.recall.button', 'Rút về bản thảo')}</span>
@@ -2639,13 +2637,13 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             title={t('collaboration.writerStudio.sceneOutline', 'Phân cảnh')}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border transition-colors shadow-2xs mr-1 cursor-pointer text-xs font-semibold ${
               activeLeftDrawer === 'scenes'
-                ? 'border-primary/40 bg-orange-50 text-primary'
-                : 'border-stone-200/80 hover:border-primary/40 bg-white text-stone-900'
+                ? 'border-primary/40 bg-studio-accent-soft text-primary'
+                : 'border-studio-line-soft/80 hover:border-primary/40 bg-studio-paper-pure text-studio-ink'
             }`}
           >
-            <Clapperboard className='w-4 h-4 text-[#EA580C]' />
+            <Clapperboard className='w-4 h-4 text-studio-accent-hover' />
             <span>{t('collaboration.writerStudio.sceneOutline', 'Phân cảnh')}</span>
-            <span className='px-1.5 py-0.2 rounded-full text-xs font-bold bg-[#EA580C]/10 text-[#EA580C] font-mono'>
+            <span className='px-1.5 py-0.2 rounded-full text-xs font-bold bg-studio-accent-hover/10 text-[#EA580C] font-mono'>
               {filteredScenes.length}
             </span>
           </button>
@@ -2655,9 +2653,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         <div className='flex-1 flex items-center justify-center' />
 
         {/* Right: Drawer tabs (Series Bible, Góp ý, Version) + Ctrl+S + Lưu */}
-        <div className='flex items-center gap-2 shrink-0 text-stone-600 text-xs'>
+        <div className='flex items-center gap-2 shrink-0 text-studio-ink-muted text-xs'>
           <div
-            className='flex items-center gap-1 bg-[#FAF9F5] p-0.5 rounded-lg border border-stone-200/80 shadow-2xs mr-1 select-none'
+            className='flex items-center gap-1 bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft/80 shadow-2xs mr-1 select-none'
             id='toolbar-drawer-tabs'
           >
             <button
@@ -2667,8 +2665,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onClick={() => toggleRightDrawer('bible')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 activeRightDrawer === 'bible'
-                  ? 'bg-[#EA580C] text-white shadow-xs font-semibold'
-                  : 'text-stone-600 hover:bg-stone-200/60 font-medium'
+                  ? 'bg-studio-accent-hover text-studio-accent-ink shadow-xs font-semibold'
+                  : 'text-studio-ink-muted hover:bg-studio-track/60 font-medium'
               }`}
             >
               <BookOpen className='w-3.5 h-3.5' />
@@ -2682,8 +2680,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onClick={() => toggleRightDrawer('comments')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer ${
                 activeRightDrawer === 'comments'
-                  ? 'bg-[#EA580C] text-white shadow-xs font-semibold'
-                  : 'text-stone-600 hover:bg-stone-200/60 font-medium'
+                  ? 'bg-studio-accent-hover text-studio-accent-ink shadow-xs font-semibold'
+                  : 'text-studio-ink-muted hover:bg-studio-track/60 font-medium'
               }`}
             >
               <MessageSquare className='w-3.5 h-3.5' />
@@ -2699,8 +2697,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onClick={() => toggleRightDrawer('versions')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer ${
                 activeRightDrawer === 'versions'
-                  ? 'bg-[#EA580C] text-white shadow-xs font-semibold'
-                  : 'text-stone-600 hover:bg-stone-200/60 font-medium'
+                  ? 'bg-studio-accent-hover text-studio-accent-ink shadow-xs font-semibold'
+                  : 'text-studio-ink-muted hover:bg-studio-track/60 font-medium'
               }`}
             >
               <History className='w-3.5 h-3.5' />
@@ -2714,7 +2712,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         <div
           data-testid='artist-script-reference-banner'
           role='status'
-          className='shrink-0 border-b border-stone-300 bg-stone-100 px-4 py-2 text-xs font-semibold text-stone-800'
+          className='shrink-0 border-b border-studio-line bg-studio-hover px-4 py-2 text-xs font-semibold text-studio-ink'
         >
           {t('writer.scriptEditor.referenceReadOnlyBanner')}
         </div>
@@ -2725,13 +2723,15 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         <div
           data-testid='script-frozen-banner'
           role='status'
-          className='shrink-0 border-b border-stone-300 bg-stone-100 px-4 py-2 text-xs text-stone-800 flex items-start gap-2'
+          className='shrink-0 border-b border-studio-line bg-studio-hover px-4 py-2 text-xs text-studio-ink flex items-start gap-2'
         >
-          <Lock className='w-3.5 h-3.5 mt-0.5 shrink-0 text-stone-600' aria-hidden='true' />
+          <Lock className='w-3.5 h-3.5 mt-0.5 shrink-0 text-studio-ink-muted' aria-hidden='true' />
           <div className='min-w-0'>
             <span className='font-bold'>{t('writer.statusDrawer.frozenBadge')}</span>
             <span className='ml-2'>{t('writer.statusDrawer.frozenHandoffDesc')}</span>{' '}
-            <span className='text-stone-600'>{t('writer.statusDrawer.frozenReadOnlyDesc')}</span>
+            <span className='text-studio-ink-muted'>
+              {t('writer.statusDrawer.frozenReadOnlyDesc')}
+            </span>
           </div>
         </div>
       )}
@@ -2807,19 +2807,19 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             data-testid='scene-collapsed-tab'
             onClick={() => toggleLeftDrawer('scenes')}
             title={t('scriptStudio.scenes.openListTitle')}
-            className='w-11 bg-[#FBF9F4] border-r border-[#E8E3DA] flex flex-col items-center py-3 gap-3 shrink-0 cursor-pointer hover:bg-stone-100 transition-colors select-none'
+            className='w-11 bg-[#FBF9F4] border-r border-[#E8E3DA] flex flex-col items-center py-3 gap-3 shrink-0 cursor-pointer hover:bg-studio-hover transition-colors select-none'
           >
             <button
               type='button'
-              className='w-7 h-7 rounded flex items-center justify-center text-[#EA580C] bg-[#EA580C]/10 border border-[#EA580C]/20 hover:bg-[#EA580C] hover:text-white transition-colors cursor-pointer'
+              className='w-7 h-7 rounded flex items-center justify-center text-[#EA580C] bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors cursor-pointer'
             >
               <PanelLeft className='w-4 h-4' />
             </button>
-            <span className='px-1.5 py-0.5 rounded-full text-xs font-bold bg-[#EA580C] text-white font-mono'>
+            <span className='px-1.5 py-0.5 rounded-full text-xs font-bold bg-studio-accent-hover text-studio-accent-ink font-mono'>
               {filteredScenes.length}
             </span>
-            <div className='flex items-center gap-1.5 text-xs font-semibold tracking-wider text-stone-900 uppercase py-3 [writing-mode:vertical-rl] rotate-180 flex-1 flex justify-center'>
-              <Clapperboard className='w-3.5 h-3.5 text-[#EA580C] rotate-90' />
+            <div className='flex items-center gap-1.5 text-xs font-semibold tracking-wider text-studio-ink uppercase py-3 [writing-mode:vertical-rl] rotate-180 flex-1 flex justify-center'>
+              <Clapperboard className='w-3.5 h-3.5 text-studio-accent-hover rotate-90' />
               <span>{t('scriptStudio.scenes.title', 'Phân cảnh')}</span>
             </div>
           </div>
@@ -2829,9 +2829,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           {(loadingScenes || loadingChapters || loadingDetail) &&
           chapterScenesDetail.length === 0 &&
           !selectedScene ? (
-            <div className='flex-1 flex flex-col items-center justify-center text-center p-12 text-stone-500'>
-              <RefreshCw className='w-6 h-6 animate-spin text-[#C2410C] mb-3' />
-              <p className='font-serif text-base text-stone-800'>
+            <div className='flex-1 flex flex-col items-center justify-center text-center p-12 text-studio-ink-subtle'>
+              <RefreshCw className='w-6 h-6 animate-spin text-studio-accent-text mb-3' />
+              <p className='font-serif text-base text-studio-ink'>
                 {t('writer.scriptEditor.loadingScript')}
               </p>
             </div>
@@ -2921,7 +2921,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                       autosaveStatus.kind === 'conflict'
                         ? 'bg-amber-50 text-amber-800 border-amber-200'
                         : autosaveStatus.kind === 'saving'
-                          ? 'bg-stone-100 text-stone-600 border-stone-200'
+                          ? 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
                           : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     }`}
                   >
@@ -2979,7 +2979,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         {activeRightDrawer === 'bible' && (
           <aside
             id='script-right-drawer'
-            className='w-80 border-l border-stone-200/80 flex flex-col shrink-0 h-full z-20'
+            className='w-80 border-l border-studio-line-soft/80 flex flex-col shrink-0 h-full z-20'
           >
             <ScriptRightBiblePanel
               characters={characters}
@@ -3097,12 +3097,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         }
       >
         <form onSubmit={handleSubmitScene} className='space-y-4'>
-          <div className='p-2.5 bg-orange-50/80 border border-orange-200/70 rounded-xl text-xs text-orange-950'>
+          <div className='p-2.5 bg-studio-accent-soft/80 border border-orange-200/70 rounded-xl text-xs text-orange-950'>
             {t('writer.scriptEditor.sceneNoteHint')}
           </div>
 
           <div>
-            <label className='block text-xs font-semibold text-[#1C1917] mb-1'>
+            <label className='block text-xs font-semibold text-studio-ink mb-1'>
               {t('writer.scriptEditor.sceneHeadingLabel')}
             </label>
             <input
@@ -3110,7 +3110,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               placeholder={t('writer.scriptEditor.sceneHeadingPlaceholder')}
               value={sceneHeadingInput}
               onChange={(e) => setSceneHeadingInput(e.target.value)}
-              className='w-full px-3 py-2 text-xs border border-[#D8D2C5] rounded-xl outline-none focus:border-[#F97316] bg-[#FCFBF8] text-[#1C1917]'
+              className='w-full px-3 py-2 text-xs border border-studio-line rounded-xl outline-none focus:border-studio-accent bg-studio-paper-card text-studio-ink'
               required
             />
           </div>
@@ -3118,7 +3118,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           {/* Phạm vi panel: Từ panel nào đến panel nào */}
           <div className='grid grid-cols-2 gap-3'>
             <div>
-              <label className='block text-xs font-semibold text-[#1C1917] mb-1'>
+              <label className='block text-xs font-semibold text-studio-ink mb-1'>
                 {t('writer.scriptEditor.fromPanelLabel')}
               </label>
               <input
@@ -3132,12 +3132,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                     setToPanelInput(val);
                   }
                 }}
-                className='w-full px-3 py-2 text-xs border border-[#D8D2C5] rounded-xl outline-none focus:border-[#F97316] bg-[#FCFBF8] text-[#1C1917]'
+                className='w-full px-3 py-2 text-xs border border-studio-line rounded-xl outline-none focus:border-studio-accent bg-studio-paper-card text-studio-ink'
                 required
               />
             </div>
             <div>
-              <label className='block text-xs font-semibold text-[#1C1917] mb-1'>
+              <label className='block text-xs font-semibold text-studio-ink mb-1'>
                 {t('writer.scriptEditor.toPanelLabel')}
               </label>
               <input
@@ -3147,14 +3147,14 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                 onChange={(e) =>
                   setToPanelInput(parseInt(e.target.value, 10) || fromPanelInput || 1)
                 }
-                className='w-full px-3 py-2 text-xs border border-[#D8D2C5] rounded-xl outline-none focus:border-[#F97316] bg-[#FCFBF8] text-[#1C1917]'
+                className='w-full px-3 py-2 text-xs border border-studio-line rounded-xl outline-none focus:border-studio-accent bg-studio-paper-card text-studio-ink'
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className='block text-xs font-semibold text-[#1C1917] mb-1'>
+            <label className='block text-xs font-semibold text-studio-ink mb-1'>
               {t('writer.scriptEditor.sceneNoteLabel')}
             </label>
             <textarea
@@ -3162,20 +3162,20 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               placeholder={t('writer.scriptEditor.sceneNotePlaceholder')}
               value={sceneSummaryInput}
               onChange={(e) => setSceneSummaryInput(e.target.value)}
-              className='w-full px-3 py-2 text-xs border border-[#D8D2C5] rounded-xl outline-none focus:border-[#F97316] bg-[#FCFBF8] text-[#1C1917] resize-none'
+              className='w-full px-3 py-2 text-xs border border-studio-line rounded-xl outline-none focus:border-studio-accent bg-studio-paper-card text-studio-ink resize-none'
             />
           </div>
 
           <div>
-            <label className='block text-xs font-semibold text-[#1C1917] mb-1 flex items-center gap-1.5'>
-              <Compass className='w-3.5 h-3.5 text-[#C2410C]' />
+            <label className='block text-xs font-semibold text-studio-ink mb-1 flex items-center gap-1.5'>
+              <Compass className='w-3.5 h-3.5 text-studio-accent-text' />
               <span>{t('writer.scriptEditor.defaultNarrationModeLabel')}</span>
             </label>
             <select
               data-testid='scene-default-narration-mode-select'
               value={sceneDefaultNarrationMode}
               onChange={(e) => setSceneDefaultNarrationMode(e.target.value as NarrationMode)}
-              className='w-full px-3 py-2 text-xs border border-[#D8D2C5] rounded-xl outline-none focus:border-[#F97316] bg-[#FCFBF8] text-[#1C1917] cursor-pointer'
+              className='w-full px-3 py-2 text-xs border border-studio-line rounded-xl outline-none focus:border-studio-accent bg-studio-paper-card text-studio-ink cursor-pointer'
             >
               <option value='Present'>{t('writer.scriptEditor.narrationPresent')}</option>
               <option value='Flashback'>{t('writer.scriptEditor.narrationFlashback')}</option>
@@ -3189,18 +3189,18 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             </select>
           </div>
 
-          <div className='flex justify-end gap-2 pt-2 border-t border-[#D8D2C5]'>
+          <div className='flex justify-end gap-2 pt-2 border-t border-studio-line'>
             <button
               type='button'
               onClick={() => setSceneModalOpen(false)}
-              className='px-4 py-2 text-xs font-semibold text-[#57534E] hover:bg-[#F3F0E9] rounded-xl cursor-pointer'
+              className='px-4 py-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper rounded-xl cursor-pointer'
             >
               {t('writer.scriptEditor.cancel')}
             </button>
             <button
               type='submit'
               disabled={submitting}
-              className='px-4 py-2 text-xs font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] rounded-xl shadow-xs disabled:opacity-50 cursor-pointer'
+              className='px-4 py-2 text-xs font-semibold text-studio-accent-ink bg-studio-accent hover:bg-studio-accent-hover rounded-xl shadow-xs disabled:opacity-50 cursor-pointer'
             >
               {submitting
                 ? t('writer.scriptEditor.saving')
@@ -3262,7 +3262,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           size='sm'
           closeLabel={t('writer.scriptEditor.close')}
         >
-          <div className='space-y-3 text-xs text-stone-700'>
+          <div className='space-y-3 text-xs text-studio-ink-muted'>
             <p>
               {t('writer.scriptEditor.deleteSceneConfirmPrefix')}{' '}
               <strong>
@@ -3271,14 +3271,14 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               </strong>
               ?
             </p>
-            <p className='text-stone-500 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80'>
+            <p className='text-studio-ink-subtle bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft/80'>
               {t('writer.scriptEditor.deleteSceneNote')}
             </p>
-            <div className='flex justify-end gap-2 pt-2 border-t border-stone-200'>
+            <div className='flex justify-end gap-2 pt-2 border-t border-studio-line-soft'>
               <button
                 type='button'
                 onClick={() => setSceneToDelete(null)}
-                className='px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl cursor-pointer'
+                className='px-3.5 py-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover rounded-xl cursor-pointer'
               >
                 {t('writer.scriptEditor.cancel')}
               </button>
