@@ -36,6 +36,7 @@ import { ArtistPageItem, PageStage } from './ArtistPageSidebar';
 import { SidebarTheme } from '@/app/sidebarTheme';
 import { translate, useTranslation } from '@/lib/i18n';
 import { PanelModelSheetBlock } from './PanelModelSheetBlock';
+import { Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { FrameTemplateDto } from '@/services/frameTemplate.service';
 import { ChangeRequestDto } from '@/types/pipeline';
@@ -1539,7 +1540,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             <div className='flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar'>
               {isLoadingChangeRequests ? (
                 <div className='flex flex-col items-center justify-center py-12 gap-2 text-studio-ink-subtle'>
-                  <Loader2 className='w-5 h-5 animate-spin text-studio-accent-hover' />
+                  <Spinner size='md' tone='brand' />
                   <span className='text-xs'>{t('canvaSidebar.changesLoading')}</span>
                 </div>
               ) : changeRequests.length === 0 ? (

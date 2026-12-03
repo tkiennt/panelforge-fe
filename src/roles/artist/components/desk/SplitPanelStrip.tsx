@@ -1,8 +1,9 @@
 import React from 'react';
-import { Check, Download, Eye, ImageOff, Loader2, PanelsTopLeft, Trash2 } from 'lucide-react';
+import { Check, Download, Eye, ImageOff, PanelsTopLeft, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import type { PanelArtworkData } from './PanelFrameOverlay';
+import { Spinner } from '@/shared/ui';
 
 interface SplitPanelStripProps {
   panels: PanelDto[];
@@ -193,7 +194,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             className='focus-ring flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-orange-600 px-3 text-xs font-semibold text-white hover:bg-orange-700 disabled:cursor-wait disabled:opacity-70'
           >
             {isSaving ? (
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              <Spinner size='sm' tone='current' label={t('common.loading')} />
             ) : (
               <Check className='h-4 w-4' aria-hidden='true' />
             )}

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, History, Loader2, Lock, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
+import { Spinner } from '@/shared/ui';
 
 export interface ArtworkVersionStripProps {
   chapterId: string;
@@ -270,7 +271,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                       className='inline-flex items-center justify-center w-6 h-6 rounded border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted cursor-pointer disabled:opacity-50'
                     >
                       {isPreviewing ? (
-                        <Loader2 className='w-3 h-3 animate-spin' aria-hidden='true' />
+                        <Spinner size='xs' tone='current' label={t('common.loading')} />
                       ) : (
                         <Eye className='w-3.5 h-3.5' aria-hidden='true' />
                       )}
@@ -292,7 +293,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                   className='w-full inline-flex items-center justify-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
                 >
                   {isRestoring ? (
-                    <Loader2 className='w-3 h-3 animate-spin' aria-hidden='true' />
+                    <Spinner size='xs' tone='current' />
                   ) : (
                     <RotateCcw className='w-3 h-3' aria-hidden='true' />
                   )}

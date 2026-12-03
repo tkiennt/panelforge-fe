@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { Sparkles, Loader2, AlertCircle, BookOpen, User, ExternalLink, X } from 'lucide-react';
+import { Sparkles, AlertCircle, BookOpen, User, ExternalLink, X } from 'lucide-react';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 
 export interface PanelModelSheetBlockProps {
   panelId?: string | null;
@@ -109,7 +109,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
         data-testid='panel-model-sheet-loading'
         className={`p-4 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm/60 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle font-sans ${className}`}
       >
-        <Loader2 className='w-4 h-4 animate-spin text-studio-accent' />
+        <Spinner size='sm' tone='brand' />
         <span>{t('bible.panelModelSheet.loading', 'Đang tải Model Sheet...')}</span>
       </div>
     );

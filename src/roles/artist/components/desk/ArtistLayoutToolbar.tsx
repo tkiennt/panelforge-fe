@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { Check, Crop, LayoutTemplate, Loader2, Scissors, Upload } from 'lucide-react';
+import { Check, Crop, LayoutTemplate, Scissors, Upload } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 
 interface ArtistLayoutToolbarProps {
   hasSketch: boolean;
@@ -119,7 +120,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   className={PRIMARY}
                 >
                   {isDetectingPanels ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' />
                   ) : (
                     <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
                   )}
@@ -140,7 +141,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   className={SECONDARY}
                 >
                   {isDetectingPanels ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' label={t('common.loading')} />
                   ) : (
                     <Crop className='h-3.5 w-3.5' aria-hidden='true' />
                   )}
@@ -156,7 +157,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   className={PRIMARY}
                 >
                   {isSavingLayout ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' label={t('common.loading')} />
                   ) : (
                     <Check className='h-3.5 w-3.5' aria-hidden='true' />
                   )}
@@ -197,7 +198,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   className={PRIMARY}
                 >
                   {isSavingLayout ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' label={t('common.loading')} />
                   ) : (
                     <Check className='h-3.5 w-3.5' aria-hidden='true' />
                   )}

@@ -1,7 +1,8 @@
 import React from 'react';
-import { BookOpen, Sparkles, RefreshCw, Layers } from 'lucide-react';
+import { BookOpen, Sparkles, Layers } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ScriptLineItem } from './workspace.types';
+import { Spinner } from '@/shared/ui';
 
 interface ScriptReaderPanelProps {
   pageNumber: number;
@@ -168,7 +169,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
         >
           {isSyncing ? (
             <>
-              <RefreshCw className='w-3.5 h-3.5 animate-spin text-orange-600' />
+              <Spinner size='sm' tone='brand' />
               <span>{t('scriptReaderPanel.syncing')}</span>
             </>
           ) : (

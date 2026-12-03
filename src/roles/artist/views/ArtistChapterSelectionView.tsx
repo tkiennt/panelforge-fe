@@ -16,10 +16,9 @@ import {
   BookOpen,
   Layers,
   AlertCircle,
-  Loader2,
 } from 'lucide-react';
 import { PageContainer } from '@/shared/components/PageContainer';
-import { PageHeader, StatusBadge } from '@/shared/ui';
+import { PageHeader, Spinner, StatusBadge } from '@/shared/ui';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
@@ -392,7 +391,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
           data-testid='artist-chapters-loading'
           className='py-20 flex flex-col items-center justify-center gap-3 text-studio-ink-subtle bg-studio-paper-pure border border-head-line rounded-2xl'
         >
-          <Loader2 className='w-8 h-8 animate-spin text-studio-accent-text' />
+          <Spinner size='xl' tone='brand' className='mx-auto flex w-fit' />
           <p className='text-xs font-semibold'>{t('chapterSelection.loadingChapters')}</p>
         </div>
       ) : error ? (

@@ -8,10 +8,10 @@ import {
   Upload,
   CheckCircle2,
   BookmarkCheck,
-  Loader2,
   SlidersHorizontal,
 } from 'lucide-react';
 import { BibleEntryDto } from '@/services/bible.service';
+import { Spinner } from '@/shared/ui';
 
 interface Props {
   onlyUploadButton?: boolean;
@@ -96,7 +96,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
           }`}
         >
           {isUploading ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin' />
+            <Spinner size='sm' tone='current' />
           ) : hasPencilArtwork ? (
             <CheckCircle2 className='w-3.5 h-3.5 text-amber-700' />
           ) : (

@@ -1,7 +1,8 @@
 /* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/ */
 import React, { useEffect } from 'react';
-import { Eye, EyeOff, ShieldCheck, Upload, CheckCircle2, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, Upload, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 
 export type InkingNib = 'g-pen' | 'maru-pen' | 'turnip-pen' | 'fill-bucket';
 export type ScreenToneLpi = 60 | 80 | 100;
@@ -102,7 +103,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
           }`}
         >
           {isUploading ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin' />
+            <Spinner size='sm' tone='current' />
           ) : hasInkArtwork ? (
             <CheckCircle2 className='w-3.5 h-3.5 text-indigo-700' />
           ) : (

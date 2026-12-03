@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { ImageUp, LayoutTemplate, Loader2 } from 'lucide-react';
+import { ImageUp, LayoutTemplate } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ArtistLayoutToolbar } from './ArtistLayoutToolbar';
+import { Spinner } from '@/shared/ui';
 
 export interface PageSketch {
   imageUrl: string;
@@ -172,7 +173,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                       role='status'
                       className='flex items-center gap-2 rounded-xl bg-stone-900/90 px-4 py-2 text-xs font-semibold text-white shadow-lg'
                     >
-                      <Loader2 className='h-4 w-4 animate-spin text-amber-400' aria-hidden='true' />
+                      <Spinner size='sm' tone='current' className='text-amber-400' />
                       <span>{t('canvasViewport.detectingPanels')}</span>
                     </div>
                   </div>
