@@ -53,6 +53,8 @@ import {
   docToScriptTree,
   ChapterScriptBody,
   ScriptTreePage,
+  panelCastUpdate,
+  type PanelCastRevision,
 } from './scriptFlowAdapter';
 import { BibleRefFloatingMenu } from './BibleRefFloatingMenu';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
@@ -555,43 +557,14 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     const fn = (
       pageNumber: number,
       panelNumber: number,
-      castRevisions:
-        | {
-            bibleEntryId: string;
-            revisionId: string;
-            entryName?: string;
-            variantLabel?: string;
-            versionNumber?: number;
-          }[]
-        | null,
+      castRevisions: PanelCastRevision[] | null,
     ) => {
       if (!editor) return;
-      let targetPos: number | null = null;
-      let targetNode: any = null;
-      let curPage = 0;
-      let curPanel = 0;
-      editor.state.doc.forEach((node, pos) => {
-        if (node.attrs.el === 'page') {
-          curPage += 1;
-          curPanel = 0;
-        } else if (node.attrs.el === 'panel') {
-          curPanel += 1;
-          if (curPage === pageNumber && curPanel === panelNumber) {
-            targetPos = pos;
-            targetNode = node;
-          }
-        }
-      });
-
-      if (targetPos !== null && targetNode) {
-        const tr = editor.state.tr.setNodeMarkup(targetPos, undefined, {
-          ...targetNode.attrs,
-          castRevisions: castRevisions && castRevisions.length > 0 ? castRevisions : null,
-        });
-        editor.view.dispatch(tr);
-        markDirty(true);
-        onContentChangeRef.current?.();
-      }
+      const update = panelCastUpdate(editor.state.doc, pageNumber, panelNumber, castRevisions);
+      if (!update) return;
+      editor.view.dispatch(editor.state.tr.setNodeMarkup(update.pos, undefined, update.attrs));
+      markDirty(true);
+      onContentChangeRef.current?.();
     };
     registerSetPanelStage(fn);
     return () => registerSetPanelStage(null);
