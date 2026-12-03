@@ -2882,6 +2882,7 @@
     "openHint": "Ấn bản rẽ nhánh từ bản gốc đã duyệt. Tranh và chữ gốc giữ nguyên, không mở lại giai đoạn nào; bóng thoại gốc được chép sang làm điểm bắt đầu.",
     "assigneeLabel": "Người phụ trách chính (Letterer của Series)",
     "assigneePlaceholder": "Chọn người làm",
+    "dueLabel": "Hạn nộp bản dịch",
     "openConfirm": "Mở và giao",
     "assignTranslationBtn": "Giao việc dịch",
     "languageLabel": "Ngôn ngữ",

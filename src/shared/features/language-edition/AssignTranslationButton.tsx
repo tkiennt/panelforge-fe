@@ -7,6 +7,7 @@ import { chapterEditionService } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
 import type { ChapterDto } from '@/services/chapter.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import { dueInputToIso, localDate } from '@/shared/lib/taskGridSelection';
 import { canOpenEditionFor, isTranslationAssigneeRole } from './editionFlow';
 
 export interface AssignTranslationButtonProps {
@@ -35,6 +36,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
+  const [due, setDue] = useState('');
   const [busy, setBusy] = useState(false);
 
   const orig = originalLanguage.trim().toLowerCase();
@@ -71,6 +73,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
   const start = () => {
     setLang(unopened[0]);
     setAssigneeId('');
+    setDue('');
     setOpen(true);
   };
 
@@ -78,7 +81,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
     if (!lang || !assigneeId) return;
     setBusy(true);
     try {
-      await chapterEditionService.openEdition(chapter.id, lang, assigneeId);
+      await chapterEditionService.openEdition(chapter.id, lang, assigneeId, dueInputToIso(due));
       onShowToast?.(t('translationEdition.openedToast'), langName(lang));
       setOpen(false);
       await Promise.all([
@@ -169,6 +172,18 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
                 </option>
               ))}
             </select>
+            <label className='block font-semibold' htmlFor='assign-translation-due'>
+              {t('translationEdition.dueLabel')}
+            </label>
+            <input
+              id='assign-translation-due'
+              type='date'
+              data-testid='assign-translation-due'
+              value={due}
+              min={localDate(new Date())}
+              onChange={(e) => setDue(e.target.value)}
+              className='h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm'
+            />
           </div>
         </Modal>
       )}

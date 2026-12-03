@@ -23,6 +23,7 @@ import {
   editionStep,
   isTranslationAssigneeRole,
 } from './editionFlow';
+import { dueInputToIso, localDate } from '@/shared/lib/taskGridSelection';
 import { EditionPageAssignment } from './EditionPageAssignment';
 
 export interface ChapterLanguageEditionsProps {
@@ -58,6 +59,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   const [assignOpen, setAssignOpen] = useState(false);
   const [members, setMembers] = useState<SeriesMemberDto[]>([]);
   const [assigneeId, setAssigneeId] = useState('');
+  const [due, setDue] = useState('');
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
 
@@ -85,6 +87,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
 
   const openAssign = async () => {
     setAssigneeId(edition?.assigneeUserId ?? '');
+    setDue(edition?.dueDate ? localDate(new Date(edition.dueDate)) : '');
     setAssignOpen(true);
     try {
       const all = await seriesService.getSeriesMembers(workspaceId, seriesId);
@@ -116,8 +119,18 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     const ok = await run(
       () =>
         step === 'notOpened'
-          ? chapterEditionService.openEdition(chapter.id, selectedLang, assigneeId)
-          : chapterEditionService.assignEdition(chapter.id, selectedLang, assigneeId),
+          ? chapterEditionService.openEdition(
+              chapter.id,
+              selectedLang,
+              assigneeId,
+              dueInputToIso(due),
+            )
+          : chapterEditionService.assignEdition(
+              chapter.id,
+              selectedLang,
+              assigneeId,
+              dueInputToIso(due),
+            ),
       step === 'notOpened'
         ? t('translationEdition.openedToast')
         : t('translationEdition.assignedToast'),
@@ -393,6 +406,18 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                 </option>
               ))}
             </select>
+            <label className='block font-semibold' htmlFor='edition-due'>
+              {t('translationEdition.dueLabel')}
+            </label>
+            <input
+              id='edition-due'
+              type='date'
+              data-testid='edition-due-input'
+              value={due}
+              min={localDate(new Date())}
+              onChange={(e) => setDue(e.target.value)}
+              className='h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm'
+            />
           </div>
         </Modal>
       )}

@@ -55,7 +55,7 @@ describe('AssignTranslationButton (BR-34)', () => {
     fireEvent.click(screen.getByTestId('assign-translation-confirm'));
 
     await waitFor(() =>
-      expect(chapterEditionService.openEdition).toHaveBeenCalledWith('c-1', 'en', 'u-l'),
+      expect(chapterEditionService.openEdition).toHaveBeenCalledWith('c-1', 'en', 'u-l', null),
     );
   });
 

@@ -95,7 +95,14 @@ async function fetchTranslationTasks(
                 status: mapped === 'Assigned' && !assignee ? 'Unassigned' : mapped,
                 assigneeUserId: assignee,
                 assigneeName: page.assigneeName ?? edition.translatorName ?? null,
-                isOverdue: false,
+                dueDate: edition.dueDate ?? null,
+                // Quá hạn chỉ khi trang chưa nộp: trang đã nộp chờ Editor không còn là việc của người dịch.
+                isOverdue:
+                  !!edition.dueDate &&
+                  (mapped === 'Assigned' ||
+                    mapped === 'InProgress' ||
+                    mapped === 'ReworkRequired') &&
+                  new Date(edition.dueDate).getTime() < Date.now(),
                 submittedAt: page.submittedAt,
                 openChangeRequests: 0,
                 isInputOutdated: page.hasStaleBalloons,

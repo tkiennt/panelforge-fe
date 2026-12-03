@@ -2882,6 +2882,7 @@
     "openHint": "The edition branches from the approved original. Art and original text stay as they are and no stage is reopened; the original balloons are copied as a starting point.",
     "assigneeLabel": "Lead translator (series Letterer)",
     "assigneePlaceholder": "Choose an assignee",
+    "dueLabel": "Translation due date",
     "openConfirm": "Open and assign",
     "assignTranslationBtn": "Assign translation",
     "languageLabel": "Language",

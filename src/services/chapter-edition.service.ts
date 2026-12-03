@@ -28,6 +28,8 @@ export interface ChapterEditionDto {
   /** BR-34: false = Producer chưa mở ấn bản dịch (rẽ nhánh từ bản gốc). */
   isOpened?: boolean;
   openedAt?: string | null;
+  /** Hạn nộp bản dịch Producer đặt khi giao (UTC). */
+  dueDate?: string | null;
   assigneeUserId?: string | null;
   assigneeName?: string | null;
   baseSnapshotId?: string | null;
@@ -162,6 +164,7 @@ export interface EditionTaskDto {
   isLead: boolean;
   /** Số trang người dùng đang dịch (theo chia trang của Producer). */
   myPageNumbers: number[];
+  dueDate?: string | null;
 }
 
 export interface ReviewEditionRequest {
@@ -314,10 +317,12 @@ export const chapterEditionService = {
     chapterId: string,
     lang: string,
     assigneeUserId: string,
+    dueDate: string | null = null,
   ): Promise<ChapterEditionDto> => {
     try {
       const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/open`, {
         assigneeUserId,
+        dueDate,
       });
       return res.data;
     } catch (err: any) {
@@ -329,10 +334,13 @@ export const chapterEditionService = {
     chapterId: string,
     lang: string,
     assigneeUserId: string,
+    /** null = giữ hạn cũ. */
+    dueDate: string | null = null,
   ): Promise<ChapterEditionDto> => {
     try {
       const res = await axiosClient.put(`/chapters/${chapterId}/editions/${lang}/assignee`, {
         assigneeUserId,
+        dueDate,
       });
       return res.data;
     } catch (err: any) {

@@ -203,8 +203,13 @@ export function seriesAssignableMembers<TMember extends AssignableMember & { use
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const localDate = (date: Date) =>
+/** Ngày địa phương dạng `yyyy-mm-dd` cho `<input type='date'>`. */
+export const localDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Hạn chọn bằng ô ngày: cuối ngày địa phương, gửi BE dạng ISO; ô trống = null. */
+export const dueInputToIso = (value: string): string | null =>
+  value ? new Date(`${value}T23:59:59`).toISOString() : null;
 
 /** Hạn mặc định theo ngày địa phương: hạn chung của các lô đang giữ ô, không có thì 7 ngày nữa. */
 export function initialDueDate(grid: TaskGridDto, tasks: StageTaskDto[], now = Date.now()): string {
@@ -252,7 +257,7 @@ export function planTaskAssignment(
     return due ? localDate(new Date(due)) === dueDate : !dueDate;
   };
   const changed = tasks.filter((task) => !unchanged(task));
-  const dueIso = dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : null;
+  const dueIso = dueInputToIso(dueDate);
   const stageIds = [...new Set(changed.map((task) => task.pipelineStageId))];
   return {
     tasks: changed,

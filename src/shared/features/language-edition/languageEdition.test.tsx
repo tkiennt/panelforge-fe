@@ -79,7 +79,35 @@ describe('ChapterLanguageEditions (BR-34)', () => {
     fireEvent.change(select, { target: { value: 'u-letter' } });
     fireEvent.click(screen.getByTestId('edition-assign-confirm'));
 
-    await waitFor(() => expect(svc.openEdition).toHaveBeenCalledWith('c1', 'en', 'u-letter'));
+    await waitFor(() => expect(svc.openEdition).toHaveBeenCalledWith('c1', 'en', 'u-letter', null));
+  });
+
+  it('sends the chosen due date as the end of that local day', async () => {
+    svc.getChapterEditions.mockResolvedValue([
+      edition({ languageCode: 'vi', status: 'Approved' }),
+      edition(),
+    ]);
+    svc.openEdition.mockResolvedValue(edition({ isOpened: true }));
+    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
+      { userId: 'u-letter', fullName: 'Linh', seriesRole: 'Letterer', status: 'Active' },
+    ] as any);
+    renderTabs('ChapterApproved');
+
+    fireEvent.click(await screen.findByTestId('edition-open-btn'));
+    const select = await screen.findByTestId('edition-assignee-select');
+    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(2));
+    fireEvent.change(select, { target: { value: 'u-letter' } });
+    fireEvent.change(screen.getByTestId('edition-due-input'), { target: { value: '2099-12-20' } });
+    fireEvent.click(screen.getByTestId('edition-assign-confirm'));
+
+    await waitFor(() =>
+      expect(svc.openEdition).toHaveBeenCalledWith(
+        'c1',
+        'en',
+        'u-letter',
+        new Date('2099-12-20T23:59:59').toISOString(),
+      ),
+    );
   });
 
   it('enables the open button once the chapter is in production (pencil gate is checked by the backend)', async () => {
