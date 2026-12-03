@@ -334,7 +334,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
 
   return (
     <div
-      className={`inline-flex items-center p-0.5 bg-stone-100 rounded-full border border-stone-200 shadow-2xs ${className}`}
+      className={`inline-flex items-center p-0.5 bg-studio-hover rounded-full border border-studio-line-soft shadow-2xs ${className}`}
       data-testid='language-switcher'
     >
       <button
@@ -344,7 +344,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
           lang === 'vi'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
-            : 'text-stone-500 hover:text-stone-800'
+            : 'text-studio-ink-subtle hover:text-studio-ink'
         }`}
         title='Tiếng Việt'
       >
@@ -357,7 +357,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
           lang === 'en'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
-            : 'text-stone-500 hover:text-stone-800'
+            : 'text-studio-ink-subtle hover:text-studio-ink'
         }`}
         title='English'
       >
