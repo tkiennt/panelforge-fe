@@ -87,11 +87,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
         <Badge
           tone={STATUS_TONES[task.status] ?? 'neutral'}
-          className='ml-auto max-w-full px-1.5'
+          className='ml-auto max-w-full px-1.5 whitespace-normal'
           title={statusLabel(task.status)}
           data-testid={`task-card-status-${task.taskId}`}
         >
-          <span className='min-w-0 truncate'>{statusLabel(task.status)}</span>
+          <span className='min-w-0'>{statusLabel(task.status)}</span>
         </Badge>
       </span>
       <span className='flex min-w-0 flex-wrap items-center gap-1'>

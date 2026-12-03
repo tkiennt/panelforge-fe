@@ -42,9 +42,9 @@ export const StageBadge: React.FC<{
   return (
     <Badge
       data-stage-kind={resolved}
-      className={cn('max-w-full', STAGE_KIND_CLASSES[resolved], className)}
+      className={cn('max-w-full whitespace-normal', STAGE_KIND_CLASSES[resolved], className)}
     >
-      <span className='min-w-0 truncate'>{stageName}</span>
+      <span className='min-w-0'>{stageName}</span>
     </Badge>
   );
 };

@@ -39,13 +39,14 @@ export interface TaskBoardColumnsProps {
 }
 
 /**
- * Từ lg (1024px) các cột chia đều bề ngang, không phải trượt ngang; màn hẹp hơn giữ bề rộng tối
- * thiểu và trượt ngang.
+ * Từ lg (1024px) các cột chia đều bề ngang nhưng không hẹp quá 8rem: khi danh sách chương mở ở
+ * màn 1280 cột từng còn ~100px và badge bị cắt, nên thiếu chỗ thì trượt ngang. Màn hẹp hơn lg giữ
+ * bề rộng tối thiểu 11rem.
  */
 const gridClass = (columnCount: number) =>
   columnCount > BOARD_COLUMNS.length
-    ? 'grid grid-cols-[repeat(7,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(7,minmax(0,1fr))]'
-    : 'grid grid-cols-[repeat(6,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(6,minmax(0,1fr))]';
+    ? 'grid grid-cols-[repeat(7,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(7,minmax(8rem,1fr))]'
+    : 'grid grid-cols-[repeat(6,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(6,minmax(8rem,1fr))]';
 
 const columnDot = (id: BoardColumnId) =>
   id === 'review' ? taskStatusTokens.review.dot : STAGE_KIND_DOTS[id];
@@ -168,13 +169,13 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             );
             const header = (
               <>
-                <span className='flex min-w-0 items-center gap-1.5'>
+                <span className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5'>
                   <span
                     className={cn('size-2 shrink-0 rounded-full', columnDot(column))}
                     aria-hidden='true'
                   />
                   <span
-                    className='line-clamp-2 min-w-0 text-sm leading-tight font-bold break-words text-stone-900 dark:text-stone-100'
+                    className='line-clamp-2 min-w-0 text-sm leading-tight font-bold text-stone-900 dark:text-stone-100'
                     title={columnName}
                   >
                     {columnName}
