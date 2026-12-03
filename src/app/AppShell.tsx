@@ -56,6 +56,7 @@ import {
   DollarSign,
   Mail,
   MailSearch,
+  Volume2,
 } from 'lucide-react';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -163,6 +164,11 @@ const getRoleNavConfig = (
           icon: MailSearch,
           label: t('admin.nav.items.emailLogs'),
           href: '/admin?tab=email-logs',
+        },
+        {
+          icon: Volume2,
+          label: t('admin.nav.items.sfxLibrary'),
+          href: '/admin?tab=sfx-library',
         },
       ],
     },

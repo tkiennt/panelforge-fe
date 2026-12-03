@@ -55,6 +55,105 @@ const variantFor = (entry: SfxEntryDto, language: string): SfxVariantDto | undef
  * Ô nhập SFX (plan 14 §3.0): gõ chữ hoặc chọn từ kho SFX hệ thống, chọn font SFX xem trước bằng chính font,
  * chỉnh cỡ theo bậc S/M/L/XL. Phím: ↑/↓ chọn gợi ý, Enter áp, Esc đóng, Ctrl+[ / Ctrl+] đổi bậc cỡ.
  */
+export const useFontCatalog = () =>
+  useQuery({
+    queryKey: sfxLibraryKeys.fonts,
+    queryFn: sfxLibraryService.getFontCatalog,
+    staleTime: Infinity,
+  });
+
+/** Danh sách font SFX theo hệ chữ của ngôn ngữ, mỗi dòng viết bằng chính font đó. */
+export const SfxFontPicker: React.FC<{
+  language: string;
+  fontFamily: string;
+  previewText: string;
+  disabled?: boolean;
+  onPick: (family: string) => void;
+}> = ({ language, fontFamily, previewText, disabled = false, onPick }) => {
+  const { t } = useTranslation();
+  const fontsQuery = useFontCatalog();
+  const script = scriptOfLanguage(language);
+  const fonts = (fontsQuery.data?.fonts ?? []).filter(
+    (f) => f.forSfx && f.scripts.includes(script),
+  );
+  const preview = previewText.trim() || t('production.sfxInput.previewFallback');
+  return (
+    <div>
+      <p className='text-xs font-semibold text-stone-700'>{t('production.sfxInput.fontLabel')}</p>
+      <div role='radiogroup' aria-label={t('production.sfxInput.fontLabel')} className='mt-1 grid gap-1.5'>
+        {fonts.map((f) => {
+          const selected = f.family === fontFamily;
+          return (
+            <button
+              key={f.family}
+              type='button'
+              role='radio'
+              aria-checked={selected}
+              disabled={disabled}
+              data-testid={`sfx-font-${f.family}`}
+              onClick={() => !selected && onPick(f.family)}
+              className={cn(
+                'flex items-baseline justify-between gap-2 rounded-lg border px-2.5 py-1 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+                selected
+                  ? 'border-orange-400 bg-orange-50'
+                  : 'cursor-pointer border-stone-200 bg-white hover:bg-stone-50',
+              )}
+            >
+              <span className='truncate text-lg text-stone-900' style={{ fontFamily: f.family }}>
+                {preview}
+              </span>
+              <span className='shrink-0 text-xs text-stone-500' style={{ fontFamily: f.family }}>
+                {f.family}
+              </span>
+            </button>
+          );
+        })}
+        {fontsQuery.isError && (
+          <p className='text-xs text-rose-600'>{t('production.sfxInput.fontsError')}</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** Nút bậc cỡ S/M/L/XL, quy ra px theo chiều cao trang. */
+export const SfxSizeLevelButtons: React.FC<{
+  fontSize: number;
+  pageHeight: number;
+  disabled?: boolean;
+  onPick: (px: number) => void;
+}> = ({ fontSize, pageHeight, disabled = false, onPick }) => {
+  const { t } = useTranslation();
+  const catalog = useFontCatalog().data;
+  const levelPx = (level: SfxSizeLevel) => (catalog ? sfxSizeToPx(catalog, level, pageHeight) : null);
+  const activeLevel = SFX_SIZE_LEVELS.find((l) => levelPx(l) === fontSize) ?? null;
+  return (
+    <div>
+      <p className='text-xs font-semibold text-stone-700'>{t('production.sfxInput.sizeLabel')}</p>
+      <div className='mt-1 flex items-center gap-1.5' title={t('production.sfxInput.sizeShortcut')}>
+        {SFX_SIZE_LEVELS.map((level) => {
+          const px = levelPx(level);
+          return (
+            <button
+              key={level}
+              type='button'
+              aria-pressed={activeLevel === level}
+              aria-label={t(`production.sfxInput.levels.${level}`, { px: px ?? '' })}
+              title={t(`production.sfxInput.levels.${level}`, { px: px ?? '' })}
+              disabled={disabled || px == null}
+              data-testid={`sfx-size-${level}`}
+              onClick={() => px != null && px !== fontSize && onPick(px)}
+              className={OPTION_BTN(activeLevel === level)}
+            >
+              {level}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 export const SfxInput: React.FC<SfxInputProps> = ({
   value,
   language,
@@ -84,12 +183,7 @@ export const SfxInput: React.FC<SfxInputProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
 
-  const fontsQuery = useQuery({
-    queryKey: sfxLibraryKeys.fonts,
-    queryFn: sfxLibraryService.getFontCatalog,
-    staleTime: Infinity,
-  });
-  const catalog = fontsQuery.data;
+  const catalog = useFontCatalog().data;
 
   const term = useDebounce(draft.trim(), 200);
   const searchParams = { q: term, language, limit: MAX_SUGGESTIONS };
@@ -109,8 +203,6 @@ export const SfxInput: React.FC<SfxInputProps> = ({
   );
   const showList = open && suggestions.length > 0;
 
-  const script = scriptOfLanguage(language);
-  const fonts = (catalog?.fonts ?? []).filter((f) => f.forSfx && f.scripts.includes(script));
   const levelPx = (level: SfxSizeLevel) => (catalog ? sfxSizeToPx(catalog, level, pageHeight) : null);
   const activeLevel = SFX_SIZE_LEVELS.find((l) => levelPx(l) === fontSize) ?? null;
 
@@ -163,8 +255,6 @@ export const SfxInput: React.FC<SfxInputProps> = ({
       setOpen(false);
     }
   };
-
-  const preview = draft.trim() || t('production.sfxInput.previewFallback');
 
   return (
     <div data-testid='sfx-input' className='space-y-3'>
@@ -238,65 +328,19 @@ export const SfxInput: React.FC<SfxInputProps> = ({
         )}
       </div>
 
-      <div>
-        <p className='text-xs font-semibold text-stone-700'>{t('production.sfxInput.fontLabel')}</p>
-        <div role='radiogroup' aria-label={t('production.sfxInput.fontLabel')} className='mt-1 grid gap-1.5'>
-          {fonts.map((f) => {
-            const selected = f.family === fontFamily;
-            return (
-              <button
-                key={f.family}
-                type='button'
-                role='radio'
-                aria-checked={selected}
-                disabled={readOnly}
-                data-testid={`sfx-font-${f.family}`}
-                onClick={() => !selected && onChangeStyle({ fontFamily: f.family })}
-                className={cn(
-                  'flex items-baseline justify-between gap-2 rounded-lg border px-2.5 py-1 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-                  selected
-                    ? 'border-orange-400 bg-orange-50'
-                    : 'cursor-pointer border-stone-200 bg-white hover:bg-stone-50',
-                )}
-              >
-                <span className='truncate text-lg text-stone-900' style={{ fontFamily: f.family }}>
-                  {preview}
-                </span>
-                <span className='shrink-0 text-xs text-stone-500' style={{ fontFamily: f.family }}>
-                  {f.family}
-                </span>
-              </button>
-            );
-          })}
-          {fontsQuery.isError && (
-            <p className='text-xs text-rose-600'>{t('production.sfxInput.fontsError')}</p>
-          )}
-        </div>
-      </div>
-
-      <div>
-        <p className='text-xs font-semibold text-stone-700'>{t('production.sfxInput.sizeLabel')}</p>
-        <div className='mt-1 flex items-center gap-1.5' title={t('production.sfxInput.sizeShortcut')}>
-          {SFX_SIZE_LEVELS.map((level) => {
-            const px = levelPx(level);
-            return (
-              <button
-                key={level}
-                type='button'
-                aria-pressed={activeLevel === level}
-                aria-label={t(`production.sfxInput.levels.${level}`, { px: px ?? '' })}
-                title={t(`production.sfxInput.levels.${level}`, { px: px ?? '' })}
-                disabled={readOnly || px == null}
-                data-testid={`sfx-size-${level}`}
-                onClick={() => px != null && px !== fontSize && onChangeStyle({ fontSize: px })}
-                className={OPTION_BTN(activeLevel === level)}
-              >
-                {level}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <SfxFontPicker
+        language={language}
+        fontFamily={fontFamily}
+        previewText={draft}
+        disabled={readOnly}
+        onPick={(family) => onChangeStyle({ fontFamily: family })}
+      />
+      <SfxSizeLevelButtons
+        fontSize={fontSize}
+        pageHeight={pageHeight}
+        disabled={readOnly}
+        onPick={(px) => onChangeStyle({ fontSize: px })}
+      />
     </div>
   );
 };

@@ -45,13 +45,15 @@ export interface CellPatch {
   /** Đầu đuôi bóng (toạ độ nội bộ của bóng); null = về đuôi mặc định. */
   tail?: TailPoint | null;
   fontSize?: number;
+  /** Font của bóng dịch (ô SFX chọn font SFX theo hệ chữ ngôn ngữ đích). */
+  fontFamily?: string;
   disposition?: TranslationDisposition;
   dispositionReason?: string;
 }
 
 interface UndoEntry {
   key: string;
-  kind: 'box' | 'rotation' | 'tail' | 'fontSize' | 'text';
+  kind: 'box' | 'rotation' | 'tail' | 'fontSize' | 'sfx' | 'text';
   before: CellPatch;
   after: CellPatch;
   at: number;
@@ -348,8 +350,13 @@ export function useTranslationDesk({
     patch: CellPatch,
   ): UpsertTranslationElementRequest => {
     const sized: TextStyleDto | null =
-      patch.fontSize != null
-        ? { ...cellStyle(current), fontSize: patch.fontSize, preset: null }
+      patch.fontSize != null || patch.fontFamily != null
+        ? {
+            ...cellStyle(current),
+            ...(patch.fontSize != null ? { fontSize: patch.fontSize } : {}),
+            ...(patch.fontFamily != null ? { fontFamily: patch.fontFamily } : {}),
+            preset: null,
+          }
         : textStyleOf(current.style);
     const style =
       patch.tail !== undefined
@@ -511,8 +518,12 @@ export function useTranslationDesk({
     if (patch.text !== undefined) {
       setDrafts((d) => ({ ...d, [key]: patch.text ?? '' }));
       draftsRef.current = { ...draftsRef.current, [key]: patch.text ?? '' };
-      void flushCell(pageId, key);
-      return;
+      if (patch.fontSize === undefined && patch.fontFamily === undefined) {
+        void flushCell(pageId, key);
+        return;
+      }
+      // Chữ kèm kiểu (dùng mục kho SFX): một lần lưu, không để hẹn giờ lưu chữ gửi thêm bản cũ
+      cancelTimer(key);
     }
     void saveCell(pageId, key, patch);
   };
@@ -523,6 +534,14 @@ export function useTranslationDesk({
     if (kind === 'rotation') return { rotation: el.rotation };
     if (kind === 'tail') return { tail: tailFromStyle(textStyleOf(el.style)) };
     if (kind === 'fontSize') return { fontSize: cellStyle(el).fontSize };
+    if (kind === 'sfx') {
+      const style = cellStyle(el);
+      return {
+        text: draftsRef.current[cell.key] ?? el.text ?? '',
+        fontFamily: style.fontFamily,
+        fontSize: style.fontSize,
+      };
+    }
     return { text: draftsRef.current[cell.key] ?? el.text ?? '' };
   };
 

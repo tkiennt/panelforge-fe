@@ -897,6 +897,73 @@ export function useLetteringBalloons(
     [selectedPage?.id, readOnly, notifyForbidden, pageElements, saveElementStyle],
   );
 
+  /**
+   * Áp kiểu SFX của bóng nguồn cho mọi SFX khác trên trang (plan 14 §3.3). Mỗi bóng một lần lưu theo version của nó;
+   * gặp 409 hay lỗi thì dừng, tải lại trang và trả số bóng đã áp để báo người dùng.
+   */
+  const applySfxStyleToPage = useCallback(
+    async (
+      sourceId: string,
+      scope: 'font' | 'style',
+    ): Promise<{ applied: number; total: number; stopped: 'conflict' | 'error' | null }> => {
+      const none = { applied: 0, total: 0, stopped: null };
+      if (!selectedPage?.id) return none;
+      if (readOnly) {
+        notifyForbidden();
+        return none;
+      }
+      const source = pageElements.find((item) => item.elementId === sourceId);
+      if (!source) return none;
+      const src = resolveTextStyle(source);
+      const picked: Partial<TextStyleDto> =
+        scope === 'font'
+          ? { fontFamily: src.fontFamily }
+          : {
+              fontFamily: src.fontFamily,
+              fontSize: src.fontSize,
+              bold: src.bold,
+              italic: src.italic,
+              color: src.color,
+              strokeColor: src.strokeColor ?? null,
+              strokeWidth: src.strokeWidth ?? 0,
+            };
+      const targets = pageElements.filter(
+        (el) => el.elementId !== sourceId && el.elementType.toUpperCase().includes('SOUND'),
+      );
+      const pageId = selectedPage.id;
+      let applied = 0;
+      for (const el of targets) {
+        const current = resolveTextStyle(el);
+        const next = patchTextStyle(current, { ...picked, preset: current.preset ?? null });
+        const unchanged = (Object.keys(picked) as (keyof TextStyleDto)[]).every(
+          (k) => (current[k] ?? null) === (next[k] ?? null),
+        );
+        if (unchanged) continue;
+        try {
+          const res = await elementService.updateElementStyle(pageId, el.elementId, {
+            style: next,
+            expectedElementVersion: el.version,
+          });
+          updateElement(el.elementId, (item) => ({
+            ...item,
+            style: next,
+            version: res?.elementVersion ?? item.version,
+          }));
+          applied++;
+        } catch (err: any) {
+          reloadElements();
+          return {
+            applied,
+            total: targets.length,
+            stopped: err?.response?.status === 409 ? 'conflict' : 'error',
+          };
+        }
+      }
+      return { applied, total: targets.length, stopped: null };
+    },
+    [selectedPage?.id, readOnly, notifyForbidden, pageElements, updateElement, reloadElements],
+  );
+
   /** Kéo đầu đuôi bóng: chỉ đổi tailX/tailY, giữ nguyên kiểu chữ (kể cả nhãn preset). */
   const updateElementTail = useCallback(
     async (elementId: string, tail: TailPoint) => {
@@ -1333,6 +1400,7 @@ export function useLetteringBalloons(
     syncElementText,
     updateElementStyle,
     updateElementTail,
+    applySfxStyleToPage,
     fitElementToText,
     reloadElements,
     prefetchPages,

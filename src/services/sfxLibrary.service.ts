@@ -53,11 +53,45 @@ export interface FontCatalogDto {
   maxFontSize: number;
 }
 
+export const SFX_CATEGORIES: readonly SfxCategory[] = [
+  'Impact',
+  'Explosion',
+  'Motion',
+  'Mechanical',
+  'Nature',
+  'Body',
+  'Emotion',
+  'Silence',
+  'Voice',
+  'Comedic',
+];
+
 export interface SearchSfxParams {
   q?: string;
   category?: SfxCategory;
   language?: string;
   limit?: number;
+  /** Chỉ Admin: kèm mục đã lưu trữ. */
+  includeArchived?: boolean;
+}
+
+export interface SfxVariantRequest {
+  language: string;
+  text: string;
+  reading?: string | null;
+  meaning?: string | null;
+  isPrimary: boolean;
+  fontFamily: string;
+  sizeLevel: SfxSizeLevel;
+}
+
+export interface SfxEntryRequest {
+  key?: string;
+  category: SfxCategory;
+  intensity: number;
+  usageNote?: string | null;
+  variants: SfxVariantRequest[];
+  expectedVersion?: number;
 }
 
 /** Hệ chữ cần có để viết một ngôn ngữ, khớp `FontCatalog.ScriptOf` ở BE. */
@@ -79,6 +113,24 @@ export const sfxLibraryService = {
     return data;
   },
 
+  create: async (req: SfxEntryRequest): Promise<SfxEntryDto> => {
+    const { data } = await axiosClient.post<SfxEntryDto>(API_ENDPOINTS.SFX_LIBRARY.ENTRIES, req);
+    return data;
+  },
+
+  update: async (id: string, req: SfxEntryRequest): Promise<SfxEntryDto> => {
+    const { data } = await axiosClient.put<SfxEntryDto>(API_ENDPOINTS.SFX_LIBRARY.ENTRY(id), req);
+    return data;
+  },
+
+  setArchived: async (id: string, archived: boolean, expectedVersion: number): Promise<SfxEntryDto> => {
+    const { data } = await axiosClient.put<SfxEntryDto>(API_ENDPOINTS.SFX_LIBRARY.ENTRY_ARCHIVED(id), {
+      archived,
+      expectedVersion,
+    });
+    return data;
+  },
+
   getFontCatalog: async (): Promise<FontCatalogDto> => {
     const { data } = await axiosClient.get<FontCatalogDto>(API_ENDPOINTS.SFX_LIBRARY.FONTS);
     return data;
@@ -86,6 +138,7 @@ export const sfxLibraryService = {
 };
 
 export const sfxLibraryKeys = {
+  all: ['sfx-library'] as const,
   search: (params: SearchSfxParams) => ['sfx-library', 'search', params] as const,
   fonts: ['sfx-library', 'fonts'] as const,
 };

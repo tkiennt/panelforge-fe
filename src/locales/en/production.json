@@ -3933,6 +3933,11 @@
     "startCell": "Start"
   },
   "sfxInput": {
+    "fromLibrary": "From the SFX library",
+    "searching": "Searching the library…",
+    "noLibraryMatch": "This SFX is not in the library. Type a translation, then pick a font and size below.",
+    "nearMatches": "No exact match. Close entries:",
+    "inUse": "In use",
     "textLabel": "SFX text",
     "placeholder": "Type to search the SFX library: boom, crash, whoosh…",
     "lockedHint": "This SFX follows its script line: only font and size can change.",
@@ -3950,6 +3955,13 @@
     }
   },
   "lettererProps": {
+    "sfxBulkTitle": "Apply to the whole page",
+    "sfxBulkFont": "Apply font to every SFX",
+    "sfxBulkStyle": "Apply full style (font, size, color, outline)",
+    "sfxBulkDone": "Applied to {n}/{total} other SFX on this page.",
+    "sfxBulkNone": "There are no other SFX on this page.",
+    "sfxBulkConflict": "Stopped after {n} SFX: a balloon was just edited by someone else, the page has reloaded.",
+    "sfxBulkError": "Stopped after {n} SFX because a save failed, the page has reloaded.",
     "title": "Balloon properties",
     "close": "Close properties",
     "linked": "Linked to script",

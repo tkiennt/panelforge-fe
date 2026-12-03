@@ -288,6 +288,9 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
               onDelete={() => balloons.deleteElement(selectedBalloon.elementId)}
               onSuggestPosition={desk.suggestSelectedBalloonPosition}
               onReloadPage={desk.reloadPage}
+              onApplySfxToPage={(scope) =>
+                balloons.applySfxStyleToPage(selectedBalloon.elementId, scope)
+              }
             />
           ) : (
             <EmptyState

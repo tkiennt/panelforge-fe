@@ -61,6 +61,14 @@ export interface LettererPropertyPanelProps {
   onDelete: () => void;
   onSuggestPosition: () => void;
   onReloadPage: () => Promise<void> | void;
+  /** Áp font (hoặc cả kiểu) của SFX này cho mọi SFX khác trên trang; trả số đã áp. */
+  onApplySfxToPage?: (scope: 'font' | 'style') => Promise<SfxBulkResult>;
+}
+
+export interface SfxBulkResult {
+  applied: number;
+  total: number;
+  stopped: 'conflict' | 'error' | null;
 }
 
 const SFX_MAX_TILT = 45;
@@ -108,9 +116,21 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
   onDelete,
   onSuggestPosition,
   onReloadPage,
+  onApplySfxToPage,
 }) => {
   const { t } = useTranslation();
   const [isSyncing, setIsSyncing] = useState(false);
+  const [bulk, setBulk] = useState<{ busy: boolean; result: SfxBulkResult | null }>({
+    busy: false,
+    result: null,
+  });
+  useEffect(() => setBulk({ busy: false, result: null }), [element.elementId]);
+  const applyToPage = async (scope: 'font' | 'style') => {
+    if (!onApplySfxToPage) return;
+    setBulk({ busy: true, result: null });
+    const result = await onApplySfxToPage(scope);
+    setBulk({ busy: false, result });
+  };
   const savedTilt = Math.round(element.rotation ?? 0);
   const [tiltDraft, setTiltDraft] = useState(savedTilt);
   useEffect(() => setTiltDraft(savedTilt), [savedTilt, element.elementId]);
@@ -386,6 +406,51 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               </button>
             ))}
           </div>
+          {onApplySfxToPage && !readOnly && (
+            <div className='space-y-1.5 border-t border-stone-200/80 pt-2'>
+              <p className={FIELD_LABEL}>{t('production.lettererProps.sfxBulkTitle')}</p>
+              <div className='flex flex-wrap gap-1.5'>
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  data-testid='lettering-sfx-apply-font-page'
+                  disabled={bulk.busy}
+                  onClick={() => void applyToPage('font')}
+                >
+                  {t('production.lettererProps.sfxBulkFont')}
+                </Button>
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  data-testid='lettering-sfx-apply-style-page'
+                  loading={bulk.busy}
+                  onClick={() => void applyToPage('style')}
+                >
+                  {t('production.lettererProps.sfxBulkStyle')}
+                </Button>
+              </div>
+              {bulk.result && (
+                <p
+                  role='status'
+                  className={cn(
+                    'text-xs',
+                    bulk.result.stopped ? 'text-rose-700' : 'text-emerald-700',
+                  )}
+                >
+                  {bulk.result.stopped === 'conflict'
+                    ? t('production.lettererProps.sfxBulkConflict', { n: bulk.result.applied })
+                    : bulk.result.stopped === 'error'
+                      ? t('production.lettererProps.sfxBulkError', { n: bulk.result.applied })
+                      : bulk.result.total === 0
+                        ? t('production.lettererProps.sfxBulkNone')
+                        : t('production.lettererProps.sfxBulkDone', {
+                            n: bulk.result.applied,
+                            total: bulk.result.total,
+                          })}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className='space-y-3'>

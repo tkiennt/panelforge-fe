@@ -3933,6 +3933,11 @@
     "startCell": "Bắt đầu"
   },
   "sfxInput": {
+    "fromLibrary": "Từ kho SFX",
+    "searching": "Đang tra kho…",
+    "noLibraryMatch": "SFX gốc chưa có trong kho. Gõ bản dịch rồi chọn font và cỡ bên dưới.",
+    "nearMatches": "Không khớp hẳn, các mục gần giống:",
+    "inUse": "Đang dùng",
     "textLabel": "Chữ SFX",
     "placeholder": "Gõ để tìm trong kho SFX: bùm, rầm, vút…",
     "lockedHint": "SFX gắn dòng kịch bản: chữ theo kịch bản, chỉ chỉnh font và cỡ.",
@@ -3950,6 +3955,13 @@
     }
   },
   "lettererProps": {
+    "sfxBulkTitle": "Áp cho cả trang",
+    "sfxBulkFont": "Áp font cho mọi SFX",
+    "sfxBulkStyle": "Áp cả kiểu (font, cỡ, màu, viền)",
+    "sfxBulkDone": "Đã áp cho {n}/{total} SFX khác trên trang.",
+    "sfxBulkNone": "Trang không có SFX nào khác.",
+    "sfxBulkConflict": "Dừng sau {n} SFX: có bóng vừa được người khác sửa, trang đã tải lại.",
+    "sfxBulkError": "Dừng sau {n} SFX vì lỗi lưu, trang đã tải lại.",
     "title": "Thuộc tính thoại",
     "close": "Đóng thuộc tính",
     "linked": "Liên kết kịch bản",
