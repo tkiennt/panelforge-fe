@@ -127,7 +127,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
 
   if (isLoading) {
     return (
-      <div className='p-12 text-center text-xs text-stone-500'>
+      <div className='p-12 text-center text-xs text-studio-ink-subtle'>
         <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
         <p>{t('production.scriptTab.loadingBible', 'Đang tải dữ liệu Series Bible…')}</p>
       </div>
@@ -145,7 +145,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
           <button
             type='button'
             onClick={onRetry}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer'
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-xs font-medium text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-700 cursor-pointer'
           >
             <RotateCcw className='w-3.5 h-3.5' />
             <span>{t('production.scriptTab.retryBtn', 'Thử lại')}</span>
@@ -177,7 +177,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
             className='p-3'
           >
             {characters.length === 0 ? (
-              <p className='text-xs text-stone-500 p-4 text-center'>
+              <p className='text-xs text-studio-ink-subtle p-4 text-center'>
                 {t(
                   'production.scriptTab.noCharactersInScript',
                   'Chưa có nhân vật nào trong kịch bản.',
@@ -204,12 +204,12 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                       className={`w-full flex items-center justify-between p-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
                         isSelected
                           ? 'border border-orange-500 bg-orange-50/60 dark:bg-orange-950/20 text-stone-900 dark:text-stone-100 font-semibold'
-                          : 'border border-transparent hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'
+                          : 'border border-transparent hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'
                       }`}
                     >
                       <div className='min-w-0 pr-2'>
                         <div className='font-bold truncate'>{char.name}</div>
-                        <div className='text-xs text-stone-500 dark:text-stone-400'>
+                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                           {t(
                             'production.scriptTab.dialogueCount',
                             { count: char.lineCount },
@@ -243,12 +243,12 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
 
           {effectiveSelectedChar ? (
             <Panel className='p-5 space-y-4'>
-              <div className='flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3'>
+              <div className='flex flex-wrap items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
                 <div>
-                  <h3 className='text-base font-bold text-stone-900 dark:text-stone-100'>
+                  <h3 className='text-base font-bold text-studio-ink dark:text-stone-100'>
                     {effectiveSelectedChar.name}
                   </h3>
-                  <p className='text-xs text-stone-500 dark:text-stone-400 mt-0.5'>
+                  <p className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-0.5'>
                     {effectiveSelectedChar.bibleEntry?.subtitle ||
                       effectiveSelectedChar.bibleEntry?.description ||
                       t('production.scriptTab.characterDefaultSubtitle', 'Nhân vật')}
@@ -274,7 +274,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                     })}
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
                   >
                     <span>{t('production.scriptTab.openBibleBtn', 'Mở Series Bible')}</span>
                     <ExternalLink className='w-3.5 h-3.5' />
@@ -285,13 +285,13 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
               {effectiveSelectedChar.isCrowd || effectiveSelectedChar.status === 'crowd' ? (
                 <div className='space-y-4'>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <span className='inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300'>
+                    <span className='inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300'>
                       {t('production.scriptTab.chipCrowd', 'Quần chúng')}
                     </span>
                   </div>
 
                   <div className='grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start'>
-                    <div className='w-full aspect-[3/4] rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 overflow-hidden flex items-center justify-center'>
+                    <div className='w-full aspect-[3/4] rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 overflow-hidden flex items-center justify-center'>
                       {effectiveSelectedChar.referenceImageUrl ? (
                         <AuthenticatedImage
                           src={effectiveSelectedChar.referenceImageUrl}
@@ -299,7 +299,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                           className='w-full h-full object-cover'
                         />
                       ) : (
-                        <div className='text-center p-3 text-stone-400'>
+                        <div className='text-center p-3 text-studio-ink-faint'>
                           <Users className='w-8 h-8 mx-auto mb-1 opacity-50' />
                           <span className='text-xs'>
                             {t('production.scriptTab.noConceptImg', 'Chưa có ảnh')}
@@ -311,10 +311,10 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                     <div className='space-y-2 text-xs'>
                       {effectiveSelectedChar.summary && (
                         <div>
-                          <span className='font-semibold text-stone-700 dark:text-stone-300 block mb-0.5'>
+                          <span className='font-semibold text-studio-ink-muted dark:text-stone-300 block mb-0.5'>
                             {t('production.scriptTab.appearanceTitle', 'Mô tả & Ngoại hình')}:
                           </span>
-                          <p className='text-stone-600 dark:text-stone-400 bg-stone-50 dark:bg-stone-800/50 p-2.5 rounded-lg'>
+                          <p className='text-studio-ink-muted dark:text-stone-400 bg-studio-paper-warm dark:bg-stone-800/50 p-2.5 rounded-lg'>
                             {effectiveSelectedChar.summary}
                           </p>
                         </div>
@@ -327,7 +327,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                   <h4 className='font-bold text-rose-900 dark:text-rose-200 text-xs'>
                     {t('production.scriptTab.missingBibleTitle', 'Chưa có trong Series Bible')}
                   </h4>
-                  <p className='text-xs text-stone-600 dark:text-stone-400'>
+                  <p className='text-xs text-studio-ink-muted dark:text-stone-400'>
                     {t(
                       'production.scriptTab.missingBibleDesc',
                       'Writer cần thêm nhân vật, Editor xác nhận canon trước khi bắt đầu sản xuất để Artist có thiết kế tham chiếu.',
@@ -339,7 +339,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                   <h4 className='font-bold text-amber-900 dark:text-amber-200 text-xs'>
                     {t('production.scriptTab.noEraTitle', 'Chưa chọn biến thể')}
                   </h4>
-                  <p className='text-xs text-stone-600 dark:text-stone-400'>
+                  <p className='text-xs text-studio-ink-muted dark:text-stone-400'>
                     {effectiveSelectedChar.castItem?.availableRevisions &&
                     effectiveSelectedChar.castItem.availableRevisions.length > 0
                       ? t(
@@ -360,7 +360,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
               ) : (
                 <div className='space-y-4'>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <span className='font-bold text-xs text-stone-900 dark:text-stone-100'>
+                    <span className='font-bold text-xs text-studio-ink dark:text-stone-100'>
                       {t(
                         'production.scriptTab.eraUsedForChapter',
                         {
@@ -385,7 +385,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                   </div>
 
                   <div className='grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start'>
-                    <div className='w-full aspect-[3/4] rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 overflow-hidden flex items-center justify-center'>
+                    <div className='w-full aspect-[3/4] rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 overflow-hidden flex items-center justify-center'>
                       {effectiveSelectedChar.referenceImageUrl ? (
                         <AuthenticatedImage
                           src={effectiveSelectedChar.referenceImageUrl}
@@ -393,7 +393,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                           className='w-full h-full object-cover'
                         />
                       ) : (
-                        <div className='text-center p-3 text-stone-400'>
+                        <div className='text-center p-3 text-studio-ink-faint'>
                           <Users className='w-8 h-8 mx-auto mb-1 opacity-50' />
                           <span className='text-xs'>
                             {t('production.scriptTab.noConceptImg', 'Chưa có ảnh')}
@@ -405,10 +405,10 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                     <div className='space-y-2 text-xs'>
                       {effectiveSelectedChar.summary && (
                         <div>
-                          <span className='font-semibold text-stone-700 dark:text-stone-300 block mb-0.5'>
+                          <span className='font-semibold text-studio-ink-muted dark:text-stone-300 block mb-0.5'>
                             {t('production.scriptTab.appearanceTitle', 'Mô tả & Ngoại hình')}:
                           </span>
-                          <p className='text-stone-600 dark:text-stone-400 bg-stone-50 dark:bg-stone-800/50 p-2.5 rounded-lg'>
+                          <p className='text-studio-ink-muted dark:text-stone-400 bg-studio-paper-warm dark:bg-stone-800/50 p-2.5 rounded-lg'>
                             {effectiveSelectedChar.summary}
                           </p>
                         </div>
@@ -425,7 +425,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
 
                       {effectiveSelectedChar.castItem?.availableRevisions &&
                         effectiveSelectedChar.castItem.availableRevisions.length > 1 && (
-                          <div className='text-xs text-stone-500 pt-1'>
+                          <div className='text-xs text-studio-ink-subtle pt-1'>
                             <span>{t('production.scriptTab.otherErasLabel', 'Era khác')}: </span>
                             <span>
                               {effectiveSelectedChar.castItem.availableRevisions
@@ -443,7 +443,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
               )}
             </Panel>
           ) : (
-            <div className='p-6 text-center text-xs text-stone-500'>
+            <div className='p-6 text-center text-xs text-studio-ink-subtle'>
               {t(
                 'production.scriptTab.selectACharacter',
                 'Chọn một nhân vật để xem chi tiết Bible.',
@@ -466,7 +466,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
           className='p-4'
         >
           {otherCategoryEntries[activeCategory].length === 0 ? (
-            <div className='p-8 text-center text-xs text-stone-500 dark:text-stone-400'>
+            <div className='p-8 text-center text-xs text-studio-ink-subtle dark:text-stone-400'>
               <BookOpen className='w-8 h-8 mx-auto mb-2 text-stone-300 dark:text-stone-600' />
               <p>
                 {t(
@@ -486,20 +486,20 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
               {otherCategoryEntries[activeCategory].map((entry) => (
                 <div
                   key={entry.id}
-                  className='p-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800/60 space-y-1 text-xs'
+                  className='p-3 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800/60 space-y-1 text-xs'
                 >
                   <div className='flex items-center justify-between gap-1'>
-                    <span className='font-bold text-stone-900 dark:text-stone-100 truncate'>
+                    <span className='font-bold text-studio-ink dark:text-stone-100 truncate'>
                       {entry.name}
                     </span>
                     {entry.code && (
-                      <span className='px-1.5 py-0.5 rounded text-xs font-mono bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 shrink-0'>
+                      <span className='px-1.5 py-0.5 rounded text-xs font-mono bg-studio-hover dark:bg-stone-700 text-studio-ink-muted dark:text-stone-300 shrink-0'>
                         {entry.code}
                       </span>
                     )}
                   </div>
                   {entry.description && (
-                    <p className='text-stone-500 dark:text-stone-400 line-clamp-2'>
+                    <p className='text-studio-ink-subtle dark:text-stone-400 line-clamp-2'>
                       {entry.description}
                     </p>
                   )}

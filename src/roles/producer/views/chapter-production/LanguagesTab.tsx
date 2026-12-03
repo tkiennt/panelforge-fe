@@ -45,7 +45,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   if (isSeriesLoading) {
     if (embedded) return null;
     return (
-      <div className='p-12 text-center text-xs text-stone-500'>
+      <div className='p-12 text-center text-xs text-studio-ink-subtle'>
         <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
         <p>{t('production.langTab.loadingSeries', 'Đang tải thông tin ngôn ngữ…')}</p>
       </div>
@@ -62,7 +62,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
           <button
             type='button'
             onClick={onRetrySeries}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer'
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-xs font-medium text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-700 cursor-pointer'
           >
             <RotateCcw className='w-3.5 h-3.5' />
             <span>{t('production.langTab.retryBtn', 'Thử lại')}</span>
@@ -85,12 +85,12 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   if (isSingleLanguageSeries) {
     if (embedded) return null;
     return (
-      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
+      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
         <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
+        <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t('production.langTab.singleLangTitle', 'Series chỉ phát hành một ngôn ngữ.')}
         </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto mb-4'>
+        <p className='text-xs text-studio-ink-subtle dark:text-stone-400 max-w-md mx-auto mb-4'>
           {t(
             'production.langTab.singleLangDesc',
             'Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ.',
@@ -111,16 +111,16 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   if (!canOpenEditionFor(chapter.status)) {
     if (embedded) return null;
     return (
-      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
+      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
         <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
+        <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t(
             'production.langTab.notReadyTitle',
             { number: chapter.chapterNumber },
             'Chương {number} đã lưu trữ, không mở được bản dịch.',
           )}
         </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 mb-4 max-w-md mx-auto'>
+        <p className='text-xs text-studio-ink-subtle dark:text-stone-400 mb-4 max-w-md mx-auto'>
           {t(
             'production.langTab.notReadyDesc',
             'Producer mở ấn bản và giao Letterer lúc nào cũng được, trừ chương đã lưu trữ. Letterer dịch từng trang khi Editor đã duyệt Pencil và Letterer bản gốc đã nộp trang đó.',
@@ -129,7 +129,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('pre')}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
         >
           <span>{t('production.langTab.viewProgressBtn', 'Xem tiến độ')}</span>
           <ArrowRight className='w-3.5 h-3.5' />

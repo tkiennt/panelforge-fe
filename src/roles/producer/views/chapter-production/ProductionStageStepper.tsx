@@ -31,7 +31,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
   ];
 
   return (
-    <div className='grid grid-cols-3 border border-stone-200 dark:border-stone-800 rounded-[10px] overflow-hidden mb-3.5 bg-stone-50/50 dark:bg-stone-900/50 divide-x divide-stone-200 dark:divide-stone-800'>
+    <div className='grid grid-cols-3 border border-studio-line-soft dark:border-stone-800 rounded-[10px] overflow-hidden mb-3.5 bg-studio-paper-warm/50 dark:bg-stone-900/50 divide-x divide-studio-line-soft dark:divide-stone-800'>
       {steps.map((step, index) => {
         const isCurrent = !isPublished && phaseStepIndex === index;
         const isPassed = isPublished || phaseStepIndex > index;
@@ -53,14 +53,14 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
                   ? 'bg-[var(--studio-accent)] text-white'
                   : isPassed
                     ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
-                    : 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500'
+                    : 'bg-studio-hover dark:bg-stone-800 text-stone-400 dark:text-stone-500'
               }`}
             >
               {isPassed ? '✓' : index + 1}
             </span>
             <div className='min-w-0'>
               <p className='font-semibold text-xs truncate leading-tight'>{step.title}</p>
-              <p className='text-xs text-stone-500 dark:text-stone-400 truncate max-[900px]:hidden mt-0.5'>
+              <p className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate max-[900px]:hidden mt-0.5'>
                 {step.sub}
               </p>
             </div>

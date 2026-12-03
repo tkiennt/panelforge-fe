@@ -217,7 +217,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
           `${passed}/${rows.length} đạt`,
         )}
       >
-        <div className='divide-y divide-stone-100 dark:divide-stone-800'>
+        <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
           {rows.map((row) => (
             <CheckRow
               key={row.id}
@@ -239,7 +239,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                   `Đọc trang ${p.pageNumber}`,
                 )}
                 onClick={() => onOpenPage(p.pageNumber)}
-                className='relative aspect-[3/4] rounded-md border border-stone-200 dark:border-stone-700 overflow-hidden bg-stone-50 dark:bg-stone-800 cursor-pointer'
+                className='relative aspect-[3/4] rounded-md border border-studio-line-soft dark:border-stone-700 overflow-hidden bg-studio-paper-warm dark:bg-stone-800 cursor-pointer'
               >
                 {thumbUrls[p.id] && (
                   <img
@@ -251,7 +251,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                     className='absolute inset-0 size-full object-cover'
                   />
                 )}
-                <span className='absolute bottom-0 inset-x-0 text-xs text-center bg-white/80 dark:bg-stone-900/80 tabular-nums'>
+                <span className='absolute bottom-0 inset-x-0 text-xs text-center bg-studio-paper-pure/80 dark:bg-stone-900/80 tabular-nums'>
                   {p.pageNumber}
                 </span>
               </button>
@@ -260,7 +260,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               <button
                 type='button'
                 onClick={() => onOpenPage()}
-                className='aspect-[3/4] rounded-md border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-500 cursor-pointer'
+                className='aspect-[3/4] rounded-md border border-studio-line-soft dark:border-stone-700 text-xs font-semibold text-studio-ink-subtle cursor-pointer'
               >
                 +{extraPages}
               </button>
@@ -278,7 +278,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                   {t('production.postTab.handedOffChip', 'Đã bàn giao')}
                 </span>
                 {chapter.handedOffAt && (
-                  <span className='text-stone-500 dark:text-stone-400'>
+                  <span className='text-studio-ink-subtle dark:text-stone-400'>
                     {t(
                       'production.postTab.handedOffNote',
                       { date: formatDate(chapter.handedOffAt) },
@@ -318,7 +318,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               </>
             ) : (
               <>
-                <p className='text-stone-700 dark:text-stone-300'>
+                <p className='text-studio-ink-muted dark:text-stone-300'>
                   {canApprove
                     ? t(
                         'production.postTab.readyText',
@@ -346,7 +346,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
         >
           <div className='grid gap-2 text-xs'>
             {activeLinks.length === 0 ? (
-              <p className='text-stone-500 dark:text-stone-400'>
+              <p className='text-studio-ink-subtle dark:text-stone-400'>
                 {t(
                   'production.postTab.previewEmpty',
                   'Link chỉ xem, có hạn, để gửi đối tác hoặc Publisher.',
@@ -355,10 +355,10 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             ) : (
               activeLinks.map((link) => (
                 <div key={link.id} className='flex items-center gap-2'>
-                  <span className='min-w-0 truncate font-medium text-stone-800 dark:text-stone-200'>
+                  <span className='min-w-0 truncate font-medium text-studio-ink dark:text-stone-200'>
                     {link.recipientEmail}
                   </span>
-                  <span className='text-stone-500 dark:text-stone-400 whitespace-nowrap'>
+                  <span className='text-studio-ink-subtle dark:text-stone-400 whitespace-nowrap'>
                     {t(
                       'production.postTab.previewMeta',
                       { date: formatDate(link.expiresAt), views: link.accessCount },
