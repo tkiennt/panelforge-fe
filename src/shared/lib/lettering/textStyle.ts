@@ -235,13 +235,14 @@ export function classifyScriptLine(
       cleanText: kindText.replace(/^sfx\s*:\s*/i, '').trim() || kindText,
     };
   }
-  if ((writerKind === '4' || writerKind === 'narration') && kindText) {
+  // Letterer chỉ đặt Thoại và SFX của kịch bản; Hành động / Lời dẫn là chỉ dẫn, không kéo thả
+  if (['1', '4', 'action', 'narration'].includes(writerKind)) {
     return {
-      kind: 'NARRATION',
-      isLetterable: true,
-      suggestedElementType: 'NARRATION_BOX',
-      label: translate('shared.lettering.scriptKinds.narration'),
-      cleanText: kindText,
+      kind: 'DIRECTION',
+      isLetterable: false,
+      suggestedElementType: '',
+      label: translate('shared.lettering.scriptKinds.direction'),
+      cleanText: '',
     };
   }
 

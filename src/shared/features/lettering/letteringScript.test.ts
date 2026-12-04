@@ -17,7 +17,7 @@ it('counts only unique, present balloons linked to lines on the displayed page',
   ]).placed).toBe(1);
 });
 
-it('treats Writer SFX and narration lines (text in stageDirection) as letterable', () => {
+it('letters only script dialogue and SFX; action and narration lines stay hidden', () => {
   const lines = [
     { id: 'sfx-num', pageNumber: 1, kind: 5, stageDirection: 'BÙM' },
     { id: 'sfx-str', pageNumber: 1, kind: 'Sfx', text: 'RẮC' },
@@ -26,8 +26,8 @@ it('treats Writer SFX and narration lines (text in stageDirection) as letterable
   ];
   expect(suggestBalloonType(lines[0])).toEqual({ type: 'SOUND_EFFECT', letterable: true, text: 'BÙM' });
   expect(suggestBalloonType(lines[1])).toEqual({ type: 'SOUND_EFFECT', letterable: true, text: 'RẮC' });
-  expect(suggestBalloonType(lines[2])).toEqual({ type: 'NARRATION_BOX', letterable: true, text: 'Ba năm sau...' });
+  expect(suggestBalloonType(lines[2]).letterable).toBe(false);
   expect(suggestBalloonType(lines[3]).letterable).toBe(false);
   expect(pageLetteringProgress({ id: 'p1', pageNumber: 1 }, lines, []).lines.map((l) => l.id))
-    .toEqual(['sfx-num', 'sfx-str', 'nar']);
+    .toEqual(['sfx-num', 'sfx-str']);
 });
