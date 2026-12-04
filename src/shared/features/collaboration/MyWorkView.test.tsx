@@ -12,6 +12,7 @@ import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
 
 vi.mock('@/services/assignment.service', async () => {
   const actual = await vi.importActual<typeof import('@/services/assignment.service')>(
@@ -85,6 +86,12 @@ vi.mock('@/services/series.service', () => ({
   },
 }));
 
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: {
+    getMyEditionTasks: vi.fn(),
+  },
+}));
+
 describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -119,6 +126,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       entries: [],
     });
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
   });
 
   const renderMyWork = (
@@ -663,5 +671,68 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       );
     });
     expect(screen.queryByTestId('lot-cell-flagged-panels-cell-whole-page')).not.toBeInTheDocument();
+  });
+
+  it('Plan 16 LTD-12: việc Dịch của Letterer hiện ngay sau thẻ Đặt chữ cùng chương và mở bàn ở chế độ dịch', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([
+      {
+        id: 'lot-letter',
+        seriesId: 'se-1',
+        seriesTitle: 'Dragonball',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        chapterTitle: null,
+        pipelineStageId: 'stg-letter',
+        stageName: 'Letter',
+        stageOrder: 6,
+        assignedRole: 'Letterer',
+        status: 'Active',
+        isOverdue: false,
+        tasks: [
+          {
+            id: 'cell-1',
+            pageId: 'p-1',
+            pageNumber: 1,
+            status: 'Assigned',
+            isStartable: true,
+            isInputOutdated: false,
+          },
+        ],
+      },
+    ] as any);
+    const edition = (over: Record<string, unknown>) => ({
+      editionId: 'ed-1',
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      seriesId: 'se-1',
+      seriesTitle: 'Dragonball',
+      workspaceId: 'ws-1',
+      languageCode: 'en',
+      originalLanguage: 'vi',
+      status: 'Draft',
+      isSourceOutdated: false,
+      pageCount: 3,
+      isLead: true,
+      myPageNumbers: [2, 3],
+      ...over,
+    });
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([
+      edition({}),
+      edition({ editionId: 'ed-other-ws', workspaceId: 'ws-2' }),
+      edition({ editionId: 'ed-done', chapterId: 'chap-9', chapterNumber: 9, status: 'Approved' }),
+    ] as any);
+
+    renderMyWork({ workspaceRole: 'LETTERER', currentUserId: 'u-letterer' });
+
+    const card = await screen.findByTestId('edition-task-card-ed-1');
+    expect(card).toHaveTextContent('Dịch · EN');
+    expect(card).toHaveTextContent('Đang dịch');
+    expect(screen.getByTestId('task-lot-card-lot-letter').nextElementSibling).toBe(card);
+    expect(screen.getByTestId('edition-task-open-ed-1').getAttribute('href')).toContain(
+      'chapter=chap-1&page=2&lang=en',
+    );
+    expect(screen.queryByTestId('edition-task-card-ed-other-ws')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('edition-task-card-ed-done')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Của tôi\s*2/ })).toBeInTheDocument();
   });
 });

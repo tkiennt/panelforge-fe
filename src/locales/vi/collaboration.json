@@ -96,7 +96,21 @@
     "noOutline": "Chưa có đề cương kịch bản tóm tắt cho chương này.",
     "pagesCount": "{count} trang",
     "greeting": "Tổng quan công việc của {name}",
-    "taskListTitle": "Danh sách công việc"
+    "taskListTitle": "Danh sách công việc",
+    "translation": {
+      "stage": "Dịch · {lang}",
+      "open": "Mở bàn dịch",
+      "due": "Hạn: {date}",
+      "pageCount": "{count} trang",
+      "sourceOutdated": "Bản gốc đã đổi sau lần dịch trước",
+      "status": {
+        "Draft": "Đang dịch",
+        "InReview": "Chờ duyệt",
+        "EditorApproved": "Editor đã duyệt",
+        "Approved": "Đã duyệt",
+        "Published": "Đã phát hành"
+      }
+    }
   },
   "card": {
     "starting": "Đang bắt đầu...",

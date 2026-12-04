@@ -30,6 +30,8 @@ import {
 } from '@/services/bible.service';
 import type { StageTaskDto, TaskGridReviewItemDto, TaskGridStageDto } from '@/types';
 import { TaskGridReviewCard, TaskLotWorkCard, type MyTaskLotViewItem } from './TaskGridWorkCards';
+import { TranslationEditionCard } from './TranslationEditionCard';
+import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
 import { errorMessage, isReviewerRole } from './collaborationRules';
 import { PageContainer } from '@/shared/components/PageContainer';
 import {
@@ -45,7 +47,12 @@ import {
 } from './WorkspaceOverview';
 import { useTranslation } from '@/lib/i18n';
 import { buildArtistTaskGridUrl, buildBibleUrl, buildScriptEditorUrl } from '@/app/routePaths';
-import { isOpenTaskLot, isOpenWorkCell, writableChapters } from '@/shared/lib/personalWork';
+import {
+  isOpenEditionTask,
+  isOpenTaskLot,
+  isOpenWorkCell,
+  writableChapters,
+} from '@/shared/lib/personalWork';
 import { lotHref } from '@/shared/views/myWorkItems';
 import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
 import {
@@ -100,6 +107,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   const [gridLots, setGridLots] = useState<MyTaskLotViewItem[]>([]);
   const [gridReviewItems, setGridReviewItems] = useState<TaskGridReviewItemDto[]>([]);
   const [artistDesignQueue, setArtistDesignQueue] = useState<BibleDesignQueueItemDto[]>([]);
+  const [editionTasks, setEditionTasks] = useState<EditionTaskDto[]>([]);
 
   const highlightedId = searchParams.get('taskId') || searchParams.get('assignmentId');
   const chaptersRef = useRef<ChapterDto[]>([]);
@@ -344,6 +352,29 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     void loadWork();
   }, [loadWork]);
 
+  // Plan 16 LTD-12: việc Dịch là ấn bản ngôn ngữ (không phải lô việc) nên tải riêng.
+  const loadEditionTasks = useCallback(async () => {
+    if (!workspaceId || !chapterId || typeof chapterEditionService.getMyEditionTasks !== 'function')
+      return;
+    try {
+      const all = await chapterEditionService.getMyEditionTasks();
+      setEditionTasks(
+        (all ?? []).filter(
+          (task) =>
+            task.workspaceId === workspaceId &&
+            (!seriesId || task.seriesId === seriesId) &&
+            (chapterId === 'ALL_STUDIO' || task.chapterId === chapterId),
+        ),
+      );
+    } catch (err) {
+      setError(errorMessage(err, t('myWork.loadWorkError')));
+    }
+  }, [workspaceId, seriesId, chapterId, t]);
+
+  useEffect(() => {
+    void loadEditionTasks();
+  }, [loadEditionTasks]);
+
   // Việc cá nhân xuyên chương/series của cả Studio (CF2 Cross-Chapter Worklist - ưu tiên Lưới V3)
   const loadStudioWork = useCallback(
     async (silent = false) => {
@@ -466,6 +497,40 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     return [];
   }, [tab, openGridLots, gridLots, deadlineFilter, completedLots]);
 
+  const openEditionTasks = useMemo(() => editionTasks.filter(isOpenEditionTask), [editionTasks]);
+  const visibleEditionTasks = useMemo(() => {
+    if (tab === 'mine') {
+      return deadlineFilter
+        ? openEditionTasks.filter((task) => workDeadlineBucket(task.dueDate) === deadlineFilter)
+        : openEditionTasks;
+    }
+    if (tab === 'completed') return editionTasks.filter((task) => !isOpenEditionTask(task));
+    if (tab === 'all') return editionTasks;
+    return [];
+  }, [tab, editionTasks, openEditionTasks, deadlineFilter]);
+
+  // Thẻ Dịch đứng ngay sau thẻ lô cuối cùng của cùng chương; chương không có lô thì xếp cuối.
+  const lastLotIdByChapter = useMemo(
+    () => new Map(visibleGridLots.map((lot) => [lot.chapterId, lot.id] as const)),
+    [visibleGridLots],
+  );
+  const editionTasksOfLot = (lot: MyTaskLotViewItem) =>
+    lastLotIdByChapter.get(lot.chapterId) === lot.id
+      ? visibleEditionTasks.filter((task) => task.chapterId === lot.chapterId)
+      : [];
+  const looseEditionTasks = visibleEditionTasks.filter(
+    (task) => !lastLotIdByChapter.has(task.chapterId),
+  );
+  const renderEditionTask = (task: EditionTaskDto) =>
+    workspaceId ? (
+      <TranslationEditionCard
+        key={task.editionId}
+        workspaceId={workspaceId}
+        task={task}
+        showSeriesHeader={chapterId === 'ALL_STUDIO'}
+      />
+    ) : null;
+
   const visibleGridReviews = useMemo(() => {
     if (tab === 'review') return gridReviewItems;
     if (tab === 'all' && chapterId === 'ALL_STUDIO') return gridReviewItems;
@@ -473,11 +538,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   }, [tab, gridReviewItems, chapterId]);
 
   const counts = {
-    mine: openGridLots.length,
+    mine: openGridLots.length + openEditionTasks.length,
     review: gridReviewItems.length,
-    all: gridLots.length + (chapterId === 'ALL_STUDIO' ? gridReviewItems.length : 0),
+    all:
+      gridLots.length +
+      editionTasks.length +
+      (chapterId === 'ALL_STUDIO' ? gridReviewItems.length : 0),
     studio: studioLots.length,
-    completed: completedLots.length,
+    completed: completedLots.length + editionTasks.length - openEditionTasks.length,
   };
 
   const hasHighlightedInData = useMemo(() => {
@@ -1171,7 +1239,11 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 size='sm'
                 variant='secondary'
                 aria-label={t('collaboration.myWork.reload')}
-                onClick={() => void (isStudioTab ? loadStudioWork() : loadWork())}
+                onClick={() =>
+                  void (isStudioTab
+                    ? loadStudioWork()
+                    : Promise.all([loadWork(), loadEditionTasks()]))
+                }
                 icon={
                   <RefreshCw
                     aria-hidden='true'
@@ -1396,7 +1468,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-accent' />
           {t('myWork.loadingWork')}
         </div>
-      ) : visibleGridLots.length === 0 && visibleGridReviews.length === 0 ? (
+      ) : visibleGridLots.length === 0 &&
+        visibleGridReviews.length === 0 &&
+        visibleEditionTasks.length === 0 ? (
         <div
           className='py-12 text-center border border-dashed border-studio-line-soft bg-studio-paper-pure rounded-xl text-xs text-studio-ink-muted space-y-2'
           data-testid='my-work-empty'
@@ -1478,27 +1552,35 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                       const showAssignee =
                         Boolean(lot.assigneeUserId) && lot.assigneeUserId !== currentUserId;
                       return (
-                        <TaskLotWorkCard
-                          key={lot.id}
-                          workspaceId={workspaceId}
-                          lot={lot}
-                          isOwner={isOwner}
-                          assigneeName={
-                            showAssignee && lot.assigneeUserId
-                              ? memberName(lot.assigneeUserId)
-                              : undefined
-                          }
-                          highlightedId={highlightedId}
-                          hideCompletedCells={tab === 'mine'}
-                          showSeriesHeader={chapterId === 'ALL_STUDIO'}
-                          onChanged={() => void loadWork(true)}
-                          onCellsUpdated={applyLotCellUpdates}
-                          onToast={onShowToast}
-                        />
+                        <React.Fragment key={lot.id}>
+                          <TaskLotWorkCard
+                            workspaceId={workspaceId}
+                            lot={lot}
+                            isOwner={isOwner}
+                            assigneeName={
+                              showAssignee && lot.assigneeUserId
+                                ? memberName(lot.assigneeUserId)
+                                : undefined
+                            }
+                            highlightedId={highlightedId}
+                            hideCompletedCells={tab === 'mine'}
+                            showSeriesHeader={chapterId === 'ALL_STUDIO'}
+                            onChanged={() => void loadWork(true)}
+                            onCellsUpdated={applyLotCellUpdates}
+                            onToast={onShowToast}
+                          />
+                          {editionTasksOfLot(lot).map(renderEditionTask)}
+                        </React.Fragment>
                       );
                     })}
                   </section>
                 ))}
+            </div>
+          )}
+
+          {looseEditionTasks.length > 0 && (
+            <div className='space-y-3' data-testid='edition-tasks-list'>
+              {looseEditionTasks.map(renderEditionTask)}
             </div>
           )}
         </div>

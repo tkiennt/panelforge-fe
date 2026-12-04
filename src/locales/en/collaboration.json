@@ -96,7 +96,21 @@
     "noOutline": "This chapter has no script outline yet.",
     "pagesCount": "{count} pages",
     "greeting": "Work overview for {name}",
-    "taskListTitle": "Task list"
+    "taskListTitle": "Task list",
+    "translation": {
+      "stage": "Translate · {lang}",
+      "open": "Open translation desk",
+      "due": "Due: {date}",
+      "pageCount": "{count} pages",
+      "sourceOutdated": "The original changed after the last translation",
+      "status": {
+        "Draft": "Translating",
+        "InReview": "Awaiting review",
+        "EditorApproved": "Editor approved",
+        "Approved": "Approved",
+        "Published": "Published"
+      }
+    }
   },
   "card": {
     "starting": "Starting...",
