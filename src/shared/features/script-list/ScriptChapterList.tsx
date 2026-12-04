@@ -413,7 +413,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
                     className='group cursor-pointer aria-[current=true]:bg-studio-accent-soft'
                   >
                     <td className='whitespace-nowrap pl-4'>
-                      <span className='inline-flex rounded-md border border-studio-accent-border bg-studio-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-studio-accent-text'>
+                      <span className='font-mono text-xs font-semibold tabular-nums text-studio-ink-muted'>
                         {t('chapterShort', { number: chapter.chapterNumber })}
                       </span>
                     </td>
