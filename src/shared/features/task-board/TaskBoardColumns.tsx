@@ -45,11 +45,15 @@ export interface TaskBoardColumnsProps {
  */
 const gridClass = (columnCount: number) =>
   columnCount > BOARD_COLUMNS.length
-    ? 'grid grid-cols-[repeat(7,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(7,minmax(8rem,1fr))]'
-    : 'grid grid-cols-[repeat(6,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(6,minmax(8rem,1fr))]';
+    ? 'grid grid-cols-[repeat(8,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(8,minmax(8rem,1fr))]'
+    : 'grid grid-cols-[repeat(7,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(7,minmax(8rem,1fr))]';
 
 const columnDot = (id: BoardColumnId) =>
-  id === 'review' ? taskStatusTokens.review.dot : STAGE_KIND_DOTS[id];
+  id === 'review'
+    ? taskStatusTokens.review.dot
+    : id === 'chapterReview'
+      ? taskStatusTokens.done.dot
+      : STAGE_KIND_DOTS[id];
 
 /** Trạng thái hiển thị trong tóm tắt làn, theo thứ tự tiến độ. */
 const SUMMARY_STATUSES: readonly { status: string; tone: TaskStatus }[] = [
@@ -117,7 +121,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   const byColumn = (list: BoardTask[], id: BoardColumnId) =>
     list.filter((task) => task.columnId === id);
   const columns: readonly BoardColumnId[] = tasks.some((task) => task.columnId === EXTRA_COLUMN)
-    ? [...BOARD_COLUMNS.slice(0, -1), EXTRA_COLUMN, 'review']
+    ? [...BOARD_COLUMNS.slice(0, -2), EXTRA_COLUMN, 'review', 'chapterReview']
     : BOARD_COLUMNS;
 
   const renderCells = (list: BoardTask[], skeletonCount: number) => (

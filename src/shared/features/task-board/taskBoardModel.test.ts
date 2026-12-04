@@ -51,7 +51,7 @@ describe('creator board model', () => {
     );
     expect(
       columnOf({ status: 'Assigned', stageName: 'Kiểm duyệt chương' }, { reviewByStatus: false }),
-    ).toBe('review');
+    ).toBe('chapterReview');
   });
 
   it('reads creator params with role default and status lanes for every board', () => {

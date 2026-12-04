@@ -2,12 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
-import { panelService } from '@/services/panel.service';
-import { elementService } from '@/services/element.service';
-import { pipelineService } from '@/services/pipeline.service';
-import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
-import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
-import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
+import { renderLetteredPage } from './letteredPage';
 import { pageStepForKey, toReadingDirection } from './readingDirection';
 
 interface ChapterReadingModeProps {
@@ -50,30 +45,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
       requested.current.add(page.id);
       let dataUrl = '';
       try {
-        const pipeline = await pipelineService.getSeriesPipeline(seriesId).catch(() => null);
-        const stages = pipeline?.stages ?? [];
-        const [panels, snapshot, artworks] = await Promise.all([
-          panelService.getPanelsByPage(page.id).catch(() => []),
-          elementService.getPageSnapshot(page.id).catch(() => ({ elements: [] })),
-          // Bản mới nhất ở mọi công đoạn (kể cả chưa duyệt): Editor đang đọc bản đang duyệt
-          loadPreviousStageArtworks(chapterId, seriesId, page.id, undefined, {
-            stages,
-            approvedStageIds: stages.map((s) => s.id),
-          }).catch(() => []),
-        ]);
-        if (artworks.length > 0 || (snapshot.elements ?? []).length > 0) {
-          const rendered = await buildPageComposite({
-            panels,
-            artworks,
-            elements: snapshot.elements ?? [],
-            drawText: true,
-            getAccessUrl: async (assetRefId) =>
-              resolveArtworkUrl(
-                (await artworkService.getArtworkAccessLink(chapterId, assetRefId)).url,
-              ),
-          });
-          dataUrl = rendered.dataUrl;
-        }
+        dataUrl = await renderLetteredPage(chapterId, seriesId, page.id);
       } finally {
         setImages((prev) => ({ ...prev, [page.id]: dataUrl }));
       }

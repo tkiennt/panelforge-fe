@@ -1971,7 +1971,8 @@
       "letter": "Letter",
       "translate": "Translate",
       "other": "Công đoạn khác",
-      "review": "Kiểm duyệt",
+      "review": "Duyệt trang",
+      "chapterReview": "Duyệt cả chương",
       "overdue": "{count} quá hạn"
     },
     "status": {
@@ -2079,6 +2080,7 @@
       "openTranslations": "Mở tab Đa ngôn ngữ",
       "assign": "Giao việc",
       "openReview": "Mở duyệt trang",
+      "openChapterReview": "Đọc và duyệt cả chương",
       "openChapter": "Xem chương",
       "openDesk": "Mở bàn làm việc"
     },

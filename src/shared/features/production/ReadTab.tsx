@@ -31,6 +31,8 @@ import {
 } from '@/roles/producer/lib/chapterRead';
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 import type { StageTaskDto, TaskGridStageDto } from '@/types';
+import { ChapterReviewBar } from './ChapterReviewBar';
+import { renderLetteredPage } from '@/shared/features/chapter-reader/letteredPage';
 
 export interface ReadTabPageNotesContext {
   chapterId: string;
@@ -79,6 +81,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   const queryClient = useQueryClient();
   const { chapter, phase } = chapterInfo;
   const effectiveSeriesId = chapter.seriesId || seriesId || '';
+
+  // Đọc từng trang (kèm kịch bản, nhận xét) hoặc đọc liền cả chương trước khi xác nhận duyệt cấp chương
+  const [viewMode, setViewMode] = useState<'page' | 'chapter'>('page');
 
   // Quản lý bản nháp ghi chú và lỗi gửi theo từng trang
   const [draftsByPage, setDraftsByPage] = useState<Record<string, string>>({});
@@ -233,6 +238,13 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     enabled: Boolean(chapter.id && currentPageObj?.id),
   });
 
+  // Tranh ghép cùng thoại và SFX của Letterer; trang chưa có gì để ghép thì dùng ảnh ấn bản ở trên
+  const { data: letteredUrl, isLoading: isLoadingLettered } = useQuery({
+    queryKey: ['chapters', chapter.id, 'letteredPage', currentPageObj?.id],
+    queryFn: () => renderLetteredPage(chapter.id, effectiveSeriesId, currentPageObj!.id),
+    enabled: Boolean(chapter.id && effectiveSeriesId && currentPageObj?.id && viewMode === 'page'),
+  });
+
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -246,6 +258,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       URL.revokeObjectURL(url);
     };
   }, [artBlob]);
+  const displayUrl = letteredUrl || objectUrl;
 
   // Trạng thái từng trang trong dải trang (nếu lỗi taskGrid thì không tô 'todo')
   const pageStatuses = useMemo(() => {
@@ -558,427 +571,531 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         </div>
       )}
 
-      {/* 2. Hàng điều hướng (Nav row) */}
-      <div className='flex items-center gap-3 py-1'>
-        <Button
-          size='sm'
-          variant='secondary'
-          disabled={currentRealIndex <= 0}
-          onClick={() => {
-            if (currentRealIndex > 0) {
-              handleSelectPage(sortedPages[currentRealIndex - 1].pageNumber);
-            }
-          }}
+      <div className='flex flex-wrap items-center gap-3'>
+        <div
+          role='group'
+          aria-label={t('production.readTab.viewMode.aria')}
+          className='flex rounded-lg border border-studio-line-soft dark:border-stone-800 p-0.5 bg-studio-paper-warm dark:bg-stone-800/50'
         >
-          {t('production.readTab.prevPage', '‹ Trang trước')}
-        </Button>
-
-        <span className='text-sm font-bold text-studio-ink dark:text-stone-100'>
-          {t(
-            'production.readTab.pageTitle',
-            { page: activePageNumber },
-            `Trang ${activePageNumber}`,
-          )}
-        </span>
-
-        {isErrorTaskGrid ? (
-          <div className='flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400'>
-            <span>{t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')}</span>
+          {(['page', 'chapter'] as const).map((mode) => (
             <button
+              key={mode}
               type='button'
-              onClick={() => void refetchTaskGrid()}
-              className='p-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer'
-              title={t('production.readTab.retryBtn', 'Thử lại')}
+              aria-pressed={viewMode === mode}
+              onClick={() => setViewMode(mode)}
+              data-testid={`read-mode-${mode}`}
+              className={cn(
+                'px-3 py-1 text-xs font-semibold rounded-md cursor-pointer',
+                viewMode === mode
+                  ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
+                  : 'text-studio-ink-subtle dark:text-stone-400 hover:text-studio-ink-muted',
+              )}
             >
-              <RefreshCw className='w-3 h-3' />
+              {t(`production.readTab.viewMode.${mode}`)}
             </button>
-          </div>
-        ) : isLoadingTaskGrid ? (
-          <Skeleton className='h-5 w-20 rounded-full' />
-        ) : (
-          <StatusPill status={currentPageStatus} />
-        )}
-
-        <div className='flex-1' />
-
-        <Button
-          size='sm'
-          variant='secondary'
-          disabled={currentRealIndex === -1 || currentRealIndex >= sortedPages.length - 1}
-          onClick={() => {
-            if (currentRealIndex >= 0 && currentRealIndex < sortedPages.length - 1) {
-              handleSelectPage(sortedPages[currentRealIndex + 1].pageNumber);
-            }
-          }}
-        >
-          {t('production.readTab.nextPage', 'Trang sau ›')}
-        </Button>
+          ))}
+        </div>
       </div>
 
-      {/* 3. Lưới 3 cột: Kịch bản · Ảnh vẽ · Nhận xét (Responsive §1.4: <=900px 1 cột, 901-1100px 2 cột với Nhận xét ở hàng riêng, >=1101px 3 cột) */}
-      <div className='grid grid-cols-1 min-[901px]:grid-cols-2 min-[1101px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_260px] gap-3 items-start [&>*:nth-child(3)]:min-[901px]:col-span-2 [&>*:nth-child(3)]:min-[1101px]:col-span-1 min-w-0'>
-        {/* CỘT 1: KỊCH BẢN */}
-        <Panel
-          title={t('production.readTab.scriptTitle', 'Kịch bản')}
-          note={
-            isScriptLocked
-              ? t('production.readTab.scriptLocked', 'đã khóa')
-              : t('production.readTab.scriptDraft', 'bản nháp')
-          }
-          className='min-w-0'
-        >
-          {isLoadingScript ? (
-            <div className='space-y-2.5 p-2'>
-              <Skeleton className='h-5 w-full' />
-              <Skeleton className='h-5 w-4/5' />
-              <Skeleton className='h-5 w-3/4' />
-            </div>
-          ) : isErrorScript ? (
-            <div className='p-3'>
-              <Alert tone='danger' className='mb-2'>
-                {t('production.readTab.loadError', 'Không thể tải dữ liệu')}
-              </Alert>
-              <Button size='sm' variant='secondary' onClick={() => void refetchScript()}>
-                <RefreshCw className='w-3.5 h-3.5 mr-1' />
-                {t('production.readTab.retryBtn', 'Thử lại')}
-              </Button>
-            </div>
-          ) : pageScriptRows.length === 0 ? (
-            <p className='text-xs text-studio-ink-subtle dark:text-stone-400 italic p-3 m-0'>
-              {t('production.readTab.noScriptForPage', 'Chưa có kịch bản cho trang này.')}
-            </p>
-          ) : (
-            <div className='flex flex-col px-1'>
-              {pageScriptRows.map((row, idx) => {
-                const panelChanged =
-                  Boolean(row.panel) && row.panel !== pageScriptRows[idx - 1]?.panel;
-                const isDesc =
-                  !row.label ||
-                  row.label === 'Mô tả' ||
-                  row.type.toLowerCase() === 'action' ||
-                  row.type.toLowerCase() === 'description';
+      <ChapterReviewBar
+        chapterId={chapter.id}
+        taskGrid={taskGrid}
+        pageIds={sortedPages.map((p) => p.id)}
+        canConfirm={isEditor}
+      />
 
-                return (
-                  <React.Fragment key={row.key || idx}>
-                    {panelChanged && (
-                      <div
-                        className={cn(
-                          'flex items-center gap-2 pb-1 text-xs font-semibold text-studio-ink-muted dark:text-stone-300',
-                          idx > 0 &&
-                            'mt-2 border-t border-studio-line-soft pt-2.5 dark:border-stone-800',
-                        )}
-                      >
-                        <span className='inline-flex size-5 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900'>
-                          {row.panel}
-                        </span>
-                        {t('production.readTab.panelHeading', { number: row.panel })}
-                      </div>
-                    )}
-                    <div className='py-1 pl-7 text-xs'>
-                      <div className='min-w-0 text-studio-ink dark:text-stone-200'>
-                        {isDesc ? (
-                          <i className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'>
-                            {row.text}
-                          </i>
-                        ) : (
-                          <div>
-                            <b className='font-semibold'>{row.label}: </b>
-                            <span>{row.text}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          )}
-        </Panel>
-
-        {/* CỘT 2: ẢNH VẼ */}
-        <Panel
-          title={t('production.readTab.artTitle', 'Ảnh vẽ')}
-          note={
-            isErrorTaskGrid || isErrorStages ? (
-              t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')
-            ) : isLoadingTaskGrid || isLoadingStages ? (
-              <Skeleton className='h-3.5 w-14 rounded' />
-            ) : (
-              `${t('production.readTab.pageShort', { page: activePageNumber })} · ${
-                lastDoneStage ? lastDoneStage.name : t('production.readTab.notDrawn', 'chưa vẽ')
-              }`
-            )
-          }
-          className='min-w-0'
-        >
-          {/* Lỗi tải lưới hoặc pipeline: hiện lỗi kèm nút thử lại đúng chỗ */}
-          {(isErrorTaskGrid || isErrorStages) && (
-            <Alert tone='danger' className='mb-2'>
-              <div className='flex items-center justify-between'>
-                <span>
-                  {t('production.readTab.gridPipelineError', 'Không thể tải tiến độ công đoạn')}
-                </span>
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={() => {
-                    if (isErrorTaskGrid) void refetchTaskGrid();
-                    if (isErrorStages) void refetchStages();
-                  }}
-                >
-                  <RefreshCw className='w-3.5 h-3.5 mr-1' />
-                  {t('production.readTab.retryBtn', 'Thử lại')}
-                </Button>
-              </div>
-            </Alert>
-          )}
-
-          {/* Lỗi tải khung */}
-          {isErrorPanels && (
-            <Alert tone='danger' className='mb-2'>
-              <div className='flex items-center justify-between'>
-                <span>
-                  {t('production.readTab.panelsLoadError', 'Không thể tải danh sách khung')}
-                </span>
-                <Button size='sm' variant='secondary' onClick={() => void refetchPanels()}>
-                  <RefreshCw className='w-3.5 h-3.5 mr-1' />
-                  {t('production.readTab.retryBtn', 'Thử lại')}
-                </Button>
-              </div>
-            </Alert>
-          )}
-
-          {isLoadingArt ? (
-            <div className='flex items-center justify-center aspect-[300/420] w-full bg-studio-paper-warm dark:bg-stone-900 rounded-lg'>
-              <Loader2 className='w-6 h-6 animate-spin text-studio-ink-faint' />
-            </div>
-          ) : isErrorArt ? (
-            <div className='p-3'>
-              <Alert tone='danger' className='mb-2'>
-                {t('production.readTab.loadError', 'Không thể tải dữ liệu')}
-              </Alert>
-              <Button size='sm' variant='secondary' onClick={() => void refetchArt()}>
-                <RefreshCw className='w-3.5 h-3.5 mr-1' />
-                {t('production.readTab.retryBtn', 'Thử lại')}
-              </Button>
-            </div>
-          ) : !objectUrl ? (
-            <div className='flex flex-col items-center justify-center bg-studio-paper-warm dark:bg-stone-900/60 border border-studio-line-soft dark:border-stone-800 rounded-lg aspect-[300/420] w-full text-center p-4'>
-              <BookOpen className='w-8 h-8 text-studio-ink-faint dark:text-stone-600 mb-2' />
-              <span className='text-xs text-studio-ink-subtle dark:text-stone-400 font-medium'>
-                {t('production.readTab.noArtDrawn', 'Chưa có ảnh vẽ')}
-              </span>
-            </div>
-          ) : (
-            <div
-              style={hasValidDimensions ? { aspectRatio: `${pageW} / ${pageH}` } : undefined}
-              className={cn(
-                'relative w-full rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-800 flex items-center justify-center bg-studio-hover dark:bg-stone-900',
-                !hasValidDimensions && 'aspect-[300/420]',
-              )}
+      {viewMode === 'chapter' ? (
+        <div className='space-y-4' data-testid='read-whole-chapter'>
+          {sortedPages.map((pg) => (
+            <LetteredPageFigure
+              key={pg.id}
+              chapterId={chapter.id}
+              seriesId={effectiveSeriesId}
+              page={pg}
+              onOpen={() => {
+                handleSelectPage(pg.pageNumber);
+                setViewMode('page');
+              }}
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* 2. Hàng điều hướng (Nav row) */}
+          <div className='flex items-center gap-3 py-1'>
+            <Button
+              size='sm'
+              variant='secondary'
+              disabled={currentRealIndex <= 0}
+              onClick={() => {
+                if (currentRealIndex > 0) {
+                  handleSelectPage(sortedPages[currentRealIndex - 1].pageNumber);
+                }
+              }}
             >
-              <img
-                src={objectUrl}
-                alt={t(
-                  'production.readTab.pageAria',
-                  { page: activePageNumber },
-                  `Trang ${activePageNumber}`,
-                )}
-                className={cn(
-                  'w-full h-full',
-                  hasValidDimensions ? 'object-fill' : 'object-contain',
-                )}
-                loading='eager'
-              />
-              {/* Chỉ vẽ khung khi biết kích thước trang thật và không có lỗi tải khung */}
-              {hasValidDimensions && !isErrorPanels && validPanels.length > 0 && (
-                <svg
-                  className='absolute inset-0 w-full h-full pointer-events-none'
-                  viewBox={`0 0 ${pageW} ${pageH}`}
-                >
-                  {validPanels.map((panel) => {
-                    const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
-                    const rect = getPanelRectCoords(box, panel.boundingBox, pageW, pageH);
-                    const isBad = isPanelBorderRed(panel.id, changeRequests);
-                    // Bán kính theo bề ngang trang để số khung đọc được ở mọi độ phân giải ảnh.
-                    const badge = Math.max(10, pageW * 0.045);
-                    return (
-                      <g key={panel.id}>
-                        <rect
-                          x={rect.x}
-                          y={rect.y}
-                          width={rect.width}
-                          height={rect.height}
-                          fill='transparent'
-                          strokeWidth='2'
-                          className={
-                            isBad ? 'stroke-rose-500' : 'stroke-stone-900 dark:stroke-stone-100'
-                          }
-                        />
-                        <circle
-                          cx={rect.x + badge * 1.4}
-                          cy={rect.y + badge * 1.4}
-                          r={badge}
-                          className={isBad ? 'fill-rose-500' : 'fill-stone-900 dark:fill-stone-100'}
-                        />
-                        <text
-                          x={rect.x + badge * 1.4}
-                          y={rect.y + badge * 1.4}
-                          dominantBaseline='central'
-                          textAnchor='middle'
-                          fontSize={badge * 1.25}
-                          fontWeight='700'
-                          className='fill-white'
-                        >
-                          {panel.panelNumber}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
+              {t('production.readTab.prevPage', '‹ Trang trước')}
+            </Button>
+
+            <span className='text-sm font-bold text-studio-ink dark:text-stone-100'>
+              {t(
+                'production.readTab.pageTitle',
+                { page: activePageNumber },
+                `Trang ${activePageNumber}`,
               )}
-            </div>
-          )}
-        </Panel>
+            </span>
 
-        {/* CỘT 3: NHẬN XÉT */}
-        <Panel
-          title={t('production.readTab.feedbackTitle', 'Nhận xét')}
-          note={String(showNotesSlot ? pageChangeRequests.length : totalFeedbackCount)}
-          className='min-w-0'
-        >
-          {/* Lỗi tải phiếu sửa */}
-          {isErrorCr && (
-            <Alert tone='danger' className='mb-2'>
-              <div className='flex items-center justify-between'>
-                <span>{t('production.readTab.crLoadError', 'Không thể tải phiếu sửa')}</span>
-                <Button size='sm' variant='secondary' onClick={() => void refetchCr()}>
-                  <RefreshCw className='w-3.5 h-3.5 mr-1' />
-                  {t('production.readTab.retryBtn', 'Thử lại')}
-                </Button>
-              </div>
-            </Alert>
-          )}
-
-          {/* Lỗi tải ghi chú */}
-          {isErrorComments && !showNotesSlot && (
-            <Alert tone='danger' className='mb-2'>
-              <div className='flex items-center justify-between'>
-                <span>{t('production.readTab.commentsLoadError', 'Không thể tải ghi chú')}</span>
-                <Button size='sm' variant='secondary' onClick={() => void refetchComments()}>
-                  <RefreshCw className='w-3.5 h-3.5 mr-1' />
-                  {t('production.readTab.retryBtn', 'Thử lại')}
-                </Button>
-              </div>
-            </Alert>
-          )}
-
-          {/* Lỗi tải khung */}
-          {isErrorPanels && (
-            <Alert tone='danger' className='mb-2'>
-              <div className='flex items-center justify-between'>
-                <span>
-                  {t('production.readTab.panelsLoadError', 'Không thể tải danh sách khung')}
-                </span>
-                <Button size='sm' variant='secondary' onClick={() => void refetchPanels()}>
-                  <RefreshCw className='w-3.5 h-3.5 mr-1' />
-                  {t('production.readTab.retryBtn', 'Thử lại')}
-                </Button>
-              </div>
-            </Alert>
-          )}
-
-          {isLoadingCr || (isLoadingComments && !showNotesSlot) || isLoadingPanels ? (
-            <div className='space-y-2 p-2'>
-              <Skeleton className='h-16 w-full rounded-lg' />
-              <Skeleton className='h-16 w-full rounded-lg' />
-            </div>
-          ) : (
-            <div className='space-y-3'>
-              <PageCommentList
-                changeRequests={pageChangeRequests}
-                comments={showNotesSlot ? [] : filteredPageComments}
-                panels={panels}
-                showEmpty={!isErrorCr && !isErrorPanels && (showNotesSlot || !isErrorComments)}
-              />
-            </div>
-          )}
-
-          {showNotesSlot &&
-            currentPageObj &&
-            renderPageNotes?.({
-              chapterId: chapter.id,
-              seriesId: effectiveSeriesId,
-              comments: filteredPageComments,
-              isLoading: isLoadingComments,
-              isError: isErrorComments,
-              onRetry: () => void refetchComments(),
-              pageTasks: taskGrid?.tasks.filter((task) => task.pageId === currentPageObj.id) ?? [],
-              stages: taskGrid?.stages ?? [],
-            })}
-
-          {/* Ô nhập ghi chú và các nút hành động: luôn dùng được dù API tải có lỗi */}
-          <div className='pt-2 mt-3 border-t border-studio-line-soft dark:border-stone-800 space-y-2'>
-            {!isEditor && (
-              <>
-                <textarea
-                  rows={2}
-                  aria-label={t(
-                    'production.readTab.notePlaceholder',
-                    'Ghi chú cho Editor (tuỳ chọn)',
-                  )}
-                  value={currentDraft}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (currentPageObj) {
-                      setDraftsByPage((prev) => ({ ...prev, [currentPageObj.id]: val }));
-                    }
-                  }}
-                  placeholder={t(
-                    'production.readTab.notePlaceholder',
-                    'Ghi chú cho Editor (tuỳ chọn)',
-                  )}
-                  className='w-full p-2 text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none'
-                />
-
-                {currentPageObj && sendErrorsByPage[currentPageObj.id] && (
-                  <p role='alert' className='text-xs text-rose-600 dark:text-rose-400 m-0'>
-                    {sendErrorsByPage[currentPageObj.id]}
-                  </p>
-                )}
-
-                <Button
-                  variant='primary'
-                  className='w-full'
-                  disabled={!currentDraft.trim() || addCommentMutation.isPending}
-                  onClick={handleSendNote}
+            {isErrorTaskGrid ? (
+              <div className='flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400'>
+                <span>{t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')}</span>
+                <button
+                  type='button'
+                  onClick={() => void refetchTaskGrid()}
+                  className='p-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer'
+                  title={t('production.readTab.retryBtn', 'Thử lại')}
                 >
-                  {addCommentMutation.isPending ? (
-                    <>
-                      <Loader2 className='w-3.5 h-3.5 animate-spin mr-1.5' />
-                      <span>{t('production.readTab.sendingNote', 'Đang gửi…')}</span>
-                    </>
-                  ) : (
-                    t('production.readTab.sendNoteBtn', 'Gửi ghi chú')
-                  )}
-                </Button>
-              </>
+                  <RefreshCw className='w-3 h-3' />
+                </button>
+              </div>
+            ) : isLoadingTaskGrid ? (
+              <Skeleton className='h-5 w-20 rounded-full' />
+            ) : (
+              <StatusPill status={currentPageStatus} />
             )}
 
+            <div className='flex-1' />
+
             <Button
+              size='sm'
               variant='secondary'
-              className='w-full'
-              onClick={() => onOpenHistory?.(activePageNumber)}
+              disabled={currentRealIndex === -1 || currentRealIndex >= sortedPages.length - 1}
+              onClick={() => {
+                if (currentRealIndex >= 0 && currentRealIndex < sortedPages.length - 1) {
+                  handleSelectPage(sortedPages[currentRealIndex + 1].pageNumber);
+                }
+              }}
             >
-              {t(
-                'production.readTab.pageHistoryBtn',
-                { page: activePageNumber },
-                `Lịch sử trang ${activePageNumber}`,
-              )}
+              {t('production.readTab.nextPage', 'Trang sau ›')}
             </Button>
           </div>
-        </Panel>
-      </div>
+
+          {/* 3. Lưới 3 cột: Kịch bản · Ảnh vẽ · Nhận xét (Responsive §1.4: <=900px 1 cột, 901-1100px 2 cột với Nhận xét ở hàng riêng, >=1101px 3 cột) */}
+          <div className='grid grid-cols-1 min-[901px]:grid-cols-2 min-[1101px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_260px] gap-3 items-start [&>*:nth-child(3)]:min-[901px]:col-span-2 [&>*:nth-child(3)]:min-[1101px]:col-span-1 min-w-0'>
+            {/* CỘT 1: KỊCH BẢN */}
+            <Panel
+              title={t('production.readTab.scriptTitle', 'Kịch bản')}
+              note={
+                isScriptLocked
+                  ? t('production.readTab.scriptLocked', 'đã khóa')
+                  : t('production.readTab.scriptDraft', 'bản nháp')
+              }
+              className='min-w-0'
+            >
+              {isLoadingScript ? (
+                <div className='space-y-2.5 p-2'>
+                  <Skeleton className='h-5 w-full' />
+                  <Skeleton className='h-5 w-4/5' />
+                  <Skeleton className='h-5 w-3/4' />
+                </div>
+              ) : isErrorScript ? (
+                <div className='p-3'>
+                  <Alert tone='danger' className='mb-2'>
+                    {t('production.readTab.loadError', 'Không thể tải dữ liệu')}
+                  </Alert>
+                  <Button size='sm' variant='secondary' onClick={() => void refetchScript()}>
+                    <RefreshCw className='w-3.5 h-3.5 mr-1' />
+                    {t('production.readTab.retryBtn', 'Thử lại')}
+                  </Button>
+                </div>
+              ) : pageScriptRows.length === 0 ? (
+                <p className='text-xs text-studio-ink-subtle dark:text-stone-400 italic p-3 m-0'>
+                  {t('production.readTab.noScriptForPage', 'Chưa có kịch bản cho trang này.')}
+                </p>
+              ) : (
+                <div className='flex flex-col px-1'>
+                  {pageScriptRows.map((row, idx) => {
+                    const panelChanged =
+                      Boolean(row.panel) && row.panel !== pageScriptRows[idx - 1]?.panel;
+                    const isDesc =
+                      !row.label ||
+                      row.label === 'Mô tả' ||
+                      row.type.toLowerCase() === 'action' ||
+                      row.type.toLowerCase() === 'description';
+
+                    return (
+                      <React.Fragment key={row.key || idx}>
+                        {panelChanged && (
+                          <div
+                            className={cn(
+                              'flex items-center gap-2 pb-1 text-xs font-semibold text-studio-ink-muted dark:text-stone-300',
+                              idx > 0 &&
+                                'mt-2 border-t border-studio-line-soft pt-2.5 dark:border-stone-800',
+                            )}
+                          >
+                            <span className='inline-flex size-5 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900'>
+                              {row.panel}
+                            </span>
+                            {t('production.readTab.panelHeading', { number: row.panel })}
+                          </div>
+                        )}
+                        <div className='py-1 pl-7 text-xs'>
+                          <div className='min-w-0 text-studio-ink dark:text-stone-200'>
+                            {isDesc ? (
+                              <i className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'>
+                                {row.text}
+                              </i>
+                            ) : (
+                              <div>
+                                <b className='font-semibold'>{row.label}: </b>
+                                <span>{row.text}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              )}
+            </Panel>
+
+            {/* CỘT 2: ẢNH VẼ */}
+            <Panel
+              title={t('production.readTab.artTitle', 'Ảnh vẽ')}
+              note={
+                isErrorTaskGrid || isErrorStages ? (
+                  t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')
+                ) : isLoadingTaskGrid || isLoadingStages ? (
+                  <Skeleton className='h-3.5 w-14 rounded' />
+                ) : (
+                  `${t('production.readTab.pageShort', { page: activePageNumber })} · ${
+                    lastDoneStage ? lastDoneStage.name : t('production.readTab.notDrawn', 'chưa vẽ')
+                  }`
+                )
+              }
+              className='min-w-0'
+            >
+              {/* Lỗi tải lưới hoặc pipeline: hiện lỗi kèm nút thử lại đúng chỗ */}
+              {(isErrorTaskGrid || isErrorStages) && (
+                <Alert tone='danger' className='mb-2'>
+                  <div className='flex items-center justify-between'>
+                    <span>
+                      {t('production.readTab.gridPipelineError', 'Không thể tải tiến độ công đoạn')}
+                    </span>
+                    <Button
+                      size='sm'
+                      variant='secondary'
+                      onClick={() => {
+                        if (isErrorTaskGrid) void refetchTaskGrid();
+                        if (isErrorStages) void refetchStages();
+                      }}
+                    >
+                      <RefreshCw className='w-3.5 h-3.5 mr-1' />
+                      {t('production.readTab.retryBtn', 'Thử lại')}
+                    </Button>
+                  </div>
+                </Alert>
+              )}
+
+              {/* Lỗi tải khung */}
+              {isErrorPanels && (
+                <Alert tone='danger' className='mb-2'>
+                  <div className='flex items-center justify-between'>
+                    <span>
+                      {t('production.readTab.panelsLoadError', 'Không thể tải danh sách khung')}
+                    </span>
+                    <Button size='sm' variant='secondary' onClick={() => void refetchPanels()}>
+                      <RefreshCw className='w-3.5 h-3.5 mr-1' />
+                      {t('production.readTab.retryBtn', 'Thử lại')}
+                    </Button>
+                  </div>
+                </Alert>
+              )}
+
+              {isLoadingArt || isLoadingLettered ? (
+                <div className='flex items-center justify-center aspect-[300/420] w-full bg-studio-paper-warm dark:bg-stone-900 rounded-lg'>
+                  <Loader2 className='w-6 h-6 animate-spin text-studio-ink-faint' />
+                </div>
+              ) : isErrorArt ? (
+                <div className='p-3'>
+                  <Alert tone='danger' className='mb-2'>
+                    {t('production.readTab.loadError', 'Không thể tải dữ liệu')}
+                  </Alert>
+                  <Button size='sm' variant='secondary' onClick={() => void refetchArt()}>
+                    <RefreshCw className='w-3.5 h-3.5 mr-1' />
+                    {t('production.readTab.retryBtn', 'Thử lại')}
+                  </Button>
+                </div>
+              ) : !displayUrl ? (
+                <div className='flex flex-col items-center justify-center bg-studio-paper-warm dark:bg-stone-900/60 border border-studio-line-soft dark:border-stone-800 rounded-lg aspect-[300/420] w-full text-center p-4'>
+                  <BookOpen className='w-8 h-8 text-studio-ink-faint dark:text-stone-600 mb-2' />
+                  <span className='text-xs text-studio-ink-subtle dark:text-stone-400 font-medium'>
+                    {t('production.readTab.noArtDrawn', 'Chưa có ảnh vẽ')}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  style={hasValidDimensions ? { aspectRatio: `${pageW} / ${pageH}` } : undefined}
+                  className={cn(
+                    'relative w-full rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-800 flex items-center justify-center bg-studio-hover dark:bg-stone-900',
+                    !hasValidDimensions && 'aspect-[300/420]',
+                  )}
+                >
+                  <img
+                    src={displayUrl}
+                    alt={t(
+                      'production.readTab.pageAria',
+                      { page: activePageNumber },
+                      `Trang ${activePageNumber}`,
+                    )}
+                    className={cn(
+                      'w-full h-full',
+                      hasValidDimensions ? 'object-fill' : 'object-contain',
+                    )}
+                    loading='eager'
+                  />
+                  {/* Chỉ vẽ khung khi biết kích thước trang thật và không có lỗi tải khung */}
+                  {hasValidDimensions && !isErrorPanels && validPanels.length > 0 && (
+                    <svg
+                      className='absolute inset-0 w-full h-full pointer-events-none'
+                      viewBox={`0 0 ${pageW} ${pageH}`}
+                    >
+                      {validPanels.map((panel) => {
+                        const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
+                        const rect = getPanelRectCoords(box, panel.boundingBox, pageW, pageH);
+                        const isBad = isPanelBorderRed(panel.id, changeRequests);
+                        // Bán kính theo bề ngang trang để số khung đọc được ở mọi độ phân giải ảnh.
+                        const badge = Math.max(10, pageW * 0.045);
+                        return (
+                          <g key={panel.id}>
+                            <rect
+                              x={rect.x}
+                              y={rect.y}
+                              width={rect.width}
+                              height={rect.height}
+                              fill='transparent'
+                              strokeWidth='2'
+                              className={
+                                isBad ? 'stroke-rose-500' : 'stroke-stone-900 dark:stroke-stone-100'
+                              }
+                            />
+                            <circle
+                              cx={rect.x + badge * 1.4}
+                              cy={rect.y + badge * 1.4}
+                              r={badge}
+                              className={
+                                isBad ? 'fill-rose-500' : 'fill-stone-900 dark:fill-stone-100'
+                              }
+                            />
+                            <text
+                              x={rect.x + badge * 1.4}
+                              y={rect.y + badge * 1.4}
+                              dominantBaseline='central'
+                              textAnchor='middle'
+                              fontSize={badge * 1.25}
+                              fontWeight='700'
+                              className='fill-white'
+                            >
+                              {panel.panelNumber}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  )}
+                </div>
+              )}
+            </Panel>
+
+            {/* CỘT 3: NHẬN XÉT */}
+            <Panel
+              title={t('production.readTab.feedbackTitle', 'Nhận xét')}
+              note={String(showNotesSlot ? pageChangeRequests.length : totalFeedbackCount)}
+              className='min-w-0'
+            >
+              {/* Lỗi tải phiếu sửa */}
+              {isErrorCr && (
+                <Alert tone='danger' className='mb-2'>
+                  <div className='flex items-center justify-between'>
+                    <span>{t('production.readTab.crLoadError', 'Không thể tải phiếu sửa')}</span>
+                    <Button size='sm' variant='secondary' onClick={() => void refetchCr()}>
+                      <RefreshCw className='w-3.5 h-3.5 mr-1' />
+                      {t('production.readTab.retryBtn', 'Thử lại')}
+                    </Button>
+                  </div>
+                </Alert>
+              )}
+
+              {/* Lỗi tải ghi chú */}
+              {isErrorComments && !showNotesSlot && (
+                <Alert tone='danger' className='mb-2'>
+                  <div className='flex items-center justify-between'>
+                    <span>
+                      {t('production.readTab.commentsLoadError', 'Không thể tải ghi chú')}
+                    </span>
+                    <Button size='sm' variant='secondary' onClick={() => void refetchComments()}>
+                      <RefreshCw className='w-3.5 h-3.5 mr-1' />
+                      {t('production.readTab.retryBtn', 'Thử lại')}
+                    </Button>
+                  </div>
+                </Alert>
+              )}
+
+              {/* Lỗi tải khung */}
+              {isErrorPanels && (
+                <Alert tone='danger' className='mb-2'>
+                  <div className='flex items-center justify-between'>
+                    <span>
+                      {t('production.readTab.panelsLoadError', 'Không thể tải danh sách khung')}
+                    </span>
+                    <Button size='sm' variant='secondary' onClick={() => void refetchPanels()}>
+                      <RefreshCw className='w-3.5 h-3.5 mr-1' />
+                      {t('production.readTab.retryBtn', 'Thử lại')}
+                    </Button>
+                  </div>
+                </Alert>
+              )}
+
+              {isLoadingCr || (isLoadingComments && !showNotesSlot) || isLoadingPanels ? (
+                <div className='space-y-2 p-2'>
+                  <Skeleton className='h-16 w-full rounded-lg' />
+                  <Skeleton className='h-16 w-full rounded-lg' />
+                </div>
+              ) : (
+                <div className='space-y-3'>
+                  <PageCommentList
+                    changeRequests={pageChangeRequests}
+                    comments={showNotesSlot ? [] : filteredPageComments}
+                    panels={panels}
+                    showEmpty={!isErrorCr && !isErrorPanels && (showNotesSlot || !isErrorComments)}
+                  />
+                </div>
+              )}
+
+              {showNotesSlot &&
+                currentPageObj &&
+                renderPageNotes?.({
+                  chapterId: chapter.id,
+                  seriesId: effectiveSeriesId,
+                  comments: filteredPageComments,
+                  isLoading: isLoadingComments,
+                  isError: isErrorComments,
+                  onRetry: () => void refetchComments(),
+                  pageTasks:
+                    taskGrid?.tasks.filter((task) => task.pageId === currentPageObj.id) ?? [],
+                  stages: taskGrid?.stages ?? [],
+                })}
+
+              {/* Ô nhập ghi chú và các nút hành động: luôn dùng được dù API tải có lỗi */}
+              <div className='pt-2 mt-3 border-t border-studio-line-soft dark:border-stone-800 space-y-2'>
+                {!isEditor && (
+                  <>
+                    <textarea
+                      rows={2}
+                      aria-label={t(
+                        'production.readTab.notePlaceholder',
+                        'Ghi chú cho Editor (tuỳ chọn)',
+                      )}
+                      value={currentDraft}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (currentPageObj) {
+                          setDraftsByPage((prev) => ({ ...prev, [currentPageObj.id]: val }));
+                        }
+                      }}
+                      placeholder={t(
+                        'production.readTab.notePlaceholder',
+                        'Ghi chú cho Editor (tuỳ chọn)',
+                      )}
+                      className='w-full p-2 text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none'
+                    />
+
+                    {currentPageObj && sendErrorsByPage[currentPageObj.id] && (
+                      <p role='alert' className='text-xs text-rose-600 dark:text-rose-400 m-0'>
+                        {sendErrorsByPage[currentPageObj.id]}
+                      </p>
+                    )}
+
+                    <Button
+                      variant='primary'
+                      className='w-full'
+                      disabled={!currentDraft.trim() || addCommentMutation.isPending}
+                      onClick={handleSendNote}
+                    >
+                      {addCommentMutation.isPending ? (
+                        <>
+                          <Loader2 className='w-3.5 h-3.5 animate-spin mr-1.5' />
+                          <span>{t('production.readTab.sendingNote', 'Đang gửi…')}</span>
+                        </>
+                      ) : (
+                        t('production.readTab.sendNoteBtn', 'Gửi ghi chú')
+                      )}
+                    </Button>
+                  </>
+                )}
+
+                <Button
+                  variant='secondary'
+                  className='w-full'
+                  onClick={() => onOpenHistory?.(activePageNumber)}
+                >
+                  {t(
+                    'production.readTab.pageHistoryBtn',
+                    { page: activePageNumber },
+                    `Lịch sử trang ${activePageNumber}`,
+                  )}
+                </Button>
+              </div>
+            </Panel>
+          </div>
+        </>
+      )}
     </div>
+  );
+};
+
+interface LetteredPageFigureProps {
+  chapterId: string;
+  seriesId: string;
+  page: PageDto;
+  onOpen: () => void;
+}
+
+/** Một trang trong chế độ đọc cả chương: tranh đã ghép thoại và SFX, bấm để mở trang đó ở chế độ từng trang. */
+const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
+  chapterId,
+  seriesId,
+  page,
+  onOpen,
+}) => {
+  const { t } = useTranslation('production');
+  const { data: src, isLoading } = useQuery({
+    queryKey: ['chapters', chapterId, 'letteredPage', page.id],
+    queryFn: () => renderLetteredPage(chapterId, seriesId, page.id),
+    enabled: Boolean(chapterId && seriesId),
+  });
+  const label = t('production.readTab.chapterReview.pageLabel', { page: page.pageNumber });
+  return (
+    <figure className='mx-auto w-full max-w-3xl'>
+      <figcaption className='mb-1 text-xs font-semibold text-studio-ink-subtle dark:text-stone-400'>
+        {label}
+      </figcaption>
+      <button
+        type='button'
+        onClick={onOpen}
+        className='block w-full rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
+      >
+        {isLoading ? (
+          <div className='flex aspect-[2/3] items-center justify-center'>
+            <Loader2 className='w-5 h-5 animate-spin text-studio-ink-faint' aria-hidden='true' />
+          </div>
+        ) : src ? (
+          <img src={src} alt={label} className='block w-full' loading='lazy' />
+        ) : (
+          <div className='flex aspect-[2/3] items-center justify-center text-sm text-studio-ink-subtle dark:text-stone-400'>
+            {t('production.readTab.chapterReview.emptyPage', { page: page.pageNumber })}
+          </div>
+        )}
+      </button>
+    </figure>
   );
 };

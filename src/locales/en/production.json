@@ -3572,6 +3572,22 @@
     "dueOn": "Due {date}"
   },
   "readTab": {
+    "viewMode": {
+      "aria": "Reading mode",
+      "page": "Page by page",
+      "chapter": "Whole chapter"
+    },
+    "chapterReview": {
+      "title": "Chapter review",
+      "pagesFinal": "{done}/{total} pages passed Final review",
+      "hint": "Read the whole chapter again, then confirm. Page reviews (Pencil, Final) happen in the Page review tab.",
+      "waitingPages": "Some pages have not passed Final review yet, so the chapter cannot be confirmed.",
+      "confirm": "Confirm chapter review",
+      "confirmed": "Chapter review confirmed",
+      "confirmedToast": "Chapter review confirmed",
+      "pageLabel": "Page {page}",
+      "emptyPage": "Page {page} has no artwork yet"
+    },
     "panelHeading": "Panel {number}",
     "pageShort": "P.{page}",
     "noPagesTitle": "Chapter {number} has no drawn pages yet.",

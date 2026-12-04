@@ -568,6 +568,8 @@
     "emptyGridMemberHint": "Producer chưa khởi tạo lưới ô công việc cho chương này.",
     "scopeColumnHeader": "Phạm vi / Trang",
     "trackBadge": "Nhánh {track}",
+    "gatePageBadge": "Duyệt từng trang",
+    "gateChapterBadge": "Duyệt cả chương",
     "selectColumnBtn": "Chọn cột ({count} ô trống)",
     "pageRowLabel": "Trang {number}",
     "chapterScopeCell": "Theo chương",
