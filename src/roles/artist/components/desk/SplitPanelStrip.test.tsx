@@ -17,7 +17,7 @@ const art = (panelId: string, n: number): PanelArtworkData => ({
   source: 'auto-split',
 });
 
-const setup = (canEdit = true) => {
+const setup = (canEdit = true, selectedPanelId: string | null = null) => {
   const handlers = {
     onSelectPanel: vi.fn(),
     onPreviewArtwork: vi.fn(),
@@ -29,6 +29,7 @@ const setup = (canEdit = true) => {
       panels={[panel('c', 3), panel('a', 1), panel('b', 2)]}
       artworks={{ a: art('a', 1), c: art('c', 3) }}
       canEdit={canEdit}
+      selectedPanelId={selectedPanelId}
       {...handlers}
     />,
   );
@@ -49,8 +50,8 @@ describe('SplitPanelStrip', () => {
     expect(screen.getByAltText('Ảnh khung 1')).toHaveAttribute('src', 'blob:http://localhost/a');
     expect(screen.getByText('2/3 khung có ảnh')).toBeInTheDocument();
     expect(screen.getByTestId('split-strip-progress')).toHaveAttribute('aria-valuenow', '2');
-    expect(screen.getByText('Chưa có ảnh khung')).toBeInTheDocument();
-    expect(screen.queryByTestId('split-strip-remove-2')).not.toBeInTheDocument();
+    expect(screen.getByTestId('split-strip-select-hint')).toBeInTheDocument();
+    expect(screen.queryByTestId('split-strip-remove-1')).not.toBeInTheDocument();
   });
 
   it('filters down to panels that still need art and keeps their reading-order number', () => {
@@ -66,27 +67,33 @@ describe('SplitPanelStrip', () => {
     expect(screen.getAllByTestId(/^split-strip-item-/)).toHaveLength(3);
   });
 
-  it('downloads each image as its own file', () => {
-    setup();
+  it('shows an empty selected panel without image actions', () => {
+    setup(true, 'b');
+    expect(screen.getByText('Chưa có ảnh khung')).toBeInTheDocument();
+    expect(screen.queryByTestId('split-strip-remove-2')).not.toBeInTheDocument();
+  });
+
+  it('downloads the selected image as its own file', () => {
+    setup(true, 'c');
     const link = screen.getByTestId('split-strip-download-3');
     expect(link).toHaveAttribute('href', 'blob:http://localhost/c');
     expect(link).toHaveAttribute('download', 'panel-3.png');
   });
 
-  it('removes one image at a time and previews or selects a panel', () => {
-    const h = setup();
+  it('removes or previews the selected image and selects another panel', () => {
+    const h = setup(true, 'c');
     fireEvent.click(screen.getByTestId('split-strip-remove-3'));
     expect(h.onRemoveArtwork).toHaveBeenCalledWith('c', 3);
-    fireEvent.click(screen.getByTestId('split-strip-view-1'));
+    fireEvent.click(screen.getByTestId('split-strip-view-3'));
     expect(h.onPreviewArtwork).toHaveBeenCalledWith(
-      expect.objectContaining({ imageUrl: 'blob:http://localhost/a' }),
+      expect.objectContaining({ imageUrl: 'blob:http://localhost/c' }),
     );
     fireEvent.click(screen.getByLabelText('Chọn khung 2'));
     expect(h.onSelectPanel).toHaveBeenCalledWith('b');
   });
 
   it('shows view only when the page is not editable', () => {
-    const h = setup(false);
+    const h = setup(false, 'a');
     expect(screen.getByTestId('split-strip-view-1')).toBeInTheDocument();
     expect(screen.queryByTestId('split-strip-remove-1')).not.toBeInTheDocument();
     expect(screen.queryByTestId('split-strip-download-1')).not.toBeInTheDocument();

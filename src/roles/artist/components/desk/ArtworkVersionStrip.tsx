@@ -1,3 +1,4 @@
+// Lucian UX/UI Prompt #176 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#176
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -41,6 +42,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
 
   const panelNumberById = useMemo(() => {
     const map = new Map<string, number>();
@@ -104,11 +106,13 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   useEffect(() => {
     setConflictMessage(null);
     setForbidden(false);
+    setSelectedVersionId(null);
   }, [chapterId, scopeKey]);
 
   if (scopedVersions.length === 0) return null;
 
   const latestVersion = scopedVersions[scopedVersions.length - 1];
+  const activeVersion = scopedVersions.find((v) => v.id === selectedVersionId) ?? latestVersion;
   const allowRestore = canRestore && !forbidden;
 
   const handlePreviewVersion = async (ver: AssetReferenceDto) => {
@@ -151,6 +155,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     try {
       const created = await artworkService.restoreArtworkVersion(chapterId, ref.id);
       await onRestored(created);
+      setSelectedVersionId(null);
       onToast?.(
         'success',
         t('artworkVersions.restoredTitle'),
@@ -185,7 +190,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     <section
       data-testid='artwork-version-strip'
       aria-label={t('artworkVersions.title')}
-      className='shrink-0 border-t border-studio-line-soft bg-studio-paper-card px-3 py-2 space-y-2'
+      className='space-y-2'
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
@@ -230,82 +235,96 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         </div>
       )}
 
-      <ol className='flex items-stretch gap-2 overflow-x-auto pb-1'>
+      {/* Lucian UX/UI Prompt #176 Version filmstrip: chọn một bản để xem, chỉ một nút khôi phục cho bản đang chọn. */}
+      <div role='group' aria-label={t('artworkVersions.title')} className='flex flex-wrap gap-1'>
         {scopedVersions.map((ver) => {
           const isLatest = ver.id === latestVersion.id;
-          const isRestoring = restoringId === ver.id;
-          const isPreviewing = previewingId === ver.id;
+          const isSelected = ver.id === activeVersion.id;
           return (
-            <li
+            <button
               key={ver.id}
+              type='button'
               data-testid={`artwork-version-item-${ver.id}`}
               data-version-latest={isLatest ? 'true' : 'false'}
-              className={`shrink-0 min-w-[152px] rounded-lg border px-2.5 py-2 flex flex-col justify-between gap-1.5 ${
-                isLatest
-                  ? 'border-studio-accent-hover bg-studio-accent-soft/60 ring-1 ring-studio-accent-hover/40'
-                  : 'border-studio-line-soft bg-studio-paper-pure'
+              aria-pressed={isSelected}
+              onClick={() => setSelectedVersionId(ver.id)}
+              className={`focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2.5 font-mono text-xs font-semibold transition-colors ${
+                isSelected
+                  ? 'bg-studio-track text-studio-ink'
+                  : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
               }`}
             >
-              <div className='flex items-center justify-between gap-1.5'>
-                <span className='font-mono text-xs font-bold text-studio-ink'>
-                  v{ver.versionNumber}
-                </span>
-                <div className='flex items-center gap-1'>
-                  {isLatest && (
-                    <span
-                      data-testid={`artwork-version-latest-badge-${ver.id}`}
-                      className='inline-flex items-center gap-0.5 rounded-full bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 text-xs font-bold text-emerald-800'
-                    >
-                      <CheckCircle2 className='w-3 h-3' aria-hidden='true' />
-                      {t('artworkVersions.latestBadge')}
-                    </span>
-                  )}
-                  {onPreviewArtwork && (
-                    <button
-                      type='button'
-                      data-testid={`artwork-version-preview-${ver.id}`}
-                      disabled={previewingId !== null}
-                      onClick={() => void handlePreviewVersion(ver)}
-                      aria-label={t('artworkVersions.previewAria', { version: ver.versionNumber })}
-                      title={t('artworkVersions.previewAria', { version: ver.versionNumber })}
-                      className='inline-flex items-center justify-center w-6 h-6 rounded border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted cursor-pointer disabled:opacity-50'
-                    >
-                      {isPreviewing ? (
-                        <Spinner size='xs' tone='current' label={t('common.loading')} />
-                      ) : (
-                        <Eye className='w-3.5 h-3.5' aria-hidden='true' />
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className='text-xs text-studio-ink-subtle truncate' title={ver.fileName}>
-                {formatTime(ver.createdAt) || ver.fileName}
-              </div>
-
-              {!isLatest && allowRestore && (
-                <button
-                  type='button'
-                  data-testid={`artwork-version-restore-${ver.id}`}
-                  disabled={restoringId !== null}
-                  onClick={() => void handleRestore(ver)}
-                  className='w-full inline-flex items-center justify-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
-                >
-                  {isRestoring ? (
-                    <Spinner size='xs' tone='current' />
-                  ) : (
-                    <RotateCcw className='w-3 h-3' aria-hidden='true' />
-                  )}
-                  <span>
-                    {isRestoring ? t('artworkVersions.restoring') : t('artworkVersions.reuseBtn')}
-                  </span>
-                </button>
+              v{ver.versionNumber}
+              {isLatest && (
+                <CheckCircle2
+                  data-testid={`artwork-version-latest-badge-${ver.id}`}
+                  className='h-3 w-3 text-emerald-600'
+                  aria-label={t('artworkVersions.latestBadge')}
+                />
               )}
-            </li>
+            </button>
           );
         })}
-      </ol>
+      </div>
+
+      <div
+        data-testid='artwork-version-detail'
+        className='flex items-center justify-between gap-2 rounded-md bg-studio-paper-warm px-2 py-1.5'
+      >
+        <span
+          className='min-w-0 truncate text-xs text-studio-ink-subtle'
+          title={activeVersion.fileName}
+        >
+          {formatTime(activeVersion.createdAt) || activeVersion.fileName}
+        </span>
+        <div className='flex shrink-0 items-center gap-1'>
+          {onPreviewArtwork && (
+            <button
+              type='button'
+              data-testid={`artwork-version-preview-${activeVersion.id}`}
+              disabled={previewingId !== null}
+              onClick={() => void handlePreviewVersion(activeVersion)}
+              aria-label={t('artworkVersions.previewAria', {
+                version: activeVersion.versionNumber,
+              })}
+              title={t('artworkVersions.previewAria', { version: activeVersion.versionNumber })}
+              className='focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-studio-ink-muted hover:bg-studio-track disabled:opacity-50'
+            >
+              {previewingId === activeVersion.id ? (
+                <Spinner size='xs' tone='current' label={t('common.loading')} />
+              ) : (
+                <Eye className='h-3.5 w-3.5' aria-hidden='true' />
+              )}
+            </button>
+          )}
+          {activeVersion.id === latestVersion.id ? (
+            <span className='text-xs font-semibold text-emerald-700'>
+              {t('artworkVersions.latestBadge')}
+            </span>
+          ) : (
+            allowRestore && (
+              <button
+                type='button'
+                data-testid={`artwork-version-restore-${activeVersion.id}`}
+                disabled={restoringId !== null}
+                onClick={() => void handleRestore(activeVersion)}
+                className='focus-ring inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 text-xs font-semibold text-orange-900 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
+              >
+                {restoringId === activeVersion.id ? (
+                  <Spinner size='xs' tone='current' />
+                ) : (
+                  <RotateCcw className='h-3 w-3' aria-hidden='true' />
+                )}
+                <span>
+                  {restoringId === activeVersion.id
+                    ? t('artworkVersions.restoring')
+                    : t('artworkVersions.reuseBtn')}
+                </span>
+              </button>
+            )
+          )}
+        </div>
+      </div>
     </section>
   );
 };

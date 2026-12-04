@@ -1043,7 +1043,7 @@
     "progressAria": "{filled} of {total} panels have art",
     "progressLabel": "{filled}/{total} panels have art",
     "filterMissing": "Missing art ({count})",
-    "previewHint": "Preview and save this page's panels",
+    "selectHint": "Select a panel to see its image versions, AI tools and design check.",
     "panelTitle": "Panel {panelNum}",
     "regionsCount": "{count} panel regions",
     "imagesCount": "{count} panel images",

@@ -1043,7 +1043,7 @@
     "progressAria": "{filled}/{total} khung đã có ảnh",
     "progressLabel": "{filled}/{total} khung có ảnh",
     "filterMissing": "Chưa có ảnh ({count})",
-    "previewHint": "Xem trước và lưu các khung của trang",
+    "selectHint": "Chọn một khung để xem phiên bản ảnh, công cụ AI và kiểm tra thiết kế.",
     "panelTitle": "Khung {panelNum}",
     "regionsCount": "{count} vùng khung",
     "imagesCount": "{count} ảnh khung",
