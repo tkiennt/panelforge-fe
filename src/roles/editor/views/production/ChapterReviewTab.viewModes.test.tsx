@@ -273,6 +273,35 @@ describe('Duyệt trang · chế độ xem và khoanh vùng (369a3efd)', () => {
     expect(screen.getByText('Bấm khung hoặc kéo để khoanh vùng')).toBeInTheDocument();
   });
 
+  it('đầu màn ghi rõ cổng duyệt: Pencil khi chờ duyệt phác thảo, Final khi chờ duyệt đi nét', async () => {
+    const { unmount } = renderTab({ taskGrid: makeGrid({ sketch: 'Submitted' }) });
+    const pencilHeader = await screen.findByTestId('review-gate-header');
+    expect(pencilHeader).toHaveAttribute('data-gate', 'pencil');
+    expect(pencilHeader).toHaveAttribute('data-gate-state', 'awaiting');
+    unmount();
+
+    renderTab();
+    const finalHeader = await screen.findByTestId('review-gate-header');
+    expect(finalHeader).toHaveAttribute('data-gate', 'final');
+    expect(await screen.findByTestId('request-changes-section')).toBeInTheDocument();
+  });
+
+  it('trang chưa nộp bản hoàn thiện: chỉ xem, không có form yêu cầu sửa hay nút Duyệt', async () => {
+    const grid = makeGrid();
+    grid.tasks = grid.tasks.map((item) =>
+      item.pipelineStageId === 'ink' ? { ...item, status: 'InProgress' } : item,
+    );
+    renderTab({ taskGrid: grid });
+    const header = await screen.findByTestId('review-gate-header');
+    expect(header).toHaveAttribute('data-gate', 'final');
+    expect(header).toHaveAttribute('data-gate-state', 'notSubmitted');
+    expect(screen.getByTestId('no-submission-notice')).toHaveTextContent(
+      'Trang chưa nộp bản hoàn thiện. Chỉ xem.',
+    );
+    expect(screen.queryByTestId('request-changes-section')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('approve-section')).not.toBeInTheDocument();
+  });
+
   it('khoanh vùng trong khung thì gắn vào khung đó; ngoài khung thì báo lỗi', async () => {
     renderTab();
     const canvas = await screen.findByTestId('artwork-canvas');

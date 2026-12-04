@@ -250,6 +250,20 @@
       "selfReviewTask": "Bạn là người nộp ô này, không thể tự yêu cầu sửa"
     },
     "unknownStatus": "Chưa rõ",
+    "gate": {
+      "aria": "Cổng duyệt của trang",
+      "pencil": "Pencil · Bố cục",
+      "final": "Final · Ink / Color / Letter",
+      "desc": {
+        "pencilAwaiting": "Chỉ duyệt bố cục khung. Đi nét, Tô màu, Chữ của trang bắt đầu sau khi duyệt.",
+        "pencilRework": "Phác thảo đang được sửa theo yêu cầu.",
+        "pencilNotSubmitted": "Họa sĩ chưa nộp phác thảo trang này. Chỉ xem.",
+        "finalAwaiting": "Duyệt tranh hoàn thiện và chữ. Có thể so với phác thảo đã duyệt.",
+        "finalRework": "Trang đang được sửa theo yêu cầu.",
+        "finalNotSubmitted": "Trang chưa nộp bản hoàn thiện. Chỉ xem.",
+        "finalDone": "Trang đã duyệt xong. Bản dịch duyệt ở tab Bản dịch."
+      }
+    },
     "gate1ReviewLabel": "Chờ duyệt bố cục",
     "errorPagesTitle": "Không thể tải danh sách trang",
     "errorTaskGridTitle": "Không thể tải dữ liệu duyệt trang",
