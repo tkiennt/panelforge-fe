@@ -694,11 +694,11 @@
       "toolbar": "Loại dòng",
       "save": "Lưu",
       "saveFailed": "Chưa lưu được kịch bản",
-      "help": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Shift+Tab: lùi loại dòng · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu",
+      "help": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Shift+Tab: lùi loại dòng · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu",
       "el": {
         "page": "Trang",
         "panel": "Panel",
-        "action": "Hành động",
+        "action": "Lời dẫn",
         "character": "Nhân vật",
         "parens": "( ) Sắc thái",
         "dialogue": "Thoại",
@@ -718,7 +718,7 @@
           "XL": "Rất lớn"
         }
       },
-      "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu"
+      "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu"
     },
     "scenes": {
       "title": "Phân cảnh",

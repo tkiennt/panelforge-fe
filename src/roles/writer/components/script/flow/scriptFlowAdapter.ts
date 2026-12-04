@@ -265,12 +265,8 @@ export function linesToNodes(lines: ServerLine[]): JSONContent[] {
       continue;
     }
     prevSpeaker = null;
-    const el: GnElement =
-      l.kind === ScriptLineKind.Narration
-        ? 'caption'
-        : l.kind === ScriptLineKind.Sfx
-          ? 'sfx'
-          : 'action';
+    // Hành động và Dẫn truyện cũ đều là Lời dẫn
+    const el: GnElement = l.kind === ScriptLineKind.Sfx ? 'sfx' : 'action';
     out.push(line(el, l.text, l.id || null, l.refs, null, l.sfx));
   }
   return out;
@@ -555,12 +551,7 @@ export function docToScriptTree(
         if (!text) return;
         const panel = ensurePanel();
         const refs = extractRefs(node);
-        const kind =
-          el === 'caption'
-            ? ScriptLineKind.Narration
-            : el === 'sfx'
-              ? ScriptLineKind.Sfx
-              : ScriptLineKind.Action;
+        const kind = el === 'sfx' ? ScriptLineKind.Sfx : ScriptLineKind.Narration;
         panel.lines = panel.lines ?? [];
         panel.lines.push({
           id: claimLineId(refId),
@@ -726,11 +717,8 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
         // Trích xuất refs từ các mark bibleRef trong dòng (BIB-16, 1A, 2A, 5A)
         const lineRefs = extractRefs(node);
 
-        if (el === 'caption')
-          push(ScriptLineKind.Narration, text, refId, BLOCK_TYPE.caption, null, lineRefs);
-        else if (el === 'sfx')
-          push(ScriptLineKind.Sfx, text, refId, BLOCK_TYPE.sfx, null, lineRefs);
-        else push(ScriptLineKind.Action, text, refId, BLOCK_TYPE.action, null, lineRefs);
+        if (el === 'sfx') push(ScriptLineKind.Sfx, text, refId, BLOCK_TYPE.sfx, null, lineRefs);
+        else push(ScriptLineKind.Narration, text, refId, BLOCK_TYPE.caption, null, lineRefs);
       }
     }
   });

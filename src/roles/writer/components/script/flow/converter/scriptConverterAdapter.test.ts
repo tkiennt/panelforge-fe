@@ -400,7 +400,10 @@ Caption: Một đêm mưa lạnh giá.
     expect(sfxNode?.content?.[0]?.text).toBe('TIẾNG NỔ!');
 
     // Caption line
-    const captionNode = nodes.find((n) => n.attrs?.el === 'caption');
+    // Dẫn truyện cũ được gộp vào Lời dẫn (`action`)
+    const captionNode = nodes.find(
+      (n) => n.attrs?.el === 'action' && n.content?.[0]?.text === 'Một đêm mưa lạnh giá.',
+    );
     expect(captionNode).toBeDefined();
     expect(captionNode?.content?.[0]?.text).toBe('Một đêm mưa lạnh giá.');
   });
