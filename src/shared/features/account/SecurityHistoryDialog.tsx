@@ -52,6 +52,7 @@ export function SecurityHistoryDialog({
 
   return (
     <Modal
+      className='profile-account-dialog'
       isOpen
       onClose={onClose}
       closeLabel={t('profile.close')}
@@ -86,7 +87,7 @@ export function SecurityHistoryDialog({
           {t('profile.security.historyError')}
         </Alert>
       ) : history.data.items.length === 0 ? (
-        <p className='text-sm text-stone-600'>{t('profile.security.historyEmpty')}</p>
+        <p className='text-sm text-studio-ink-muted'>{t('profile.security.historyEmpty')}</p>
       ) : (
         <ul className='admin-profile-session-list'>
           {history.data.items.map((item) => {

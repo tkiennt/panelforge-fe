@@ -24,6 +24,7 @@ import { SidebarItem } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { SIDEBAR_ID, SIDEBAR_THEMES, type SidebarTheme } from './sidebarTheme';
+import { readStudioSidebarArtwork, STUDIO_SIDEBAR_ARTWORK } from './studioSidebarArtwork';
 
 /** Ảnh đại diện người dùng; ảnh lỗi/không có thì hiện chữ viết tắt (giống header AppShell). */
 function SidebarUserAvatar({ user, className }: { user: CurrentUser; className: string }) {
@@ -487,6 +488,12 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     return 'member';
   })();
   const memberProfile = profileAppearance && currentUser.role === 'USER';
+  const savedArtwork =
+    currentUser.role === 'USER' && !artworkUrl ? readStudioSidebarArtwork() : null;
+  const sidebarArtworkUrl =
+    currentUser.role === 'USER'
+      ? (artworkUrl ?? STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === savedArtwork)?.src)
+      : undefined;
   const userRoleDisplay = memberProfile
     ? ''
     : t(`navigation.roles.${resolvedRoleKey}`, t('navigation.roles.member'));
@@ -804,14 +811,12 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     <aside
       id={isMobileDrawer ? undefined : SIDEBAR_ID}
       data-sb-theme={theme}
-      data-profile-appearance={profileAppearance || undefined}
+      data-sb-artwork={sidebarArtworkUrl ? true : undefined}
       data-member-profile={memberProfile || undefined}
       data-admin-profile={(profileAppearance && !memberProfile) || undefined}
       style={{
         width: isMobileDrawer ? '100%' : showFullContent ? '256px' : '64px',
-        ...(artworkUrl && memberProfile
-          ? { '--studio-sidebar-artwork': `url(${artworkUrl})` }
-          : {}),
+        ...(sidebarArtworkUrl ? { '--studio-sidebar-artwork': `url(${sidebarArtworkUrl})` } : {}),
       }}
       className={
         isMobileDrawer

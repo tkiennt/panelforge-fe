@@ -52,6 +52,22 @@
   --sb-popover: #2e2440;
 }
 
+.pf-sidebar[data-sb-artwork] {
+  position: relative;
+  isolation: isolate;
+}
+.pf-sidebar[data-sb-artwork]::before {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 2.5rem;
+  height: min(44%, 25rem);
+  content: '';
+  background: var(--studio-sidebar-artwork) center bottom / cover no-repeat;
+  mask-image: linear-gradient(transparent, black 35%, black 82%, transparent);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
 /* Popovers/tooltips rendered position:fixed reuse the same scoped variables. */
 .pf-sb-popover {
   background: var(--sb-popover);

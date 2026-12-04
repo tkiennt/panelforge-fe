@@ -45,6 +45,7 @@ export function SessionsDialog({
 
   return (
     <Modal
+      className='profile-account-dialog'
       isOpen
       onClose={onClose}
       closeLabel={t('profile.close')}
@@ -94,7 +95,7 @@ export function SessionsDialog({
             {t('profile.admin.sessionsError')}
           </Alert>
         ) : sessions.data.length === 0 ? (
-          <p className='text-sm text-stone-600'>{t('profile.admin.sessionsEmpty')}</p>
+          <p className='text-sm text-studio-ink-muted'>{t('profile.admin.sessionsEmpty')}</p>
         ) : (
           <ul className='admin-profile-session-list'>
             {sessions.data.map((session) => (

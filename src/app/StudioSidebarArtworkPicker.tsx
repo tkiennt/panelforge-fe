@@ -8,7 +8,7 @@ export function StudioSidebarArtworkPicker({
   onSelect,
   onClose,
 }: {
-  selected: StudioSidebarArtworkId;
+  selected: StudioSidebarArtworkId | null;
   onSelect: (id: StudioSidebarArtworkId) => void;
   onClose: () => void;
 }) {
@@ -16,6 +16,7 @@ export function StudioSidebarArtworkPicker({
 
   return (
     <Modal
+      className='profile-account-dialog'
       isOpen
       onClose={onClose}
       closeLabel={t('profile.close')}

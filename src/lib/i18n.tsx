@@ -341,6 +341,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         type='button'
         onClick={() => setLang('vi')}
         data-testid='lang-btn-vi'
+        aria-pressed={lang === 'vi'}
         className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
           lang === 'vi'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
@@ -354,6 +355,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         type='button'
         onClick={() => setLang('en')}
         data-testid='lang-btn-en'
+        aria-pressed={lang === 'en'}
         className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
           lang === 'en'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'

@@ -278,7 +278,9 @@ export function AppShell({
     !currentUser.workspaceRole;
   const isProfileRoute = /^\/profile\/?$/.test(location.pathname);
   const isStudioProfile = isProfileRoute && currentUser.role === 'USER';
+  const isPublisherProfile = isProfileRoute && isPublisher;
   const profileAppearance = isProfileRoute && (hasAdminNavigation || isStudioProfile);
+  const useProfileChrome = profileAppearance || isPublisherProfile;
 
   const effectiveRole = isStudioProfile
     ? 'MEMBER'
@@ -1116,12 +1118,8 @@ export function AppShell({
   const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme();
   const [sidebarArtwork, setSidebarArtwork] = useState(readStudioSidebarArtwork);
   const [artworkPickerOpen, setArtworkPickerOpen] = useState(false);
-  const profileArtworkProps = isStudioProfile
-    ? {
-        artworkUrl: STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === sidebarArtwork)?.src,
-        onOpenArtworkPicker: () => setArtworkPickerOpen(true),
-      }
-    : {};
+  const sidebarArtworkUrl = STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === sidebarArtwork)?.src;
+  const openArtworkPicker = isStudioProfile ? () => setArtworkPickerOpen(true) : undefined;
 
   const navSections = rawSections.map((sec) => ({
     ...sec,
@@ -1265,7 +1263,7 @@ export function AppShell({
 
   return (
     <div
-      className={`h-screen w-full flex overflow-hidden text-stone-900 bg-[#FAF9F5]${profileAppearance ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
+      className={`h-screen w-full flex overflow-hidden text-stone-900 bg-[#FAF9F5]${useProfileChrome ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
     >
       {/* --- MOBILE DRAWER (< md) --- */}
       {showSidebar && (
@@ -1303,7 +1301,8 @@ export function AppShell({
             profileAppearance={profileAppearance}
             theme={sidebarTheme}
             onChangeTheme={handleChangeSidebarTheme}
-            {...profileArtworkProps}
+            artworkUrl={sidebarArtworkUrl}
+            onOpenArtworkPicker={openArtworkPicker}
           />
         </SidebarDrawer>
       )}
@@ -1329,7 +1328,8 @@ export function AppShell({
           profileAppearance={profileAppearance}
           theme={sidebarTheme}
           onChangeTheme={handleChangeSidebarTheme}
-          {...profileArtworkProps}
+          artworkUrl={sidebarArtworkUrl}
+          onOpenArtworkPicker={openArtworkPicker}
         />
       )}
 
@@ -1382,6 +1382,12 @@ export function AppShell({
                     </>
                   }
                 />
+                <ChevronRight size={14} aria-hidden='true' />
+                <span aria-current='page'>{t('profile.accountBreadcrumb')}</span>
+              </nav>
+            ) : isPublisherProfile ? (
+              <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
+                <span>{t('navigation.roles.publisher')}</span>
                 <ChevronRight size={14} aria-hidden='true' />
                 <span aria-current='page'>{t('profile.accountBreadcrumb')}</span>
               </nav>
@@ -1564,9 +1570,9 @@ export function AppShell({
           </div>
 
           <div
-            className={`flex items-center gap-2.5 md:gap-3 shrink-0${profileAppearance ? ' profile-header-actions' : ''}`}
+            className={`flex items-center gap-2.5 md:gap-3 shrink-0${useProfileChrome ? ' profile-header-actions' : ''}`}
           >
-            {profileAppearance && (
+            {useProfileChrome && (
               <label className='profile-theme-control' title={t('navigation.sidebar.appearance')}>
                 <Palette size={17} aria-hidden='true' />
                 <select
@@ -1626,7 +1632,7 @@ export function AppShell({
               {userMenuOpen && (
                 <>
                   <div className='fixed inset-0 z-40' onClick={() => setUserMenuOpen(false)} />
-                  <div className='absolute right-0 mt-2 w-56 bg-white border border-stone-200 rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
+                  <div className='app-shell-user-menu absolute right-0 mt-2 w-56 bg-white border border-stone-200 rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
                     <div className='px-3 py-2 border-b border-stone-100 mb-1'>
                       <p className='font-semibold text-stone-900'>{currentUser.name}</p>
                       {headerRoleDisplay && (

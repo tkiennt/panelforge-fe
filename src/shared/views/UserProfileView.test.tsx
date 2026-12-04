@@ -451,10 +451,17 @@ describe('UserProfileView', () => {
   it.each([
     ['Publisher', { role: 'Publisher' }, {}],
     ['Độc giả', {}, { variant: 'reader' as const }],
-  ])('%s sửa được thông tin nhưng không có mục studio', async (_name, overrides, props) => {
+  ])('%s sửa được thông tin nhưng không có mục studio', async (name, overrides, props) => {
     await renderView(overrides, props);
     expect(nameInput()).toBeInTheDocument();
     expect(workspaceService.fetchMyWorkspaces).not.toHaveBeenCalled();
+    expect(adminService.fetchSystemStats).not.toHaveBeenCalled();
+    if (name === 'Publisher') {
+      const hero = screen.getByRole('region', { name: profile.username });
+      expect(within(hero).getByText('Phát hành')).toBeInTheDocument();
+      expect(within(hero).getByText(profile.email)).toBeInTheDocument();
+      expect(within(hero).getByRole('group', { name: 'Đổi ảnh bìa' })).toBeInTheDocument();
+    }
   });
 
   it('bấm ảnh bìa thì đổi và lưu ngay, lưu lỗi thì trả bìa cũ', async () => {
