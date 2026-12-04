@@ -27,6 +27,9 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
+// Màu banner thẻ truyện, xoay vòng theo vị trí.
+const CARD_COLORS = ['#B45309', '#6D28D9', '#B91C1C', '#0F766E', '#C2410C'];
+
 interface PublicCatalogViewProps {
   onBackToWorkspaces?: () => void;
   onOpenLogin?: () => void;
@@ -276,54 +279,73 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
           </div>
         ) : (
           /* Populated Grid */
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
-            {seriesList.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => handleOpenDetail(item.id)}
-                className='bg-[#FCFBF8] rounded-2xl border border-[#D8D2C5] hover:border-[#F97316] p-6 space-y-4 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer group flex flex-col justify-between'
-              >
-                <div className='space-y-2.5'>
-                  <div className='flex items-start justify-between gap-2'>
-                    <span className='px-2.5 py-0.5 rounded-full bg-[#FFF2E6] text-[#C2410C] font-mono text-xs font-medium border border-[#FDBA74]/60'>
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
+            {seriesList.map((item, index) => {
+              const color = CARD_COLORS[index % CARD_COLORS.length];
+              return (
+                <button
+                  type='button'
+                  key={item.id}
+                  onClick={() => handleOpenDetail(item.id)}
+                  className='group relative flex flex-col text-left bg-[#1C1917] border-2 border-black hover:border-[#DC2626] focus-visible:border-[#DC2626] focus-visible:outline-none transition-all duration-200 cursor-pointer hover:-rotate-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_#DC2626]'
+                >
+                  {/* Banner: dải màu ca rô + tiêu đề lớn */}
+                  <div
+                    className='relative h-36 px-5 pb-4 flex flex-col justify-end overflow-hidden border-b-2 border-black'
+                    style={{
+                      backgroundColor: color,
+                      backgroundImage:
+                        'repeating-conic-gradient(rgba(255,255,255,.12) 0 25%, transparent 0 50%) 0 0 / 28px 28px, linear-gradient(to bottom, transparent, rgba(0,0,0,.45))',
+                    }}
+                  >
+                    <span className='text-xs font-mono text-white/85 drop-shadow-[1px_1px_0_#000] line-clamp-1'>
                       {item.genre}
                     </span>
-                    <span className='text-xs font-mono bg-[#F8F6F0] px-2.5 py-0.5 rounded-full border border-[#D8D2C5] text-[#57534E]'>
+                    <span className='text-3xl font-black uppercase leading-[1.15] pt-1 tracking-tight text-white drop-shadow-[3px_3px_0_#000] line-clamp-2'>
+                      {item.title}
+                    </span>
+                  </div>
+
+                  {/* Nội dung: lớp shading hiện khi hover */}
+                  <div className='relative flex-1 p-5 space-y-3'>
+                    <div className='absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,.12),transparent_70%),linear-gradient(to_bottom,rgba(255,255,255,.04),rgba(0,0,0,.35))] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 pointer-events-none' />
+                    <span className='relative inline-block px-2 py-0.5 text-xs font-mono font-bold uppercase bg-[#FBBF24] text-black group-hover:bg-[#DC2626] group-hover:text-white transition-colors'>
                       {item.format}
                     </span>
-                  </div>
-
-                  <h3 className='text-base font-serif font-bold text-[#1C1917] group-hover:text-[#F97316] transition-colors line-clamp-1'>
-                    {item.title}
-                  </h3>
-
-                  <p className='text-xs text-[#57534E] line-clamp-3 leading-relaxed'>
-                    {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
-                  </p>
-                </div>
-
-                <div className='pt-3.5 border-t border-[#D8D2C5] space-y-2 text-xs font-mono text-[#57534E]'>
-                  <div className='flex items-center justify-between'>
-                    <span>Studio:</span>
-                    <span className='font-semibold text-[#1C1917]'>{item.studioName}</span>
-                  </div>
-                  <div className='flex items-center justify-between'>
-                    <span>{t('workspace.reader.catalog.publishedChaptersLabel')}</span>
-                    <span className='px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-medium border border-emerald-200'>
-                      {t('workspace.reader.catalog.publishedChaptersCount', {
-                        count: item.publishedChapterCount,
-                      })}
-                    </span>
-                  </div>
-                  {item.latestPublishedAt && (
-                    <div className='flex items-center justify-between text-xs text-[#57534E]/70'>
-                      <span>{t('workspace.reader.catalog.latestLabel')}</span>
-                      <span>{new Date(item.latestPublishedAt).toLocaleDateString(dateLocale)}</span>
+                    <h3 className='relative text-base font-mono font-bold text-white group-hover:text-[#F87171] transition-colors line-clamp-1'>
+                      {item.title}
+                    </h3>
+                    <p className='relative text-sm text-stone-300 line-clamp-3 leading-relaxed'>
+                      {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
+                    </p>
+                    <div className='relative pt-3 border-t border-white/10 space-y-1.5 text-xs font-mono text-stone-400'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <span>Studio:</span>
+                        <span className='font-semibold text-stone-200 truncate'>
+                          {item.studioName}
+                        </span>
+                      </div>
+                      <div className='flex items-center justify-between gap-2'>
+                        <span>{t('workspace.reader.catalog.publishedChaptersLabel')}</span>
+                        <span className='text-emerald-400 font-medium'>
+                          {t('workspace.reader.catalog.publishedChaptersCount', {
+                            count: item.publishedChapterCount,
+                          })}
+                        </span>
+                      </div>
+                      {item.latestPublishedAt && (
+                        <div className='flex items-center justify-between gap-2'>
+                          <span>{t('workspace.reader.catalog.latestLabel')}</span>
+                          <span>
+                            {new Date(item.latestPublishedAt).toLocaleDateString(dateLocale)}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
-            ))}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </main>
@@ -412,9 +434,7 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
                     })}
                   </span>
                 </span>
-                {detailLoading && (
-                  <RefreshCw className='w-3.5 h-3.5 text-[#F97316] animate-spin' />
-                )}
+                {detailLoading && <RefreshCw className='w-3.5 h-3.5 text-[#F97316] animate-spin' />}
               </div>
 
               {selectedSeries.chapters.length === 0 ? (
@@ -425,7 +445,8 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
                 <div className='space-y-1.5'>
                   {selectedSeries.chapters.map((chap) => {
                     const priceVnd = chap.priceVnd ?? 0;
-                    const isPaid = chap.isFree === false || (chap.isLocked && priceVnd > 0) || priceVnd > 0;
+                    const isPaid =
+                      chap.isFree === false || (chap.isLocked && priceVnd > 0) || priceVnd > 0;
                     const isUnlocked = chap.isUnlocked === true;
                     const chapLangs = chap.languages ?? [];
                     return (
@@ -472,7 +493,8 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
                                   <span
                                     key={l.language}
                                     className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase border ${
-                                      l.language === (selectedSeries.language || selectedContentLang)
+                                      l.language ===
+                                      (selectedSeries.language || selectedContentLang)
                                         ? 'bg-[#1C1917] text-white border-[#1C1917]'
                                         : 'bg-[#F8F6F0] text-[#57534E] border-[#D8D2C5]'
                                     }`}
