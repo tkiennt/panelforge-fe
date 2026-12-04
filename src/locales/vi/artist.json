@@ -388,7 +388,11 @@
     "readChapterTooltip": "Đọc thử toàn bộ chương",
     "emptyNoChapters": "Chưa có chương",
     "emptyNoChaptersHint": "Liên hệ Producer để thêm chương và phân bổ công việc.",
-    "openDesk": "Mở bàn vẽ"
+    "openDesk": "Mở bàn vẽ",
+    "pendingDesignTitle": "Tạo hình cần vẽ ({count})",
+    "pendingDesignDefaultStage": "Mặc định",
+    "pendingDesignChapterLocation": "Ch {chapter}",
+    "pendingDesignPanelLocation": "Ch {chapter} · Trang {page} · Panel {panel}"
   },
   "deskView": {
     "sceneTitleFallback": "Phân cảnh {number}",

@@ -30,7 +30,8 @@
   },
   "badges": {
     "pendingReview": "pending review",
-    "updating": "updating"
+    "updating": "updating",
+    "needsDrawing": "needs art"
   },
   "writerSections": {
     "overview": "OVERVIEW",

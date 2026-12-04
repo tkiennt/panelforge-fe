@@ -52,8 +52,8 @@
     "error": "Không thể tải Model Sheet cho khung này.",
     "retry": "Thử lại",
     "defaultVariant": "Mặc định",
-    "stageLabel": "Hồi tưởng · {variant} v{version}",
-    "normalLabel": "{variant} v{version}",
+    "stageLabel": "{variant} · v{version}",
+    "panelStageChip": "Theo Panel",
     "variant": "Biến thể",
     "revision": "Bản",
     "noImage": "Chưa có ảnh"

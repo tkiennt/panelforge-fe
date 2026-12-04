@@ -1,9 +1,19 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { buildArtistDeskUrl } from '@/app/routePaths';
-import { Palette, LayoutTemplate, Lock, Clock, CheckCircle2, BookOpen } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { buildArtistDeskUrl, buildSeriesPath } from '@/app/routePaths';
+import {
+  Palette,
+  LayoutTemplate,
+  Lock,
+  Clock,
+  CheckCircle2,
+  BookOpen,
+  BookMarked,
+  ArrowRight,
+} from 'lucide-react';
 import { PageContainer } from '@/shared/components/PageContainer';
-import { Button, PageHeader, StatusBadge } from '@/shared/ui';
+import { Badge, Button, Card, PageHeader, StatusBadge } from '@/shared/ui';
 import {
   CompactChapterList,
   chapterStatusRank,
@@ -11,6 +21,7 @@ import {
 } from '@/shared/features/chapter-list';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
+import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
 import { useTranslation } from '@/lib/i18n';
 import { getArtistChapterBlockKey } from '../lib/artistDeskHelpers';
 import { assignmentService } from '@/services/assignment.service';
@@ -176,6 +187,39 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
 
   const seriesTitle = seriesDetail?.title || t('chapterSelection.seriesFallback');
 
+  const { data: bibleDesignQueue = [] } = useQuery({
+    queryKey: ['bible-design-queue', seriesId],
+    queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
+    enabled: Boolean(seriesId),
+    staleTime: 30 * 1000,
+  });
+
+  const pendingDesignItems = useMemo(
+    () =>
+      (bibleDesignQueue ?? []).filter(
+        (item) => item.reviewStatus === 'Draft' || item.reviewStatus === 'ReworkRequired',
+      ),
+    [bibleDesignQueue],
+  );
+
+  const formatPendingDesignItem = (item: BibleDesignQueueItemDto) => {
+    const stage =
+      item.stageName || item.variantLabel || t('chapterSelection.pendingDesignDefaultStage');
+    const usage = item.panelUsages?.[0];
+    const location = usage
+      ? t('chapterSelection.pendingDesignPanelLocation', {
+          chapter: usage.chapterNumber,
+          page: usage.pageNumber,
+          panel: usage.panelNumber,
+        })
+      : item.waitingChapterNumbers?.[0] !== undefined
+        ? t('chapterSelection.pendingDesignChapterLocation', {
+            chapter: item.waitingChapterNumbers[0],
+          })
+        : null;
+    return location ? `${item.name} – ${stage} · ${location}` : `${item.name} – ${stage}`;
+  };
+
   return (
     <PageContainer
       data-testid='artist-chapter-selection-view'
@@ -187,6 +231,35 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
         title={t('chapterSelection.pageTitlePrefix', { series: seriesTitle })}
         description={t('chapterSelection.subtitle')}
       />
+
+      {pendingDesignItems.length > 0 && workspaceId && seriesId && (
+        <Card
+          padding='sm'
+          tone='warning'
+          data-testid='artist-pending-bible-designs'
+          className='flex flex-wrap items-center justify-between gap-2 border-amber-200/80 bg-amber-50/40'
+        >
+          <div className='flex flex-wrap items-center gap-2 min-w-0'>
+            <Button
+              size='sm'
+              variant='secondary'
+              data-testid='artist-pending-bible-designs-btn'
+              leadingIcon={<BookMarked className='text-amber-700' />}
+              trailingIcon={<ArrowRight />}
+              onClick={() => navigate(buildSeriesPath(workspaceId, seriesId, 'bible'))}
+            >
+              {t('chapterSelection.pendingDesignTitle', { count: pendingDesignItems.length })}
+            </Button>
+            <div className='flex flex-wrap items-center gap-1.5 min-w-0'>
+              {pendingDesignItems.slice(0, 3).map((item) => (
+                <Badge key={item.revisionId} tone='warning' className='font-normal'>
+                  {formatPendingDesignItem(item)}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        </Card>
+      )}
 
       <CompactChapterList
         testIdPrefix='artist-chapter'
