@@ -31,6 +31,9 @@ export interface PageReviewPanelProps {
   onCommentChange: (text: string) => void;
   isGate1Review: boolean;
   canReview: boolean;
+  /** Trang có bài nộp đang chờ duyệt hoặc đang sửa; false thì ẩn form yêu cầu sửa và nút Duyệt. */
+  hasSubmission?: boolean;
+  noSubmissionNotice?: string | null;
   isSubmitting: boolean;
   approvalBlockText: string | null;
   approvalBlockReason: BlockReason | null;
@@ -99,6 +102,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   onCommentChange,
   isGate1Review = false,
   canReview = false,
+  hasSubmission = true,
+  noSubmissionNotice,
   isSubmitting = false,
   approvalBlockText,
   approvalBlockReason,
@@ -655,27 +660,17 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         </div>
       )}
 
-      {/* 1. Khối duyệt bố cục Gate 1 */}
-      {!isReviewDataPending &&
-        !isV2Chapter &&
-        isGate1Review &&
-        currentPhase === 'production' &&
-        canReview && (
-          <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-studio-accent-soft/50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 text-xs'>
-            <b className='text-orange-900 dark:text-orange-200'>
-              {t('production.review.gate1ReviewHeading', 'Duyệt bố cục (phác thảo)')}
-            </b>
-            <p className='text-orange-800 dark:text-orange-300 text-xs mt-1'>
-              {t(
-                'production.review.gate1ReviewDesc',
-                'Phác thảo quyết định bố cục khung. Đi nét, Tô màu, Chữ của trang này chỉ bắt đầu sau khi bạn duyệt.',
-              )}
-            </p>
-          </div>
-        )}
-
       {/* Chế độ chỉ xem: khi không có quyền duyệt hoặc chương V2/Hậu kỳ/Đã phát hành thì KHÔNG hiện form */}
-      {canReview && !isV2Chapter && (
+      {canReview && !isV2Chapter && !hasSubmission && noSubmissionNotice && (
+        <p
+          className='rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-800/50 p-2.5 text-xs text-studio-ink-muted dark:text-stone-300'
+          data-testid='no-submission-notice'
+        >
+          {noSubmissionNotice}
+        </p>
+      )}
+
+      {canReview && !isV2Chapter && hasSubmission && (
         <>
           {/* 2. Khung đã chọn */}
           <div className='space-y-1.5' data-testid='selected-panels-container'>
@@ -1411,8 +1406,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         </details>
       </div>
 
-      {/* 7. Khối Duyệt trang (chỉ hiện khi canReview và không phải V2) */}
-      {canReview && !isV2Chapter && (
+      {/* 7. Khối Duyệt trang (chỉ hiện khi canReview, có bài nộp và không phải V2) */}
+      {canReview && !isV2Chapter && hasSubmission && (
         <div
           className='space-y-1.5 pt-2 border-t border-studio-line-soft dark:border-stone-800'
           data-testid='approve-section'

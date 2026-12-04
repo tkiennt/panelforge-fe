@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { elementService } from '@/services/element.service';
 import { pageService } from '@/services/page.service';
@@ -635,6 +635,29 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     );
   }, [currentPageCrs, currentPageTasks, currentPageV3ReworkTasks, laterArtworkStageIds]);
 
+  // Cổng duyệt của trang đang mở: Pencil (bố cục) hoặc Final (Ink · Color · Letter).
+  // Bản dịch duyệt ở tab riêng.
+  const pencilTask = currentPageTasks.find(
+    (task) => task.pipelineStageId === gate1StageId && task.status !== 'Cancelled',
+  );
+  const reviewGate: 'pencil' | 'final' = currentPageStatus.isGate1Review
+    ? 'pencil'
+    : currentPageStatus.status === 'review' || !pencilTask || pencilTask.status === 'Approved'
+      ? 'final'
+      : 'pencil';
+  const gateState: 'awaiting' | 'rework' | 'notSubmitted' | 'done' =
+    currentPageStatus.status === 'review'
+      ? 'awaiting'
+      : currentPageStatus.status === 'rework'
+        ? 'rework'
+        : currentPageStatus.status === 'done'
+          ? 'done'
+          : 'notSubmitted';
+  // Trang chưa nộp (hoặc đã duyệt xong) thì không có gì để yêu cầu sửa hay duyệt.
+  const hasSubmission = gateState === 'awaiting' || gateState === 'rework';
+  const gateDescKey = `${reviewGate}${gateState.charAt(0).toUpperCase()}${gateState.slice(1)}`;
+  const gateDesc = t(`production.review.gate.desc.${gateDescKey}`);
+
   // Luồng duyệt trang V3
   const stageReview = useStageTaskPageReview({
     chapterId: chapter.id,
@@ -812,7 +835,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       : viewMode === 'compare' && !isArtError
         ? sketchQuery.refetch
         : refetchArt;
-  const canMarkRegion = canReview && !stageReview.isSubmitting && viewMode !== 'compare';
+  const canMarkRegion =
+    canReview && hasSubmission && !stageReview.isSubmitting && viewMode !== 'compare';
 
   const isDirty = stageReview.isDirty;
   useEffect(() => {
@@ -1191,6 +1215,56 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         )}
       </div>
 
+      {currentPhase === 'production' &&
+        hasStages &&
+        !isV2Chapter &&
+        !isNoProductionTasks &&
+        !isReviewDataPending && (
+          <div
+            className='flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 px-3 py-2'
+            data-testid='review-gate-header'
+            data-gate={reviewGate}
+            data-gate-state={gateState}
+          >
+            <ol
+              className='flex items-center gap-1.5 text-xs font-semibold'
+              aria-label={t('production.review.gate.aria')}
+            >
+              {(['pencil', 'final'] as const).map((gate, idx) => {
+                const isActive = gate === reviewGate;
+                const isDone =
+                  (gate === 'pencil' && reviewGate === 'final') ||
+                  (gate === 'final' && gateState === 'done');
+                return (
+                  <li key={gate} className='flex items-center gap-1.5'>
+                    {idx > 0 && (
+                      <ChevronRight
+                        className='size-3.5 text-studio-ink-faint dark:text-stone-600'
+                        aria-hidden='true'
+                      />
+                    )}
+                    <span
+                      aria-current={isActive ? 'step' : undefined}
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5',
+                        isDone
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'
+                          : isActive
+                            ? 'border-orange-300 bg-studio-accent-soft text-orange-800 dark:border-orange-800 dark:bg-orange-950/30 dark:text-orange-200'
+                            : 'border-studio-line-soft text-studio-ink-faint dark:border-stone-800 dark:text-stone-500',
+                      )}
+                    >
+                      {isDone && <Check className='size-3.5' aria-hidden='true' />}
+                      {t(`production.review.gate.${gate}`)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className='text-xs text-studio-ink-muted dark:text-stone-400'>{gateDesc}</p>
+          </div>
+        )}
+
       {/* Cảnh báo lỗi lưới sản xuất kèm nút thử lại */}
       {isTaskGridError && (
         <div data-testid='taskgrid-error'>
@@ -1348,7 +1422,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           onSelectPanel={handleSelectPanelFromCanvas}
                           panelOpenCrMap={panelOpenCrMap}
                           isReviewDataPending={isReviewDataPending}
-                          canSelect={canReview && !stageReview.isSubmitting}
+                          canSelect={canReview && hasSubmission && !stageReview.isSubmitting}
                         />
                       </>
                     )
@@ -1483,6 +1557,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           onCommentChange={stageReview.setComment}
           isGate1Review={stageReview.isGate1Review}
           canReview={canReview}
+          hasSubmission={hasSubmission}
+          noSubmissionNotice={gateDesc}
           isSubmitting={stageReview.isSubmitting}
           approvalBlockText={stageReview.approvalBlockText}
           approvalBlockReason={stageReview.approvalBlockReason}
