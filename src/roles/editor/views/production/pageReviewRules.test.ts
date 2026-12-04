@@ -179,6 +179,22 @@ describe('pageReviewRules', () => {
       expect(result.disabledReason?.params?.layer).toBe('Layout');
     });
 
+    it('duyệt Final: Ink đã tự duyệt, lớp Tranh gửi qua ô Letter đang chờ để backend trả riêng Ink', () => {
+      const pageTasks = [
+        makeTask({ id: 't-sketch', pipelineStageId: 'st-sketch', status: 'Approved' }),
+        makeTask({ id: 't-ink', pipelineStageId: 'st-ink', status: 'Approved' }),
+        makeTask({ id: 't-letter', pipelineStageId: 'st-letter', status: 'Submitted' }),
+      ];
+
+      const art = getTargetTaskForLayer({ pageTasks, stages: mockStages, layer: 'Artwork', gate1StageId: 'st-sketch' });
+      expect(art.task?.id).toBe('t-letter');
+      expect(art.backendLayer).toBe('Artwork');
+
+      const letter = getTargetTaskForLayer({ pageTasks, stages: mockStages, layer: 'Lettering', gate1StageId: 'st-sketch' });
+      expect(letter.task?.id).toBe('t-letter');
+      expect(letter.backendLayer).toBe('Lettering');
+    });
+
     it('chọn đúng ô chữ cho lớp Chữ (Lettering) theo allowedRole Letterer', () => {
       const pageTasks = [
         makeTask({ id: 't-ink', pipelineStageId: 'st-ink', status: 'Submitted' }),

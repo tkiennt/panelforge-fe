@@ -119,6 +119,8 @@ export interface TargetTaskResult {
  * Xác định công đoạn Chữ theo trường allowedRole có thật của TaskGridStageDto,
  * hoặc slug từ pipeline stages thật.
  * Tuyệt đối không chọn ô không chờ duyệt (bỏ fallback [0]).
+ * Duyệt Final: lớp không có ô chờ duyệt (vd Ink đã tự duyệt, Letter đang chờ) thì gửi qua ô chờ duyệt của lớp kia,
+ * backend chuyển phiếu sang ô cuối nhánh đúng lớp và chỉ ô đó phải nộp lại.
  */
 export function getTargetTaskForLayer({
   pageTasks,
@@ -136,6 +138,12 @@ export function getTargetTaskForLayer({
   const activePageTasks = pageTasks.filter(
     (t) => t.status !== 'Cancelled' && stageById.get(t.pipelineStageId)?.isEnabled !== false,
   );
+  const isAwaiting = (t: StageTaskDto) => t.status === 'Submitted' || t.status === 'UnderReview';
+  const finalCarrier = (lettering: boolean) =>
+    activePageTasks.find((t) => {
+      if (!isAwaiting(t) || t.pipelineStageId === gate1StageId) return false;
+      return isLetteringStage(stageById.get(t.pipelineStageId), pipelineStages) === lettering;
+    });
 
   // Trang chờ bố cục (Gate 1)
   if (isGate1Review || layer === 'Layout') {
@@ -172,9 +180,7 @@ export function getTargetTaskForLayer({
     const letteringTasks = activePageTasks.filter((t) =>
       isLetteringStage(stageById.get(t.pipelineStageId), pipelineStages),
     );
-    const target = letteringTasks.find(
-      (t) => t.status === 'Submitted' || t.status === 'UnderReview',
-    );
+    const target = letteringTasks.find(isAwaiting) ?? finalCarrier(false);
 
     if (!target) {
       return {
@@ -204,7 +210,7 @@ export function getTargetTaskForLayer({
     return orderB - orderA;
   });
 
-  const target = sortedArtTasks.find((t) => t.status === 'Submitted' || t.status === 'UnderReview');
+  const target = sortedArtTasks.find(isAwaiting) ?? finalCarrier(true);
 
   if (!target) {
     return {
