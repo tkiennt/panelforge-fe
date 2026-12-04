@@ -9,6 +9,7 @@ export interface PanelStageCast {
   entryName?: string;
   variantLabel?: string;
   versionNumber?: number;
+  status?: string;
 }
 
 export interface PanelStageTarget {
@@ -48,11 +49,11 @@ export function labelPanelCast(
     const entity = chapterCast?.entities?.find((e) => e.bibleEntryId === c.bibleEntryId);
     const rev = entity?.availableRevisions?.find((r) => r.revisionId === c.revisionId);
     return {
-      bibleEntryId: c.bibleEntryId,
-      revisionId: c.revisionId,
+      ...c,
       ...(entity ? { entryName: entity.name } : {}),
       ...(rev?.variantLabel ? { variantLabel: rev.variantLabel } : {}),
       ...(rev ? { versionNumber: rev.versionNumber } : {}),
+      ...(rev ? { status: rev.status } : {}),
     };
   });
 }
@@ -64,7 +65,11 @@ export function listPanelTargets(pages: PageDto[], panels: PanelDto[]): PanelSta
     .map((p) => {
       const pageNumber =
         (p as { pageNumber?: number }).pageNumber ?? pageNumById.get(p.pageId) ?? 0;
-      return { key: panelStageKey(pageNumber, p.panelNumber), pageNumber, panelNumber: p.panelNumber };
+      return {
+        key: panelStageKey(pageNumber, p.panelNumber),
+        pageNumber,
+        panelNumber: p.panelNumber,
+      };
     })
     .filter((p) => p.pageNumber > 0)
     .sort((a, b) => a.pageNumber - b.pageNumber || a.panelNumber - b.panelNumber);

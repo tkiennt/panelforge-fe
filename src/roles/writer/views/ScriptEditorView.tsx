@@ -85,6 +85,7 @@ import {
 } from '../components/script/flow/scriptFlowAdapter';
 import { ScriptRightBiblePanel } from '../components/script/ScriptRightBiblePanel';
 import { PanelStageModal } from '../components/script/PanelStageModal';
+import type { NewEraFormValues } from '../components/script/NewEraForm';
 import {
   applyPanelStage,
   labelPanelCast,
@@ -606,14 +607,23 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     panelNumber?: number | null;
   } | null>(null);
   const setPanelStageRef = useRef<
-    ((pageNumber: number, panelNumber: number, castRevisions: PanelStageCast[] | null) => void) | null
+    | ((pageNumber: number, panelNumber: number, castRevisions: PanelStageCast[] | null) => void)
+    | null
   >(null);
   // Bản theo Panel đã đặt nhưng chưa lưu (key "trang.panel"); bỏ khi nạp lại Panel từ máy chủ.
   const [panelStageOverrides, setPanelStageOverrides] = useState<Record<string, PanelStageCast[]>>(
     {},
   );
   const registerSetPanelStage = useCallback(
-    (fn: ((pageNumber: number, panelNumber: number, castRevisions: PanelStageCast[] | null) => void) | null) => {
+    (
+      fn:
+        | ((
+            pageNumber: number,
+            panelNumber: number,
+            castRevisions: PanelStageCast[] | null,
+          ) => void)
+        | null,
+    ) => {
       setPanelStageRef.current = fn;
     },
     [],
@@ -806,7 +816,11 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     async (entryId: string, revisionId: string | null) => {
       if (!currentChapter?.id) return null;
       try {
-        return await chapterCastService.previewChapterCastRevision(currentChapter.id, entryId, revisionId);
+        return await chapterCastService.previewChapterCastRevision(
+          currentChapter.id,
+          entryId,
+          revisionId,
+        );
       } catch (err: any) {
         notify(
           t('production.cast.revisionPreviewFailed', 'Không xem trước được thay đổi bản'),
@@ -847,6 +861,37 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     [currentChapter?.id, loadChapterCast, notify, t],
   );
 
+  const handleCreateChapterEra = useCallback(
+    async (entryId: string, values: NewEraFormValues) => {
+      const currentSeriesId = seriesId || currentChapter?.seriesId;
+      if (!currentSeriesId || !currentChapter?.id) return;
+      await bibleService.createVariant(currentSeriesId, entryId, {
+        ...values,
+        chapterId: currentChapter.id,
+        bindTo: 'chapter',
+      });
+      await loadChapterCast(currentChapter.id);
+    },
+    [seriesId, currentChapter?.seriesId, currentChapter?.id, loadChapterCast],
+  );
+
+  const handleCreatePanelEra = useCallback(
+    async (entryId: string, values: NewEraFormValues) => {
+      const currentSeriesId = seriesId || currentChapter?.seriesId;
+      if (!currentSeriesId || !currentChapter?.id) {
+        throw new Error(t('production.cast.newEraCreateFailed', 'Không thể tạo thời kỳ mới.'));
+      }
+      const revision = await bibleService.createVariant(currentSeriesId, entryId, {
+        ...values,
+        chapterId: currentChapter.id,
+        bindTo: 'panel',
+      });
+      await loadChapterCast(currentChapter.id);
+      return revision;
+    },
+    [seriesId, currentChapter?.seriesId, currentChapter?.id, loadChapterCast, t],
+  );
+
   // Q5 / Q23: chỉ Writer, khi kịch bản chưa Frozen và chương chưa khoá, mới đổi bản chương và giai đoạn Panel.
   const canEditCast =
     (normRole === 'WRITER' || effectiveRole === 'WRITER') && canEditScript && !isChapterLocked;
@@ -883,7 +928,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       const panel = chapterPanels.find(
         (p) =>
           p.panelNumber === target.panelNumber &&
-          ((p as { pageNumber?: number }).pageNumber === target.pageNumber || pageIds.has(p.pageId)),
+          ((p as { pageNumber?: number }).pageNumber === target.pageNumber ||
+            pageIds.has(p.pageId)),
       );
       return labelPanelCast(readPanelCast(panel), chapterCast);
     },
@@ -891,7 +937,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   );
 
   const handleApplyPanelStage = useCallback(
-    (keys: string[], entryId: string, revisionId: string | null) => {
+    (keys: string[], entryId: string, revisionId: string | null, createdStage?: PanelStageCast) => {
       const setStage = setPanelStageRef.current;
       if (!setStage) return;
       const next: Record<string, PanelStageCast[]> = {};
@@ -901,7 +947,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         const updated = labelPanelCast(
           applyPanelStage(
             currentPanelStages(key),
-            revisionId ? { bibleEntryId: entryId, revisionId } : { bibleEntryId: entryId, revisionId: null },
+            revisionId
+              ? (createdStage ?? { bibleEntryId: entryId, revisionId })
+              : { bibleEntryId: entryId, revisionId: null },
           ),
           chapterCast,
         );
@@ -3279,6 +3327,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onChangeChapterRevision={handleChangeChapterRevision}
               onPreviewChapterRevision={handlePreviewChapterRevision}
               onOpenPanelStage={() => setIsPanelStageModalOpen(true)}
+              onCreateChapterEra={handleCreateChapterEra}
             />
           </aside>
         )}
@@ -3291,6 +3340,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             entities={chapterCast?.entities?.filter((e) => !e.isCrowd) ?? []}
             currentStages={currentPanelStages}
             onApply={handleApplyPanelStage}
+            onCreateEra={handleCreatePanelEra}
           />
         )}
 

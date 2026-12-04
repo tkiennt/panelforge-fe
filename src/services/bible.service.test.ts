@@ -361,6 +361,8 @@ describe('bibleService', () => {
         description: 'Trang phục chiến đấu',
         summary: 'Thêm biến thể mới',
         variantLabel: 'Trang phục chiến đấu',
+        chapterId: 'chapter-1',
+        bindTo: 'chapter' as const,
       };
       post.mockResolvedValueOnce({ data: { id: 'rev-var', stageName: 'Trang phục chiến đấu' } });
 

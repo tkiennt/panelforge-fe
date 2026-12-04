@@ -197,6 +197,24 @@ describe('scriptFlowAdapter', () => {
     expect(snapshot.lines[0].stageDirection).toBe('Panel 3 cho thấy cả thành phố');
   });
 
+  it('docToScript giữ castRevisions rỗng để lưu việc gỡ giai đoạn cuối của Panel', () => {
+    const snapshot = docToScript(
+      toNode({
+        type: 'doc',
+        content: [
+          { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+          {
+            type: 'scriptLine',
+            attrs: { el: 'panel', refId: PANEL_1, castRevisions: [] },
+          },
+        ],
+      }),
+      'scene-1',
+    );
+
+    expect(snapshot.pages[0].panels[0].castRevisions).toEqual([]);
+  });
+
   it('lưu rồi nạp lại giữ nguyên tài liệu', () => {
     const original = scriptToDoc(
       [
@@ -506,7 +524,11 @@ describe('panelCastUpdate', () => {
       { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
       {
         type: 'scriptLine',
-        attrs: { el: 'panel', refId: PANEL_1, castRevisions: [{ bibleEntryId: ENTRY, revisionId: REV }] },
+        attrs: {
+          el: 'panel',
+          refId: PANEL_1,
+          castRevisions: [{ bibleEntryId: ENTRY, revisionId: REV }],
+        },
       },
     ],
   };

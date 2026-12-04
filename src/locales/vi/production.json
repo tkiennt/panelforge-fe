@@ -2818,7 +2818,18 @@
     "previewNoImpact": "Không chương nào khác bị ảnh hưởng.",
     "previewWarningsHint": "Cảnh báo không chặn việc đổi bản.",
     "confirmRevisionChange": "Xác nhận đổi bản",
-    "revisionPreviewFailed": "Không xem trước được thay đổi bản"
+    "revisionPreviewFailed": "Không xem trước được thay đổi bản",
+    "newEraOption": "+ Thời kỳ mới…",
+    "newEraName": "Tên thời kỳ",
+    "newEraNameRequired": "Tên thời kỳ là bắt buộc.",
+    "newEraAge": "Tuổi",
+    "newEraArtistNotes": "Ghi chú cho Artist",
+    "newEraSave": "Lưu",
+    "newEraCreateFailed": "Không thể tạo thời kỳ mới.",
+    "eraStatusDraft": "Nháp – chờ Artist vẽ",
+    "eraStatusSubmitted": "Đã nộp – chờ Editor khoá",
+    "eraStatusRework": "Vẽ lại",
+    "eraStatusLocked": "Đã khoá"
   },
   "seriesDashboard": {
     "workBoard": "Bảng việc",

@@ -684,11 +684,12 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
         const panelCastRevs =
           (node.attrs.castRevisions as { bibleEntryId: string; revisionId: string }[] | null) ??
           null;
+        const hasExplicitPanelCast = Array.isArray(panelCastRevs);
         pages[pages.length - 1].panels.push({
           panelNumber: panelNo,
           panelId: refId,
           direction: text,
-          ...(panelCastRevs && panelCastRevs.length > 0 ? { castRevisions: panelCastRevs } : {}),
+          ...(hasExplicitPanelCast ? { castRevisions: panelCastRevs } : {}),
         });
         return;
       }

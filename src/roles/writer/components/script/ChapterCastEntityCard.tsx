@@ -8,6 +8,11 @@ import type {
   ChapterCastItemDto,
   SetChapterCastRevisionResultDto,
 } from '@/services/chapterCast.service';
+import { EraStatusBadge } from './EraStatusBadge';
+import { useEraStatusLabel } from './eraStatus';
+import { NewEraForm, type NewEraFormValues } from './NewEraForm';
+
+const NEW_ERA_VALUE = '__new-era__';
 
 export interface ChapterCastEntityCardProps {
   entity: ChapterCastItemDto;
@@ -21,6 +26,7 @@ export interface ChapterCastEntityCardProps {
     entryId: string,
     revisionId: string | null,
   ) => Promise<SetChapterCastRevisionResultDto | null>;
+  onCreateEra?: (entryId: string, values: NewEraFormValues) => Promise<void>;
   onSelect?: () => void;
 }
 
@@ -34,22 +40,21 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
   canEdit,
   onChangeRevision,
   onPreviewRevision,
+  onCreateEra,
   onSelect,
 }) => {
   const { t } = useTranslation('production');
+  const statusLabel = useEraStatusLabel();
   const selectId = useId();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SetChapterCastRevisionResultDto | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
+  const [showNewEraForm, setShowNewEraForm] = useState(false);
 
   const revisionText = (rev: { variantLabel?: string | null; versionNumber: number }) =>
     `${rev.variantLabel || t('production.cast.defaultVariant', 'Mặc định')} · v${rev.versionNumber}`;
   const optionText = (rev: ChapterCastAvailableRevisionDto) =>
-    `${revisionText(rev)} (${
-      rev.isCanonLocked
-        ? t('production.cast.lockedStatus', 'Đã khóa')
-        : t('production.cast.pendingStatus', 'Chờ khóa')
-    })`;
+    `${revisionText(rev)} (${statusLabel(rev.status)})`;
 
   const bound = entity.boundRevision;
   const sourceLabel = entity.chosenByWriter
@@ -116,16 +121,14 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
         >
           {entity.name}
         </button>
-        <Badge size='sm' tone={bound?.isCanonLocked ? 'success' : 'warning'} className='shrink-0'>
-          {bound?.isCanonLocked
-            ? t('production.cast.lockedStatus', 'Đã khóa')
-            : t('production.cast.pendingStatus', 'Chờ khóa')}
-        </Badge>
+        {bound && <EraStatusBadge status={bound.status} className='shrink-0' />}
       </div>
 
       <div className='flex flex-wrap items-center gap-1.5 text-xs'>
         <span className='text-studio-ink-muted'>
-          {bound ? revisionText(bound) : t('production.cast.noBoundRevision', 'Chưa gắn bản tạo hình nào')}
+          {bound
+            ? revisionText(bound)
+            : t('production.cast.noBoundRevision', 'Chưa gắn bản tạo hình nào')}
         </span>
         <Badge size='sm' tone={entity.chosenByWriter ? 'info' : 'neutral'}>
           {sourceLabel}
@@ -135,13 +138,16 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
       {entity.panelRevisions.length > 0 && (
         <ul className='text-xs text-studio-ink-subtle space-y-0.5'>
           {entity.panelRevisions.map((p) => (
-            <li key={p.panelId}>
-              {t('production.cast.pagePanelFormat', {
-                page: p.pageNumber,
-                panel: p.panelNumber,
-                defaultValue: `Trang ${p.pageNumber} · Panel ${p.panelNumber}`,
-              })}
-              : {revisionText(p)}
+            <li key={p.panelId} className='flex flex-wrap items-center gap-1'>
+              <span>
+                {t('production.cast.pagePanelFormat', {
+                  page: p.pageNumber,
+                  panel: p.panelNumber,
+                  defaultValue: `Trang ${p.pageNumber} · Panel ${p.panelNumber}`,
+                })}
+                : {revisionText(p)}
+              </span>
+              <EraStatusBadge status={p.status} />
             </li>
           ))}
         </ul>
@@ -152,7 +158,7 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
           <label htmlFor={selectId} className='block text-xs font-semibold text-studio-ink-muted'>
             {t('production.cast.changeChapterRevision', 'Đổi bản tạo hình chương:')}
           </label>
-          {entity.availableRevisions.length === 0 ? (
+          {entity.availableRevisions.length === 0 && !onCreateEra ? (
             <p className='text-xs text-studio-ink-faint'>
               {t('production.cast.noRevisionsForEntity', 'Mục này chưa có bản tạo hình nào.')}
             </p>
@@ -162,16 +168,36 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
               disabled={busy || pending != null}
               value={selectValue}
               onChange={(e) => {
-                if (e.target.value) void request(e.target.value);
+                if (e.target.value === NEW_ERA_VALUE) {
+                  setShowNewEraForm(true);
+                } else if (e.target.value) {
+                  void request(e.target.value);
+                }
               }}
             >
-              <option value=''>{t('production.cast.selectRevisionPlaceholder', '-- Chọn bản --')}</option>
+              <option value=''>
+                {t('production.cast.selectRevisionPlaceholder', '-- Chọn bản --')}
+              </option>
               {entity.availableRevisions.map((rev) => (
                 <option key={rev.revisionId} value={rev.revisionId}>
                   {optionText(rev)}
                 </option>
               ))}
+              {onCreateEra && (
+                <option value={NEW_ERA_VALUE}>
+                  {t('production.cast.newEraOption', '+ Thời kỳ mới…')}
+                </option>
+              )}
             </Select>
+          )}
+          {showNewEraForm && onCreateEra && (
+            <NewEraForm
+              onCancel={() => setShowNewEraForm(false)}
+              onSubmit={async (values) => {
+                await onCreateEra(entity.bibleEntryId, values);
+                setShowNewEraForm(false);
+              }}
+            />
           )}
           {entity.chosenByWriter && !pending && (
             <Button
@@ -193,7 +219,10 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
           tone={warnings.length > 0 ? 'warning' : 'info'}
           title={t('production.cast.previewTitle', 'Xem trước thay đổi bản')}
         >
-          <p>{affectedText ?? t('production.cast.previewNoImpact', 'Không chương nào khác bị ảnh hưởng.')}</p>
+          <p>
+            {affectedText ??
+              t('production.cast.previewNoImpact', 'Không chương nào khác bị ảnh hưởng.')}
+          </p>
           {warnings.map((w) => (
             <p key={w}>{w}</p>
           ))}
@@ -203,7 +232,12 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
             </p>
           )}
           <div className='flex flex-wrap gap-1.5 pt-1.5'>
-            <Button size='sm' variant='primary' disabled={busy} onClick={() => void change(pending.revisionId)}>
+            <Button
+              size='sm'
+              variant='primary'
+              disabled={busy}
+              onClick={() => void change(pending.revisionId)}
+            >
               {t('production.cast.confirmRevisionChange', 'Xác nhận đổi bản')}
             </Button>
             <Button size='sm' variant='ghost' disabled={busy} onClick={() => setPending(null)}>
