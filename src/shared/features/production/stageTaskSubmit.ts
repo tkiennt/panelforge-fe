@@ -4,6 +4,10 @@ import type { StageTaskDto } from '@/types';
 export const needsStartBeforeSubmit = (cell: Pick<StageTaskDto, 'status' | 'isStartable'>) =>
   (cell.status === 'Assigned' || cell.status === 'ReworkRequired') && Boolean(cell.isStartable);
 
+/** Ô chưa bắt đầu được vì công đoạn trước của trang chưa được duyệt (backend trả isStartable = false). */
+export const isWaitingForPreviousStage = (cell: Pick<StageTaskDto, 'status' | 'isStartable'>) =>
+  (cell.status === 'Assigned' || cell.status === 'ReworkRequired') && cell.isStartable === false;
+
 interface ErrorPayload {
   message?: string;
   error?: string;

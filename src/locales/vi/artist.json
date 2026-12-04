@@ -450,6 +450,7 @@
     "submitLetterBlockedTitle": "Chưa đủ chữ để nộp",
     "cannotSubmitStageTitle": "Không thể nộp công đoạn",
     "noAssignmentForStageDesc": "Bạn chưa có phân công phù hợp cho công đoạn \"{stage}\" trong chương này.",
+    "waitingPreviousStageDesc": "Công đoạn trước của trang này chưa được Editor duyệt, nên chưa nộp được \"{stage}\". Chờ duyệt xong rồi nộp.",
     "submitStageErrorTitle": "Không nộp được công đoạn",
     "submitPageMissingPanelsTitle": "Trang chưa đủ khung để nộp",
     "submitPageMissingPanelsDesc": "Trang {page} còn thiếu ảnh ở {count} khung. Hãy hoàn tất và lưu tất cả khung trước khi nộp.",
