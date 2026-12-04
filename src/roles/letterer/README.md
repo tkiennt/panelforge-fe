@@ -7,6 +7,7 @@ Chuyên viên chèn thoại (Letterer) chịu trách nhiệm chèn bóng thoại
 ## 2. Route & Màn hình
 
 - **Route mặc định**: `/workspaces/{wsId}/series/{seriesId}/letterer`
+- **Kịch bản tham chiếu**: `series/:seriesId/script` dùng màn chung `shared/features/script-list/ScriptChapterList` (bảng gọn, sắp xếp theo chương/tiêu đề/trạng thái/ngày, chỉ "Xem kịch bản" và "Đọc demo").
 - **Màn hình chính**:
   - `LettererDeskView` (bọc `ArtistDeskView` tab Thoại):
     - Cột trái: `LetteringScriptPanel` (Script truyện & danh sách thoại).
