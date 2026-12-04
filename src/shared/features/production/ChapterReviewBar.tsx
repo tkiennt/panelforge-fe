@@ -89,13 +89,13 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
             {t('production.readTab.chapterReview.pagesFinal', { done, total })}
           </span>
         </p>
-        <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-          {isConfirmed
-            ? t('production.readTab.chapterReview.confirmed')
-            : allFinal
+        {!isConfirmed && (
+          <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+            {allFinal
               ? t('production.readTab.chapterReview.hint')
               : t('production.readTab.chapterReview.waitingPages')}
-        </p>
+          </p>
+        )}
         {confirm.isError && (
           <p role='alert' className='mt-1 text-xs text-rose-600 dark:text-rose-400'>
             {(confirm.error as Error).message}
