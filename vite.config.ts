@@ -11,6 +11,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    // Cache dep-optimize theo từng checkout: sandbox worktree dùng chung node_modules qua junction, để mặc định
+    // (node_modules/.vite) thì dev server của sandbox ghi đè cache của :3000 → hai bản React, lỗi "reading 'useRef'".
+    cacheDir: path.resolve(__dirname, '.vite'),
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
