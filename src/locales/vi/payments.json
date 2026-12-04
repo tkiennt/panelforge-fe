@@ -94,7 +94,7 @@
   "bank": {
     "notConfigured": "Chưa cấu hình tài khoản nhận tiền",
     "modalTitle": "Cấu hình Tài khoản Ngân hàng Nhận Tiền VietQR",
-    "modalSubtitle": "Độc giả Mobile quét mã VietQR sẽ chuyển khoản trực tiếp vào tài khoản này.",
+    "modalSubtitle": "Tài khoản nhận doanh thu của Studio (lưu để tham chiếu). Tiền độc giả quét VietQR được chuyển vào tài khoản SePay của nền tảng và đối soát tự động.",
     "bankLabel": "Ngân hàng thụ hưởng",
     "accountNoLabel": "Số tài khoản",
     "accountNoInvalid": "Số tài khoản chỉ gồm 6–19 chữ số.",
@@ -117,7 +117,7 @@
     "rejectErrorTitle": "Lỗi từ chối giao dịch",
     "rejectErrorDesc": "Không thể từ chối giao dịch.",
     "bankSavedTitle": "Đã lưu tài khoản VietQR",
-    "bankSavedDesc": "Tài khoản {accountNo} - {bankName} đã sẵn sàng nhận thanh toán.",
+    "bankSavedDesc": "Đã lưu tài khoản {accountNo} - {bankName} vào hồ sơ Studio.",
     "bankErrorTitle": "Lỗi lưu tài khoản",
     "bankErrorDesc": "Không thể cập nhật tài khoản ngân hàng."
   },

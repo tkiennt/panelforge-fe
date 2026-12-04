@@ -94,7 +94,7 @@
   "bank": {
     "notConfigured": "Payout account not configured",
     "modalTitle": "VietQR Payout Bank Account",
-    "modalSubtitle": "Mobile readers scanning the VietQR code transfer directly to this account.",
+    "modalSubtitle": "Studio payout account (for reference). Reader VietQR payments go to the platform SePay account and are reconciled automatically.",
     "bankLabel": "Bank",
     "accountNoLabel": "Account number",
     "accountNoInvalid": "Account number must be 6–19 digits.",
@@ -117,7 +117,7 @@
     "rejectErrorTitle": "Rejection failed",
     "rejectErrorDesc": "Could not reject the transaction.",
     "bankSavedTitle": "VietQR account saved",
-    "bankSavedDesc": "Account {accountNo} - {bankName} is ready to receive payments.",
+    "bankSavedDesc": "Saved account {accountNo} - {bankName} to the Studio profile.",
     "bankErrorTitle": "Failed to save account",
     "bankErrorDesc": "Could not update the bank account."
   },
