@@ -126,20 +126,21 @@ describe('PanelModelSheetBlock', () => {
     expect(screen.getByTestId('model-sheet-entry-name')).toHaveTextContent('Naruto Uzumaki');
     expect(screen.getByTestId('model-sheet-image')).toHaveAttribute(
       'src',
-      'https://example.com/naruto.png',
+      'https://example.com/naruto-concept.png',
     );
-    expect(screen.getByTestId('model-sheet-stage-label')).toHaveTextContent(/v1/);
+    expect(screen.getByTestId('model-sheet-stage-label')).toHaveTextContent(/· v1/);
+    expect(screen.queryByTestId('model-sheet-panel-stage-chip')).not.toBeInTheDocument();
   });
 
-  it('renders label like Flashback - <variant> v1 when panel has its own stage', async () => {
-    vi.mocked(bibleService.getPanelBible).mockResolvedValueOnce([mockFlashbackEntry]);
+  it('renders <era> · v<n> label and per-panel chip only when isPanelStage', async () => {
+    vi.mocked(bibleService.getPanelBible).mockResolvedValueOnce([
+      { ...mockFlashbackEntry, isPanelStage: true },
+    ]);
 
     render(
       <PanelModelSheetBlock
         panelId='panel-uuid-2'
         panelNumber={2}
-        hasOwnStage={true}
-        panelStage='Flashback'
       />,
     );
 
@@ -149,7 +150,7 @@ describe('PanelModelSheetBlock', () => {
 
     expect(screen.getByTestId('model-sheet-entry-name')).toHaveTextContent('Sasuke Uchiha');
     const label = screen.getByTestId('model-sheet-stage-label');
-    // Kiểm tra nhãn dạng "Flashback - Lúc nhỏ v2" hoặc "Hồi tưởng · Lúc nhỏ v2"
-    expect(label.textContent).toMatch(/(Flashback|Hồi tưởng).*Lúc nhỏ.*v2/);
+    expect(label.textContent).toBe('Lúc nhỏ · v2');
+    expect(screen.getByTestId('model-sheet-panel-stage-chip')).toBeInTheDocument();
   });
 });

@@ -85,6 +85,7 @@ export interface BibleEntryDto {
   isActive?: boolean;
   effectiveRevision?: BibleEntryRevisionDto | null;
   pendingReviewRevision?: BibleEntryRevisionDto | null;
+  isPanelStage?: boolean;
   createdAt: string;
   updatedAt?: string | null;
   isStub?: boolean;
@@ -699,6 +700,7 @@ export interface BibleDesignQueueItemDto {
   isStub?: boolean;
   isPriorityRework?: boolean;
   waitingChapterNumbers?: number[] | null;
+  panelUsages?: { chapterNumber: number; pageNumber: number; panelNumber: number }[];
 }
 
 export interface SubmitConceptArtRequest {

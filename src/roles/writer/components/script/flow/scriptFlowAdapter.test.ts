@@ -106,7 +106,7 @@ describe('scriptFlowAdapter', () => {
       ['character', 'MIA:'],
       ['parens', 'nghĩ'],
       ['dialogue', 'Hắn nói dối'],
-      ['caption', 'Nửa đêm'],
+      ['action', 'Nửa đêm'],
       ['sfx', 'BÙM'],
     ]);
   });
@@ -138,7 +138,7 @@ describe('scriptFlowAdapter', () => {
 
     const saved = docToScript(toNode(doc), 'scene-1').lines;
     expect(saved.map((l) => [l.kind, l.text])).toEqual([
-      [ScriptLineKind.Action, 'Akira nhìn xuống đoàn xe'],
+      [ScriptLineKind.Narration, 'Akira nhìn xuống đoàn xe'],
       [ScriptLineKind.Dialogue, 'Chuẩn bị đi!'],
     ]);
     // Dòng thoại giữ id cũ; dòng chỉ dẫn tách ra nhận id mới
@@ -187,7 +187,7 @@ describe('scriptFlowAdapter', () => {
     expect(
       snapshot.lines.map((l) => [l.kind, l.speakerLabel, l.text, l.pageNumber, l.panelNumber]),
     ).toEqual([
-      [ScriptLineKind.Action, null, 'Panel 3 cho thấy cả thành phố', 1, 1],
+      [ScriptLineKind.Narration, null, 'Panel 3 cho thấy cả thành phố', 1, 1],
       [ScriptLineKind.Dialogue, 'KAI (OFF)', 'Đi thôi', 1, 1],
       [ScriptLineKind.Thought, 'MIA', 'Hắn nói dối', 1, 1],
       [ScriptLineKind.Narration, null, 'Nửa đêm', 2, 1],
@@ -233,7 +233,7 @@ describe('scriptFlowAdapter', () => {
     );
     const snapshot = docToScript(toNode(original), 'scene-1');
     expect(snapshot.lines.map((l) => [l.scriptLineId, l.kind, l.text])).toEqual([
-      ['l0', ScriptLineKind.Action, 'Mưa'],
+      ['l0', ScriptLineKind.Narration, 'Mưa'],
       ['l1', ScriptLineKind.Dialogue, 'Lạnh quá'],
     ]);
     expect(snapshot.pages[0].panels[0]).toEqual({
@@ -325,7 +325,7 @@ describe('scriptFlowAdapter', () => {
 
     expect(pan1.lines![0]).toEqual({
       id: lineId,
-      kind: ScriptLineKind.Action,
+      kind: ScriptLineKind.Narration,
       speakerLabel: null,
       text: 'Akira nhìn xuống',
       refs: [{ bibleEntryId: entryId, surfaceText: 'Akira', newDraft: null }],

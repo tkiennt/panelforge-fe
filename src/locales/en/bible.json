@@ -52,8 +52,8 @@
     "error": "Failed to load Model Sheets for this panel.",
     "retry": "Retry",
     "defaultVariant": "Default",
-    "stageLabel": "Flashback - {variant} v{version}",
-    "normalLabel": "{variant} v{version}",
+    "stageLabel": "{variant} · v{version}",
+    "panelStageChip": "Per panel",
     "variant": "Variant",
     "revision": "Revision",
     "noImage": "No image"

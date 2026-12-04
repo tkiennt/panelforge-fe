@@ -206,6 +206,10 @@
     "layer": "Lớp",
     "layerArtwork": "Tranh",
     "layerLettering": "Chữ",
+    "layerReturnHint": {
+      "Artwork": "Artist nộp lại Ink/Color của trang. Bài nộp Letter được giữ.",
+      "Lettering": "Letterer nộp lại Letter của trang. Bài nộp Ink/Color được giữ."
+    },
     "layerLayout": "Bố cục",
     "commentPlaceholder": "Cần sửa gì?",
     "requestChangesBtn": "Yêu cầu sửa {count} khung · {layer}",
@@ -694,11 +698,11 @@
       "toolbar": "Loại dòng",
       "save": "Lưu",
       "saveFailed": "Chưa lưu được kịch bản",
-      "help": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Shift+Tab: lùi loại dòng · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu",
+      "help": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Shift+Tab: lùi loại dòng · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu",
       "el": {
         "page": "Trang",
         "panel": "Panel",
-        "action": "Hành động",
+        "action": "Lời dẫn",
         "character": "Nhân vật",
         "parens": "( ) Sắc thái",
         "dialogue": "Thoại",
@@ -718,7 +722,7 @@
           "XL": "Rất lớn"
         }
       },
-      "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu"
+      "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu"
     },
     "scenes": {
       "title": "Phân cảnh",

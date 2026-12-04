@@ -842,7 +842,7 @@ export function convertBlocksToEditorNodes(
       case 'caption':
         nodes.push({
           type: 'scriptLine',
-          attrs: { el: 'caption' as GnElement },
+          attrs: { el: 'action' as GnElement },
           content: [{ type: 'text', text: block.content }],
         });
         break;

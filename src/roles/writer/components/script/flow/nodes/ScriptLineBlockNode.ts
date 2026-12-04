@@ -380,9 +380,9 @@ export function actionToCharacterAndDialogue(editor: Editor, name: string): bool
 }
 
 /** Từ khoá trước ":" là nhãn loại dòng, không phải tên nhân vật. */
-const LABEL_KEYWORDS: Record<string, 'sfx' | 'caption'> = { SFX: 'sfx', CAPTION: 'caption' };
+const LABEL_KEYWORDS: Record<string, 'sfx' | 'action'> = { SFX: 'sfx', CAPTION: 'action' };
 
-export function labelKeywordElement(text: string): 'sfx' | 'caption' | null {
+export function labelKeywordElement(text: string): 'sfx' | 'action' | null {
   return LABEL_KEYWORDS[text.replace(/:+$/, '').trim().toUpperCase()] ?? null;
 }
 
@@ -390,7 +390,7 @@ export function labelKeywordElement(text: string): 'sfx' | 'caption' | null {
  * Khi gõ "SFX:" / "CAPTION:" trên dòng Hành động: đổi dòng sang loại đó và xoá từ khoá
  * (nhãn đã vẽ bằng decoration), thay vì hiểu nhầm là tên nhân vật rồi sang dòng Thoại.
  */
-export function actionToLabeledLine(editor: Editor, el: 'sfx' | 'caption'): boolean {
+export function actionToLabeledLine(editor: Editor, el: 'sfx' | 'action'): boolean {
   const line = currentLine(editor.state);
   if (!line || line.el !== 'action') return false;
   const start = line.pos + 1;

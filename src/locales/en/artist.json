@@ -388,7 +388,11 @@
     "readChapterTooltip": "Read full chapter demo",
     "emptyNoChapters": "No chapters yet",
     "emptyNoChaptersHint": "Contact Producer to add chapters and assign work.",
-    "openDesk": "Open workspace"
+    "openDesk": "Open workspace",
+    "pendingDesignTitle": "Designs to draw ({count})",
+    "pendingDesignDefaultStage": "Default",
+    "pendingDesignChapterLocation": "Ch {chapter}",
+    "pendingDesignPanelLocation": "Ch {chapter} · Page {page} · Panel {panel}"
   },
   "deskView": {
     "sceneTitleFallback": "Scene {number}",

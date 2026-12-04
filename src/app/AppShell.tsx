@@ -283,6 +283,7 @@ export function AppShell({
 
   const isEditor = effectiveRole === 'EDITOR';
   const isLetterer = effectiveRole === 'LETTERER';
+  const isArtist = effectiveRole === 'ARTIST';
   const isEditorProductionRoute = isEditor && location.pathname.includes('/production');
   const isLettererProductionRoute =
     isLetterer &&
@@ -379,7 +380,7 @@ export function AppShell({
   const { data: sidebarChaptersData } = useQuery({
     queryKey: ['chapters', seriesId],
     queryFn: () => (seriesId ? chapterService.getChaptersBySeries(seriesId, 1, 100) : null),
-    enabled: Boolean((isEditor || isLetterer) && isSeriesContext && seriesId),
+    enabled: Boolean((isEditor || isLetterer || isArtist) && isSeriesContext && seriesId),
   });
 
   const sidebarChapters: ChapterDto[] = useMemo(() => {
@@ -415,11 +416,14 @@ export function AppShell({
   const { data: bibleDesignQueue = [] } = useQuery({
     queryKey: ['bible-design-queue', seriesId],
     queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
-    enabled: Boolean((isEditor || isLetterer) && isSeriesContext && seriesId),
+    enabled: Boolean((isEditor || isLetterer || isArtist) && isSeriesContext && seriesId),
     staleTime: 30 * 1000,
   });
   const hasPendingBibleItems = (bibleDesignQueue ?? []).some(
     (b) => b.reviewStatus === 'ConceptSubmitted' || (b.reviewStatus as unknown) === 2,
+  );
+  const hasBibleItemsToDraw = (bibleDesignQueue ?? []).some(
+    (b) => b.reviewStatus === 'Draft' || b.reviewStatus === 'ReworkRequired',
   );
 
   // Dynamic configuration based on context
@@ -822,6 +826,7 @@ export function AppShell({
         ...myGroup,
         ...contributorSeriesNav(effectiveRole, workspaceId!, seriesId!, t, {
           pathname: location.pathname,
+          ...(isArtist ? { bibleNeedsDrawing: hasBibleItemsToDraw } : {}),
           ...(effectiveRole === 'LETTERER'
             ? {
                 pendingCount: lettererTodos.seriesTodoCounts[seriesId!] ?? 0,
