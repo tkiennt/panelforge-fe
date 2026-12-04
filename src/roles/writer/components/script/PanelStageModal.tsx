@@ -4,6 +4,12 @@ import { useTranslation } from '@/lib/i18n';
 import { Button, Field, Modal, Select } from '@/shared/ui';
 import type { ChapterCastItemDto } from '@/services/chapterCast.service';
 import type { PanelStageCast, PanelStageTarget } from './chapterCastStage';
+import type { BibleEntryRevisionDto } from '@/services/bible.service';
+import { EraStatusBadge } from './EraStatusBadge';
+import { useEraStatusLabel } from './eraStatus';
+import { NewEraForm, type NewEraFormValues } from './NewEraForm';
+
+const NEW_ERA_VALUE = '__new-era__';
 
 export interface PanelStageModalProps {
   isOpen: boolean;
@@ -12,7 +18,13 @@ export interface PanelStageModalProps {
   entities: ChapterCastItemDto[];
   /** Bản riêng hiện có của Panel (gồm cả thay đổi chưa lưu). */
   currentStages: (key: string) => PanelStageCast[];
-  onApply: (keys: string[], entryId: string, revisionId: string | null) => void;
+  onApply: (
+    keys: string[],
+    entryId: string,
+    revisionId: string | null,
+    createdStage?: PanelStageCast,
+  ) => void;
+  onCreateEra?: (entryId: string, values: NewEraFormValues) => Promise<BibleEntryRevisionDto>;
 }
 
 export const PanelStageModal: React.FC<PanelStageModalProps> = ({
@@ -22,18 +34,22 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
   entities,
   currentStages,
   onApply,
+  onCreateEra,
 }) => {
   const { t } = useTranslation('production');
+  const statusLabel = useEraStatusLabel();
   const groupId = useId();
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [entryId, setEntryId] = useState('');
   const [revisionId, setRevisionId] = useState('');
+  const [showNewEraForm, setShowNewEraForm] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setSelectedKeys([]);
     setEntryId('');
     setRevisionId('');
+    setShowNewEraForm(false);
   }, [isOpen]);
 
   const entity = entities.find((e) => e.bibleEntryId === entryId);
@@ -42,10 +58,16 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
   const entityName = (id: string) => entities.find((e) => e.bibleEntryId === id)?.name ?? id;
 
   const toggleKey = (key: string) =>
-    setSelectedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+    setSelectedKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    );
 
-  const apply = (rev: string | null) => {
-    onApply(selectedKeys, entryId, rev);
+  const apply = (rev: string | null, createdStage?: PanelStageCast) => {
+    if (createdStage) {
+      onApply(selectedKeys, entryId, rev, createdStage);
+    } else {
+      onApply(selectedKeys, entryId, rev);
+    }
     onClose();
   };
 
@@ -94,7 +116,10 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
               {targets.map((target) => {
                 const stages = currentStages(target.key);
                 return (
-                  <label key={target.key} className='flex items-start gap-2 text-xs text-studio-ink cursor-pointer'>
+                  <label
+                    key={target.key}
+                    className='flex items-start gap-2 text-xs text-studio-ink cursor-pointer'
+                  >
                     <input
                       type='checkbox'
                       checked={selectedKeys.includes(target.key)}
@@ -107,9 +132,21 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                         defaultValue: `Trang ${target.pageNumber} · Panel ${target.panelNumber}`,
                       })}
                       {stages.length > 0 && (
-                        <span className='text-studio-ink-subtle'>
+                        <span className='inline-flex flex-wrap items-center gap-1 text-studio-ink-subtle'>
                           {' '}
-                          [{stages.map((s) => `${entityName(s.bibleEntryId)} · ${revisionText(s)}`).join(', ')}]
+                          [
+                          {stages
+                            .map((s) => `${entityName(s.bibleEntryId)} · ${revisionText(s)}`)
+                            .join(', ')}
+                          ]
+                          {stages.map((stage) =>
+                            stage.status ? (
+                              <EraStatusBadge
+                                key={`${stage.bibleEntryId}-${stage.revisionId}`}
+                                status={stage.status}
+                              />
+                            ) : null,
+                          )}
                         </span>
                       )}
                     </span>
@@ -126,6 +163,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
             onChange={(e) => {
               setEntryId(e.target.value);
               setRevisionId('');
+              setShowNewEraForm(false);
             }}
           >
             <option value=''>
@@ -140,19 +178,50 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
         </Field>
 
         <Field label={t('production.cast.selectRevision', 'Bản tạo hình / Biến thể')}>
-          <Select value={revisionId} disabled={!entity} onChange={(e) => setRevisionId(e.target.value)}>
-            <option value=''>{t('production.cast.selectRevisionPlaceholder', '-- Chọn bản --')}</option>
+          <Select
+            value={revisionId}
+            disabled={!entity}
+            onChange={(e) => {
+              if (e.target.value === NEW_ERA_VALUE) {
+                setShowNewEraForm(true);
+              } else {
+                setRevisionId(e.target.value);
+                setShowNewEraForm(false);
+              }
+            }}
+          >
+            <option value=''>
+              {t('production.cast.selectRevisionPlaceholder', '-- Chọn bản --')}
+            </option>
             {entity?.availableRevisions.map((rev) => (
               <option key={rev.revisionId} value={rev.revisionId}>
-                {`${revisionText(rev)} (${
-                  rev.isCanonLocked
-                    ? t('production.cast.lockedStatus', 'Đã khóa')
-                    : t('production.cast.pendingStatus', 'Chờ khóa')
-                })`}
+                {`${revisionText(rev)} (${statusLabel(rev.status)})`}
               </option>
             ))}
+            {entity && onCreateEra && (
+              <option value={NEW_ERA_VALUE} disabled={selectedKeys.length === 0}>
+                {t('production.cast.newEraOption', '+ Thời kỳ mới…')}
+              </option>
+            )}
           </Select>
         </Field>
+
+        {showNewEraForm && entity && onCreateEra && (
+          <NewEraForm
+            onCancel={() => setShowNewEraForm(false)}
+            onSubmit={async (values) => {
+              const revision = await onCreateEra(entity.bibleEntryId, values);
+              apply(revision.id, {
+                bibleEntryId: entity.bibleEntryId,
+                revisionId: revision.id,
+                entryName: entity.name,
+                variantLabel: revision.stageName ?? values.stageName,
+                versionNumber: revision.versionNumber,
+                status: revision.reviewStatus ?? 'Draft',
+              });
+            }}
+          />
+        )}
       </div>
     </Modal>
   );

@@ -22,6 +22,7 @@ import type {
 import { buildBibleUrl } from '@/app/routePaths';
 import { Button, SearchInput } from '@/shared/ui';
 import { ChapterCastEntityCard } from './ChapterCastEntityCard';
+import type { NewEraFormValues } from './NewEraForm';
 
 export interface ScriptRightBiblePanelProps {
   characters: BibleEntryDto[];
@@ -42,6 +43,7 @@ export interface ScriptRightBiblePanelProps {
     revisionId: string | null,
   ) => Promise<SetChapterCastRevisionResultDto | null>;
   onOpenPanelStage?: () => void;
+  onCreateChapterEra?: (entryId: string, values: NewEraFormValues) => Promise<void>;
 }
 
 export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
@@ -56,6 +58,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   onChangeChapterRevision,
   onPreviewChapterRevision,
   onOpenPanelStage,
+  onCreateChapterEra,
 }) => {
   const { t } = useTranslation('production');
   const [subTab, setSubTab] = useState<'chapter' | 'all'>('chapter');
@@ -234,7 +237,10 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
             {chapterCast ? (
               regularCastEntities.length === 0 ? (
                 <p className='text-xs text-studio-ink-faint py-3 text-center'>
-                  {t('production.cast.noEntitiesInChapter', 'Chưa có tài liệu tham chiếu nào trong chương.')}
+                  {t(
+                    'production.cast.noEntitiesInChapter',
+                    'Chưa có tài liệu tham chiếu nào trong chương.',
+                  )}
                 </p>
               ) : (
                 <div className='space-y-2.5'>
@@ -245,6 +251,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       canEdit={canEditCast}
                       onChangeRevision={onChangeChapterRevision}
                       onPreviewRevision={onPreviewChapterRevision}
+                      onCreateEra={onCreateChapterEra}
                       onSelect={() => {
                         const entry = findBibleEntry(entity.bibleEntryId);
                         if (entry) onSelectEntity?.(entry);

@@ -2822,7 +2822,18 @@
     "previewNoImpact": "No other chapter is affected.",
     "previewWarningsHint": "Warnings do not block the change.",
     "confirmRevisionChange": "Confirm change",
-    "revisionPreviewFailed": "Could not preview the revision change"
+    "revisionPreviewFailed": "Could not preview the revision change",
+    "newEraOption": "+ New era…",
+    "newEraName": "Era name",
+    "newEraNameRequired": "Era name is required.",
+    "newEraAge": "Age",
+    "newEraArtistNotes": "Notes for Artist",
+    "newEraSave": "Save",
+    "newEraCreateFailed": "Could not create the new era.",
+    "eraStatusDraft": "Draft – waiting for Artist",
+    "eraStatusSubmitted": "Submitted – waiting for Editor lock",
+    "eraStatusRework": "Rework required",
+    "eraStatusLocked": "Locked"
   },
   "seriesDashboard": {
     "workBoard": "Task board",

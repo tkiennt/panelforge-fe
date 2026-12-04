@@ -191,6 +191,17 @@ export interface AddBibleEntryRevisionRequest {
   targetRevisionId?: string;
 }
 
+export interface CreateBibleVariantRequest extends Omit<
+  AddBibleEntryRevisionRequest,
+  'summary' | 'name' | 'description'
+> {
+  summary?: string;
+  name?: string;
+  description?: string;
+  chapterId?: string;
+  bindTo?: 'chapter' | 'panel';
+}
+
 /** Producer thay thế bản đã khoá: nội dung mới + lý do; chương hiệu lực lấy theo bản bị thay. */
 export type SupersedeBibleEntryRevisionRequest = Omit<
   AddBibleEntryRevisionRequest,
@@ -419,7 +430,7 @@ export const bibleService = {
   async createVariant(
     seriesId: string,
     entryId: string,
-    data: AddBibleEntryRevisionRequest,
+    data: CreateBibleVariantRequest,
   ): Promise<BibleEntryRevisionDto> {
     try {
       const response = await axiosClient.post(

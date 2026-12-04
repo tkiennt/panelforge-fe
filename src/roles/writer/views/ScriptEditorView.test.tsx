@@ -74,6 +74,7 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/bible.service', () => ({
   bibleService: {
     getSeriesBible: vi.fn(),
+    createVariant: vi.fn(),
   },
 }));
 
@@ -341,6 +342,136 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     const drawer = await screen.findByTestId('script-right-bible-panel');
     expect(drawer).toBeInTheDocument();
+  });
+
+  it('tạo thời kỳ ở thẻ chương với chapter binding rồi tải lại cast', async () => {
+    const user = userEvent.setup();
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Khởi đầu',
+      entities: [
+        {
+          bibleEntryId: 'char-1',
+          code: 'AKIRA',
+          name: 'Akira',
+          category: 'Character',
+          isStub: false,
+          isCrowd: false,
+          source: 'Speaker',
+          bibleStatus: 'Draft',
+          boundRevision: {
+            revisionId: 'rev-default',
+            versionNumber: 1,
+            variantLabel: 'Mặc định',
+            status: 'CanonLocked',
+            isCanonLocked: true,
+          },
+          chosenByWriter: false,
+          panelRevisions: [],
+          availableRevisions: [],
+          mentions: [],
+        },
+      ],
+      submitGate: { canSubmit: true, blockers: [] },
+      gate: { canStart: true, blockers: [] },
+    });
+    vi.mocked(bibleService.createVariant).mockResolvedValue({
+      id: 'rev-teen',
+      bibleEntryId: 'char-1',
+      versionNumber: 2,
+      summary: '',
+      snapshotJson: '{}',
+      contentHash: 'hash',
+      isInitialVersion: false,
+      createdAt: '2026-12-04',
+      stageName: 'Thiếu niên',
+      reviewStatus: 'Draft',
+    });
+
+    renderView({ workspaceRole: 'WRITER' });
+    await user.click(await screen.findByTestId('rail-characters-btn'));
+    const drawer = await screen.findByTestId('script-right-bible-panel');
+    fireEvent.change(within(drawer).getByRole('combobox'), {
+      target: { value: '__new-era__' },
+    });
+    await user.type(within(drawer).getByLabelText(/Tên thời kỳ/), 'Thiếu niên');
+    await user.type(within(drawer).getByLabelText('Tuổi'), '15');
+    await user.type(within(drawer).getByLabelText('Ghi chú cho Artist'), 'Áo khoác ngắn');
+    await user.click(within(drawer).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() =>
+      expect(bibleService.createVariant).toHaveBeenCalledWith('se-1', 'char-1', {
+        stageName: 'Thiếu niên',
+        age: '15',
+        artistNotes: 'Áo khoác ngắn',
+        chapterId: 'chap-1',
+        bindTo: 'chapter',
+      }),
+    );
+    await waitFor(() => expect(chapterCastService.getChapterCast).toHaveBeenCalledTimes(2));
+  });
+
+  it('tạo thời kỳ theo Panel rồi đặt revision mới vào bản thảo chưa lưu', async () => {
+    const user = userEvent.setup();
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Khởi đầu',
+      entities: [
+        {
+          bibleEntryId: 'char-1',
+          code: 'AKIRA',
+          name: 'Akira',
+          category: 'Character',
+          isStub: false,
+          isCrowd: false,
+          source: 'Speaker',
+          bibleStatus: 'Draft',
+          chosenByWriter: false,
+          panelRevisions: [],
+          availableRevisions: [],
+          mentions: [],
+        },
+      ],
+      submitGate: { canSubmit: true, blockers: [] },
+      gate: { canStart: true, blockers: [] },
+    });
+    vi.mocked(bibleService.createVariant).mockResolvedValue({
+      id: 'rev-teen',
+      bibleEntryId: 'char-1',
+      versionNumber: 2,
+      summary: '',
+      snapshotJson: '{}',
+      contentHash: 'hash',
+      isInitialVersion: false,
+      createdAt: '2026-12-04',
+      stageName: 'Thiếu niên',
+      reviewStatus: 'Draft',
+    });
+
+    renderView({ workspaceRole: 'WRITER' });
+    await user.click(await screen.findByTestId('rail-characters-btn'));
+    await user.click(await screen.findByRole('button', { name: 'Đặt giai đoạn theo Panel' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('checkbox'));
+    const [entitySelect, revisionSelect] = within(dialog).getAllByRole('combobox');
+    fireEvent.change(entitySelect, { target: { value: 'char-1' } });
+    fireEvent.change(revisionSelect, { target: { value: '__new-era__' } });
+    await user.type(within(dialog).getByLabelText(/Tên thời kỳ/), 'Thiếu niên');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() =>
+      expect(bibleService.createVariant).toHaveBeenCalledWith('se-1', 'char-1', {
+        stageName: 'Thiếu niên',
+        chapterId: 'chap-1',
+        bindTo: 'panel',
+      }),
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-label*="Akira · Thiếu niên"]')).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
   });
 
   it('bỏ phần chọn phân cảnh và tự động khởi tạo cảnh đầu tiên khi chương chưa có phân cảnh nào', async () => {

@@ -27,7 +27,13 @@ const cast = {
       panelRevisions: [],
       mentions: [],
       availableRevisions: [
-        { revisionId: 'r-kid', versionNumber: 1, variantLabel: 'Lúc nhỏ', status: 'Draft', isCanonLocked: false },
+        {
+          revisionId: 'r-kid',
+          versionNumber: 1,
+          variantLabel: 'Lúc nhỏ',
+          status: 'Draft',
+          isCanonLocked: false,
+        },
       ],
     },
   ],
@@ -65,6 +71,7 @@ describe('chapterCastStage', () => {
         entryName: 'Naruto',
         variantLabel: 'Lúc nhỏ',
         versionNumber: 1,
+        status: 'Draft',
       },
     ]);
   });

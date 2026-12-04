@@ -25,8 +25,20 @@ const baseEntity: ChapterCastItemDto = {
   panelRevisions: [],
   mentions: [],
   availableRevisions: [
-    { revisionId: 'r-def', versionNumber: 1, variantLabel: 'Mặc định', status: 'CanonLocked', isCanonLocked: true },
-    { revisionId: 'r-skip', versionNumber: 1, variantLabel: 'Timeskip', status: 'Draft', isCanonLocked: false },
+    {
+      revisionId: 'r-def',
+      versionNumber: 1,
+      variantLabel: 'Mặc định',
+      status: 'CanonLocked',
+      isCanonLocked: true,
+    },
+    {
+      revisionId: 'r-skip',
+      versionNumber: 1,
+      variantLabel: 'Timeskip',
+      status: 'Draft',
+      isCanonLocked: false,
+    },
   ],
 };
 
@@ -34,7 +46,42 @@ describe('ChapterCastEntityCard', () => {
   it('hiện nguồn kế thừa từ chương trước', () => {
     render(<ChapterCastEntityCard entity={baseEntity} canEdit={false} />);
     expect(screen.getByText('Kế thừa từ chương 2')).toBeInTheDocument();
+    expect(screen.getByText('Đã khoá')).toBeInTheDocument();
+    expect(screen.queryByText('+ Thời kỳ mới…')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('hiện trạng thái đầy đủ của từng thời kỳ trong ô chọn', () => {
+    render(<ChapterCastEntityCard entity={baseEntity} canEdit onChangeRevision={vi.fn()} />);
+    expect(
+      screen.getByRole('option', { name: /Timeskip.*Nháp – chờ Artist vẽ/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('lỗi 409 khi tạo thời kỳ giữ nguyên lựa chọn hiện tại và hiện thông báo server', async () => {
+    const error: any = new Error('Tên thời kỳ đã tồn tại.');
+    error.status = 409;
+    const onCreateEra = vi.fn().mockRejectedValue(error);
+    const onChange = vi.fn();
+    render(
+      <ChapterCastEntityCard
+        entity={baseEntity}
+        canEdit
+        onChangeRevision={onChange}
+        onCreateEra={onCreateEra}
+      />,
+    );
+
+    const select = screen.getByRole('combobox');
+    expect(select).toHaveValue('');
+    fireEvent.change(select, { target: { value: '__new-era__' } });
+    fireEvent.change(screen.getByLabelText(/Tên thời kỳ/), { target: { value: '  Timeskip  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    expect(onCreateEra).toHaveBeenCalledWith('naruto', { stageName: 'Timeskip' });
+    expect(await screen.findByText('Tên thời kỳ đã tồn tại.')).toBeInTheDocument();
+    expect(select).toHaveValue('');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('Writer đổi bản chương (kể cả bản chưa khoá) và thấy chương sau kế thừa cùng cảnh báo', async () => {
@@ -65,7 +112,11 @@ describe('ChapterCastEntityCard', () => {
           ...baseEntity,
           chosenByWriter: true,
           inheritedFromChapterNumber: null,
-          boundRevision: { ...baseEntity.boundRevision!, revisionId: 'r-skip', variantLabel: 'Timeskip' },
+          boundRevision: {
+            ...baseEntity.boundRevision!,
+            revisionId: 'r-skip',
+            variantLabel: 'Timeskip',
+          },
         }}
         canEdit
         onChangeRevision={onChange}
