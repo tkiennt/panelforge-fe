@@ -2204,6 +2204,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     workspaceRole,
     currentStage?.id,
   ]);
+  // Ô đang Chờ duyệt (TASK-38, BR-27): được tải/tách ảnh để nộp bản mới nhưng bố cục khung giữ nguyên
+  // (Backend từ chối đổi khung khi ô Submitted). Ảnh mới thành phiên bản mới, bản cũ vẫn dùng lại được.
+  const isResubmitArtworkOnly = isPageReadOnly && canUploadCurrentPageArtwork;
+  const isLayoutLockedForArtwork = isInkOrColorStage || isResubmitArtworkOnly;
 
   // Ô của công đoạn hiện tại trên trang này đã giao cho mình và đến lượt làm nhưng chưa bấm Bắt đầu
   const startableCurrentCell = useMemo(() => {
@@ -2365,13 +2369,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Persist the current dirty layout. Saving never prevents later layout changes.
   const handleSaveLayout = useCallback(async () => {
-    if (isPageReadOnly) {
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
     }
     if (!selectedPage || currentPagePanels.length === 0) return;
     const targetPage = selectedPage;
-    if (isInkOrColorStage) {
+    if (isLayoutLockedForArtwork) {
       const pending = [...currentPagePanels]
         .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
         .map((panel, idx) => ({ panel, idx, artwork: currentPageArtworks[panel.id] }))
@@ -2643,7 +2647,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     fullPageSketchesByPageId,
     isCurrentPageLayoutSaved,
     isInkOrColorStage,
+    isLayoutLockedForArtwork,
     isPageReadOnly,
+    isResubmitArtworkOnly,
     loadPageArtworks,
     reportPreflightFailures,
     selectedPage,
@@ -2946,7 +2952,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const handleUploadFullPageSketch = async (file: File) => {
     if (!selectedPage) return;
     if (artworkUploadMode !== 'page' || !validateArtworkFile(file)) return;
-    if (isPageReadOnly) {
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
     }
@@ -2969,7 +2975,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           Object.entries(prev[targetPage.id] || {}).filter(([, artwork]) => !artwork.pendingUpload),
         ),
       }));
-      if (!isInkOrColorStage) {
+      if (!isLayoutLockedForArtwork) {
         const persistedPanels = persistedPanelsByPageId[targetPage.id] || [];
         setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: persistedPanels }));
         setSavedLayoutByPageId((prev) => ({
@@ -3301,13 +3307,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Tự động tách panel 2 tầng (Tầng 1 trình duyệt XY-cut -> Tầng 2 Backend OpenCV khi <= 1 khung)
   const handleAutoDetectPanels = async () => {
     if (!selectedPage || !currentSketch) return;
-    if (isPageReadOnly) {
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
     }
     const targetPage = selectedPage;
 
-    if (isInkOrColorStage) {
+    if (isLayoutLockedForArtwork) {
       await cropPanelsFromSketch(targetPage, currentSketch, 'artist.deskView.panelsSplitSuccess');
       return;
     }
@@ -3386,7 +3392,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Nút "Cắt lại": bảo toàn bố cục khi ở Ink/Color hoặc khi đã chỉnh tay ở Pencil; ngược lại gọi OpenCV Backend.
   const handleRecutPanels = async () => {
     if (!selectedPage || !currentSketch) return;
-    if (isPageReadOnly) {
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
     }
@@ -3394,7 +3400,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     const manuallyEdited = Boolean(
       manuallyEditedPagesRef.current[targetPage.id] ?? manuallyEditedByPageId[targetPage.id],
     );
-    const strategy = resolveRecutStrategy({ isInkOrColorStage, manuallyEdited });
+    const strategy = resolveRecutStrategy({
+      isInkOrColorStage: isLayoutLockedForArtwork,
+      manuallyEdited,
+    });
 
     if (strategy === 'crop-existing-panels') {
       await cropPanelsFromSketch(
@@ -3786,8 +3795,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               hasPendingArtwork={hasPendingCurrentPageArtwork}
               isDetectingPanels={isDetectingPanels}
               isSavingLayout={isApplyingTemplate}
-              readOnly={isPageReadOnly}
-              isInkOrColorStage={isInkOrColorStage}
+              readOnly={isPageReadOnly && !isResubmitArtworkOnly}
+              isInkOrColorStage={isLayoutLockedForArtwork}
               hideArtTools={isLetterStage}
               uploadMode={artworkUploadMode}
               onUploadModeChange={handleArtworkUploadModeChange}
@@ -3871,7 +3880,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
                 isSaving={isApplyingTemplate}
                 saveLabel={t(
-                  isInkOrColorStage
+                  isLayoutLockedForArtwork
                     ? 'artist.layoutToolbar.saveImages'
                     : 'artist.layoutToolbar.saveLayout',
                 )}
@@ -3881,31 +3890,86 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 onPreviewArtwork={setPreviewArtwork}
                 onRemoveArtwork={handleRemovePanelArtwork}
                 onSave={handleSaveLayout}
-              />
+              >
+                {currentChapterId &&
+                  selectedPage &&
+                  !isLettererRole &&
+                  currentPageStageArtworks.length > 0 &&
+                  selectedPanelId && (
+                    <ArtworkVersionStrip
+                      chapterId={currentChapterId}
+                      versions={currentPageStageArtworks}
+                      selectedPanelId={selectedPanelId}
+                      panels={currentPagePanels}
+                      canRestore={canUploadCurrentPageArtwork}
+                      isApprovedCell={isCurrentStageCellApproved}
+                      onRestored={async () => {
+                        await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                          [selectedPage.id]: currentPagePanels,
+                        });
+                      }}
+                      onPreviewArtwork={setPreviewArtwork}
+                      onToast={(kind, title, desc) =>
+                        kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+                      }
+                    />
+                  )}
+                {aiPanel &&
+                  seriesId &&
+                  currentChapterId &&
+                  selectedPage &&
+                  (normalizedDeskRole === 'ARTIST' || normalizedDeskRole === 'PRODUCER') && (
+                    <PanelAiTools
+                      seriesId={seriesId}
+                      chapterId={currentChapterId}
+                      panelId={aiPanel.id}
+                      sceneId={aiPanel.sceneId}
+                      chapterVersion={
+                        chapters.find((c) => c.id === currentChapterId)?.versionVector ?? 0
+                      }
+                      readingDirection={
+                        artistReadingDirection === 'vertical'
+                          ? 'Vertical'
+                          : artistReadingDirection === 'ltr'
+                            ? 'LeftToRight'
+                            : 'RightToLeft'
+                      }
+                      nameById={aiNameById}
+                      embedded
+                      onReload={() =>
+                        loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                          [selectedPage.id]: currentPagePanels,
+                        })
+                      }
+                    />
+                  )}
+                {!isLetterStage &&
+                  activeSidebarTab !== 'lettering' &&
+                  (currentPageVisualDeviations.length > 0 ||
+                    Boolean(selectedPanelForVisionCheck) ||
+                    Boolean(selfCheckResult) ||
+                    Boolean(selfCheckError)) && (
+                    <ArtistVisualConsistencyPanel
+                      deviations={currentPageVisualDeviations}
+                      panels={currentPagePanels}
+                      selectedPanel={selectedPanelForVisionCheck}
+                      selfCheckLoading={selfCheckLoading}
+                      selfCheckResult={selfCheckResult}
+                      selfCheckError={selfCheckError}
+                      onSelfCheckPanel={handleSelfCheckSelectedPanel}
+                      onPreviewArtwork={setPreviewArtwork}
+                    />
+                  )}
+              </SplitPanelStrip>
             )}
-            {!isLetterStage &&
-              activeSidebarTab !== 'lettering' &&
-              (currentPageVisualDeviations.length > 0 ||
-                Boolean(selectedPanelForVisionCheck) ||
-                Boolean(selfCheckResult) ||
-                Boolean(selfCheckError)) && (
-                <ArtistVisualConsistencyPanel
-                  deviations={currentPageVisualDeviations}
-                  panels={currentPagePanels}
-                  selectedPanel={selectedPanelForVisionCheck}
-                  selfCheckLoading={selfCheckLoading}
-                  selfCheckResult={selfCheckResult}
-                  selfCheckError={selfCheckError}
-                  onSelfCheckPanel={handleSelfCheckSelectedPanel}
-                  onPreviewArtwork={setPreviewArtwork}
-                />
-              )}
           </div>
 
+          {/* Trang chưa có khung: phiên bản ảnh cả trang vẫn xem/dùng lại được dưới trang. */}
           {currentChapterId &&
             selectedPage &&
             !isLettererRole &&
-            currentPageStageArtworks.length > 0 && (
+            currentPageStageArtworks.length > 0 &&
+            currentPagePanels.length === 0 && (
               <ArtworkVersionStrip
                 chapterId={currentChapterId}
                 versions={currentPageStageArtworks}
@@ -3925,33 +3989,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               />
             )}
 
-          {aiPanel &&
-            seriesId &&
-            currentChapterId &&
-            selectedPage &&
-            (normalizedDeskRole === 'ARTIST' || normalizedDeskRole === 'PRODUCER') && (
-              <PanelAiTools
-                seriesId={seriesId}
-                chapterId={currentChapterId}
-                panelId={aiPanel.id}
-                sceneId={aiPanel.sceneId}
-                chapterVersion={chapters.find((c) => c.id === currentChapterId)?.versionVector ?? 0}
-                readingDirection={
-                  artistReadingDirection === 'vertical'
-                    ? 'Vertical'
-                    : artistReadingDirection === 'ltr'
-                      ? 'LeftToRight'
-                      : 'RightToLeft'
-                }
-                nameById={aiNameById}
-                onReload={() =>
-                  loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                    [selectedPage.id]: currentPagePanels,
-                  })
-                }
-              />
-            )}
-
           <ArtistBottomPageStrip
             pages={pages}
             selectedPageId={selectedPageId}
@@ -3959,7 +3996,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onAddPage={handleAddPage}
             onDeletePage={handleDeletePage}
             onDuplicatePage={handleDuplicatePage}
-            isFilmstripOpen={isFilmstripOpen}
+            // Danh sách trang bên trái đang mở thì không lặp lại dải trang ở dưới.
+            isFilmstripOpen={
+              isFilmstripOpen && !(activeSidebarTab === 'pages' && isSidebarDrawerOpen)
+            }
             onToggleFilmstrip={() => setIsFilmstripOpen((v) => !v)}
             zoomScale={zoomScale}
             onZoomChange={setZoomScale}

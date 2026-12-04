@@ -132,7 +132,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                         })}
                         className='absolute -bottom-1 -right-1 px-1 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 leading-none shadow-xs'
                       >
-                        {actualCount}/{expectedCount}
+                        {actualCount}≠{expectedCount}
                       </span>
                     )}
 

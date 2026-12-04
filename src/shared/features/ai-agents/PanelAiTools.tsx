@@ -26,6 +26,8 @@ interface PanelAiToolsProps {
   nameById: Record<string, string>;
   /** Tải lại artwork / dữ liệu bàn vẽ sau khi Chấp nhận. */
   onReload: () => void | Promise<void>;
+  /** Nằm trong cột khung đang chọn: bỏ viền/nền thanh riêng. */
+  embedded?: boolean;
 }
 
 const errorMessage = (e: unknown, fallback: string) =>
@@ -40,6 +42,7 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
   readingDirection,
   nameById,
   onReload,
+  embedded = false,
 }) => {
   const { t } = useTranslation('features');
   const [promptOpen, setPromptOpen] = useState(false);
@@ -82,7 +85,11 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
     <section
       data-testid='panel-ai-tools'
       aria-label={t('aiAgents.panelTools.title')}
-      className='space-y-2 border-t border-studio-line-soft bg-studio-paper-card px-3 py-2'
+      className={
+        embedded
+          ? 'space-y-2'
+          : 'space-y-2 border-t border-studio-line-soft bg-studio-paper-card px-3 py-2'
+      }
     >
       <div className='flex flex-wrap items-center gap-2'>
         <span className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
