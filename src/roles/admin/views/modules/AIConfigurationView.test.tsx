@@ -912,4 +912,62 @@ describe('AIConfigurationView', () => {
       screen.queryByText(/Tỷ lệ sử dụng quota AI theo Studio|AI quota usage by Studio/i),
     ).not.toBeInTheDocument();
   });
+
+  it('cho phép Admin cấu hình hạn mức ảnh AI ngày (dailyImageQuota) và hiển thị cảnh báo 80% (TASK-425.20)', async () => {
+    vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValueOnce({
+      id: 'cfg-1',
+      workspaceId: 'ws-1',
+      provider: 'Gemini',
+      hasApiKey: true,
+      apiKeyUsable: true,
+      providerCredentialId: 'cred-gemini-1',
+      imageProviderCredentialId: null,
+      isEnabled: true,
+      monthlyTokenQuota: 1000000,
+      usedTokensCurrentMonth: 100,
+      monthlyImageQuota: 100,
+      usedImagesCurrentMonth: 82,
+      dailyImageQuota: 20,
+      usedImagesToday: 17,
+      imageQuotaWarning: true,
+      allowedModels: ['gemini-3.8-flash'],
+      createdAt: '2026-11-01T00:00:00Z',
+    });
+    vi.mocked(adminService.updateWorkspaceAiConfig).mockResolvedValueOnce({
+      id: 'cfg-1',
+      workspaceId: 'ws-1',
+      provider: 'Gemini',
+      hasApiKey: true,
+      apiKeyUsable: true,
+      providerCredentialId: 'cred-gemini-1',
+      imageProviderCredentialId: null,
+      isEnabled: true,
+      monthlyTokenQuota: 1000000,
+      usedTokensCurrentMonth: 100,
+      monthlyImageQuota: 100,
+      usedImagesCurrentMonth: 82,
+      dailyImageQuota: 50,
+      usedImagesToday: 17,
+      imageQuotaWarning: true,
+      allowedModels: ['gemini-3.8-flash'],
+      createdAt: '2026-11-01T00:00:00Z',
+    });
+
+    render(<AIConfigurationView />);
+
+    const dailyInput = await screen.findByTestId('ai-studio-daily-image-quota');
+    expect((dailyInput as HTMLInputElement).value).toBe('20');
+    expect(screen.getByTestId('ai-summary-daily-images')).toHaveTextContent('17');
+    expect(screen.getByTestId('admin-ai-image-quota-warning')).toBeInTheDocument();
+
+    fireEvent.change(dailyInput, { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình|Save configuration/i }));
+
+    await waitFor(() => {
+      expect(adminService.updateWorkspaceAiConfig).toHaveBeenCalledWith(
+        'ws-1',
+        expect.objectContaining({ dailyImageQuota: 50 }),
+      );
+    });
+  });
 });

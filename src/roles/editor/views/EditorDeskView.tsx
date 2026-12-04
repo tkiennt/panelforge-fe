@@ -14,9 +14,11 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { ChapterAiMarksModal } from './scroll-review/ChapterAiMarksModal';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
 import {
@@ -114,6 +116,10 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
     () => new Map(),
   );
   const [reviewStats, setReviewStats] = useState<SeriesReviewStatsDto | null>(null);
+  const [aiMarksChapter, setAiMarksChapter] = useState<{
+    chapterId: string;
+    label: string;
+  } | null>(null);
   const [pendingBibleConcepts, setPendingBibleConcepts] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [kpiFilter, setKpiFilter] = useState<ChapterKpiFilter | null>(null);
@@ -699,11 +705,31 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
               </p>
             )}
 
-            {/* Nhãn phụ: đang sửa / chờ xác minh / lỗi nhất quán */}
+            {/* Nhãn phụ: đang sửa / chờ xác minh / lỗi nhất quán / dấu AI chờ xác nhận */}
             {(card.totalReworkCount > 0 ||
               card.resolvedChangeRequests > 0 ||
-              card.openFindings > 0) && (
+              card.openFindings > 0 ||
+              (card.aiMarksPending ?? 0) > 0) && (
               <div className='flex flex-wrap items-center gap-1.5'>
+                {(card.aiMarksPending ?? 0) > 0 && (
+                  <button
+                    type='button'
+                    data-testid={`chapter-ai-marks-btn-${card.chapterId}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAiMarksChapter({
+                        chapterId: card.chapterId,
+                        label: t('scriptReview.header.title', { number: card.chapterNumber }),
+                      });
+                    }}
+                    className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-900 hover:bg-violet-100'
+                  >
+                    <Sparkles className='h-3 w-3' aria-hidden='true' />
+                    <span>
+                      {t('scrollReview.aiMarks.deskBadge', { count: card.aiMarksPending ?? 0 })}
+                    </span>
+                  </button>
+                )}
                 {card.totalReworkCount > 0 && (
                   <Badge tone='danger'>
                     {t('scrollReview.desk.reworkCount', { count: card.totalReworkCount })}
@@ -1165,6 +1191,16 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
           </>
         )}
       </main>
+
+      {aiMarksChapter && (
+        <ChapterAiMarksModal
+          isOpen={true}
+          onClose={() => setAiMarksChapter(null)}
+          chapterId={aiMarksChapter.chapterId}
+          chapterLabel={aiMarksChapter.label}
+          onChanged={() => void loadData()}
+        />
+      )}
     </div>
   );
 };

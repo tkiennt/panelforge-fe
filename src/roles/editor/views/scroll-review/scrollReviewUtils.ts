@@ -108,6 +108,7 @@ export interface UnifiedChapterCardSummary {
   defaultStageName: string | null;
   resolvedChangeRequests: number;
   openFindings: number;
+  aiMarksPending?: number;
 }
 
 export interface ScrollScriptPanelNode {
@@ -468,6 +469,7 @@ export function buildUnifiedChapterCards(
       defaultStageName: defaultStage?.name ?? null,
       resolvedChangeRequests: statsRow?.resolvedChangeRequests ?? 0,
       openFindings: statsRow?.openFindings ?? 0,
+      aiMarksPending: statsRow?.aiMarksPending ?? 0,
     });
   }
 

@@ -719,6 +719,11 @@
     "uploadModePanel": "Từng khung",
     "uploadPageImage": "Tải ảnh trang",
     "replacePageImage": "Đổi ảnh",
+    "uploadFullPageResplit": "Tải ảnh nguyên trang (cắt lại khung)",
+    "resplitConfirmTitle": "Tải ảnh nguyên trang và cắt lại khung?",
+    "resplitConfirmDesc": "Thao tác này sẽ cắt lại bố cục khung và thay thế ảnh hiện có của các khung trên trang. Bạn có chắc muốn tiếp tục?",
+    "resplitConfirmAction": "Tiếp tục tải ảnh",
+    "resplitConfirmCancel": "Huỷ",
     "chooseTemplate": "Chọn bố cục mẫu",
     "splittingPanels": "Đang tách…",
     "extractPanels": "Tách khung",
@@ -1003,6 +1008,15 @@
     "scopePage": "Cả trang",
     "scopePanel": "Khung #{panelNum}",
     "latestBadge": "Mới nhất",
+    "aiDraftSourceBadge": "Nguồn AI (Nháp)",
+    "aiThumbnailSourceBadge": "Nguồn AI (Thumbnail)",
+    "basedOnAiBadge": "Dựa trên AI {refs}",
+    "basedOnAiFallback": "Dựa trên AI",
+    "previouslyDownloadedAiBadge": "từng tải AI {refs}",
+    "previouslyDownloadedAiFallback": "từng tải AI",
+    "previouslyDownloadedAiTitle": "Đã tải PNG gốc từ nháp AI trước đó nhưng khai báo không dùng ảnh AI đã tải.",
+    "declineDownloadedAiLabel": "Tôi không dùng ảnh AI đã tải",
+    "declineDownloadedAiHint": "Bạn đã tải PNG gốc của nháp AI ở bước này. Lần tải artwork kế tiếp sẽ mặc định ghi nguồn \"Dựa trên AI\", trừ khi bạn đánh dấu ô này (vẫn để dấu nhỏ cho Editor kiểm).",
     "reuseBtn": "Dùng lại bản này",
     "restoring": "Đang khôi phục…",
     "previewAria": "Xem phóng to phiên bản v{version}",
@@ -1056,5 +1070,20 @@
       "resultTitle": "Kết quả tự kiểm Khung #{number}",
       "errorFallback": "Không thể tự kiểm thiết kế cho khung này."
     }
+  },
+  "inspector": {
+    "ariaLabel": "Bảng chi tiết trang và khung",
+    "openDrawerBtn": "Chi tiết",
+    "closeDrawer": "Đóng bảng chi tiết",
+    "drawerTitle": "Trang {page}",
+    "breadcrumb": "Trang {page} › Khung {panel}",
+    "backToPage": "Về cả trang",
+    "tabPanels": "Khung",
+    "tabVersions": "Phiên bản",
+    "tabAi": "AI",
+    "tabVision": "Vision",
+    "panelsEmpty": "Trang này chưa có khung nào.",
+    "versionsEmpty": "Chưa có phiên bản ảnh nào cho khung này.",
+    "aiUnavailable": "Hãy lưu bố cục khung trước khi dùng công cụ AI cho khung này."
   }
 }

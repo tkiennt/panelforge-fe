@@ -25,10 +25,7 @@ export const RankingAside: React.FC<RailProps> = ({ series, loading, onOpenSerie
   const compact = useMemo(() => new Intl.NumberFormat(lang, { notation: 'compact' }), [lang]);
 
   return (
-    <aside
-      aria-labelledby='landing-rank-title'
-      className={cn(SURFACE, 'p-5')}
-    >
+    <aside aria-labelledby='landing-rank-title' className={cn(SURFACE, 'p-5')}>
       <h2 id='landing-rank-title' className='font-serif text-xl font-bold text-studio-ink'>
         {t('trending.topTitle')}
       </h2>

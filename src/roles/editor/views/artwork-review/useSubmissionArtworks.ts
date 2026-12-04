@@ -55,6 +55,7 @@ export function useSubmissionArtworks(
   submissions: SubmissionDto[],
 ) {
   const [artworks, setArtworks] = useState<AssetReferenceDto[]>([]);
+  const [rawArtworks, setRawArtworks] = useState<AssetReferenceDto[]>([]);
   const [panels, setPanels] = useState<PanelDto[]>([]);
   const [pageId, setPageId] = useState<string | null>(null);
   const [orphans, setOrphans] = useState<OrphanSubmission[]>([]);
@@ -200,6 +201,7 @@ export function useSubmissionArtworks(
         setPanels(pagePanels);
         setOrphans(orphanList);
         setArtworks(all);
+        setRawArtworks(arts);
         setUrls((u) => ({ ...u, ...newUrls }));
         setCurrentId(cur?.id ?? null);
         setPreviousId(prev && prev.id !== cur?.id ? prev.id : null);
@@ -238,6 +240,7 @@ export function useSubmissionArtworks(
 
   return {
     artworks,
+    rawArtworks,
     panels,
     pageId,
     orphans,

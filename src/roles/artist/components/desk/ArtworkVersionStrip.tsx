@@ -1,6 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, History, Loader2, Lock, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  History,
+  Loader2,
+  Lock,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import {
+  formatAiDownloadRefs,
+  hasDeclinedAiDownload,
+  isAiDownloadBasedArtwork,
+} from '@/services/aiImageDrafts.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 
@@ -15,6 +29,11 @@ export interface ArtworkVersionStripProps {
   canRestore: boolean;
   /** Ô lưới của trang ở công đoạn hiện tại đã Approved (cần Editor mở lại). */
   isApprovedCell?: boolean;
+  /** Tuỳ chọn: ánh xạ draftId → số thứ tự AI #n để hiện nhãn "Dựa trên AI #n" / "từng tải AI #n". */
+  draftNumberById?: ReadonlyMap<string, number> | Record<string, number> | null;
+  /** TASK-429: 'vertical' khi nằm trong tab Phiên bản của Inspector bên phải (một danh sách duy nhất). */
+  layout?: 'horizontal' | 'vertical';
+  emptyMessage?: string;
   onRestored: (restored?: AssetReferenceDto) => Promise<void> | void;
   onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
   onToast?: (kind: 'success' | 'error', title: string, desc?: string) => void;
@@ -31,6 +50,9 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   panels,
   canRestore,
   isApprovedCell = false,
+  draftNumberById = null,
+  layout = 'horizontal',
+  emptyMessage,
   onRestored,
   onPreviewArtwork,
   onToast,
@@ -105,9 +127,25 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     setForbidden(false);
   }, [chapterId, scopeKey]);
 
-  if (scopedVersions.length === 0) return null;
+  if (scopedVersions.length === 0) {
+    if (layout === 'vertical') {
+      return (
+        <section
+          data-testid='artwork-version-strip'
+          aria-label={t('artworkVersions.title')}
+          className='p-4'
+        >
+          <div className='rounded-xl border border-dashed border-stone-300 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
+            {emptyMessage || t('inspector.versionsEmpty')}
+          </div>
+        </section>
+      );
+    }
+    return null;
+  }
 
   const latestVersion = scopedVersions[scopedVersions.length - 1];
+  const displayVersions = layout === 'vertical' ? [...scopedVersions].reverse() : scopedVersions;
   const allowRestore = canRestore && !forbidden;
 
   const handlePreviewVersion = async (ver: AssetReferenceDto) => {
@@ -184,7 +222,11 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     <section
       data-testid='artwork-version-strip'
       aria-label={t('artworkVersions.title')}
-      className='shrink-0 border-t border-stone-200 bg-[#FCFBF8] px-3 py-2 space-y-2'
+      className={
+        layout === 'vertical'
+          ? 'p-3 space-y-2.5'
+          : 'shrink-0 border-t border-stone-200 bg-[#FCFBF8] px-3 py-2 space-y-2'
+      }
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex items-center gap-1.5 text-xs font-bold text-stone-900'>
@@ -229,8 +271,12 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         </div>
       )}
 
-      <ol className='flex items-stretch gap-2 overflow-x-auto pb-1'>
-        {scopedVersions.map((ver) => {
+      <ol
+        className={
+          layout === 'vertical' ? 'space-y-2' : 'flex items-stretch gap-2 overflow-x-auto pb-1'
+        }
+      >
+        {displayVersions.map((ver) => {
           const isLatest = ver.id === latestVersion.id;
           const isRestoring = restoringId === ver.id;
           const isPreviewing = previewingId === ver.id;
@@ -239,7 +285,9 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
               key={ver.id}
               data-testid={`artwork-version-item-${ver.id}`}
               data-version-latest={isLatest ? 'true' : 'false'}
-              className={`shrink-0 min-w-[152px] rounded-lg border px-2.5 py-2 flex flex-col justify-between gap-1.5 ${
+              className={`${
+                layout === 'vertical' ? 'w-full' : 'shrink-0 min-w-[152px]'
+              } rounded-lg border px-2.5 py-2 flex flex-col justify-between gap-1.5 ${
                 isLatest
                   ? 'border-[#EA580C] bg-[#FFF7ED]/60 ring-1 ring-[#EA580C]/40'
                   : 'border-stone-200 bg-white'
@@ -282,6 +330,59 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
               <div className='text-xs text-stone-500 truncate' title={ver.fileName}>
                 {formatTime(ver.createdAt) || ver.fileName}
               </div>
+
+              {(() => {
+                const isDirectAi = Boolean(ver.sourceAiImageDraftId || ver.sourceAiSuggestionId);
+                const isAiCleared = Boolean(ver.aiMarkClearedAt) && !isDirectAi;
+                const isAiDownload = !isAiCleared && isAiDownloadBasedArtwork(ver);
+                const isDeclinedDownload = !isAiCleared && hasDeclinedAiDownload(ver);
+                const downloadRefs = formatAiDownloadRefs(ver.aiDownloadDraftIds, draftNumberById);
+                return (
+                  <>
+                    {(isDirectAi || isAiDownload) && (
+                      <span
+                        data-testid={`artwork-version-ai-badge-${ver.id}`}
+                        className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
+                          isAiDownload
+                            ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                            : 'border-violet-200 bg-violet-50 text-violet-800'
+                        }`}
+                      >
+                        <Sparkles className='w-3 h-3' aria-hidden='true' />
+                        {ver.sourceAiImageDraftId
+                          ? t('artworkVersions.aiDraftSourceBadge')
+                          : ver.sourceAiSuggestionId
+                            ? t('artworkVersions.aiThumbnailSourceBadge')
+                            : downloadRefs
+                              ? t('artworkVersions.basedOnAiBadge', { refs: downloadRefs })
+                              : t('artworkVersions.basedOnAiFallback')}
+                      </span>
+                    )}
+                    {isAiCleared && (
+                      <span
+                        data-testid={`artwork-version-ai-cleared-badge-${ver.id}`}
+                        title={`Đã gỡ dấu AI lúc ${formatTime(ver.aiMarkClearedAt!)}`}
+                        className='inline-flex w-fit items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800'
+                      >
+                        Đã gỡ dấu AI
+                      </span>
+                    )}
+                    {isDeclinedDownload && (
+                      <span
+                        data-testid={`artwork-version-ai-declined-badge-${ver.id}`}
+                        title={t('artworkVersions.previouslyDownloadedAiTitle')}
+                        className='inline-flex w-fit items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800'
+                      >
+                        {downloadRefs
+                          ? t('artworkVersions.previouslyDownloadedAiBadge', {
+                              refs: downloadRefs,
+                            })
+                          : t('artworkVersions.previouslyDownloadedAiFallback')}
+                      </span>
+                    )}
+                  </>
+                );
+              })()}
 
               {!isLatest && allowRestore && (
                 <button

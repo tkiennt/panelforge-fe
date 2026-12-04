@@ -34,6 +34,8 @@ import {
 } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { describeStartError, errorMessage } from './collaborationRules';
+import { AiBackgroundQuestionsModal } from '@/shared/features/ai-agents/AiBackgroundQuestionsModal';
+import type { AiBackgroundAnswerDto, AiBackgroundQuestionDto } from '@/types/pipeline';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -179,12 +181,25 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     }
   };
 
-  const handleSubmitCells = async (taskIds: string[], scopeDesc: string) => {
-    if (taskIds.length === 0) return;
+  const [pendingAiBgSubmit, setPendingAiBgSubmit] = useState<{
+    taskIds: string[];
+    scopeDesc: string;
+    questions: AiBackgroundQuestionDto[];
+  } | null>(null);
+
+  const executeSubmitCells = async (
+    taskIds: string[],
+    scopeDesc: string,
+    aiBackgroundAnswers?: AiBackgroundAnswerDto[],
+  ) => {
     setBusyKey(taskIds.length === 1 ? `submit:${taskIds[0]}` : 'submitAll');
     setError(null);
     try {
-      const updated = await assignmentService.submitStageTasks(lot.chapterId, taskIds);
+      const updated = await assignmentService.submitStageTasks(
+        lot.chapterId,
+        taskIds,
+        aiBackgroundAnswers,
+      );
       onToast?.(t('collaboration.taskGrid.submittedGridToast'), `${lot.stageName} · ${scopeDesc}`);
       if (
         onCellsUpdated &&
@@ -205,6 +220,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       } else {
         onChanged();
       }
+      setPendingAiBgSubmit(null);
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.submitCellError'));
       setError(msg);
@@ -215,6 +231,23 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     } finally {
       setBusyKey(null);
     }
+  };
+
+  const handleSubmitCells = async (taskIds: string[], scopeDesc: string) => {
+    if (taskIds.length === 0) return;
+    if (typeof assignmentService.getAiBackgroundQuestions === 'function') {
+      setBusyKey(taskIds.length === 1 ? `submit:${taskIds[0]}` : 'submitAll');
+      setError(null);
+      const questions = await assignmentService
+        .getAiBackgroundQuestions(lot.chapterId, taskIds)
+        .catch(() => []);
+      if (Array.isArray(questions) && questions.length > 0) {
+        setBusyKey(null);
+        setPendingAiBgSubmit({ taskIds, scopeDesc, questions });
+        return;
+      }
+    }
+    await executeSubmitCells(taskIds, scopeDesc);
   };
 
   const handleWithdrawCell = async (cell: MyTaskCellDto) => {
@@ -601,6 +634,17 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           );
         })}
       </div>
+      <AiBackgroundQuestionsModal
+        isOpen={Boolean(pendingAiBgSubmit)}
+        questions={pendingAiBgSubmit?.questions ?? []}
+        busy={busyKey !== null}
+        onCancel={() => setPendingAiBgSubmit(null)}
+        onConfirm={(answers) =>
+          pendingAiBgSubmit
+            ? executeSubmitCells(pendingAiBgSubmit.taskIds, pendingAiBgSubmit.scopeDesc, answers)
+            : undefined
+        }
+      />
     </article>
   );
 };
@@ -633,6 +677,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   const [busy, setBusy] = useState<'approve' | 'reject' | 'release' | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [comment, setComment] = useState('');
+  const [aiDeviatesFromPrev, setAiDeviatesFromPrev] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [submissions, setSubmissions] = useState<StageTaskSubmissionDto[] | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -683,6 +728,9 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         panelId: p.id,
         layer: layer as any,
         comment: trimmed,
+        ...(layer === 'Artwork' && aiDeviatesFromPrev
+          ? { reason: 'AiDeviatesFromPreviousStage' as const }
+          : {}),
       }));
       await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, {
         items: items.length > 0 ? items : undefined,
@@ -690,6 +738,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       });
       setRejectOpen(false);
       setComment('');
+      setAiDeviatesFromPrev(false);
       onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${item.stageName} · ${scope}`);
       onChanged();
     } catch (err: any) {
@@ -969,12 +1018,25 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             aria-label={t('collaboration.taskGrid.rejectCommentAria')}
             className='w-full rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
           />
+          {!item.stageName?.toLowerCase().includes('letter') && (
+            <label className='flex items-center gap-2 text-xs text-stone-700 cursor-pointer'>
+              <input
+                type='checkbox'
+                checked={aiDeviatesFromPrev}
+                onChange={(e) => setAiDeviatesFromPrev(e.target.checked)}
+                data-testid={`reject-grid-task-deviates-${item.taskId}`}
+                className='h-3.5 w-3.5 rounded border-stone-300 text-rose-600'
+              />
+              <span>Lệch so với bước trước (AI)</span>
+            </label>
+          )}
           <div className='flex items-center justify-end gap-2'>
             <button
               type='button'
               onClick={() => {
                 setRejectOpen(false);
                 setComment('');
+                setAiDeviatesFromPrev(false);
               }}
               className='px-2.5 py-1 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-stone-700 cursor-pointer'
             >
@@ -1025,6 +1087,25 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                       {panelCount > 0 ? ` · ${panelCount} panel` : ''}
                     </span>
                   </div>
+                  {sub.aiMarked && (
+                    <div
+                      data-testid={`workcard-submission-ai-mark-${sub.id}`}
+                      className={`inline-flex flex-wrap items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        sub.aiReviewedByUserId
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-violet-200 bg-violet-50 text-violet-800'
+                      }`}
+                    >
+                      <span>
+                        {sub.aiReviewedByUserId
+                          ? `${t('review.scrollReview.aiMarks.submissionAiMarkedReviewed', 'Đã xác nhận dấu AI')}${sub.aiReviewedAt ? ` · ${new Date(sub.aiReviewedAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}`
+                          : t(
+                              'review.scrollReview.aiMarks.submissionAiMarkedPending',
+                              'Qua kèm dấu AI · chờ xác nhận',
+                            )}
+                      </span>
+                    </div>
+                  )}
                   {sub.decisionComment && (
                     <p className='text-stone-700 italic'>&ldquo;{sub.decisionComment}&rdquo;</p>
                   )}

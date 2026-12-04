@@ -3336,6 +3336,25 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                   count: sub.artworkReferenceIds?.length ?? 0,
                                 })}
                               </div>
+                              {sub.aiMarked && (
+                                <div
+                                  data-testid={`submission-ai-mark-${sub.id}`}
+                                  className={`inline-flex flex-wrap items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                    sub.aiReviewedByUserId
+                                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                      : 'border-violet-200 bg-violet-50 text-violet-800'
+                                  }`}
+                                >
+                                  <span>
+                                    {sub.aiReviewedByUserId
+                                      ? `${t('review.scrollReview.aiMarks.submissionAiMarkedReviewed', 'Đã xác nhận dấu AI')} · ${getMemberName(sub.aiReviewedByUserId)}${sub.aiReviewedAt ? ` · ${new Date(sub.aiReviewedAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}`
+                                      : t(
+                                          'review.scrollReview.aiMarks.submissionAiMarkedPending',
+                                          'Qua kèm dấu AI · chờ xác nhận',
+                                        )}
+                                  </span>
+                                </div>
+                              )}
                               <div className='flex flex-wrap items-center justify-between gap-1 text-stone-600'>
                                 <span>
                                   {scriptVersionNum !== undefined && (

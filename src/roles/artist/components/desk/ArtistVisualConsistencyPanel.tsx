@@ -22,6 +22,10 @@ export interface ArtistVisualConsistencyPanelProps {
   deviations: VisualDeviationDto[];
   panels: Pick<PanelDto, 'id' | 'panelNumber' | 'readingOrder'>[];
   selectedPanel?: { id: string; panelNumber: number } | null;
+  /** TASK-429: lọc báo cáo lệch Vision theo khung đang chọn khi ở tab Vision của Inspector. */
+  filterPanelId?: string | null;
+  /** TASK-429: true khi nằm trong Inspector bên phải (không tự vẽ viền/cột w-80 riêng). */
+  embedded?: boolean;
   selfCheckLoading: boolean;
   selfCheckResult: ImageConsistencyResultDto | null;
   selfCheckError: string | null;
@@ -45,6 +49,8 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
   deviations,
   panels,
   selectedPanel,
+  filterPanelId = null,
+  embedded = false,
   selfCheckLoading,
   selfCheckResult,
   selfCheckError,
@@ -57,7 +63,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
   const visibleDeviations = [...deviations]
     .filter((d) => {
       const st = String(d.status);
-      return st !== 'Ignored' && st !== 'Rejected' && st !== 'Resolved';
+      if (st === 'Ignored' || st === 'Rejected' || st === 'Resolved') return false;
+      if (filterPanelId && d.panelId && d.panelId !== filterPanelId) return false;
+      return true;
     })
     .sort((a, b) => statusRank(String(a.status)) - statusRank(String(b.status)));
 
@@ -90,11 +98,17 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
       : [selfCheckResult]
     : [];
 
+  const Wrapper = embedded ? 'div' : 'aside';
+
   return (
-    <aside
+    <Wrapper
       data-testid='artist-visual-consistency-panel'
       aria-label={t('visualConsistency.panelTitle')}
-      className='flex h-full w-80 shrink-0 flex-col border-l border-stone-200 bg-[#FAF9F5]'
+      className={
+        embedded
+          ? 'flex h-full min-h-0 flex-col bg-[#FAF9F5]'
+          : 'flex h-full w-80 shrink-0 flex-col border-l border-stone-200 bg-[#FAF9F5]'
+      }
     >
       <header className='shrink-0 border-b border-stone-200 bg-white px-3.5 py-2.5'>
         <div className='flex items-center justify-between gap-2'>
@@ -103,13 +117,13 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
             <span>{t('visualConsistency.panelTitle')}</span>
           </h2>
           {visibleDeviations.length > 0 && (
-            <span className='rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800'>
+            <span className='rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800'>
               {visibleDeviations.length}
             </span>
           )}
         </div>
-        <p className='mt-1 flex items-start gap-1 text-[11px] text-stone-500'>
-          <Info className='mt-0.5 h-3 w-3 shrink-0 text-stone-400' aria-hidden='true' />
+        <p className='mt-1 flex items-start gap-1 text-xs text-stone-500'>
+          <Info className='mt-0.5 h-3.5 w-3.5 shrink-0 text-stone-400' aria-hidden='true' />
           <span>{t('visualConsistency.warningOnlyNote')}</span>
         </p>
       </header>
@@ -391,6 +405,6 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
           </ul>
         )}
       </div>
-    </aside>
+    </Wrapper>
   );
 };

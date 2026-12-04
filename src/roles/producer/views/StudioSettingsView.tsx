@@ -12,7 +12,9 @@ import {
   type WorkspaceDto,
   type WorkspaceMemberDto,
 } from '@/services/workspace.service';
+import { adminService } from '@/services/admin.service';
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
+import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 
 export interface StudioSettingsViewProps {
   onWorkspaceUpdated?: (workspace: WorkspaceDto) => void;
@@ -27,6 +29,38 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  const [blockedTermsText, setBlockedTermsText] = useState('');
+
+  const { data: studioAiConfig, refetch: refetchStudioAiConfig } = useQuery({
+    queryKey: ['studio-ai-config', workspaceId],
+    queryFn: () => adminService.getProducerWorkspaceAiConfig(workspaceId),
+    enabled:
+      Boolean(workspaceId) && typeof adminService.getProducerWorkspaceAiConfig === 'function',
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (studioAiConfig?.imageBlockedTerms) {
+      setBlockedTermsText(studioAiConfig.imageBlockedTerms.join('\n'));
+    }
+  }, [studioAiConfig?.imageBlockedTerms]);
+
+  const saveBlockedTermsMutation = useMutation({
+    mutationFn: (terms: string[]) =>
+      adminService.setWorkspaceAiImageBlockedTerms(workspaceId, terms),
+    onSuccess: (saved) => {
+      setBlockedTermsText(saved.join('\n'));
+      void refetchStudioAiConfig();
+      showToast('Đã lưu danh sách từ cấm sinh ảnh AI', `${saved.length} từ/cụm từ`, {
+        tone: 'success',
+      });
+    },
+    onError: (err: unknown) => {
+      showToast('Không thể lưu danh sách từ cấm', err instanceof Error ? err.message : '', {
+        tone: 'danger',
+      });
+    },
+  });
 
   // 1. Fetch workspace info
   const {
@@ -81,6 +115,11 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   }, [auditData]);
 
   const totalMembersCount = members.length;
+  const memberNameById = useMemo(
+    () =>
+      Object.fromEntries(members.map((m) => [m.userId, m.fullName?.trim() || m.email || m.userId])),
+    [members],
+  );
 
   const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? null;
   const quotaBytes = usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? null;
@@ -358,6 +397,94 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             </button>
           </div>
         </form>
+      )}
+
+      {/* Panel Cấu hình AI sinh ảnh của Studio: loại gói khoá + từ cấm (TASK-425.32 & TASK-425.33) */}
+      {workspaceId && (
+        <Panel
+          title='Cấu hình AI sinh ảnh của Studio'
+          note='chính sách khoá API & từ cấm prompt'
+          className='p-4 mt-2 space-y-3'
+        >
+          <div
+            data-testid='studio-ai-key-policy'
+            className='flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 bg-[#FAF9F5] px-3 py-2 text-xs text-stone-700'
+          >
+            <span className='font-semibold text-stone-900'>Chính sách khoá sinh ảnh:</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                studioAiConfig?.imageKeyDataUse === 'PaidNoTraining'
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  : studioAiConfig?.imageKeyDataUse === 'FreeMayTrain'
+                    ? 'bg-amber-50 text-amber-900 border border-amber-200'
+                    : 'bg-stone-100 text-stone-700 border border-stone-200'
+              }`}
+            >
+              {studioAiConfig?.imageKeyDataUse === 'PaidNoTraining'
+                ? 'Gói trả phí (không dùng dữ liệu huấn luyện)'
+                : studioAiConfig?.imageKeyDataUse === 'FreeMayTrain'
+                  ? 'Gói miễn phí (nhà cung cấp có thể huấn luyện)'
+                  : 'Admin chưa khai báo'}
+            </span>
+            {studioAiConfig?.imageKeyLogRetentionDays != null && (
+              <span className='text-stone-600'>
+                · Lưu log: <strong>{studioAiConfig.imageKeyLogRetentionDays} ngày</strong>
+              </span>
+            )}
+          </div>
+
+          <div className='space-y-1.5'>
+            <label
+              htmlFor='studio-ai-blocked-terms'
+              className='block text-xs font-semibold text-stone-900'
+            >
+              Danh sách từ cấm cho prompt sinh ảnh (mỗi dòng hoặc phân cách bằng dấu phẩy)
+            </label>
+            <p className='text-[11px] text-stone-500'>
+              Tên hoạ sĩ, phong cách cấm hoặc từ khoá không được phép đưa vào prompt. Các mẫu cấm
+              mặc định của hệ thống luôn được áp dụng song song.
+            </p>
+            <textarea
+              id='studio-ai-blocked-terms'
+              data-testid='studio-ai-blocked-terms-input'
+              rows={3}
+              value={blockedTermsText}
+              onChange={(e) => setBlockedTermsText(e.target.value)}
+              placeholder='Ví dụ: Studio Ghibli, Makoto Shinkai...'
+              className='w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs outline-none focus:border-violet-500'
+            />
+            <div className='flex justify-end'>
+              <button
+                type='button'
+                data-testid='studio-ai-blocked-terms-save-btn'
+                disabled={saveBlockedTermsMutation.isPending}
+                onClick={() => {
+                  const terms = blockedTermsText
+                    .split(/[\n,]+/)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  saveBlockedTermsMutation.mutate(terms);
+                }}
+                className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
+              >
+                {saveBlockedTermsMutation.isPending && (
+                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                )}
+                <span>Lưu từ cấm</span>
+              </button>
+            </div>
+          </div>
+        </Panel>
+      )}
+
+      {/* Panel Hạn mức & chi phí AI sinh ảnh toàn Studio */}
+      {workspaceId && (
+        <AiImageUsagePanel
+          scope='workspace'
+          workspaceId={workspaceId}
+          nameById={memberNameById}
+          className='p-4 mt-2'
+        />
       )}
 
       {/* Panel Nhật ký hoạt động */}

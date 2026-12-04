@@ -20,7 +20,11 @@ export interface LandingCatalogState {
 /** Danh sách truyện công khai cho landing (BR-24). Rỗng hoặc lỗi thì giao diện hiện khung trống, không dùng dữ liệu mẫu. */
 export function useLandingCatalog(): LandingCatalogState {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState({ series: [] as LandingSeries[], loading: true, error: false });
+  const [state, setState] = useState({
+    series: [] as LandingSeries[],
+    loading: true,
+    error: false,
+  });
 
   useEffect(() => {
     let active = true;
@@ -29,7 +33,11 @@ export function useLandingCatalog(): LandingCatalogState {
       .getPublicSeries({ pageIndex: 1, pageSize: FETCH_SIZE })
       .then((res) => {
         if (active)
-          setState({ series: (res.items ?? []).map(fromPublicSeries), loading: false, error: false });
+          setState({
+            series: (res.items ?? []).map(fromPublicSeries),
+            loading: false,
+            error: false,
+          });
       })
       .catch(() => {
         if (active) setState({ series: [], loading: false, error: true });

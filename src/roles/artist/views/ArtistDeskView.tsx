@@ -22,8 +22,8 @@ import {
 import { IMAGE_LAYER_TYPES } from '@/services/element.service';
 import { scriptLineService } from '@/services/scriptLine.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
-import { seriesService } from '@/services/series.service';
-import { pipelineService } from '@/services/pipeline.service';
+import { seriesService, type AiImageLevel } from '@/services/series.service';
+import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { assignmentService, AssignmentDto, StageTaskDto } from '@/services/assignment.service';
 import { frameTemplateService, FrameTemplateDto } from '@/services/frameTemplate.service';
 import { artworkService } from '@/services/artwork.service';
@@ -75,14 +75,18 @@ import { PageStage } from '../components/desk/ArtistPageSidebar';
 import { ArtistCanvasViewport, type PageSketch } from '../components/desk/ArtistCanvasViewport';
 import { PanelFrameOverlay, type PanelArtworkData } from '../components/desk/PanelFrameOverlay';
 import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegionOverlay';
-import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
-import { ArtistVisualConsistencyPanel } from '../components/desk/ArtistVisualConsistencyPanel';
+import { ArtistDeskInspector } from '../components/desk/ArtistDeskInspector';
 import {
   OPEN_FINDING_STATUSES,
   deviationMatchesPage,
 } from '@/shared/features/script-review/reviewModel';
-import type { ImageConsistencyResultDto, VisualConsistencyReportDto } from '@/types/pipeline';
-import { ArtworkVersionStrip } from '../components/desk/ArtworkVersionStrip';
+import type {
+  AiBackgroundAnswerDto,
+  AiBackgroundQuestionDto,
+  ImageConsistencyResultDto,
+  VisualConsistencyReportDto,
+} from '@/types/pipeline';
+import { AiBackgroundQuestionsModal } from '@/shared/features/ai-agents/AiBackgroundQuestionsModal';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { KeepOutZoneOverlay } from '@/shared/features/lettering/KeepOutZoneOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
@@ -97,7 +101,10 @@ import {
 } from '@/shared/features/lettering/deskScript';
 import { fetchPageArtworks, type FullPageArtwork } from '@/shared/features/lettering/pageArtworks';
 import { LetteringPropertyPanel } from '@/shared/features/lettering/LetteringPropertyPanel';
-import { PanelAiTools } from '@/shared/features/ai-agents/PanelAiTools';
+import {
+  getPendingAiDownloads,
+  subscribePendingAiDownloads,
+} from '@/services/aiImageDrafts.service';
 import {
   DEFAULT_ARTIST_STAGES,
   DEFAULT_INITIAL_PAGES,
@@ -218,6 +225,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [currentChapterId, setCurrentChapterId] = useState<string | null>(chapterIdFromUrl);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
   const [seriesTitle, setSeriesTitle] = useState<string | undefined>(undefined);
+  const [seriesAiImageLevel, setSeriesAiImageLevel] = useState<AiImageLevel>('Off');
+  const [pipelineStagesMeta, setPipelineStagesMeta] = useState<PipelineStageDto[]>([]);
   const [pages, setPages] = useState<PageDto[]>(DEFAULT_INITIAL_PAGES);
   const [selectedPageId, setSelectedPageId] = useState<string | null>(DEFAULT_INITIAL_PAGES[0].id);
 
@@ -291,17 +300,52 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [isSubmittingEdition, setIsSubmittingEdition] = useState<boolean>(false);
 
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
+  const [isInspectorDrawerOpen, setIsInspectorDrawerOpen] = useState(false);
   const [artworkUploadModeByPageId, setArtworkUploadModeByPageId] = useState<
     Record<string, 'page' | 'panel'>
   >({});
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
+  const [pendingAiDownloadRev, setPendingAiDownloadRev] = useState(0);
+  const [declineDownloadedAi, setDeclineDownloadedAi] = useState(false);
+  // TASK-425.38 (BE 425.29): Câu hỏi "Bản này có giữ nền AI không?" trước khi nộp bài
+  const [pendingAiBgSubmit, setPendingAiBgSubmit] = useState<{
+    kind: 'single' | 'batch';
+    chapterId: string;
+    taskIds: string[];
+    questions: AiBackgroundQuestionDto[];
+  } | null>(null);
+  const [isSubmittingAiBgAnswers, setIsSubmittingAiBgAnswers] = useState(false);
   const [selectedPanelNumberOverride, setSelectedPanelNumberOverride] = useState<number | null>(
     null,
   );
+
+  useEffect(() => subscribePendingAiDownloads(() => setPendingAiDownloadRev((v) => v + 1)), []);
   const handleSelectPanelById = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
     setSelectedPanelNumberOverride(null);
   }, []);
+
+  // TASK-429: Phím Esc bỏ chọn khung hiện tại (bỏ qua khi đang gõ input/textarea/IME hoặc khi có dialog đang mở)
+  useEffect(() => {
+    if (!selectedPanelId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      handleSelectPanelById(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedPanelId, handleSelectPanelById]);
 
   const tabFromUrl = searchParams.get('tab') as CanvaSidebarTab | null;
   const isLettererRoute = location.pathname.includes('/letterer');
@@ -396,6 +440,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       .getSeriesPipeline(seriesId)
       .then((pipeline) => {
         if (!alive || !Array.isArray(pipeline?.stages)) return;
+        setPipelineStagesMeta(pipeline.stages);
         setArtistStages(buildArtistFocusStages(pipeline.stages));
       })
       .catch(() => {
@@ -852,6 +897,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         .then((ser) => {
           if (alive && ser) {
             if (ser.title) setSeriesTitle(ser.title);
+            if (ser.aiImageLevel) setSeriesAiImageLevel(ser.aiImageLevel);
             if (ser.releaseLanguages && ser.releaseLanguages.length > 0) {
               setSeriesLanguages(ser.releaseLanguages);
             }
@@ -1237,6 +1283,21 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             if (typeof assignmentService.submitStageTasks === 'function') {
               // A lot may contain multiple pages; only submit the page currently being edited.
               const taskIdsToSubmit = [targetCell.id];
+              // TASK-425.38 (BE 425.29): Hỏi giữ nền AI trước khi nộp bài nếu BE yêu cầu
+              if (typeof assignmentService.getAiBackgroundQuestions === 'function') {
+                const bgQuestions = await assignmentService
+                  .getAiBackgroundQuestions(currentChapterId, taskIdsToSubmit)
+                  .catch(() => []);
+                if (Array.isArray(bgQuestions) && bgQuestions.length > 0) {
+                  setPendingAiBgSubmit({
+                    kind: 'single',
+                    chapterId: currentChapterId,
+                    taskIds: taskIdsToSubmit,
+                    questions: bgQuestions,
+                  });
+                  return;
+                }
+              }
               const submittedCells = await assignmentService.submitStageTasks(
                 currentChapterId,
                 taskIdsToSubmit,
@@ -1443,6 +1504,21 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       }
 
       if (typeof assignmentService.submitStageTasks === 'function') {
+        // TASK-425.38 (BE 425.29): Hỏi giữ nền AI trước khi nộp bài hàng loạt nếu BE yêu cầu
+        if (typeof assignmentService.getAiBackgroundQuestions === 'function') {
+          const bgQuestions = await assignmentService
+            .getAiBackgroundQuestions(currentChapterId, selectedBatchTaskIds)
+            .catch(() => []);
+          if (Array.isArray(bgQuestions) && bgQuestions.length > 0) {
+            setPendingAiBgSubmit({
+              kind: 'batch',
+              chapterId: currentChapterId,
+              taskIds: selectedBatchTaskIds,
+              questions: bgQuestions,
+            });
+            return;
+          }
+        }
         await assignmentService.submitStageTasks(currentChapterId, selectedBatchTaskIds);
       }
 
@@ -1490,6 +1566,65 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     toast,
     t,
   ]);
+
+  const handleConfirmAiBgSubmit = useCallback(
+    async (answers: AiBackgroundAnswerDto[]) => {
+      if (!pendingAiBgSubmit || isSubmittingAiBgAnswers) return;
+      setIsSubmittingAiBgAnswers(true);
+      try {
+        await assignmentService.submitStageTasks(
+          pendingAiBgSubmit.chapterId,
+          pendingAiBgSubmit.taskIds,
+          answers,
+        );
+        if (pendingAiBgSubmit.kind === 'batch') {
+          toast.success(
+            t('artist.deskView.batchSubmitSuccessTitle', {
+              count: pendingAiBgSubmit.taskIds.length,
+            }),
+            t('artist.deskView.batchSubmitSuccessDesc'),
+          );
+          setIsBatchSubmitModalOpen(false);
+        } else {
+          toast.success(
+            t('artist.deskView.submitStageSuccessTitle', {
+              stage: currentStage?.label || '',
+            }),
+          );
+        }
+        setPendingAiBgSubmit(null);
+        if (typeof assignmentService.getTaskGrid === 'function') {
+          const refreshedGrid = await assignmentService
+            .getTaskGrid(pendingAiBgSubmit.chapterId)
+            .catch(() => null);
+          if (refreshedGrid?.tasks) {
+            const filteredTasks = refreshedGrid.tasks.filter((t) => t.status !== 'Cancelled');
+            setGridTasks(filteredTasks);
+            const me = getStoredCurrentUserId();
+            const resolved = resolveArtistStageFromGrid(filteredTasks, artistStages, me);
+            if (resolved) {
+              setCurrentStageIndex(resolved.index);
+              setIsStageFlowCompleted(resolved.completed);
+            }
+          }
+        }
+      } catch (err: any) {
+        const backendMsg =
+          err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.data?.message ||
+          err?.data?.error ||
+          err?.message;
+        toast.error(
+          t('artist.deskView.submitStageErrorTitle'),
+          backendMsg || t('artist.deskView.retryLater'),
+        );
+      } finally {
+        setIsSubmittingAiBgAnswers(false);
+      }
+    },
+    [pendingAiBgSubmit, isSubmittingAiBgAnswers, artistStages, currentStage, toast, t],
+  );
 
   const seriesPath = useMemo(() => {
     if (workspaceId && seriesId) {
@@ -2365,6 +2500,21 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [selectedPage, stageArtworksByPageId],
   );
 
+  // TASK-425.39: kiểm tra xem Artist có lượt "Tải PNG gốc" đang chờ ở khung/bước hiện tại không
+  const pendingAiDownloads = useMemo(
+    () =>
+      getPendingAiDownloads({
+        pageId: selectedPage?.id,
+        stageId: currentStageId,
+        panelId: selectedPanelId,
+      }),
+    [selectedPage?.id, currentStageId, selectedPanelId, pendingAiDownloadRev],
+  );
+
+  useEffect(() => {
+    setDeclineDownloadedAi(false);
+  }, [selectedPage?.id, currentStageId, selectedPanelId, pendingAiDownloads.length]);
+
   const validateArtworkFile = useCallback(
     (file: File) => {
       if (
@@ -2438,7 +2588,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       } catch (err: any) {
         toast.error(
           t('artist.deskView.uploadErrorTitle'),
-          err?.response?.data?.message || err?.message || t('artist.deskView.uploadR2Error'),
+          err?.response?.data?.error ||
+            err?.response?.data?.message ||
+            err?.message ||
+            t('artist.deskView.uploadR2Error'),
         );
       } finally {
         setIsApplyingTemplate(false);
@@ -2648,15 +2801,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         try {
           const currentStg = artistStages[currentStageIndex];
           const stageId = currentStg?.id && isGuid(currentStg.id) ? currentStg.id : undefined;
-          const uploadedRef = await artworkService.uploadArtwork(
-            currentChapterId!,
-            selectedPage.id,
-            file,
-            stageId,
-            undefined,
-            undefined,
-            panelId,
-          );
+          const uploadedRef = declineDownloadedAi
+            ? await artworkService.uploadArtwork(
+                currentChapterId!,
+                selectedPage.id,
+                file,
+                stageId,
+                undefined,
+                undefined,
+                panelId,
+                true,
+              )
+            : await artworkService.uploadArtwork(
+                currentChapterId!,
+                selectedPage.id,
+                file,
+                stageId,
+                undefined,
+                undefined,
+                panelId,
+              );
+          if (declineDownloadedAi) {
+            setDeclineDownloadedAi(false);
+          }
           if (uploadedRef?.id) {
             setStageArtworksByPageId((prev) => {
               const existing = prev[selectedPage.id] || [];
@@ -2729,6 +2896,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       currentChapterId,
       artistStages,
       currentStageIndex,
+      declineDownloadedAi,
       savedLayoutByPageId,
       toast,
       t,
@@ -3625,7 +3793,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }))}
           selectedPageId={selectedPageId || ''}
           visionDeviationPageIds={visionDeviationPageIds}
-          onSelectPage={(id) => setSelectedPageId(id)}
+          onSelectPage={(id) => {
+            setSelectedPageId(id);
+            handleSelectPanelById(null);
+          }}
           onAddPage={handleAddPage}
           onDuplicatePage={() => {
             if (selectedPage) handleDuplicatePage(selectedPage);
@@ -3850,12 +4021,33 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }}
           onDrop={lettering.handleDrop}
         >
+          {canUploadCurrentPageArtwork && !isLetterStage && pendingAiDownloads.length > 0 && (
+            <div
+              data-testid='artist-desk-decline-ai-bar'
+              className='shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-violet-200 bg-violet-50/80 px-3 py-1.5 text-xs text-violet-950'
+            >
+              <label className='inline-flex cursor-pointer items-center gap-2 font-semibold'>
+                <input
+                  type='checkbox'
+                  data-testid='decline-downloaded-ai-checkbox'
+                  checked={declineDownloadedAi}
+                  onChange={(e) => setDeclineDownloadedAi(e.target.checked)}
+                  className='h-3.5 w-3.5 accent-violet-600'
+                />
+                <span>{t('artist.artworkVersions.declineDownloadedAiLabel')}</span>
+              </label>
+              <span className='text-[11px] text-violet-800'>
+                {t('artist.artworkVersions.declineDownloadedAiHint')}
+              </span>
+            </div>
+          )}
           <div className='flex-1 min-h-0 min-w-0 flex'>
             <ArtistCanvasViewport
               pageKey={selectedPageId || 'default'}
               zoomScale={zoomScale}
               sketch={currentSketch}
               hasPanels={currentPagePanels.length > 0}
+              hasPanelArtworks={Object.keys(currentPageArtworks).length > 0}
               isLayoutSaved={isCurrentPageLayoutSaved}
               hasPendingArtwork={hasPendingCurrentPageArtwork}
               isDetectingPanels={isDetectingPanels}
@@ -3876,29 +4068,45 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 setIsSidebarDrawerOpen(true);
               }}
               onSaveLayout={handleSaveLayout}
+              onOpenInspector={
+                !isLetterStage && activeSidebarTab !== 'lettering' && !selectedBalloon
+                  ? () => setIsInspectorDrawerOpen(true)
+                  : undefined
+              }
+              inspectorLabel={
+                selectedPanelId
+                  ? t('artist.inspector.breadcrumb', {
+                      page: selectedPage?.pageNumber ?? 1,
+                      panel: selectedPanelNumber ?? 1,
+                    })
+                  : t('artist.inspector.openDrawerBtn')
+              }
             >
-              {currentPagePanels.length > 0 && artworkUploadMode === 'panel' && (
-                <PanelFrameOverlay
-                  panels={currentPagePanels}
-                  pageWidth={selectedPage?.widthPx || 1200}
-                  pageHeight={selectedPage?.heightPx || 1800}
-                  templateCode={currentTemplate?.code}
-                  artworks={currentPageArtworks}
-                  isLayoutSaved={isCurrentPageLayoutSaved}
-                  mode={artworkUploadMode}
-                  uploadingPanelId={uploadingPanelId}
-                  canUploadArtwork={
-                    !isLetterStage && canUploadCurrentPageArtwork && artworkUploadMode === 'panel'
-                  }
-                  canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
-                  selectedPanelId={selectedPanelId}
-                  flaggedPanelIds={flaggedPanelIdSet}
-                  onSelectPanel={handleSelectPanelById}
-                  onUploadArtwork={handleUploadPanelArtwork}
-                  onRemoveArtwork={handleRemovePanelArtwork}
-                  onPreviewArtwork={setPreviewArtwork}
-                />
-              )}
+              {currentPagePanels.length > 0 &&
+                (artworkUploadMode === 'panel' ||
+                  (artworkUploadMode === 'page' && !currentSketch)) && (
+                  <PanelFrameOverlay
+                    panels={currentPagePanels}
+                    pageWidth={selectedPage?.widthPx || 1200}
+                    pageHeight={selectedPage?.heightPx || 1800}
+                    templateCode={currentTemplate?.code}
+                    artworks={currentPageArtworks}
+                    isLayoutSaved={isCurrentPageLayoutSaved}
+                    mode={artworkUploadMode}
+                    showArtworksInPageMode={artworkUploadMode === 'page' && !currentSketch}
+                    uploadingPanelId={uploadingPanelId}
+                    canUploadArtwork={
+                      !isLetterStage && canUploadCurrentPageArtwork && artworkUploadMode === 'panel'
+                    }
+                    canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
+                    selectedPanelId={selectedPanelId}
+                    flaggedPanelIds={flaggedPanelIdSet}
+                    onSelectPanel={handleSelectPanelById}
+                    onUploadArtwork={handleUploadPanelArtwork}
+                    onRemoveArtwork={handleRemovePanelArtwork}
+                    onPreviewArtwork={setPreviewArtwork}
+                  />
+                )}
               {selectedPage && (
                 <ChangeRequestRegionOverlay
                   marks={currentPageChangeMarks}
@@ -3949,47 +4157,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 />
               )}
             </ArtistCanvasViewport>
-            {!isLetterStage &&
-              currentPagePanels.length > 0 &&
-              activeSidebarTab !== 'lettering' &&
-              !selectedBalloon && (
-                <SplitPanelStrip
-                  panels={currentPagePanels}
-                  artworks={currentPageArtworks}
-                  canEdit={canUploadCurrentPageArtwork}
-                  canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
-                  isSaving={isApplyingTemplate}
-                  saveLabel={t(
-                    isInkOrColorStage
-                      ? 'artist.layoutToolbar.saveImages'
-                      : 'artist.layoutToolbar.saveLayout',
-                  )}
-                  selectedPanelId={selectedPanelId}
-                  flaggedPanelIds={flaggedPanelIdSet}
-                  onSelectPanel={handleSelectPanelById}
-                  onPreviewArtwork={setPreviewArtwork}
-                  onRemoveArtwork={handleRemovePanelArtwork}
-                  onSave={handleSaveLayout}
-                />
-              )}
-            {!isLetterStage &&
-              activeSidebarTab !== 'lettering' &&
-              !selectedBalloon &&
-              (currentPageVisualDeviations.length > 0 ||
-                Boolean(selectedPanelForVisionCheck) ||
-                Boolean(selfCheckResult) ||
-                Boolean(selfCheckError)) && (
-                <ArtistVisualConsistencyPanel
-                  deviations={currentPageVisualDeviations}
-                  panels={currentPagePanels}
-                  selectedPanel={selectedPanelForVisionCheck}
-                  selfCheckLoading={selfCheckLoading}
-                  selfCheckResult={selfCheckResult}
-                  selfCheckError={selfCheckError}
-                  onSelfCheckPanel={handleSelfCheckSelectedPanel}
-                  onPreviewArtwork={setPreviewArtwork}
-                />
-              )}
             {selectedBalloon && (
               <LetteringPropertyPanel
                 element={selectedBalloon}
@@ -4033,50 +4200,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             )}
           </div>
 
-          {currentChapterId &&
-            selectedPage &&
-            !isLettererRole &&
-            currentPageStageArtworks.length > 0 && (
-              <ArtworkVersionStrip
-                chapterId={currentChapterId}
-                versions={currentPageStageArtworks}
-                selectedPanelId={selectedPanelId}
-                panels={currentPagePanels}
-                canRestore={canUploadCurrentPageArtwork}
-                isApprovedCell={isCurrentStageCellApproved}
-                onRestored={async () => {
-                  await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                    [selectedPage.id]: currentPagePanels,
-                  });
-                }}
-                onPreviewArtwork={setPreviewArtwork}
-                onToast={(kind, title, desc) =>
-                  kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
-                }
-              />
-            )}
-
-          {aiPanel &&
-            seriesId &&
-            currentChapterId &&
-            selectedPage &&
-            (normalizedDeskRole === 'ARTIST' || normalizedDeskRole === 'PRODUCER') && (
-              <PanelAiTools
-                seriesId={seriesId}
-                chapterId={currentChapterId}
-                panelId={aiPanel.id}
-                sceneId={aiPanel.sceneId}
-                chapterVersion={chapters.find((c) => c.id === currentChapterId)?.versionVector ?? 0}
-                readingDirection={isRTL ? 'RightToLeft' : 'LeftToRight'}
-                nameById={aiNameById}
-                onReload={() =>
-                  loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                    [selectedPage.id]: currentPagePanels,
-                  })
-                }
-              />
-            )}
-
           <ArtistBottomPageStrip
             pages={pages}
             selectedPageId={selectedPageId}
@@ -4105,6 +4228,68 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             }
           />
         </div>
+
+        {/* 3. CỘT INSPECTOR BÊN PHẢI (w-96 cuộn độc lập ở >=1280px, Drawer ở <1280px — TASK-429) */}
+        {!isLetterStage && activeSidebarTab !== 'lettering' && !selectedBalloon && (
+          <ArtistDeskInspector
+            isDrawerOpen={isInspectorDrawerOpen}
+            onCloseDrawer={() => setIsInspectorDrawerOpen(false)}
+            pageNumber={selectedPage?.pageNumber ?? 1}
+            selectedPanelId={selectedPanelId}
+            selectedPanelNumber={selectedPanelNumber}
+            onSelectPanel={handleSelectPanelById}
+            panels={currentPagePanels}
+            artworks={currentPageArtworks}
+            canEditArtwork={canUploadCurrentPageArtwork}
+            canSaveLayout={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
+            isSavingLayout={isApplyingTemplate}
+            saveLayoutLabel={t(
+              isInkOrColorStage
+                ? 'artist.layoutToolbar.saveImages'
+                : 'artist.layoutToolbar.saveLayout',
+            )}
+            flaggedPanelIds={flaggedPanelIdSet}
+            onPreviewArtwork={setPreviewArtwork}
+            onRemoveArtwork={handleRemovePanelArtwork}
+            onSaveLayout={handleSaveLayout}
+            chapterId={currentChapterId}
+            stageArtworks={currentPageStageArtworks}
+            isApprovedCell={isCurrentStageCellApproved}
+            onRestoredVersion={async () => {
+              if (!currentChapterId || !selectedPage) return;
+              await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                [selectedPage.id]: currentPagePanels,
+              });
+            }}
+            onVersionToast={(kind, title, desc) =>
+              kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+            }
+            aiPanel={aiPanel}
+            canUsePanelAi={normalizedDeskRole === 'ARTIST' || normalizedDeskRole === 'PRODUCER'}
+            seriesId={seriesId}
+            chapterVersion={chapters.find((c) => c.id === currentChapterId)?.versionVector ?? 0}
+            readingDirection={isRTL ? 'RightToLeft' : 'LeftToRight'}
+            aiNameById={aiNameById}
+            aiImageLevel={seriesAiImageLevel}
+            currentStageId={currentStageId}
+            currentStageName={currentStage?.label}
+            currentStageTool={
+              pipelineStagesMeta.find((s) => s.id === currentStageId)?.aiImageTool ?? 'None'
+            }
+            onReloadArtworks={async () => {
+              if (!currentChapterId || !selectedPage) return;
+              await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                [selectedPage.id]: currentPagePanels,
+              });
+            }}
+            visualDeviations={currentPageVisualDeviations}
+            selectedPanelForVisionCheck={selectedPanelForVisionCheck}
+            selfCheckLoading={selfCheckLoading}
+            selfCheckResult={selfCheckResult}
+            selfCheckError={selfCheckError}
+            onSelfCheckPanel={handleSelfCheckSelectedPanel}
+          />
+        )}
       </div>
 
       <Modal
@@ -4202,6 +4387,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           />
         </label>
       </ConfirmDialog>
+
+      <AiBackgroundQuestionsModal
+        isOpen={Boolean(pendingAiBgSubmit)}
+        questions={pendingAiBgSubmit?.questions ?? []}
+        busy={isSubmittingAiBgAnswers}
+        onCancel={() => setPendingAiBgSubmit(null)}
+        onConfirm={handleConfirmAiBgSubmit}
+      />
 
       {previewArtwork && (
         <ArtworkPreviewDialog

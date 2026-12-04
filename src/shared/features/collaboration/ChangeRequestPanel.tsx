@@ -208,6 +208,14 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                         {t('changeRequest.panelBadge', { number: matchedPanel.panelNumber })}
                       </span>
                     )}
+                    {cr.reason === 'AiDeviatesFromPreviousStage' && (
+                      <span
+                        data-testid={`cr-reason-ai-deviates-${cr.id}`}
+                        className='px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-xs font-semibold'
+                      >
+                        Lệch so với bước trước
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className='flex items-center gap-1.5 shrink-0'>

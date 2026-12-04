@@ -3,6 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ArtworkPanel } from './ArtworkPanel';
 import { artworkService } from '@/services/artwork.service';
+import {
+  clearAllPendingAiDownloads,
+  recordPendingAiDownload,
+} from '@/services/aiImageDrafts.service';
 import type { AssetReferenceDto } from '@/types';
 
 vi.mock('@/services/artwork.service', () => ({
@@ -959,5 +963,79 @@ describe('ArtworkPanel Component', () => {
         'https://cdn.example.com/artworks/page1_v1.png?size=thumb',
       );
     });
+  });
+
+  it('hiện ô "Tôi không dùng ảnh AI đã tải" khi đã tải PNG gốc và gửi declineDownloadedAi=true khi upload (TASK-425.39)', async () => {
+    clearAllPendingAiDownloads();
+    recordPendingAiDownload({
+      draftId: 'draft-abc12345',
+      pageId: 'page-101',
+      panelId: 'p-1',
+      stageId: 'stage-thumbnail',
+    });
+    vi.mocked(artworkService.uploadArtwork).mockResolvedValueOnce({
+      ...mockArtworks[0],
+      id: 'art-new',
+      versionNumber: 2,
+      aiDownloadDraftIds: ['draft-abc12345'],
+      aiDownloadDeclined: true,
+      hasAiLineage: false,
+    });
+
+    render(
+      <ArtworkPanel
+        chapterId='chap-1'
+        pageId='page-101'
+        stageId='stage-thumbnail'
+        assignedPanelId='p-1'
+        artworks={[
+          {
+            ...mockArtworks[0],
+            id: 'art-dl',
+            panelId: 'p-1',
+            aiDownloadDraftIds: ['draft-abc12345'],
+            aiDownloadDeclined: false,
+            hasAiLineage: true,
+          },
+        ]}
+        panels={[
+          {
+            id: 'p-1',
+            pageId: 'page-101',
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: '{"x":0,"y":0,"w":1,"h":1}',
+            createdAt: '',
+          },
+        ]}
+        canUpload={true}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Dựa trên AI #draft-/i)).toBeInTheDocument();
+    const checkbox = screen.getByTestId('artwork-panel-decline-downloaded-ai') as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(true);
+
+    const file = new File(['edited'], 'panel1.png', { type: 'image/png' });
+    fireEvent.change(screen.getByTestId('panel-artwork-file-input'), {
+      target: { files: [file] },
+    });
+
+    await waitFor(() => {
+      expect(artworkService.uploadArtwork).toHaveBeenCalledWith(
+        'chap-1',
+        'page-101',
+        file,
+        'stage-thumbnail',
+        'hash-computed',
+        undefined,
+        'p-1',
+        true,
+      );
+    });
+    clearAllPendingAiDownloads();
   });
 });

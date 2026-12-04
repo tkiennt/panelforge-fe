@@ -569,4 +569,30 @@ describe('scrollReviewUtils (TASK-387)', () => {
       'prop-sword',
     ]);
   });
+
+  it('includes non-gate stages (e.g. Ink) when they have Submitted/UnderReview tasks held for AI review (BR-06, TASK-425.10)', () => {
+    const pipeline: PipelineStageDto[] = [
+      stage({ id: 'stg-pencil', name: 'Pencil', stageOrder: 1, isApprovalGate: true }),
+      stage({
+        id: 'stg-ink',
+        name: 'Ink',
+        stageOrder: 2,
+        isApprovalGate: false,
+        aiImageTool: 'LineArt',
+      }),
+      stage({ id: 'stg-letter', name: 'Letter', stageOrder: 3, isApprovalGate: true }),
+    ];
+    const grid: TaskGridDto = {
+      chapterId: 'ch-1',
+      stages: [],
+      pages: [{ id: 'p1', pageNumber: 1 }],
+      lots: [],
+      tasks: [task({ id: 'tk-ink', pipelineStageId: 'stg-ink', status: 'Submitted' })],
+    };
+
+    const gates = resolveApprovalGateStages(pipeline, [grid]);
+    expect(gates.map((g) => g.id)).toEqual(['stg-pencil', 'stg-ink', 'stg-letter']);
+    expect(gates.find((g) => g.id === 'stg-ink')?.heldForAiReview).toBe(true);
+    expect(gates.find((g) => g.id === 'stg-pencil')?.heldForAiReview).toBe(false);
+  });
 });

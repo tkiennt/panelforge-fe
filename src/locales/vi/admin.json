@@ -441,6 +441,8 @@
       "imageCredentialMissingOption": "API sinh ảnh không còn khả dụng",
       "sharedImageKeyUnavailable": "API sinh ảnh riêng đang tắt, thiếu model ảnh hoặc đã xoá — hãy chọn lại",
       "quotaMovedHint": "Hạn mức token, ảnh và số lượt gọi AI của Studio đặt ở tab Tài nguyên & hạn mức.",
+      "dailyImageQuotaLabel": "Hạn mức ảnh AI mỗi ngày (UTC)",
+      "dailyImageQuotaHint": "Đặt 0 để không giới hạn theo ngày. Khi đạt 80% hạn mức ngày hoặc tháng, Producer sẽ nhận cảnh báo.",
       "allowedModels": "Model được phép",
       "allowedModelsEmptyHint": "Chọn API ở trên để hiển thị danh sách model.",
       "allowedModelsNote": "Danh sách model lấy theo API đã chọn.",
@@ -456,6 +458,8 @@
       "aiDisabled": "AI đang tắt",
       "tokensUsed": "Token đã dùng",
       "imagesGenerated": "Ảnh đã sinh",
+      "imagesToday": "Ảnh hôm nay (UTC)",
+      "imageQuotaWarning": "Cảnh báo: Studio đã dùng từ 80% hạn mức ảnh AI tháng hoặc ngày.",
       "unlimited": "không giới hạn",
       "lastReset": "Đặt lại gần nhất"
     },

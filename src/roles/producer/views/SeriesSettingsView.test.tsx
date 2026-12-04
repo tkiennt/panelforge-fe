@@ -19,6 +19,7 @@ vi.mock('@/shared/context/ToastContext', () => ({
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesById: vi.fn(),
+    updateSeries: vi.fn(),
     updateSeriesLanguages: vi.fn(),
   },
 }));
@@ -171,5 +172,43 @@ describe('SeriesSettingsView (P10)', () => {
 
     expect(await screen.findByText('85 GB')).toBeInTheDocument();
     expect(screen.getByText('Sắp đầy')).toBeInTheDocument();
+  });
+
+  it('allows Producer to switch Series aiImageLevel via seriesService.updateSeries (TASK-425.10)', async () => {
+    vi.mocked(seriesService.updateSeries).mockResolvedValue({
+      ...mockSeries,
+      aiImageLevel: 'DraftPerStep',
+    });
+
+    renderComponent();
+
+    const draftOpt = await screen.findByTestId('ai-image-level-DraftPerStep');
+    fireEvent.click(draftOpt);
+
+    await waitFor(() => {
+      expect(seriesService.updateSeries).toHaveBeenCalledWith(
+        'ser-1',
+        expect.objectContaining({ aiImageLevel: 'DraftPerStep' }),
+      );
+    });
+  });
+
+  it('allows Producer to switch Series aiReviewMode (HoldForReview | PassWithMark) via seriesService.updateSeries (TASK-425.40)', async () => {
+    vi.mocked(seriesService.updateSeries).mockResolvedValue({
+      ...mockSeries,
+      aiReviewMode: 'PassWithMark',
+    });
+
+    renderComponent();
+
+    const passOpt = await screen.findByTestId('ai-review-mode-PassWithMark');
+    fireEvent.click(passOpt);
+
+    await waitFor(() => {
+      expect(seriesService.updateSeries).toHaveBeenCalledWith(
+        'ser-1',
+        expect.objectContaining({ aiReviewMode: 'PassWithMark' }),
+      );
+    });
   });
 });

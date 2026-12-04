@@ -13,6 +13,8 @@ interface SplitPanelStripProps {
   saveLabel?: string;
   selectedPanelId?: string | null;
   flaggedPanelIds?: ReadonlySet<string>;
+  /** TASK-429: true khi nằm trong Inspector bên phải (không tự vẽ viền/cột w-64 riêng). */
+  embedded?: boolean;
   onSelectPanel: (panelId: string | null) => void;
   onPreviewArtwork: (preview: { imageUrl: string; title: string }) => void;
   onRemoveArtwork: (panelId: string, panelNumber: number) => void;
@@ -32,6 +34,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   saveLabel,
   selectedPanelId = null,
   flaggedPanelIds,
+  embedded = false,
   onSelectPanel,
   onPreviewArtwork,
   onRemoveArtwork,
@@ -43,11 +46,17 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   );
   const filled = ordered.filter((panel) => artworks[panel.id]).length;
 
+  const Wrapper = embedded ? 'div' : 'aside';
+
   return (
-    <aside
+    <Wrapper
       data-testid='split-panel-strip'
       aria-label={t('splitStrip.title')}
-      className='flex h-full w-64 shrink-0 flex-col border-l border-stone-200 bg-white'
+      className={
+        embedded
+          ? 'flex h-full min-h-0 flex-col bg-white'
+          : 'flex h-full w-64 shrink-0 flex-col border-l border-stone-200 bg-white'
+      }
     >
       <header className='shrink-0 border-b border-stone-200 px-3 py-2.5'>
         <div className='flex items-center justify-between gap-2'>
@@ -201,6 +210,6 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
           </button>
         </footer>
       )}
-    </aside>
+    </Wrapper>
   );
 };

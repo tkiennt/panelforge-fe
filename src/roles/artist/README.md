@@ -8,12 +8,12 @@ Họa sĩ (Artist) chịu trách nhiệm phác thảo bố cục (Thumbnail/Stor
 
 - **Route mặc định**: `/workspaces/:workspaceId/series/:seriesId/artist`
 - **Màn hình chính**:
-  - `ArtistDeskView.tsx`: Bàn làm việc Họa sĩ, ưu tiên trang truyện (laptop 1366×768):
-    - **Toolbar chính (1 hàng)**: thu gọn cột trái · Chương / Trang · trạng thái việc thật (Được giao / Đang làm / Cần sửa / Chờ duyệt · Đã duyệt có khoá "Chỉ xem") · **Ảnh hiển thị** (dropdown công đoạn, chỉ đổi ảnh xem, không đổi công đoạn công việc) · **Sửa bố cục** (bật/tắt) · **Tải ảnh ▾** (Từng khung / Cả trang) · 1 CTA chính theo ngữ cảnh (Bắt đầu việc / Tải ảnh khung; xám kèm lý do khi khoá; ẩn ở chế độ Cả trang vì thanh `PageArtworkWorkflow` đã có nút tải) · **Chi tiết** · **Trang ⋯** (Làm mới, Tham chiếu Bible, Tạo trang, Cài đặt trang, Xoá trang) · Zoom / Vừa khung.
-    - **Sửa bố cục** (mặc định tắt): chỉ khi bật mới kéo/đổi cỡ/nhích phím khung, hiện tay nắm, nhãn kỹ thuật và thanh phụ `PanelLayoutToolbar` (Áp dụng mẫu khung, Thêm panel, Chia lại N khung, chọn tất cả, căn/giãn, cân đối bố cục, chia/xoá khung đang chọn). Thay đổi vẫn lưu khi thả chuột như cũ (không autosave mới).
-    - **Cột trái** (188px, thu gọn được; drawer dưới 1024px): tab Trang (thumbnail đúng tỷ lệ, trạng thái, tạo trang, Nhiệm vụ chương) và Kịch bản (Bible theo khung, phân cảnh, dòng kịch bản).
-    - **Cột Chi tiết** (mặc định đóng; inline từ 1280px, drawer có focus + Esc khi hẹp hơn): tab Khung (tải ảnh khung/Bắt đầu việc, thông số `PanelReadout`, toạ độ & thứ tự đọc, chia/xoá, phân cảnh, kiểm tra nhất quán AI), Phiên bản (nhóm theo công đoạn "Ink v1", đánh dấu bản đang xem, bấm để xem lớn — không đổi bản hiện hành), Phản hồi, Lớp.
-    - Canvas tự "Vừa khung" khi đổi trang/đóng mở cột; không còn toolbar nổi hay nút đè lên tranh; thanh trạng thái mỏng phía dưới (ảnh đang xem, Chỉ xem, Lịch sử).
+  - `ArtistDeskView.tsx`: Bàn làm việc Họa sĩ theo bố cục workbench 3 cột (`DESIGN_RULES §3.4`, `h-[calc(100vh-4rem)] flex overflow-hidden`):
+    - **Cột trái**: `ArtistCanvaSidebar` (rail + ngăn kéo: Quản lý Trang — bấm thẻ trang hiện tại cũng bỏ chọn khung, Kịch bản, Hồ sơ truyện, Mẫu khung, Thoại, Sửa đổi, Lịch sử).
+    - **Cột giữa**: CHỈ chứa canvas trang (`ArtistCanvasViewport`, luôn giữ ≥ 50% chiều cao viewport, không bị khối AI ép mất) kèm thanh công cụ chế độ `Cả trang / Từng khung`, Chọn bố cục mẫu và nút mở Inspector Drawer ở `<1280px`; bên dưới là dải trang `ArtistBottomPageStrip` (`shrink-0`, luôn hiện).
+    - **Cột phải (`ArtistDeskInspector`)**: rộng `w-96` cuộn độc lập ở `>=1280px`, tự chuyển sang `Drawer` phải (`src/shared/ui`) ở `<1280px`, dùng `Tabs` của `src/shared/ui`:
+      - Chưa chọn khung (mức trang): tab **Khung** (`SplitPanelStrip` dọc) và **Vision (n)** (`ArtistVisualConsistencyPanel`).
+      - Đã chọn khung: header có breadcrumb `Trang N › Khung M` + nút `← Về cả trang` (Esc không khi đang gõ/IME và bấm lại khung đang chọn cũng bỏ chọn); tab **Phiên bản** (gộp `ArtworkVersionStrip` và cột Thủ công cũ thành một danh sách duy nhất), tab **AI** (`PanelAiTools` + `AiImageDraftsSection` xếp 1 cột: 1 nút chính `Sinh nháp AI`, thao tác phụ trong menu `Thêm` dùng Popover API, tuỳ chọn thu gọn, thẻ nháp gọn xem ảnh lớn bằng `ArtworkPreviewDialog`), và tab **Vision (n)** lọc theo khung đang chọn.
   - `ArtistWorkspace.tsx`: Bàn làm việc nhanh của họa sĩ tích hợp trong Spread Workbench.
 
 ## 3. Thành phần (Components)

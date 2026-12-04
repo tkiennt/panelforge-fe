@@ -118,9 +118,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
   return (
     <header
       className={`sticky top-0 z-40 border-b bg-studio-paper-warm/95 backdrop-blur-sm transition-shadow ${
-        scrolled
-          ? 'border-studio-line-soft shadow-studio-1'
-          : 'border-transparent'
+        scrolled ? 'border-studio-line-soft shadow-studio-1' : 'border-transparent'
       }`}
     >
       <div className='mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6'>
@@ -253,7 +251,9 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
             ))}
           </nav>
           <div className='flex items-center justify-between border-t border-studio-line-soft pt-4'>
-            <span className='font-mono text-xs text-studio-ink-subtle'>{t('nav.languageLabel')}</span>
+            <span className='font-mono text-xs text-studio-ink-subtle'>
+              {t('nav.languageLabel')}
+            </span>
             <LanguageSwitcher />
           </div>
           <button
@@ -266,11 +266,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
           >
             {t('nav.login')}
           </button>
-          <button
-            type='button'
-            onClick={openStudio}
-            className={CTA_PRIMARY}
-          >
+          <button type='button' onClick={openStudio} className={CTA_PRIMARY}>
             {t('portal.nav.openStudio')}
           </button>
         </div>

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowLeft,
+  CheckCheck,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -12,10 +13,11 @@ import {
   PanelRight,
   Plus,
   RotateCcw,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { assignmentService } from '@/services/assignment.service';
+import { assignmentService, type AiMarkDto } from '@/services/assignment.service';
 import { bibleService, type BibleEntryDto } from '@/services/bible.service';
 import { chapterService, type ChapterDto, type ScriptVersionRow } from '@/services/chapter.service';
 import { pageService, type PageDto } from '@/services/page.service';
@@ -36,6 +38,7 @@ import { ReasonForm } from '@/shared/components/ReasonForm';
 import { errorMessage } from '@/shared/features/collaboration/collaborationRules';
 import { crStatus } from '@/shared/features/script-review/reviewModel';
 import { DecisionBar } from '../review-shared/DecisionBar';
+import { ChapterAiMarksModal, isAiMarksBlockingConflict } from './ChapterAiMarksModal';
 import { findIntersectingPanelIds } from '../chapterReviewViewUtils';
 import type { Box } from '../artwork-review/artworkModel';
 import type {
@@ -121,7 +124,14 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const [taskGrid, setTaskGrid] = useState<TaskGridDto | null>(null);
   const [pipelineStages, setPipelineStages] = useState<PipelineStageDto[]>([]);
   const [pages, setPages] = useState<
-    Array<{ id: string; pageNumber: number; widthPx: number; heightPx: number }>
+    Array<{
+      id: string;
+      pageNumber: number;
+      widthPx: number;
+      heightPx: number;
+      hasAiInFinal?: boolean;
+      hasUneditedAi?: boolean;
+    }>
   >([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
@@ -161,6 +171,12 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const [verifyBusyId, setVerifyBusyId] = useState<string | null>(null);
   const [inspectorReopenId, setInspectorReopenId] = useState<string | null>(null);
   const [showClosedCrs, setShowClosedCrs] = useState(false);
+  const [aiMarks, setAiMarks] = useState<AiMarkDto[]>([]);
+  const [aiMarksModalOpen, setAiMarksModalOpen] = useState(false);
+  const [aiMarksConflictMsg, setAiMarksConflictMsg] = useState<string | null>(null);
+  const [bulkApprovingAi, setBulkApprovingAi] = useState(false);
+  // TASK-425.38 (BE 425.36): Lý do trả về "Lệch so với bước trước" cho bước Artwork có AI
+  const [aiDeviatesByTask, setAiDeviatesByTask] = useState<Record<string, boolean>>({});
   const [compareTarget, setCompareTarget] = useState<{
     pageLabel: string;
     stageName: string;
@@ -189,6 +205,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
         crsRes,
         membersRes,
         queueRes,
+        aiMarksRes,
       ] = await Promise.all([
         chapterService.getChapterById(chapterId).catch(() => null),
         typeof chapterService.getChapterReadiness === 'function'
@@ -208,6 +225,9 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               .getTaskGridReviewQueue(workspaceId, seriesId ? { seriesId } : undefined)
               .catch(() => [] as TaskGridReviewItemDto[])
           : Promise.resolve([] as TaskGridReviewItemDto[]),
+        typeof assignmentService.getChapterAiMarks === 'function'
+          ? assignmentService.getChapterAiMarks(chapterId).catch(() => [] as AiMarkDto[])
+          : Promise.resolve([] as AiMarkDto[]),
       ]);
 
       const resolvedPages =
@@ -219,6 +239,8 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                 pageNumber: p.pageNumber,
                 widthPx: p.widthPx || 1200,
                 heightPx: p.heightPx || 1800,
+                hasAiInFinal: p.hasAiInFinal,
+                hasUneditedAi: p.hasUneditedAi,
               }))
           : [...(gridRes?.pages ?? [])]
               .sort((a, b) => a.pageNumber - b.pageNumber)
@@ -236,6 +258,10 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
       setChangeRequests(crsRes);
       setMembers(membersRes);
       setQueueByTaskId(new Map(queueRes.map((q) => [q.taskId, q])));
+      setAiMarks(aiMarksRes);
+      if (aiMarksRes.length === 0) {
+        setAiMarksConflictMsg(null);
+      }
 
       if (resolvedPages.length > 0) {
         setActivePageId((prev) => {
@@ -743,6 +769,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
 
       setDecisionBusy('approve');
       setApprovingTaskId(task.id);
+      setAiMarksConflictMsg(null);
       try {
         await assignmentService.approveStageTask(chapterId, task.id);
         onShowToast?.(
@@ -754,10 +781,11 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           scrollToPage(nextPendingPageId);
         }
       } catch (err) {
-        onShowToast?.(
-          t('scrollReview.inspector.approveFailed'),
-          errorMessage(err, t('scrollReview.inspector.approveFailed')),
-        );
+        const msg = errorMessage(err, t('scrollReview.inspector.approveFailed'));
+        if (isAiMarksBlockingConflict(err)) {
+          setAiMarksConflictMsg(msg);
+        }
+        onShowToast?.(t('scrollReview.inspector.approveFailed'), msg);
       } finally {
         setDecisionBusy(null);
         setApprovingTaskId(null);
@@ -775,10 +803,46 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     ],
   );
 
+  // TASK-425.40 (HoldForReview): danh sách ô bị giữ duyệt do ảnh AI ở bước không cổng trong chương
+  const heldAiPendingTaskIds = useMemo(() => {
+    const heldStageIds = new Set(gateStages.filter((s) => s.heldForAiReview).map((s) => s.id));
+    if (heldStageIds.size === 0 || !taskGrid?.tasks) return [];
+    return taskGrid.tasks
+      .filter(
+        (tk) =>
+          heldStageIds.has(tk.pipelineStageId) &&
+          (String(tk.status) === 'Submitted' || String(tk.status) === 'UnderReview'),
+      )
+      .map((tk) => tk.id);
+  }, [gateStages, taskGrid?.tasks]);
+
+  const handleBulkApproveAi = useCallback(async () => {
+    if (!chapterId || heldAiPendingTaskIds.length === 0) return;
+    setBulkApprovingAi(true);
+    setAiMarksConflictMsg(null);
+    try {
+      await assignmentService.approveStageTasks(chapterId, heldAiPendingTaskIds);
+      onShowToast?.(
+        t('scrollReview.aiMarks.bulkApproveAiSuccess', { count: heldAiPendingTaskIds.length }),
+        chapter ? t('scriptReview.header.title', { number: chapter.chapterNumber }) : undefined,
+      );
+      await loadData();
+    } catch (err) {
+      const msg = errorMessage(err, t('scrollReview.inspector.approveFailed'));
+      if (isAiMarksBlockingConflict(err)) {
+        setAiMarksConflictMsg(msg);
+      }
+      onShowToast?.(t('scrollReview.inspector.approveFailed'), msg);
+    } finally {
+      setBulkApprovingAi(false);
+    }
+  }, [chapterId, heldAiPendingTaskIds, onShowToast, t, chapter, loadData]);
+
   const handleReturnActive = async () => {
     if (!activeTask || !activePage) return;
     setDecisionBusy('return');
     try {
+      const isAiDeviates = Boolean(aiDeviatesByTask[activeTask.id]);
       const items: StageTaskChangeItemRequest[] = activeDrafts.flatMap((d) => {
         const targetPanels =
           d.panelIds.length > 0 ? d.panelIds : activePanels.length > 0 ? [activePanels[0].id] : [];
@@ -786,6 +850,9 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           panelId,
           layer: d.layer,
           comment: d.text.trim() || activeSummary.trim(),
+          ...(isAiDeviates && d.layer === 'Artwork'
+            ? { reason: 'AiDeviatesFromPreviousStage' as const }
+            : {}),
           region: {
             x: Math.round(d.box.x * 100) / 100,
             y: Math.round(d.box.y * 100) / 100,
@@ -794,6 +861,17 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           },
         }));
       });
+
+      if (items.length === 0 && isAiDeviates && activePanels.length > 0) {
+        for (const p of activePanels) {
+          items.push({
+            panelId: p.id,
+            layer: 'Artwork',
+            comment: activeSummary.trim(),
+            reason: 'AiDeviatesFromPreviousStage',
+          });
+        }
+      }
 
       if (items.length > 0) {
         await assignmentService.requestStageTaskChanges(chapterId, activeTask.id, {
@@ -810,6 +888,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
 
       setDraftsByTask((prev) => ({ ...prev, [activeTask.id]: [] }));
       setSummaryByTask((prev) => ({ ...prev, [activeTask.id]: '' }));
+      setAiDeviatesByTask((prev) => ({ ...prev, [activeTask.id]: false }));
       setCommentingPageId(null);
       onShowToast?.(
         t('scrollReview.inspector.returnedToast'),
@@ -1247,34 +1326,52 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
 
       {/* Chỉ hiện DecisionBar khi trang đang ở trạng thái đã nộp chờ duyệt */}
       {activeTask && activePage && activeVisualState === 'pending' && (
-        <DecisionBar
-          summary={activeSummary}
-          onSummaryChange={(v) => setSummaryByTask((prev) => ({ ...prev, [activeTask.id]: v }))}
-          labels={{
-            summary: t('artworkReview.decision.summaryLabel'),
-            summaryPlaceholder: t('scriptReview.decision.summaryPlaceholder'),
-            summaryRequired: t('scriptReview.decision.summaryRequired'),
-            returnAction:
-              activeDrafts.length > 0
-                ? t('scriptReview.decision.returnWithNotes', { count: activeDrafts.length })
-                : t('artworkReview.decision.return'),
-            approve: t('artworkReview.decision.approve'),
-            approveAndNext: t('scrollReview.page.approveAndNextBtn'),
-          }}
-          warning={
-            activeResolvedCrs.length > 0 && !approveBlocker
-              ? t('scrollReview.inspector.verifyWarning', { count: activeResolvedCrs.length })
-              : null
-          }
-          returnBlocker={returnBlocker}
-          approveBlocker={approveBlocker}
-          busy={decisionBusy}
-          onReturn={() => void handleReturnActive()}
-          onApprove={() => void handleApproveTask(activePage.id, activePage.pageNumber, activeTask)}
-          onApproveAndNext={() =>
-            void handleApproveTask(activePage.id, activePage.pageNumber, activeTask, true)
-          }
-        />
+        <>
+          {!activeStage?.name?.toLowerCase().includes('letter') && (
+            <label className='flex items-center gap-2 border-t border-stone-200 bg-rose-50/50 px-3 py-2 text-xs text-stone-700 cursor-pointer'>
+              <input
+                type='checkbox'
+                checked={Boolean(aiDeviatesByTask[activeTask.id])}
+                onChange={(e) =>
+                  setAiDeviatesByTask((prev) => ({ ...prev, [activeTask.id]: e.target.checked }))
+                }
+                data-testid='scroll-review-ai-deviates-checkbox'
+                className='h-3.5 w-3.5 rounded border-stone-300 text-rose-600'
+              />
+              <span>Lệch so với bước trước (AI)</span>
+            </label>
+          )}
+          <DecisionBar
+            summary={activeSummary}
+            onSummaryChange={(v) => setSummaryByTask((prev) => ({ ...prev, [activeTask.id]: v }))}
+            labels={{
+              summary: t('artworkReview.decision.summaryLabel'),
+              summaryPlaceholder: t('scriptReview.decision.summaryPlaceholder'),
+              summaryRequired: t('scriptReview.decision.summaryRequired'),
+              returnAction:
+                activeDrafts.length > 0
+                  ? t('scriptReview.decision.returnWithNotes', { count: activeDrafts.length })
+                  : t('artworkReview.decision.return'),
+              approve: t('artworkReview.decision.approve'),
+              approveAndNext: t('scrollReview.page.approveAndNextBtn'),
+            }}
+            warning={
+              activeResolvedCrs.length > 0 && !approveBlocker
+                ? t('scrollReview.inspector.verifyWarning', { count: activeResolvedCrs.length })
+                : null
+            }
+            returnBlocker={returnBlocker}
+            approveBlocker={approveBlocker}
+            busy={decisionBusy}
+            onReturn={() => void handleReturnActive()}
+            onApprove={() =>
+              void handleApproveTask(activePage.id, activePage.pageNumber, activeTask)
+            }
+            onApproveAndNext={() =>
+              void handleApproveTask(activePage.id, activePage.pageNumber, activeTask, true)
+            }
+          />
+        </>
       )}
     </div>
   );
@@ -1328,13 +1425,23 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                   data-testid={`scroll-stage-tab-${stg.slug || stg.id}`}
                   aria-selected={selected}
                   onClick={() => handleSelectGateStage(stg.id)}
-                  className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
                     selected
                       ? 'bg-[#EA580C] text-white shadow-xs'
                       : 'text-stone-700 hover:text-stone-900'
                   }`}
                 >
-                  {getTabLabel(stg, idx)}
+                  <span>{getTabLabel(stg, idx)}</span>
+                  {stg.heldForAiReview && (
+                    <span
+                      data-testid={`scroll-stage-ai-held-${stg.slug || stg.id}`}
+                      className={`rounded-full px-1.5 py-0.25 text-[10px] font-bold leading-tight ${
+                        selected ? 'bg-white/25 text-white' : 'bg-violet-100 text-violet-800'
+                      }`}
+                    >
+                      {t('scrollReview.gateTab.aiHeldSuffix')}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1343,6 +1450,31 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
 
         {/* Nút mở ngăn kéo (<1280px: Kịch bản; <768px: Bible/Nhận xét) + Nhảy trang chờ tiếp + Zoom */}
         <div className='flex flex-wrap items-center gap-2'>
+          {aiMarks.length > 0 && (
+            <button
+              type='button'
+              data-testid='open-chapter-ai-marks-btn'
+              onClick={() => setAiMarksModalOpen(true)}
+              className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-300 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-900 hover:bg-violet-100'
+            >
+              <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+              <span>{t('scrollReview.aiMarks.btnLabel', { count: aiMarks.length })}</span>
+            </button>
+          )}
+          {heldAiPendingTaskIds.length > 0 && (
+            <button
+              type='button'
+              data-testid='bulk-approve-chapter-ai-btn'
+              disabled={bulkApprovingAi}
+              onClick={() => void handleBulkApproveAi()}
+              className='inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-violet-600 px-3 py-1 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
+            >
+              <CheckCheck className='h-3.5 w-3.5' aria-hidden='true' />
+              <span>
+                {t('scrollReview.aiMarks.bulkApproveAiBtn', { count: heldAiPendingTaskIds.length })}
+              </span>
+            </button>
+          )}
           <button
             type='button'
             data-testid='open-script-drawer-btn'
@@ -1424,6 +1556,27 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           className='min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6'
         >
           <div className='mx-auto max-w-4xl space-y-6'>
+            {aiMarksConflictMsg && (
+              <div
+                role='alert'
+                data-testid='scroll-ai-marks-409-banner'
+                className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950'
+              >
+                <div className='space-y-0.5'>
+                  <p className='font-bold'>{t('scrollReview.aiMarks.conflictBannerTitle')}</p>
+                  <p className='text-amber-900'>{aiMarksConflictMsg}</p>
+                </div>
+                <button
+                  type='button'
+                  data-testid='scroll-ai-marks-409-link'
+                  onClick={() => setAiMarksModalOpen(true)}
+                  className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700'
+                >
+                  <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+                  <span>{t('scrollReview.aiMarks.openListLink')}</span>
+                </button>
+              </div>
+            )}
             {pages.map((p) => {
               const pageTasks = tasksByPage.get(p.id) ?? [];
               const selectedTask = selectedTaskByPage.get(p.id) ?? null;
@@ -1448,6 +1601,8 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                   pageNumber={p.pageNumber}
                   pageWidth={p.widthPx}
                   pageHeight={p.heightPx}
+                  hasAiInFinal={p.hasAiInFinal}
+                  hasUneditedAi={p.hasUneditedAi}
                   highlightedPanel={pageHighlight}
                   scriptPanels={scriptPanelsByPageNumber.get(p.pageNumber) ?? []}
                   activeStage={activeStage}
@@ -1560,6 +1715,23 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           assignment={compareTarget.assignment}
           submissions={compareTarget.submissions}
           changeRequests={compareTarget.changeRequests}
+        />
+      )}
+
+      {aiMarksModalOpen && (
+        <ChapterAiMarksModal
+          isOpen={aiMarksModalOpen}
+          onClose={() => setAiMarksModalOpen(false)}
+          chapterId={chapterId}
+          chapterLabel={
+            chapter ? t('scriptReview.header.title', { number: chapter.chapterNumber }) : undefined
+          }
+          memberNames={memberNames}
+          onChanged={async () => {
+            setAiMarksConflictMsg(null);
+            await loadData();
+          }}
+          onShowToast={onShowToast}
         />
       )}
     </div>

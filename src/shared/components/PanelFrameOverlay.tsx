@@ -29,6 +29,8 @@ interface PanelFrameOverlayProps {
   artworks: Record<string, PanelArtworkData>;
   isLayoutSaved: boolean;
   mode?: 'page' | 'panel' | 'highlight';
+  /** TASK-430: ở tab Cả trang khi chưa có ảnh nguyên trang, ghép ảnh các khung ở chế độ chỉ xem. */
+  showArtworksInPageMode?: boolean;
   uploadingPanelId?: string | null;
   canUploadArtwork?: boolean;
   canSelectPanel?: boolean;
@@ -60,6 +62,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
   artworks,
   isLayoutSaved,
   mode = 'panel',
+  showArtworksInPageMode = false,
   uploadingPanelId = null,
   canUploadArtwork = true,
   canSelectPanel = true,
@@ -125,7 +128,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                 ? ''
                 : isHighlightMode
                   ? 'border-2 border-[#EA580C] bg-orange-500/10'
-                  : isPageMode
+                  : isPageMode && !showArtworksInPageMode
                     ? 'border border-dashed border-stone-500 bg-transparent'
                     : frameClass(!!box.borderless, isLayoutSaved, isInset)
             } ${
@@ -246,7 +249,16 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
               </span>
             )}
 
-            {isPageMode ? null : artwork ? (
+            {isPageMode ? (
+              showArtworksInPageMode && artwork ? (
+                <img
+                  src={artwork.imageUrl}
+                  alt={artwork.fileName}
+                  data-testid={`composed-panel-image-${panelNum}`}
+                  className='w-full h-full object-cover select-none'
+                />
+              ) : null
+            ) : artwork ? (
               <div className='relative w-full h-full group'>
                 <img
                   src={artwork.imageUrl}

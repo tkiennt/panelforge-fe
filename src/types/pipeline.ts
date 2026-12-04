@@ -322,6 +322,8 @@ export interface SubmissionDto {
 export type ChangeRequestStatus = 'Open' | 'Resolved' | 'Verified' | 'Rejected' | number;
 export type ChangeRequestLayer = 'Artwork' | 'Lettering';
 
+export type ChangeRequestReason = 'None' | 'AiDeviatesFromPreviousStage' | string;
+
 export interface ChangeRequestDto {
   id: string;
   assignmentId: string;
@@ -356,6 +358,8 @@ export interface ChangeRequestDto {
   pipelineStageId?: string | null;
   groupId?: string | null;
   layer?: ChangeRequestLayer;
+  /** Lý do phân loại phiếu sửa (TASK-425.36: AiDeviatesFromPreviousStage = lệch so với bước trước). */
+  reason?: ChangeRequestReason;
   objectionReason?: string | null;
   objectedAt?: string | null;
   /** C2b: số vòng tranh luận; chỉ có khi backend trả. */
@@ -422,6 +426,23 @@ export interface AssetReferenceDto {
   createdAt: string;
   /** Ảnh cho một Panel; null/undefined = artwork cả trang. */
   panelId?: string | null;
+  /** Khác null = ảnh lấy nguyên từ đề xuất Thumbnail AI ("Dùng ảnh này"). */
+  sourceAiSuggestionId?: string | null;
+  /** Khác null = ảnh lấy nguyên từ nháp ảnh AI ("Dùng"). */
+  sourceAiImageDraftId?: string | null;
+  /** Nháp AI người tải lên đã "Tải PNG gốc" trước đó (TASK-425.27). */
+  aiDownloadDraftIds?: string[] | null;
+  /** Đã khai báo "Tôi không dùng ảnh AI đã tải": chỉ hiện dấu nhỏ "từng tải AI". */
+  aiDownloadDeclined?: boolean;
+  /** Có dòng AI: lấy nguyên từ AI, hoặc dựa trên ảnh AI đã tải. */
+  hasAiLineage?: boolean;
+  /** Editor/Producer đã gỡ dấu tải AI của version này (TASK-425.28). */
+  aiMarkClearedByUserId?: string | null;
+  aiMarkClearedAt?: string | null;
+  /** Khai báo "giữ nền AI" lúc nộp bước vẽ cuối (TASK-425.29); null = chưa hỏi. */
+  aiBackgroundKept?: boolean | null;
+  aiBackgroundAnsweredByUserId?: string | null;
+  aiBackgroundAnsweredAt?: string | null;
 }
 
 export interface ArtworkAccessLinkDto {
@@ -458,6 +479,7 @@ export type NotificationType =
   | 'BibleCanonLocked'
   | 'ReworkLoopWarning'
   | 'BibleChangeAffectsChapters'
+  | 'AiImageQuotaWarning'
   | string;
 
 export interface NotificationDto {
@@ -715,6 +737,8 @@ export interface ChapterReviewStatsDto {
   editionsInReview?: number;
   /** Ấn bản Editor đã duyệt, chờ Producer cho phép phát hành (EditorApproved). */
   editionsEditorApproved?: number;
+  /** Bản có ảnh AI đã cho qua bước không cổng (PassWithMark), chờ Editor xác nhận qua GET task-grid/ai-marks (TASK-425.22). */
+  aiMarksPending?: number;
 }
 
 /** Trạng thái thiết kế Series Bible theo revision mới nhất của mỗi mục (BE BibleReviewSummaryDto). */
@@ -984,6 +1008,24 @@ export interface StageTaskChangeItemRequest {
   layer: ChangeRequestLayer;
   comment: string;
   region?: RegionCoordinateDto | null;
+  /** TASK-425.36: 'AiDeviatesFromPreviousStage' chỉ cho lớp Artwork ở panel có ảnh AI (Lên nét / Tô phẳng). */
+  reason?: ChangeRequestReason;
+}
+
+/** Panel cần hỏi "Bản này có giữ nền AI không?" trước khi nộp (GET ai-background-questions, TASK-425.29). */
+export interface AiBackgroundQuestionDto {
+  taskId: string;
+  pageId: string;
+  pageNumber: number;
+  panelId: string;
+  panelNumber: number;
+  assetReferenceId: string;
+}
+
+/** Câu trả lời "giữ nền AI" gửi kèm POST tasks/submit (TASK-425.29). */
+export interface AiBackgroundAnswerDto {
+  panelId: string;
+  kept: boolean;
 }
 
 export interface RequestStageTaskChangesRequest {
@@ -1010,6 +1052,25 @@ export interface StageTaskSubmissionDto {
   canvasVersionsJson?: string | null;
   /** ID ScriptVersion mới nhất của chương lúc nộp (BR-01). */
   scriptVersionId?: string | null;
+  /** Bài nộp có ảnh AI đã cho qua bước không cổng (PassWithMark, TASK-425.22). */
+  aiMarked?: boolean;
+  /** Editor/Producer đã xác nhận dấu AI của lần nộp này. */
+  aiReviewedByUserId?: string | null;
+  /** Thời điểm xác nhận dấu AI (UTC ISO). */
+  aiReviewedAt?: string | null;
+}
+
+/** Lần nộp có ảnh AI đã cho qua bước không cổng, chờ Editor xác nhận (GET task-grid/ai-marks, TASK-425.22). */
+export interface AiMarkDto {
+  submissionId: string;
+  taskId: string;
+  pageId?: string | null;
+  pageNumber?: number | null;
+  pipelineStageId: string;
+  stageName: string;
+  submittedByUserId: string;
+  submittedAt: string;
+  artworkReferenceIds: string[];
 }
 
 /** Parse an toàn panelLayoutJson từ StageTaskSubmissionDto; JSON hỏng/trống trả về []. */

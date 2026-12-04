@@ -3,17 +3,26 @@ import {
   AlertTriangle,
   ArrowDown,
   CheckCircle2,
+  GitBranch,
   Loader2,
   MessageSquarePlus,
   RotateCcw,
+  Sparkles,
   Type,
   X,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import {
+  formatAiDownloadRefs,
+  hasDeclinedAiDownload,
+  isAiDownloadBasedArtwork,
+  isAiOriginatedArtwork,
+} from '@/services/aiImageDrafts.service';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { elementService } from '@/services/element.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
+import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
 import { ReasonForm } from '@/shared/components/ReasonForm';
@@ -63,6 +72,8 @@ export interface ScrollReviewPageCardProps {
   pageNumber: number;
   pageWidth?: number;
   pageHeight?: number;
+  hasAiInFinal?: boolean;
+  hasUneditedAi?: boolean;
   highlightedPanel?: { panelNumber: number; panelId: string | null } | null;
   scriptPanels?: ScrollScriptPanelNode[];
   activeStage: ScrollStageInfo | null;
@@ -106,6 +117,8 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
   pageNumber,
   pageWidth = 1200,
   pageHeight = 1800,
+  hasAiInFinal = false,
+  hasUneditedAi = false,
   highlightedPanel = null,
   scriptPanels = [],
   activeStage,
@@ -148,6 +161,7 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
   const [focusedVerifyId, setFocusedVerifyId] = useState<string | null>(null);
   const [dismissedVerify, setDismissedVerify] = useState(false);
   const [reopeningCrId, setReopeningCrId] = useState<string | null>(null);
+  const [aiGraphPanelId, setAiGraphPanelId] = useState<string | null>(null);
 
   useEffect(() => {
     if (isActive) setActivated(true);
@@ -396,6 +410,62 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
   const assigneeId = selectedTask?.assigneeUserId || selectedLot?.assigneeUserId || null;
   const assigneeName = assigneeId ? memberNames.get(assigneeId) || assigneeId.slice(0, 8) : null;
 
+  const relevantStageArtworks = useMemo(() => {
+    const raw = arts.rawArtworks ?? [];
+    if (raw.length === 0) return raw;
+    const latestSub = [...submissions].sort((a, b) => b.attemptNumber - a.attemptNumber)[0];
+    const subRefIds = new Set(latestSub?.artworkReferenceIds ?? []);
+    if (subRefIds.size > 0) {
+      const matched = raw.filter((a) => subRefIds.has(a.id));
+      if (matched.length > 0) return matched;
+    }
+    return raw;
+  }, [arts.rawArtworks, submissions]);
+
+  const hasStageAiArtwork = useMemo(
+    () =>
+      Boolean(activeStage?.heldForAiReview) || relevantStageArtworks.some(isAiOriginatedArtwork),
+    [activeStage?.heldForAiReview, relevantStageArtworks],
+  );
+
+  const aiDownloadBasedRefs = useMemo(
+    () =>
+      formatAiDownloadRefs(
+        relevantStageArtworks
+          .filter(isAiDownloadBasedArtwork)
+          .flatMap((a) => a.aiDownloadDraftIds ?? []),
+      ),
+    [relevantStageArtworks],
+  );
+
+  const declinedAiDownloadRefs = useMemo(
+    () =>
+      formatAiDownloadRefs(
+        relevantStageArtworks
+          .filter(hasDeclinedAiDownload)
+          .flatMap((a) => a.aiDownloadDraftIds ?? []),
+      ),
+    [relevantStageArtworks],
+  );
+
+  const memberNameRecord = useMemo(() => Object.fromEntries(memberNames.entries()), [memberNames]);
+  const panelChoices = useMemo(
+    () =>
+      [...arts.panels]
+        .sort((a, b) => a.panelNumber - b.panelNumber)
+        .map((p) => ({ id: p.id, label: `${pageLabel} · #${p.panelNumber}` })),
+    [arts.panels, pageLabel],
+  );
+  const showAiGraphBtn =
+    panelChoices.length > 0 &&
+    Boolean(
+      hasStageAiArtwork ||
+      Boolean(declinedAiDownloadRefs) ||
+      hasAiInFinal ||
+      hasUneditedAi ||
+      (activeStage?.aiImageTool && activeStage.aiImageTool !== 'None'),
+    );
+
   // Tái dùng PanelFrameOverlay (mode='highlight') để tô viền đúng panel khi bấm từ cột Kịch bản (TASK-394 B)
   const highlightedPanelDto = useMemo((): PanelDto | null => {
     if (!highlightedPanel) return null;
@@ -615,6 +685,54 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
               {t('scrollReview.page.reworkRound', { round: selectedTask?.reworkRound ?? 0 })}
             </Badge>
           )}
+          {hasStageAiArtwork && (
+            <span
+              data-testid={`stage-ai-badge-${pageNumber}`}
+              className='inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-800'
+            >
+              <Sparkles className='h-3 w-3' aria-hidden='true' />
+              {t('scrollReview.page.stageHasAiBadge')}
+            </span>
+          )}
+          {aiDownloadBasedRefs && (
+            <span
+              data-testid={`page-ai-download-based-badge-${pageNumber}`}
+              className='inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800'
+            >
+              <Sparkles className='h-3 w-3' aria-hidden='true' />
+              {t('scrollReview.page.basedOnAiBadge', { refs: aiDownloadBasedRefs })}
+            </span>
+          )}
+          {declinedAiDownloadRefs && (
+            <span
+              data-testid={`page-ai-download-declined-badge-${pageNumber}`}
+              title={t('scrollReview.page.previouslyDownloadedAiTitle')}
+              className='inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800'
+            >
+              {t('scrollReview.page.previouslyDownloadedAiBadge', {
+                refs: declinedAiDownloadRefs,
+              })}
+            </span>
+          )}
+          {hasAiInFinal && (
+            <span
+              data-testid={`page-ai-final-badge-${pageNumber}`}
+              className='inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800'
+            >
+              <Sparkles className='h-3 w-3' aria-hidden='true' />
+              {t('scrollReview.page.pageAiFinalBadge')}
+            </span>
+          )}
+          {hasUneditedAi && (
+            <span
+              data-testid={`page-ai-unedited-badge-${pageNumber}`}
+              title={t('scrollReview.page.pageUneditedAiTitle')}
+              className='inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900'
+            >
+              <AlertTriangle className='h-3 w-3' aria-hidden='true' />
+              {t('scrollReview.page.pageUneditedAiBadge')}
+            </span>
+          )}
         </div>
 
         {/* Hành động: chỉ hiện nút 'Duyệt' và 'Góp ý' cho trang đã nộp (pending); giữ nút So sánh nếu >= 2 lần nộp */}
@@ -623,6 +741,23 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
             <span className='hidden text-xs text-stone-600 sm:inline'>
               {t('scrollReview.page.assignee', { name: assigneeName })}
             </span>
+          )}
+          {showAiGraphBtn && (
+            <button
+              type='button'
+              data-testid={`scroll-page-ai-graph-btn-${pageNumber}`}
+              onClick={() =>
+                setAiGraphPanelId(
+                  (highlightedPanelDto && panelChoices.some((p) => p.id === highlightedPanelDto.id)
+                    ? highlightedPanelDto.id
+                    : panelChoices[0]?.id) ?? null,
+                )
+              }
+              className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-800 hover:bg-violet-100'
+            >
+              <GitBranch className='h-3.5 w-3.5' aria-hidden='true' />
+              <span>{t('scrollReview.page.openAiVersionGraphBtn')}</span>
+            </button>
           )}
           {selectedTask &&
             syntheticAssignment &&
@@ -801,6 +936,21 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
         <div className='border-t border-stone-100 bg-white px-4 py-1.5 text-xs text-stone-500'>
           {t('scrollReview.page.drawHint')}
         </div>
+      )}
+
+      {aiGraphPanelId && (
+        <AiVersionGraphModal
+          isOpen={true}
+          onClose={() => setAiGraphPanelId(null)}
+          seriesId={seriesId}
+          chapterId={chapterId}
+          panelId={aiGraphPanelId}
+          panelLabel={panelChoices.find((p) => p.id === aiGraphPanelId)?.label ?? pageLabel}
+          panels={panelChoices}
+          onSelectPanel={setAiGraphPanelId}
+          nameById={memberNameRecord}
+          canClearAiMarks={true}
+        />
       )}
     </section>
   );

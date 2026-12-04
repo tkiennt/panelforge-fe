@@ -27,6 +27,13 @@ import {
   resolveArtworkUrl,
   toThumbnailUrl,
 } from '@/services/artwork.service';
+import {
+  formatAiDownloadRefs,
+  getPendingAiDownloads,
+  hasDeclinedAiDownload,
+  isAiDownloadBasedArtwork,
+  subscribePendingAiDownloads,
+} from '@/services/aiImageDrafts.service';
 import { errorMessage, parseRegionBox } from './collaborationRules';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { useTranslation } from '@/lib/i18n';
@@ -534,6 +541,8 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
 
   const [phase, setPhase] = useState<'idle' | 'hashing' | 'uploading'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [pendingAiDownloadRev, setPendingAiDownloadRev] = useState(0);
+  const [declineDownloadedAi, setDeclineDownloadedAi] = useState(false);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [openPreviewIds, setOpenPreviewIds] = useState<Record<string, boolean>>({});
   const [previewLoading, setPreviewLoading] = useState<string | null>(null);
@@ -556,6 +565,23 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
       setActiveUploadPanelId(assignedPanelId);
     }
   }, [assignedPanelId]);
+
+  useEffect(() => subscribePendingAiDownloads(() => setPendingAiDownloadRev((v) => v + 1)), []);
+
+  const pendingAiDownloads = (() => {
+    void pendingAiDownloadRev;
+    return getPendingAiDownloads({
+      pageId,
+      stageId,
+      panelId: uploadMode === 'panel' ? (assignedPanelId ?? null) : null,
+    });
+  })();
+
+  useEffect(() => {
+    if (pendingAiDownloads.length === 0) {
+      setDeclineDownloadedAi(false);
+    }
+  }, [pendingAiDownloads.length, pageId, stageId, assignedPanelId, uploadMode]);
 
   // Theo thời gian tải lên; trong cùng phạm vi (Page, Panel, Stage) thứ tự này trùng thứ tự version
   const mine = artworks
@@ -601,15 +627,29 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
       const sha256 = await computeFileSha256(file);
       setPhase('uploading');
       const effectivePanelId = scope.kind === 'panel' ? scope.panelId : undefined;
-      const result = await artworkService.uploadArtwork(
-        chapterId,
-        pageId,
-        file,
-        stageId,
-        sha256,
-        undefined,
-        effectivePanelId,
-      );
+      const result = declineDownloadedAi
+        ? await artworkService.uploadArtwork(
+            chapterId,
+            pageId,
+            file,
+            stageId,
+            sha256,
+            undefined,
+            effectivePanelId,
+            true,
+          )
+        : await artworkService.uploadArtwork(
+            chapterId,
+            pageId,
+            file,
+            stageId,
+            sha256,
+            undefined,
+            effectivePanelId,
+          );
+      if (declineDownloadedAi) {
+        setDeclineDownloadedAi(false);
+      }
       const targetPanel = panels.find((p) => p.id === effectivePanelId);
       const scopeDesc = targetPanel
         ? t('artworkPanel.scopePanelLower', { number: targetPanel.panelNumber })
@@ -768,6 +808,33 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
           cls: 'bg-rose-100 text-rose-900 border-rose-300 font-semibold',
         });
       }
+    }
+    if (art.sourceAiImageDraftId) {
+      badges.push({
+        label: t('artworkPanel.badgeAiDraft'),
+        cls: 'bg-violet-50 text-violet-800 border-violet-200 font-semibold',
+      });
+    } else if (art.sourceAiSuggestionId) {
+      badges.push({
+        label: t('artworkPanel.badgeAiThumbnail'),
+        cls: 'bg-violet-50 text-violet-800 border-violet-200 font-semibold',
+      });
+    } else if (isAiDownloadBasedArtwork(art)) {
+      const refs = formatAiDownloadRefs(art.aiDownloadDraftIds);
+      badges.push({
+        label: refs
+          ? t('artworkPanel.badgeBasedOnAi', { refs })
+          : t('artworkPanel.badgeBasedOnAiFallback'),
+        cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 font-semibold',
+      });
+    } else if (hasDeclinedAiDownload(art)) {
+      const refs = formatAiDownloadRefs(art.aiDownloadDraftIds);
+      badges.push({
+        label: refs
+          ? t('artworkPanel.badgePreviouslyDownloadedAi', { refs })
+          : t('artworkPanel.badgePreviouslyDownloadedAiFallback'),
+        cls: 'bg-amber-50 text-amber-800 border-amber-200 font-medium',
+      });
     }
     return badges;
   };
@@ -1002,6 +1069,27 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
 
       {!pageId && canUpload && (
         <p className='text-xs text-amber-700'>{t('artworkPanel.missingPageHint')}</p>
+      )}
+
+      {canUpload && pendingAiDownloads.length > 0 && (
+        <div
+          data-testid='artwork-panel-decline-ai-box'
+          className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-200 bg-violet-50/70 px-3 py-1.5 text-xs text-violet-950'
+        >
+          <label className='inline-flex cursor-pointer items-center gap-2 font-semibold'>
+            <input
+              type='checkbox'
+              data-testid='artwork-panel-decline-downloaded-ai'
+              checked={declineDownloadedAi}
+              onChange={(e) => setDeclineDownloadedAi(e.target.checked)}
+              className='h-3.5 w-3.5 accent-violet-600'
+            />
+            <span>{t('artworkPanel.declineDownloadedAiLabel')}</span>
+          </label>
+          <span className='text-[11px] text-violet-800'>
+            {t('artworkPanel.declineDownloadedAiHint')}
+          </span>
+        </div>
       )}
 
       {error && (

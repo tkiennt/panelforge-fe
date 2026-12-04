@@ -915,4 +915,35 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     );
     expect(screen.queryByTestId('visual-triage-conflict')).not.toBeInTheDocument();
   });
+
+  it('hiện nhãn "Dựa trên AI" và dấu nhỏ "từng tải AI" trên màn duyệt Editor kèm nút Đồ thị AI (TASK-425.39)', async () => {
+    vi.mocked(artworkService.getArtworks).mockResolvedValueOnce([
+      {
+        ...art('r2', 2, 'pnl-1'),
+        aiDownloadDraftIds: ['draft-111111'],
+        aiDownloadDeclined: false,
+        hasAiLineage: true,
+      },
+      {
+        ...art('r1', 1, 'pnl-1'),
+        aiDownloadDraftIds: ['draft-222222'],
+        aiDownloadDeclined: true,
+        hasAiLineage: false,
+      },
+    ]);
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValueOnce([
+      { id: 'pnl-1', pageId: 'p1', panelNumber: 1, readingOrder: 1 } as any,
+    ]);
+
+    renderView();
+
+    expect(await screen.findByTestId('review-stage-ai-badge')).toBeInTheDocument();
+    expect(screen.getByTestId('review-ai-download-based-badge')).toHaveTextContent(
+      /Dựa trên AI #draft-/i,
+    );
+    expect(screen.getByTestId('review-ai-download-declined-badge')).toHaveTextContent(
+      /từng tải AI #draft-/i,
+    );
+    expect(screen.getByTestId('review-ai-version-graph-btn')).toBeInTheDocument();
+  });
 });

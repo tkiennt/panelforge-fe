@@ -93,6 +93,14 @@ export const ArtworkNotesTab: React.FC<{
           </span>
         </div>
         <p className='mt-1.5 text-sm leading-relaxed text-stone-800'>{cr.description}</p>
+        {cr.reason === 'AiDeviatesFromPreviousStage' && (
+          <span
+            data-testid={`cr-reason-ai-deviates-${cr.id}`}
+            className='mt-1.5 inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-800'
+          >
+            Lệch so với bước trước
+          </span>
+        )}
         {cr.resolutionNote && (
           <p className='mt-2 text-xs text-stone-600'>
             <span className='font-semibold text-stone-700'>

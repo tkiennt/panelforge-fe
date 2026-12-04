@@ -79,6 +79,8 @@
       "releaseStageTaskReviewFailed": "Không thể nhả khoá duyệt ô công việc",
       "approveStageTaskFailed": "Không thể duyệt ô công việc",
       "approveStageTasksFailed": "Không thể duyệt các ô công việc đã chọn",
+      "getAiMarksFailed": "Không thể tải danh sách bản AI chờ xác nhận",
+      "acknowledgeAiMarksFailed": "Không thể xác nhận bản AI đã chọn",
       "requestStageTaskChangesFailed": "Không thể yêu cầu sửa ô công việc",
       "getStageTaskSubmissionsFailed": "Không thể tải lịch sử nộp của ô công việc",
       "reopenStageTaskFailed": "Không thể mở lại ô công việc",
@@ -193,6 +195,21 @@
       "getProvenanceReportFailed": "Không thể tải Provenance Report.",
       "getScenesFailed": "Không thể tải danh sách Scene.",
       "reviewFailed": "Không thể ghi quyết định."
+    },
+    "aiImage": {
+      "createFailed": "Không thể xếp hàng sinh ảnh AI.",
+      "previewFailed": "Không thể xem trước prompt sinh ảnh.",
+      "batchFailed": "Không thể sinh nhiều khung cùng lúc.",
+      "listFailed": "Không thể tải danh sách nháp ảnh AI.",
+      "getFailed": "Không thể kiểm tra trạng thái nháp ảnh AI.",
+      "downloadFailed": "Không thể tải ảnh nháp AI.",
+      "downloadForbidden": "Không thể tải PNG gốc (chỉ hỗ trợ ở mức Nháp theo bước cho người đang giữ bước, không áp dụng cho ảnh tham khảo).",
+      "downloadConflict": "Bản đã duyệt của bước trước đã đổi sau khi sinh nháp. Hãy sinh lại từ bản mới.",
+      "useFailed": "Không thể dùng ảnh AI làm phiên bản mới.",
+      "discardFailed": "Không thể bỏ nháp ảnh AI.",
+      "regenerateFailed": "Không thể sinh lại ảnh AI.",
+      "versionGraphFailed": "Không thể tải đồ thị phiên bản AI.",
+      "usageFailed": "Không thể tải thống kê chi phí AI sinh ảnh."
     },
     "bible": {
       "getFailed": "Không thể tải Series Bible.",

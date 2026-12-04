@@ -5,6 +5,11 @@ import {
   computeFileSha256,
   toThumbnailUrl,
 } from './artwork.service';
+import {
+  clearAllPendingAiDownloads,
+  getPendingAiDownloads,
+  recordPendingAiDownload,
+} from './aiImageDrafts.service';
 import axiosClient from '../api/axiosClient';
 
 vi.mock('../api/axiosClient');
@@ -13,6 +18,7 @@ describe('artworkService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearArtworkAccessLinkCache();
+    clearAllPendingAiDownloads();
   });
 
   it('uploadArtwork gửi FormData multipart với file, stageId, sha256', async () => {
@@ -190,6 +196,64 @@ describe('artworkService', () => {
     await expect(artworkService.restoreArtworkVersion('chap-1', 'ref-1')).rejects.toMatchObject({
       status: 403,
       code: 'FORBIDDEN',
+    });
+  });
+
+  it('uploadArtwork gửi declineDownloadedAi=true khi khai báo không dùng ảnh AI đã tải và xoá lượt tải đang chờ (TASK-425.39)', async () => {
+    recordPendingAiDownload({
+      draftId: 'draft-1',
+      pageId: 'page-1',
+      panelId: 'panel-999',
+      stageId: 'stage-ink',
+    });
+    const mockFile = new File(['edited'], 'panel1.png', { type: 'image/png' });
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: {
+        id: 'ref-2',
+        pipelineStageId: 'stage-ink',
+        aiDownloadDraftIds: ['draft-1'],
+        aiDownloadDeclined: true,
+        hasAiLineage: false,
+      },
+    });
+
+    await artworkService.uploadArtwork(
+      'chap-1',
+      'page-1',
+      mockFile,
+      'stage-ink',
+      'a'.repeat(64),
+      undefined,
+      'panel-999',
+      true,
+    );
+
+    const formData = vi.mocked(axiosClient.post).mock.calls[0][1] as FormData;
+    expect(formData.get('declineDownloadedAi')).toBe('true');
+    expect(
+      getPendingAiDownloads({ pageId: 'page-1', stageId: 'stage-ink', panelId: 'panel-999' }),
+    ).toHaveLength(0);
+  });
+
+  it('uploadArtwork trích xuất thông báo lỗi 400 khi tải lên trùng nguyên ảnh nháp AI (TASK-425.39)', async () => {
+    const mockFile = new File(['ai-dup'], 'draft.png', { type: 'image/png' });
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: {
+          code: 'VALIDATION',
+          error:
+            'File này trùng nguyên ảnh nháp AI. Dùng nút "Dùng ảnh này" trên nháp để gắn ảnh AI làm version (có ghi nguồn AI).',
+        },
+      },
+    });
+
+    await expect(
+      artworkService.uploadArtwork('chap-1', 'page-1', mockFile, 'stage-ink', 'b'.repeat(64)),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'VALIDATION',
+      message: expect.stringContaining('Dùng ảnh này'),
     });
   });
 });

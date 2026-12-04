@@ -61,6 +61,9 @@ import {
   RequestStageTaskChangesRequest,
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
+  AiMarkDto,
+  AiBackgroundQuestionDto,
+  AiBackgroundAnswerDto,
   SubmissionPanelDto,
   MyTaskCellDto,
   MyTaskLotDto,
@@ -123,6 +126,9 @@ export type {
   RequestStageTaskChangesRequest,
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
+  AiMarkDto,
+  AiBackgroundQuestionDto,
+  AiBackgroundAnswerDto,
   SubmissionPanelDto,
   MyTaskCellDto,
   MyTaskLotDto,
@@ -1068,12 +1074,39 @@ export const assignmentService = {
     }
   },
 
-  /** Nộp một hoặc nhiều ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/submit) */
-  submitStageTasks: async (chapterId: string, taskIds: string[]): Promise<StageTaskDto[]> => {
+  /** Lấy danh sách panel cần hỏi "Bản này có giữ nền AI không?" trước khi nộp (GET /api/chapters/{chapterId}/task-grid/ai-background-questions?taskIds=..., TASK-425.29) */
+  getAiBackgroundQuestions: async (
+    chapterId: string,
+    taskIds: string[],
+  ): Promise<AiBackgroundQuestionDto[]> => {
+    if (!taskIds || taskIds.length === 0) return [];
     try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/tasks/submit`, {
-        taskIds,
-      });
+      const params = new URLSearchParams();
+      for (const id of taskIds) params.append('taskIds', id);
+      const response = await axiosClient.get<AiBackgroundQuestionDto[]>(
+        `/chapters/${chapterId}/task-grid/ai-background-questions?${params.toString()}`,
+      );
+      return response.data || [];
+    } catch {
+      return [];
+    }
+  },
+
+  /** Nộp một hoặc nhiều ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/submit) */
+  submitStageTasks: async (
+    chapterId: string,
+    taskIds: string[],
+    aiBackgroundAnswers?: AiBackgroundAnswerDto[],
+  ): Promise<StageTaskDto[]> => {
+    try {
+      const body =
+        aiBackgroundAnswers && aiBackgroundAnswers.length > 0
+          ? { taskIds, aiBackgroundAnswers }
+          : { taskIds };
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/task-grid/tasks/submit`,
+        body,
+      );
       return response.data || [];
     } catch (error: any) {
       const err: any = new Error(
@@ -1169,6 +1202,60 @@ export const assignmentService = {
       const err: any = new Error(
         extractError(error, translate('errors.services.assignment.approveStageTasksFailed')),
       );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** Danh sách bản AI đã cho qua bước không cổng của chương, chờ Editor xác nhận (GET /api/chapters/{chapterId}/task-grid/ai-marks, TASK-425.22). */
+  getChapterAiMarks: async (chapterId: string): Promise<AiMarkDto[]> => {
+    try {
+      const response = await axiosClient.get<AiMarkDto[]>(
+        `/chapters/${chapterId}/task-grid/ai-marks`,
+      );
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.getAiMarksFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** Xác nhận gộp các bản AI đã cho qua (POST /api/chapters/{chapterId}/task-grid/ai-marks/acknowledge, TASK-425.22) — Editor/Producer. */
+  acknowledgeAiMarks: async (chapterId: string, submissionIds: string[]): Promise<string[]> => {
+    try {
+      const response = await axiosClient.post<string[]>(
+        `/chapters/${chapterId}/task-grid/ai-marks/acknowledge`,
+        { submissionIds },
+      );
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.acknowledgeAiMarksFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** Gỡ dấu tải AI theo từng panel khi duyệt (POST /api/chapters/{chapterId}/task-grid/ai-marks/clear-panels, TASK-425.28) — Editor/Producer. */
+  clearPanelAiMarks: async (chapterId: string, assetReferenceIds: string[]): Promise<string[]> => {
+    try {
+      const response = await axiosClient.post<string[]>(
+        `/chapters/${chapterId}/task-grid/ai-marks/clear-panels`,
+        { assetReferenceIds },
+      );
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(extractError(error, 'Không thể gỡ dấu AI cho panel đã chọn'));
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;
       err.data = error?.response?.data;

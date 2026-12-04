@@ -299,7 +299,11 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
 
     fireEvent.click(screen.getByTestId('submit-lot-cell-cell-submit'));
     await waitFor(() => {
-      expect(assignmentService.submitStageTasks).toHaveBeenCalledWith('chap-1', ['cell-submit']);
+      expect(assignmentService.submitStageTasks).toHaveBeenCalledWith(
+        'chap-1',
+        ['cell-submit'],
+        undefined,
+      );
     });
   });
 

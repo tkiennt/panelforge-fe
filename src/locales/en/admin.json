@@ -441,6 +441,8 @@
       "imageCredentialMissingOption": "Image API unavailable",
       "sharedImageKeyUnavailable": "Dedicated image API is disabled, missing an image model, or deleted — please reselect",
       "quotaMovedHint": "Token, image and AI request limits for this Studio are set on the Resources & quotas tab.",
+      "dailyImageQuotaLabel": "Daily AI image quota (UTC)",
+      "dailyImageQuotaHint": "Set 0 for unlimited daily images. Producer receives a warning when monthly or daily usage reaches 80%.",
       "allowedModels": "Allowed models",
       "allowedModelsEmptyHint": "Select an API above to display available models.",
       "allowedModelsNote": "Models are listed based on the selected API.",
@@ -456,6 +458,8 @@
       "aiDisabled": "AI disabled",
       "tokensUsed": "Tokens used",
       "imagesGenerated": "Images generated",
+      "imagesToday": "Images today (UTC)",
+      "imageQuotaWarning": "Warning: This Studio has reached 80% of its monthly or daily AI image quota.",
       "unlimited": "unlimited",
       "lastReset": "Last reset"
     },

@@ -32,6 +32,7 @@ import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import { isUnpublished, phasePercents } from '@/roles/editor/utils/chapterProgress';
+import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 
 export interface EditorSeriesOverviewProps {
   workspaceRole?: string | null;
@@ -425,6 +426,8 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           </div>
         )}
       </Panel>
+
+      {seriesId && <AiImageUsagePanel scope='series' seriesId={seriesId} />}
     </div>
   );
 };

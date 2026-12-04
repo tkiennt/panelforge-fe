@@ -164,4 +164,38 @@ describe('ArtworkVersionStrip (ART-16)', () => {
     expect(screen.queryByTestId('artwork-version-restore-ref-1')).not.toBeInTheDocument();
     expect(screen.getByTestId('artwork-version-approved-hint')).toBeInTheDocument();
   });
+
+  it('hiện nhãn "Dựa trên AI #n" và dấu nhỏ "từng tải AI #n" trên dải version Artist (TASK-425.39)', () => {
+    const v1: AssetReferenceDto = {
+      ...mkRef('ref-dl', 1),
+      aiDownloadDraftIds: ['draft-1'],
+      aiDownloadDeclined: false,
+      hasAiLineage: true,
+    };
+    const v2: AssetReferenceDto = {
+      ...mkRef('ref-declined', 2),
+      aiDownloadDraftIds: ['draft-2'],
+      aiDownloadDeclined: true,
+      hasAiLineage: false,
+    };
+
+    render(
+      <ArtworkVersionStrip
+        chapterId='chap-1'
+        versions={[v1, v2]}
+        selectedPanelId='panel-1'
+        panels={panels}
+        canRestore={true}
+        draftNumberById={{ 'draft-1': 1, 'draft-2': 2 }}
+        onRestored={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('artwork-version-ai-badge-ref-dl')).toHaveTextContent(
+      'Dựa trên AI #1',
+    );
+    expect(screen.getByTestId('artwork-version-ai-declined-badge-ref-declined')).toHaveTextContent(
+      'từng tải AI #2',
+    );
+  });
 });

@@ -8,6 +8,15 @@ const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
 export type SeriesImageKind = 'avatar' | 'banner';
 
+/** Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5). */
+export type AiImageLevel = 'Off' | 'SuggestOnly' | 'DraftPerStep';
+
+/** Chế độ duyệt bài nộp có ảnh AI ở bước không cổng duyệt (TASK-425.22 / TASK-425.40). */
+export type AiReviewMode = 'HoldForReview' | 'PassWithMark';
+
+/** Loại gói dữ liệu của khoá API sinh ảnh (TASK-425.33). */
+export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+
 export interface SeriesDto {
   id: string;
   workspaceId: string;
@@ -35,6 +44,18 @@ export interface SeriesDto {
   originalLanguage?: string;
   /** BR-34: Các ngôn ngữ phát hành (mặc định ['vi', 'en']) */
   releaseLanguages?: string[];
+  allowSoloCreatorReview?: boolean;
+  /** Mức AI sinh ảnh của Series (mặc định Off). */
+  aiImageLevel?: AiImageLevel;
+  /** Chế độ duyệt bài AI ở bước không cổng (mặc định HoldForReview). */
+  aiReviewMode?: AiReviewMode;
+  /** TASK-425.33: loại gói & số ngày lưu log của khoá sinh ảnh Studio đang dùng. */
+  aiImageKeyDataUse?: AiKeyDataUse;
+  aiImageKeyLogRetentionDays?: number | null;
+  /** TASK-425.34: model ảnh đã ghim cho Series (null = chưa ghim). */
+  aiImageProvider?: string | null;
+  aiImageModel?: string | null;
+  aiImageFallbackModel?: string | null;
 }
 
 export interface SeriesDetailDto extends SeriesDto {
@@ -73,6 +94,13 @@ export interface UpdateSeriesRequest {
   releaseScheduleJson?: string;
   /** null/undefined = giữ nguyên trạng thái hiện tại. */
   isCompleted?: boolean;
+  allowSoloCreatorReview?: boolean;
+  /** Mức AI sinh ảnh của Series (Off | SuggestOnly | DraftPerStep); null/undefined = giữ nguyên. */
+  aiImageLevel?: AiImageLevel | null;
+  /** Chế độ duyệt bài AI ở bước không cổng (HoldForReview | PassWithMark); null/undefined = giữ nguyên. */
+  aiReviewMode?: AiReviewMode | null;
+  /** TASK-425.34: true = bỏ ghim model ảnh của Series. */
+  resetAiImageModelPin?: boolean;
 }
 
 // Series Progress (UC-16)

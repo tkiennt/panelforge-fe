@@ -2647,15 +2647,18 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
         expect(screen.queryByTestId('vision-deviation-badge-2')).not.toBeInTheDocument();
 
-        // Panel bên phải hiển thị lệch của trang 1
+        // Panel bên phải (Inspector → tab Vision) hiển thị lệch của trang 1
+        fireEvent.click(await screen.findByTestId('inspector-tab-vision'));
         const visionPanel = await screen.findByTestId('artist-visual-consistency-panel');
         expect(visionPanel).toHaveTextContent('Kaito');
         expect(visionPanel).toHaveTextContent('Sửa lại tóc giúp anh');
         expect(visionPanel).toHaveTextContent('Tóc quá ngắn');
 
-        // Chọn panel 1 có ảnh -> hiện nút Tự kiểm thiết kế (không tự chạy)
+        // Quay lại tab Khung → chọn panel 1 có ảnh → mở tab Vision để hiện nút Tự kiểm thiết kế (không tự chạy)
+        fireEvent.click(screen.getByTestId('inspector-tab-panels'));
         const panelItem = await screen.findByTestId('split-strip-item-1');
         fireEvent.click(within(panelItem).getByRole('button', { name: /Chọn khung 1/i }));
+        fireEvent.click(await screen.findByTestId('inspector-tab-vision'));
 
         const checkBtn = await screen.findByTestId('artist-self-check-vision-btn');
         expect(selfCheckSpy).not.toHaveBeenCalled();

@@ -21,6 +21,7 @@ export interface ReviewTotals {
   tasksOverdue: number;
   productionPercent: number | null;
   scriptsInReview: number;
+  aiMarksPending?: number;
 }
 
 export function sumReviewStats(rows: ChapterReviewStatsDto[]): ReviewTotals {
@@ -42,6 +43,7 @@ export function sumReviewStats(rows: ChapterReviewStatsDto[]): ReviewTotals {
       tasksRework: acc.tasksRework + (r.tasksRework ?? 0),
       tasksOverdue: acc.tasksOverdue + (r.tasksOverdue ?? 0),
       scriptsInReview: acc.scriptsInReview + (r.scriptStatus === 'InReview' ? 1 : 0),
+      aiMarksPending: acc.aiMarksPending + (r.aiMarksPending ?? 0),
     }),
     {
       waitingReview: 0,
@@ -60,6 +62,7 @@ export function sumReviewStats(rows: ChapterReviewStatsDto[]): ReviewTotals {
       tasksRework: 0,
       tasksOverdue: 0,
       scriptsInReview: 0,
+      aiMarksPending: 0,
     },
   );
   const decided = t.approved + t.rejected;
