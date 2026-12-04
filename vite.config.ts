@@ -1,9 +1,14 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // index.html đọc %VITE_ENABLE_DARK_MODE%; máy chưa khai báo cờ thì mặc định tắt để Vite không cảnh báo.
+  if (loadEnv(mode, process.cwd(), 'VITE_').VITE_ENABLE_DARK_MODE === undefined) {
+    process.env.VITE_ENABLE_DARK_MODE = 'false';
+  }
+
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
