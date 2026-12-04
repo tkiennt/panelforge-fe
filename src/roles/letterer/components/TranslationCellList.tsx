@@ -498,9 +498,11 @@ const TranslationCellItem = memo(function TranslationCellItem({
         'space-y-1.5 rounded-lg border bg-studio-paper-pure p-2.5',
         selected
           ? 'border-l-4 border-orange-500 bg-studio-accent-soft/40'
-          : requests
-            ? 'border-l-4 border-rose-400'
-            : 'border-studio-line-soft/80',
+          : conflict
+            ? 'border-l-4 border-amber-500'
+            : requests
+              ? 'border-l-4 border-rose-400'
+              : 'border-studio-line-soft/80',
       )}
     >
       <div className='flex flex-wrap items-center gap-1.5 text-xs'>

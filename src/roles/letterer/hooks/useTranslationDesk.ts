@@ -114,6 +114,8 @@ export interface UseTranslationDeskOptions {
   enabled: boolean;
   /** Chỉ người được giao ấn bản mới ghi/nộp; BE vẫn là nơi quyết định (403). */
   canWrite: boolean;
+  /** LTD-20: thông báo xung đột có nút nhảy tới ô. */
+  onShowCell?: (key: string) => void;
 }
 
 /** L12 · Bàn dịch: lớp bản dịch theo trang, tự lưu (trễ khi gõ, ngay khi rời ô), 409 tải lại giữ nháp, undo theo trang. */
@@ -123,6 +125,7 @@ export function useTranslationDesk({
   pageNumber,
   enabled,
   canWrite,
+  onShowCell,
 }: UseTranslationDeskOptions) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -209,6 +212,26 @@ export function useTranslationDesk({
     loadedSuggestionScope.current = suggestionScope;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ nạp lại khi đổi chương/ngôn ngữ/trang
   }, [suggestionScope]);
+  // LTD-21: chữ của ô đã đúng bằng gợi ý (dùng ở đường khác, tab khác, hoặc gõ tay trùng) thì gợi ý coi như đã dùng
+  useEffect(() => {
+    const used = cells.filter((c) => {
+      const suggestion = suggestions[c.key];
+      const text = drafts[c.key] ?? c.element.text ?? '';
+      return (
+        suggestion !== undefined && suggestion.trim() !== '' && suggestion.trim() === text.trim()
+      );
+    });
+    if (used.length === 0) return;
+    for (const c of used) {
+      delete suggestionTokens.current[c.key];
+      delete suggestionMeta.current[c.key];
+    }
+    setSuggestions((s) => {
+      const rest = { ...s };
+      for (const c of used) delete rest[c.key];
+      return rest;
+    });
+  }, [cells, drafts, suggestions]);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [forbidden, setForbidden] = useState<string | null>(null);
   useEffect(() => setForbidden(null), [pageId]);
@@ -356,7 +379,21 @@ export function useTranslationDesk({
         if (status === 409) {
           if (key && job.req.acceptanceToken)
             delete acceptedTokens.current[`${chapterId}/${lang}/${targetPageId}/${key}`];
-          toast.warning(t('production.lettererTranslate.conflictReloaded'), message);
+          const order = key ? cells.find((c) => c.key === key)?.order : undefined;
+          toast.warning(
+            order
+              ? t('production.lettererTranslate.conflictReloadedCell', { n: order })
+              : t('production.lettererTranslate.conflictReloaded'),
+            message,
+            key && order && onShowCell
+              ? {
+                  action: {
+                    label: t('production.lettererTranslate.showCell'),
+                    onClick: () => onShowCell(key),
+                  },
+                }
+              : undefined,
+          );
           if (key && patch) markConflict(targetPageId, key, patch);
           setUndoStack([]);
           setRedoStack([]);

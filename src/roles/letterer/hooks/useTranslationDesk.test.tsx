@@ -127,7 +127,7 @@ const deferred = <T,>() => {
   return { promise, resolve };
 };
 
-function setup() {
+function setup(extra: Partial<Parameters<typeof useTranslationDesk>[0]> = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -140,6 +140,7 @@ function setup() {
         pageNumber: 1,
         enabled: true,
         canWrite: true,
+        ...extra,
       }),
     { wrapper },
   );
@@ -181,6 +182,38 @@ describe('useTranslationDesk', () => {
     expect(first).toMatchObject({ text: 'Hello', acceptanceToken: 'ticket' });
     expect(second.acceptanceToken).toBeUndefined();
     expect(second.style.fontSize).toBe(18);
+  });
+
+  it('names the conflicting cell and offers to jump to it (LTD-20)', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
+    const onShowCell = vi.fn();
+    const { result } = setup({ onShowCell });
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    service.saveTranslationElement.mockRejectedValueOnce(new EditionApiError('changed', 409));
+
+    act(() => result.current.typeText(cellOf(result.current.cells, 's1'), 'mine'));
+    await act(async () => {
+      await result.current.flushCell('s1');
+    });
+
+    await waitFor(() => expect(mockToast.warning).toHaveBeenCalled());
+    const [title, , options] = mockToast.warning.mock.calls.at(-1)!;
+    expect(title).toMatch(/K1/);
+    options.action.onClick();
+    expect(onShowCell).toHaveBeenCalledWith('s1');
+  });
+
+  it('hides a suggestion once the cell already holds that text (LTD-21)', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
+    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    await act(() => result.current.requestSuggestion(cellOf(result.current.cells, 's1')));
+    expect(result.current.suggestions.s1).toBe('Hello');
+
+    act(() => result.current.typeText(cellOf(result.current.cells, 's1'), ' Hello '));
+
+    await waitFor(() => expect(result.current.suggestions.s1).toBeUndefined());
   });
 
   it('keeps an unused suggestion and its ticket across a reload (LTD-18)', async () => {

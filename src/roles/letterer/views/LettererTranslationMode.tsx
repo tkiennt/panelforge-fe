@@ -160,6 +160,7 @@ export default function LettererTranslationMode({
     pageNumber,
     enabled: Boolean(openedEdition),
     canWrite: true,
+    onShowCell: (key) => showCellRef.current(key),
   });
   const { ws, page, cells, drafts } = desk;
   const readOnly = desk.readOnly;
@@ -239,6 +240,8 @@ export default function LettererTranslationMode({
     input?.scrollIntoView({ block: 'nearest' });
     input?.focus({ preventScroll: true });
   };
+  const showCellRef = useRef(focusCell);
+  showCellRef.current = focusCell;
 
   const moveCell = (cell: TranslationCell | null, delta: number, wrapPages: boolean) => {
     const idx = cell ? cells.findIndex((c) => c.key === cell.key) : -1;
@@ -401,7 +404,8 @@ export default function LettererTranslationMode({
   const suggestionBusy = Object.values(desk.suggesting).some(Boolean);
   const suggestionAction = desk.ws?.strategy === 'Machine' ? 'fastDraft' : 'contextRefine';
   const selectedCell = cells.find((c) => c.key === selectedKey);
-  const conflictCount = cells.filter((c) => desk.conflicts[c.key]).length;
+  const conflictCells = cells.filter((c) => desk.conflicts[c.key]);
+  const conflictCount = conflictCells.length;
   const submitBlock = submitBlockOf({
     saveKind: saveState.kind,
     conflicts: conflictCount,
@@ -414,7 +418,13 @@ export default function LettererTranslationMode({
       ? null
       : submitBlock === 'untranslated'
         ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
-        : t(SUBMIT_BLOCK_KEY[submitBlock]);
+        : submitBlock === 'conflict'
+          ? t('production.lettererTranslate.blockConflictCells', {
+              cells: conflictCells
+                .map((c) => t('production.lettererTranslate.kCode', { n: c.order }))
+                .join(', '),
+            })
+          : t(SUBMIT_BLOCK_KEY[submitBlock]);
 
   const runPageAction = async (action: 'submit' | 'recall') => {
     if (!page) return;
@@ -513,9 +523,18 @@ export default function LettererTranslationMode({
           pageStatus.status !== 'Submitted' &&
           pageStatus.status !== 'Approved' && (
             <>
-              {submitBlockedReason && (
-                <span className={toneTokens.warn.text}>{submitBlockedReason}</span>
-              )}
+              {submitBlockedReason &&
+                (submitBlock === 'conflict' && conflictCells[0] ? (
+                  <button
+                    type='button'
+                    className={cn('text-xs underline underline-offset-2', toneTokens.warn.text)}
+                    onClick={() => focusCell(conflictCells[0].key)}
+                  >
+                    {submitBlockedReason}
+                  </button>
+                ) : (
+                  <span className={toneTokens.warn.text}>{submitBlockedReason}</span>
+                ))}
               <Button
                 size='sm'
                 variant='primary'

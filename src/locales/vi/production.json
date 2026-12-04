@@ -4212,6 +4212,9 @@
       "apply": "Áp dụng"
     },
     "conflictReloaded": "Dữ liệu vừa thay đổi, đã tải lại — nháp của bạn vẫn giữ",
+    "conflictReloadedCell": "K{n} vừa được sửa ở nơi khác, đã tải lại — nháp của bạn vẫn giữ",
+    "showCell": "Xem ô",
+    "blockConflictCells": "Ô {cells} xung đột, chọn bản để nộp",
     "conflictTitle": "Bóng này vừa được sửa ở nơi khác",
     "conflictServer": "Bản trên máy chủ: {text}",
     "conflictMine": "Bản của bạn: {text}",

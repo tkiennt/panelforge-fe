@@ -4212,6 +4212,9 @@
       "apply": "Apply"
     },
     "conflictReloaded": "Data just changed and was reloaded — your draft is kept",
+    "conflictReloadedCell": "K{n} was changed elsewhere and reloaded — your draft is kept",
+    "showCell": "Show cell",
+    "blockConflictCells": "{cells} in conflict, choose a version to submit",
     "conflictTitle": "This balloon was just changed elsewhere",
     "conflictServer": "Server version: {text}",
     "conflictMine": "Your version: {text}",
