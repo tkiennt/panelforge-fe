@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { isAxiosError } from 'axios';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -225,7 +226,12 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
         'success',
       );
     } catch (err) {
-      const msg = getApiErrorMessage(err) || t('toast.bankErrorDesc');
+      // 403 ở đây có lý do cụ thể (chưa bật 2FA); câu chung "không có quyền" của mã FORBIDDEN che mất lý do đó.
+      const backendMsg = isAxiosError(err) ? err.response?.data?.message : undefined;
+      const msg =
+        (typeof backendMsg === 'string' && backendMsg) ||
+        getApiErrorMessage(err) ||
+        t('toast.bankErrorDesc');
       setError(msg);
       onShowToast?.(t('toast.bankErrorTitle'), msg, 'error');
     } finally {
