@@ -1615,6 +1615,10 @@
       "kpiOpen": "Việc đang mở",
       "filterLate": "Có việc trễ",
       "filterInvited": "Chờ nhận lời mời",
+      "publisherAllSeries": "Mọi series của studio",
+      "publisherGranted": "Được cấp quyền phát hành",
+      "publisherNote": "Publisher không phải thành viên studio; quản lý quyền tại Cài đặt studio.",
+      "publisherManage": "Quản lý quyền",
       "workloadTargetNote": "vạch = {limit} việc",
       "workloadAria": "{open} việc mở, {overdue} trễ, ngưỡng quá tải {limit}",
       "decide": {

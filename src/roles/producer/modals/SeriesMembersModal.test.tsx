@@ -17,6 +17,7 @@ vi.mock('@/services/series.service', () => ({
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getMembers: vi.fn(),
+    getStudioPublishers: vi.fn(),
     getWorkspaceById: vi.fn().mockResolvedValue({ id: 'ws-1', name: 'Studio Workspace' }),
   },
 }));
@@ -74,6 +75,24 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     vi.clearAllMocks();
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([...mockSeriesMembers]);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([...mockWorkspaceMembers]);
+    vi.mocked(workspaceService.getStudioPublishers).mockResolvedValue([
+      {
+        userId: 'user-pub',
+        fullName: 'Grace Publisher',
+        email: 'publisher@example.com',
+        avatarUrl: null,
+        isGranted: true,
+        grantedAt: '2026-12-04T00:00:00Z',
+      },
+      {
+        userId: 'user-pub-2',
+        fullName: 'Not Granted',
+        email: 'other@example.com',
+        avatarUrl: null,
+        isGranted: false,
+        grantedAt: null,
+      },
+    ]);
     vi.mocked(seriesService.addSeriesMember).mockResolvedValue({
       id: 'sm-2',
       seriesId: 'series-123',
@@ -103,6 +122,23 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       expect(screen.getByText('aka@studio.com')).toBeInTheDocument();
       expect(screen.getAllByText('Writer (Biên kịch)').length).toBeGreaterThan(0);
     });
+  });
+
+  it('hiện Publisher được cấp quyền Studio ở cuối danh sách, chỉ để xem', async () => {
+    render(
+      <SeriesMembersModal
+        isOpen={true}
+        workspaceId='ws-1'
+        seriesId='series-123'
+        seriesTitle='Chainsaw Man'
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByTestId('series-publisher-user-pub')).toHaveTextContent(
+      'Grace Publisher',
+    );
+    expect(screen.queryByTestId('series-publisher-user-pub-2')).not.toBeInTheDocument();
   });
 
   it('chỉ hiển thị thành viên workspace chưa có trong series để thêm', async () => {
