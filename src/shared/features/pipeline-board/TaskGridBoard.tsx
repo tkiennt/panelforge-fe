@@ -2824,8 +2824,18 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             </span>
                           )}
                           {stage.isApprovalGate && (
-                            <span className='inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-200 px-1 py-0 leading-4 text-xs text-amber-800 font-semibold'>
-                              <Shield className='h-2.5 w-2.5' aria-hidden='true' /> Gate
+                            <span
+                              data-testid={`gate-badge-${stage.granularity === 'Chapter' ? 'chapter' : 'page'}`}
+                              className={`inline-flex items-center gap-0.5 rounded border px-1 py-0 leading-4 text-xs font-semibold ${
+                                stage.granularity === 'Chapter'
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                  : 'bg-amber-50 border-amber-200 text-amber-800'
+                              }`}
+                            >
+                              <Shield className='h-3.5 w-3.5' aria-hidden='true' />
+                              {stage.granularity === 'Chapter'
+                                ? t('taskGridV3.gateChapterBadge')
+                                : t('taskGridV3.gatePageBadge')}
                             </span>
                           )}
                         </div>

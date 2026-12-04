@@ -568,6 +568,8 @@
     "emptyGridMemberHint": "Producer has not initialized the task grid for this chapter yet.",
     "scopeColumnHeader": "Scope / Page",
     "trackBadge": "Track {track}",
+    "gatePageBadge": "Per-page review",
+    "gateChapterBadge": "Chapter review",
     "selectColumnBtn": "Select column ({count} empty)",
     "pageRowLabel": "Page {number}",
     "chapterScopeCell": "Chapter-level",

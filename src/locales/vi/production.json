@@ -3583,6 +3583,22 @@
     "dueOn": "Hạn {date}"
   },
   "readTab": {
+    "viewMode": {
+      "aria": "Cách đọc",
+      "page": "Từng trang",
+      "chapter": "Cả chương"
+    },
+    "chapterReview": {
+      "title": "Duyệt cấp chương",
+      "pagesFinal": "{done}/{total} trang đã qua duyệt Final",
+      "hint": "Đọc lại cả chương rồi xác nhận. Duyệt từng trang (Pencil, Final) làm ở tab Duyệt trang.",
+      "waitingPages": "Còn trang chưa qua duyệt Final nên chưa xác nhận được.",
+      "confirm": "Xác nhận duyệt chương",
+      "confirmed": "Đã xác nhận duyệt chương",
+      "confirmedToast": "Đã xác nhận duyệt chương",
+      "pageLabel": "Trang {page}",
+      "emptyPage": "Trang {page} chưa có bản vẽ"
+    },
     "panelHeading": "Khung {number}",
     "pageShort": "Tr.{page}",
     "noPagesTitle": "Chương {number} chưa có trang vẽ.",

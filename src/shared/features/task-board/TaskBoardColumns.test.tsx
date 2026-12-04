@@ -106,7 +106,8 @@ describe('TaskBoardColumns', () => {
       'Color',
       'Letter',
       'Translate',
-      'Kiểm duyệt',
+      'Duyệt trang',
+      'Duyệt cả chương',
     ]);
     expect(screen.getByTestId('task-board-count-ink')).toHaveTextContent('1');
     expect(screen.getByTestId('task-board-count-color')).toHaveTextContent('0');
@@ -193,9 +194,10 @@ describe('TaskBoardColumns', () => {
     expect(onSelectColumn.mock.calls[0][0]).toHaveLength(2);
   });
 
-  it('việc công đoạn Review của cả chương vào cột Kiểm duyệt, kể cả khi chưa giao', () => {
-    expect(columnOf({ status: 'Unassigned', stageName: 'Review' })).toBe('review');
-    expect(columnOf({ status: 'Assigned', stageName: 'Kiểm duyệt chương' })).toBe('review');
+  it('duyệt cả chương có cột riêng, tách khỏi cột duyệt từng trang', () => {
+    expect(columnOf({ status: 'Unassigned', stageName: 'Review' })).toBe('chapterReview');
+    expect(columnOf({ status: 'Assigned', stageName: 'Kiểm duyệt chương' })).toBe('chapterReview');
+    expect(columnOf({ status: 'Submitted', stageName: 'Color' })).toBe('review');
     expect(columnOf({ status: 'InProgress', stageName: 'Kịch bản' })).toBe('other');
   });
 

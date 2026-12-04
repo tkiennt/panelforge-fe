@@ -701,6 +701,20 @@ export const assignmentService = {
     }
   },
 
+  /** Q42: Editor đọc cả chương rồi xác nhận duyệt cấp chương (POST /api/chapters/{chapterId}/task-grid/chapter-review/confirm). */
+  confirmChapterReview: async (chapterId: string): Promise<StageTaskDto> => {
+    try {
+      const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/chapter-review/confirm`);
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.confirmChapterReviewFailed')),
+      );
+      err.status = error?.response?.status;
+      throw err;
+    }
+  },
+
   /** Duyệt nhiều ô StageTask một lần, tất cả hoặc không (POST /api/chapters/{chapterId}/task-grid/tasks/approve) — Editor/Producer */
   approveStageTasks: async (
     chapterId: string,

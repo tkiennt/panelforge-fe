@@ -65,6 +65,7 @@
       "openStageTaskReviewFailed": "Failed to open task cell review",
       "releaseStageTaskReviewFailed": "Failed to release task cell review lock",
       "approveStageTaskFailed": "Failed to approve task cell",
+      "confirmChapterReviewFailed": "Failed to confirm the chapter review",
       "approveStageTasksFailed": "Failed to approve selected task cells",
       "requestStageTaskChangesFailed": "Failed to request changes for task cell",
       "getStageTaskSubmissionsFailed": "Failed to load task cell submission history",

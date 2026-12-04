@@ -1971,7 +1971,8 @@
       "letter": "Letter",
       "translate": "Translate",
       "other": "Other stages",
-      "review": "Review",
+      "review": "Page review",
+      "chapterReview": "Chapter review",
       "overdue": "{count} overdue"
     },
     "status": {
@@ -2079,6 +2080,7 @@
       "openTranslations": "Open Languages tab",
       "assign": "Assign",
       "openReview": "Open page review",
+      "openChapterReview": "Read and review whole chapter",
       "openChapter": "View chapter",
       "openDesk": "Open my desk"
     },

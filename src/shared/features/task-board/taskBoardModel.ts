@@ -3,9 +3,12 @@ import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 import type { SeriesActiveTaskDto, StageTaskDto } from '@/types/pipeline';
 
 export type BoardScope = 'studio' | 'series';
-/** Cột bảng việc theo công đoạn; việc đã nộp/đang duyệt dồn vào cột Kiểm duyệt. */
+/**
+ * Cột bảng việc theo công đoạn. Trang đã nộp/đang duyệt dồn vào cột Duyệt trang; ô duyệt cả chương
+ * (Review/Approved cấp chương) có cột riêng để Producer không lẫn hai cấp duyệt (Q42).
+ */
 export type BoardColumnId =
-  'pencil' | 'ink' | 'color' | 'letter' | 'translate' | 'review' | 'other';
+  'pencil' | 'ink' | 'color' | 'letter' | 'translate' | 'review' | 'chapterReview' | 'other';
 export type QuickFlag = 'overdue' | 'dueWeek' | 'openCr' | 'outdated' | 'waiting';
 export type BoardGroup = 'none' | 'series' | 'chapter' | 'assignee' | 'stage' | 'status';
 /** Làn trạng thái của bảng việc vai sáng tác (Artist, Letterer, Editor, Writer). */
@@ -21,12 +24,13 @@ export const BOARD_COLUMNS: readonly BoardColumnId[] = [
   'letter',
   'translate',
   'review',
+  'chapterReview',
 ];
 /** Công đoạn không thuộc 5 loại trên (kịch bản, tên tự đặt): chỉ hiện cột khi có việc. */
 export const EXTRA_COLUMN: BoardColumnId = 'other';
 
 const REVIEW_STATUSES: readonly string[] = ['Submitted', 'UnderReview'];
-/** Công đoạn duyệt cả chương (Review, Approved) thuộc cột Kiểm duyệt dù chưa nộp. */
+/** Công đoạn duyệt cả chương (Review, Approved) thuộc cột Duyệt cả chương dù chưa xác nhận. */
 const REVIEW_STAGE = /review|kiểm duyệt|kiem duyet|approv|phê duyệt/i;
 
 export const QUICK_FLAGS: readonly QuickFlag[] = ['overdue', 'dueWeek', 'openCr', 'outdated'];
@@ -96,9 +100,9 @@ export function columnOf(
   task: { status: string; stageName: string; languageCode?: string },
   { reviewByStatus = true }: { reviewByStatus?: boolean } = {},
 ): BoardColumnId {
+  if (!task.languageCode && REVIEW_STAGE.test(task.stageName)) return 'chapterReview';
   if (reviewByStatus && REVIEW_STATUSES.includes(task.status)) return 'review';
   if (task.languageCode) return 'translate';
-  if (REVIEW_STAGE.test(task.stageName)) return 'review';
   const kind = stageKindOf(task.stageName);
   return kind === 'script' || kind === 'other' ? 'other' : kind;
 }

@@ -65,6 +65,7 @@
       "openStageTaskReviewFailed": "Không thể mở duyệt ô công việc",
       "releaseStageTaskReviewFailed": "Không thể nhả khoá duyệt ô công việc",
       "approveStageTaskFailed": "Không thể duyệt ô công việc",
+      "confirmChapterReviewFailed": "Không thể xác nhận duyệt chương",
       "approveStageTasksFailed": "Không thể duyệt các ô công việc đã chọn",
       "requestStageTaskChangesFailed": "Không thể yêu cầu sửa ô công việc",
       "getStageTaskSubmissionsFailed": "Không thể tải lịch sử nộp của ô công việc",

@@ -100,12 +100,15 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       });
   const inReview =
     task.columnId === 'review' || task.status === 'Submitted' || task.status === 'UnderReview';
-  const canOpenReview = isEditor && !isTranslation && inReview && Boolean(task.pageId);
+  const isChapterReview = task.columnId === 'chapterReview';
+  const canOpenReview =
+    isEditor && !isTranslation && (isChapterReview || (inReview && Boolean(task.pageId)));
+  /** Duyệt cả chương làm ở tab Đọc chương (đọc lại toàn chương rồi xác nhận), không ở tab Duyệt trang. */
   const reviewUrl = canOpenReview
     ? buildChapterProductionUrl(workspaceId, task.seriesId, {
         chapterId: task.chapterId,
-        tab: 'review',
-        pageId: task.pageId ?? undefined,
+        tab: isChapterReview ? 'read' : 'review',
+        pageId: isChapterReview ? undefined : (task.pageId ?? undefined),
       })
     : null;
   const assignInPlace = !creator && !isEditor && Boolean(grid) && isAssignable(task);
@@ -186,7 +189,9 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                 trailingIcon={<ExternalLink className='size-3.5' />}
                 onClick={() => go(reviewUrl)}
               >
-                {t('taskBoard.drawer.openReview')}
+                {isChapterReview
+                  ? t('taskBoard.drawer.openChapterReview')
+                  : t('taskBoard.drawer.openReview')}
               </Button>
             )}
           </div>
