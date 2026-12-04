@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AxiosError } from 'axios';
 import { PublisherBankSettingsView } from './PublisherBankSettingsView';
 import {
   paymentService,
@@ -106,6 +107,28 @@ describe('PublisherBankSettingsView (Q13: tài khoản ngân hàng nền tảng)
         twoFactorCode: '123456',
       });
     });
+  });
+
+  it('403 vì chưa bật 2FA hiện đúng lý do từ máy chủ, không hiện câu chung', async () => {
+    const user = userEvent.setup();
+    vi.mocked(paymentService.getPlatformBankAccount).mockResolvedValue({
+      current: MOON,
+      history: [],
+    });
+    const reason = 'Bật xác thực hai lớp (2FA) cho tài khoản trước khi đổi tài khoản nhận tiền.';
+    vi.mocked(paymentService.updatePlatformBankAccount).mockRejectedValue(
+      new AxiosError('Request failed with status code 403', '403', undefined, undefined, {
+        status: 403,
+        data: { message: reason, code: 'FORBIDDEN' },
+      } as never),
+    );
+
+    renderView();
+    await screen.findByDisplayValue('0123456789');
+    await user.type(screen.getByLabelText(/Mã xác thực 2FA/i), '123456');
+    await user.click(screen.getByRole('button', { name: /Lưu cấu hình VietQR/i }));
+
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
   });
 
   it('trang toàn nền tảng lấy giao dịch không theo Studio, trang Studio lọc theo Studio', async () => {
