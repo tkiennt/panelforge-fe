@@ -190,24 +190,6 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
               </div>
               {selected.artwork && (
                 <div className='flex shrink-0 items-center gap-0.5'>
-                  <button
-                    type='button'
-                    onClick={() =>
-                      onPreviewArtwork({
-                        imageUrl: selected.artwork!.imageUrl,
-                        title: t('panelFrame.previewTitle', {
-                          panelNum: selected.panelNum,
-                          fileName: selected.artwork!.fileName,
-                        }),
-                      })
-                    }
-                    data-testid={`split-strip-view-${selected.panelNum}`}
-                    title={t('panelFrame.zoomTitle')}
-                    aria-label={t('panelFrame.zoomAria', { panelNum: selected.panelNum })}
-                    className={`${ACTION} text-studio-ink-muted hover:bg-studio-track`}
-                  >
-                    <Eye className='h-3.5 w-3.5' aria-hidden='true' />
-                  </button>
                   {canEdit && (
                     <>
                       <a
@@ -235,6 +217,35 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                 </div>
               )}
             </div>
+            {selected.artwork && (
+              <button
+                type='button'
+                onClick={() =>
+                  onPreviewArtwork({
+                    imageUrl: selected.artwork!.imageUrl,
+                    title: t('panelFrame.previewTitle', {
+                      panelNum: selected.panelNum,
+                      fileName: selected.artwork!.fileName,
+                    }),
+                  })
+                }
+                data-testid={`split-strip-view-${selected.panelNum}`}
+                title={t('panelFrame.zoomTitle')}
+                aria-label={t('panelFrame.zoomAria', { panelNum: selected.panelNum })}
+                className='focus-ring group relative mt-2 block w-full cursor-zoom-in overflow-hidden rounded-md border border-studio-line-soft bg-studio-paper-warm'
+              >
+                <img
+                  src={selected.artwork.imageUrl}
+                  alt={t('splitStrip.imageAlt', { panelNum: selected.panelNum })}
+                  width={256}
+                  height={256}
+                  className='mx-auto max-h-64 w-full select-none object-contain'
+                />
+                <span className='pointer-events-none absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-stone-900/75 text-white transition-colors group-hover:bg-stone-900'>
+                  <Eye className='h-3.5 w-3.5' aria-hidden='true' />
+                </span>
+              </button>
+            )}
           </section>
         ) : (
           <p
