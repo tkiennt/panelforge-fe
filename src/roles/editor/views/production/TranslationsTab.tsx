@@ -30,6 +30,9 @@ import {
   type BalloonPicks,
 } from './TranslationBalloonFixForm';
 import type { EditionBalloonRequestItem } from '@/services/chapter-edition.service';
+import type { ElementSnapshotDto } from '@/services/element.service';
+import { drawTextLayer } from '@/shared/utils/compositePageRenderer';
+import { textStyleOf } from '@/roles/letterer/lib/translationCells';
 
 export interface TranslationsTabProps {
   chapter: ChapterDto;
@@ -50,6 +53,10 @@ interface TextBox {
   width: number;
   height: number;
   text: string;
+  elementType: string;
+  rotation: number;
+  zIndex: number;
+  style?: ElementSnapshotDto['style'];
   /** Có khi Editor chọn được bóng này để yêu cầu sửa. */
   pickKey?: string;
   label?: string;
@@ -62,15 +69,74 @@ const boxStyle = (b: TextBox, w: number, h: number): React.CSSProperties => ({
   height: `${(b.height / h) * 100}%`,
 });
 
-/** Ảnh tranh đã duyệt của trang (không chữ) với các bóng chữ đặt theo toạ độ trang. */
+/** Bóng dạng element để vẽ lớp chữ đúng như bàn Letterer (hình bóng, font, cỡ chữ, ngắt dòng). */
+const toSnapshot = (b: TextBox): ElementSnapshotDto => ({
+  elementId: b.id,
+  elementType: b.elementType,
+  zIndex: b.zIndex,
+  x: b.x,
+  y: b.y,
+  width: b.width,
+  height: b.height,
+  rotation: b.rotation,
+  content: b.text,
+  style: b.style ?? null,
+  isRemoved: false,
+});
+
+/** Lớp chữ vẽ trên canvas cùng khổ trang, đặt chồng lên ảnh tranh. */
+const BalloonLayer: React.FC<{ boxes: TextBox[]; w: number; h: number; lang: string }> = ({
+  boxes,
+  w,
+  h,
+  lang,
+}) => {
+  const ref = React.useRef<HTMLCanvasElement>(null);
+  // Danh sách bóng dựng lại mỗi lần render: chỉ vẽ lại khi nội dung đổi.
+  const signature = JSON.stringify(boxes);
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    let cancelled = false;
+    ctx.clearRect(0, 0, w, h);
+    void (async () => {
+      // Vẽ ra canvas tạm rồi chép sang, để lần vẽ cũ (đang chờ font) không chồng lên lần vẽ mới.
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const offCtx = off.getContext('2d');
+      if (!offCtx) return;
+      const drawn = JSON.parse(signature) as TextBox[];
+      await drawTextLayer(offCtx, drawn.map(toSnapshot), w, h, lang);
+      if (cancelled) return;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(off, 0, 0);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [signature, w, h, lang]);
+  return (
+    <canvas
+      ref={ref}
+      width={w}
+      height={h}
+      aria-hidden='true'
+      className='pointer-events-none absolute inset-0 h-full w-full'
+    />
+  );
+};
+
+/** Ảnh tranh đã duyệt của trang (không chữ) với lớp chữ vẽ theo toạ độ trang. */
 const PageWithText: React.FC<{
   chapterId: string;
   page: TranslationWorkspacePageDto;
   boxes: TextBox[];
   caption: string;
+  lang: string;
   picked?: BalloonPicks;
   onTogglePick?: (key: string) => void;
-}> = ({ chapterId, page, boxes, caption, picked, onTogglePick }) => {
+}> = ({ chapterId, page, boxes, caption, lang, picked, onTogglePick }) => {
   const { t } = useTranslation();
   const artQuery = useQuery({
     queryKey: ['chapters', chapterId, 'pages', page.pageId, 'edition-art-blob'],
@@ -130,36 +196,28 @@ const PageWithText: React.FC<{
             {t('production.translationsTab.noArt', 'Chưa có ảnh tranh')}
           </div>
         )}
-        {boxes.map((b) =>
-          onTogglePick && b.pickKey ? (
-            <button
-              key={b.id}
-              type='button'
-              title={b.text}
-              aria-label={b.label}
-              aria-pressed={Boolean(picked && b.pickKey in picked)}
-              onClick={() => onTogglePick(b.pickKey!)}
-              className={cn(
-                'absolute flex cursor-pointer items-center justify-center overflow-hidden rounded-sm p-0.5 text-center text-xs leading-tight shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
-                picked && b.pickKey in picked
-                  ? 'bg-rose-50/95 text-rose-900 ring-2 ring-rose-500 dark:bg-rose-950/90 dark:text-rose-100'
-                  : 'bg-studio-paper-pure/90 text-studio-ink hover:ring-2 hover:ring-rose-300 dark:bg-stone-900/90 dark:text-stone-100',
-              )}
-              style={boxStyle(b, w, h)}
-            >
-              {b.text}
-            </button>
-          ) : (
-            <span
-              key={b.id}
-              title={b.text}
-              className='absolute flex items-center justify-center overflow-hidden rounded-sm bg-studio-paper-pure/90 dark:bg-stone-900/90 p-0.5 text-center text-xs leading-tight text-studio-ink dark:text-stone-100 shadow-xs'
-              style={boxStyle(b, w, h)}
-            >
-              {b.text}
-            </span>
-          ),
-        )}
+        {url && <BalloonLayer boxes={boxes} w={w} h={h} lang={lang} />}
+        {onTogglePick &&
+          boxes.map(
+            (b) =>
+              b.pickKey && (
+                <button
+                  key={b.id}
+                  type='button'
+                  title={b.text}
+                  aria-label={b.label}
+                  aria-pressed={Boolean(picked && b.pickKey in picked)}
+                  onClick={() => onTogglePick(b.pickKey!)}
+                  className={cn(
+                    'absolute cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
+                    picked && b.pickKey in picked
+                      ? 'bg-rose-500/15 ring-2 ring-rose-500'
+                      : 'hover:ring-2 hover:ring-rose-300',
+                  )}
+                  style={boxStyle(b, w, h)}
+                />
+              ),
+          )}
       </div>
     </figure>
   );
@@ -489,6 +547,10 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           width: el.width,
           height: el.height,
           text: el.text ?? '',
+          elementType: el.elementType,
+          rotation: el.rotation,
+          zIndex: el.zIndex,
+          style: textStyleOf(el.style),
           pickKey,
           label: pickKey ? pickLabel(pickKey) : undefined,
         };
@@ -504,6 +566,10 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
         width: el.width,
         height: el.height,
         text: el.text ?? '',
+        elementType: el.elementType,
+        rotation: el.rotation,
+        zIndex: el.zIndex,
+        style: textStyleOf(el.style),
         pickKey: translationBalloonKey(el.elementId),
         label: pickLabel(translationBalloonKey(el.elementId)),
       }));
@@ -632,6 +698,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                     page={page}
                     boxes={sourceBoxes(page)}
                     caption={sourceName}
+                    lang={originalLanguage}
                     picked={picks}
                     onTogglePick={togglePick}
                   />
@@ -640,6 +707,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                     page={page}
                     boxes={targetBoxes(page)}
                     caption={targetName}
+                    lang={selected.languageCode}
                     picked={picks}
                     onTogglePick={togglePick}
                   />

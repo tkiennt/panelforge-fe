@@ -299,6 +299,33 @@ export function drawTextElement(
   ctx.restore();
 }
 
+/**
+ * Vẽ cả lớp chữ (bóng thoại, dẫn truyện, SFX) theo quy tắc bàn Letterer. Dùng cho ghép trang và cho màn duyệt
+ * bản dịch, nơi lớp chữ vẽ chồng lên ảnh tranh đã duyệt.
+ */
+export async function drawTextLayer(
+  ctx: Ctx2D,
+  elements: ElementSnapshotDto[],
+  pageW: number,
+  pageH: number,
+  lang?: string | null,
+) {
+  const texts = selectTextElements(elements);
+  // Canvas không tự chờ webfont: nạp trước các font Letterer đã chọn, lỗi thì vẽ bằng font dự phòng
+  // Nạp cả kiểu mặc định theo loại (không chỉ kiểu đã lưu) và đúng đậm/nghiêng, tránh đo bằng font dự phòng
+  const fonts = new Set(texts.map((el) => canvasFont(resolveTextStyle(el), 24)));
+  await Promise.all(
+    [...fonts].map((f) =>
+      (typeof document !== 'undefined' ? document.fonts?.load(f) : undefined)?.catch(
+        () => undefined,
+      ),
+    ),
+  );
+  for (const el of texts) {
+    drawTextElement(ctx, el, resolveElementRect(el, pageW, pageH), undefined, lang);
+  }
+}
+
 function drawPlaceholder(ctx: Ctx2D, rect: PixelRect) {
   ctx.save();
   ctx.fillStyle = '#F4F4F5';
@@ -408,22 +435,7 @@ export async function renderCompositePage(
       ctx.restore();
     }
 
-    if (input.drawText) {
-      const texts = selectTextElements(input.elements ?? []);
-      // Canvas không tự chờ webfont: nạp trước các font Letterer đã chọn, lỗi thì vẽ bằng font dự phòng
-      // Nạp cả kiểu mặc định theo loại (không chỉ kiểu đã lưu) và đúng đậm/nghiêng, tránh đo bằng font dự phòng
-      const fonts = new Set(texts.map((el) => canvasFont(resolveTextStyle(el), 24)));
-      await Promise.all(
-        [...fonts].map((f) =>
-          (typeof document !== 'undefined' ? document.fonts?.load(f) : undefined)?.catch(
-            () => undefined,
-          ),
-        ),
-      );
-      for (const el of texts) {
-        drawTextElement(ctx, el, resolveElementRect(el, width, height));
-      }
-    }
+    if (input.drawText) await drawTextLayer(ctx, input.elements ?? [], width, height);
 
     dataUrl = canvas.toDataURL('image/png');
   } catch {
