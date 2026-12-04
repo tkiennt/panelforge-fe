@@ -169,14 +169,20 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
         label: v.variantLabel,
         isPending: Boolean(pending),
         hasEffective: v.revisions.some((r) => r.id === selected.effectiveRevision?.id),
+        revisionIds: v.revisions.map((r) => r.id),
         revision: known.find((r) => r.id === shown.id) ?? shown,
       };
     });
   }, [selected, category, historyQuery.data]);
 
   const eraParam = searchParams.get('era');
+  // Link từ hàng chờ mang `rev`: mở đúng era chứa bản đó. Người duyệt mặc định thấy era đang chờ
+  // duyệt trước era đang hiệu lực, để nút Xác nhận/Yêu cầu làm lại hiện ngay.
+  const revParam = searchParams.get('rev');
   const currentEra =
     eras.find((e) => e.key === eraParam) ??
+    (revParam ? eras.find((e) => e.revisionIds.includes(revParam)) : undefined) ??
+    (isEditor ? eras.find((e) => e.isPending) : undefined) ??
     eras.find((e) => e.hasEffective) ??
     eras.find((e) => e.isPending) ??
     eras[eras.length - 1];

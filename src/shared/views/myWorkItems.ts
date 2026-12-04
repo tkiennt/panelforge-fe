@@ -4,7 +4,7 @@ import { isOpenTaskLot, isOpenWorkCell } from '@/shared/lib/personalWork';
 import { workDeadlineBucket } from '@/shared/lib/workDisplay';
 import {
   buildArtistDeskUrl,
-  buildEditorReviewQueueUrl,
+  buildChapterProductionUrl,
   buildLettererDeskUrl,
   buildSeriesWorkBoardUrl,
   buildScriptEditorUrl,
@@ -48,7 +48,12 @@ export const lotHref = (workspaceId: string, lot: MyTaskLotDto): string => {
   const role = roleKey(lot.assignedRole);
   if (role === 'WRITER')
     return buildScriptEditorUrl(workspaceId, lot.seriesId, { chapterId: lot.chapterId });
-  if (role === 'EDITOR') return buildEditorReviewQueueUrl(workspaceId, lot.seriesId);
+  // Việc Duyệt mở thẳng tab Duyệt trang của chương, không quay về hàng chờ cả series.
+  if (role === 'EDITOR')
+    return buildChapterProductionUrl(workspaceId, lot.seriesId, {
+      chapterId: lot.chapterId,
+      tab: 'review',
+    });
   if (role === 'PRODUCER')
     return buildSeriesWorkBoardUrl(workspaceId, lot.seriesId, { chapterId: lot.chapterId });
   const cell = lot.tasks.find((c) => isOpenWorkCell(c) && c.pageNumber != null);
@@ -83,7 +88,10 @@ export const flattenMyWork = (studios: MyWorkStudioDto[]): WorkItem[] =>
       stageName: lot.stageName,
       dueDate: lot.dueDate,
       isOverdue: lot.isOverdue,
-      pages: lot.tasks.filter(isOpenWorkCell).map((c) => c.pageNumber).filter((n): n is number => n != null),
+      pages: lot.tasks
+        .filter(isOpenWorkCell)
+        .map((c) => c.pageNumber)
+        .filter((n): n is number => n != null),
       flaggedTargets: lot.tasks
         .filter(
           (c) =>
@@ -93,14 +101,19 @@ export const flattenMyWork = (studios: MyWorkStudioDto[]): WorkItem[] =>
         )
         .map((c) => ({ pageId: c.pageId as string, panelIds: c.flaggedPanelIds ?? [] })),
       href: lotHref(s.workspaceId, lot),
-      waitingReview: lot.tasks.filter(isOpenWorkCell).every((c) => ['Submitted', 'UnderReview'].includes(c.status)),
+      waitingReview: lot.tasks
+        .filter(isOpenWorkCell)
+        .every((c) => ['Submitted', 'UnderReview'].includes(c.status)),
       isInProgress: lot.tasks.some((c) => c.status === 'InProgress'),
       isStartable: lot.tasks.some((c) => isOpenWorkCell(c) && c.isStartable),
       reworkCount: lot.tasks.filter((c) => c.status === 'ReworkRequired').length,
-      startableCount: lot.tasks.filter((c) => isOpenWorkCell(c) && c.isStartable && c.status !== 'ReworkRequired').length,
+      startableCount: lot.tasks.filter(
+        (c) => isOpenWorkCell(c) && c.isStartable && c.status !== 'ReworkRequired',
+      ).length,
       outdatedCount: lot.tasks.filter((c) => isOpenWorkCell(c) && c.isInputOutdated).length,
-      note: lot.tasks.find((c) => isOpenWorkCell(c) && c.lastDecisionComment)?.lastDecisionComment
-        ?? lot.tasks.find((c) => isOpenWorkCell(c) && c.reopenReason)?.reopenReason,
+      note:
+        lot.tasks.find((c) => isOpenWorkCell(c) && c.lastDecisionComment)?.lastDecisionComment ??
+        lot.tasks.find((c) => isOpenWorkCell(c) && c.reopenReason)?.reopenReason,
     })),
     ...(s.scriptChapters ?? []).map((chapter): WorkItem => ({
       key: `script-${chapter.chapterId}`,

@@ -1,5 +1,16 @@
 import type { EditorQueueItem } from '@/types/editorDashboard';
 import { formatPageRange } from '@/shared/ui/dashboard/format';
+import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
+
+/** Giá trị enum BibleCategory backend trả về; dịch sang tên hiển thị thay vì in nguyên chữ tiếng Anh. */
+const BIBLE_CATEGORY_KEYS: Record<string, string> = {
+  character: 'char',
+  location: 'loc',
+  prop: 'prop',
+  terminology: 'term',
+  stylerule: 'style',
+  plotfact: 'plot',
+};
 
 export interface QueueItemDescription {
   title: string;
@@ -15,17 +26,18 @@ export type QueueTranslateFn = (
 /**
  * Dựng title / subtitle hiển thị cho EditorQueueItem bằng hàm dịch t().
  * Tuân thủ spec E02:
- * - Bible: Tiêu đề entryName (entryCode) hoặc entryName, Phụ đề "Thiết lập {category}" / "Thiết lập Bible"
+ * - Bible: Tiêu đề entryName (không kèm mã), Phụ đề "Thiết lập {category}" / "Thiết lập Bible"
  * - Script: Tiêu đề "Ch.{chapter} · Kịch bản", Phụ đề chapterTitle hoặc "Chờ duyệt kịch bản"
  * - Pencil / Page: Tiêu đề "Ch.{chapter} · Tr.{pageRange}" hoặc "Ch.{chapter} · {stageName}",
  *   Phụ đề "{count} trang phác thảo · {stageName} đang chờ bạn duyệt" / "{count} trang · {stageName} đang chờ bạn duyệt"
  * - Dispute: Tiêu đề "Ch.{chapter} · Tr.{page}", Phụ đề disputeReason
  * - Resubmitted: Tiêu đề "Ch.{chapter} · Nộp lại", Phụ đề feedbackText
- * - Translation: Tiêu đề "Ch.{chapter} · {lang}", Phụ đề "Chờ duyệt bản dịch"
+ * - Translation: Tiêu đề "Ch.{chapter} · {tên ngôn ngữ}", Phụ đề "Chờ duyệt bản dịch"
  */
 export function describeQueueItem(
   item: EditorQueueItem,
   t: QueueTranslateFn,
+  lang = 'vi',
 ): QueueItemDescription {
   const tr = (
     subKey: string,
@@ -77,12 +89,15 @@ export function describeQueueItem(
 
   switch (item.kind) {
     case 'Bible': {
-      let title = item.entryName || tr('bibleDefaultTitle', undefined, 'Mục thiết lập');
-      if (item.entryName && item.entryCode) {
-        title = `${item.entryName} (${item.entryCode})`;
-      }
-      const subtitle = item.category
-        ? tr('bibleCategorySubtitle', { category: item.category }, `Thiết lập ${item.category}`)
+      const title = item.entryName || tr('bibleDefaultTitle', undefined, 'Mục thiết lập');
+      const categoryKey = item.category
+        ? BIBLE_CATEGORY_KEYS[String(item.category).toLowerCase()]
+        : undefined;
+      const category = categoryKey
+        ? tr(`bibleCategory.${categoryKey}`, undefined, item.category)
+        : item.category;
+      const subtitle = category
+        ? tr('bibleCategorySubtitle', { category }, `Thiết lập ${category}`)
         : tr('bibleDefaultSubtitle', undefined, 'Thiết lập Bible');
       return { title, subtitle };
     }
@@ -191,10 +206,11 @@ export function describeQueueItem(
     }
 
     case 'Translation': {
+      const language = item.language ? getLanguageName(item.language, lang) : '';
       const title = tr(
         'translationTitle',
-        { chapter: item.chapterNumber ?? 0, lang: item.language ?? '' },
-        `Ch.${item.chapterNumber} · ${item.language ?? ''}`,
+        { chapter: item.chapterNumber ?? 0, lang: language },
+        `Ch.${item.chapterNumber} · ${language}`,
       );
       const subtitle = tr('translationDefaultSubtitle', undefined, 'Chờ duyệt bản dịch');
       return { title, subtitle };

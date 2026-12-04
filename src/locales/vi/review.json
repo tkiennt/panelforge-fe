@@ -408,7 +408,7 @@
       "openComments": "Mở để góp ý"
     },
     "pushed": {
-      "version": "Bản đã gửi duyệt v{n} · #{hash}",
+      "version": "Bản đã gửi duyệt v{n}",
       "none": "Writer chưa gửi duyệt bản nào cho chương này.",
       "firstSubmit": "Lần gửi duyệt đầu tiên: so với bản trống.",
       "sincePrevious": "So với lần gửi duyệt trước.",
@@ -1279,6 +1279,14 @@
     "bibleDefaultTitle": "Mục thiết lập",
     "bibleDefaultSubtitle": "Thiết lập Bible",
     "bibleCategorySubtitle": "Thiết lập {category}",
+    "bibleCategory": {
+      "char": "Nhân vật",
+      "loc": "Bối cảnh",
+      "prop": "Đạo cụ",
+      "term": "Thuật ngữ",
+      "style": "Quy tắc phong cách",
+      "plot": "Sự kiện cốt truyện"
+    },
     "scriptChapterTitle": "Ch.{chapter} · Kịch bản",
     "scriptDefaultTitle": "Kịch bản",
     "scriptDefaultSubtitle": "Chờ duyệt kịch bản",

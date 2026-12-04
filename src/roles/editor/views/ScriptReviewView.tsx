@@ -44,7 +44,6 @@ import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersi
 import {
   renderRow,
   rowLineId,
-  shortHash,
   type RowLabels,
 } from '@/shared/features/script-versions/versionDiff';
 
@@ -536,7 +535,6 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
           (pushed
             ? t('scriptReview.pushed.version', {
                 n: pushed.version.versionNumber,
-                hash: shortHash(pushed.version.contentHash),
               })
             : t('scriptReview.pushed.none')) +
           (chapter.scriptSubmittedAt ? ` · ${dateFormat(chapter.scriptSubmittedAt)}` : '')
@@ -732,7 +730,6 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                       onTriage={handleTriage}
                       onFindingToComment={handleFindingToComment}
                       openComments={openComments}
-                      onOpenEntities={() => setTab('entities')}
                       onFreeze={handleStartProduction}
                     />
                   </section>
