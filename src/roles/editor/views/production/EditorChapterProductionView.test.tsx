@@ -487,7 +487,7 @@ describe('EditorChapterProductionView', () => {
     expect(screen.getByText('Phiếu sửa trang 1 đặc biệt')).toBeInTheDocument();
 
     // 2. Chuyển sang Trang 2
-    const nextBtn = screen.getByRole('button', { name: /Trang sau ›/i });
+    const nextBtn = screen.getByRole('button', { name: /^Trang sau$/i });
     fireEvent.click(nextBtn);
 
     // Kiểm tra Trang 2
@@ -807,7 +807,7 @@ describe('EditorChapterProductionView', () => {
     expect(screen.queryByText('Phiếu không rõ trang')).not.toBeInTheDocument();
 
     // Chuyển sang Trang 2
-    const nextBtn = screen.getByRole('button', { name: /Trang sau ›/i });
+    const nextBtn = screen.getByRole('button', { name: /^Trang sau$/i });
     fireEvent.click(nextBtn);
 
     // Trang 2 hiện K3 chứ không hiện uuid-panel-999

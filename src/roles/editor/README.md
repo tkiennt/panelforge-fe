@@ -27,6 +27,16 @@ Bản nộp ở giữa, cột phải có hai tab **Nhận xét** / **Kiểm tra*
 - Phát hiện nhất quán: Bỏ qua / Cần làm rõ bắt buộc ghi lý do (BR-21). Lý do nhập tại chỗ (`shared/components/ReasonForm`), không dùng `window.prompt`.
 - Người nhận việc không duyệt được việc của mình; backend chặn (403), giao diện chỉ báo lý do.
 
+## 3B. Màn Sản xuất chương của Editor (`production`, `EditorChapterProductionView`)
+
+Bố cục theo màn Producer (`ChapterProductionView`):
+
+- **Danh sách chương là rail thu gọn được** (`shared/features/production/ChapterRail`), dùng chung khoá `pf.chapterProduction.railOpen` với Producer. Màn 64–100rem tự thu rail khi mở tab Duyệt trang / Bản dịch (chỉ trong phiên). Rail đóng thì nút mở rail hiện số mục chờ duyệt của cả series.
+- Hàng đầu: nút rail, `Ch.N · tên` (chưa có tên thì "Chưa đặt tên"), pha, số trang, ngày hạn/phát hành (chỉ hiện khi có ngày), Lịch sử, các tab. Dưới đó là `ProductionStageStepper` của Producer, hiện các công đoạn sản xuất thật của series.
+- **Tab Duyệt trang** (`views/production/ChapterReviewTab`): một hàng điều hướng trang duy nhất (‹ dải trang ›, trạng thái trang, phím tắt, "Trang chờ duyệt tiếp"). Cột phải rộng 340px, cột tranh `min-w-0` để không tràn trên màn cao.
+- Hàng đợi (`hooks/editorQueueText.ts`): tên mục Bible không kèm mã, loại Bible và tên ngôn ngữ được dịch; ô lọc loại có 0 mục bị ẩn (trừ ô đang chọn).
+- Việc của tôi: mục Editor mở thẳng tab Duyệt trang của chương. Link Bible có `rev=` mở đúng era chứa bản đó; Editor không có `era` thì mở era đang chờ duyệt.
+
 ## 4. Cấu trúc thư mục
 
 - `views/review-shared/`: trạng thái yêu cầu sửa, lưu nháp theo lần nộp, `ReasonForm`, `DecisionBar`.

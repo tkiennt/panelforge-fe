@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import { Keyboard } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { elementService } from '@/services/element.service';
 import { pageService } from '@/services/page.service';
@@ -1010,118 +1010,122 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
   return (
     <div className='space-y-4'>
-      {/* Dải số trang (pstrip) */}
-      <div
-        className='flex items-center gap-1.5 overflow-x-auto pb-2 pstrip'
-        role='region'
-        aria-label={t('production.review.pageStripAria', 'Dải số trang')}
-      >
-        {pagesStatusList.map((stInfo) => {
-          const pNum = stInfo.pageNumber;
-          const isSelected = pNum === currentPageObj?.pageNumber;
-          const token = getStatusToken(stInfo.status, stInfo.isGate1Review);
-
-          const isDataPending = isReviewDataPending;
-          const stripPageId = realPages.find((p) => p.pageNumber === pNum)?.id;
-          const openNotes = stripPageId ? (openCommentCountByPageId.get(stripPageId) ?? 0) : 0;
-          const notesText =
-            openNotes > 0
-              ? t(
-                  'production.review.pageNotes.stripOpen',
-                  { count: openNotes },
-                  ` · ${openNotes} ghi chú mở`,
-                )
-              : '';
-          const crText =
-            !isDataPending && stInfo.openCrCount > 0
-              ? t(
-                  'production.review.pageStripCr',
-                  { count: stInfo.openCrCount },
-                  ` · ${stInfo.openCrCount} yêu cầu sửa`,
-                )
-              : '';
-
-          const statusText = isReviewDataLoading
-            ? t('production.loading', 'Đang tải...')
-            : isReviewDataError
-              ? t('production.review.unknownStatus', 'Chưa rõ')
-              : stInfo.isGate1Review
-                ? t('production.review.gate1ReviewLabel', 'Chờ duyệt bố cục')
-                : t(token.labelKey, token.defaultLabel);
-
-          const tooltipText = t(
-            'production.review.pageTooltip',
-            { page: pNum, status: statusText, crText: `${crText}${notesText}` },
-            `Trang ${pNum} · ${statusText}${crText}${notesText}`,
-          );
-
-          return (
-            <button
-              key={pNum}
-              type='button'
-              onClick={() => onPageChange(pNum)}
-              aria-label={`${t(
-                'production.review.pageAria',
-                { page: pNum, status: statusText },
-                `Trang ${pNum} ${statusText}`,
-              )}${notesText}`}
-              title={tooltipText}
-              className={cn(
-                'relative flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
-                isSelected
-                  ? 'border-orange-500 bg-studio-paper-pure dark:bg-stone-900 ring-2 ring-orange-200/60 dark:ring-orange-950/60 text-studio-ink dark:text-stone-100 shadow-xs'
-                  : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/60 hover:bg-studio-paper-pure dark:hover:bg-stone-900 text-studio-ink-muted dark:text-stone-400',
-              )}
-            >
-              <span>{pNum}</span>
-              {openNotes > 0 && (
-                <span
-                  className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-amber-500 dark:bg-amber-600 text-white text-xs leading-4 font-bold'
-                  data-testid={`page-strip-notes-${pNum}`}
-                  aria-hidden='true'
-                >
-                  {openNotes}
-                </span>
-              )}
-              <span
-                className={cn(
-                  'h-1 w-full rounded-full',
-                  isDataPending ? 'bg-stone-300 dark:bg-stone-700' : token.dot,
-                )}
-                aria-hidden='true'
-              />
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Hàng điều hướng */}
-      <div className='flex flex-wrap items-center justify-between gap-2.5 pt-1'>
-        <div className='flex items-center gap-2'>
-          <Button
-            variant='secondary'
-            size='sm'
+      {/* Một hàng điều hướng trang: ‹ dải số trang › · trạng thái trang · trang chờ duyệt tiếp */}
+      <div className='flex flex-wrap items-center justify-between gap-2.5'>
+        <div className='flex min-w-0 items-center gap-1.5'>
+          <button
+            type='button'
             disabled={!prevPage}
             onClick={() => prevPage && onPageChange(prevPage.pageNumber)}
             aria-keyshortcuts='ArrowLeft K'
+            aria-label={t('production.review.prevPage', 'Trang trước')}
+            title={t('production.review.prevPage', 'Trang trước')}
+            className='focus-ring inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40'
           >
-            ‹ {t('production.review.prevPage', 'Trang trước')}
-            <kbd
-              aria-hidden='true'
-              className='ml-1.5 rounded border border-studio-line dark:border-stone-600 bg-studio-paper-warm dark:bg-stone-800 px-1 font-mono text-xs font-normal text-studio-ink-subtle dark:text-stone-400'
-            >
-              ←
-            </kbd>
-          </Button>
+            <ChevronLeft className='size-4' aria-hidden='true' />
+          </button>
+          <div
+            className='flex min-w-0 items-center gap-1.5 overflow-x-auto py-1.5 pstrip'
+            role='region'
+            aria-label={t('production.review.pageStripAria', 'Dải số trang')}
+          >
+            {pagesStatusList.map((stInfo) => {
+              const pNum = stInfo.pageNumber;
+              const isSelected = pNum === currentPageObj?.pageNumber;
+              const token = getStatusToken(stInfo.status, stInfo.isGate1Review);
 
-          <span className='text-xs font-bold text-studio-ink dark:text-stone-100'>
+              const isDataPending = isReviewDataPending;
+              const stripPageId = realPages.find((p) => p.pageNumber === pNum)?.id;
+              const openNotes = stripPageId ? (openCommentCountByPageId.get(stripPageId) ?? 0) : 0;
+              const notesText =
+                openNotes > 0
+                  ? t(
+                      'production.review.pageNotes.stripOpen',
+                      { count: openNotes },
+                      ` · ${openNotes} ghi chú mở`,
+                    )
+                  : '';
+              const crText =
+                !isDataPending && stInfo.openCrCount > 0
+                  ? t(
+                      'production.review.pageStripCr',
+                      { count: stInfo.openCrCount },
+                      ` · ${stInfo.openCrCount} yêu cầu sửa`,
+                    )
+                  : '';
+
+              const statusText = isReviewDataLoading
+                ? t('production.loading', 'Đang tải...')
+                : isReviewDataError
+                  ? t('production.review.unknownStatus', 'Chưa rõ')
+                  : stInfo.isGate1Review
+                    ? t('production.review.gate1ReviewLabel', 'Chờ duyệt bố cục')
+                    : t(token.labelKey, token.defaultLabel);
+
+              const tooltipText = t(
+                'production.review.pageTooltip',
+                { page: pNum, status: statusText, crText: `${crText}${notesText}` },
+                `Trang ${pNum} · ${statusText}${crText}${notesText}`,
+              );
+
+              return (
+                <button
+                  key={pNum}
+                  type='button'
+                  onClick={() => onPageChange(pNum)}
+                  aria-current={isSelected ? 'page' : undefined}
+                  aria-label={`${t(
+                    'production.review.pageAria',
+                    { page: pNum, status: statusText },
+                    `Trang ${pNum} ${statusText}`,
+                  )}${notesText}`}
+                  title={tooltipText}
+                  className={cn(
+                    'relative flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
+                    isSelected
+                      ? 'border-orange-500 bg-studio-paper-pure dark:bg-stone-900 ring-2 ring-orange-200/60 dark:ring-orange-950/60 text-studio-ink dark:text-stone-100 shadow-xs'
+                      : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/60 hover:bg-studio-paper-pure dark:hover:bg-stone-900 text-studio-ink-muted dark:text-stone-400',
+                  )}
+                >
+                  <span>{pNum}</span>
+                  {openNotes > 0 && (
+                    <span
+                      className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-amber-500 dark:bg-amber-600 text-white text-xs leading-4 font-bold'
+                      data-testid={`page-strip-notes-${pNum}`}
+                      aria-hidden='true'
+                    >
+                      {openNotes}
+                    </span>
+                  )}
+                  <span
+                    className={cn(
+                      'h-1 w-full rounded-full',
+                      isDataPending ? 'bg-stone-300 dark:bg-stone-700' : token.dot,
+                    )}
+                    aria-hidden='true'
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type='button'
+            disabled={!nextPage}
+            onClick={() => nextPage && onPageChange(nextPage.pageNumber)}
+            aria-keyshortcuts='ArrowRight J'
+            aria-label={t('production.review.nextPage', 'Trang sau')}
+            title={t('production.review.nextPage', 'Trang sau')}
+            className='focus-ring inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40'
+          >
+            <ChevronRight className='size-4' aria-hidden='true' />
+          </button>
+          <span className='sr-only'>
             {t(
               'production.review.pageIndicator',
               { page: currentPageObj?.pageNumber },
               `Trang ${currentPageObj?.pageNumber}`,
             )}
           </span>
-
           {isReviewDataLoading ? (
             <Skeleton className='h-5 w-16 rounded-full' />
           ) : isReviewDataError ? (
@@ -1144,22 +1148,6 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 : t(currentToken.labelKey, currentToken.defaultLabel)}
             </span>
           )}
-
-          <Button
-            variant='secondary'
-            size='sm'
-            disabled={!nextPage}
-            onClick={() => nextPage && onPageChange(nextPage.pageNumber)}
-            aria-keyshortcuts='ArrowRight J'
-          >
-            {t('production.review.nextPage', 'Trang sau')} ›
-            <kbd
-              aria-hidden='true'
-              className='ml-1.5 rounded border border-studio-line dark:border-stone-600 bg-studio-paper-warm dark:bg-stone-800 px-1 font-mono text-xs font-normal text-studio-ink-subtle dark:text-stone-400'
-            >
-              →
-            </kbd>
-          </Button>
 
           <span
             className='inline-flex text-studio-ink-faint dark:text-stone-500'
@@ -1229,9 +1217,9 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       )}
 
       {/* Lưới 2 cột E10 */}
-      <div className='grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start'>
+      <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start'>
         {/* Cột trái: Ảnh trang thật + Kịch bản thật */}
-        <div className='bg-studio-paper-warm dark:bg-stone-900 border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 space-y-4'>
+        <div className='min-w-0 bg-studio-paper-warm dark:bg-stone-900 border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 space-y-4'>
           {/* Vùng hiển thị ảnh trang thật */}
           {canUseProductionModes && (
             <div className='flex flex-wrap items-center justify-between gap-2'>

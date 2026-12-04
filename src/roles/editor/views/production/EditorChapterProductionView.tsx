@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
@@ -24,7 +24,6 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
 import { buildScriptReviewUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { ScriptTab } from './ScriptTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
@@ -32,7 +31,9 @@ import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { PageNotesSection } from './PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
 import { GridTab } from '@/shared/features/production/GridTab';
-import { ChapterPicker, type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
+import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
+import { ChapterRail } from '@/shared/features/production/ChapterRail';
+import { ProductionStageStepper } from '@/roles/producer/views/chapter-production/ProductionStageStepper';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { computePhaseProgress, isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
 
@@ -45,6 +46,17 @@ const VALID_TABS: readonly ProductionTabId[] = [
   'read',
   'translations',
 ] as const;
+
+// Cùng khoá với màn Producer: một lựa chọn ẩn/hiện danh sách chương cho mọi vai trò.
+const RAIL_OPEN_KEY = 'pf.chapterProduction.railOpen';
+/** Dưới 1600px, mở danh sách chương ở tab Duyệt trang/Bản dịch thì tranh và cột yêu cầu sửa bị hẹp. */
+const MID_SCREEN_QUERY = '(min-width: 64rem) and (max-width: 99.999rem)';
+const subscribeMidScreen = (onChange: () => void) => {
+  const query = window.matchMedia(MID_SCREEN_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const isMidScreen = () => window.matchMedia(MID_SCREEN_QUERY).matches;
 
 export interface EditorChapterProductionViewProps {
   workspaceRole?: string | null;
@@ -64,6 +76,9 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const [isProvenanceOpen, setIsProvenanceOpen] = useState(false);
   const [isPreviewFeedbackOpen, setIsPreviewFeedbackOpen] = useState(false);
   const [renderTime] = useState(() => Date.now());
+  const [railPref, setRailPref] = useState(() => localStorage.getItem(RAIL_OPEN_KEY) !== 'false');
+  const [canvasRailOpen, setCanvasRailOpen] = useState(false);
+  const midScreen = useSyncExternalStore(subscribeMidScreen, isMidScreen);
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -239,6 +254,21 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     }
     return defaultTab;
   }, [rawTabParam, defaultTab]);
+
+  // Tab có tranh cần chỗ rộng: màn vừa tự đóng danh sách chương; mở lại chỉ trong phiên.
+  const canvasAutoCollapse = midScreen && (activeTab === 'review' || activeTab === 'translations');
+  const railOpen = canvasAutoCollapse ? canvasRailOpen : railPref;
+  const toggleRail = () => {
+    if (canvasAutoCollapse) {
+      setCanvasRailOpen((open) => !open);
+      return;
+    }
+    setRailPref((open) => {
+      localStorage.setItem(RAIL_OPEN_KEY, String(!open));
+      return !open;
+    });
+  };
+  const totalPending = Object.values(countsByChapter).reduce((sum, n) => sum + n, 0);
 
   // 6. Dữ liệu TaskGrid của chương đang chọn
   const {
@@ -493,30 +523,43 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     return queue.find((q) => q.chapterId === selectedChapter.id) || null;
   }, [queue, selectedChapter]);
 
-  // Tiến độ 3 giai đoạn
-  const stepIdx = useMemo(() => {
-    if (currentChapterPhase === 'preProduction') return 0;
-    if (currentChapterPhase === 'production') return 1;
-    if (currentChapterPhase === 'postProduction') return 2;
-    return 3;
-  }, [currentChapterPhase]);
-
   const seriesTitle = series?.title || 'Series';
 
-  const threePhases = [
-    {
-      name: t('production.phases.preProduction.name', 'Tiền SX'),
-      subtitle: t('production.phases.preProduction.subtitle', 'Kịch bản & Phác thảo'),
-    },
-    {
-      name: t('production.phases.production.name', 'Sản xuất'),
-      subtitle: t('production.phases.production.subtitle', 'Đi nét & Tô màu'),
-    },
-    {
-      name: t('production.phases.postProduction.name', 'Hậu kỳ'),
-      subtitle: t('production.phases.postProduction.subtitle', 'Bản dịch & Xuất bản'),
-    },
-  ];
+  const productionStagesText = useMemo(() => {
+    const stages = (seriesPipeline?.stages ?? []).filter((st) => st.isEnabled !== false);
+    if (stages.length === 0) return t('production.chapterProduction.stagesFallback');
+    return [...stages]
+      .sort((a, b) => a.stageOrder - b.stageOrder)
+      .map((st) => st.name)
+      .join(' → ');
+  }, [seriesPipeline?.stages, t]);
+
+  // Số trang · hạn/ngày phát hành; bỏ phần ngày khi chương chưa đặt hạn.
+  const chapterMeta = (() => {
+    if (!selectedChapter) return '';
+    const parts: string[] = [];
+    if (totalPages > 0) {
+      parts.push(t('production.totalPages', { count: totalPages }, `${totalPages} trang`));
+    }
+    if (isCurrentChapterPublished && selectedChapter.publishedAt) {
+      parts.push(
+        t(
+          'production.publishedDate',
+          { date: formatDate(selectedChapter.publishedAt) },
+          `Phát hành ${formatDate(selectedChapter.publishedAt)}`,
+        ),
+      );
+    } else if (!isCurrentChapterPublished && selectedChapter.targetReleaseDate) {
+      parts.push(
+        t(
+          'production.dueDate',
+          { date: formatDate(selectedChapter.targetReleaseDate) },
+          `Hạn ${formatDate(selectedChapter.targetReleaseDate)}`,
+        ),
+      );
+    }
+    return parts.join(' · ');
+  })();
 
   if (isChaptersLoading || isSeriesLoading) {
     return (
@@ -594,251 +637,245 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         />
       )}
 
-      <ChapterPicker
-        inProgress={pickerInProgress}
-        published={pickerPublished}
-        selectedId={selectedChapter?.id}
-        now={renderTime}
-        pendingCounts={countsByChapter}
-        showProgress={Boolean(seriesProgress)}
-        pendingLabel={(count) =>
-          t('production.chapterCards.waitingCount', { count }, `Chờ bạn ${count}`)
-        }
-        onSelectInProgress={(id) => {
-          const ch = activeChapters.find((c) => c.id === id);
-          if (ch) guardNavigation(() => handleSelectChapter(ch));
-        }}
-        onSelectPublished={(id) => guardNavigation(() => handleSelectPublished(id))}
-      />
+      {/* Lucian #040: cột chương trượt mở/đóng như màn Producer (lucian-040-chapter-rail.css). */}
+      <div className='u040c-layout grid gap-4 lg:items-start' data-open={railOpen}>
+        <aside
+          id='editor-chapter-rail'
+          inert={!railOpen}
+          aria-hidden={!railOpen || undefined}
+          className='u040c-aside min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'
+        >
+          <ChapterRail
+            inProgress={pickerInProgress}
+            published={pickerPublished}
+            selectedId={selectedChapter?.id}
+            now={renderTime}
+            pendingCounts={countsByChapter}
+            showProgress={Boolean(seriesProgress)}
+            pendingLabel={(count) =>
+              t('production.chapterCards.waitingCount', { count }, `Chờ bạn ${count}`)
+            }
+            onSelectInProgress={(id) => {
+              const ch = activeChapters.find((c) => c.id === id);
+              if (ch) guardNavigation(() => handleSelectChapter(ch));
+            }}
+            onSelectPublished={(id) => guardNavigation(() => handleSelectPublished(id))}
+            open={railOpen}
+            className='max-lg:max-h-64 max-lg:overflow-y-auto'
+          />
+        </aside>
 
-      {/* 3. Panel chương */}
-      {selectedChapter && (
-        <div className='bg-studio-paper-pure dark:bg-stone-900 rounded-2xl border border-studio-line-soft/90 dark:border-stone-800 p-4 sm:p-5 shadow-xs space-y-4'>
-          {/* Hàng thông tin chương + Nút lịch sử + Tabs */}
-          <div className='flex flex-wrap items-center justify-between gap-3'>
-            <div className='flex flex-wrap items-center gap-2.5'>
-              <h2 className='text-base font-bold text-studio-ink dark:text-stone-100'>
-                {t('production.chapterShort', 'Ch.')}
-                {selectedChapter.chapterNumber} ·{' '}
-                {selectedChapter.title ||
-                  t(
-                    'production.chapterCards.defaultChapterTitle',
-                    { number: selectedChapter.chapterNumber },
-                    `Chương ${selectedChapter.chapterNumber}`,
+        {/* 3. Panel chương */}
+        {selectedChapter && (
+          <div className='min-w-0 bg-studio-paper-pure dark:bg-stone-900 rounded-2xl border border-studio-line-soft/90 dark:border-stone-800 p-4 shadow-xs space-y-3'>
+            {/* Hàng thông tin chương + Nút lịch sử + Tabs */}
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
+                <button
+                  type='button'
+                  onClick={toggleRail}
+                  aria-expanded={railOpen}
+                  aria-controls='editor-chapter-rail'
+                  aria-label={t(
+                    railOpen
+                      ? 'production.chapterProduction.hideChapters'
+                      : 'production.chapterProduction.showChapters',
                   )}
-              </h2>
-              <PhasePill chapterStatus={selectedChapter.status} />
-              <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                {t('production.totalPages', { count: totalPages }, `${totalPages} trang`)} ·{' '}
-                {isCurrentChapterPublished
-                  ? t(
-                      'production.publishedDate',
-                      { date: formatDate(selectedChapter.publishedAt || '') },
-                      `Phát hành ${formatDate(selectedChapter.publishedAt || '')}`,
-                    )
-                  : t(
-                      'production.dueDate',
-                      { date: formatDate(selectedChapter.targetReleaseDate || '') },
-                      `Hạn ${formatDate(selectedChapter.targetReleaseDate || '')}`,
-                    )}
-              </span>
-            </div>
-
-            <div className='flex flex-wrap items-center gap-3'>
-              {hasPreviewFeedback && (
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  onClick={() => setIsPreviewFeedbackOpen(true)}
-                  data-testid='preview-feedback-button'
-                >
-                  <MessageSquare className='w-3.5 h-3.5 mr-1' aria-hidden='true' />
-                  {untriagedFeedbackCount !== undefined
-                    ? t(
-                        'production.previewFeedbackButtonCount',
-                        { count: untriagedFeedbackCount },
-                        `Phản hồi xem trước (${untriagedFeedbackCount})`,
-                      )
-                    : t('production.previewFeedbackButton', 'Phản hồi xem trước')}
-                </Button>
-              )}
-              <Button variant='secondary' size='sm' onClick={() => openChapterHistory()}>
-                {t('production.historyButton', 'Lịch sử')}
-              </Button>
-
-              <SegTabs
-                sliding
-                items={tabItems}
-                value={activeTab}
-                onChange={handleTabChange}
-                aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
-              />
-            </div>
-          </div>
-
-          {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
-            <Alert
-              tone='danger'
-              title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
-              action={
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={() => void previewFeedbackQuery.refetch()}
-                >
-                  {t('production.retry', 'Thử lại')}
-                </Button>
-              }
-            />
-          )}
-
-          {/* Thanh 3 giai đoạn */}
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-studio-paper-warm/70 dark:bg-stone-800/50 rounded-xl border border-studio-line-soft/80 dark:border-stone-800'>
-            {threePhases.map((p, i) => {
-              const isDone = stepIdx > i || stepIdx === 3;
-              const isCurrent = stepIdx === i && stepIdx < 3;
-              return (
-                <div
-                  key={p.name}
-                  className={cn(
-                    'flex items-center gap-2.5 p-2 rounded-lg border transition-all',
-                    isCurrent
-                      ? 'bg-studio-paper-pure dark:bg-stone-900 border-orange-500 shadow-xs'
-                      : isDone
-                        ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
-                        : 'bg-studio-hover/40 dark:bg-stone-800/40 border-transparent opacity-60',
+                  title={t(
+                    railOpen
+                      ? 'production.chapterProduction.hideChapters'
+                      : 'production.chapterProduction.showChapters',
                   )}
+                  data-testid='chapter-rail-toggle'
+                  className='focus-ring relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
                 >
-                  <span
-                    className={cn(
-                      'size-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0',
-                      isDone
-                        ? 'bg-emerald-500 text-white'
-                        : isCurrent
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-studio-track dark:bg-stone-700 text-studio-ink-subtle dark:text-stone-400',
-                    )}
-                  >
-                    {isDone ? '✓' : i + 1}
+                  {railOpen ? (
+                    <PanelLeftClose className='size-4' aria-hidden='true' />
+                  ) : (
+                    <PanelLeftOpen className='size-4' aria-hidden='true' />
+                  )}
+                  {!railOpen && totalPending > 0 && (
+                    <span
+                      className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-orange-600 text-white text-xs leading-4 font-bold'
+                      data-testid='chapter-rail-pending'
+                      aria-hidden='true'
+                    >
+                      {totalPending}
+                    </span>
+                  )}
+                </button>
+                <h2 className='text-base font-bold text-studio-ink dark:text-stone-100 truncate'>
+                  {t('production.chapterShort', 'Ch.')}
+                  {selectedChapter.chapterNumber} ·{' '}
+                  {selectedChapter.title ||
+                    t('production.chapterProduction.untitled', 'Chưa đặt tên')}
+                </h2>
+                <PhasePill chapterStatus={selectedChapter.status} />
+                {chapterMeta && (
+                  <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                    {chapterMeta}
                   </span>
-                  <div className='min-w-0'>
-                    <div className='text-xs font-bold text-studio-ink dark:text-stone-100'>
-                      {p.name}
-                    </div>
-                    <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
-                      {p.subtitle}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* 4. Nội dung tab */}
-          <SegTabPanel value={activeTab} order={tabItems.map((item) => item.id)} className='pt-2'>
-            {activeTab === 'script' && (
-              <ScriptTab
-                chapter={selectedChapter}
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                currentUserId={me?.id}
-                isEditor={isEditorRole}
-              />
-            )}
-
-            {activeTab === 'grid' && (
-              <GridTab
-                chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                taskGridQueryKey={['task-grid', selectedChapter.id]}
-                onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
-                onOpenReviewPage={handleOpenReviewPage}
-              />
-            )}
-
-            {activeTab === 'read' && (
-              <ReadTab
-                chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
-                seriesId={seriesId}
-                currentPage={activePage}
-                role='editor'
-                onSelectPage={handlePageChange}
-                onNavigateTab={handleTabChange}
-                onOpenHistory={(pageNumber) => openChapterHistory(pageNumber ?? null)}
-                renderPageNotes={(ctx) => (
-                  <PageNotesSection
-                    {...ctx}
-                    canManage={canManagePageNotes}
-                    canRework={canManagePageNotes && currentChapterPhase === 'production'}
-                  />
                 )}
-              />
-            )}
+              </div>
+              <div className='flex flex-wrap items-center gap-3'>
+                {hasPreviewFeedback && (
+                  <Button
+                    variant='secondary'
+                    size='sm'
+                    onClick={() => setIsPreviewFeedbackOpen(true)}
+                    data-testid='preview-feedback-button'
+                  >
+                    <MessageSquare className='w-3.5 h-3.5 mr-1' aria-hidden='true' />
+                    {untriagedFeedbackCount !== undefined
+                      ? t(
+                          'production.previewFeedbackButtonCount',
+                          { count: untriagedFeedbackCount },
+                          `Phản hồi xem trước (${untriagedFeedbackCount})`,
+                        )
+                      : t('production.previewFeedbackButton', 'Phản hồi xem trước')}
+                  </Button>
+                )}
+                <Button variant='secondary' size='sm' onClick={() => openChapterHistory()}>
+                  {t('production.historyButton', 'Lịch sử')}
+                </Button>
 
-            {activeTab === 'translations' && (
-              <TranslationsTab
-                chapter={selectedChapter}
-                workspaceId={workspaceId}
-                originalLanguage={series?.originalLanguage || 'vi'}
-                releaseLanguages={
-                  series?.releaseLanguages && series.releaseLanguages.length > 0
-                    ? series.releaseLanguages
-                    : [series?.originalLanguage || 'vi']
+                <SegTabs
+                  sliding
+                  items={tabItems}
+                  value={activeTab}
+                  onChange={handleTabChange}
+                  aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
+                />
+              </div>
+            </div>
+
+            {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
+              <Alert
+                tone='danger'
+                title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
+                action={
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() => void previewFeedbackQuery.refetch()}
+                  >
+                    {t('production.retry', 'Thử lại')}
+                  </Button>
                 }
-                isEditor={isEditorRole}
-                currentUserId={me?.id}
               />
             )}
 
-            {activeTab === 'review' && (
-              <div className='space-y-3'>
-                {/* Chế độ xem duyệt E10 */}
-                <ChapterReviewTab
+            <ProductionStageStepper
+              phase={currentChapterPhase}
+              productionStagesText={productionStagesText}
+            />
+
+            {/* 4. Nội dung tab */}
+            <SegTabPanel value={activeTab} order={tabItems.map((item) => item.id)} className='pt-2'>
+              {activeTab === 'script' && (
+                <ScriptTab
                   chapter={selectedChapter}
                   workspaceId={workspaceId}
                   seriesId={seriesId}
                   currentUserId={me?.id}
-                  isMeLoading={isMeLoading}
-                  isMeError={isMeError}
-                  onRetryMe={refetchMe}
-                  workspaceRole={workspaceRole}
-                  taskGrid={taskGrid}
-                  pipelineStages={seriesPipeline?.stages}
-                  isTaskGridLoading={isTaskGridLoading}
-                  isTaskGridError={isTaskGridError}
-                  taskGridError={taskGridError}
-                  onRetryTaskGrid={refetchTaskGrid}
-                  isPipelineLoading={isPipelineLoading}
-                  isPipelineError={isPipelineError}
-                  pipelineError={pipelineError}
-                  onRetryPipeline={refetchPipeline}
-                  pages={realPages}
-                  isPagesLoading={isPagesLoading}
-                  isPagesError={isPagesError}
-                  pagesError={pagesError}
-                  onRetryPages={refetchPages}
-                  gate1StageId={gate1StageId}
-                  changeRequests={changeRequests}
-                  isCrLoading={isCrLoading}
-                  isCrError={isCrError}
-                  crError={crError}
-                  onRetryCr={refetchCr}
-                  scriptWorkingCopy={scriptWorkingCopy}
-                  isScriptLoading={isScriptLoading}
-                  isScriptError={isScriptError}
-                  scriptError={scriptError}
-                  onRetryScript={refetchScript}
-                  activePage={activePage}
-                  onPageChange={(p) => guardNavigation(() => handlePageChange(p))}
-                  onDirtyChange={setIsReviewDirty}
-                  onOpenPageHistory={openChapterHistory}
+                  isEditor={isEditorRole}
                 />
-              </div>
-            )}
-          </SegTabPanel>
-        </div>
-      )}
+              )}
+
+              {activeTab === 'grid' && (
+                <GridTab
+                  chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
+                  workspaceId={workspaceId}
+                  seriesId={seriesId}
+                  taskGridQueryKey={['task-grid', selectedChapter.id]}
+                  onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
+                  onOpenReviewPage={handleOpenReviewPage}
+                />
+              )}
+
+              {activeTab === 'read' && (
+                <ReadTab
+                  chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
+                  seriesId={seriesId}
+                  currentPage={activePage}
+                  role='editor'
+                  onSelectPage={handlePageChange}
+                  onNavigateTab={handleTabChange}
+                  onOpenHistory={(pageNumber) => openChapterHistory(pageNumber ?? null)}
+                  renderPageNotes={(ctx) => (
+                    <PageNotesSection
+                      {...ctx}
+                      canManage={canManagePageNotes}
+                      canRework={canManagePageNotes && currentChapterPhase === 'production'}
+                    />
+                  )}
+                />
+              )}
+
+              {activeTab === 'translations' && (
+                <TranslationsTab
+                  chapter={selectedChapter}
+                  workspaceId={workspaceId}
+                  originalLanguage={series?.originalLanguage || 'vi'}
+                  releaseLanguages={
+                    series?.releaseLanguages && series.releaseLanguages.length > 0
+                      ? series.releaseLanguages
+                      : [series?.originalLanguage || 'vi']
+                  }
+                  isEditor={isEditorRole}
+                  currentUserId={me?.id}
+                />
+              )}
+
+              {activeTab === 'review' && (
+                <div className='space-y-3'>
+                  {/* Chế độ xem duyệt E10 */}
+                  <ChapterReviewTab
+                    chapter={selectedChapter}
+                    workspaceId={workspaceId}
+                    seriesId={seriesId}
+                    currentUserId={me?.id}
+                    isMeLoading={isMeLoading}
+                    isMeError={isMeError}
+                    onRetryMe={refetchMe}
+                    workspaceRole={workspaceRole}
+                    taskGrid={taskGrid}
+                    pipelineStages={seriesPipeline?.stages}
+                    isTaskGridLoading={isTaskGridLoading}
+                    isTaskGridError={isTaskGridError}
+                    taskGridError={taskGridError}
+                    onRetryTaskGrid={refetchTaskGrid}
+                    isPipelineLoading={isPipelineLoading}
+                    isPipelineError={isPipelineError}
+                    pipelineError={pipelineError}
+                    onRetryPipeline={refetchPipeline}
+                    pages={realPages}
+                    isPagesLoading={isPagesLoading}
+                    isPagesError={isPagesError}
+                    pagesError={pagesError}
+                    onRetryPages={refetchPages}
+                    gate1StageId={gate1StageId}
+                    changeRequests={changeRequests}
+                    isCrLoading={isCrLoading}
+                    isCrError={isCrError}
+                    crError={crError}
+                    onRetryCr={refetchCr}
+                    scriptWorkingCopy={scriptWorkingCopy}
+                    isScriptLoading={isScriptLoading}
+                    isScriptError={isScriptError}
+                    scriptError={scriptError}
+                    onRetryScript={refetchScript}
+                    activePage={activePage}
+                    onPageChange={(p) => guardNavigation(() => handlePageChange(p))}
+                    onDirtyChange={setIsReviewDirty}
+                    onOpenPageHistory={openChapterHistory}
+                  />
+                </div>
+              )}
+            </SegTabPanel>
+          </div>
+        )}
+      </div>
 
       {selectedChapter && hasPreviewFeedback && (
         <PreviewLinksModal
