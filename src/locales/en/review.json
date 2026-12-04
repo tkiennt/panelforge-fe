@@ -408,7 +408,7 @@
       "openComments": "Open to comment"
     },
     "pushed": {
-      "version": "Submitted version v{n} · #{hash}",
+      "version": "Submitted version v{n}",
       "none": "The Writer has not submitted a version of this chapter yet.",
       "firstSubmit": "First submission: compared with an empty script.",
       "sincePrevious": "Compared with the previous submission.",
@@ -1279,6 +1279,14 @@
     "bibleDefaultTitle": "Bible Entry",
     "bibleDefaultSubtitle": "Bible Configuration",
     "bibleCategorySubtitle": "{category} Configuration",
+    "bibleCategory": {
+      "char": "Character",
+      "loc": "Location",
+      "prop": "Prop",
+      "term": "Term",
+      "style": "Style rule",
+      "plot": "Plot fact"
+    },
     "scriptChapterTitle": "Ch.{chapter} · Script",
     "scriptDefaultTitle": "Script",
     "scriptDefaultSubtitle": "Script pending review",

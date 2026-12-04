@@ -429,7 +429,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             <div className='space-y-2' data-testid='do-now-list'>
               {editorQueue.queue.slice(0, 6).map((item, idx) => {
                 const kindToken = editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
-                const desc = describeQueueItem(item, t);
+                const desc = describeQueueItem(item, t, lang);
                 const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
 
                 const waitText = item.waitingSince

@@ -143,7 +143,7 @@ describe('E04 · EditorSeriesOverview', () => {
 
     expect(await screen.findByText('Kiếm Sĩ Gió')).toBeInTheDocument();
     expect(screen.getByText('Chờ bạn duyệt')).toBeInTheDocument();
-    expect(screen.getByText('Pencil · Trang')).toBeInTheDocument();
+    expect(screen.getByText('Phác thảo · Trang')).toBeInTheDocument();
   });
 
   it('biến thể Editor không có nút “+ Chương” và không có lượt đọc', async () => {

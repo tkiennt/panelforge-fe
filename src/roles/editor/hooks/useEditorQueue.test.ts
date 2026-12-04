@@ -438,7 +438,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
         },
         tVi,
       );
-      expect(bibleDescVi.title).toBe('Nhân vật Kael (CHAR-01)');
+      expect(bibleDescVi.title).toBe('Nhân vật Kael');
       expect(bibleDescVi.subtitle).toBe('Thiết lập Nhân vật');
 
       const bibleDescEn = describeQueueItem(
@@ -454,7 +454,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
         },
         tEn,
       );
-      expect(bibleDescEn.title).toBe('Character Kael (CHAR-01)');
+      expect(bibleDescEn.title).toBe('Character Kael');
       expect(bibleDescEn.subtitle).toBe('Character Configuration');
 
       // Script

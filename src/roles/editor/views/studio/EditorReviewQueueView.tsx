@@ -160,13 +160,14 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         label: t('editorReviewQueue.allKinds', 'Tất cả loại'),
         count: seriesQueue.length,
       },
+      // Loại không có mục nào thì ẩn, trừ loại đang chọn (link cũ vẫn thấy chip của nó).
       ...KINDS.map((kind) => ({
         id: kind,
         label: t(editorQueueKindTokens[kind].labelKey, editorQueueKindTokens[kind].defaultLabel),
         count: seriesQueue.filter((item) => matchesKind(item, kind)).length,
-      })),
+      })).filter((option) => option.count > 0 || option.id === selectedKind),
     ],
-    [seriesQueue, t],
+    [seriesQueue, selectedKind, t],
   );
 
   const handleKindFilterChange = (id: string) => {
@@ -332,7 +333,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                     cards.map((item, idx) => {
                       const kindToken =
                         editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
-                      const desc = describeQueueItem(item, t);
+                      const desc = describeQueueItem(item, t, lang);
                       const displayTitle = item.title || desc.title;
                       const displaySubtitle = item.subtitle || desc.subtitle;
                       const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
@@ -452,7 +453,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
                     <div className='space-y-2 mt-2'>
                       {waitingOthers.map((item, idx) => {
-                        const desc = describeQueueItem(item, t);
+                        const desc = describeQueueItem(item, t, lang);
                         const displayTitle = item.title || desc.title;
                         const displaySubtitle = item.subtitle || desc.subtitle;
                         const targetHref = targetToHref(item.target, workspaceId, item.seriesId);

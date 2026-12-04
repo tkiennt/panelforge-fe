@@ -94,7 +94,10 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
       <section className='space-y-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3.5'>
         <div className='flex items-center justify-between gap-2'>
           <h3 className='text-sm font-bold text-studio-ink'>
-            {t('scriptReview.checks.entitiesTitle', { count: allEntities.length })}
+            {/* Không có link sang danh sách nghĩa là danh sách nằm ngay bên dưới: chỉ nêu kết quả Gate. */}
+            {onOpenEntities
+              ? t('scriptReview.checks.entitiesTitle', { count: allEntities.length })
+              : t('scriptReview.checks.bibleTitle', 'Bible Gate của chương')}
           </h3>
           {onOpenEntities && (
             <button
