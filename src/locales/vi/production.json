@@ -206,6 +206,10 @@
     "layer": "Lớp",
     "layerArtwork": "Tranh",
     "layerLettering": "Chữ",
+    "layerReturnHint": {
+      "Artwork": "Artist nộp lại Ink/Color của trang. Bài nộp Letter được giữ.",
+      "Lettering": "Letterer nộp lại Letter của trang. Bài nộp Ink/Color được giữ."
+    },
     "layerLayout": "Bố cục",
     "commentPlaceholder": "Cần sửa gì?",
     "requestChangesBtn": "Yêu cầu sửa {count} khung · {layer}",

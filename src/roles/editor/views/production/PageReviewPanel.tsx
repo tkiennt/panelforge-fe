@@ -811,6 +811,9 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   {t('production.review.layerLettering', 'Chữ')}
                 </button>
               </div>
+              <p className='text-xs text-studio-ink-subtle dark:text-stone-400' data-testid='layer-return-hint'>
+                {t(`production.review.layerReturnHint.${selectedLayer === 'Lettering' ? 'Lettering' : 'Artwork'}`)}
+              </p>
             </div>
           )}
 

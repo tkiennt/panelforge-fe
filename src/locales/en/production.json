@@ -206,6 +206,10 @@
     "layer": "Layer",
     "layerArtwork": "Artwork",
     "layerLettering": "Lettering",
+    "layerReturnHint": {
+      "Artwork": "The artist resubmits this page's Ink/Color. The Letter submission is kept.",
+      "Lettering": "The letterer resubmits this page's Letter. The Ink/Color submission is kept."
+    },
     "layerLayout": "Layout",
     "commentPlaceholder": "What needs to be changed?",
     "requestChangesBtn": "Request changes for {count} panels · {layer}",
