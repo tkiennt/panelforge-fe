@@ -7,6 +7,7 @@ Chuyên viên chèn thoại (Letterer) chịu trách nhiệm chèn bóng thoại
 ## 2. Route & Màn hình
 
 - **Route mặc định**: `/workspaces/{wsId}/series/{seriesId}/letterer`
+- **Chọn chương** (`LettererChapterSelectionView`, Artist/Editor vào `/letterer`): bảng gọn `shared/features/chapter-list/CompactChapterList`, trạng thái (đã duyệt/phát hành, kịch bản đã khóa, trạng thái chương), nút "Mở bàn chữ"; chặn khi chương Tiền sản xuất hoặc kịch bản chưa khóa. Lọc Tất cả / Đã khóa / Đang làm / Đã duyệt.
 - **Kịch bản tham chiếu**: `series/:seriesId/script` dùng màn chung `shared/features/script-list/ScriptChapterList` (bảng gọn, sắp xếp theo chương/tiêu đề/trạng thái/ngày, chỉ "Xem kịch bản" và "Đọc demo").
 - **Màn hình chính**:
   - `LettererDeskView` (bọc `ArtistDeskView` tab Thoại):

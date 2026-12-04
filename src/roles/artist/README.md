@@ -7,6 +7,7 @@ Họa sĩ (Artist) chịu trách nhiệm phác thảo bố cục (Thumbnail/Stor
 ## 2. Route & Màn hình
 
 - **Route mặc định**: `/workspaces/:workspaceId/series/:seriesId/artist`
+- **Chọn chương** (`ArtistChapterSelectionView`): bảng gọn `shared/features/chapter-list/CompactChapterList`, mỗi chương một dòng (số, tiêu đề, nhãn "Việc của tôi", lý do bị chặn, bản, trạng thái chương, quy mô, ngày, "Đọc demo", "Mở bàn vẽ"). Lọc Tất cả / Sẵn sàng vẽ / Đang sản xuất / Đã duyệt; chương bị chặn không mở được bàn vẽ.
 - **Kịch bản tham chiếu**: `series/:seriesId/script` dùng màn chung `shared/features/script-list/ScriptChapterList` (bảng gọn, sắp xếp theo chương/tiêu đề/trạng thái/ngày, chỉ "Xem kịch bản" và "Đọc demo").
 - **Màn hình chính**:
   - `ArtistDeskView.tsx`: Bàn làm việc Họa sĩ, ưu tiên trang truyện (laptop 1366×768):
