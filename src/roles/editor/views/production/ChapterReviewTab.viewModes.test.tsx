@@ -264,12 +264,13 @@ describe('Duyệt trang · chế độ xem và khoanh vùng (369a3efd)', () => {
     expect(canvas).toHaveAttribute('data-current', 'art:sketch+ink');
   });
 
-  it('phác thảo chưa duyệt: “So với phác thảo” bị khoá kèm lý do', async () => {
+  it('đang duyệt phác thảo: chỉ xem bố cục, không có chế độ xem hay Chỉ SFX', async () => {
     renderTab({ taskGrid: makeGrid({ sketch: 'Submitted' }) });
     await screen.findByTestId('artwork-canvas');
-    const chip = viewChip('So với phác thảo');
-    expect(chip).toBeDisabled();
-    expect(chip).toHaveAttribute('title', 'Chưa có phác thảo đã duyệt cho trang này');
+    expect(screen.queryByRole('button', { name: 'So với phác thảo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tranh + chữ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /SFX/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Bấm khung hoặc kéo để khoanh vùng')).toBeInTheDocument();
   });
 
   it('khoanh vùng trong khung thì gắn vào khung đó; ngoài khung thì báo lỗi', async () => {

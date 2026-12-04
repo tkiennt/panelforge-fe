@@ -780,16 +780,12 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             )}
           </div>
 
-          {/* 3. Lớp */}
-          <div className='space-y-1.5' data-testid='layer-selection-container'>
-            <label className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
-              {t('production.review.layer', 'Lớp')}:
-            </label>
-            {isGate1Review ? (
-              <div className='inline-flex px-3 py-1 rounded-lg text-xs font-bold bg-studio-accent-soft dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800'>
-                {t('production.review.layerLayout', 'Bố cục')}
-              </div>
-            ) : (
+          {/* 3. Lớp: duyệt phác thảo chỉ có lớp Bố cục, banner phía trên đã nói rõ nên không hiện */}
+          {!isGate1Review && (
+            <div className='space-y-1.5' data-testid='layer-selection-container'>
+              <label className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
+                {t('production.review.layer', 'Lớp')}:
+              </label>
               <div className='flex rounded-lg border border-studio-line-soft dark:border-stone-800 p-0.5 bg-studio-paper-warm dark:bg-stone-800/50'>
                 <button
                   type='button'
@@ -820,8 +816,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   {t('production.review.layerLettering', 'Chữ')}
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* 5. Cần sửa gì? + Nút Yêu cầu sửa N khung */}
           <div className='space-y-2' data-testid='request-changes-section'>
