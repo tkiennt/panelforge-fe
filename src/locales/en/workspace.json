@@ -1615,6 +1615,10 @@
       "kpiOpen": "Open Tasks",
       "filterLate": "Has overdue tasks",
       "filterInvited": "Pending invitation",
+      "publisherAllSeries": "All studio series",
+      "publisherGranted": "Publishing access granted",
+      "publisherNote": "Publishers are not studio members; manage their access in Studio settings.",
+      "publisherManage": "Manage access",
       "workloadTargetNote": "mark = {limit} tasks",
       "workloadAria": "{open} open tasks, {overdue} overdue, overload limit {limit}",
       "decide": {

@@ -67,6 +67,15 @@ export const StudioMembersView: React.FC = () => {
     enabled: Boolean(workspaceId),
   });
 
+  // Publisher được cấp quyền theo Studio (Q12/BC-11), không phải thành viên: hiện chỉ để xem.
+  const { data: studioPublishers = [] } = useQuery({
+    queryKey: ['workspace', workspaceId, 'publishers'],
+    queryFn: () => workspaceService.getStudioPublishers(workspaceId),
+    enabled: Boolean(workspaceId),
+  });
+  const grantedPublishers = studioPublishers.filter((p) => p.isGranted);
+  const showPublishers = currentFilter === 'all' || currentFilter === 'Publisher';
+
   // A refetch with no data drops back to pending; once a query has failed, keep its error widget
   // mounted through the retry so the countdown, backoff and attempt dots carry on.
   const membersFailed = isMembersError || (isMembersLoading && membersErrorCount > 0);
@@ -308,6 +317,7 @@ export const StudioMembersView: React.FC = () => {
     { id: 'Writer', label: 'Writer' },
     { id: 'Artist', label: 'Artist' },
     { id: 'Letterer', label: 'Letterer' },
+    ...(grantedPublishers.length > 0 ? [{ id: 'Publisher', label: 'Publisher' }] : []),
     { id: 'late', label: t('producer.members.filterLate', 'Có việc trễ') },
     { id: 'invited', label: t('producer.members.filterInvited', 'Chờ nhận lời mời') },
   ];
@@ -492,7 +502,7 @@ export const StudioMembersView: React.FC = () => {
                   />
                 </td>
               </tr>
-            ) : filteredMembers.length === 0 ? (
+            ) : filteredMembers.length === 0 && !(showPublishers && grantedPublishers.length > 0) ? (
               <tr>
                 <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
                   {t('producer.members.empty', 'Không có ai')}
@@ -681,6 +691,56 @@ export const StudioMembersView: React.FC = () => {
                 );
               })
             )}
+            {!isMembersLoading &&
+              !membersFailed &&
+              showPublishers &&
+              grantedPublishers.map((p) => (
+                <tr
+                  key={`publisher-${p.userId}`}
+                  className='bg-studio-paper-warm/40 dark:bg-stone-900/40'
+                  data-testid={`publisher-row-${p.userId}`}
+                  title={t('producer.members.publisherNote')}
+                >
+                  <td className='py-3 px-4'>
+                    <div className='flex items-center gap-3'>
+                      <AvatarInitials id={p.userId} name={p.fullName || p.email} size={28} />
+                      <div className='min-w-0'>
+                        <div className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
+                          {p.fullName || p.email}
+                        </div>
+                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
+                          {p.email}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className='py-3 px-3'>
+                    <Badge tone='neutral' size='sm'>
+                      Publisher
+                    </Badge>
+                  </td>
+                  <td className='py-3 px-3 text-xs text-studio-ink-muted dark:text-stone-400'>
+                    {t('producer.members.publisherAllSeries')}
+                  </td>
+                  <td className='py-3 px-3'>
+                    <span className='text-studio-ink-faint'>—</span>
+                  </td>
+                  <td className='py-3 px-3'>
+                    <Badge tone='info' size='sm'>
+                      {t('producer.members.publisherGranted')}
+                    </Badge>
+                  </td>
+                  <td className='py-3 px-4 text-right'>
+                    <button
+                      type='button'
+                      onClick={() => navigate(`/workspaces/${workspaceId}/settings?section=publishers`)}
+                      className='px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                    >
+                      {t('producer.members.publisherManage')}
+                    </button>
+                  </td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </Panel>

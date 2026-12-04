@@ -31,6 +31,7 @@ vi.mock('@/services/workspace.service', () => ({
     updateMemberRole: vi.fn(),
     resendInvitation: vi.fn(),
     removeMember: vi.fn(),
+    getStudioPublishers: vi.fn(),
   },
 }));
 
@@ -100,6 +101,7 @@ describe('StudioMembersView (P03)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(workspaceService.getStudioPublishers).mockResolvedValue([]);
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -298,5 +300,35 @@ describe('StudioMembersView (P03)', () => {
     fireEvent.click(resendBtn);
 
     expect(workspaceService.resendInvitation).toHaveBeenCalledWith('ws-1', 'u-invited');
+  });
+
+  it('lists only granted publishers as read-only rows', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember]);
+    vi.mocked(seriesService.getSeriesList).mockResolvedValue([]);
+    vi.mocked(workspaceService.getStudioPublishers).mockResolvedValue([
+      {
+        userId: 'u-pub',
+        fullName: 'Grace Publisher',
+        email: 'publisher@example.com',
+        avatarUrl: null,
+        isGranted: true,
+        grantedAt: '2026-12-04T00:00:00Z',
+      },
+      {
+        userId: 'u-pub-2',
+        fullName: 'Not Granted',
+        email: 'other@example.com',
+        avatarUrl: null,
+        isGranted: false,
+        grantedAt: null,
+      },
+    ]);
+
+    renderComponent();
+
+    const row = await screen.findByTestId('publisher-row-u-pub');
+    expect(row).toHaveTextContent('Grace Publisher');
+    expect(row.querySelector('select')).toBeNull();
+    expect(screen.queryByTestId('publisher-row-u-pub-2')).not.toBeInTheDocument();
   });
 });

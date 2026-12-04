@@ -17,12 +17,16 @@ import {
   Info,
 } from 'lucide-react';
 import { seriesService, SeriesMemberDto, SeriesCandidateDto } from '@/services/series.service';
-import { workspaceService, WorkspaceMemberDto } from '@/services/workspace.service';
+import {
+  workspaceService,
+  WorkspaceMemberDto,
+  type StudioPublisherDto,
+} from '@/services/workspace.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import '@/styles/modules/lucian/lucian-285.css';
-import { Modal, Spinner } from '@/shared/ui';
+import { Badge, Modal, Spinner } from '@/shared/ui';
 
 export interface SeriesMembersModalProps {
   isOpen: boolean;
@@ -126,6 +130,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const [seriesMembers, setSeriesMembers] = useState<SeriesMemberDto[]>([]);
   const [candidates, setCandidates] = useState<SeriesCandidateDto[]>([]);
   const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMemberDto[]>([]);
+  const [grantedPublishers, setGrantedPublishers] = useState<StudioPublisherDto[]>([]);
 
   // Vai trò chuẩn bị trước cho từng ứng viên trong Talent Pool
 
@@ -158,11 +163,18 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         ? workspaceService.getMembers(workspaceId).catch(() => [])
         : Promise.resolve([]);
 
-      const [sMembers, cList, wsMembers] = await Promise.all([
+      // Publisher được cấp quyền theo Studio (Q12/BC-11) nên xem được mọi series: chỉ hiện, không sửa.
+      const publishersPromise = workspaceId
+        ? workspaceService.getStudioPublishers(workspaceId).catch(() => [])
+        : Promise.resolve([]);
+
+      const [sMembers, cList, wsMembers, publishers] = await Promise.all([
         seriesService.getSeriesMembers(workspaceId, seriesId),
         candidatesPromise,
         wsMembersPromise,
+        publishersPromise,
       ]);
+      setGrantedPublishers((publishers || []).filter((p) => p.isGranted));
       setSeriesMembers(sMembers || []);
       setCandidates(cList || []);
       setWorkspaceMembers(wsMembers || []);
@@ -563,10 +575,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     return (
                       <div
                         key={candidate.userId}
-                        className='p-3 bg-studio-paper-warm/70 hover:bg-studio-paper-warm border border-studio-line-soft rounded-xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs group'
+                        className='p-3 bg-studio-paper-warm/70 hover:bg-studio-paper-warm border border-studio-line-soft rounded-xl transition-all flex flex-wrap items-center justify-between gap-3 shadow-2xs group'
                       >
-                        {/* Thông tin nhân sự: Tên chữ to, dưới đó có email nhỏ */}
-                        <div className='flex items-center gap-3 min-w-0 flex-1'>
+                        {/* Tên giữ tối thiểu 10rem; cột hẹp thì cụm vai trò + nút xuống dòng thay vì đè lên tên */}
+                        <div className='flex items-center gap-3 min-w-[10rem] flex-1'>
                           <div
                             className='u285-av shrink-0 w-9 h-9'
                             style={{ '--c': avatarColor } as React.CSSProperties}
@@ -599,7 +611,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         </div>
 
                         {/* Thao tác chọn vai trò và nút Thêm trực tiếp */}
-                        <div className='flex items-center gap-2 shrink-0 self-end sm:self-center'>
+                        <div className='flex items-center gap-2 shrink-0 ml-auto'>
                           <select
                             aria-label={tProd('producer.seriesMembersModal.candidateRoleLabel')}
                             value={candidateRoles[candidate.userId] || 'Artist'}
@@ -883,6 +895,26 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     );
                   })
                 )}
+                {!loading &&
+                  grantedPublishers.map((p) => (
+                    <div
+                      key={`publisher-${p.userId}`}
+                      data-testid={`series-publisher-${p.userId}`}
+                      className='p-3 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm/40 flex items-center justify-between gap-3'
+                    >
+                      <div className='min-w-0'>
+                        <div className='text-sm font-bold text-studio-ink truncate'>
+                          {p.fullName || p.email}
+                        </div>
+                        <div className='text-xs text-studio-ink-subtle'>
+                          {tProd('producer.seriesMembersModal.publisherNote')}
+                        </div>
+                      </div>
+                      <Badge tone='neutral' size='sm' className='shrink-0'>
+                        Publisher
+                      </Badge>
+                    </div>
+                  ))}
               </div>
             </div>
           </div>
