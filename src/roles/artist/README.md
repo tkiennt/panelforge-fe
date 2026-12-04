@@ -7,6 +7,7 @@ Họa sĩ (Artist) chịu trách nhiệm phác thảo bố cục (Thumbnail/Stor
 ## 2. Route & Màn hình
 
 - **Route mặc định**: `/workspaces/:workspaceId/series/:seriesId/artist`
+- **Kịch bản tham chiếu**: `series/:seriesId/script` dùng màn chung `shared/features/script-list/ScriptChapterList` (bảng gọn, sắp xếp theo chương/tiêu đề/trạng thái/ngày, chỉ "Xem kịch bản" và "Đọc demo").
 - **Màn hình chính**:
   - `ArtistDeskView.tsx`: Bàn làm việc Họa sĩ, ưu tiên trang truyện (laptop 1366×768):
     - **Toolbar chính (1 hàng)**: thu gọn cột trái · Chương / Trang · trạng thái việc thật (Được giao / Đang làm / Cần sửa / Chờ duyệt · Đã duyệt có khoá "Chỉ xem") · **Ảnh hiển thị** (dropdown công đoạn, chỉ đổi ảnh xem, không đổi công đoạn công việc) · **Sửa bố cục** (bật/tắt) · **Tải ảnh ▾** (Từng khung / Cả trang) · `ArtistLayoutToolbar` (Tải ảnh trang / Đổi ảnh, Tách khung / Tách lại, Cắt lại, Lưu bố cục / Lưu ảnh) · **Chi tiết** · **Trang ⋯** (Làm mới, Tham chiếu Bible, Tạo trang, Cài đặt trang, Xoá trang) · Zoom / Vừa khung.

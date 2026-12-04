@@ -7,6 +7,7 @@ Biên kịch (Writer) chịu trách nhiệm sáng tác kịch bản truyện tra
 ## 2. Route & Màn hình
 
 - **Route mặc định**: `/workspaces/:workspaceId/series/:seriesId/script`
+- **Danh sách chương**: `views/ScriptChapterSelectionView.tsx` nạp dữ liệu và hiển thị `shared/features/script-list/ScriptChapterList` (bảng gọn có sắp xếp, dùng chung với Editor/Artist/Letterer). Writer thấy đề cương, mã băm bản khóa và nút "Viết kịch bản" cho chương chưa nộp; Editor bấm chương để mở màn duyệt; Artist/Letterer ở chế độ tham chiếu (chỉ "Xem kịch bản").
 - **Màn hình chính**:
   - `ScriptEditorView.tsx`: Bàn viết kịch bản chuẩn Stitch `writer.html`:
     - **Header**: Thanh điều hướng phân cấp (Workspace / Series / Script Editor), thông tin Chương hiện tại, trạng thái quy trình (Đang viết → Chờ duyệt → Đã chốt), nút hành động theo vai trò (Gửi duyệt / Bắt đầu sản xuất).
