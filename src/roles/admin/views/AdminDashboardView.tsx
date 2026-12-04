@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Users,
   Shield,
+  Landmark,
   Cpu,
   Layers,
   RefreshCw,
@@ -23,6 +24,7 @@ interface AdminDashboardViewProps {
   onNavigateToSettings?: () => void;
   onNavigateToAudit?: () => void;
   onNavigateToSessionPolicy?: () => void;
+  onNavigateToPayments?: () => void;
   onNavigateToStorage?: () => void;
   onNavigateToAnalytics?: () => void;
 }
@@ -32,6 +34,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onNavigateToSettings,
   onNavigateToAudit,
   onNavigateToSessionPolicy,
+  onNavigateToPayments,
   onNavigateToStorage,
   onNavigateToAnalytics,
 }) => {
@@ -87,6 +90,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       desc: t('admin.overview.shortcuts.sessionPolicy.desc'),
       icon: Shield,
       onClick: onNavigateToSessionPolicy,
+    },
+    {
+      label: t('admin.overview.shortcuts.payments.label'),
+      desc: t('admin.overview.shortcuts.payments.desc'),
+      icon: Landmark,
+      onClick: onNavigateToPayments,
     },
     {
       label: t('admin.overview.shortcuts.audit.label'),

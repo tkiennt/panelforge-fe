@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Users,
   Shield,
+  Landmark,
   Cpu,
   Database,
   List,
@@ -119,6 +120,7 @@ const getRoleNavConfig = (
           label: t('admin.nav.items.sessionPolicy'),
           href: '/admin?tab=session-policy',
         },
+        { icon: Landmark, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
       ],
     },
     {

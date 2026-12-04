@@ -41,6 +41,10 @@
         "label": "Session Policy",
         "desc": "Session lifetime, idle timeout, device limits"
       },
+      "payments": {
+        "label": "Payments & bank",
+        "desc": "SePay account receiving reader VietQR payments"
+      },
       "audit": {
         "label": "Audit Logs",
         "desc": "Search and export activity history"
@@ -85,6 +89,7 @@
       "aiConfig": "AI Configuration",
       "storage": "Storage & Quota",
       "sessionPolicy": "Session Policy",
+      "payments": "Payments & bank",
       "audit": "Audit Logs",
       "analytics": "Reader Analytics"
     }
@@ -338,6 +343,40 @@
       "d1": "1 day",
       "d7": "7 days",
       "d30": "30 days"
+    }
+  },
+  "payments": {
+    "title": "Payments & bank",
+    "description": "The platform bank account (linked to SePay) receives every reader VietQR payment. Studio bank accounts are for display only.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loading": "Loading payment settings...",
+    "loadError": "Could not load payment settings.",
+    "currentTitle": "Account receiving payments",
+    "source": "Source",
+    "sourceDefault": "Server default (SePay:DefaultBank)",
+    "sourceConfigured": "Updated by admin {name} at {time}",
+    "formTitle": "Change receiving account",
+    "formNote": "The account must match the account linked to SePay, otherwise payments are not reconciled automatically. Pending orders keep the old account. Your admin account needs 2FA enabled.",
+    "selectBank": "Select a bank",
+    "save": "Save account",
+    "reset": "Reset",
+    "historyTitle": "Change history",
+    "fields": {
+      "bank": "Bank",
+      "accountNo": "Account number",
+      "accountName": "Account holder name",
+      "twoFactor": "2FA or recovery code"
+    },
+    "errors": {
+      "bank": "Select a bank.",
+      "accountNo": "Account number must be 6 to 19 digits.",
+      "accountName": "Enter the account holder name.",
+      "twoFactor": "Enter the 2FA code."
+    },
+    "toast": {
+      "saved": "Receiving account updated.",
+      "saveFailed": "Could not save the receiving account."
     }
   },
   "aiConfig": {

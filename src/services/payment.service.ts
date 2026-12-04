@@ -85,6 +85,31 @@ const EMPTY_SUMMARY: WorkspacePaymentSummaryDto = {
   paidTransactionsCount: 0,
 };
 
+/** PlatformBankAccountDto — tài khoản nền tảng (đã liên kết SePay) nhận mọi tiền VietQR. isConfigured=false: đang dùng SePay:DefaultBank. */
+export interface PlatformBankAccountDto {
+  bankBin: string;
+  bankName: string;
+  accountNo: string;
+  accountName: string;
+  isConfigured: boolean;
+  changedAt?: string | null;
+  changedByName?: string | null;
+}
+
+export interface PlatformBankAccountResponseDto {
+  current: PlatformBankAccountDto;
+  history: PlatformBankAccountDto[];
+}
+
+/** UpdatePlatformBankAccountRequest — bắt buộc mã 2FA của Admin. */
+export interface UpdatePlatformBankAccountRequest {
+  bankBin: string;
+  bankName: string;
+  accountNo: string;
+  accountName: string;
+  twoFactorCode: string;
+}
+
 export const paymentService = {
   /** GET /api/workspaces/{workspaceId}/payments — KPI tổng quan + danh sách giao dịch VietQR. */
   async getPayments(
@@ -145,6 +170,25 @@ export const paymentService = {
     const res = await axiosClient.put<WorkspaceBankSettingsDto>(
       `/workspaces/${workspaceId}/payments/bank-settings`,
       settings,
+    );
+    return res.data;
+  },
+
+  /** GET /platform/payments/bank-account — Admin: tài khoản nhận tiền đang dùng + lịch sử. */
+  async getPlatformBankAccount(): Promise<PlatformBankAccountResponseDto> {
+    const res = await axiosClient.get<PlatformBankAccountResponseDto>(
+      '/platform/payments/bank-account',
+    );
+    return res.data;
+  },
+
+  /** PUT /platform/payments/bank-account — Admin đổi tài khoản nhận tiền (bắt buộc mã 2FA). */
+  async updatePlatformBankAccount(
+    request: UpdatePlatformBankAccountRequest,
+  ): Promise<PlatformBankAccountDto> {
+    const res = await axiosClient.put<PlatformBankAccountDto>(
+      '/platform/payments/bank-account',
+      request,
     );
     return res.data;
   },

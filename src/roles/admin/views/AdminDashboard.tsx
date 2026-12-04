@@ -6,6 +6,7 @@ import { AdminAuditLogView } from './AdminAuditLogView';
 import { AIConfigurationView } from './modules/AIConfigurationView';
 import { StorageBackupSettings } from './modules/StorageBackupSettings';
 import { SessionPolicySettings } from './modules/SessionPolicySettings';
+import { PaymentSettings } from './modules/PaymentSettings';
 import { ReaderStatsView } from '@/shared/views/ReaderStatsView';
 
 export type AdminTab =
@@ -15,6 +16,7 @@ export type AdminTab =
   | 'ai-config'
   | 'storage'
   | 'session-policy'
+  | 'payments'
   | 'audit'
   | 'analytics';
 
@@ -25,6 +27,7 @@ const VALID_TABS: AdminTab[] = [
   'ai-config',
   'storage',
   'session-policy',
+  'payments',
   'audit',
   'analytics',
 ];
@@ -56,6 +59,7 @@ export const AdminDashboard: React.FC = () => {
             onNavigateToSettings={() => go('ai-config')}
             onNavigateToAudit={() => go('audit')}
             onNavigateToSessionPolicy={() => go('session-policy')}
+            onNavigateToPayments={() => go('payments')}
             onNavigateToStorage={() => go('storage')}
             onNavigateToAnalytics={() => go('analytics')}
           />
@@ -64,6 +68,7 @@ export const AdminDashboard: React.FC = () => {
         {activeTab === 'ai-config' && <AIConfigurationView />}
         {activeTab === 'storage' && <StorageBackupSettings />}
         {activeTab === 'session-policy' && <SessionPolicySettings />}
+        {activeTab === 'payments' && <PaymentSettings />}
         {activeTab === 'audit' && <AdminAuditLogView />}
         {activeTab === 'analytics' && <ReaderStatsView />}
       </div>
