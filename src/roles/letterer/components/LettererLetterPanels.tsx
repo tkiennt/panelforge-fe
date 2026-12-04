@@ -243,6 +243,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
                 originalLang={originalLang}
                 activeLang={originalLang}
                 readOnly={readOnly}
+                scrollable={false}
               />
             )}
             {letteringNotes.length > 0 && (

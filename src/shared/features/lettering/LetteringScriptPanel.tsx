@@ -52,6 +52,8 @@ export interface LetteringScriptPanelProps {
   translationReadOnly?: boolean;
   /** Chế độ chỉ xem (không kéo/thêm bóng). */
   readOnly?: boolean;
+  /** `false` khi khung chứa đã tự cuộn (Letterer Desk), tránh hai thanh cuộn lồng nhau. */
+  scrollable?: boolean;
   /** Bộ chọn ngôn ngữ đang soạn (đặt ở đầu cột, không đè lên trang). */
   headerSlot?: React.ReactNode;
   /**
@@ -81,6 +83,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   originalLang = 'vi',
   translationReadOnly = false,
   readOnly = false,
+  scrollable = true,
   headerSlot,
   onRemoveElement,
   onOpenLine,
@@ -346,13 +349,13 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   return (
     <div
       data-testid='canva-drawer-lettering'
-      className='w-full h-full flex flex-col gap-4 p-3 overflow-y-auto custom-scrollbar bg-studio-paper-warm/60'
+      className={`flex w-full flex-col gap-4 bg-studio-paper-warm/60 p-3 ${scrollable ? 'custom-scrollbar h-full overflow-y-auto' : ''}`}
     >
       {headerSlot}
       {/* ── Dòng thoại để đặt (tối giản: tên + câu thoại, nhóm theo trang/khung) ── */}
       <section
         aria-label={t('artist.letteringScript.title')}
-        className='rounded-xl border border-studio-line-soft bg-studio-paper-pure overflow-hidden'
+        className='shrink-0 overflow-hidden rounded-xl border border-studio-line-soft bg-studio-paper-pure'
       >
         {/* Nút dịch toàn bộ thoại của trang (chỉ khi đang ở chế độ ngôn ngữ dịch) */}
         {isTranslating && (
