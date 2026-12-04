@@ -4331,7 +4331,9 @@
       "undo": "Ctrl+Z / Ctrl+Y — hoàn tác/làm lại thao tác bóng",
       "help": "? — mở bảng này"
     },
-    "skippedSuggestions": "{count} gợi ý bị bỏ qua vì lố chữ hoặc trống",
+    "fixOverflowPage": "Sửa lố cả trang ({count})",
+    "overflowFixed": "Đã thu chữ cho vừa {count} ô",
+    "overflowRemaining": "{count} ô vẫn lố, cần sửa tay: {cells}",
     "forbidden": "Bạn không có quyền sửa bản dịch này — đang ở chế độ chỉ xem",
     "submittedLocked": "Trang đã nộp, đang chờ Editor duyệt. Rút lại để sửa.",
     "notAssigned": "Bạn chưa được giao bản dịch ở chương này",

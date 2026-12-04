@@ -13,6 +13,7 @@ import {
   Redo2,
   RefreshCw,
   Send,
+  Shrink,
   Undo2,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -44,10 +45,12 @@ import {
   balloonRequestsByCell,
   buildCells,
   buildChapterMemory,
+  cellStyle,
   fitCellFontSize,
   measureCell,
   measureCellCached,
   pageTerminology,
+  planOverflowFix,
   sfxShapeOf,
   submitBlockOf,
   type CellFit,
@@ -533,6 +536,40 @@ export default function LettererTranslationMode({
       </div>
     ) : null;
 
+  /** LTD-19: sửa lố từng ô theo chữ cho trước; trả về các ô vẫn còn lố. */
+  const fixOverflow = (targets: { cell: TranslationCell; text: string }[]) => {
+    const remaining: TranslationCell[] = [];
+    for (const { cell, text } of targets) {
+      if (!text.trim() || !measureCell(text, cell.element).overflow) continue;
+      const fix = planOverflowFix(text, cell.element, cell.isSfx);
+      if (fix.box) desk.editCell(cell, 'box', { box: fix.box });
+      if (fix.fontSize !== cellStyle(cell.element).fontSize)
+        desk.editCell(cell, 'fontSize', { fontSize: clampFontSize(fix.fontSize) });
+      if (fix.overflow) remaining.push(cell);
+    }
+    if (remaining.length > 0) {
+      toast.warning(
+        t('production.lettererTranslate.overflowRemaining', {
+          count: remaining.length,
+          cells: remaining
+            .map((c) => t('production.lettererTranslate.kCode', { n: c.order }))
+            .join(', '),
+        }),
+      );
+      focusCell(remaining[0].key);
+    }
+    return remaining;
+  };
+
+  const fixOverflowOnPage = () => {
+    const targets = applicableCells
+      .filter((c) => fits.get(c.key)?.overflow)
+      .map((cell) => ({ cell, text: textOf(cell) }));
+    const remaining = fixOverflow(targets);
+    if (targets.length > 0 && remaining.length === 0)
+      toast.success(t('production.lettererTranslate.overflowFixed', { count: targets.length }));
+  };
+
   const zoomIndex = ZOOM_STEPS.indexOf(zoom);
   const toolbar = page ? (
     <>
@@ -662,6 +699,17 @@ export default function LettererTranslationMode({
               )}
             </>
           )}
+          {overflowCount > 0 && (
+            <Button
+              size='sm'
+              variant='secondary'
+              leadingIcon={<Shrink className='h-3.5 w-3.5' aria-hidden='true' />}
+              data-testid='translation-fix-overflow'
+              onClick={fixOverflowOnPage}
+            >
+              {t('production.lettererTranslate.fixOverflowPage', { count: overflowCount })}
+            </Button>
+          )}
           <Button
             size='sm'
             variant='ghost'
@@ -750,19 +798,16 @@ export default function LettererTranslationMode({
     });
   };
 
+  /** Dùng mọi gợi ý (kể cả gợi ý lố bóng), rồi sửa lố các ô vừa nhận (LTD-19). */
   const acceptAllSuggestions = () => {
-    let skipped = 0;
+    const accepted: { cell: TranslationCell; text: string }[] = [];
     for (const cell of cells) {
       const text = desk.suggestions[cell.key];
-      if (text === undefined) continue;
-      if (!text.trim() || measureCell(text, cell.element).overflow) {
-        skipped += 1;
-        continue;
-      }
+      if (text === undefined || !text.trim()) continue;
       desk.acceptSuggestion(cell);
+      accepted.push({ cell, text });
     }
-    if (skipped > 0)
-      toast.warning(t('production.lettererTranslate.skippedSuggestions', { count: skipped }));
+    fixOverflow(accepted);
   };
 
   const chapterHits: ChapterSearchHit[] = useMemo(() => {

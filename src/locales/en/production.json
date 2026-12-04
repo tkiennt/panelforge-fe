@@ -4331,7 +4331,9 @@
       "undo": "Ctrl+Z / Ctrl+Y — undo/redo balloon changes",
       "help": "? — open this list"
     },
-    "skippedSuggestions": "{count} suggestions skipped because they overflow or are empty",
+    "fixOverflowPage": "Fix overflow on page ({count})",
+    "overflowFixed": "Fitted {count} cells",
+    "overflowRemaining": "{count} cells still overflow, fix by hand: {cells}",
     "forbidden": "You cannot edit this translation — view only",
     "submittedLocked": "Page submitted and waiting for the Editor. Recall it to edit.",
     "notAssigned": "You have no translation assigned in this chapter",

@@ -29,6 +29,11 @@ import {
   type SfxShape,
   type TranslationCell,
 } from '@/roles/letterer/lib/translationCells';
+import {
+  loadSuggestions,
+  saveSuggestions,
+  type CachedSuggestion,
+} from '@/roles/letterer/lib/suggestionCache';
 
 const TEXT_SAVE_DELAY_MS = 900;
 const PAGE_STATUS_REFRESH_MS = 1200;
@@ -166,10 +171,43 @@ export function useTranslationDesk({
   const suggestionScopeRef = useRef(suggestionScope);
   suggestionScopeRef.current = suggestionScope;
   const [suggesting, setSuggesting] = useState<Record<string, boolean>>({});
+  /** Lúc nhận và chữ gốc của từng gợi ý, để giữ gợi ý qua lần tải lại (LTD-18). */
+  const suggestionMeta = useRef<Record<string, { at: number; sourceText: string }>>({});
+  const loadedSuggestionScope = useRef<string | null>(null);
+  const sourceTextOfRef = useRef<(key: string) => string | undefined>(() => undefined);
+  sourceTextOfRef.current = (key) => {
+    const sourceId = cells.find((c) => c.key === key)?.element.sourceElementId;
+    return page?.sourceElements.find((s) => s.elementId === sourceId)?.text?.trim() || undefined;
+  };
   useEffect(() => {
+    if (loadedSuggestionScope.current !== suggestionScope) return;
+    const entries: Record<string, CachedSuggestion> = {};
+    for (const [key, text] of Object.entries(suggestions)) {
+      const token = suggestionTokens.current[key];
+      const meta = suggestionMeta.current[key];
+      if (token && meta) entries[key] = { text, token, ...meta };
+    }
+    saveSuggestions(suggestionScope, entries);
+  }, [suggestions, suggestionScope]);
+  useEffect(() => {
+    loadedSuggestionScope.current = null;
     suggestionTokens.current = {};
-    setSuggestions({});
+    suggestionMeta.current = {};
     setSuggesting({});
+    if (!chapterId || !pageId) {
+      setSuggestions({});
+      return;
+    }
+    const cached = loadSuggestions(suggestionScope, (key) => sourceTextOfRef.current(key));
+    for (const [key, entry] of Object.entries(cached)) {
+      suggestionTokens.current[key] = entry.token;
+      suggestionMeta.current[key] = { at: entry.at, sourceText: entry.sourceText };
+    }
+    setSuggestions(
+      Object.fromEntries(Object.entries(cached).map(([key, entry]) => [key, entry.text])),
+    );
+    loadedSuggestionScope.current = suggestionScope;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ nạp lại khi đổi chương/ngôn ngữ/trang
   }, [suggestionScope]);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [forbidden, setForbidden] = useState<string | null>(null);
@@ -644,6 +682,7 @@ export function useTranslationDesk({
         return;
       }
       suggestionTokens.current[cell.key] = result.acceptanceToken;
+      suggestionMeta.current[cell.key] = { at: Date.now(), sourceText };
       setSuggestions((s) => ({ ...s, [cell.key]: result.text }));
     } catch (err) {
       toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
@@ -676,7 +715,11 @@ export function useTranslationDesk({
         }
         next[key] = item.text;
       }
-      for (const item of batch.elements) suggestionTokens.current[keysById.get(item.elementId)!] = item.acceptanceToken;
+      for (const item of batch.elements) {
+        const key = keysById.get(item.elementId)!;
+        suggestionTokens.current[key] = item.acceptanceToken;
+        suggestionMeta.current[key] = { at: Date.now(), sourceText: item.sourceText };
+      }
       setSuggestions((s) => ({ ...s, ...next }));
     } catch (err) {
       toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
@@ -698,6 +741,7 @@ export function useTranslationDesk({
     });
   const dropSuggestion = (key: string) => {
     delete suggestionTokens.current[key];
+    delete suggestionMeta.current[key];
     setSuggestions((s) => {
       const { [key]: _dropped, ...rest } = s;
       return rest;

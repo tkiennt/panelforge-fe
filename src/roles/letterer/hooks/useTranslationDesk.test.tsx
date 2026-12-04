@@ -157,6 +157,27 @@ describe('useTranslationDesk', () => {
     vi.clearAllMocks();
     service.getEditionPages.mockResolvedValue([pageStatus]);
     service.getPageArtUrl.mockResolvedValue(null);
+    sessionStorage.clear();
+  });
+
+  it('keeps an unused suggestion and its ticket across a reload (LTD-18)', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
+    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
+    const first = setup();
+    await waitFor(() => expect(first.result.current.cells).toHaveLength(1));
+    await act(() => first.result.current.requestSuggestion(cellOf(first.result.current.cells, 's1')));
+    first.unmount();
+
+    const { result } = setup();
+    await waitFor(() => expect(result.current.suggestions.s1).toBe('Hello'));
+    service.saveTranslationElement.mockResolvedValueOnce(element({ text: 'Hello', version: 4 }));
+    act(() => result.current.acceptSuggestion(cellOf(result.current.cells, 's1')));
+    await waitFor(() =>
+      expect(service.saveTranslationElement).toHaveBeenCalledWith(
+        'p1', 'en', expect.any(String), expect.objectContaining({ text: 'Hello', acceptanceToken: 'ticket' }),
+      ),
+    );
+    expect(sessionStorage.getItem('pf.translationSuggestions.ch-1/en/p1')).toBeNull();
   });
 
   it('shows a contextual suggestion without saving it and lets the Letterer edit before use', async () => {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { balloonRequestsByCell, submitBlockOf } from './translationCells';
+import {
+  balloonRequestsByCell,
+  measureCell,
+  planOverflowFix,
+  SFX_MAX_BOX_GROWTH,
+  submitBlockOf,
+} from './translationCells';
+import { MIN_LETTERING_FONT_PX } from '@/shared/lib/lettering/letteringPrimitives';
 import type { TranslationWorkspacePageDto } from '@/services/chapter-edition.service';
 
 const clean = { saveKind: 'saved' as const, conflicts: 0, untranslated: 0, overflow: 0 };
@@ -53,5 +60,49 @@ describe('balloonRequestsByCell (IMP-8.5)', () => {
 
   it('trang không có yêu cầu trả về map rỗng', () => {
     expect(balloonRequestsByCell({ ...page, balloonRequests: undefined }).size).toBe(0);
+  });
+});
+describe('planOverflowFix (LTD-19 sửa lố)', () => {
+  const el = (elementType: string, width: number, height: number, fontSize = 40) => ({
+    elementType,
+    x: 100,
+    y: 100,
+    width,
+    height,
+    style: { fontFamily: 'Comic Neue', fontSize },
+  });
+  const long = 'MỘT CÂU THOẠI RẤT DÀI KHÔNG THỂ NẰM GỌN TRONG BÓNG NHỎ NÀY ĐƯỢC ĐÂU';
+
+  it('bóng thoại: thu cỡ chữ cho vừa, giữ khung', () => {
+    const speech = el('SPEECH_BALLOON', 320, 200);
+    expect(measureCell(long, speech).overflow).toBe(true);
+    const fix = planOverflowFix(long, speech, false);
+    expect(fix.overflow).toBe(false);
+    expect(fix.box).toBeUndefined();
+    expect(fix.fontSize).toBeLessThan(40);
+  });
+
+  it('bóng thoại quá nhỏ: cỡ sàn vẫn lố thì báo còn lố, không nới khung', () => {
+    const fix = planOverflowFix(long + long, el('SPEECH_BALLOON', 60, 40), false);
+    expect(fix).toMatchObject({ overflow: true, fontSize: MIN_LETTERING_FONT_PX });
+    expect(fix.box).toBeUndefined();
+  });
+
+  it('SFX: cỡ sàn vẫn lố thì nới khung quanh tâm, tối đa 40%', () => {
+    const sfx = el('SFX', 90, 50);
+    const text = 'BÙM BÙM BÙM';
+    const fix = planOverflowFix(text, sfx, true);
+    expect(fix.box).toBeDefined();
+    const box = fix.box!;
+    expect(box.width).toBeGreaterThan(90);
+    expect(box.width).toBeLessThanOrEqual(Math.round(90 * SFX_MAX_BOX_GROWTH));
+    expect(box.x + box.width / 2).toBeCloseTo(100 + 90 / 2, 0);
+    expect(box.y + box.height / 2).toBeCloseTo(100 + 50 / 2, 0);
+  });
+
+  it('SFX không thể vừa dù nới 40%: báo còn lố với khung lớn nhất', () => {
+    const fix = planOverflowFix(long + long, el('SFX', 40, 30), true);
+    expect(fix.overflow).toBe(true);
+    expect(fix.box?.width).toBe(Math.round(40 * SFX_MAX_BOX_GROWTH));
   });
 });

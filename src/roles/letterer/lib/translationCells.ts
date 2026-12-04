@@ -187,6 +187,54 @@ export function fitCellFontSize(
   return Math.max(MIN_LETTERING_FONT_PX, fitFontSize(text, style, shape, el.width, el.height));
 }
 
+/** LTD-19: khung SFX được nới tối đa 40% mỗi chiều khi chữ đã ở cỡ sàn mà vẫn lố. */
+export const SFX_MAX_BOX_GROWTH = 1.4;
+const SFX_BOX_STEP = 0.1;
+
+type FitElement = Pick<
+  TranslationElementDto,
+  'elementType' | 'style' | 'width' | 'height' | 'x' | 'y'
+>;
+
+export interface OverflowFix {
+  fontSize: number;
+  /** Khung mới (giữ tâm) khi phải nới khung SFX; không có = giữ khung. */
+  box?: Pick<TranslationElementDto, 'x' | 'y' | 'width' | 'height'>;
+  /** Còn lố sau khi sửa (cần sửa tay). */
+  overflow: boolean;
+}
+
+/**
+ * "Sửa lố" một ô (LTD-19): bóng thoại chỉ thu cỡ chữ cho vừa; SFX thu chữ trước,
+ * đến cỡ sàn vẫn lố thì nới khung từng 10% quanh tâm, tối đa `SFX_MAX_BOX_GROWTH`.
+ */
+export function planOverflowFix(text: string, el: FitElement, isSfx: boolean): OverflowFix {
+  const fontSize = fitCellFontSize(text, el);
+  const sized = { ...el, style: { ...cellStyle(el), fontSize, preset: null } } as FitElement;
+  if (!measureCell(text, sized).overflow) return { fontSize, overflow: false };
+  if (!isSfx) return { fontSize, overflow: true };
+  let box: OverflowFix['box'];
+  for (let factor = 1 + SFX_BOX_STEP; factor <= SFX_MAX_BOX_GROWTH + 1e-9; factor += SFX_BOX_STEP) {
+    const width = Math.round(el.width * factor);
+    const height = Math.round(el.height * factor);
+    box = {
+      x: Math.round(el.x - (width - el.width) / 2),
+      y: Math.round(el.y - (height - el.height) / 2),
+      width,
+      height,
+    };
+    const grownFont = fitCellFontSize(text, { ...sized, width, height });
+    const grown = {
+      ...sized,
+      width,
+      height,
+      style: { ...sized.style, fontSize: grownFont },
+    } as FitElement;
+    if (!measureCell(text, grown).overflow) return { fontSize: grownFont, box, overflow: false };
+  }
+  return { fontSize, box, overflow: true };
+}
+
 const normalize = (text: string | null | undefined) =>
   (text ?? '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
 
