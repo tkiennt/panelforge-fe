@@ -34,6 +34,7 @@ Bố cục theo màn Producer (`ChapterProductionView`):
 - **Danh sách chương là rail thu gọn được** (`shared/features/production/ChapterRail`), dùng chung khoá `pf.chapterProduction.railOpen` với Producer. Màn 64–100rem tự thu rail khi mở tab Duyệt trang / Bản dịch (chỉ trong phiên). Rail đóng thì nút mở rail hiện số mục chờ duyệt của cả series.
 - Hàng đầu: nút rail, `Ch.N · tên` (chưa có tên thì "Chưa đặt tên"), pha, số trang, ngày hạn/phát hành (chỉ hiện khi có ngày), Lịch sử, các tab. Dưới đó là `ProductionStageStepper` của Producer, hiện các công đoạn sản xuất thật của series.
 - **Tab Duyệt trang** (`views/production/ChapterReviewTab`): một hàng điều hướng trang duy nhất (‹ dải trang ›, trạng thái trang, phím tắt, "Trang chờ duyệt tiếp"). Cột phải rộng 340px, cột tranh `min-w-0` để không tràn trên màn cao.
+- **Duyệt phác thảo (Gate 1) là giao diện riêng:** khi trang đang chờ duyệt bố cục, ẩn chế độ xem (Tranh + chữ / Chỉ tranh / So với phác thảo), nút Chỉ SFX và ô chọn Lớp. Chỉ còn ảnh phác thảo, chọn/khoanh khung và banner "Duyệt bố cục". Các công đoạn sau vẫn có đủ công cụ.
 - Hàng đợi (`hooks/editorQueueText.ts`): tên mục Bible không kèm mã, loại Bible và tên ngôn ngữ được dịch; ô lọc loại có 0 mục bị ẩn (trừ ô đang chọn).
 - Việc của tôi: mục Editor mở thẳng tab Duyệt trang của chương. Link Bible có `rev=` mở đúng era chứa bản đó; Editor không có `era` thì mở era đang chờ duyệt.
 

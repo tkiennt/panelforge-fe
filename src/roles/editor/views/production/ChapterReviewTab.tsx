@@ -696,8 +696,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     ),
   );
   const canUseProductionModes = !isPostProdOrPublished && hasStages;
+  // Duyệt phác thảo chỉ xem bố cục: trang chưa có chữ, SFX hay bản phác thảo đã duyệt để so.
+  const showViewModes = canUseProductionModes && !isPencilReview;
   const viewMode: PageViewMode =
-    !canUseProductionModes ||
+    !showViewModes ||
     (requestedView === 'compare' && !isSketchApproved) ||
     (requestedView === 'art' && letteringStageIds.size === 0)
       ? 'full'
@@ -714,7 +716,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       { replace: true },
     );
 
-  const [sfxOnly, setSfxOnly] = useState(false);
+  const [sfxOnlyPref, setSfxOnly] = useState(false);
+  const sfxOnly = sfxOnlyPref && showViewModes;
   const sfxElementsQuery = useQuery({
     queryKey: ['pages', currentPageObj?.id, 'elements', 'sfx-filter'],
     queryFn: async () => {
@@ -842,7 +845,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     } else if (key === 'n' && nextReviewPage) {
       e.preventDefault();
       onPageChange(nextReviewPage);
-    } else if (canUseProductionModes && (key === '1' || key === '2' || key === '3')) {
+    } else if (showViewModes && (key === '1' || key === '2' || key === '3')) {
       const option = viewModeOptions[Number(key) - 1];
       if (option && !option.disabled) {
         e.preventDefault();
@@ -1221,26 +1224,30 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         {/* Cột trái: Ảnh trang thật + Kịch bản thật */}
         <div className='min-w-0 bg-studio-paper-warm dark:bg-stone-900 border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 space-y-4'>
           {/* Vùng hiển thị ảnh trang thật */}
-          {canUseProductionModes && (
+          {canUseProductionModes && (showViewModes || canMarkRegion) && (
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <FilterChips
-                options={viewModeOptions}
-                value={viewMode}
-                onChange={setViewMode}
-                aria-label={t('production.review.viewMode.label', 'Chế độ xem')}
-              />
-              <button
-                type='button'
-                aria-pressed={sfxOnly}
-                onClick={() => setSfxOnly((v) => !v)}
-                className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  sfxOnly
-                    ? 'border-amber-400 bg-amber-50 text-amber-800'
-                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
-                }`}
-              >
-                {t('production.review.sfxOnly')}
-              </button>
+              {showViewModes && (
+                <>
+                  <FilterChips
+                    options={viewModeOptions}
+                    value={viewMode}
+                    onChange={setViewMode}
+                    aria-label={t('production.review.viewMode.label', 'Chế độ xem')}
+                  />
+                  <button
+                    type='button'
+                    aria-pressed={sfxOnly}
+                    onClick={() => setSfxOnly((v) => !v)}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      sfxOnly
+                        ? 'border-amber-400 bg-amber-50 text-amber-800'
+                        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
+                    }`}
+                  >
+                    {t('production.review.sfxOnly')}
+                  </button>
+                </>
+              )}
               {canMarkRegion && (
                 <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                   {t('production.review.markHint', 'Bấm khung hoặc kéo để khoanh vùng')}

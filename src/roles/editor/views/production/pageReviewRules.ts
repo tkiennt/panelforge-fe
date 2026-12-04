@@ -530,12 +530,22 @@ export function formatBlockReason(
       return t('production.review.blockReasons.noPanelsSelected', 'Chọn khung trước');
     case 'EMPTY_COMMENT':
       return t('production.review.blockReasons.emptyComment', 'Cần nhập nội dung nhận xét');
-    case 'NO_TARGET_TASK_FOR_LAYER':
+    case 'NO_TARGET_TASK_FOR_LAYER': {
+      const rawLayer = reason.params?.layer;
+      const layer =
+        rawLayer === 'Layout'
+          ? t('production.review.layerLayout', 'Bố cục')
+          : rawLayer === 'Lettering'
+            ? t('production.review.layerLettering', 'Chữ')
+            : rawLayer === 'Artwork'
+              ? t('production.review.layerArtwork', 'Tranh')
+              : rawLayer;
       return t(
         'production.review.blockReasons.noTargetTaskForLayer',
-        { layer: reason.params?.layer },
-        `Không có ô công việc nào chờ duyệt cho lớp ${reason.params?.layer || ''}`,
+        { layer },
+        `Không có ô công việc nào chờ duyệt cho lớp ${layer || ''}`,
       );
+    }
     default:
       return reason.code;
   }
