@@ -397,6 +397,21 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('AI Multi-Agent')).not.toBeInTheDocument();
   });
 
+  it('Publisher giữ menu xuất bản và giao diện Sidebar đã chọn khi mở Profile', () => {
+    localStorage.setItem('pf.sidebar.theme', 'ocean');
+    renderInRouter(
+      { name: 'Publisher', role: 'PUBLISHER', activeRoles: ['PUBLISHER'], avatarInitials: 'P' },
+      '/profile',
+    );
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(sidebar).toHaveAttribute('data-sb-theme', 'ocean');
+    expect(sidebar.querySelector('a[href="#/publisher/desk"]')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Tài khoản' })).toBeInTheDocument();
+    expect(screen.queryByTestId('studio-switcher-trigger')).not.toBeInTheDocument();
+    expect(screen.getByTestId('outlet-content').closest('.profile-shell')).not.toBeNull();
+  });
+
   it('Publisher (vai trò hệ thống, không có vai trò Workspace) thấy menu Publisher, không thấy menu Studio', () => {
     const publisherUser: CurrentUser = {
       name: 'Nhà Xuất Bản',

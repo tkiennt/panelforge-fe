@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { User, signOut } from 'firebase/auth';
 import {
+  BookOpen,
   Camera,
   History,
   KeyRound,
@@ -186,7 +187,7 @@ const PersonalInfoForm: React.FC<{
       aria-labelledby='profile-info-title'
       noValidate
       onSubmit={(event) => void handleSubmit(event)}
-      className='grid gap-x-5 gap-y-4 @lg:grid-cols-2'
+      className='profile-info-form grid gap-x-5 gap-y-4 @lg:grid-cols-2'
     >
       <Field label={t('profile.nameLabel')} error={errors.username} required>
         <Input
@@ -200,7 +201,7 @@ const PersonalInfoForm: React.FC<{
         />
       </Field>
       <Field label={t('profile.email')} hint={t('profile.emailHint')}>
-        <Input type='email' readOnly value={profile.email} className='bg-studio-hover' />
+        <Input type='email' readOnly value={profile.email} />
       </Field>
       <Field label={t('profile.phoneLabel')} error={errors.phoneNumber}>
         <Input
@@ -516,6 +517,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   const role = profile && normalizeSystemRole(profile.role);
   const showStudios = variant === 'studio' && role === 'USER';
   const showAdmin = variant === 'studio' && role === 'ADMINISTRATOR';
+  const showPublisher = variant === 'studio' && role === 'PUBLISHER';
   const pageHeading = (
     <header className='profile-heading'>
       <span className='profile-heading-icon'>
@@ -597,7 +599,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
           </div>
           <div className='min-w-0'>
             <h2 id='profile-identity-name'>{profile.username}</h2>
-            {(showStudios || showAdmin) && (
+            {(showStudios || showAdmin || showPublisher) && (
               <>
                 <p className='member-profile-email'>{profile.email}</p>
                 <div className='member-profile-identity-badges'>
@@ -606,6 +608,12 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                     <span className='admin-profile-role'>
                       <ShieldCheck size={14} aria-hidden='true' />
                       {t('navigation.roles.admin')}
+                    </span>
+                  )}
+                  {showPublisher && (
+                    <span className='profile-studio-role'>
+                      <BookOpen size={13} aria-hidden='true' />
+                      {t('navigation.roles.publisher')}
                     </span>
                   )}
                   <span className='member-profile-status' data-active={profile.isActive}>
@@ -721,7 +729,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
           label={
             <>
               {t('profile.twoFactorTitle')}
-              <Badge tone={twoFactorOn ? 'success' : 'neutral'}>
+              <Badge tone={twoFactorOn ? 'success' : 'warning'}>
                 {t(twoFactorOn ? 'profile.twoFactorActive' : 'profile.twoFactorInactive')}
               </Badge>
             </>
@@ -769,7 +777,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   return (
     <div
       className={
-        showStudios
+        showStudios || showPublisher
           ? 'profile-page member-profile-page'
           : showAdmin
             ? 'profile-page admin-profile-page'
@@ -799,6 +807,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
       )}
 
       <Modal
+        className='profile-account-dialog'
         isOpen={openDialog === 'avatar'}
         onClose={() => setOpenDialog(null)}
         closeLabel={t('profile.close')}
@@ -850,7 +859,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   }),
                 )
               }
-              className='space-y-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-center text-xs font-semibold text-studio-ink hover:border-orange-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 disabled:opacity-50 aria-pressed:border-orange-500 aria-pressed:bg-orange-50'
+              className='profile-avatar-preset space-y-2 p-2 text-center text-xs font-semibold disabled:opacity-50'
             >
               <img
                 src={preset.url}

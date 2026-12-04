@@ -37,12 +37,12 @@ const SETUP_FORM_ID = 'pf-2fa-setup-form';
 const STATUS_FORM_ID = 'pf-2fa-status-form';
 
 const otpInputClass =
-  'w-full rounded-xl border border-studio-line bg-studio-paper-pure py-3 text-center font-mono font-bold tracking-[0.5em] text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-orange-500 focus:ring-2 focus:ring-orange-100 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:ring-rose-100';
+  'w-full rounded-xl border border-studio-line-strong bg-studio-surface-2 py-3 text-center font-mono font-bold tracking-[0.5em] text-studio-ink outline-none placeholder:text-studio-ink-subtle focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-soft aria-[invalid=true]:border-[var(--studio-status-danger)] aria-[invalid=true]:ring-[var(--studio-status-danger-soft)]';
 
 const StepBadge: React.FC<{ n: number }> = ({ n }) => (
   <span
     aria-hidden='true'
-    className='grid size-6 shrink-0 place-items-center rounded-full bg-stone-900 font-mono text-xs font-bold text-white'
+    className='grid size-6 shrink-0 place-items-center rounded-full bg-studio-ink font-mono text-xs font-bold text-studio-surface-0'
   >
     {n}
   </span>
@@ -83,7 +83,7 @@ const SecondFactorInput: React.FC<{
       <button
         type='button'
         onClick={onToggleRecovery}
-        className='text-xs font-semibold text-orange-700 underline-offset-2 hover:underline cursor-pointer'
+        className='text-xs font-semibold text-studio-accent-dark underline-offset-2 hover:underline cursor-pointer'
       >
         {recovery
           ? t('profile.twoFactorModal.useAuthenticatorCode')
@@ -416,6 +416,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
 
   return (
     <Modal
+      className='profile-account-dialog'
       isOpen={isOpen}
       onClose={handleClose}
       dismissible={!mustAckCodes}
@@ -423,7 +424,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
       size='md'
       title={
         <span className='flex items-center gap-2'>
-          <ShieldCheck className='size-5 text-orange-600' aria-hidden='true' />
+          <ShieldCheck className='size-5 text-studio-accent-dark' aria-hidden='true' />
           {t('profile.twoFactorModal.heading')}
         </span>
       }
@@ -443,13 +444,16 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
             </Alert>
           )}
 
-          <dl className='divide-y divide-studio-line-soft rounded-xl border border-studio-line-soft bg-studio-paper-warm px-4 text-xs'>
+          <dl className='divide-y divide-[var(--studio-line-soft)] rounded-xl border border-studio-line bg-studio-surface-1 px-4 text-xs'>
             <div className='flex items-center justify-between gap-3 py-2.5'>
               <dt className='font-medium text-studio-ink'>
                 {t('profile.twoFactorModal.securityStatusLabel')}
               </dt>
-              <dd className='inline-flex items-center gap-1.5 font-semibold text-emerald-700'>
-                <span aria-hidden='true' className='size-2 rounded-full bg-emerald-500' />
+              <dd className='inline-flex items-center gap-1.5 font-semibold text-[var(--studio-status-success)]'>
+                <span
+                  aria-hidden='true'
+                  className='size-2 rounded-full bg-[var(--studio-status-success)]'
+                />
                 {t('profile.twoFactorModal.securityStatusActive')}
               </dd>
             </div>
@@ -460,7 +464,9 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                 </dt>
                 <dd
                   className={
-                    codesLeft <= 2 ? 'font-semibold text-amber-700' : 'text-studio-ink-muted'
+                    codesLeft <= 2
+                      ? 'font-semibold text-[var(--studio-status-warning)]'
+                      : 'text-studio-ink-muted'
                   }
                   data-testid='recovery-codes-left'
                 >
@@ -485,9 +491,12 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
           </dl>
 
           {statusForm === 'none' && (
-            <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-studio-line-soft px-4 py-3'>
+            <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-studio-line px-4 py-3'>
               <p className='flex items-center gap-2 text-xs text-studio-ink-muted'>
-                <LifeBuoy className='size-4 shrink-0 text-amber-700' aria-hidden='true' />
+                <LifeBuoy
+                  className='size-4 shrink-0 text-[var(--studio-status-warning)]'
+                  aria-hidden='true'
+                />
                 {codesLeft !== undefined && codesLeft <= 2
                   ? t('profile.twoFactorModal.recoveryLow')
                   : t('profile.twoFactorModal.recoveryRegenerateHint')}
@@ -511,19 +520,24 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
               onSubmit={handleStatusSubmit}
               className={`space-y-3 rounded-xl border p-4 ${
                 statusForm === 'disable'
-                  ? 'border-rose-200 bg-rose-50/50'
-                  : 'border-amber-200 bg-amber-50/50'
+                  ? 'border-[var(--studio-status-danger-line)] bg-[var(--studio-status-danger-soft)]'
+                  : 'border-[var(--studio-status-warning-line)] bg-[var(--studio-status-warning-soft)]'
               }`}
             >
               <h3
                 className={`flex items-center gap-1.5 text-sm font-bold ${
-                  statusForm === 'disable' ? 'text-rose-800' : 'text-studio-ink'
+                  statusForm === 'disable'
+                    ? 'text-[var(--studio-status-danger)]'
+                    : 'text-studio-ink'
                 }`}
               >
                 {statusForm === 'disable' ? (
                   <ShieldOff className='size-4' aria-hidden='true' />
                 ) : (
-                  <LifeBuoy className='size-4 text-amber-700' aria-hidden='true' />
+                  <LifeBuoy
+                    className='size-4 text-[var(--studio-status-warning)]'
+                    aria-hidden='true'
+                  />
                 )}
                 {statusForm === 'disable'
                   ? t('profile.twoFactorModal.disableHeading')
@@ -542,7 +556,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                     className='block text-xs font-semibold text-studio-ink'
                   >
                     {t('profile.twoFactorModal.currentPasswordLabel')}{' '}
-                    <span className='font-normal text-studio-ink-subtle'>
+                    <span className='font-normal text-studio-ink-muted'>
                       {t('profile.twoFactorModal.socialLoginHint')}
                     </span>
                   </label>
@@ -552,7 +566,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                     value={disablePassword}
                     onChange={(e) => setDisablePassword(e.target.value)}
                     autoComplete='current-password'
-                    className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100'
+                    className='w-full rounded-lg border border-studio-line-strong bg-studio-surface-2 px-3 py-2 text-sm outline-none focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-soft'
                   />
                 </div>
               )}
@@ -577,7 +591,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
           role='status'
           className='flex flex-col items-center justify-center gap-3 py-12 text-studio-ink-muted'
         >
-          <RefreshCw className='size-8 animate-spin text-orange-600' aria-hidden='true' />
+          <RefreshCw className='size-8 animate-spin text-studio-accent-dark' aria-hidden='true' />
           <p className='text-xs font-medium'>{t('profile.twoFactorModal.loadingKey')}</p>
         </div>
       )}
@@ -607,11 +621,11 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
               className='flex items-center gap-2 text-sm font-bold text-studio-ink'
             >
               <StepBadge n={1} />
-              <Smartphone className='size-4 text-orange-600' aria-hidden='true' />
+              <Smartphone className='size-4 text-studio-accent-dark' aria-hidden='true' />
               {t('profile.twoFactorModal.step1Title')}
             </h3>
-            <div className='flex flex-col items-center gap-5 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-4 sm:flex-row sm:items-start'>
-              <div className='shrink-0 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-3'>
+            <div className='flex flex-col items-center gap-5 rounded-xl border border-studio-line bg-studio-surface-1 p-4 sm:flex-row sm:items-start'>
+              <div className='shrink-0 rounded-xl border border-studio-line bg-white p-3'>
                 {qrUri ? (
                   <QRCodeSVG
                     value={qrUri}
@@ -620,7 +634,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                     title={t('profile.twoFactorModal.qrPlaceholder')}
                   />
                 ) : (
-                  <div className='grid size-[148px] place-items-center bg-studio-hover text-xs text-studio-ink-faint'>
+                  <div className='grid size-[148px] place-items-center bg-studio-surface-0 text-xs text-studio-ink-muted'>
                     {t('profile.twoFactorModal.qrPlaceholder')}
                   </div>
                 )}
@@ -640,14 +654,14 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                   </strong>
                   .
                 </p>
-                <div className='space-y-1.5 border-t border-studio-line-soft pt-3'>
+                <div className='space-y-1.5 border-t border-studio-line pt-3'>
                   <p className='flex items-center gap-1 font-semibold text-studio-ink'>
-                    <KeyRound className='size-3.5 text-studio-ink-subtle' aria-hidden='true' />
+                    <KeyRound className='size-3.5 text-studio-ink-muted' aria-hidden='true' />
                     {t('profile.twoFactorModal.backupKeyLabel')}
                   </p>
                   <div className='flex items-start gap-2'>
                     {/* Nhóm 4 ký tự, chỉ xuống dòng giữa các nhóm (không cắt đôi một nhóm) */}
-                    <code className='min-w-0 flex-1 select-all rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 font-mono text-xs font-semibold leading-6 tracking-wider text-studio-ink'>
+                    <code className='min-w-0 flex-1 select-all rounded-lg border border-studio-line bg-studio-surface-2 px-2.5 py-1.5 font-mono text-xs font-semibold leading-6 tracking-wider text-studio-ink'>
                       {formattedKey || backupKey}
                     </code>
                     <button
@@ -655,10 +669,13 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                       onClick={() => void handleCopyKey()}
                       aria-label={t('profile.twoFactorModal.copyKeyTitle')}
                       title={t('profile.twoFactorModal.copyKeyTitle')}
-                      className='grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted transition-colors hover:bg-studio-hover hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+                      className='grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-studio-line bg-studio-surface-2 text-studio-ink-muted transition-colors hover:bg-studio-surface-0 hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
                     >
                       {copied ? (
-                        <Check className='size-4 text-emerald-600' aria-hidden='true' />
+                        <Check
+                          className='size-4 text-[var(--studio-status-success)]'
+                          aria-hidden='true'
+                        />
                       ) : (
                         <Copy className='size-4' aria-hidden='true' />
                       )}
@@ -692,7 +709,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
               className={`${otpInputClass} text-2xl`}
               autoFocus
             />
-            <p id='pf-2fa-setup-hint' className='text-center text-xs text-studio-ink-subtle'>
+            <p id='pf-2fa-setup-hint' className='text-center text-xs text-studio-ink-muted'>
               {t('profile.twoFactorModal.otpRefreshHint')}
             </p>
           </form>
@@ -701,7 +718,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
 
       {step === 'disabled' && (
         <div className='space-y-3 py-6 text-center'>
-          <div className='mx-auto grid size-14 place-items-center rounded-2xl border border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted'>
+          <div className='mx-auto grid size-14 place-items-center rounded-2xl border border-studio-line bg-studio-surface-1 text-studio-ink-muted'>
             <ShieldOff className='size-8' aria-hidden='true' />
           </div>
           <h3 className='font-serif text-xl font-bold text-studio-ink'>
@@ -716,7 +733,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
       {step === 'success' && (
         <div className='space-y-4'>
           <div className='flex items-start gap-3 text-left'>
-            <div className='grid size-11 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-600'>
+            <div className='grid size-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-status-success-line)] bg-[var(--studio-status-success-soft)] text-[var(--studio-status-success)]'>
               <ShieldCheck className='size-6' aria-hidden='true' />
             </div>
             <div>

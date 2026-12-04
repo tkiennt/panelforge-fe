@@ -60,6 +60,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
   return (
     <span
       ref={ref}
+      data-tone={tone}
       className={cn(
         'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border text-xs font-medium',
         sizeClasses[size],
