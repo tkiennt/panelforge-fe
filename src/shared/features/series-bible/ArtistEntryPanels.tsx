@@ -24,59 +24,89 @@ const RouterAwareLink: React.FC<{ to: string; className: string; children: React
     </a>
   );
 
-/** Cột trái của Artist (dưới Ghi chú của biên kịch): các chương có mục này. */
 export const ArtistEntryContext: React.FC<{
   usages: BibleEntryUsageDto[] | null | 'error';
   seriesId?: string;
-}> = ({ usages, seriesId }) => {
+  canOpenArtistChapter: boolean;
+}> = ({ usages, seriesId, canOpenArtistChapter }) => {
   const { t } = useTranslation();
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const chapters = Array.isArray(usages) ? usages : [];
 
   return (
     <>
-      {chapters.length > 0 && (
+      {(chapters.length > 0 || (seriesId && !canOpenArtistChapter)) && (
         <section className={cardClass} data-testid='artist-entry-chapters'>
           <div className={headClass}>
             <BookOpen className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
             {t('bible.detailModal.appearsInChaptersTitle', 'Xuất hiện ở chương')}
           </div>
-          <ul className='space-y-1.5 p-3'>
-            {chapters.map((u) => {
-              const label = (
-                <>
-                  <span className='min-w-0 flex-1'>
-                    <span className='mr-1.5 font-mono text-xs text-stone-600'>
-                      Ch.{u.chapterNumber}
+          {chapters.length === 0 && (
+            <p className='p-3 text-xs text-stone-600'>
+              {usages === null
+                ? t('bible.detailModal.loadingUsages')
+                : usages === 'error'
+                  ? t('bible.detailModal.loadUsagesError')
+                  : t('bible.detailModal.noUsagesFound')}
+            </p>
+          )}
+          {chapters.length > 0 && (
+            <ul className='space-y-1.5 p-3'>
+              {chapters.map((u) => {
+                const label = (
+                  <>
+                    <span className='min-w-0 flex-1'>
+                      <span className='mr-1.5 font-mono text-xs text-stone-600'>
+                        Ch.{u.chapterNumber}
+                      </span>
+                      <span className='text-sm font-medium text-stone-800 break-words'>
+                        {u.chapterTitle || t('bible.detailModal.untitledChapter')}
+                      </span>
+                      <span className='block text-xs text-stone-600'>
+                        {t('bible.detailModal.lineCount', { count: u.lineCount })}
+                        {!canOpenArtistChapter &&
+                          u.isScriptFrozen &&
+                          t('bible.detailModal.scriptFrozen')}
+                      </span>
                     </span>
-                    <span className='text-sm font-medium text-stone-800 break-words'>
-                      {u.chapterTitle || t('bible.detailModal.untitledChapter')}
-                    </span>
-                    <span className='block text-xs text-stone-600'>
-                      {t('bible.detailModal.lineCount', { count: u.lineCount })}
-                    </span>
-                  </span>
-                </>
-              );
-              return (
-                <li key={u.chapterId}>
-                  {workspaceId && seriesId ? (
-                    <RouterAwareLink
-                      to={`${buildSeriesPath(workspaceId, seriesId, 'artist')}?chapter=${encodeURIComponent(u.chapterId)}`}
-                      className='focus-ring flex items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2 hover:border-orange-400 hover:bg-orange-50'
-                    >
-                      {label}
-                      <ArrowRight className='size-3.5 shrink-0 text-stone-500' aria-hidden='true' />
-                    </RouterAwareLink>
-                  ) : (
-                    <div className='flex items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2'>
-                      {label}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                  </>
+                );
+                return (
+                  <li key={u.chapterId}>
+                    {canOpenArtistChapter && workspaceId && seriesId ? (
+                      <RouterAwareLink
+                        to={`${buildSeriesPath(workspaceId, seriesId, 'artist')}?chapter=${encodeURIComponent(u.chapterId)}`}
+                        className='focus-ring flex items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2 hover:border-orange-400 hover:bg-orange-50'
+                      >
+                        {label}
+                        <ArrowRight
+                          className='size-3.5 shrink-0 text-stone-500'
+                          aria-hidden='true'
+                        />
+                      </RouterAwareLink>
+                    ) : (
+                      <div className='flex flex-wrap items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2'>
+                        {label}
+                        {!canOpenArtistChapter && (
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                              u.isCanonSatisfied
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                : 'border-rose-200 bg-rose-50 text-rose-800'
+                            }`}
+                          >
+                            {u.isCanonSatisfied
+                              ? t('bible.detailModal.canonSatisfied')
+                              : t('bible.detailModal.notCanonLocked')}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       )}
     </>
@@ -91,7 +121,6 @@ const NEXT_TONE = {
   ok: 'border-emerald-300 bg-emerald-50',
 } as const;
 
-/** Cột phải của Artist (dưới Nhận xét): việc cần làm tiếp + lịch sử duyệt. */
 export const ArtistEntryProgress: React.FC<{
   reviewStatus?: BibleReviewStatus;
   reworkFeedback?: string | null;
@@ -119,7 +148,9 @@ export const ArtistEntryProgress: React.FC<{
   };
   if (!hasDrawing) {
     next = {
-      text: t('bible.detailModal.nextStepUpload', 'Nộp bản vẽ đầu tiên cho mục này.'),
+      text: onUpload
+        ? t('bible.detailModal.nextStepUpload', 'Nộp bản vẽ đầu tiên cho mục này.')
+        : t('bible.detailModal.waitingArtistUpload'),
       canUpload: true,
       tone: 'brand',
     };
@@ -131,7 +162,9 @@ export const ArtistEntryProgress: React.FC<{
             { note: reworkFeedback.trim() },
             `Sửa bản vẽ theo yêu cầu: ${reworkFeedback.trim()}`,
           )
-        : t('bible.detailModal.nextStepRework', 'Sửa bản vẽ theo yêu cầu rồi nộp lại.'),
+        : onUpload
+          ? t('bible.detailModal.nextStepRework', 'Sửa bản vẽ theo yêu cầu rồi nộp lại.')
+          : t('bible.detailModal.stepRework'),
       canUpload: true,
       tone: 'bad',
     };
@@ -199,12 +232,16 @@ export const ArtistEntryProgress: React.FC<{
         </div>
       </section>
 
-      {history.length > 0 && (
-        <section className={cardClass} data-testid='artist-entry-history'>
-          <div className={headClass}>
-            <History className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
-            {t('bible.detailModal.approvalHistoryTitle', 'Lịch sử duyệt')}
-          </div>
+      <section className={cardClass} data-testid='artist-entry-history'>
+        <div className={headClass}>
+          <History className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
+          {t('bible.detailModal.approvalHistoryTitle', 'Lịch sử duyệt')}
+        </div>
+        {history.length === 0 ? (
+          <p className='p-3 text-xs text-stone-600'>
+            {t('bible.detailModal.emptyApprovalHistory')}
+          </p>
+        ) : (
           <ol className='space-y-1.5 p-3 text-xs'>
             {history.map((log, i) => (
               <li
@@ -219,8 +256,8 @@ export const ArtistEntryProgress: React.FC<{
               </li>
             ))}
           </ol>
-        </section>
-      )}
+        )}
+      </section>
     </>
   );
 };

@@ -403,6 +403,8 @@
     "formatsShort": "PNG, JPG, WebP ≤ {max} MB"
   },
   "detailModal": {
+    "openWorkbench": "Mở chi tiết Series Bible",
+    "emptyApprovalHistory": "Chưa có hoạt động duyệt.",
     "backToBible": "Hồ sơ thiết kế",
     "backToBibleTitle": "Quay lại hồ sơ thiết kế (Esc)",
     "navSidebarAria": "Điều hướng hồ sơ thiết kế",

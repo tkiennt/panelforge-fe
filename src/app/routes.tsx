@@ -24,6 +24,7 @@ import {
   buildEditorTranslationReviewUrl,
   buildRoleChapterReaderUrl,
   buildSeriesReaderUrl,
+  buildSeriesPath,
   type StudioReaderRole,
 } from './routePaths';
 import { AuthLayout } from '@/roles/guest/views/AuthLayout';
@@ -513,6 +514,45 @@ const SeriesBibleView = lazy(() =>
     default: m.SeriesBibleView,
   })),
 );
+
+function SeriesBibleRoute({
+  onSelectSeries,
+  ...props
+}: React.ComponentProps<typeof SeriesBibleView>) {
+  const [params, setParams] = useSearchParams();
+  const { workspaceId, seriesId } = useParams();
+  const navigate = useNavigate();
+  const selectSeries = React.useCallback(
+    (project: MangaProject) => {
+      onSelectSeries?.(project);
+      if (workspaceId) navigate(buildSeriesPath(workspaceId, project.id, 'bible'));
+    },
+    [navigate, onSelectSeries, workspaceId],
+  );
+  const editor = props.workspaceRole === 'EDITOR';
+  if ((editor || props.workspaceRole === 'LETTERER') && !params.get('entityId')) {
+    return <EditorSeriesBibleView workspaceRole={props.workspaceRole} readOnly={!editor} />;
+  }
+  return (
+    <SeriesBibleView
+      key={seriesId}
+      {...props}
+      workspaceId={workspaceId}
+      seriesId={seriesId}
+      onSelectSeries={selectSeries}
+      onCloseWorkbench={
+        params.has('entityId')
+          ? () => {
+              const next = new URLSearchParams(params);
+              next.delete('entityId');
+              next.delete('revisionId');
+              setParams(next, { replace: true });
+            }
+          : undefined
+      }
+    />
+  );
+}
 const MyWorkView = lazy(() =>
   import('@/shared/features/collaboration/MyWorkView').then((m) => ({ default: m.MyWorkView })),
 );
@@ -1381,32 +1421,24 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      {resolveCurrentWorkspaceRole(
-                        currentWorkspaceRole,
-                        activeProjectRoles,
-                        currentRole,
-                      ) === 'EDITOR' ? (
-                        <EditorSeriesBibleView workspaceRole='EDITOR' />
-                      ) : resolveCurrentWorkspaceRole(
+                      <SeriesBibleRoute
+                        workspaceRole={resolveCurrentWorkspaceRole(
                           currentWorkspaceRole,
                           activeProjectRoles,
                           currentRole,
-                        ) === 'LETTERER' ? (
-                        <EditorSeriesBibleView readOnly />
-                      ) : (
-                        <SeriesBibleView
-                          activeProject={activeProject}
-                          onAddEntity={handleAddEntity}
-                          onSelectSeries={(p) => setActiveProject(p)}
-                          onEditEntity={(e) =>
-                            showToast(
-                              'Series Bible',
-                              t('navigation.app.openEntityDetail', { name: e.name }),
-                            )
-                          }
-                          onShowToast={showToast}
-                        />
-                      )}
+                        )}
+                        activeProject={activeProject}
+                        currentUserId={currentUserInfo?.id}
+                        onAddEntity={handleAddEntity}
+                        onSelectSeries={setActiveProject}
+                        onEditEntity={(e) =>
+                          showToast(
+                            'Series Bible',
+                            t('navigation.app.openEntityDetail', { name: e.name }),
+                          )
+                        }
+                        onShowToast={showToast}
+                      />
                     </RequireWorkspaceRole>
                   }
                 />

@@ -80,6 +80,10 @@ import { ProducerBibleLayout } from './ProducerBibleLayout';
 interface SeriesBibleViewProps {
   activeProject?: MangaProject;
   workspaceId?: string;
+  seriesId?: string;
+  workspaceRole?: string | null;
+  currentUserId?: string;
+  onCloseWorkbench?: () => void;
   entities?: BibleEntity[];
   onAddEntity?: (entity: BibleEntity) => void;
   onEditEntity?: (entity: BibleEntity) => void;
@@ -198,6 +202,10 @@ const readSnapshot = (
 export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   activeProject,
   workspaceId,
+  seriesId: routeSeriesId,
+  workspaceRole,
+  currentUserId,
+  onCloseWorkbench,
   entities = [],
   onAddEntity,
   onEditEntity,
@@ -317,7 +325,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             lastUpdated: s.updatedAt || s.createdAt || t('bible.view.timeJustNow', 'Vừa xong'),
           }));
           setAvailableSeries(mapped);
-          if (!activeProject?.id && mapped.length > 0) {
+          if (!routeSeriesId && !activeProject?.id && mapped.length > 0) {
             setSelectedSeriesId(mapped[0].id);
             if (onSelectSeries) onSelectSeries(mapped[0]);
           }
@@ -327,7 +335,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       }
     };
     loadSeries();
-  }, [workspaceId, activeProject?.id, onSelectSeries, t]);
+  }, [workspaceId, routeSeriesId, activeProject?.id, onSelectSeries, t]);
 
   useEffect(() => {
     if (activeProject?.id) {
@@ -367,22 +375,29 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       const found = localEntities.find((e) => e.id === entityId);
       if (found) {
         setSelectedEntity(found);
+        setWorkbenchRevisionId(searchParams.get('revisionId') ?? undefined);
         setWorkbenchOpen(true);
       }
     }
   }, [searchParams, localEntities]);
 
   const effectiveSeries = useMemo(() => {
+    if (routeSeriesId) {
+      return activeProject?.id === routeSeriesId
+        ? activeProject
+        : availableSeries.find((series) => series.id === routeSeriesId);
+    }
     if (activeProject && (!selectedSeriesId || activeProject.id === selectedSeriesId)) {
       return activeProject;
     }
     return availableSeries.find((s) => s.id === selectedSeriesId) || activeProject;
-  }, [activeProject, selectedSeriesId, availableSeries]);
+  }, [activeProject, selectedSeriesId, availableSeries, routeSeriesId]);
 
   const queryClient = useQueryClient();
 
   // User & Role checks
   const currentUserRole = useMemo(() => {
+    if (workspaceRole !== undefined) return normalizeWorkspaceRole(workspaceRole);
     try {
       const rawWs = localStorage.getItem('activeWorkspace');
       const ws = rawWs ? JSON.parse(rawWs) : null;
@@ -393,9 +408,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     } catch {
       return null;
     }
-  }, []);
+  }, [workspaceRole]);
 
   const isProducer = useMemo(() => {
+    if (workspaceRole !== undefined) return currentUserRole === 'PRODUCER';
     try {
       const rawWs = localStorage.getItem('activeWorkspace');
       const ws = rawWs ? JSON.parse(rawWs) : null;
@@ -403,7 +419,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     } catch {
       return false;
     }
-  }, [currentUserRole]);
+  }, [currentUserRole, workspaceRole]);
 
   const { data: chaptersResult } = useQuery({
     queryKey: ['series', effectiveSeries?.id, 'chapters'],
@@ -506,7 +522,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   // Crowd toggle
   const [togglingCrowdId, setTogglingCrowdId] = useState<string | null>(null);
   const handleToggleCrowd = async (entity: BibleEntity) => {
-    const seriesId = selectedSeriesId || activeProject?.id;
+    const seriesId = effectiveSeries?.id;
     if (!seriesId) return;
     setTogglingCrowdId(entity.id);
     const nextCrowd = !entity.isCrowd;
@@ -2385,6 +2401,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           isArtist={isArtist}
           isWriter={isWriter}
           isEditor={isEditor}
+          workspaceRole={workspaceRole}
+          currentUserId={currentUserId}
           canCreateDraft={canCreateDraft}
           canEndorse={canEndorse}
           canRequestRework={canRequestRework}
@@ -2392,6 +2410,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onClose={() => {
             setWorkbenchOpen(false);
             setWorkbenchRevisionId(undefined);
+            onCloseWorkbench?.();
           }}
           onOpenHistory={(e) => {
             void handleOpenHistory(e);
@@ -2417,7 +2436,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onRequestRework={(ent, rev) => handleOpenReworkModal(rev, ent)}
           onConfirmCanon={(rev) => handleConfirmCanon(rev, selectedEntity)}
           onShowToast={onShowToast}
-          onToggleCrowd={handleToggleCrowd}
+          onToggleCrowd={isProducer || isWriter ? handleToggleCrowd : undefined}
           onZoomImage={(img) => setSelectedImageZoom(img)}
           onDeleteRevision={(ent, rev) => handleDeleteRevision(ent, rev)}
           onSubmitConceptFile={handleSubmitConceptFile}
