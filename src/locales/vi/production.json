@@ -3490,7 +3490,20 @@
     "allConditionsMet": "Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khóa kịch bản và tạo việc cho từng trang.",
     "startProductionBtn": "Bắt đầu sản xuất",
     "startSuccessTitle": "Đã bắt đầu sản xuất",
-    "startSuccessDesc": "Đã bắt đầu sản xuất Ch.{number}"
+    "startSuccessDesc": "Đã bắt đầu sản xuất Ch.{number}",
+    "eraStatusLocked": "Đã khoá",
+    "eraSourcePanel": "Trang {page} · Panel {panel}",
+    "eraStatusSubmitted": "Đã nộp – chờ Editor khoá",
+    "eraColEra": "Thời kỳ",
+    "eraSourceInherited": "Kế thừa Ch {number}",
+    "eraStatusRework": "Vẽ lại",
+    "eraColName": "Tên",
+    "eraStatusDraft": "Nháp – chờ Artist vẽ",
+    "eraColStatus": "Trạng thái",
+    "eraSourceDefault": "Mặc định",
+    "eraSourceWriter": "Writer chọn",
+    "eraTitle": "Thời kỳ chương cần (đã khoá {locked}/{total})",
+    "eraColSource": "Nguồn"
   },
   "gridTab": {
     "notStartedTitle": "Chương {number} chưa bắt đầu sản xuất.",

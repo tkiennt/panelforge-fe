@@ -11,6 +11,9 @@ import { formatDate } from '@/shared/ui/dashboard/format';
 import { Badge } from '@/shared/ui';
 import { CheckRow } from './CheckRow';
 import { chapterService } from '@/services/chapter.service';
+import { chapterCastService } from '@/services/chapterCast.service';
+import { ChapterEraTable } from './ChapterEraTable';
+import { buildChapterEraRows } from './chapterEraRows';
 import { ChapterAssignmentsModal } from '../../modals/ChapterAssignmentsModal';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
 import {
@@ -46,6 +49,12 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
   const { data: readiness, refetch: refetchReadiness } = useQuery({
     queryKey: chapterReadinessQueryKey(chapter.id),
     queryFn: () => chapterService.getChapterReadiness(chapter.id),
+    enabled: Boolean(chapter.id) && !isPastPreProduction,
+  });
+
+  const { data: cast } = useQuery({
+    queryKey: ['chapter-cast', chapter.id],
+    queryFn: () => chapterCastService.getChapterCast(chapter.id),
     enabled: Boolean(chapter.id) && !isPastPreProduction,
   });
 
@@ -270,6 +279,8 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
           </button>
         </div>
       </Panel>
+
+      <ChapterEraTable data={buildChapterEraRows(cast)} />
 
       {/* Modal phân công */}
       {assignmentsOpen && (
