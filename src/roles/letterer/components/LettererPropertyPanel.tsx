@@ -239,7 +239,14 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
                 : t('production.lettererProps.linked', 'Liên kết kịch bản')}
             </p>
             <p className='mt-0.5 text-studio-ink'>
-              <span className='font-semibold text-studio-ink'>{speaker}:</span> {scriptText ?? '…'}
+              {isSfx ? (
+                <span className='mr-1 rounded border border-studio-line-soft px-1 text-xs font-semibold text-studio-ink-muted'>
+                  {t('shared.lettering.scriptKinds.sfx')}
+                </span>
+              ) : (
+                <span className='font-semibold text-studio-ink'>{speaker}: </span>
+              )}
+              {scriptText ?? '…'}
             </p>
           </>
         ) : (

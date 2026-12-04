@@ -578,24 +578,36 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                       {number}
                     </span>
                     <p className='min-w-0 flex-1 text-sm leading-snug text-studio-ink'>
-                      <span className='font-semibold text-studio-ink'>
-                        {isNarration
-                          ? t('artist.letteringScript.narrationSpeaker')
-                          : line.characterName || t('artist.letteringScript.characterFallback')}
-                        {!isNarration &&
-                        line.characterVariant &&
-                        !/^(default|mặc định)$/i.test(line.characterVariant.trim())
-                          ? ` (${line.characterVariant})`
-                          : ''}
-                        :
-                      </span>{' '}
-                      {type !== 'SPEECH_BALLOON' && type !== 'NARRATION_BOX' && (
+                      {type === 'SOUND_EFFECT' ? (
+                        // LTD-22: SFX không có người nói
                         <span
                           data-testid={`lettering-script-kind-${line.id}`}
-                          className='text-xs text-studio-ink-faint'
+                          className='mr-1 rounded border border-studio-line-soft px-1 text-xs font-semibold text-studio-ink-muted'
                         >
-                          ({BALLOON_TYPE_LABELS[type]}){' '}
+                          {BALLOON_TYPE_LABELS[type]}
                         </span>
+                      ) : (
+                        <>
+                          <span className='font-semibold text-studio-ink'>
+                            {isNarration
+                              ? t('artist.letteringScript.narrationSpeaker')
+                              : line.characterName || t('artist.letteringScript.characterFallback')}
+                            {!isNarration &&
+                            line.characterVariant &&
+                            !/^(default|mặc định)$/i.test(line.characterVariant.trim())
+                              ? ` (${line.characterVariant})`
+                              : ''}
+                            :
+                          </span>{' '}
+                          {type !== 'SPEECH_BALLOON' && type !== 'NARRATION_BOX' && (
+                            <span
+                              data-testid={`lettering-script-kind-${line.id}`}
+                              className='text-xs text-studio-ink-faint'
+                            >
+                              ({BALLOON_TYPE_LABELS[type]}){' '}
+                            </span>
+                          )}
+                        </>
                       )}
                       {text}
                       {targetElement?.isStale && (

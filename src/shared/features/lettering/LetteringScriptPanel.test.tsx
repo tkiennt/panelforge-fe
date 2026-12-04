@@ -74,6 +74,8 @@ describe('LetteringScriptPanel – Script truyện & Liên kết thoại (BR-05)
     expect(screen.getByTestId('lettering-script-total')).toHaveTextContent('Tổng: 3 dòng');
     expect(screen.getByTestId('lettering-script-line-l-sfx')).toHaveTextContent('3');
     expect(screen.getByTestId('lettering-script-kind-l-sfx')).toHaveTextContent('SFX');
+    // LTD-22: dòng SFX chỉ có nhãn SFX, không có người nói
+    expect(screen.getByTestId('lettering-script-line-l-sfx')).not.toHaveTextContent(/Nhân vật|Dẫn truyện|:/);
     expect(screen.getAllByText(/Khung 1/).length).toBeGreaterThan(0);
 
     // Chuyển lại về phạm vi 'page'
