@@ -1518,7 +1518,6 @@
       "translationTitle": "Hạn mức dịch của studio (ký tự · token)",
       "chars": "còn {remaining}/{limit} ký tự",
       "tokens": "còn {remaining}/{limit} token",
-      "notGranted": "chưa cấp",
       "unlimited": "không giới hạn",
       "exhausted": "đã hết",
       "nearLimit": "Sắp chạm giới hạn: {items}"

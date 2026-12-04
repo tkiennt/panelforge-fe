@@ -1518,7 +1518,6 @@
       "translationTitle": "Studio translation quota (characters · tokens)",
       "chars": "{remaining}/{limit} characters left",
       "tokens": "{remaining}/{limit} tokens left",
-      "notGranted": "not granted",
       "unlimited": "unlimited",
       "exhausted": "used up",
       "nearLimit": "Close to the limit: {items}"

@@ -817,7 +817,6 @@
         "usage": "Đã dùng {used} · Đang giữ {reserved}",
         "balance": "Còn {remaining} / {quota}",
         "noMeter": "Chưa xác định đơn vị",
-        "notGranted": "Chưa cấp",
         "reset": "Đặt lại hạn mức"
       },
       "settings": "Cấu hình",

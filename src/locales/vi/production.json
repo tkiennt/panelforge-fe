@@ -32,7 +32,6 @@
       "title": "Quota dịch của Studio",
       "TranslationCharacters": "Ký tự",
       "TranslationTokens": "Token",
-      "notGranted": "Chưa cấp",
       "unlimited": "Không giới hạn",
       "balance": "Còn {remaining} / {limit}",
       "usage": "Đã dùng {used} · Đang giữ {held}",

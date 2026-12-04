@@ -42,25 +42,19 @@ export function ProducerTranslationQuota({
   ] as const;
   if (variant === 'chip') {
     const meter = data.translationCharacters;
-    const tone: DashboardTone =
-      meter.quota == null
-        ? 'muted'
-        : meter.quota === 0
-          ? 'ok'
-          : (meter.remaining ?? 0) <= 0
-            ? 'bad'
-            : (meter.remaining ?? 0) / meter.quota < 0.2
-              ? 'warn'
-              : 'ok';
-    const value =
-      meter.quota == null
-        ? t(`${key}.notGranted`)
-        : meter.quota === 0
-          ? t(`${key}.unlimited`)
-          : t(`${key}.balance`, {
-              remaining: format.format(meter.remaining ?? 0),
-              limit: format.format(meter.quota),
-            });
+    const tone: DashboardTone = !meter.quota
+      ? 'ok'
+      : (meter.remaining ?? 0) <= 0
+        ? 'bad'
+        : (meter.remaining ?? 0) / meter.quota < 0.2
+          ? 'warn'
+          : 'ok';
+    const value = !meter.quota
+      ? t(`${key}.unlimited`)
+      : t(`${key}.balance`, {
+          remaining: format.format(meter.remaining ?? 0),
+          limit: format.format(meter.quota),
+        });
     const className = cn(
       'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
       toneTokens[tone].chip,
@@ -94,14 +88,12 @@ export function ProducerTranslationQuota({
               {t(`${key}.${unit}`)}
             </dt>
             <dd className='tabular-nums'>
-              {meter.quota == null
-                ? t(`${key}.notGranted`)
-                : meter.quota === 0
-                  ? t(`${key}.unlimited`)
-                  : t(`${key}.balance`, {
-                      remaining: format.format(meter.remaining ?? 0),
-                      limit: format.format(meter.quota),
-                    })}
+              {!meter.quota
+                ? t(`${key}.unlimited`)
+                : t(`${key}.balance`, {
+                    remaining: format.format(meter.remaining ?? 0),
+                    limit: format.format(meter.quota),
+                  })}
             </dd>
             <dd className='text-xs tabular-nums'>{usageText(meter.used, meter.reserved)}</dd>
           </div>

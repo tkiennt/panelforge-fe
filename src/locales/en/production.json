@@ -32,7 +32,6 @@
       "title": "Studio translation quota",
       "TranslationCharacters": "Characters",
       "TranslationTokens": "Tokens",
-      "notGranted": "Not granted",
       "unlimited": "Unlimited",
       "balance": "{remaining} remaining of {limit}",
       "usage": "{used} used · {held} reserved",

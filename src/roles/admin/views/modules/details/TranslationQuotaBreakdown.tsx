@@ -18,7 +18,10 @@ const providers: { name: TranslationProvider; defaultMeter?: TranslationMeterTyp
 
 type TranslationResources = Pick<
   AdminWorkspaceResourceDto,
-  'translationProviderUsage' | 'translationCharacters' | 'translationTokens' | 'translationNextResetAt'
+  | 'translationProviderUsage'
+  | 'translationCharacters'
+  | 'translationTokens'
+  | 'translationNextResetAt'
 >;
 
 export function TranslationQuotaBreakdown({ resources }: { resources: TranslationResources }) {
@@ -55,7 +58,10 @@ export function TranslationQuotaBreakdown({ resources }: { resources: Translatio
                     <ul className='space-y-1 tabular-nums'>
                       {providerUsage.map(({ meter, used, reserved }) => (
                         <li key={meter}>
-                          {t(`${key}.usage`, { used: amount(meter, used), reserved: amount(meter, reserved) })}
+                          {t(`${key}.usage`, {
+                            used: amount(meter, used),
+                            reserved: amount(meter, reserved),
+                          })}
                         </li>
                       ))}
                     </ul>
@@ -71,14 +77,12 @@ export function TranslationQuotaBreakdown({ resources }: { resources: Translatio
             {meters.map(({ type, totals }) => (
               <InfoRow key={type} label={t(`${key}.meters.${type}`)}>
                 <span className='tabular-nums'>
-                  {totals?.quota == null
-                    ? t(`${key}.notGranted`)
-                    : totals.quota === 0
-                      ? t('admin.resources.unlimited')
-                      : t(`${key}.balance`, {
-                          remaining: amount(type, totals.remaining ?? 0),
-                          quota: amount(type, totals.quota),
-                        })}
+                  {!totals?.quota
+                    ? t('admin.resources.unlimited')
+                    : t(`${key}.balance`, {
+                        remaining: amount(type, totals.remaining ?? 0),
+                        quota: amount(type, totals.quota),
+                      })}
                 </span>
               </InfoRow>
             ))}

@@ -34,6 +34,6 @@ describe('TranslationQuotaBreakdown', () => {
     expect(screen.getByText('Đã dùng 0 ký tự · Đang giữ 0 ký tự')).toBeInTheDocument();
     expect(screen.getByText('Đã dùng 0 token · Đang giữ 0 token')).toBeInTheDocument();
     expect(screen.getByText('Chưa xác định đơn vị')).toBeInTheDocument();
-    expect(screen.getAllByText('Chưa cấp')).toHaveLength(2);
+    expect(screen.getAllByText('Không giới hạn')).toHaveLength(2);
   });
 });

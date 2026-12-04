@@ -84,8 +84,8 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, trans
   const numberFmt = new Intl.NumberFormat(lang);
 
   const describeMeter = (meter: TranslationMeterDto, unitKey: 'chars' | 'tokens') => {
-    if (meter.quota == null) return t(`${KEY}.notGranted`);
-    if (meter.quota === 0) return t(`${KEY}.unlimited`);
+    // Quota dịch để trống hoặc 0 = không giới hạn
+    if (!meter.quota) return t(`${KEY}.unlimited`);
     if (meter.exhausted) return t(`${KEY}.exhausted`);
     return t(`${KEY}.${unitKey}`, {
       remaining: numberFmt.format(meter.remaining ?? 0),

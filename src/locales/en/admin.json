@@ -817,7 +817,6 @@
         "usage": "{used} used · {reserved} reserved",
         "balance": "{remaining} remaining of {quota}",
         "noMeter": "Unit not yet determined",
-        "notGranted": "Not granted",
         "reset": "Quota resets"
       },
       "settings": "Settings",
