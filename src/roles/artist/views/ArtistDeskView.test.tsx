@@ -2014,6 +2014,98 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       }
     });
 
+    const renderArtistDesk = () =>
+      render(
+        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
+          <ToastProvider>
+            <ConfirmProvider>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/artist'
+                  element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                />
+              </Routes>
+            </ConfirmProvider>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+
+    const pencilCell = (overrides: Record<string, unknown>) => ({
+      pipelineStageId: 'stage-pencil',
+      lotId: 'lot-1',
+      assigneeUserId: 'artist-1',
+      isInputOutdated: false,
+      rowVersion: 1,
+      ...overrides,
+    });
+
+    it('warns and does not submit when the cell still waits for the previous stage approval', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [],
+        pages: [],
+        lots: [],
+        tasks: [
+          pencilCell({ id: 'cell-waiting', pageId: null, status: 'Assigned', isStartable: false }),
+        ],
+      } as any);
+      const startSpy = vi.spyOn(assignmentService, 'startStageTask');
+      const submitSpy = vi.spyOn(assignmentService, 'submitStageTasks');
+
+      try {
+        renderArtistDesk();
+        await waitFor(() => {
+          expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute(
+            'data-stage-state',
+            'current',
+          );
+        });
+
+        fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
+
+        expect(
+          await screen.findByText(/Công đoạn trước của trang này chưa được Editor duyệt/),
+        ).toBeInTheDocument();
+        expect(startSpy).not.toHaveBeenCalled();
+        expect(submitSpy).not.toHaveBeenCalled();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('leaves pages waiting for the previous stage out of the batch submit list', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [],
+        pages: [],
+        lots: [],
+        tasks: [
+          pencilCell({ id: 'cell-ready', pageId: null, status: 'InProgress', isStartable: false }),
+          pencilCell({ id: 'cell-waiting', pageId: 'page-2', status: 'Assigned', isStartable: false }),
+        ],
+      } as any);
+      const submitSpy = vi.spyOn(assignmentService, 'submitStageTasks').mockResolvedValue([] as any);
+
+      try {
+        renderArtistDesk();
+        await waitFor(() => {
+          expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute(
+            'data-stage-state',
+            'current',
+          );
+        });
+
+        fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
+
+        await waitFor(() => expect(submitSpy).toHaveBeenCalledWith('chap-1', ['cell-ready']));
+        expect(screen.queryByText('Nộp các trang hoàn tất')).not.toBeInTheDocument();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
     it('Items B & C: puts editor in read-only mode and disables upload when user does not hold an InProgress/ReworkRequired cell on the page', async () => {
       localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
       const mockPage1Id = '11111111-1111-1111-1111-111111111111';

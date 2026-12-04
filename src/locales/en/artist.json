@@ -450,6 +450,7 @@
     "submitLetterBlockedTitle": "Not enough text to submit",
     "cannotSubmitStageTitle": "Cannot submit stage",
     "noAssignmentForStageDesc": "You do not have a matching assignment for stage \"{stage}\" in this chapter.",
+    "waitingPreviousStageDesc": "The previous stage of this page has not been approved by the Editor yet, so \"{stage}\" cannot be submitted. Submit once it is approved.",
     "submitStageErrorTitle": "Failed to submit stage",
     "submitPageMissingPanelsTitle": "Page panels are incomplete",
     "submitPageMissingPanelsDesc": "Page {page} is missing artwork in {count} panels. Complete and save every panel before submitting.",

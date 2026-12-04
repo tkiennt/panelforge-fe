@@ -20,6 +20,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import {
+  isWaitingForPreviousStage,
   needsStartBeforeSubmit,
   readStageTaskError,
 } from '@/shared/features/production/stageTaskSubmit';
@@ -1083,7 +1084,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           setGridTasks(latestGridTasks);
           const me = getStoredCurrentUserId();
 
-          // Kiểm tra xem người dùng có từ 2 trang trở lên đủ điều kiện nộp trong cùng công đoạn không
+          // Kiểm tra xem người dùng có từ 2 trang trở lên đủ điều kiện nộp trong cùng công đoạn không.
+          // Ô còn chờ công đoạn trước được duyệt thì không nộp được, nên không đưa vào danh sách.
           const userSubmittableCells = latestGridTasks.filter(
             (t) =>
               t.pipelineStageId === currentStage.id &&
@@ -1091,7 +1093,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               (!me || !t.assigneeUserId || t.assigneeUserId === me) &&
               (t.status === 'Assigned' ||
                 t.status === 'InProgress' ||
-                t.status === 'ReworkRequired'),
+                t.status === 'ReworkRequired') &&
+              !isWaitingForPreviousStage(t),
           );
 
           if (userSubmittableCells.length >= 2) {
@@ -1121,6 +1124,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             toast.warning(
               t('artist.deskView.cannotSubmitStageTitle'),
               t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
+            );
+            return;
+          }
+          if (isWaitingForPreviousStage(targetCell)) {
+            toast.warning(
+              t('artist.deskView.cannotSubmitStageTitle'),
+              t('artist.deskView.waitingPreviousStageDesc', { stage: currentStage.label }),
             );
             return;
           }
