@@ -61,7 +61,7 @@ import { panelService } from '@/services/panel.service';
 import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
 import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { generateTempCode, saveTempBibleCode } from '@/shared/utils/tempBibleCodes';
-import { ChapterSelectionView } from '../components/script/chapter-selection';
+import { ScriptChapterList } from '@/shared/features/script-list';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
@@ -2678,7 +2678,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   if (!currentChapter) {
     return (
       <div className='w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-studio-paper-warm text-studio-ink custom-scrollbar'>
-        <ChapterSelectionView
+        <ScriptChapterList
           chapters={chapters}
           seriesDetail={seriesDetail}
           canCreateChapter={canCreateChapter}
