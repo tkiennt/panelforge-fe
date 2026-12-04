@@ -160,6 +160,29 @@ describe('useTranslationDesk', () => {
     sessionStorage.clear();
   });
 
+  it('sends the acceptance ticket only with the first save when a resize follows at once (LTD-19)', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
+    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
+    service.saveTranslationElement
+      .mockResolvedValueOnce(element({ text: 'Hello', version: 4 }))
+      .mockResolvedValueOnce(element({ text: 'Hello', version: 5 }));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    await act(() => result.current.requestSuggestion(cellOf(result.current.cells, 's1')));
+
+    act(() => {
+      const cell = cellOf(result.current.cells, 's1');
+      result.current.acceptSuggestion(cell);
+      result.current.editCell(cell, 'fontSize', { fontSize: 18 });
+    });
+
+    await waitFor(() => expect(service.saveTranslationElement).toHaveBeenCalledTimes(2));
+    const [first, second] = service.saveTranslationElement.mock.calls.map((call) => call[3]);
+    expect(first).toMatchObject({ text: 'Hello', acceptanceToken: 'ticket' });
+    expect(second.acceptanceToken).toBeUndefined();
+    expect(second.style.fontSize).toBe(18);
+  });
+
   it('keeps an unused suggestion and its ticket across a reload (LTD-18)', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
     service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });

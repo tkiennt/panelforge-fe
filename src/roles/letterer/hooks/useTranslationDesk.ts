@@ -342,6 +342,10 @@ export function useTranslationDesk({
         );
         await queryClient.cancelQueries({ queryKey: wsKey });
         replaceInCache(targetPageId, key ?? cellKeyOf(saved), saved);
+        const tokenKey = `${chapterId}/${lang}/${targetPageId}/${key}`;
+        const usedToken = job.req.acceptanceToken;
+        if (key && usedToken && acceptedTokens.current[tokenKey] === usedToken)
+          delete acceptedTokens.current[tokenKey];
         wroteSinceLoad.current = true;
         refreshPageStatusSoon();
         setSaveState({ kind: 'saved' });
@@ -449,7 +453,6 @@ export function useTranslationDesk({
 
   const saveCell = async (targetPageId: string, key: string, patch: CellPatch) => {
     const tokenKey = `${chapterId}/${lang}/${targetPageId}/${key}`;
-    const acceptanceToken = acceptedTokens.current[tokenKey];
     const draft = draftsRef.current[key];
     const withText =
       patch.text === undefined && draft !== undefined ? { ...patch, text: draft } : patch;
@@ -458,14 +461,15 @@ export function useTranslationDesk({
       key,
       () => {
         const current = currentElement(targetPageId, key);
+        // Đọc vé lúc gửi (hàng đợi chạy tuần tự): vé chỉ đi kèm một lần lưu, lần lưu sau
+        // (vd "Dùng tất cả" rồi thu cỡ chữ) không gửi lại vé đã dùng với version mới.
+        const acceptanceToken = acceptedTokens.current[tokenKey];
         return current
           ? { elementId: current.elementId, req: { ...requestFor(current, withText), acceptanceToken } }
           : null;
       },
       withText,
     );
-    if (saved && acceptedTokens.current[tokenKey] === acceptanceToken)
-      delete acceptedTokens.current[tokenKey];
     if (saved && withText.text !== undefined) {
       setDrafts((d) => {
         if (d[key] !== withText.text) return d;
