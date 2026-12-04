@@ -379,6 +379,28 @@ export function actionToCharacterAndDialogue(editor: Editor, name: string): bool
   return applyMove(editor, onEnter('character'));
 }
 
+/** Từ khoá trước ":" là nhãn loại dòng, không phải tên nhân vật. */
+const LABEL_KEYWORDS: Record<string, 'sfx' | 'caption'> = { SFX: 'sfx', CAPTION: 'caption' };
+
+export function labelKeywordElement(text: string): 'sfx' | 'caption' | null {
+  return LABEL_KEYWORDS[text.replace(/:+$/, '').trim().toUpperCase()] ?? null;
+}
+
+/**
+ * Khi gõ "SFX:" / "CAPTION:" trên dòng Hành động: đổi dòng sang loại đó và xoá từ khoá
+ * (nhãn đã vẽ bằng decoration), thay vì hiểu nhầm là tên nhân vật rồi sang dòng Thoại.
+ */
+export function actionToLabeledLine(editor: Editor, el: 'sfx' | 'caption'): boolean {
+  const line = currentLine(editor.state);
+  if (!line || line.el !== 'action') return false;
+  const start = line.pos + 1;
+  let tr = editor.state.tr.setNodeMarkup(line.pos, undefined, { ...line.node.attrs, el });
+  tr = tr.delete(start, start + line.node.content.size);
+  tr = tr.setSelection(TextSelection.create(tr.doc, start));
+  editor.view.dispatch(tr);
+  return true;
+}
+
 // ───────────────────────── tự dựng lại khung Trang / Panel ─────────────────────────
 
 /** Thời gian không gõ trước khi dựng lại dòng Trang / Panel bị xoá (như WriterSolo). */
@@ -642,6 +664,8 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
             // Đang ở dòng Hành động (action) mà gõ tên nhân vật rồi gõ ":"
             if (line.el === 'action') {
               const typed = line.node.textContent.trim();
+              const labelEl = labelKeywordElement(typed);
+              if (labelEl) return actionToLabeledLine(editor, labelEl);
               if (isValidCharacterNameInput(typed)) {
                 return actionToCharacterAndDialogue(editor, typed);
               }

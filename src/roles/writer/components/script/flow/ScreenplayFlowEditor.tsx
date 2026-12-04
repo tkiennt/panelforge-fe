@@ -63,8 +63,6 @@ import { BibleRefFloatingMenu } from './BibleRefFloatingMenu';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
 import { ScriptImportModal } from './converter';
 import { applyImportToDoc, type ScriptImportMode } from './converter/importIntoDoc';
-import { WriterSfxHintBar } from './WriterSfxHintBar';
-import type { ScriptLineSfxHint } from '@/services/chapter.service';
 
 export interface ScreenplayFlowEditorProps {
   chapterId?: string;
@@ -249,7 +247,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [active, setActive] = useState<GnElement | null>(null);
-  const [sfxHint, setSfxHint] = useState<ScriptLineSfxHint | null>(null);
   const [showAiPopover, setShowAiPopover] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   /** Menu chọn loại dòng (Enter trên dòng trống): vị trí neo theo con trỏ + mục đang chọn. */
@@ -526,7 +523,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       },
       onTransaction: ({ editor: ed }) => {
         setActive(activeElement(ed));
-        setSfxHint((ed.getAttributes(GN_LINE).sfx as ScriptLineSfxHint | null) ?? null);
         const map = lineSceneMapRef.current;
         const doc = ed.state.doc;
         if (doc.childCount > 0) {
@@ -918,18 +914,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               );
             })}
           </div>
-          {active === 'sfx' && editor && (
-            <>
-              <div className='h-4 w-px bg-stone-300 mx-1' />
-              <WriterSfxHintBar
-                hint={sfxHint}
-                disabled={isReadOnly}
-                onChange={(next) =>
-                  editor.chain().focus().updateAttributes(GN_LINE, { sfx: next }).run()
-                }
-              />
-            </>
-          )}
         </div>
 
         {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
