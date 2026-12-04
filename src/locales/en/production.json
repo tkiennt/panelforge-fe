@@ -4319,7 +4319,10 @@
     "notMyPage": "{name} is translating this page",
     "waitingForPencil": "Waiting for the Editor to approve Pencil",
     "waitingForOriginalLetter": "Waiting for the Original Letterer to submit the page",
-    "mineBadge": "Yours"
+    "mineBadge": "Yours",
+    "done": "Done",
+    "translatePage": "Translate page",
+    "translatePageManual": "This series uses manual translation. The Producer can turn on machine translation in the series translation settings."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",

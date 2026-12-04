@@ -163,6 +163,8 @@ const TranslationBalloon = memo(function TranslationBalloon({
     tailFromStyle(style) ??
     defaultTail(Math.round(box.width), Math.round(box.height));
   const isEmpty = !text.trim();
+  // Chưa dịch: hiện chữ gốc trong bóng (viền đỏ đứt vẫn báo chưa dịch)
+  const sourceText = cell.source?.text?.trim() ?? '';
   const overflowLines = fit && fit.overflow ? Math.max(1, fit.lines - fit.capacity) : 0;
   const shapeElement = {
     elementId: cell.key,
@@ -170,7 +172,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
     style,
     width: box.width,
     height: box.height,
-    content: isEmpty ? '' : text,
+    content: isEmpty ? sourceText : text,
   };
   return (
     <div
@@ -200,7 +202,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
       }}
     >
       <BalloonShape element={shapeElement} pageWidth={W} tailOverride={draft?.tail ?? null} />
-      {isEmpty && (
+      {isEmpty && !sourceText && (
         <span className='pointer-events-none absolute inset-0 flex items-center justify-center text-xs italic text-rose-500'>
           {t('production.lettererTranslate.untranslatedMark')}
         </span>

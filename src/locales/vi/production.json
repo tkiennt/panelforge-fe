@@ -4319,7 +4319,10 @@
     "notMyPage": "Trang này do {name} dịch",
     "waitingForPencil": "Chờ Editor duyệt Pencil",
     "waitingForOriginalLetter": "Chờ Letterer bản gốc nộp trang",
-    "mineBadge": "Của bạn"
+    "mineBadge": "Của bạn",
+    "done": "Xong",
+    "translatePage": "Dịch cả trang",
+    "translatePageManual": "Series đang để dịch thủ công. Producer bật dịch máy trong cài đặt dịch của series để dùng nút này."
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",

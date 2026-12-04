@@ -7,6 +7,7 @@ import {
   Columns2,
   Eye,
   Keyboard,
+  Languages,
   Minus,
   Plus,
   Redo2,
@@ -628,28 +629,37 @@ export default function LettererTranslationMode({
       )}
       {!readOnly && (
         <>
-          {canSuggest && cells.some((cell) => cell.source?.text?.trim()) && (
+          {cells.some((cell) => cell.source?.text?.trim()) && (
             <>
               <Button
                 size='sm'
                 variant='secondary'
-                disabled={suggestionBusy}
+                leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
+                data-testid='translation-translate-page'
+                disabled={!canSuggest || suggestionBusy}
+                title={
+                  canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')
+                }
                 onClick={() =>
                   void desk.requestBatchSuggestions(
-                    cells.filter((c) => c.element.disposition !== 'NotApplicable'),
+                    cells.filter(
+                      (c) => c.element.disposition !== 'NotApplicable' && !textOf(c).trim(),
+                    ),
                   )
                 }
               >
-                {t(`production.lettererTranslate.${suggestionAction}Page`)}
+                {t('production.lettererTranslate.translatePage')}
               </Button>
-              <Button
-                size='sm'
-                variant='ghost'
-                disabled={suggestionBusy || !selectedCell?.source?.text?.trim()}
-                onClick={() => selectedCell && void desk.requestBatchSuggestions([selectedCell])}
-              >
-                {t(`production.lettererTranslate.${suggestionAction}Selected`)}
-              </Button>
+              {canSuggest && (
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  disabled={suggestionBusy || !selectedCell?.source?.text?.trim()}
+                  onClick={() => selectedCell && void desk.requestBatchSuggestions([selectedCell])}
+                >
+                  {t(`production.lettererTranslate.${suggestionAction}Selected`)}
+                </Button>
+              )}
             </>
           )}
           <Button
@@ -841,7 +851,13 @@ export default function LettererTranslationMode({
   ) : !page ? (
     <EmptyState title={t('production.lettererDesk.noPages')} />
   ) : (
-    <div className='flex w-full flex-col items-center gap-3'>
+    <div
+      className='flex min-h-full w-full flex-col items-center gap-3'
+      data-testid='translation-canvas-area'
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setSelectedKey(null);
+      }}
+    >
       <div className='w-full max-w-3xl space-y-2'>{notices}</div>
       <TranslationDeskCanvas
         page={page}
@@ -879,6 +895,11 @@ export default function LettererTranslationMode({
     },
     onType: desk.typeText,
     onBlurCell: (cell) => void desk.flushCell(cell.key),
+    onDone: (cell) => {
+      void desk.flushCell(cell.key);
+      (document.activeElement as HTMLElement | null)?.blur();
+      setSelectedKey(null);
+    },
     onCellKeyDown,
     onSuggest: (cell) => void desk.requestSuggestion(cell),
     onAcceptSuggestion: (cell, focusAfter) => {
@@ -951,6 +972,7 @@ export default function LettererTranslationMode({
         }}
         toolbar={toolbar}
         canvas={canvas}
+        onCanvasBackgroundClick={() => setSelectedKey(null)}
         isLoading={isLoading}
         aside={
           page && ws && !isLoading && !desk.error ? (

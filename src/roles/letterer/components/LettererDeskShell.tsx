@@ -42,6 +42,8 @@ export interface LettererDeskShellProps {
   /** Thanh công cụ một hàng, dính đầu cột giữa. */
   toolbar?: React.ReactNode;
   canvas: React.ReactNode;
+  /** Bấm vào vùng xám quanh trang (không trúng trang hay bóng): thường để bỏ chọn bóng. */
+  onCanvasBackgroundClick?: () => void;
   /** Cột phải: tab Thoại & SFX / Thuộc tính / Sửa đổi (đặt chữ) hoặc danh sách ô dịch. */
   aside?: React.ReactNode;
   isLoading?: boolean;
@@ -64,6 +66,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
   onSelectPage,
   toolbar,
   canvas,
+  onCanvasBackgroundClick,
   aside,
   isLoading = false,
 }) => {
@@ -219,7 +222,12 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
               {toolbar}
             </div>
           )}
-          <div className='flex flex-1 items-start justify-center overflow-auto bg-studio-track/70 p-4'>
+          <div
+            className='flex flex-1 items-start justify-center overflow-auto bg-studio-track/70 p-4'
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onCanvasBackgroundClick?.();
+            }}
+          >
             {isLoading ? <Skeleton className='aspect-[2/3] w-[480px] max-w-full' /> : canvas}
           </div>
           <footer className='flex shrink-0 items-center justify-center gap-3 border-t border-studio-line-soft/80 bg-studio-paper-pure px-3 py-1.5'>

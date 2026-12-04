@@ -334,6 +334,53 @@ describe('TranslationCellList (L12)', () => {
     expect(onCellKeyDown).toHaveBeenCalled();
   });
 
+  it('ô đang chọn có nút Xong: gọi onDone, không chọn lại ô', () => {
+    const onDone = vi.fn();
+    const onSelect = vi.fn();
+    const handlers = createHandlers({ onDone, onSelect });
+    const cell: TranslationCell = {
+      key: 'c-1',
+      order: 1,
+      element: makeElement({ elementId: 'el-1', text: 'Text' }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell]}
+        drafts={{}}
+        fits={new Map()}
+        conflicts={{}}
+        selectedKey='c-1'
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={false}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={handlers}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('translation-cell-done-c-1'));
+
+    expect(onDone).toHaveBeenCalledWith(cell);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('gợi ý AI hiển thị các nút Dùng / Bỏ qua cho từng ô và Dùng tất cả / Bỏ tất cả trên đầu', () => {
     const onAcceptSuggestion = vi.fn();
     const onDropSuggestion = vi.fn();

@@ -1,5 +1,6 @@
 import React, { memo, useState } from 'react';
 import {
+  Check,
   Languages,
   Minus,
   Plus,
@@ -100,6 +101,8 @@ export type TranslationCellHandlers = {
   registerInput: (key: string, el: HTMLTextAreaElement | null) => void;
   onType: (cell: TranslationCell, text: string) => void;
   onBlurCell: (cell: TranslationCell) => void;
+  /** Lưu ô đang sửa rồi bỏ chọn bóng. */
+  onDone?: (cell: TranslationCell) => void;
   onCellKeyDown: (cell: TranslationCell, e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   onSuggest: (cell: TranslationCell) => void;
   onAcceptSuggestion: (cell: TranslationCell, focusAfter: boolean) => void;
@@ -761,6 +764,22 @@ const TranslationCellItem = memo(function TranslationCellItem({
 
       {selected && !readOnly && (
         <div className='flex flex-wrap items-center gap-1.5 border-t border-studio-line-soft/80 pt-2 text-xs'>
+          {handlers.onDone && (
+            <Button
+              size='sm'
+              variant='primary'
+              className='order-last ml-auto'
+              leadingIcon={<Check className='h-3.5 w-3.5' aria-hidden='true' />}
+              data-testid={`translation-cell-done-${cell.key}`}
+              onClick={(e) => {
+                // Không để click nổi lên thẻ ô (thẻ ô sẽ chọn lại bóng)
+                e.stopPropagation();
+                handlers.onDone?.(cell);
+              }}
+            >
+              {t('production.lettererTranslate.done')}
+            </Button>
+          )}
           {canSuggest && el.sourceElementId && el.sourceText && (
             <Button
               size='sm'

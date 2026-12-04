@@ -658,6 +658,7 @@ function LettererLetterMode({
         onSelectPage={selectPage}
         toolbar={toolbar}
         canvas={canvas}
+        onCanvasBackgroundClick={() => desk.balloons.setSelectedElementId(null)}
         isLoading={isLoading}
         aside={
           page && !isLoading && !data.deskError ? (
