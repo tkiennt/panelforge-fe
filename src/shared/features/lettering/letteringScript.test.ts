@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ElementSnapshotDto } from '@/services/element.service';
-import { pageLetteringProgress } from './letteringScript';
+import { pageLetteringProgress, suggestBalloonType } from './letteringScript';
 
 it('counts only unique, present balloons linked to lines on the displayed page', () => {
   const lines = [
@@ -15,4 +15,19 @@ it('counts only unique, present balloons linked to lines on the displayed page',
   expect(pageLetteringProgress(page, lines, [
     ...elements, element('valid', 'page2-line'), element('duplicate', 'page2-line'),
   ]).placed).toBe(1);
+});
+
+it('treats Writer SFX and narration lines (text in stageDirection) as letterable', () => {
+  const lines = [
+    { id: 'sfx-num', pageNumber: 1, kind: 5, stageDirection: 'BÙM' },
+    { id: 'sfx-str', pageNumber: 1, kind: 'Sfx', text: 'RẮC' },
+    { id: 'nar', pageNumber: 1, kind: 4, stageDirection: 'Ba năm sau...' },
+    { id: 'act', pageNumber: 1, kind: 'Action', stageDirection: 'Kai chạy.' },
+  ];
+  expect(suggestBalloonType(lines[0])).toEqual({ type: 'SOUND_EFFECT', letterable: true, text: 'BÙM' });
+  expect(suggestBalloonType(lines[1])).toEqual({ type: 'SOUND_EFFECT', letterable: true, text: 'RẮC' });
+  expect(suggestBalloonType(lines[2])).toEqual({ type: 'NARRATION_BOX', letterable: true, text: 'Ba năm sau...' });
+  expect(suggestBalloonType(lines[3]).letterable).toBe(false);
+  expect(pageLetteringProgress({ id: 'p1', pageNumber: 1 }, lines, []).lines.map((l) => l.id))
+    .toEqual(['sfx-num', 'sfx-str', 'nar']);
 });

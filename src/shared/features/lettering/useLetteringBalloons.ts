@@ -487,6 +487,8 @@ export function useLetteringBalloons(
         dialogueText: scriptLine.dialogueText,
         stageDirection: scriptLine.stageDirection,
         speakerName: scriptLine.characterName,
+        kind: scriptLine.kind,
+        text: scriptLine.text,
       });
       content =
         classification.cleanText || scriptLine.dialogueText || scriptLine.stageDirection || '';

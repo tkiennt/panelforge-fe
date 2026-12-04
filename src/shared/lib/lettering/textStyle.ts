@@ -217,9 +217,34 @@ export function classifyScriptLine(
     speakerName?: string | null;
     speakerLabel?: string | null;
     narrationMode?: string | null;
+    /** Loại dòng của Writer (`ScriptLineKind`: số hoặc tên). */
+    kind?: string | number | null;
+    text?: string | null;
   },
   toolMode: string = 'bubble',
 ): ScriptLineClassification {
+  // Writer lưu SFX / dẫn truyện theo `kind`, chữ nằm ở stageDirection/text chứ không ở dialogueText
+  const writerKind = String(line.kind ?? '').toLowerCase();
+  const kindText = (line.dialogueText || line.stageDirection || line.text || '').trim();
+  if ((writerKind === '5' || writerKind === 'sfx') && kindText) {
+    return {
+      kind: 'SFX',
+      isLetterable: true,
+      suggestedElementType: 'SOUND_EFFECT',
+      label: translate('shared.lettering.scriptKinds.sfx'),
+      cleanText: kindText.replace(/^sfx\s*:\s*/i, '').trim() || kindText,
+    };
+  }
+  if ((writerKind === '4' || writerKind === 'narration') && kindText) {
+    return {
+      kind: 'NARRATION',
+      isLetterable: true,
+      suggestedElementType: 'NARRATION_BOX',
+      label: translate('shared.lettering.scriptKinds.narration'),
+      cleanText: kindText,
+    };
+  }
+
   const rawDialogue = (line.dialogueText ?? '').trim();
   const speakerName =
     (line as { speakerName?: string | null; speakerLabel?: string | null }).speakerName ||

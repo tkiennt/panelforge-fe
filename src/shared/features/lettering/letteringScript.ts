@@ -53,6 +53,8 @@ export function suggestBalloonType(line: ScriptLineItem): {
     stageDirection: line.stageDirection,
     speakerName: line.characterName,
     narrationMode: line.narrationMode,
+    kind: line.kind,
+    text: line.text,
   });
   const type = BALLOON_TYPES.includes(c.suggestedElementType as BalloonType)
     ? (c.suggestedElementType as BalloonType)
