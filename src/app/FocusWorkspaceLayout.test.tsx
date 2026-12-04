@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
+import { FocusStudioHeaderBar, FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { CurrentUser } from './AppShell';
 
 describe('FocusWorkspaceLayout Component', () => {
@@ -260,5 +260,42 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('FocusStudioHeaderBar stage stepper', () => {
+  const renderStepper = (pencilCompleted?: boolean) =>
+    render(
+      <MemoryRouter>
+        <FocusStudioHeaderBar
+          pathname='/workspaces/ws-1/series/ser-1/artist/desk'
+          userRole='ARTIST'
+          headerConfig={{
+            stages: [
+              { id: 'st-pencil', key: 'pencil', label: 'Pencil', completed: pencilCompleted },
+              { id: 'st-ink', key: 'ink', label: 'Ink' },
+              { id: 'st-color', key: 'color', label: 'Color' },
+            ],
+            currentStageIndex: 1,
+            onSelectStage: () => undefined,
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+  it('shows an earlier stage as awaiting approval when it is not approved yet', () => {
+    renderStepper(false);
+    const pencil = screen.getByTestId('focus-stage-step-0');
+    expect(pencil).toHaveAttribute('data-stage-state', 'awaiting-approval');
+    expect(pencil).toHaveTextContent('chờ duyệt');
+    expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute('data-stage-state', 'current');
+  });
+
+  it('keeps an earlier stage completed when no approval info is given', () => {
+    renderStepper(undefined);
+    expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute(
+      'data-stage-state',
+      'completed',
+    );
   });
 });

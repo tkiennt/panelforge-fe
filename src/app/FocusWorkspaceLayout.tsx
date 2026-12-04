@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Command,
   Loader2,
   Maximize2,
@@ -321,11 +322,22 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-studio-paper-warm border border-studio-line-soft text-xs shrink-0'
           >
             {stages.map((stage, idx) => {
-              const isCompleted = isStageFlowCompleted || idx < currentStageIndex;
+              const isAwaitingApproval =
+                !isStageFlowCompleted && idx < currentStageIndex && stage.completed === false;
+              const isCompleted =
+                isStageFlowCompleted || (idx < currentStageIndex && !isAwaitingApproval);
               const isCurrent = !isStageFlowCompleted && idx === currentStageIndex;
               const isViewing = viewStageIndex !== null && viewStageIndex === idx;
-              const isClickable = Boolean(onSelectStage && (isCompleted || isCurrent));
-              const stepState = isCompleted ? 'completed' : isCurrent ? 'current' : 'upcoming';
+              const isClickable = Boolean(
+                onSelectStage && (isCompleted || isCurrent || isAwaitingApproval),
+              );
+              const stepState = isCompleted
+                ? 'completed'
+                : isAwaitingApproval
+                  ? 'awaiting-approval'
+                  : isCurrent
+                    ? 'current'
+                    : 'upcoming';
 
               const content = (
                 <>
@@ -334,6 +346,8 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       className='w-3.5 h-3.5 text-emerald-600 shrink-0'
                       aria-hidden='true'
                     />
+                  ) : isAwaitingApproval ? (
+                    <Clock className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
                   ) : isCurrent ? (
                     <span
                       className='w-1.5 h-1.5 rounded-full bg-studio-accent-ink shrink-0'
@@ -351,6 +365,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       ? workStageLabel(stage.label)
                       : stage.label}
                     {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
+                    {isAwaitingApproval
+                      ? ` (${t('navigation.focus.awaitingApprovalTag', 'chờ duyệt')})`
+                      : ''}
                     {isViewing && !isCurrent
                       ? ` (${t('navigation.focus.viewingTag', 'đang xem')})`
                       : ''}
@@ -382,6 +399,8 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                             ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 font-semibold shadow-2xs'
                             : isCompleted
                               ? 'text-emerald-600 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
+                              : isAwaitingApproval
+                                ? 'text-amber-700 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
                               : 'text-studio-ink-faint font-medium px-0.5 cursor-not-allowed'
                       }`}
                     >
@@ -399,7 +418,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                           ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 rounded-full font-semibold shadow-2xs'
                           : isCompleted
                             ? 'text-emerald-600 font-medium px-0.5'
-                            : 'text-studio-ink-faint font-medium px-0.5'
+                            : isAwaitingApproval
+                              ? 'text-amber-700 font-medium px-0.5'
+                              : 'text-studio-ink-faint font-medium px-0.5'
                       }`}
                     >
                       {content}

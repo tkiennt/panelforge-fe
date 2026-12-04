@@ -27,7 +27,7 @@ import {
 import { Modal } from '@/shared/ui/Modal';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import {
   detectPanelsFromSketchImage,
@@ -887,6 +887,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   const activeStageIndex = viewStageIndex !== null ? viewStageIndex : currentStageIndex;
   const isViewingPreviousStage = viewStageIndex !== null && viewStageIndex !== currentStageIndex;
+  // Mở bàn vẽ thẳng vào Ink/Color từ link công việc: công đoạn trước chỉ hiện "xong" khi ô của trang đang chọn đã được Editor duyệt.
+  const headerStages = useMemo(
+    () =>
+      artistStages.map((stage, idx) => {
+        if (idx >= currentStageIndex) return stage;
+        const cells = gridTasks.filter(
+          (t) =>
+            t.pipelineStageId === stage.id &&
+            t.status !== 'Cancelled' &&
+            (!t.pageId || t.pageId === selectedPageId),
+        );
+        if (cells.length === 0) return stage;
+        return { ...stage, completed: cells.every((t) => t.status === 'Approved') };
+      }),
+    [artistStages, currentStageIndex, gridTasks, selectedPageId],
+  );
   const currentStage = artistStages[activeStageIndex];
   const currentStageId =
     currentStage?.id && !isFallbackStageId(currentStage.id) ? currentStage.id : undefined;
@@ -1067,7 +1083,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (!currentChapterId) {
       toast.warning(
         t('artist.deskView.cannotSubmitStageTitle'),
-        t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
+        t('artist.deskView.noAssignmentForStageDesc', { stage: workStageLabel(currentStage.label) }),
       );
       return;
     }
@@ -1123,14 +1139,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           if (!targetCell) {
             toast.warning(
               t('artist.deskView.cannotSubmitStageTitle'),
-              t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
+              t('artist.deskView.noAssignmentForStageDesc', { stage: workStageLabel(currentStage.label) }),
             );
             return;
           }
           if (isWaitingForPreviousStage(targetCell)) {
             toast.warning(
               t('artist.deskView.cannotSubmitStageTitle'),
-              t('artist.deskView.waitingPreviousStageDesc', { stage: currentStage.label }),
+              t('artist.deskView.waitingPreviousStageDesc', { stage: workStageLabel(currentStage.label) }),
             );
             return;
           }
@@ -1248,7 +1264,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (!handledViaGrid) {
         toast.warning(
           t('artist.deskView.cannotSubmitStageTitle'),
-          t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
+          t('artist.deskView.noAssignmentForStageDesc', { stage: workStageLabel(currentStage.label) }),
         );
         return;
       }
@@ -1285,15 +1301,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         toast.success(
           t('artist.deskView.handoffSuccessTitle'),
           t('artist.deskView.handoffSuccessDesc', {
-            from: currentStage.label,
-            to: artistStages[nextIdx].label,
+            from: workStageLabel(currentStage.label),
+            to: workStageLabel(artistStages[nextIdx].label),
           }),
         );
       } else {
         setIsStageFlowCompleted(true);
         toast.success(
           t('artist.deskView.stageCompleteTitle'),
-          t('artist.deskView.stageCompleteDesc', { stage: currentStage.label }),
+          t('artist.deskView.stageCompleteDesc', { stage: workStageLabel(currentStage.label) }),
         );
       }
     } finally {
@@ -1595,7 +1611,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       chapterMeta,
       chapterPath,
       onSelectChapter: handleSelectChapter,
-      stages: artistStages,
+      stages: headerStages,
       currentStageIndex,
       isStageFlowCompleted,
       isSubmittingStage,
@@ -1634,7 +1650,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     chapterMeta,
     chapterPath,
     handleSelectChapter,
-    artistStages,
+    headerStages,
     currentStageIndex,
     isStageFlowCompleted,
     isSubmittingStage,
@@ -3549,7 +3565,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             chapterMeta,
             chapterPath,
             onSelectChapter: handleSelectChapter,
-            stages: artistStages,
+            stages: headerStages,
             currentStageIndex,
             viewStageIndex,
             onSelectStage: (idx: number) => {

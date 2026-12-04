@@ -217,6 +217,7 @@
     "stageProgressAria": "Stage progress",
     "inProgressTag": "in progress",
     "viewingTag": "viewing",
+    "awaitingApprovalTag": "awaiting approval",
     "autosaved": "Autosaved",
     "withdrawTooltip": "Withdraw submission to continue editing",
     "withdrawDisabledTooltip": "No submission to withdraw for this stage, or you do not have permission",

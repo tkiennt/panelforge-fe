@@ -5,6 +5,8 @@ export interface FocusStageItem {
   id: string;
   label: string;
   key?: string;
+  /** false khi công đoạn trước công đoạn hiện tại chưa được Editor duyệt; bỏ trống thì suy theo vị trí. */
+  completed?: boolean;
 }
 
 export interface FocusChapterOption {
