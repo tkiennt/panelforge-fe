@@ -96,6 +96,9 @@ interface SeriesBibleViewProps {
    */
   renderContributorOverview?: (props: ContributorBibleOverviewProps) => React.ReactNode;
   workspaceId?: string;
+  workspaceRole?: string | null;
+  currentUserId?: string;
+  onCloseWorkbench?: () => void;
   entities?: BibleEntity[];
   onAddEntity?: (entity: BibleEntity) => void;
   onEditEntity?: (entity: BibleEntity) => void;
@@ -214,6 +217,9 @@ const readSnapshot = (
 export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   activeProject,
   workspaceId,
+  workspaceRole,
+  currentUserId,
+  onCloseWorkbench,
   entities = [],
   onAddEntity,
   onEditEntity,
@@ -401,27 +407,37 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       setActiveTab(tabParam);
     }
     const entityId =
-      searchParams.get('entityId') || searchParams.get('bibleEntryId') || searchParams.get('entry');
+      searchParams.get('workbench') ||
+      searchParams.get('entityId') ||
+      searchParams.get('bibleEntryId') ||
+      searchParams.get('entry');
     if (entityId && localEntities.length > 0) {
       const found = localEntities.find((e) => e.id === entityId);
       if (found) {
         setSelectedEntity(found);
+        setWorkbenchRevisionId(searchParams.get('revisionId') ?? undefined);
         setWorkbenchOpen(true);
       }
     }
   }, [searchParams, localEntities]);
 
   const effectiveSeries = useMemo(() => {
+    if (routeSeriesId) {
+      return activeProject?.id === routeSeriesId
+        ? activeProject
+        : availableSeries.find((series) => series.id === routeSeriesId);
+    }
     if (activeProject && (!selectedSeriesId || activeProject.id === selectedSeriesId)) {
       return activeProject;
     }
     return availableSeries.find((s) => s.id === selectedSeriesId) || activeProject;
-  }, [activeProject, selectedSeriesId, availableSeries]);
+  }, [activeProject, selectedSeriesId, availableSeries, routeSeriesId]);
 
   const queryClient = useQueryClient();
 
   // User & Role checks
   const currentUserRole = useMemo(() => {
+    if (workspaceRole !== undefined) return normalizeWorkspaceRole(workspaceRole);
     try {
       const rawWs = localStorage.getItem('activeWorkspace');
       const ws = rawWs ? JSON.parse(rawWs) : null;
@@ -432,9 +448,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     } catch {
       return null;
     }
-  }, []);
+  }, [workspaceRole]);
 
   const isProducer = useMemo(() => {
+    if (workspaceRole !== undefined) return currentUserRole === 'PRODUCER';
     try {
       const rawWs = localStorage.getItem('activeWorkspace');
       const ws = rawWs ? JSON.parse(rawWs) : null;
@@ -442,7 +459,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     } catch {
       return false;
     }
-  }, [currentUserRole]);
+  }, [currentUserRole, workspaceRole]);
 
   const { data: chaptersResult } = useQuery({
     queryKey: ['series', effectiveSeries?.id, 'chapters'],
@@ -545,7 +562,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   // Crowd toggle
   const [togglingCrowdId, setTogglingCrowdId] = useState<string | null>(null);
   const handleToggleCrowd = async (entity: BibleEntity) => {
-    const seriesId = selectedSeriesId || activeProject?.id;
+    const seriesId = effectiveSeries?.id;
     if (!seriesId) return;
     setTogglingCrowdId(entity.id);
     const nextCrowd = !entity.isCrowd;
@@ -2550,6 +2567,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           isArtist={isArtist}
           isWriter={isWriter}
           isEditor={isEditor}
+          workspaceRole={workspaceRole}
+          currentUserId={currentUserId}
           canCreateDraft={canCreateDraft}
           canEndorse={canEndorse}
           canRequestRework={canRequestRework}
@@ -2563,6 +2582,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               next.delete('bibleEntryId');
               setSearchParams(next, { replace: true });
             }
+            onCloseWorkbench?.();
           }}
           onOpenHistory={(e) => {
             void handleOpenHistory(e);

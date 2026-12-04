@@ -400,6 +400,8 @@
     "formatsShort": "PNG, JPG, WebP ≤ {max} MB"
   },
   "detailModal": {
+    "openWorkbench": "Open Series Bible details",
+    "emptyApprovalHistory": "No review activity yet.",
     "backToBible": "Series Bible",
     "backToBibleTitle": "Back to Series Bible list (Esc)",
     "navSidebarAria": "Series Bible item navigation",

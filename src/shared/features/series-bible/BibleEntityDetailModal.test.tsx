@@ -560,9 +560,9 @@ describe('BibleEntityDetailModal UX/UI', () => {
     // Column 2: Hero Artwork Canvas
     expect(screen.getByTestId('auth-image')).toBeInTheDocument();
 
-    // Column 3: Merged Version and Audit Trail
+    // The review history is in the third column, with revision controls below the workbench.
     expect(screen.getByText('Phiên bản & Nhật ký')).toBeInTheDocument();
-    expect(screen.getByText('Lịch sử thay đổi')).toBeInTheDocument();
+    expect(screen.getByTestId('artist-entry-history')).toHaveTextContent('Lịch sử duyệt');
   });
 
   it('renders conceptImageUrl and chronological events in the audit trail when available', () => {
@@ -626,9 +626,11 @@ describe('BibleEntityDetailModal UX/UI', () => {
     );
 
     // Verify Audit Trail has the real event items
-    expect(screen.getByText('Lịch sử thay đổi')).toBeInTheDocument();
-    expect(screen.getAllByText(/Đã nộp bản vẽ/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Bản vẽ chi tiết phục trang/)).toBeInTheDocument();
+    const history = screen.getByTestId('artist-entry-history');
+    expect(within(history).getByText('Lịch sử duyệt')).toBeInTheDocument();
+    expect(
+      within(history).getByText(/Đã nộp bản vẽ.*Bản vẽ chi tiết phục trang/),
+    ).toBeInTheDocument();
   });
 
   describe('workbench Writer ↔ Artist (sidebar, trạng thái, đặc tả theo danh mục)', () => {
@@ -667,9 +669,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.getByTestId('bible-workbench-primary')).toHaveClass(
         'xl:grid-rows-[auto_minmax(0,1fr)]',
       );
-      expect(screen.getByTestId('bible-workbench-sidebar')).toHaveClass(
-        'xl:grid-rows-[minmax(0,0.65fr)_minmax(0,1.35fr)]',
-      );
+      expect(screen.getByTestId('bible-workbench-sidebar')).toHaveClass('order-2', 'w-full');
 
       // Ba cột: ghi chú | bản vẽ | nhận xét — ô nhận xét luôn hiện, không cần bấm vào ảnh.
       const comments = screen.getByTestId('bible-comments-column');
@@ -708,41 +708,50 @@ describe('BibleEntityDetailModal UX/UI', () => {
       localStorage.removeItem('activeWorkspace');
     });
 
-    it('fills the Artist columns with entry info, chapters, next step and approval history', async () => {
-      localStorage.setItem(
-        'activeWorkspace',
-        JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST' }),
-      );
-      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([]);
-      vi.spyOn(bibleService, 'getEntryUsages').mockResolvedValue([
-        {
-          chapterId: 'c3',
-          chapterNumber: 3,
-          chapterTitle: 'Biến cố',
-          lineCount: 1,
-          isScriptFrozen: false,
-          isCanonSatisfied: false,
-        },
-      ]);
-      render(
-        <BibleEntityDetailModal
-          {...defaultProps}
-          seriesId='ser-1'
-          isProducer={false}
-          isArtist
-          rawEntry={draftEntry}
-        />,
-      );
+    it.each(['ARTIST', 'PRODUCER', 'WRITER', 'EDITOR', 'LETTERER'])(
+      'shows the visual workbench for %s with its existing comment permissions',
+      async (workspaceRole) => {
+        vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([]);
+        vi.spyOn(bibleService, 'getEntryUsages').mockResolvedValue([
+          {
+            chapterId: 'c3',
+            chapterNumber: 3,
+            chapterTitle: 'Biến cố',
+            lineCount: 1,
+            isScriptFrozen: false,
+            isCanonSatisfied: false,
+          },
+        ]);
+        render(
+          <BibleEntityDetailModal
+            {...defaultProps}
+            seriesId='ser-1'
+            isProducer={false}
+            workspaceRole={workspaceRole}
+            canCreateDraft={false}
+            rawEntry={draftEntry}
+          />,
+        );
 
-      const chapters = await screen.findByTestId('artist-entry-chapters');
-      expect(within(chapters).getByText('Biến cố')).toBeInTheDocument();
-      expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
-      // Tên/vai trò/tag gộp vào thẻ ghi chú, không còn thẻ thông tin riêng.
-      expect(screen.getByTestId('artist-entry-summary')).toBeInTheDocument();
-      expect(screen.queryByTestId('artist-entry-info')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
-      localStorage.removeItem('activeWorkspace');
-    });
+        const chapters = await screen.findByTestId('artist-entry-chapters');
+        expect(within(chapters).getByText('Biến cố')).toBeInTheDocument();
+        expect(screen.getByTestId('bible-artwork-column')).toBeInTheDocument();
+        expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
+        const comments = screen.getByTestId('bible-comments-column');
+        expect(within(comments).getByTestId('concept-comments-section')).toBeInTheDocument();
+        const composer = within(comments).queryByTestId('create-concept-comment-btn');
+        if (['ARTIST', 'LETTERER', 'PRODUCER'].includes(workspaceRole)) {
+          expect(composer).not.toBeInTheDocument();
+        } else {
+          expect(composer).toBeInTheDocument();
+        }
+        if (workspaceRole === 'ARTIST') {
+          expect(screen.getByTestId('artist-entry-summary')).toBeInTheDocument();
+          expect(screen.queryByTestId('artist-entry-info')).not.toBeInTheDocument();
+          expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
+        }
+      },
+    );
 
     it('treats BE category 3 as a Prop (visual, lockable) even though the list tab groups it with terminology', () => {
       render(

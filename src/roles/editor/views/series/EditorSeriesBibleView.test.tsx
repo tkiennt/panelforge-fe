@@ -22,6 +22,7 @@ vi.mock('@/services/bible.service', () => ({
   bibleService: {
     getSeriesBible: vi.fn(),
     getBibleDesignQueue: vi.fn(),
+    getEntryHistory: vi.fn(),
     confirmRevision: vi.fn(),
     requestReworkRevision: vi.fn(),
   },
@@ -116,6 +117,7 @@ describe('E05 · EditorSeriesBibleView', () => {
       entries: [minhCanon, kaiPending, benLocation],
     });
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([queueItem('kai', [13])]);
+    vi.mocked(bibleService.getEntryHistory).mockResolvedValue([]);
     vi.mocked(bibleService.confirmRevision).mockResolvedValue(
       revision({ id: 'rev-kai-2', bibleEntryId: 'kai', reviewStatus: 'CanonLocked' }),
     );
@@ -150,6 +152,21 @@ describe('E05 · EditorSeriesBibleView', () => {
       expect(bibleService.confirmRevision).toHaveBeenCalledWith('ser-ksg', 'kai', 'rev-kai-2', {
         conceptEventId: 'evt-1',
       }),
+    );
+  });
+
+  it.each(['EDITOR', 'LETTERER'] as const)('mở workbench ở đúng revision cho %s', async (role) => {
+    renderWithProviders(
+      <EditorSeriesBibleView workspaceRole={role} readOnly={role === 'LETTERER'} />,
+      {
+        path: '/workspaces/:workspaceId/series/:seriesId/bible',
+        url: '/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh',
+      },
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở chi tiết Series Bible' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh&workbench=minh&revisionId=rev-minh-1',
     );
   });
 

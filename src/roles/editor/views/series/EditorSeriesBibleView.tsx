@@ -339,6 +339,20 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
 
               {selected && (
                 <div className='min-w-0 space-y-3'>
+                  <div className='flex justify-end'>
+                    <Button
+                      size='sm'
+                      variant='secondary'
+                      onClick={() =>
+                        setParams({
+                          workbench: selected.id,
+                          revisionId: currentEra?.revision?.id ?? null,
+                        })
+                      }
+                    >
+                      {t('bible.detailModal.openWorkbench', 'Open Series Bible details')}
+                    </Button>
+                  </div>
                   {currentEra && (
                     <div className='space-y-1.5'>
                       <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
