@@ -3490,7 +3490,20 @@
     "allConditionsMet": "All conditions met. Starting production will lock the script and generate page tasks.",
     "startProductionBtn": "Start production",
     "startSuccessTitle": "Production started",
-    "startSuccessDesc": "Started production for Ch.{number}"
+    "startSuccessDesc": "Started production for Ch.{number}",
+    "eraStatusLocked": "Locked",
+    "eraSourcePanel": "Page {page} · Panel {panel}",
+    "eraStatusSubmitted": "Submitted – waiting for Editor lock",
+    "eraColEra": "Era",
+    "eraSourceInherited": "Inherited from Ch {number}",
+    "eraStatusRework": "Rework",
+    "eraColName": "Name",
+    "eraStatusDraft": "Draft – waiting for Artist",
+    "eraColStatus": "Status",
+    "eraSourceDefault": "Default",
+    "eraSourceWriter": "Writer pick",
+    "eraTitle": "Eras needed by chapter ({locked}/{total} locked)",
+    "eraColSource": "Source"
   },
   "gridTab": {
     "notStartedTitle": "Chapter {number} has not started production.",
