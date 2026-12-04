@@ -17,7 +17,6 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
   panelId,
   panelNumber,
   hasOwnStage = false,
-  panelStage,
   className = '',
   onSelectEntry,
 }) => {
@@ -26,6 +25,9 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [previewEntry, setPreviewEntry] = useState<BibleEntryDto | null>(null);
+  const previewRev = previewEntry?.effectiveRevision;
+  const previewImage =
+    previewRev?.conceptImageUrl || previewRev?.referenceImageUrl || previewEntry?.referenceImageUrl;
 
   const fetchPanelBible = useCallback(async () => {
     if (!panelId) {
@@ -177,38 +179,20 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
         {entries.map((entry) => {
           const rev = entry.effectiveRevision;
           const imageUrl =
-            entry.referenceImageUrl || rev?.conceptImageUrl || rev?.referenceImageUrl;
+            rev?.conceptImageUrl || rev?.referenceImageUrl || entry.referenceImageUrl;
           const rawVariantLabel = rev?.stageName;
           const variantName =
             rawVariantLabel || t('bible.panelModelSheet.defaultVariant', 'Mặc định');
           const versionNum = rev?.versionNumber ?? 1;
 
           // Kiểm tra xem Panel có giai đoạn riêng hay không
-          const isPanelSpecificStage = Boolean(
-            hasOwnStage ||
-            panelStage ||
-            (rawVariantLabel &&
-              rawVariantLabel.toLowerCase() !== 'default' &&
-              rawVariantLabel.toLowerCase() !== 'mặc định'),
-          );
+          const isPanelSpecificStage = entry.isPanelStage === true || hasOwnStage;
 
-          const stageLabel = isPanelSpecificStage
-            ? t(
-                'bible.panelModelSheet.stageLabel',
-                {
-                  variant: variantName,
-                  version: versionNum,
-                },
-                `Flashback - ${variantName} v${versionNum}`,
-              )
-            : t(
-                'bible.panelModelSheet.normalLabel',
-                {
-                  variant: variantName,
-                  version: versionNum,
-                },
-                `${variantName} v${versionNum}`,
-              );
+          const stageLabel = t(
+            'bible.panelModelSheet.stageLabel',
+            { variant: variantName, version: versionNum },
+            `${variantName} · v${versionNum}`,
+          );
 
           return (
             <div
@@ -257,18 +241,21 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                   <ExternalLink className='w-3 h-3 text-studio-ink-faint group-hover:text-studio-accent transition-colors shrink-0' />
                 </div>
 
-                {/* Nhãn biến thể: "Flashback - <variant> v1" hoặc "<variant> v1" */}
                 <div className='flex items-center gap-1.5 flex-wrap'>
                   <span
                     data-testid='model-sheet-stage-label'
-                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-mono font-medium border ${
-                      isPanelSpecificStage
-                        ? 'bg-violet-50 text-violet-700 border-violet-200/80 font-bold'
-                        : 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft/80'
-                    }`}
+                    className='inline-flex items-center px-1.5 py-0.5 rounded text-xs font-mono font-medium border bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft/80'
                   >
                     {stageLabel}
                   </span>
+                  {isPanelSpecificStage && (
+                    <span
+                      data-testid='model-sheet-panel-stage-chip'
+                      className='inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium border bg-violet-50 text-violet-700 border-violet-200/80'
+                    >
+                      {t('bible.panelModelSheet.panelStageChip', 'Theo Panel')}
+                    </span>
+                  )}
                 </div>
 
                 {/* Age & Artist Notes nếu có */}
@@ -314,13 +301,9 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
 
             {/* Ảnh lớn */}
             <div className='w-full h-52 rounded-xl bg-studio-paper-warm border border-studio-line-soft overflow-hidden flex items-center justify-center'>
-              {previewEntry.referenceImageUrl || previewEntry.effectiveRevision?.conceptImageUrl ? (
+              {previewImage ? (
                 <img
-                  src={
-                    previewEntry.referenceImageUrl ||
-                    previewEntry.effectiveRevision?.conceptImageUrl ||
-                    ''
-                  }
+                  src={previewImage}
                   alt={previewEntry.name}
                   className='w-full h-full object-contain'
                 />

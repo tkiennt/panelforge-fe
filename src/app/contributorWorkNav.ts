@@ -77,6 +77,8 @@ export interface ContributorSeriesNavOptions {
   pendingCount?: number;
   /** Letterer: Bible có mục đang chờ duyệt. */
   biblePending?: boolean;
+  /** Artist: Bible có mục cần vẽ (Nháp hoặc Vẽ lại). */
+  bibleNeedsDrawing?: boolean;
 }
 
 /**
@@ -88,24 +90,38 @@ export const contributorSeriesNav = (
   workspaceId: string,
   seriesId: string,
   t: (key: string) => string,
-  { pathname, chapterId, pendingCount = 0, biblePending = false }: ContributorSeriesNavOptions,
+  {
+    pathname,
+    chapterId,
+    pendingCount = 0,
+    biblePending = false,
+    bibleNeedsDrawing = false,
+  }: ContributorSeriesNavOptions,
 ): { section: string; items: SidebarNavItem[] }[] => {
   const series = (sub: string) => buildSeriesPath(workspaceId, seriesId, sub);
   const onScript = pathname.startsWith(series('script'));
+
+  const bibleBadge: SidebarNavItem['badge'] =
+    role === 'ARTIST' && bibleNeedsDrawing
+      ? {
+          type: 'text',
+          text: t('navigation.badges.needsDrawing'),
+          color: 'bg-amber-100 text-amber-800',
+        }
+      : role === 'LETTERER' && biblePending
+        ? {
+            type: 'text',
+            text: t('navigation.badges.updating'),
+            color: 'bg-amber-100 text-amber-800',
+          }
+        : undefined;
 
   const resources: SidebarNavItem[] = [
     {
       icon: BookMarked,
       label: t('navigation.menu.bible'),
       href: series('bible'),
-      badge:
-        role === 'LETTERER' && biblePending
-          ? {
-              type: 'text',
-              text: t('navigation.badges.updating'),
-              color: 'bg-amber-100 text-amber-800',
-            }
-          : undefined,
+      badge: bibleBadge,
     },
     ...(role === 'WRITER'
       ? [{ icon: BookOpen, label: t('navigation.menu.readSeries'), href: series('read') }]

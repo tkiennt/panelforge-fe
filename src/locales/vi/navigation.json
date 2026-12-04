@@ -30,7 +30,8 @@
   },
   "badges": {
     "pendingReview": "chờ duyệt",
-    "updating": "đang cập nhật"
+    "updating": "đang cập nhật",
+    "needsDrawing": "cần vẽ"
   },
   "writerSections": {
     "overview": "TỔNG QUAN",
