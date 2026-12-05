@@ -185,7 +185,7 @@ describe('NotificationCenterView Component', () => {
     await waitFor(() => {
       expect(notificationService.markAsRead).toHaveBeenCalledWith('notif-lock');
       expect(screen.getByTestId('center-location')).toHaveTextContent(
-        '/workspaces/ws-9/series/series-9/workspace?chapterId=chap-5',
+        '/workspaces/ws-9/series/series-9/production?chapter=chap-5&tab=grid',
       );
     });
   });
