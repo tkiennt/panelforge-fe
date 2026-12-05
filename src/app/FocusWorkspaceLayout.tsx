@@ -96,7 +96,7 @@ function getReadableWorkspaceTitle(
     return t('navigation.focus.workspaceTitle.chapterReview');
   if (pathname.includes('/editor/bible')) return t('navigation.focus.workspaceTitle.bibleReview');
   if (pathname.includes('/editor/desk') || pathname.includes('/review-queue'))
-    return t('navigation.menu.reviewQueue', 'Hàng chờ duyệt');
+    return t('workspace.editorReviewQueue.title', 'Cần duyệt');
   if (pathname.includes('/review/')) return t('navigation.focus.workspaceTitle.review');
   if (pathname.includes('/task/')) return t('navigation.focus.workspaceTitle.task');
   return t('navigation.focus.workspaceTitle.default');

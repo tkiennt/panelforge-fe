@@ -1320,7 +1320,7 @@
     "bucket": {
       "inProgress": "In progress",
       "rework": "Needs fixes",
-      "toReview": "To review"
+      "toReview": "Needs review"
     },
     "filterStudio": "Filter by studio",
     "filterRole": "Filter by role",
@@ -1408,6 +1408,7 @@
     }
   },
   "editorReviewQueue": {
+    "title": "Needs review",
     "subtitle": "Grouped by phase · longest waiting first",
     "loadErrorTitle": "Failed to load review queue",
     "loadErrorDesc": "Unable to load review data. Please try again.",

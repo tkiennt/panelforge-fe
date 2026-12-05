@@ -1320,7 +1320,7 @@
     "bucket": {
       "inProgress": "Đang làm",
       "rework": "Cần sửa",
-      "toReview": "Chờ duyệt"
+      "toReview": "Cần duyệt"
     },
     "filterStudio": "Lọc theo Studio",
     "filterRole": "Lọc theo vai trò",
@@ -1408,6 +1408,7 @@
     }
   },
   "editorReviewQueue": {
+    "title": "Cần duyệt",
     "subtitle": "Nhóm theo giai đoạn · chờ lâu nhất trước",
     "loadErrorTitle": "Lỗi tải hàng đợi",
     "loadErrorDesc": "Không thể nạp dữ liệu duyệt bài. Vui lòng thử lại.",
