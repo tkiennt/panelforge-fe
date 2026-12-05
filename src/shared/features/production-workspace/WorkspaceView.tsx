@@ -36,7 +36,7 @@ import {
   SeriesProgressDto,
 } from '@/services/series.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
-import { Badge, Button, Card, CardHeader, ProgressBar } from '@/shared/ui';
+import { Badge, Button, Card, CardHeader, EmptyState, ProgressBar } from '@/shared/ui';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { ProducerSharedHeader } from './ProducerSharedHeader';
 import { notifyChapterHubChanged, useChapterReadiness } from './useChapterProductionHub';
@@ -639,17 +639,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     ].includes(String(currentChapter?.status))}
                   />
                 ) : (
-                  <div className='rounded-xl border border-dashed border-head-line bg-head-wash p-10 text-center'>
-                    <div className='font-semibold text-studio-ink'>
-                      {t('taskGridV3.noChapterSelectedTitle', 'Chưa chọn chương')}
-                    </div>
-                    <p className='mt-1 text-sm text-studio-ink-subtle'>
-                      {t(
-                        'taskGridV3.noChapterSelectedDesc',
-                        'Chọn một chương ở phía trên để xem Lưới Giao Việc.',
-                      )}
-                    </p>
-                  </div>
+                  <EmptyState
+                    title={t('taskGridV3.noChapterSelectedTitle', 'Chưa chọn chương')}
+                    description={t(
+                      'taskGridV3.noChapterSelectedDesc',
+                      'Chọn một chương ở phía trên để xem Lưới Giao Việc.',
+                    )}
+                  />
                 )}
               </div>
             </Card>
@@ -861,25 +857,25 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     <div className='space-y-2'>
                       <div className='flex items-start justify-between gap-2'>
                         {isPublished ? (
-                          <span className='px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold'>
+                          <Badge tone='success' size='sm'>
                             {isReleased
                               ? t('workbench.chaptersOverview.publishedBadge')
                               : t('workbench.chaptersOverview.completedBadge')}
-                          </span>
+                          </Badge>
                         ) : isInProd ? (
                           <span className='px-2 py-0.5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center gap-1'>
                             <span className='w-1.5 h-1.5 rounded-full bg-studio-paper-pure' />
                             {t('workbench.chaptersOverview.inProdSprint', 'Đang sản xuất (Sprint)')}
                           </span>
                         ) : (
-                          <span className='px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold'>
+                          <Badge tone='warning' size='sm'>
                             {t('workbench.chaptersOverview.reviewScriptBadge', 'Duyệt kịch bản')}
-                          </span>
+                          </Badge>
                         )}
                         {isCurrent && (
-                          <span className='px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 text-xs font-bold'>
+                          <Badge tone='brand' size='sm'>
                             {t('workbench.chaptersOverview.currentBadge', 'Hiện tại')}
-                          </span>
+                          </Badge>
                         )}
                       </div>
 
