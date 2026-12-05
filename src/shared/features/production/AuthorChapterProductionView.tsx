@@ -7,8 +7,6 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { PageHeader } from '@/shared/ui/Surface';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { useTranslation } from '@/lib/i18n';
 import { buildArtistDeskUrl, buildScriptEditorUrl } from '@/app/routePaths';
@@ -18,7 +16,7 @@ import { pipelineService } from '@/services/pipeline.service';
 import { seriesService } from '@/services/series.service';
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { ChapterCardList } from './ChapterCardList';
-import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { ChapterFrame } from './ChapterFrame';
 import { ChapterStageStepper, stageLabel } from './ChapterStageStepper';
 import { PipelineTab } from './PipelineTab';
 import { isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
@@ -38,7 +36,6 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [showAll, setShowAll] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
   const isArtist = role === 'ARTIST';
 
   const series = useQuery({
@@ -237,82 +234,69 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
               </Button>
             </div>
           )}
-          <ChapterCardList
-            activeChapters={active}
-            publishedChapters={published}
-            selectedChapter={selected}
-            seriesProgressChapters={progress.data?.chapters}
-            countsByChapter={counts}
-            onSelectChapter={(chapter) => selectChapter(chapter.id)}
-            onSelectPublishedChapter={selectChapter}
-            renderCardDetail={(chapter) => (
-              <p className='truncate text-xs text-studio-ink-subtle'>
-                {stageLabel(
-                  resolveChapterPhase(chapter.status),
-                  progress.data?.chapters
-                    ?.find((item) => item.chapterId === chapter.id)
-                    ?.stages?.filter((stage) => !isArtist || !isLetterStage(stage)),
-                  t,
-                  false,
-                  lang,
+          <ChapterFrame
+            seriesId={seriesId}
+            chapter={selected}
+            data-testid='author-chapter-frame'
+            selector={
+              <ChapterCardList
+                activeChapters={active}
+                publishedChapters={published}
+                selectedChapter={selected}
+                seriesProgressChapters={progress.data?.chapters}
+                countsByChapter={counts}
+                onSelectChapter={(chapter) => selectChapter(chapter.id)}
+                onSelectPublishedChapter={selectChapter}
+                renderCardDetail={(chapter) => (
+                  <p className='truncate text-xs text-studio-ink-subtle'>
+                    {stageLabel(
+                      resolveChapterPhase(chapter.status),
+                      progress.data?.chapters
+                        ?.find((item) => item.chapterId === chapter.id)
+                        ?.stages?.filter((stage) => !isArtist || !isLetterStage(stage)),
+                      t,
+                      false,
+                      lang,
+                    )}
+                  </p>
                 )}
-              </p>
-            )}
-          />
-          <section className='space-y-4 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 shadow-xs sm:p-5'>
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <div className='flex flex-wrap items-center gap-2.5'>
-                <h2 className='text-base font-bold text-studio-ink'>
-                  {t('production.chapterCards.defaultChapterTitle', {
-                    number: selected.chapterNumber,
-                  })}
-                  {selected.title && <> · {selected.title}</>}
-                </h2>
-                <PhasePill chapterStatus={selected.status} />
-                <span className='text-xs text-studio-ink-subtle'>
-                  {t('production.totalPages', { count: selected.pagesCount ?? 0 })}
-                </span>
-              </div>
-              <div className='flex flex-wrap items-center gap-3'>
-                <Button variant='secondary' size='sm' onClick={() => setShowHistory(true)}>
-                  {t('production.historyButton')}
-                </Button>
-                <SegTabs
-                  sliding
-                  items={[
-                    { id: 'work', label: workLabel },
-                    { id: 'pipe', label: t('production.pipelineTabTitle') },
-                  ]}
-                  value={tab}
-                  onChange={selectTab}
-                  aria-label={t('production.segTabsAria')}
-                />
-              </div>
-            </div>
-            {pipeline.isLoading || grid.isLoading ? (
-              <Skeleton className='h-14 w-full rounded-lg' />
-            ) : tab === 'work' && (pipeline.isError || grid.isError) ? (
-              <Alert
-                tone='danger'
-                title={t(
-                  pipeline.isError
-                    ? 'production.pipelineTab.stagesError'
-                    : 'production.pipelineTab.gridError',
-                )}
-                action={retry(pipeline.isError ? pipeline.refetch : grid.refetch)}
               />
-            ) : (
-              !pipeline.isError &&
-              !grid.isError && (
-                <ChapterStageStepper
-                  phase={phase}
-                  isScriptFrozen={Boolean(isScriptFrozen)}
-                  stages={stepperStages}
-                  gateStageId={gateId}
-                  tasks={grid.data?.tasks ?? []}
-                />
-              )
-            )}
+            }
+            tabs={[
+              { id: 'work', label: workLabel },
+              { id: 'pipe', label: t('production.pipelineTabTitle') },
+            ]}
+            activeTab={tab}
+            onTabChange={selectTab}
+            stepper={
+              <>
+                {pipeline.isLoading || grid.isLoading ? (
+                  <Skeleton className='h-14 w-full rounded-lg' />
+                ) : tab === 'work' && (pipeline.isError || grid.isError) ? (
+                  <Alert
+                    tone='danger'
+                    title={t(
+                      pipeline.isError
+                        ? 'production.pipelineTab.stagesError'
+                        : 'production.pipelineTab.gridError',
+                    )}
+                    action={retry(pipeline.isError ? pipeline.refetch : grid.refetch)}
+                  />
+                ) : (
+                  !pipeline.isError &&
+                  !grid.isError && (
+                    <ChapterStageStepper
+                      phase={phase}
+                      isScriptFrozen={Boolean(isScriptFrozen)}
+                      stages={stepperStages}
+                      gateStageId={gateId}
+                      tasks={grid.data?.tasks ?? []}
+                    />
+                  )
+                )}
+              </>
+            }
+          >
             {tab === 'pipe' ? (
               <PipelineTab
                 chapterInfo={{
@@ -392,15 +376,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                 )}
               </>
             )}
-          </section>
-          <ChapterHistoryDrawer
-            isOpen={showHistory}
-            onClose={() => setShowHistory(false)}
-            seriesId={seriesId}
-            chapterId={selected.id}
-            chapterNumber={selected.chapterNumber}
-            chapterTitle={selected.title}
-          />
+          </ChapterFrame>
         </>
       )}
     </div>
