@@ -1562,6 +1562,7 @@
     "schedule": {
       "title": "Lịch",
       "subtitle": "Các chương đang làm trên toàn studio · 6 tuần",
+      "subtitleMine": "Các chương đang làm trong series của bạn · 6 tuần",
       "description": "Các chương đang làm trên toàn studio · 6 tuần",
       "loadError": "Không thể tải danh sách series",
       "attentionTitle": "Cần chú ý",
