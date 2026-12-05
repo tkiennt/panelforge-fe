@@ -58,6 +58,7 @@ import {
 import {
   ReopenStageTaskForm,
   isReopenConflictError,
+  type ReopenRegion,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
 import {
@@ -232,6 +233,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   const [reopenError, setReopenError] = useState<string | null>(null);
   const [reopenGate3Conflict, setReopenGate3Conflict] = useState(false);
   const [reopenPanelsByPageId, setReopenPanelsByPageId] = useState<Record<string, PanelDto[]>>({});
+  // TASK-16.13: ảnh nguyên trang mới nhất của ô được mở lại, để người duyệt khoanh vùng cần sửa.
+  const [reopenImageByTaskId, setReopenImageByTaskId] = useState<Record<string, string>>({});
 
   // Trạng thái yêu cầu sửa ô Submitted/UnderReview (Editor/Producer - BR-06)
   const [requestingChangesTaskId, setRequestingChangesTaskId] = useState<string | null>(null);
@@ -1522,9 +1525,29 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         })
         .catch(() => undefined);
     }
+    if (task.pageId && !reopenImageByTaskId[task.id]) {
+      const targetTaskId = task.id;
+      artworkService
+        .getArtworks(chapterId, task.pageId, task.pipelineStageId)
+        .then(async (arts) => {
+          const latest = (arts || [])
+            .filter((a) => !a.panelId)
+            .sort((a, b) => b.versionNumber - a.versionNumber)[0];
+          if (!latest) return;
+          const link = await artworkService.getArtworkAccessLink(chapterId, latest.id);
+          const url = resolveArtworkUrl(link.url);
+          if (url) setReopenImageByTaskId((prev) => ({ ...prev, [targetTaskId]: url }));
+        })
+        .catch(() => undefined);
+    }
   };
 
-  const handleReopenTask = async (task: StageTaskDto, reason: string, panelIds: string[]) => {
+  const handleReopenTask = async (
+    task: StageTaskDto,
+    reason: string,
+    panelIds: string[],
+    regions: ReopenRegion[] = [],
+  ) => {
     const trimmed = reason.trim();
     if (!trimmed) {
       setError(t('taskGridV3.reopenReasonRequired'));
@@ -1535,10 +1558,23 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     setReopenError(null);
     setReopenGate3Conflict(false);
     try {
+      const st = grid?.stages.find((s) => s.id === task.pipelineStageId);
+      const layer: ChangeRequestLayer =
+        st?.allowedRole === 'Letterer' || Boolean(st?.name?.toLowerCase().includes('letter'))
+          ? 'Lettering'
+          : 'Artwork';
+      const items: StageTaskChangeItemRequest[] = regions.map((r) => ({
+        panelId: r.panelId,
+        layer,
+        comment: trimmed,
+        region: r.box,
+      }));
       const res =
-        panelIds.length > 0
-          ? await assignmentService.reopenStageTask(chapterId, task.id, trimmed, panelIds)
-          : await assignmentService.reopenStageTask(chapterId, task.id, trimmed);
+        items.length > 0
+          ? await assignmentService.reopenStageTask(chapterId, task.id, trimmed, panelIds, items)
+          : panelIds.length > 0
+            ? await assignmentService.reopenStageTask(chapterId, task.id, trimmed, panelIds)
+            : await assignmentService.reopenStageTask(chapterId, task.id, trimmed);
       setReopeningTaskId(null);
       const outdatedCount = res.outdatedTaskIds?.length ?? 0;
       onShowToast?.(
@@ -3662,6 +3698,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     panels={
                       drawerTask.pageId ? (reopenPanelsByPageId[drawerTask.pageId] ?? []) : []
                     }
+                    pageImageUrl={reopenImageByTaskId[drawerTask.id] ?? null}
                     busy={actionLoading === `reopen:${drawerTask.id}`}
                     errorMessage={reopenError}
                     isGate3Conflict={reopenGate3Conflict}
@@ -3671,8 +3708,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       setReopenError(null);
                       setReopenGate3Conflict(false);
                     }}
-                    onConfirm={(reason, panelIds) =>
-                      void handleReopenTask(drawerTask, reason, panelIds)
+                    onConfirm={(reason, panelIds, regions) =>
+                      void handleReopenTask(drawerTask, reason, panelIds, regions)
                     }
                   />
                 )}

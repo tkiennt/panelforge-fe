@@ -9,6 +9,7 @@ import {
   pickLatestDecisionComment,
   type AssignmentDto,
   type ChangeRequestDto,
+  type ChangeRequestLayer,
   type StageTaskChangeItemRequest,
   type SubmissionDto,
   type VisualConsistencyReportDto,
@@ -45,6 +46,7 @@ import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
   ReopenStageTaskForm,
   isReopenConflictError,
+  type ReopenRegion,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import {
   OPEN_FINDING_STATUSES,
@@ -758,15 +760,29 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       t('artworkReview.toast.impactFailed'),
     );
 
-  const handleReopenGridCell = async (reason: string, panelIds: string[]) => {
+  const handleReopenGridCell = async (
+    reason: string,
+    panelIds: string[],
+    regions: ReopenRegion[] = [],
+  ) => {
     setBusy('reopen');
     setReopenError(null);
     setReopenGate3Conflict(false);
     try {
+      const layer: ChangeRequestLayer =
+        String(assignment?.assignedRole) === 'Letterer' ? 'Lettering' : 'Artwork';
+      const items: StageTaskChangeItemRequest[] = regions.map((r) => ({
+        panelId: r.panelId,
+        layer,
+        comment: reason,
+        region: r.box,
+      }));
       const res =
-        panelIds.length > 0
-          ? await assignmentService.reopenStageTask(chapterId, taskId, reason, panelIds)
-          : await assignmentService.reopenStageTask(chapterId, taskId, reason);
+        items.length > 0
+          ? await assignmentService.reopenStageTask(chapterId, taskId, reason, panelIds, items)
+          : panelIds.length > 0
+            ? await assignmentService.reopenStageTask(chapterId, taskId, reason, panelIds)
+            : await assignmentService.reopenStageTask(chapterId, taskId, reason);
       setReopenOpen(false);
       setGridReopenReason(res?.task?.reopenReason?.trim() || reason);
       setAssignment((prev) =>
@@ -1386,6 +1402,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               ) : (
                 <ReopenStageTaskForm
                   panels={arts.panels}
+                  pageImageUrl={current ? arts.urls[current.id] : null}
                   busy={busy === 'reopen'}
                   errorMessage={reopenError}
                   isGate3Conflict={reopenGate3Conflict}
@@ -1395,7 +1412,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                     setReopenError(null);
                     setReopenGate3Conflict(false);
                   }}
-                  onConfirm={(reason, panelIds) => void handleReopenGridCell(reason, panelIds)}
+                  onConfirm={(reason, panelIds, regions) =>
+                    void handleReopenGridCell(reason, panelIds, regions)
+                  }
                 />
               )}
             </div>

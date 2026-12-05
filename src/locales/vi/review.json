@@ -1023,6 +1023,12 @@
     "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}"
   },
   "reopenForm": {
+    "regionsLabel": "Khoanh vùng cần sửa (tuỳ chọn)",
+    "regionsHint": "Kéo chuột trên trang để khoanh chỗ cần sửa. Mỗi vùng phải nằm trong một khung; người làm sẽ thấy lại đúng vùng này.",
+    "regionsCanvasCaption": "Trang cần mở lại",
+    "regionOutsidePanel": "Vùng khoanh phải nằm trong một khung",
+    "regionItem": "M{index} · khung {panel}",
+    "removeRegion": "Bỏ vùng M{index}",
     "openBtn": "Mở lại để sửa",
     "reasonLabel": "Lý do mở lại",
     "reasonPlaceholder": "Nhập lý do bắt buộc khi mở lại trang đã duyệt...",
