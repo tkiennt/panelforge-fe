@@ -96,25 +96,25 @@ describe('buildNav · cấp series', () => {
     [
       'WRITER',
       [
-        ['mine', ['myWork', 'revisionRequests', 'taskBoard', 'schedule']],
-        ['seriesResources', ['bible', 'readSeries', 'crew']],
+        ['mine', ['seriesOverview', 'revisionRequests', 'taskBoard', 'schedule']],
         ['production', ['chapterProduction', 'script']],
+        ['seriesResources', ['bible', 'readSeries', 'crew']],
       ],
     ],
     [
       'ARTIST',
       [
-        ['mine', ['myWork', 'taskBoard', 'schedule']],
-        ['seriesResources', ['bible', 'readSeries', 'crew']],
+        ['mine', ['seriesOverview', 'taskBoard', 'schedule']],
         ['production', ['chapterProduction', 'script']],
+        ['seriesResources', ['bible', 'readSeries', 'crew']],
       ],
     ],
     [
       'LETTERER',
       [
-        ['mine', ['myWork', 'taskBoard', 'schedule']],
-        ['seriesResources', ['bible', 'readSeries', 'crew']],
+        ['mine', ['seriesOverview', 'taskBoard', 'schedule']],
         ['production', ['chapterProduction', 'script']],
+        ['seriesResources', ['bible', 'readSeries', 'crew']],
       ],
     ],
     ['PUBLISHER', [['seriesResources', ['seriesOverview', 'publishing', 'seriesRevenue']]]],
@@ -142,13 +142,24 @@ describe('buildNav · cấp series', () => {
     expect(item(series('WRITER'), 'script')?.readOnly).toBeUndefined();
   });
 
-  it('Writer xem góp ý: sáng Yêu cầu chỉnh sửa, không sáng Việc của tôi', () => {
+  it('Writer xem góp ý: sáng Yêu cầu chỉnh sửa, không sáng Tổng quan series', () => {
     const nav = series('WRITER', {
       pathname: `/workspaces/${ws}/series/${sid}/my-work`,
       search: '?view=feedback',
     });
     expect(item(nav, 'revisionRequests')?.isActive).toBe(true);
-    expect(item(nav, 'myWork')?.isActive).toBe(false);
+    expect(item(nav, 'seriesOverview')?.isActive).toBe(false);
+  });
+
+  it('WRITER/ARTIST/LETTERER: mục đầu nhóm đầu tiên là seriesOverview kèm badge counts.myWork', () => {
+    for (const role of ['WRITER', 'ARTIST', 'LETTERER'] as const) {
+      const sections = series(role, { counts: { myWork: 2 } });
+      expect(sections[0].items[0]).toMatchObject({
+        id: 'seriesOverview',
+        href: `/workspaces/${ws}/series/${sid}/overview`,
+        badge: { type: 'count', count: 2, color: 'bg-rose-500 text-white' },
+      });
+    }
   });
 
   it('đích Sản xuất chương mang chương đang mở hoặc đích nơi gọi chọn sẵn', () => {
@@ -188,13 +199,15 @@ describe('buildNav · Publisher (K4, spec Q44)', () => {
 describe('buildNav · Q2 Việc của tôi cấp series', () => {
   it('vai sáng tác mở Tổng quan series; sáng cả khi còn ở my-work cũ', () => {
     const overview = `/workspaces/${ws}/series/${sid}/overview`;
-    expect(item(series('ARTIST', { pathname: overview }), 'myWork')).toMatchObject({
+    expect(item(series('ARTIST', { pathname: overview }), 'seriesOverview')).toMatchObject({
       href: overview,
       isActive: true,
     });
     expect(
-      item(series('LETTERER', { pathname: `/workspaces/${ws}/series/${sid}/my-work` }), 'myWork')
-        ?.isActive,
+      item(
+        series('LETTERER', { pathname: `/workspaces/${ws}/series/${sid}/my-work` }),
+        'seriesOverview',
+      )?.isActive,
     ).toBe(true);
   });
 
@@ -203,7 +216,7 @@ describe('buildNav · Q2 Việc của tôi cấp series', () => {
       pathname: `/workspaces/${ws}/series/${sid}/overview`,
       search: '?view=feedback',
     });
-    expect(item(s, 'myWork')?.isActive).toBe(false);
+    expect(item(s, 'seriesOverview')?.isActive).toBe(false);
     expect(item(s, 'revisionRequests')?.isActive).toBe(true);
   });
 });
