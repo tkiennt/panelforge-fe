@@ -17,6 +17,21 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 | `chapters/:chapterId/review/:taskId`                     | `ReviewView`                 | Duyệt tranh của một việc Page/Panel; việc Review cả chương chuyển sang `ChapterReviewView`                                                                  |
 | `editor/bible`                                           | chuyển hướng `../bible` | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
 
+## 2B. Cấp Studio (Editor UI v2, TASK-19 lượt 2)
+
+- **Tổng quan** (`views/studio/EditorStudioOverview`): header "Chào {tên}" + số mục chờ. KPI có hình: Chờ bạn duyệt kèm vòng tròn theo loại việc (`QueueKindRing`), Yêu cầu sửa đang mở, Đang tranh luận, Thời gian duyệt TB kèm cột 7 ngày (`MiniBars`). Ô không có số liệu (nguồn chưa có hoặc lỗi) thì ẩn, không hiện "—".
+- **Làm ngay** dùng `NeedsYouPanel` dùng chung với Producer (8/12 cột): tranh luận hoặc chờ quá 48 giờ là mức gấp (rose), còn lại amber; hiện 8 mục, bấm "Xem tất cả" để mở hết. **Tình trạng việc theo series** ở 4/12 cột.
+- **Series bạn phụ trách duyệt** dùng `SeriesCompactList` (bảng gọn chung với Producer); cột cuối là số việc chờ Editor (`attention`) thay cho CR mở.
+- **Lịch hạn** (`EditorScheduleView`): Gantt gom chương chưa có hạn (`collapseUndated`), tô đỏ chương quá hạn (`highlightOverdue`), lọc `?series=`; không có form đặt hạn.
+
+## 2C. Cấp Series (Editor UI v2, TASK-19 lượt 3)
+
+- **Tổng quan series** (`views/series/EditorSeriesOverview`): KPI Chờ bạn duyệt kèm vòng tròn theo loại việc của series; ô CR mở ẩn khi lỗi số liệu (đã có Alert), ô Vòng sửa TB ẩn khi chưa có số. Panel **Việc chờ bạn ở series** dùng `NeedsYouPanel` dạng `compact` (tối đa 5, rỗng = 1 dòng emerald). **Tiến độ công đoạn** lấy từ lưới việc của chương đang sản xuất qua `buildPipelineSummary` (bỏ công đoạn tắt, có vạch cổng `StageGateMarker` dùng chung với Producer); tên công đoạn và đoạn thanh mở `production?tab=grid&stage=`. Hạn đã qua tô rose ở bảng chương.
+- **Nhân sự** (`EditorSeriesCrewView`): khối lượng theo người là `HBarList` (độ dài = việc mở, đỏ khi có việc trễ, tooltip đủ 4 số).
+- **Sản xuất chương**: đã dùng `ChapterRail` (dựa trên `ChapterPicker` dùng chung) từ trước, không đổi.
+- **Màn duyệt kịch bản chuẩn** là `ScriptReviewView` (`chapters/:id/script/review`, đọc đúng bản Writer đã gửi): hàng đợi (E08), thông báo và danh sách tiền sản xuất ở tổng quan series cùng dẫn về đây. Tab Kịch bản trong sản xuất chương là bản xem nhanh, có link "Mở màn duyệt đầy đủ".
+- Dòng hàng đợi → `NeedsYouItem` dùng chung ở `utils/queueNeedsYou.ts` cho cả cấp Studio và Series.
+
 ## 3. Bố cục chung của màn duyệt
 
 Bản nộp ở giữa, cột phải có hai tab **Nhận xét** / **Kiểm tra**, thanh quyết định ở đáy cột phải.

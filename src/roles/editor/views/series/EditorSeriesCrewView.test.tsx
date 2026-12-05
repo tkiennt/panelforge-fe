@@ -217,6 +217,44 @@ describe('E06 · EditorSeriesCrewView (chỉ xem)', () => {
     expect(screen.queryByText(/chưa phân công đủ/)).not.toBeInTheDocument();
   });
 
+  it('khối lượng theo người là thanh ngang: dài theo việc mở, đỏ khi có việc trễ', async () => {
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
+      workload: [
+        {
+          userId: 'writer-1',
+          fullName: 'Thảo My',
+          role: 'Writer',
+          open: 2,
+          overdue: 0,
+          waitingReview: 1,
+          done: 5,
+        },
+        {
+          userId: 'artist-1',
+          fullName: 'Minh Anh',
+          role: 'Artist',
+          open: 6,
+          overdue: 2,
+          waitingReview: 3,
+          done: 10,
+        },
+      ],
+    } as any);
+    renderView();
+
+    const list = await screen.findByTestId('editor-workload');
+    const rows = Array.from(list.children) as HTMLElement[];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Minh Anh · Họa sĩ');
+    expect(rows[0]).toHaveAttribute(
+      'title',
+      'Minh Anh: 6 việc mở · 2 trễ hạn · 3 chờ duyệt · 10 đã xong',
+    );
+    expect(rows[0].querySelector('.bg-rose-500')).not.toBeNull();
+    expect(rows[1]).toHaveTextContent('Thảo My');
+    expect(within(list).queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('getSeriesProgress reject với lỗi có status: 403 → không có panel khối lượng, không có Alert', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockRejectedValueOnce(
       new SeriesRequestError('Forbidden', 403),

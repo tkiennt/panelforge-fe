@@ -3368,7 +3368,19 @@
       "waiting": "For you",
       "due": "Due"
     },
-    "pages": "{n} pages"
+    "pages": "{n} pages",
+    "needsYou": {
+      "title": "Waiting for you in this series",
+      "note": "longest wait first",
+      "empty": "Everything in this series is handled.",
+      "viewAll": "View all ({count})",
+      "showLess": "Show less",
+      "loadError": "Could not load the review queue",
+      "open": "Open"
+    },
+    "openStageGrid": "Open the {stage} grid",
+    "noTasks": "This chapter has no tasks yet",
+    "gridError": "Could not load the chapter task grid"
   },
   "seriesCrew": {
     "title": "Crew",
@@ -3392,7 +3404,9 @@
     "colRole": "Role",
     "colOverdue": "Overdue",
     "colWaitingReview": "Awaiting review",
-    "colDone": "Done"
+    "colDone": "Done",
+    "workloadTooltip": "{name}: {open} open · {overdue} overdue · {waiting} waiting for review · {done} done",
+    "workloadLegend": "Bar length = open tasks. Red bar: this person has overdue work."
   },
   "schedule": {
     "title": "Schedule",

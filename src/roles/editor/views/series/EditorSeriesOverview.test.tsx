@@ -10,6 +10,8 @@ import {
   type SeriesProgressDto,
 } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
+import { assignmentService } from '@/services/assignment.service';
+import type { StageTaskDto, TaskGridDto, TaskGridStageDto } from '@/types/pipeline';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import {
@@ -40,8 +42,13 @@ vi.mock('@/services/assignment.service', async (importOriginal) => {
         chapters: [],
         decisions: [],
       }),
+      getTaskGrid: vi.fn(),
     },
   };
+});
+vi.mock('@/services/pipeline.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/pipeline.service')>();
+  return { ...actual, pipelineService: { fetchPipelineStages: vi.fn().mockResolvedValue([]) } };
 });
 vi.mock('@/services/chapter.service', () => ({
   chapterService: { getChapterReadiness: vi.fn() },
@@ -83,6 +90,43 @@ const progress = (chapters: ChapterProgressDto[]): SeriesProgressDto => ({
   overdue: [],
   burndown: [],
 });
+
+const gridStage = (id: string, name: string, stageOrder: number): TaskGridStageDto => ({
+  id,
+  name,
+  stageOrder,
+  isApprovalGate: false,
+  granularity: 'Page',
+  isEnabled: true,
+  prerequisiteStageIds: [],
+});
+
+const task = (
+  id: string,
+  pipelineStageId: string,
+  pageId: string,
+  status: StageTaskDto['status'],
+): StageTaskDto => ({
+  id,
+  pipelineStageId,
+  pageId,
+  status,
+  isInputOutdated: false,
+  isStartable: true,
+  rowVersion: 1,
+});
+
+/** Ch.12: 2 trang, Phác thảo xong 1 / chờ duyệt 1, Lên mực chưa làm. */
+const grid: TaskGridDto = {
+  chapterId: 'ch-12',
+  stages: [gridStage('s-1', 'Phác thảo', 1), gridStage('s-2', 'Lên mực', 2)],
+  pages: [
+    { id: 'p-1', pageNumber: 1 },
+    { id: 'p-2', pageNumber: 2 },
+  ],
+  tasks: [task('t-1', 's-1', 'p-1', 'Approved'), task('t-2', 's-1', 'p-2', 'Submitted')],
+  lots: [],
+};
 
 const renderView = () =>
   renderWithProviders(<EditorSeriesOverview workspaceRole='EDITOR' />, {
@@ -157,38 +201,66 @@ describe('E04 · EditorSeriesOverview', () => {
     expect(screen.queryByText(/Lượt đọc/i)).not.toBeInTheDocument();
   });
 
-  it('chương sản xuất: hiện tiến độ công đoạn; bảng bỏ chương đã phát hành, cột Chờ bạn đúng', async () => {
+  it('chương sản xuất: tiến độ công đoạn lấy từ lưới việc, có cổng bố cục và link tới lưới', async () => {
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
+      progress([
+        chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' }),
+        chapter({ chapterId: 'ch-10', chapterNumber: 10, status: 'HandedOffAndPublished' }),
+      ]),
+    );
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(grid);
+    renderView();
+
+    expect(await screen.findByText('Tiến độ công đoạn · Ch.12 · 24 trang')).toBeInTheDocument();
+    expect(await screen.findByTestId('stage-bar-s-1')).toBeInTheDocument();
+    expect(screen.getByTestId('stage-gate-layout')).toHaveTextContent('1/2');
+    expect(assignmentService.getTaskGrid).toHaveBeenCalledWith('ch-12');
+    const row = screen.getByRole('link', { name: 'Ch.12 · Cơn bão đầu mùa' }).closest('tr')!;
+    expect(within(row).getByText('2')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ch\.10/ })).not.toBeInTheDocument();
+    expect(chapterService.getChapterReadiness).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lên mực' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/workspaces/ws-1/series/ser-ksg/production?chapter=ch-12&tab=grid&stage=s-2',
+    );
+  });
+
+  it('panel Việc chờ bạn chỉ liệt kê mục của series; hạn đã qua tô đỏ', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([
         chapter({
           chapterId: 'ch-12',
           chapterNumber: 12,
           title: 'Cơn bão đầu mùa',
-          stages: [
-            {
-              stageId: 's-1',
-              name: 'Phác thảo',
-              stageOrder: 1,
-              notStarted: 0,
-              inProgress: 2,
-              submitted: 1,
-              inReview: 1,
-              changesRequested: 0,
-              approved: 20,
-            },
-          ],
+          targetReleaseDate: '2020-01-01',
         }),
-        chapter({ chapterId: 'ch-10', chapterNumber: 10, status: 'HandedOffAndPublished' }),
       ]),
     );
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(grid);
     renderView();
 
-    expect(await screen.findByText('Tiến độ công đoạn · Ch.12 · 24 trang')).toBeInTheDocument();
-    expect(screen.getByText('Phác thảo')).toBeInTheDocument();
-    const row = screen.getByRole('link', { name: 'Ch.12 · Cơn bão đầu mùa' }).closest('tr')!;
-    expect(within(row).getByText('2')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Ch\.10/ })).not.toBeInTheDocument();
-    expect(chapterService.getChapterReadiness).not.toHaveBeenCalled();
+    const panel = await screen.findByTestId('panel-series-needs-you');
+    expect(within(panel).getByTestId('series-needs-you-item-q-1')).toBeInTheDocument();
+    expect(within(panel).getByTestId('series-needs-you-item-q-2')).toBeInTheDocument();
+    expect(within(panel).queryByTestId('series-needs-you-item-q-other')).not.toBeInTheDocument();
+    const row = (await screen.findByRole('link', { name: 'Ch.12 · Cơn bão đầu mùa' })).closest(
+      'tr',
+    )!;
+    expect(row.querySelector('[data-overdue]')).not.toBeNull();
+  });
+
+  it('series không còn việc chờ: panel thu về 1 dòng đã xử lý hết', async () => {
+    vi.mocked(useEditorQueue).mockReturnValue(makeEditorQueueResult({ queue: [] }));
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
+      progress([chapter({ chapterId: 'ch-12', chapterNumber: 12 })]),
+    );
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(grid);
+    renderView();
+
+    expect(await screen.findByTestId('series-needs-you-empty')).toHaveTextContent(
+      'Đã xử lý hết việc của series này.',
+    );
   });
 
   it('không có chương sản xuất: khối Tiền SX lấy từ readiness SCRIPT/BIBLE/SETUP', async () => {
@@ -218,11 +290,12 @@ describe('E04 · EditorSeriesOverview', () => {
     const preLink = screen.getByText('2/3').closest('a')!;
     expect(preLink).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-ksg/production?chapter=ch-13&tab=script',
+      '/workspaces/ws-1/series/ser-ksg/chapters/ch-13/script/review',
     );
   });
 
   it('bấm hàng bảng chương mở tab sản xuất của chương', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(grid);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' })]),
     );
