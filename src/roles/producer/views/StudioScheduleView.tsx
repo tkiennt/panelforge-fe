@@ -33,8 +33,8 @@ export interface StudioScheduleViewProps {
   /** Ẩn form đặt hạn (vai không phải Producer). */
   readOnly?: boolean;
   /**
-   * CTR-10 (plan 17 K2): phạm vi mặc định. `studio` (mặc định) giữ hành vi Producer, không có công tắc.
-   * `mine` chỉ hiện series tôi là thành viên và có công tắc xem cả studio (`?scope=studio`).
+   * CTR-10 (plan 17 K2): `studio` (mặc định, Producer) hiện mọi series; `mine` chỉ series tôi là thành viên.
+   * Không có công tắc sang cả studio: BE chỉ trả series người gọi là thành viên (Kiên chốt 05/12).
    */
   defaultScope?: ScheduleScope;
 }
@@ -74,19 +74,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
     enabled: Boolean(workspaceId),
   });
 
-  const canToggleScope = defaultScope === 'mine';
-  const scope: ScheduleScope =
-    canToggleScope && searchParams.get('scope') !== 'studio' ? 'mine' : 'studio';
-  const setScope = (next: string) =>
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        if (next === 'studio') params.set('scope', 'studio');
-        else params.delete('scope');
-        return params;
-      },
-      { replace: true },
-    );
+  const scope = defaultScope;
   // Vai nằm ở series (spec D10): series có `currentUserRole` là series của tôi.
   const scopedSeries = React.useMemo(
     () =>
@@ -234,25 +222,6 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
         }
         actions={
           <div className='flex flex-wrap items-center gap-2'>
-            {canToggleScope && (
-              <SegTabs
-                aria-label={t('producer.schedule.scopeAria')}
-                value={scope}
-                onChange={setScope}
-                items={[
-                  {
-                    id: 'mine',
-                    label: t('producer.schedule.scopeMine'),
-                    testId: 'schedule-scope-mine',
-                  },
-                  {
-                    id: 'studio',
-                    label: t('producer.schedule.scopeStudio'),
-                    testId: 'schedule-scope-studio',
-                  },
-                ]}
-              />
-            )}
             <SegTabs
               aria-label={t('producer.schedule.viewAria')}
               value={view}
