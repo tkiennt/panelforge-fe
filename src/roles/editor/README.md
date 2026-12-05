@@ -29,6 +29,7 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 - **Tổng quan series** (`views/series/EditorSeriesOverview`): KPI Chờ bạn duyệt kèm vòng tròn theo loại việc của series; ô CR mở ẩn khi lỗi số liệu (đã có Alert), ô Vòng sửa TB ẩn khi chưa có số. Panel **Việc chờ bạn ở series** dùng `NeedsYouPanel` dạng `compact` (tối đa 5, rỗng = 1 dòng emerald). **Tiến độ công đoạn** lấy từ lưới việc của chương đang sản xuất qua `buildPipelineSummary` (bỏ công đoạn tắt, có vạch cổng `StageGateMarker` dùng chung với Producer); tên công đoạn và đoạn thanh mở `production?tab=grid&stage=`. Hạn đã qua tô rose ở bảng chương.
 - **Nhân sự** (`EditorSeriesCrewView`): khối lượng theo người là `HBarList` (độ dài = việc mở, đỏ khi có việc trễ, tooltip đủ 4 số).
 - **Sản xuất chương**: đã dùng `ChapterRail` (dựa trên `ChapterPicker` dùng chung) từ trước, không đổi.
+- **Màn duyệt kịch bản chuẩn** là `ScriptReviewView` (`chapters/:id/script/review`, đọc đúng bản Writer đã gửi): hàng đợi (E08), thông báo và danh sách tiền sản xuất ở tổng quan series cùng dẫn về đây. Tab Kịch bản trong sản xuất chương là bản xem nhanh, có link "Mở màn duyệt đầy đủ".
 - Dòng hàng đợi → `NeedsYouItem` dùng chung ở `utils/queueNeedsYou.ts` cho cả cấp Studio và Series.
 
 ## 3. Bố cục chung của màn duyệt

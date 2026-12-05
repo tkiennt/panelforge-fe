@@ -16,7 +16,11 @@ import { chapterService, type ReadinessCheckDto } from '@/services/chapter.servi
 import { getSeriesDashboard } from '@/services/pending/seriesDashboard.adapter';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import { assignmentService } from '@/services/assignment.service';
-import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
+import {
+  buildChapterProductionUrl,
+  buildEditorReviewQueueUrl,
+  buildScriptReviewUrl,
+} from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -544,10 +548,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 return (
                   <li key={c.chapterId}>
                     <Link
-                      to={buildChapterProductionUrl(workspaceId, seriesId, {
-                        chapterId: c.chapterId,
-                        tab: 'script',
-                      })}
+                      to={buildScriptReviewUrl(workspaceId, seriesId, c.chapterId)}
                       className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-studio-paper-warm dark:hover:bg-stone-800'
                     >
                       <span
