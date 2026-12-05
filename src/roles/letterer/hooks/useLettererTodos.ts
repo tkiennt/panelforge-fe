@@ -6,6 +6,7 @@ import { assignmentService, type MyTaskLotDto } from '@/services/assignment.serv
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
 import { formatPageRange } from '@/shared/ui/dashboard/format';
 import { buildLettererDeskUrl } from '@/app/routePaths';
+import { isLettererLot, todosFromEditions, todosFromLots } from '@/shared/lib/myTodos';
 
 export interface DueInfo {
   days: number;
@@ -86,11 +87,7 @@ export const getLanguageDisplayName = (code: string, lang = 'vi'): string => {
   }
 };
 
-export const isLettererLot = (lot: Pick<MyTaskLotDto, 'assignedRole' | 'stageName'>) => {
-  const role = String(lot.assignedRole || '').toUpperCase();
-  const stage = (lot.stageName || '').toLowerCase();
-  return role === 'LETTERER' || stage.includes('chữ') || stage.includes('letter');
-};
+export { isLettererLot };
 
 export function computeDueInfo(
   dueDate?: string | null,
@@ -161,209 +158,146 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
   const result = useMemo(() => {
     const lots = lotsQuery.data ?? [];
     const editions = editionsQuery.data ?? [];
-
     const lettererLots = lots.filter(isLettererLot);
-
     const wsEditions = editions.filter((ed) => ed.workspaceId === workspaceId);
+
+    // CTR-02: đọc chung mô hình việc với Bàn việc của tôi; ở đây chỉ tách mỗi lô thành dòng theo trạng thái trang.
+    const shared = [
+      ...todosFromLots(workspaceId, '', lettererLots),
+      ...todosFromEditions(wsEditions).filter((item) => item.edition?.status === 'Draft'),
+    ];
 
     const todos: LettererTodo[] = [];
     let readyCount = 0;
     let reworkCount = 0;
     let reviewCount = 0;
-    let draftEditionsCount = 0;
-
-    const seriesIdsWithWork = new Set<string>();
+    const seriesIdsWithWork = new Set<string>(
+      [...lettererLots, ...wsEditions].map((item) => item.seriesId),
+    );
     const seriesTodoCounts: Record<string, number> = {};
+    const push = (todo: LettererTodo) => {
+      todos.push(todo);
+      seriesTodoCounts[todo.seriesId] = (seriesTodoCounts[todo.seriesId] || 0) + 1;
+    };
 
-    for (const lot of lettererLots) {
-      seriesIdsWithWork.add(lot.seriesId);
+    for (const item of shared) {
+      const base = {
+        seriesId: item.seriesId,
+        seriesTitle: item.seriesTitle,
+        chapterId: item.chapterId,
+        chapterNumber: item.chapterNumber,
+        chapterTitle: item.chapterTitle,
+        dueDate: item.dueDate,
+        dueInfo: computeDueInfo(item.dueDate, t),
+      };
 
-      const tasks = lot.tasks || [];
-      const reworkPages: number[] = [];
-      const inProgressPages: number[] = [];
-      const readyPages: number[] = [];
-
-      for (const cell of tasks) {
-        if (cell.pageNumber == null || cell.pageNumber <= 0) continue;
-        const pageNum = cell.pageNumber;
-        const st = cell.status;
-
-        if (st === 'ReworkRequired') {
-          reworkPages.push(pageNum);
-          reworkCount++;
-        } else if (st === 'InProgress') {
-          inProgressPages.push(pageNum);
-          readyCount++;
-        } else if (st === 'Submitted' || st === 'UnderReview') {
-          reviewCount++;
-        } else if (cell.isStartable) {
-          readyPages.push(pageNum);
-          readyCount++;
-        }
+      if (item.kind === 'edition' && item.edition) {
+        const ed = item.edition;
+        const langName = getLanguageDisplayName(ed.languageCode, lang);
+        const rework = item.bucket === 'rework';
+        push({
+          ...base,
+          id: `ed-${ed.editionId}-${rework ? 'rework' : 'draft'}`,
+          kind: 'edition',
+          editionId: ed.editionId,
+          languageCode: ed.languageCode,
+          level: rework ? 'bad' : 'warn',
+          chipLabel: rework
+            ? t('letterer.todos.chipRework', 'Cần sửa')
+            : t('letterer.todos.chipDoing', 'Đang làm'),
+          chipTone: rework ? 'danger' : 'info',
+          title: rework
+            ? t('letterer.todos.reworkEdition', {
+                lang: langName,
+                defaultValue: `Sửa bản dịch ${langName} theo Editor`,
+              })
+            : t('letterer.todos.translateEdition', {
+                lang: langName,
+                defaultValue: `Dịch ${langName}`,
+              }),
+          description: `Ch.${ed.chapterNumber} · ${ed.pageCount} ${t('letterer.todos.pages', 'trang')}`,
+          actionLabel: t('letterer.todos.actionOpenTranslation', 'Mở bàn dịch'),
+          targetUrl: buildLettererDeskUrl(workspaceId, ed.seriesId, {
+            chapterId: ed.chapterId,
+            lang: ed.languageCode,
+          }),
+          isEditorReviewRequested: rework || undefined,
+        });
+        continue;
       }
 
-      const dueInfo = computeDueInfo(lot.dueDate, t);
+      if (item.kind !== 'lot' || !item.lot) continue;
+      const lotId = item.lot.id;
+      const { rework, inProgress, ready, review } = item.pagesByState;
+      readyCount += inProgress.length + ready.length;
+      reworkCount += rework.length;
+      reviewCount += review.length;
 
-      if (reworkPages.length > 0) {
-        const firstPage = reworkPages[0];
-        const todo: LettererTodo = {
-          id: `lot-${lot.id}-rework`,
-          kind: 'lot',
-          lotId: lot.id,
-          pages: reworkPages,
+      const rows: Array<{
+        pages: number[];
+        suffix: string;
+        level: LettererTodo['level'];
+        chipLabel: string;
+        chipTone: LettererTodo['chipTone'];
+        title: string;
+        actionLabel: string;
+        isEditorReviewRequested?: boolean;
+      }> = [
+        {
+          pages: rework,
+          suffix: 'rework',
           level: 'bad',
           chipLabel: t('letterer.todos.chipRework', 'Cần sửa'),
           chipTone: 'danger',
           title: t('letterer.todos.reworkLettering', 'Sửa chữ theo yêu cầu của Editor'),
-          description: `Ch.${lot.chapterNumber} · ${formatPageRange(reworkPages, lang)}`,
-          seriesId: lot.seriesId,
-          seriesTitle: lot.seriesTitle,
-          chapterId: lot.chapterId,
-          chapterNumber: lot.chapterNumber,
-          chapterTitle: lot.chapterTitle,
-          pageNumber: firstPage,
-          dueDate: lot.dueDate,
-          dueInfo,
           actionLabel: t('letterer.todos.actionOpen', 'Mở'),
-          targetUrl: buildLettererDeskUrl(workspaceId, lot.seriesId, {
-            chapterId: lot.chapterId,
-            page: firstPage,
-          }),
           isEditorReviewRequested: true,
-        };
-        todos.push(todo);
-        seriesTodoCounts[lot.seriesId] = (seriesTodoCounts[lot.seriesId] || 0) + 1;
-      }
-
-      if (inProgressPages.length > 0) {
-        const firstPage = inProgressPages[0];
-        const todo: LettererTodo = {
-          id: `lot-${lot.id}-inprogress`,
-          kind: 'lot',
-          lotId: lot.id,
-          pages: inProgressPages,
+        },
+        {
+          pages: inProgress,
+          suffix: 'inprogress',
           level: 'warn',
           chipLabel: t('letterer.todos.chipDoing', 'Đang làm'),
           chipTone: 'info',
           title: t('letterer.todos.inProgressLettering', 'Đặt chữ đang làm'),
-          description: `Ch.${lot.chapterNumber} · ${formatPageRange(inProgressPages, lang)}`,
-          seriesId: lot.seriesId,
-          seriesTitle: lot.seriesTitle,
-          chapterId: lot.chapterId,
-          chapterNumber: lot.chapterNumber,
-          chapterTitle: lot.chapterTitle,
-          pageNumber: firstPage,
-          dueDate: lot.dueDate,
-          dueInfo,
           actionLabel: t('letterer.todos.actionContinue', 'Làm tiếp'),
-          targetUrl: buildLettererDeskUrl(workspaceId, lot.seriesId, {
-            chapterId: lot.chapterId,
-            page: firstPage,
-          }),
-        };
-        todos.push(todo);
-        seriesTodoCounts[lot.seriesId] = (seriesTodoCounts[lot.seriesId] || 0) + 1;
-      }
-
-      if (readyPages.length > 0) {
-        const firstPage = readyPages[0];
-        const todo: LettererTodo = {
-          id: `lot-${lot.id}-ready`,
-          kind: 'lot',
-          lotId: lot.id,
-          pages: readyPages,
+        },
+        {
+          pages: ready,
+          suffix: 'ready',
           level: 'todo',
           chipLabel: t('letterer.todos.chipReady', 'Sẵn sàng'),
           chipTone: 'success',
           title: t('letterer.todos.readyLettering', 'Trang đã duyệt bố cục — có thể đặt chữ'),
-          description: `Ch.${lot.chapterNumber} · ${formatPageRange(readyPages, lang)}`,
-          seriesId: lot.seriesId,
-          seriesTitle: lot.seriesTitle,
-          chapterId: lot.chapterId,
-          chapterNumber: lot.chapterNumber,
-          chapterTitle: lot.chapterTitle,
-          pageNumber: firstPage,
-          dueDate: lot.dueDate,
-          dueInfo,
           actionLabel: t('letterer.todos.actionStart', 'Bắt đầu'),
-          targetUrl: buildLettererDeskUrl(workspaceId, lot.seriesId, {
-            chapterId: lot.chapterId,
+        },
+      ];
+
+      for (const row of rows) {
+        if (row.pages.length === 0) continue;
+        const firstPage = row.pages[0];
+        push({
+          ...base,
+          id: `lot-${lotId}-${row.suffix}`,
+          kind: 'lot',
+          lotId,
+          pages: row.pages,
+          level: row.level,
+          chipLabel: row.chipLabel,
+          chipTone: row.chipTone,
+          title: row.title,
+          description: `Ch.${item.chapterNumber} · ${formatPageRange(row.pages, lang)}`,
+          pageNumber: firstPage,
+          actionLabel: row.actionLabel,
+          targetUrl: buildLettererDeskUrl(workspaceId, item.seriesId, {
+            chapterId: item.chapterId,
             page: firstPage,
           }),
-        };
-        todos.push(todo);
-        seriesTodoCounts[lot.seriesId] = (seriesTodoCounts[lot.seriesId] || 0) + 1;
-      }
-    }
-
-    for (const ed of wsEditions) {
-      seriesIdsWithWork.add(ed.seriesId);
-      const langName = getLanguageDisplayName(ed.languageCode, lang);
-
-      if (ed.status === 'Draft') {
-        draftEditionsCount++;
-        const targetUrl = buildLettererDeskUrl(workspaceId, ed.seriesId, {
-          chapterId: ed.chapterId,
-          lang: ed.languageCode,
+          ...(row.isEditorReviewRequested ? { isEditorReviewRequested: true } : {}),
         });
-
-        if (ed.lastReviewComment) {
-          const todo: LettererTodo = {
-            id: `ed-${ed.editionId}-rework`,
-            kind: 'edition',
-            editionId: ed.editionId,
-            languageCode: ed.languageCode,
-            level: 'bad',
-            chipLabel: t('letterer.todos.chipRework', 'Cần sửa'),
-            chipTone: 'danger',
-            title: t('letterer.todos.reworkEdition', {
-              lang: langName,
-              defaultValue: `Sửa bản dịch ${langName} theo Editor`,
-            }),
-            description: `Ch.${ed.chapterNumber} · ${ed.pageCount} ${t('letterer.todos.pages', 'trang')}`,
-            seriesId: ed.seriesId,
-            seriesTitle: ed.seriesTitle,
-            chapterId: ed.chapterId,
-            chapterNumber: ed.chapterNumber,
-            chapterTitle: ed.chapterTitle,
-            actionLabel: t('letterer.todos.actionOpenTranslation', 'Mở bàn dịch'),
-            targetUrl,
-            isEditorReviewRequested: true,
-            dueDate: null,
-            dueInfo: null,
-          };
-          todos.push(todo);
-          seriesTodoCounts[ed.seriesId] = (seriesTodoCounts[ed.seriesId] || 0) + 1;
-        } else {
-          const todo: LettererTodo = {
-            id: `ed-${ed.editionId}-draft`,
-            kind: 'edition',
-            editionId: ed.editionId,
-            languageCode: ed.languageCode,
-            level: 'warn',
-            chipLabel: t('letterer.todos.chipDoing', 'Đang làm'),
-            chipTone: 'info',
-            title: t('letterer.todos.translateEdition', {
-              lang: langName,
-              defaultValue: `Dịch ${langName}`,
-            }),
-            description: `Ch.${ed.chapterNumber} · ${ed.pageCount} ${t('letterer.todos.pages', 'trang')}`,
-            seriesId: ed.seriesId,
-            seriesTitle: ed.seriesTitle,
-            chapterId: ed.chapterId,
-            chapterNumber: ed.chapterNumber,
-            chapterTitle: ed.chapterTitle,
-            actionLabel: t('letterer.todos.actionOpenTranslation', 'Mở bàn dịch'),
-            targetUrl,
-            dueDate: null,
-            dueInfo: null,
-          };
-          todos.push(todo);
-          seriesTodoCounts[ed.seriesId] = (seriesTodoCounts[ed.seriesId] || 0) + 1;
-        }
       }
     }
-
+    const draftEditionsCount = shared.filter((item) => item.kind === 'edition').length;
     const levelOrder: Record<string, number> = { bad: 0, warn: 1, todo: 2 };
     todos.sort((a, b) => {
       const aDays = a.dueInfo ? a.dueInfo.days : 999999;

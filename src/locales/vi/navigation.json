@@ -306,5 +306,36 @@
     "tabLoc": "Bản dịch",
     "tabScript": "Kịch bản",
     "tabPipe": "Tiến độ chương"
+  },
+  "nav": {
+    "groups": {
+      "studio": "STUDIO",
+      "mine": "CỦA TÔI",
+      "manage": "QUẢN TRỊ",
+      "series": "SERIES",
+      "seriesResources": "TÀI NGUYÊN SERIES",
+      "production": "SẢN XUẤT"
+    },
+    "items": {
+      "overview": "Tổng quan",
+      "myWork": "Việc của tôi",
+      "revisionRequests": "Yêu cầu chỉnh sửa",
+      "taskBoard": "Bảng việc",
+      "schedule": "Lịch",
+      "people": "Nhân sự",
+      "revenue": "Doanh thu",
+      "studioSettings": "Cài đặt studio",
+      "seriesOverview": "Tổng quan series",
+      "bible": "Series Bible",
+      "readSeries": "Đọc bộ truyện",
+      "crew": "Nhân sự",
+      "storageAndAi": "Lưu trữ & AI",
+      "chapterProduction": "Sản xuất chương",
+      "script": "Kịch bản"
+    },
+    "back": {
+      "studioOverview": "Tổng quan studio",
+      "allStudios": "Tất cả studio"
+    }
   }
 }

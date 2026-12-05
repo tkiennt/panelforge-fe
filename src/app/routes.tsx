@@ -219,11 +219,6 @@ const EditorReviewQueueView = lazy(() =>
     default: m.EditorReviewQueueView,
   })),
 );
-const EditorScheduleView = lazy(() =>
-  import('@/roles/editor/views/studio/EditorScheduleView').then((m) => ({
-    default: m.EditorScheduleView,
-  })),
-);
 const EditorSeriesOverview = lazy(() =>
   import('@/roles/editor/views/series/EditorSeriesOverview').then((m) => ({
     default: m.EditorSeriesOverview,
@@ -1025,15 +1020,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         PUBLISHER: (
                           <PublisherDeskView onShowToast={showToast} initialTab='published' />
                         ),
-                        EDITOR: (
-                          <EditorScheduleView
-                            currentUserId={currentUserInfo?.id}
-                            workspaceRole={currentWorkspaceRole}
-                          />
-                        ),
                       }}
                       fallback={
-                        <StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />
+                        <StudioScheduleView
+                          readOnly={currentWorkspaceRole !== 'PRODUCER'}
+                          defaultScope={currentWorkspaceRole === 'PRODUCER' ? 'studio' : 'mine'}
+                        />
                       }
                     />
                   }

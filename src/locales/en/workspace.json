@@ -1320,7 +1320,7 @@
     "bucket": {
       "inProgress": "In progress",
       "rework": "Needs fixes",
-      "toReview": "To review"
+      "toReview": "Needs review"
     },
     "filterStudio": "Filter by studio",
     "filterRole": "Filter by role",
@@ -1338,6 +1338,29 @@
     "openMyWork": "My work",
     "retry": "Retry",
     "editionLoadError": "Could not load translation tasks"
+  },
+  "myTodos": {
+    "empty": "No tasks.",
+    "group": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "later": "Later",
+      "none": "No due date"
+    },
+    "state": {
+      "rework": "Needs changes",
+      "toReview": "To review",
+      "waitingReview": "Awaiting review"
+    },
+    "action": {
+      "start": "Start",
+      "continue": "Continue",
+      "fix": "Fix",
+      "review": "Review",
+      "view": "View",
+      "openTranslation": "Open translation desk"
+    }
   },
   "editorOverview": {
     "greeting": "Hello {name}",
@@ -1408,6 +1431,7 @@
     }
   },
   "editorReviewQueue": {
+    "title": "Needs review",
     "subtitle": "Grouped by phase · longest waiting first",
     "loadErrorTitle": "Failed to load review queue",
     "loadErrorDesc": "Unable to load review data. Please try again.",
@@ -1567,7 +1591,12 @@
       "setDueAria": "Release date for Ch.{number}",
       "setDueSave": "Set date",
       "setDueConflict": "Someone else just updated this chapter. It has been reloaded; set the date again.",
-      "setDueFailed": "Could not set the chapter date."
+      "setDueFailed": "Could not set the chapter date.",
+      "scopeAria": "Schedule scope",
+      "scopeMine": "Mine",
+      "scopeStudio": "Whole studio",
+      "noMySeries": "You are not on any series in this studio yet",
+      "noMySeriesHint": "Choose \"Whole studio\" to see every series."
     },
     "members": {
       "title": "Team",

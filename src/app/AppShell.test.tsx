@@ -92,7 +92,7 @@ describe('AppShell Component', () => {
       expect.stringContaining('/workspaces/ws-1/series/ser-1/production'),
     );
     expect(within(sidebar).getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
-    expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent('Việc của tôi');
+    expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent('Tổng quan studio');
     const scriptLink = within(sidebar).getByRole('link', { name: /Kịch bản/i });
     expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ đọc/i));
     expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
@@ -175,7 +175,10 @@ describe('AppShell Component', () => {
         'href',
         expect.stringContaining('/workspaces/ws-1/schedule?series=ser-1'),
       );
-      expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent(/^Việc của tôi/);
+      // Nút quay lại trong series luôn lên tổng quan studio (plan 17 §3.7).
+      expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent(
+        /^Tổng quan studio/,
+      );
     },
   );
 
@@ -212,7 +215,11 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
+    // K1: Editor có "Việc của tôi" như mọi vai, mở màn Cần duyệt của series.
+    expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/workspaces/ws-1/review-queue?series=ser-1'),
+    );
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
 
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
@@ -342,7 +349,7 @@ describe('AppShell Component', () => {
     expect(studioRow).toHaveTextContent('Tổng quan studio');
     expect(studioRow).toHaveTextContent('Studio Test');
     fireEvent.click(studioRow);
-    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/overview');
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1');
     unmount();
 
     renderInRouter(
@@ -744,7 +751,7 @@ describe('AppShell Component', () => {
     fireEvent.click(enBtn);
 
     // Kiểm tra các nhãn điều hướng đổi sang English
-    expect(screen.getByText('Chapter Production')).toBeInTheDocument();
+    expect(screen.getByText('Chapter production')).toBeInTheDocument();
     expect(screen.getByText('SERIES RESOURCES')).toBeInTheDocument();
 
     // Chuyển lại về Tiếng Việt
@@ -845,7 +852,10 @@ describe('AppShell Component', () => {
       expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
       expect(within(header).queryByTestId('studio-hub-create-series')).not.toBeInTheDocument();
       const sidebar = screen.getByTestId('app-shell-sidebar');
-      expect(within(sidebar).getByText('Bảng việc')).toBeInTheDocument();
+      expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('/workspaces/ws-1/board'),
+      );
     });
 
     it('Editor có thanh trái ở trang chủ studio, không còn thanh tab Studio; Artist cũng không có', () => {
@@ -860,7 +870,11 @@ describe('AppShell Component', () => {
       const { unmount } = renderStudioRoute(editorUser);
       expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
       const sidebar = screen.getByTestId('app-shell-sidebar');
-      expect(within(sidebar).getByText('Cần duyệt')).toBeInTheDocument();
+      // K1: nhãn sidebar là "Việc của tôi", đích là màn Cần duyệt.
+      expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('/workspaces/ws-1/review-queue'),
+      );
       // Bảng việc của Editor nằm trong tab Phân công của từng chương, không còn mục riêng.
       expect(within(sidebar).queryByText('Bảng việc')).not.toBeInTheDocument();
 
@@ -1018,7 +1032,8 @@ describe('AppShell Component', () => {
     renderInRouter(producerUser, '/workspaces/ws-1/overview');
 
     expect(screen.getByText('Tổng quan')).toBeInTheDocument();
-    expect(screen.getByText('Bảng việc')).toBeInTheDocument();
+    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
+    expect(screen.getByText('QUẢN TRỊ')).toBeInTheDocument();
     expect(screen.getByText('Lịch')).toBeInTheDocument();
     expect(screen.getByText('Nhân sự')).toBeInTheDocument();
     expect(screen.getByText('Doanh thu')).toBeInTheDocument();
@@ -1060,7 +1075,7 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
+    expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();
   });
 });
