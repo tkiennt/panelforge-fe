@@ -3368,7 +3368,19 @@
       "waiting": "Chờ bạn",
       "due": "Hạn"
     },
-    "pages": "{n} trang"
+    "pages": "{n} trang",
+    "needsYou": {
+      "title": "Việc chờ bạn ở series",
+      "note": "chờ lâu nhất trước",
+      "empty": "Đã xử lý hết việc của series này.",
+      "viewAll": "Xem tất cả ({count})",
+      "showLess": "Thu gọn",
+      "loadError": "Không tải được hàng đợi duyệt",
+      "open": "Mở"
+    },
+    "openStageGrid": "Mở lưới công đoạn {stage}",
+    "noTasks": "Chương chưa có việc",
+    "gridError": "Không tải được lưới việc của chương"
   },
   "seriesCrew": {
     "title": "Nhân sự",
@@ -3392,7 +3404,9 @@
     "colRole": "Vai trò",
     "colOverdue": "Trễ hạn",
     "colWaitingReview": "Chờ duyệt",
-    "colDone": "Đã xong"
+    "colDone": "Đã xong",
+    "workloadTooltip": "{name}: {open} việc mở · {overdue} trễ hạn · {waiting} chờ duyệt · {done} đã xong",
+    "workloadLegend": "Độ dài thanh = số việc mở. Thanh đỏ: người đang có việc trễ hạn."
   },
   "schedule": {
     "title": "Lịch",

@@ -19,7 +19,7 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { SeriesCrewList } from '@/shared/features/series-crew/SeriesCrewList';
-import { Panel, PhasePill } from '@/shared/ui/dashboard';
+import { HBarList, Panel, PhasePill } from '@/shared/ui/dashboard';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
 import type { TaskGridDto } from '@/types';
 
@@ -260,68 +260,30 @@ export const EditorSeriesCrewView: React.FC = () => {
               {t('production.seriesCrew.workloadEmpty', 'Chưa có việc được giao')}
             </p>
           ) : (
-            <div className='overflow-x-auto'>
-              <table
-                className='w-full min-w-[560px] text-left text-sm'
+            <>
+              <HBarList
                 data-testid='editor-workload'
-              >
-                <thead>
-                  <tr className='border-b border-studio-line-soft text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
-                    <th className='p-2 font-medium'>
-                      {t('production.seriesCrew.member', 'Thành viên')}
-                    </th>
-                    <th className='p-2 font-medium'>
-                      {t('production.seriesCrew.colRole', 'Vai trò')}
-                    </th>
-                    <th className='p-2 text-right font-medium'>
-                      {t('production.seriesCrew.openWork', 'Việc mở')}
-                    </th>
-                    <th className='p-2 text-right font-medium'>
-                      {t('production.seriesCrew.colOverdue', 'Trễ hạn')}
-                    </th>
-                    <th className='p-2 text-right font-medium'>
-                      {t('production.seriesCrew.colWaitingReview', 'Chờ duyệt')}
-                    </th>
-                    <th className='p-2 text-right font-medium'>
-                      {t('production.seriesCrew.colDone', 'Đã xong')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {workload.map((w) => (
-                    <tr
-                      key={`${w.userId}-${w.role}`}
-                      className='border-b border-studio-line-soft dark:border-stone-800'
-                    >
-                      <td className='p-2 font-medium text-studio-ink dark:text-stone-100'>
-                        {w.fullName}
-                      </td>
-                      <td className='p-2 text-xs text-studio-ink-muted dark:text-stone-400'>
-                        {roleLabel(w.role)}
-                      </td>
-                      <td className='p-2 text-right tabular-nums text-studio-ink-muted dark:text-stone-300'>
-                        {numberFmt.format(w.open)}
-                      </td>
-                      <td
-                        className={
-                          w.overdue > 0
-                            ? 'p-2 text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400'
-                            : 'p-2 text-right tabular-nums text-studio-ink-faint dark:text-stone-500'
-                        }
-                      >
-                        {numberFmt.format(w.overdue)}
-                      </td>
-                      <td className='p-2 text-right tabular-nums text-studio-ink-muted dark:text-stone-300'>
-                        {numberFmt.format(w.waitingReview)}
-                      </td>
-                      <td className='p-2 text-right tabular-nums text-studio-ink-muted dark:text-stone-300'>
-                        {numberFmt.format(w.done)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                items={workload.map((w) => ({
+                  label: [w.fullName, roleLabel(w.role)].filter(Boolean).join(' · '),
+                  value: w.open,
+                  countText: numberFmt.format(w.open),
+                  tone: w.overdue > 0 ? 'bad' : 'doing',
+                  tooltip: t('production.seriesCrew.workloadTooltip', {
+                    name: w.fullName,
+                    open: numberFmt.format(w.open),
+                    overdue: numberFmt.format(w.overdue),
+                    waiting: numberFmt.format(w.waitingReview),
+                    done: numberFmt.format(w.done),
+                  }),
+                }))}
+              />
+              <p className='mt-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
+                {t(
+                  'production.seriesCrew.workloadLegend',
+                  'Độ dài thanh = số việc mở. Thanh đỏ: người đang có việc trễ hạn.',
+                )}
+              </p>
+            </>
           )}
         </Panel>
       )}

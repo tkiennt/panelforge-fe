@@ -7,7 +7,7 @@ import {
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, Plus, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Plus } from 'lucide-react';
 import { Card, PageHeader } from '@/shared/ui/Surface';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
@@ -64,37 +64,7 @@ import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
-
-/** Vạch cổng duyệt giữa hai nhóm công đoạn: emerald khi đã duyệt hết, amber khi còn trang chờ duyệt. */
-const StageGateMarker: React.FC<{
-  label: string;
-  approved: number;
-  waiting: number;
-  total: number;
-}> = ({ label, approved, waiting, total }) => {
-  const tone =
-    total > 0 && approved >= total
-      ? 'text-emerald-700 dark:text-emerald-300'
-      : waiting > 0
-        ? 'text-amber-700 dark:text-amber-300'
-        : 'text-studio-ink-subtle dark:text-stone-400';
-  return (
-    <div
-      className={`flex items-center gap-2 py-0.5 text-xs ${tone}`}
-      data-testid='stage-gate-layout'
-    >
-      <ShieldCheck className='size-3.5 shrink-0' aria-hidden='true' />
-      <span className='font-medium'>{label}</span>
-      <span
-        className='h-0 flex-1 border-t border-dashed border-current opacity-40'
-        aria-hidden='true'
-      />
-      <span className='tabular-nums'>
-        {approved}/{total}
-      </span>
-    </div>
-  );
-};
+import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
 
 interface PreProductionRowProps {
   chapter: ChapterDto;

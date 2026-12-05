@@ -16,9 +16,9 @@ import {
   phasePercents,
   isUnpublished,
 } from '@/roles/editor/utils/chapterProgress';
-import { formatDate, formatRelativeWait } from '@/shared/ui/dashboard/format';
-import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
-import { targetToHref } from '@/roles/editor/utils/targetToHref';
+import { formatDate } from '@/shared/ui/dashboard/format';
+import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
+import { queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
 import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import {
@@ -41,7 +41,7 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { getAvatarColor } from '@/shared/ui/dashboard/AvatarInitials';
 import { parseScheduleDate } from '@/shared/lib/schedule';
-import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
+import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import {
   SeriesCompactList,
   SeriesCompactListSkeleton,
@@ -54,7 +54,6 @@ const SERIES_FILTER_THRESHOLD = 6;
 type EditorSeriesSort = 'waiting' | 'az';
 
 /** Chờ lâu hơn mức này thì việc lên mức gấp trong "Làm ngay". */
-const LONG_WAIT_MS = 48 * 60 * 60 * 1000;
 
 const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
 const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
@@ -252,20 +251,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   }));
 
   const now = mountedAt;
-  const doNowItems: NeedsYouItem[] = editorQueue.queue.map((item, idx) => {
-    const desc = describeQueueItem(item, t, lang);
-    const waitedMs = item.waitingSince ? now - new Date(item.waitingSince).getTime() : 0;
-    const waitText = item.waitingSince
-      ? formatRelativeWait(item.waitingSince, undefined, lang)
-      : '';
-    return {
-      id: item.id ?? `do-now-${idx}`,
-      severity: item.kind === 'Dispute' || waitedMs > LONG_WAIT_MS ? 'bad' : 'warn',
-      title: desc.title,
-      description: [item.seriesTitle, desc.subtitle, waitText].filter(Boolean).join(' · '),
-      actionLabel: t('editorOverview.openItem', 'Mở'),
-      href: targetToHref(item.target, workspaceId, item.seriesId),
-    };
+  const doNowItems = queueToNeedsYouItems(editorQueue.queue, {
+    t,
+    lang,
+    workspaceId,
+    now,
+    actionLabel: t('editorOverview.openItem', 'Mở'),
   });
 
   const today = new Date(mountedAt).setHours(0, 0, 0, 0);
