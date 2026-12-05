@@ -6,13 +6,15 @@ import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { assignmentService } from '@/services/assignment.service';
 import { panelService } from '@/services/panel.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
-import {
-  EDITION_STEP_TONE,
-  buildTranslationDeskUrl,
-} from '@/shared/features/language-edition/editionFlow';
+import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
 
 import type { MyWorkStudioDto } from '@/types/pipeline';
-import { flattenMyWork, type WorkBucket } from './myWorkItems';
+import {
+  filterTodos,
+  todosFromEditions,
+  todosFromMyWork,
+  type WorkBucket,
+} from '@/shared/lib/myTodos';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
@@ -70,7 +72,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
     loadEditionTasks();
   }, [loadMainWork, loadEditionTasks]);
 
-  const items = useMemo(() => flattenMyWork(studios ?? []), [studios]);
+  const items = useMemo(() => todosFromMyWork(studios ?? []), [studios]);
   useEffect(() => {
     if (typeof panelService?.getPanelsByPage !== 'function') return;
     const pageIds = Array.from(
@@ -102,9 +104,16 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
     [items, roleFilter],
   );
   const visible = roleFilteredItems.filter((i) => !studioFilter || i.workspaceId === studioFilter);
-  const visibleEditionTasks = useMemo(
-    () => editionTasks.filter((task) => !studioFilter || task.workspaceId === studioFilter),
-    [editionTasks, studioFilter],
+  const visibleEditionTodos = useMemo(
+    () =>
+      filterTodos(
+        todosFromEditions(
+          editionTasks,
+          Object.fromEntries((studios ?? []).map((s) => [s.workspaceId, s.workspaceName])),
+        ),
+        { workspaceId: studioFilter || undefined },
+      ),
+    [editionTasks, studios, studioFilter],
   );
   const counts: Record<WorkBucket, number> = {
     inProgress: visible.filter((i) => i.bucket === 'inProgress').length,
@@ -152,7 +161,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
         </div>
       )}
 
-      {(visibleEditionTasks.length > 0 || Boolean(editionError)) && (
+      {(visibleEditionTodos.length > 0 || Boolean(editionError)) && (
         <section className='space-y-2' data-testid='my-translation-tasks'>
           <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
             <Languages className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
@@ -170,17 +179,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
             </div>
           ) : (
             <ul className='space-y-2'>
-              {visibleEditionTasks.map((task) => {
-                const href = buildTranslationDeskUrl(
-                  task.workspaceId,
-                  task.seriesId,
-                  task.chapterId,
-                  task.languageCode,
-                );
-                const studioName =
-                  (studios ?? []).length >= 2
-                    ? (studios ?? []).find((s) => s.workspaceId === task.workspaceId)?.workspaceName
-                    : undefined;
+              {visibleEditionTodos.map((todo) => {
+                const task = todo.edition!;
+                const href = todo.href;
+                const studioName = (studios ?? []).length >= 2 ? todo.workspaceName : undefined;
                 return (
                   <li key={task.editionId}>
                     <Card

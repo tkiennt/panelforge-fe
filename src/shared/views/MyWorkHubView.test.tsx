@@ -116,6 +116,7 @@ describe('MyWorkHubView', () => {
     expect(screen.queryByTestId('my-work-item-lot-a')).toBeNull();
     expect(screen.getByTestId('my-work-item-lot-c')).toBeInTheDocument();
 
+    expect(screen.getByTestId('my-work-bucket-toReview')).toHaveTextContent(/^Cần duyệt/);
     fireEvent.click(screen.getByTestId('my-work-bucket-toReview'));
     expect(screen.queryByTestId('my-work-item-review-rv1')).toBeNull();
   });

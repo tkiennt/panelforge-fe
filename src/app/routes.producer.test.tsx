@@ -22,10 +22,18 @@ vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
   NotificationBell: () => <div data-testid='notification-bell' />,
 }));
 
-vi.mock('@/roles/producer/views/StudioScheduleView', () => ({
-  StudioScheduleView: () => <div data-testid='studio-schedule-view'>Studio Schedule</div>,
-  default: () => <div data-testid='studio-schedule-view'>Studio Schedule</div>,
-}));
+vi.mock('@/roles/producer/views/StudioScheduleView', () => {
+  const MockSchedule = (props: { readOnly?: boolean; defaultScope?: string }) => (
+    <div
+      data-testid='studio-schedule-view'
+      data-read-only={String(Boolean(props.readOnly))}
+      data-scope={props.defaultScope ?? 'studio'}
+    >
+      Studio Schedule
+    </div>
+  );
+  return { StudioScheduleView: MockSchedule, default: MockSchedule };
+});
 
 vi.mock('@/roles/producer/views/StudioMembersView', () => ({
   StudioMembersView: () => <div data-testid='studio-members-view'>Studio Members</div>,
@@ -91,10 +99,6 @@ vi.mock('@/shared/views/StudioOverviewView', () => {
     default: MockStudioOverview,
   };
 });
-
-vi.mock('@/roles/editor/views/studio/EditorScheduleView', () => ({
-  EditorScheduleView: () => <div data-testid='editor-schedule-view'>Editor Schedule</div>,
-}));
 
 vi.mock('@/roles/editor/views/studio/EditorStudioOverview', () => ({
   EditorStudioOverview: () => <div data-testid='editor-studio-overview'>Editor Overview</div>,
@@ -358,19 +362,22 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('shared-production-workspace')).toBeInTheDocument();
   });
 
-  it('renders StudioScheduleView on schedule route for PRODUCER', async () => {
+  it('renders the editable studio-wide schedule for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/schedule');
-    expect(await screen.findByTestId('studio-schedule-view')).toBeInTheDocument();
+    const view = await screen.findByTestId('studio-schedule-view');
+    expect(view).toHaveAttribute('data-read-only', 'false');
+    expect(view).toHaveAttribute('data-scope', 'studio');
   });
 
-  // Editor có màn lịch hạn riêng (E03), không dùng tab schedule của Studio Hub.
-  it('renders EditorScheduleView on schedule route for EDITOR (E03)', async () => {
+  // CTR-10: một màn Lịch cho mọi vai; Editor xem chỉ đọc, mặc định series của mình.
+  it('renders the shared read-only schedule scoped to my series for EDITOR', async () => {
     renderRoutes('/workspaces/ws-1/schedule', {
       currentWorkspaceRole: 'EDITOR' as any,
       activeProjectRoles: ['EDITOR'],
     });
-    expect(await screen.findByTestId('editor-schedule-view')).toBeInTheDocument();
-    expect(screen.queryByTestId('studio-schedule-view')).not.toBeInTheDocument();
+    const view = await screen.findByTestId('studio-schedule-view');
+    expect(view).toHaveAttribute('data-read-only', 'true');
+    expect(view).toHaveAttribute('data-scope', 'mine');
   });
 
   it('renders StudioMembersView on members route for PRODUCER', async () => {

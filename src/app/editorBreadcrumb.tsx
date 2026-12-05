@@ -103,7 +103,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
 
   let studioSubpageLabel = t('navigation.menu.overview', 'Tổng quan');
   if (location.pathname.includes('/review-queue')) {
-    studioSubpageLabel = t('navigation.menu.reviewQueue', 'Cần duyệt');
+    studioSubpageLabel = t('workspace.editorReviewQueue.title', 'Cần duyệt');
   } else if (location.pathname.includes('/schedule')) {
     studioSubpageLabel = t('navigation.menu.schedule', 'Lịch');
   } else if (/\/my-work\/?$/.test(location.pathname)) {

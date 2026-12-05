@@ -431,7 +431,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     >
       {/* 1. Header */}
       <PageHeader
-        title={t('navigation.menu.reviewQueue', 'Cần duyệt')}
+        title={t('editorReviewQueue.title', 'Cần duyệt')}
         description={t('editorReviewQueue.subtitle', 'Nhóm theo giai đoạn · chờ lâu nhất trước')}
       />
 

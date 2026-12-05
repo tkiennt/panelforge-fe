@@ -6,6 +6,7 @@ import { PageHeader, Card } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { X } from 'lucide-react';
+import { EmptyState } from '@/shared/ui/EmptyState';
 import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
 import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
 import { seriesService, type SeriesDto } from '@/services/series.service';
@@ -26,8 +27,22 @@ import {
 } from '../lib/schedule';
 
 type ScheduleView = 'production' | 'release';
+export type ScheduleScope = 'mine' | 'studio';
 
-export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
+export interface StudioScheduleViewProps {
+  /** Ẩn form đặt hạn (vai không phải Producer). */
+  readOnly?: boolean;
+  /**
+   * CTR-10 (plan 17 K2): phạm vi mặc định. `studio` (mặc định) giữ hành vi Producer, không có công tắc.
+   * `mine` chỉ hiện series tôi là thành viên và có công tắc xem cả studio (`?scope=studio`).
+   */
+  defaultScope?: ScheduleScope;
+}
+
+export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
+  readOnly = false,
+  defaultScope = 'studio',
+}) => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation('workspace');
@@ -59,13 +74,33 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
     enabled: Boolean(workspaceId),
   });
 
+  const canToggleScope = defaultScope === 'mine';
+  const scope: ScheduleScope =
+    canToggleScope && searchParams.get('scope') !== 'studio' ? 'mine' : 'studio';
+  const setScope = (next: string) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === 'studio') params.set('scope', 'studio');
+        else params.delete('scope');
+        return params;
+      },
+      { replace: true },
+    );
+  // Vai nằm ở series (spec D10): series có `currentUserRole` là series của tôi.
+  const scopedSeries = React.useMemo(
+    () =>
+      scope === 'mine' ? allSeries.filter((series) => series.currentUserRole != null) : allSeries,
+    [scope, allSeries],
+  );
+
   const seriesFilterId = searchParams.get('series');
   const filteredSeries = seriesFilterId
     ? allSeries.find((series) => series.id === seriesFilterId)
     : undefined;
   const seriesList = React.useMemo(
-    () => (filteredSeries ? [filteredSeries] : allSeries),
-    [filteredSeries, allSeries],
+    () => (filteredSeries ? [filteredSeries] : scopedSeries),
+    [filteredSeries, scopedSeries],
   );
   const autoExpandUndated = React.useMemo(
     () => (filteredSeries ? [filteredSeries.id] : undefined),
@@ -196,23 +231,44 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
             : t('producer.schedule.subtitle')
         }
         actions={
-          <SegTabs
-            aria-label={t('producer.schedule.viewAria')}
-            value={view}
-            onChange={setView}
-            items={[
-              {
-                id: 'production',
-                label: t('producer.schedule.tabProduction'),
-                testId: 'schedule-tab-production',
-              },
-              {
-                id: 'release',
-                label: t('producer.schedule.tabRelease'),
-                testId: 'schedule-tab-release',
-              },
-            ]}
-          />
+          <div className='flex flex-wrap items-center gap-2'>
+            {canToggleScope && (
+              <SegTabs
+                aria-label={t('producer.schedule.scopeAria')}
+                value={scope}
+                onChange={setScope}
+                items={[
+                  {
+                    id: 'mine',
+                    label: t('producer.schedule.scopeMine'),
+                    testId: 'schedule-scope-mine',
+                  },
+                  {
+                    id: 'studio',
+                    label: t('producer.schedule.scopeStudio'),
+                    testId: 'schedule-scope-studio',
+                  },
+                ]}
+              />
+            )}
+            <SegTabs
+              aria-label={t('producer.schedule.viewAria')}
+              value={view}
+              onChange={setView}
+              items={[
+                {
+                  id: 'production',
+                  label: t('producer.schedule.tabProduction'),
+                  testId: 'schedule-tab-production',
+                },
+                {
+                  id: 'release',
+                  label: t('producer.schedule.tabRelease'),
+                  testId: 'schedule-tab-release',
+                },
+              ]}
+            />
+          </div>
         }
         accentRule
       />
@@ -234,7 +290,13 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
         </div>
       )}
 
-      {view === 'release' ? (
+      {!isSeriesLoading && !isSeriesError && seriesList.length === 0 && scope === 'mine' ? (
+        <EmptyState
+          title={t('producer.schedule.noMySeries')}
+          description={t('producer.schedule.noMySeriesHint')}
+          data-testid='schedule-no-my-series'
+        />
+      ) : view === 'release' ? (
         <Panel className='p-4'>
           {isSeriesLoading ? (
             <div className='py-8 text-center text-sm text-studio-ink-subtle'>

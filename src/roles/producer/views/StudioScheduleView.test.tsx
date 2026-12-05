@@ -99,12 +99,18 @@ describe('StudioScheduleView (P02)', () => {
     });
   });
 
-  const renderComponent = () => {
+  const renderComponent = (
+    props: React.ComponentProps<typeof StudioScheduleView> = {},
+    entry = '/workspaces/ws-1/schedule',
+  ) => {
     return render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/workspaces/ws-1/schedule']}>
+        <MemoryRouter initialEntries={[entry]}>
           <Routes>
-            <Route path='/workspaces/:workspaceId/schedule' element={<StudioScheduleView />} />
+            <Route
+              path='/workspaces/:workspaceId/schedule'
+              element={<StudioScheduleView {...props} />}
+            />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -193,6 +199,55 @@ describe('StudioScheduleView (P02)', () => {
 
     await waitFor(() => {
       expect(chapterService.getChaptersBySeries).toHaveBeenCalledTimes(2);
+    });
+  });
+  describe('phạm vi của tôi (CTR-10)', () => {
+    const progress = {
+      seriesId: 's1',
+      generatedAt: '2026-11-29T00:00:00Z',
+      chapters: [],
+      workload: [],
+      overdue: [],
+      burndown: [],
+    };
+    beforeEach(() => {
+      vi.mocked(seriesService.getSeriesList).mockResolvedValue([
+        { ...mockSeries1, currentUserRole: 'EDITOR' },
+        { ...mockSeries2, currentUserRole: null },
+      ]);
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockPagedChapters1);
+      vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(progress);
+    });
+
+    it('defaults to my series and can switch to the whole studio', async () => {
+      renderComponent({ readOnly: true, defaultScope: 'mine' });
+      expect(await screen.findByText('Series One')).toBeInTheDocument();
+      expect(screen.queryByText('Series Two')).not.toBeInTheDocument();
+      expect(screen.getByText('Cần chú ý')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('schedule-scope-studio'));
+      expect(await screen.findByText('Series Two')).toBeInTheDocument();
+    });
+
+    it('keeps the ?series= filter even outside my scope', async () => {
+      renderComponent(
+        { readOnly: true, defaultScope: 'mine' },
+        '/workspaces/ws-1/schedule?series=s2',
+      );
+      expect(await screen.findByText('Series Two')).toBeInTheDocument();
+      expect(screen.queryByText('Series One')).not.toBeInTheDocument();
+    });
+
+    it('shows an empty state when I am on no series and hides the toggle for Producer', async () => {
+      vi.mocked(seriesService.getSeriesList).mockResolvedValue([mockSeries2]);
+      renderComponent({ readOnly: true, defaultScope: 'mine' });
+      expect(await screen.findByTestId('schedule-no-my-series')).toBeInTheDocument();
+    });
+
+    it('has no scope toggle in the default Producer mode', async () => {
+      renderComponent();
+      expect(await screen.findByRole('heading', { name: 'Lịch' })).toBeInTheDocument();
+      expect(screen.queryByTestId('schedule-scope-mine')).not.toBeInTheDocument();
     });
   });
 });

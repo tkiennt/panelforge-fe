@@ -189,6 +189,8 @@ describe('E02 · EditorReviewQueueView', () => {
     expect(preCol).toBeInTheDocument();
     expect(prodCol).toBeInTheDocument();
     expect(transCol).toBeInTheDocument();
+    // K1: màn mang tên "Cần duyệt" bằng key riêng, không theo nhãn sidebar "Việc của tôi".
+    expect(screen.getByRole('heading', { name: 'Cần duyệt' })).toBeInTheDocument();
 
     // Kiểm tra số lượng và thẻ trong từng cột
     expect(within(preCol).getByTestId('queue-card-q-bible-1')).toBeInTheDocument();
