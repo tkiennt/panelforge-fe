@@ -102,6 +102,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
       <div className='flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar'>
         {scenes.length === 0 ? (
           <EmptyState
+            size='sm'
             title={t('scriptStudio.scenes.empty', 'Chưa có phân cảnh nào.')}
             action={
               canEdit ? (

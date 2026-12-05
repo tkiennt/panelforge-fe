@@ -277,7 +277,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
               />
             ) : (
               <div className='p-4'>
-                <EmptyState title={t('inspector.panelsEmpty')} className='py-6' />
+                <EmptyState title={t('inspector.panelsEmpty')} size='sm' />
               </div>
             )
           ) : (
@@ -309,7 +309,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
             />
           ) : (
             <div className='p-4'>
-              <EmptyState title={t('inspector.versionsEmpty')} className='py-6' />
+              <EmptyState title={t('inspector.versionsEmpty')} size='sm' />
             </div>
           )
         ) : panelTab === 'ai' ? (
@@ -336,7 +336,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
             />
           ) : (
             <div className='p-4'>
-              <EmptyState title={t('inspector.aiUnavailable')} className='py-6' />
+              <EmptyState title={t('inspector.aiUnavailable')} size='sm' />
             </div>
           )
         ) : (

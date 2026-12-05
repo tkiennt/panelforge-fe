@@ -130,7 +130,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           aria-label={t('artworkVersions.title')}
           className='p-4'
         >
-          <EmptyState title={emptyMessage || t('inspector.versionsEmpty')} className='py-6' />
+          <EmptyState title={emptyMessage || t('inspector.versionsEmpty')} size='sm' />
         </section>
       );
     }

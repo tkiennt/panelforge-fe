@@ -17,13 +17,6 @@ export const isCrClosed = (c: ChangeRequestDto) => {
   return s === 'Verified' || s === 'Rejected';
 };
 
-export const CR_STATUS_BADGE: Record<CrStatus, string> = {
-  Open: 'bg-rose-50 text-rose-800 border-rose-200',
-  Resolved: 'bg-amber-50 text-amber-800 border-amber-200',
-  Verified: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  Rejected: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
-};
-
 /** Finding hình ảnh dùng `panelId` để chỉ khung tranh (`sceneId` để trống từ TASK-398). */
 export const isVisualFinding = (ruleCode: string) =>
   ruleCode === 'VISUAL_CHARACTER_DEVIATION' || ruleCode === 'IMAGE_INCONSISTENCY';

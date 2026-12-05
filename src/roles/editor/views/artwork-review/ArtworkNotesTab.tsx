@@ -318,7 +318,7 @@ export const ArtworkNotesTab: React.FC<{
 
       {drafts.length === 0 && changeRequests.length === 0 && (
         <EmptyState
-          className='py-6'
+          size='sm'
           title={canDecide ? t('artworkReview.notes.emptyCanDraw') : t('scriptReview.notes.empty')}
         />
       )}

@@ -148,6 +148,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
       <EmptyState
         data-testid='panel-model-sheet-empty'
         className={className}
+        size='sm'
         icon={<BookOpen />}
         title={t('bible.panelModelSheet.empty', 'Khung này chưa có Model Sheet tham chiếu.')}
       />

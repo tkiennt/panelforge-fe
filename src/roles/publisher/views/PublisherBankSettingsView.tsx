@@ -26,7 +26,7 @@ import {
   type PlatformBankAccountDto,
 } from '@/services/payment.service';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, EmptyState, Modal, SearchInput, Spinner, Textarea } from '@/shared/ui';
+import { Badge, Button, Modal, SearchInput, Spinner, Textarea } from '@/shared/ui';
 import { getApiErrorMessage } from '@/lib/api-error';
 
 const SAMPLE_ORDER_CODE = 'PF123456';
@@ -451,11 +451,10 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                   />
                 </div>
               ) : (
-                <EmptyState
-                  className='h-56 w-56 p-4'
-                  icon={<QrCode />}
-                  title={t('bank.previewEmpty')}
-                />
+                <div className='w-56 h-56 rounded-2xl border-2 border-dashed border-studio-line-soft flex flex-col items-center justify-center text-xs text-studio-ink-faint p-4 gap-2'>
+                  <QrCode className='w-8 h-8 text-studio-ink-faint' />
+                  <span>{t('bank.previewEmpty')}</span>
+                </div>
               )}
 
               <div className='text-xs text-studio-ink-muted font-mono'>

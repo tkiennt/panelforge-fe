@@ -13,6 +13,8 @@ export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   actionIcon?: React.ReactNode;
   /** Hình minh hoạ lớn thay cho ô icon (ví dụ trạng thái trống lần đầu của dashboard). */
   illustration?: React.ReactNode;
+  /** `sm` fits narrow panels and inspectors: tighter padding, small icon, plain-sans title. */
+  size?: 'md' | 'sm';
 }
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
@@ -25,6 +27,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
     onAction,
     actionIcon,
     illustration,
+    size = 'md',
     className,
     ...props
   },
@@ -41,20 +44,43 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
     <div
       ref={ref}
       className={cn(
-        'flex flex-col items-center rounded-xl border border-dashed border-studio-line bg-studio-paper-pure px-6 py-10 text-center',
+        'flex flex-col items-center rounded-xl border border-dashed border-studio-line bg-studio-paper-pure text-center',
+        size === 'sm' ? 'px-4 py-6' : 'px-6 py-10',
         className,
       )}
       {...props}
     >
       {illustration && <div className='mb-4'>{illustration}</div>}
       {!illustration && icon && (
-        <div className='mb-4 grid size-11 place-items-center rounded-xl bg-studio-accent-soft text-orange-700 [&_svg]:size-5'>
+        <div
+          className={cn(
+            'grid place-items-center rounded-xl bg-studio-accent-soft text-orange-700',
+            size === 'sm' ? 'mb-2 size-8 [&_svg]:size-4' : 'mb-4 size-11 [&_svg]:size-5',
+          )}
+        >
           {icon}
         </div>
       )}
-      <h3 className='font-serif text-lg font-bold text-studio-ink'>{title}</h3>
-      {description && <p className='mt-1 max-w-md text-sm text-studio-ink-muted'>{description}</p>}
-      {resolvedAction && <div className='mt-4'>{resolvedAction}</div>}
+      <h3
+        className={
+          size === 'sm'
+            ? 'text-sm font-semibold text-studio-ink-muted'
+            : 'font-serif text-lg font-bold text-studio-ink'
+        }
+      >
+        {title}
+      </h3>
+      {description && (
+        <p
+          className={cn(
+            'mt-1 max-w-md text-studio-ink-muted',
+            size === 'sm' ? 'text-xs' : 'text-sm',
+          )}
+        >
+          {description}
+        </p>
+      )}
+      {resolvedAction && <div className={size === 'sm' ? 'mt-2' : 'mt-4'}>{resolvedAction}</div>}
     </div>
   );
 });
