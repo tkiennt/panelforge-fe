@@ -135,7 +135,9 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
             aria-hidden='true'
           />
         ) : null}
-        <span className={collapsed ? 'sr-only' : 'flex-1 truncate text-left'}>{label}</span>
+        <span className={collapsed ? 'sr-only' : 'pf-sb-label flex-1 truncate text-left'}>
+          {label}
+        </span>
         {showChevron && !collapsed && (
           <span
             className='pf-sb-muted text-stone-400 font-sans text-xs shrink-0 select-none'
