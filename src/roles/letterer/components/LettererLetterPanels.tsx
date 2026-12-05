@@ -282,6 +282,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
               pageId={page.id}
               pageHeight={page.heightPx || 1800}
               keepOutCollision={desk.selectedKeepOutCollision}
+              sfxEdgeGap={desk.selectedSfxEdgeGap}
               onClose={() => balloons.setSelectedElementId(null)}
               onCommitText={(text) => balloons.updateElementText(selectedBalloon.elementId, text)}
               onSyncScriptText={() => balloons.syncElementText(selectedBalloon.elementId)}

@@ -7,6 +7,7 @@ import {
   Minus,
   Plus,
   ShieldAlert,
+  TriangleAlert,
   Trash2,
   X,
 } from 'lucide-react';
@@ -37,6 +38,7 @@ import { BalloonTextEditor } from '@/shared/features/lettering/BalloonTextEditor
 import { LetteringAiShorten } from '@/shared/features/lettering/LetteringAiShorten';
 import { SfxInput } from '@/shared/features/lettering/SfxInput';
 import { SfxShapeControls } from '@/shared/features/lettering/SfxShapeControls';
+import { SFX_EDGE_GAP_PX } from '@/shared/lib/lettering/sfxEdge';
 import type { ScriptLineItem } from '@/shared/features/lettering/types';
 
 export type PanelSide = 'left' | 'right';
@@ -52,6 +54,8 @@ export interface LettererPropertyPanelProps {
   /** Chiều cao trang (px), để quy bậc cỡ SFX S/M/L/XL ra px. */
   pageHeight?: number;
   keepOutCollision: KeepOutZone | null;
+  /** SFX cách mép khung 0 < d < 6px (px), null = không cảnh báo. Chỉ nhắc, không chặn nộp. */
+  sfxEdgeGap?: number | null;
   onClose: () => void;
   onCommitText: (text: string) => void;
   onSyncScriptText: () => Promise<void> | void;
@@ -107,6 +111,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
   pageId,
   pageHeight = 1800,
   keepOutCollision,
+  sfxEdgeGap = null,
   onClose,
   onCommitText,
   onSyncScriptText,
@@ -314,6 +319,23 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
             </Button>
           )}
         </div>
+      )}
+
+      {sfxEdgeGap != null && (
+        <p
+          data-testid='sfx-edge-callout'
+          role='status'
+          className={cn(
+            'flex items-start gap-1.5 rounded-lg border px-3 py-2 text-xs',
+            toneTokens.warn.chip,
+          )}
+        >
+          <TriangleAlert className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+          {t('production.lettererProps.sfxNearEdge', {
+            gap: Math.round(sfxEdgeGap * 10) / 10,
+            min: SFX_EDGE_GAP_PX,
+          })}
+        </p>
       )}
 
       {diverges && !isSfx && (

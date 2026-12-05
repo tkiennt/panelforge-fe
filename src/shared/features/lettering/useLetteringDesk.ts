@@ -14,6 +14,7 @@ import {
 } from '@/shared/lib/lettering/keepOutZones';
 import { useLetteringBalloons, type BalloonType } from './useLetteringBalloons';
 import { useKeepOutZones } from './useKeepOutZones';
+import { sfxElementEdgeGap } from '@/shared/lib/lettering/sfxEdge';
 import { suggestBalloonType } from './letteringScript';
 import type { ScriptLineItem } from './types';
 
@@ -114,6 +115,19 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
       keepOut.zones,
     );
   }, [selectedBalloon, keepOut.zones]);
+  /** SFX đang chọn nằm trong khung mà cách mép 0 < d < 6px (plan 14 §3.4, cùng luật cảnh báo SFX_NEAR_PANEL_EDGE của BE). */
+  const selectedSfxEdgeGap = useMemo(
+    () =>
+      selectedBalloon
+        ? sfxElementEdgeGap(
+            selectedBalloon,
+            pagePanels,
+            selectedPage?.widthPx || 1200,
+            selectedPage?.heightPx || 1800,
+          )
+        : null,
+    [selectedBalloon, pagePanels, selectedPage?.widthPx, selectedPage?.heightPx],
+  );
   const pageSize = useCallback(
     () => ({ w: selectedPage?.widthPx || 1200, h: selectedPage?.heightPx || 1800 }),
     [selectedPage?.widthPx, selectedPage?.heightPx],
@@ -338,6 +352,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     selectedBalloon,
     selectedScriptLine,
     selectedKeepOutCollision,
+    selectedSfxEdgeGap,
     suggestSelectedBalloonPosition,
     collidingElementIds,
     suggestPagePositions,

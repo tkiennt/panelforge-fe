@@ -19,6 +19,8 @@ export function useLetterCellActions(
   cell: StageTaskDto | null,
   checkLettering: (pageIds?: readonly string[]) => Promise<string | null>,
   pageNumber: number | null,
+  /** Nhắc không chặn sau khi nộp (vd SFX sát mép khung, plan 14 §3.4); null = không có gì cần nhắc. */
+  noticeAfterSubmit?: (pageIds?: readonly string[]) => string | null,
 ) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -51,28 +53,28 @@ export function useLetterCellActions(
 
   const submit = useMutation({
     mutationFn: async () => {
-      if (!chapterId || !cell) return { blocked: null, submitted: false };
+      if (!chapterId || !cell) return { blocked: null, submitted: false, notice: null };
       // Nộp từng trang: chỉ kiểm đủ chữ trên trang của ô đang nộp, trang khác chưa xong không chặn.
-      const problem = await checkLettering(cell.pageId ? [cell.pageId] : undefined);
-      if (problem) return { blocked: problem, submitted: false };
+      const scope = cell.pageId ? [cell.pageId] : undefined;
+      const problem = await checkLettering(scope);
+      if (problem) return { blocked: problem, submitted: false, notice: null };
       if (needsStartBeforeSubmit(cell)) {
         await assignmentService.startStageTask(chapterId, cell.id);
       }
       await assignmentService.submitStageTasks(chapterId, [cell.id]);
-      return { blocked: null, submitted: true };
+      return { blocked: null, submitted: true, notice: noticeAfterSubmit?.(scope) ?? null };
     },
     onMutate: () => setError(null),
-    onSuccess: async ({ blocked, submitted }) => {
+    onSuccess: async ({ blocked, submitted, notice }) => {
       if (blocked) {
         setError(blocked);
         toast.warning(t('artist.deskView.submitLetterBlockedTitle'), blocked);
         return;
       }
       if (!submitted) return;
-      toast.success(
-        t('artist.deskView.submitPageSuccessTitle', { page: pageNumber ?? 1 }),
-        t('artist.deskView.submitPageSuccessDesc'),
-      );
+      const title = t('artist.deskView.submitPageSuccessTitle', { page: pageNumber ?? 1 });
+      if (notice) toast.warning(title, notice);
+      else toast.success(title, t('artist.deskView.submitPageSuccessDesc'));
       await refreshGrid();
     },
     onError: (err) => reportError(err, t('artist.deskView.submitStageErrorTitle')),

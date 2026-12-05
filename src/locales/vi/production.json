@@ -4204,6 +4204,8 @@
     "staleNew": "Kịch bản mới: {text}",
     "sync": "Cập nhật theo kịch bản",
     "keepOut": "Bóng đè {label}",
+    "sfxNearEdge": "SFX cách mép khung {gap}px: trông như chạm nhầm. Dời vào trong ít nhất {min}px hoặc cho đè hẳn ra ngoài khung.",
+    "sfxNearEdgeAfterSubmit": "Đã nộp, nhưng trang còn {count} SFX cách mép khung dưới {min}px. Kiểm lại trước khi Editor duyệt.",
     "textLabel": "Chữ",
     "type": "Loại bóng",
     "shapes": {

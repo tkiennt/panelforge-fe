@@ -337,4 +337,30 @@ describe('LettererPropertyPanel (L10)', () => {
       expect(onSync).toHaveBeenCalledTimes(1);
     });
   });
+  it('SFX sát mép khung: hiện nhắc vàng; không có khoảng hở thì không hiện', () => {
+    const props = {
+      element: makeSfx(),
+      originalLang: 'vi',
+      readOnly: false,
+      canUseAiShorten: false,
+      seriesId: 'ser-1',
+      pageId: 'p-1',
+      keepOutCollision: null,
+      onClose: vi.fn(),
+      onCommitText: vi.fn(),
+      onSyncScriptText: vi.fn(),
+      onChangeStyle: vi.fn(),
+      onRotate: vi.fn(),
+      onPlaceInPanel: vi.fn(),
+      onFitBalloon: vi.fn(),
+      onDelete: vi.fn(),
+      onSuggestPosition: vi.fn(),
+      onReloadPage: vi.fn(),
+    };
+    const { rerender } = render(<LettererPropertyPanel {...props} sfxEdgeGap={3} />);
+    expect(screen.getByTestId('sfx-edge-callout')).toBeInTheDocument();
+
+    rerender(<LettererPropertyPanel {...props} sfxEdgeGap={null} />);
+    expect(screen.queryByTestId('sfx-edge-callout')).not.toBeInTheDocument();
+  });
 });
