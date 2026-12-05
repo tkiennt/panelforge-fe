@@ -371,6 +371,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
     ];
   }
   const isCreator = CREATOR_ROLES.includes(role);
+  const isCreatorOverview = role === 'WRITER' || role === 'ARTIST' || role === 'LETTERER';
   const isWriter = role === 'WRITER';
   const sections: NavSection[] = [];
 
@@ -383,19 +384,32 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       new URLSearchParams(search).get('view') === 'feedback';
     const scheduleBase = buildWorkspacePath(ws, 'schedule');
     const mine: NavItem[] = [
-      {
-        id: 'myWork',
-        icon: Layers,
-        label: t('navigation.nav.items.myWork'),
-        // Q2: việc của tôi cấp series nằm trên cùng Tổng quan series; `my-work` chỉ còn chuyển hướng.
-        href: role === 'EDITOR' ? buildEditorReviewQueueUrl(ws, sid) : overviewPath,
-        isActive: viewingFeedback
-          ? false
-          : role === 'EDITOR'
-            ? undefined
-            : pathname === overviewPath || pathname === myWorkPath,
-        badge: alertCount(counts.myWork),
-      },
+      isCreatorOverview
+        ? {
+            id: 'seriesOverview',
+            icon: LayoutDashboard,
+            label: t('navigation.nav.items.seriesOverview'),
+            href: overviewPath,
+            isActive: viewingFeedback
+              ? false
+              : pathname === overviewPath ||
+                pathname === myWorkPath ||
+                pathname === series('dashboard'),
+            badge: alertCount(counts.myWork),
+          }
+        : {
+            id: 'myWork',
+            icon: Layers,
+            label: t('navigation.nav.items.myWork'),
+            // Q2: việc của tôi cấp series nằm trên cùng Tổng quan series; `my-work` chỉ còn chuyển hướng.
+            href: role === 'EDITOR' ? buildEditorReviewQueueUrl(ws, sid) : overviewPath,
+            isActive: viewingFeedback
+              ? false
+              : role === 'EDITOR'
+                ? undefined
+                : pathname === overviewPath || pathname === myWorkPath,
+            badge: alertCount(counts.myWork),
+          },
     ];
     if (isWriter) {
       mine.push({
@@ -498,7 +512,10 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
         ]
       : []),
   ];
-  sections.push({ section: t('navigation.nav.groups.seriesResources'), items: resources });
+  const resourcesSection: NavSection = {
+    section: t('navigation.nav.groups.seriesResources'),
+    items: resources,
+  };
 
   // Bàn làm việc riêng của vai và các màn duyệt là màn con của sản xuất chương.
   const productionRoots = [
@@ -539,7 +556,15 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
         : { readOnly: true, tooltip: t('navigation.sidebar.scriptReadOnlyTooltip') }),
     });
   }
-  sections.push({ section: t('navigation.nav.groups.production'), items: production });
+  const productionSection: NavSection = {
+    section: t('navigation.nav.groups.production'),
+    items: production,
+  };
+  if (isCreatorOverview) {
+    sections.push(productionSection, resourcesSection);
+  } else {
+    sections.push(resourcesSection, productionSection);
+  }
 
   return sections;
 };

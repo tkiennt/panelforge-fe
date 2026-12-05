@@ -16,9 +16,6 @@ import { getNotificationBadge, resolveNotificationTargetPath } from './notificat
 import '@/styles/modules/lucian/lucian-074.css';
 
 interface NotificationBellProps {
-  workspaceId?: string;
-  seriesId?: string;
-  workspaceRole?: string | null;
   /** Chu kỳ polling dự phòng khi mất kết nối SignalR. Mặc định 30 giây. */
   pollIntervalMs?: number;
   /** Chu kỳ polling dự phòng khi SignalR đang kết nối. Mặc định 90 giây (60–120s). */
@@ -70,9 +67,6 @@ type PendingInvitation = Awaited<ReturnType<typeof workspaceService.getPendingIn
  * Nghe SignalR `/api/hubs/notifications` (sự kiện NotificationsChanged) và giữ polling dự phòng thích ứng.
  */
 export const NotificationBell: React.FC<NotificationBellProps> = ({
-  workspaceId,
-  seriesId,
-  workspaceRole,
   pollIntervalMs = DISCONNECTED_POLL_INTERVAL_MS,
   connectedPollIntervalMs = CONNECTED_POLL_INTERVAL_MS,
 }) => {
@@ -146,15 +140,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         setUnreadCount((c) => Math.max(0, c - 1));
       }
     }
-    const targetPath = await resolveNotificationTargetPath(n, {
-      workspaceId,
-      seriesId,
-      workspaceRole,
-    });
-    if (targetPath) {
-      setOpen(false);
-      navigate(targetPath);
-    }
+    setOpen(false);
+    navigate(await resolveNotificationTargetPath(n));
   };
 
   const handleReadAll = async () => {

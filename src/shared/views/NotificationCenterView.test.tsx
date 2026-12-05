@@ -214,6 +214,7 @@ describe('NotificationCenterView Component', () => {
     vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
       id: 'series-9',
       workspaceId: 'ws-9',
+      currentUserRole: 'Editor',
     } as any);
 
     const LocationEcho = () => {
@@ -224,10 +225,7 @@ describe('NotificationCenterView Component', () => {
     render(
       <MemoryRouter initialEntries={['/notifications']}>
         <Routes>
-          <Route
-            path='/notifications'
-            element={<NotificationCenterView workspaceRole='EDITOR' />}
-          />
+          <Route path='/notifications' element={<NotificationCenterView />} />
           <Route path='*' element={<LocationEcho />} />
         </Routes>
       </MemoryRouter>,

@@ -11,20 +11,21 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { NotificationDto } from '@/types';
-import { normalizeWorkspaceRole } from '@/types/auth';
+import { normalizeWorkspaceRole, type WorkspaceRole } from '@/types/auth';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import {
   buildArtistTaskGridUrl,
   buildBibleUrl,
+  buildChapterProductionUrl,
   buildChapterReleaseUrl,
   buildChapterReviewUrl,
   buildPageReviewUrl,
   buildReviewInboxUrl,
   buildScriptReviewUrl,
+  buildSeriesOverviewUrl,
   buildSeriesPath,
-  buildWorkspacePath,
 } from '@/app/routePaths';
 
 const BIBLE_NOTIFICATION_TYPES = new Set<string>([
@@ -176,111 +177,77 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
   }
 };
 
+/** Series đích của thông báo, studio và vai của tôi trong series đó, đều lấy từ Backend. */
+interface NotificationTarget {
+  workspaceId: string;
+  seriesId: string;
+  role: WorkspaceRole | null;
+}
+
+async function resolveTarget(n: NotificationDto): Promise<NotificationTarget | null> {
+  let seriesId = n.seriesId || undefined;
+  if (!seriesId && n.chapterId) {
+    const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
+    seriesId = chap?.seriesId || undefined;
+  }
+  if (!seriesId) return null;
+  const ser = await seriesService.getSeriesById(seriesId).catch(() => null);
+  if (!ser?.workspaceId) return null;
+  return {
+    workspaceId: ser.workspaceId,
+    seriesId,
+    role: normalizeWorkspaceRole(ser.currentUserRole),
+  };
+}
+
+const CREATOR_ROLES = new Set<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER']);
+
 /**
- * Đường dẫn khi người dùng bấm một thông báo. Không đoán vai ở đây (vai trong localStorage có thể là
- * của series khác): link trỏ vào đường dẫn điều phối của routePaths, route chuyển 1 bước theo vai đã
- * xác nhận của series đích.
- * - Có trang chờ duyệt (`AssignmentSubmitted`): `buildPageReviewUrl`; thiếu trang thì `buildReviewInboxUrl`.
- * - Lưới V3 (`assignmentId == null`): lưới việc của chương (Producer/Editor được chuyển sang tab Lưới).
- * - Chương sẵn sàng/phát hành: `buildChapterReleaseUrl`.
- * - Assignment V2: `my-work?chapterId=&assignmentId=`.
- * - Tự tra `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi đang đứng ngoài series.
+ * Đường dẫn khi người dùng bấm một thông báo (plan 17 §4.3). Studio luôn là studio của series đích và
+ * vai là vai của tôi trong series đó (Backend xác nhận), không lấy từ trang đang đứng hay localStorage:
+ * thông báo của studio B bấm khi đang ở studio A phải mở studio B.
+ * - Không tìm được series (thông báo cấp studio, hoặc mất quyền xem series): `/my-work`.
  * - Bible (`bibleEntryId` hoặc loại Bible không có chương): Series Bible mở đúng mục.
  * - `BibleChangeAffectsChapters` có chương: tab Nhất quán (Writer → tab Kiểm tra của duyệt kịch bản).
+ * - Writer / Artist / Letterer: có chương → khung chương `production?chapter=&tab=mine`; không có → tổng quan series.
+ * - Producer / Editor / Publisher: đường dẫn điều phối của routePaths, route chuyển 1 bước theo vai series.
  */
-export async function resolveNotificationTargetPath(
-  n: NotificationDto,
-  ctx?: { workspaceId?: string; seriesId?: string; workspaceRole?: string | null },
-): Promise<string | null> {
-  let resolvedWsId = ctx?.workspaceId || undefined;
-  let resolvedSeriesId = ctx?.seriesId || undefined;
-
-  if (!resolvedWsId) {
-    try {
-      const savedWs = localStorage.getItem('activeWorkspace');
-      const parsed = savedWs ? JSON.parse(savedWs) : null;
-      if (parsed?.id && typeof parsed.id === 'string') {
-        resolvedWsId = parsed.id;
-      }
-    } catch {
-      // ignore malformed storage
-    }
-  }
+export async function resolveNotificationTargetPath(n: NotificationDto): Promise<string> {
+  const target = await resolveTarget(n);
+  if (!target) return '/my-work';
+  const { workspaceId: resolvedWsId, seriesId: resolvedSeriesId, role } = target;
 
   // TASK-417 (BE TASK-416): Bible đổi làm chương đang làm có lỗi kịch bản mới hoặc lỗi ảnh cần kiểm lại.
-  // Phải xử lý trước nhánh Bible chung vì thông báo luôn mang bibleEntryId nhưng khi có chapterId thì mở tab Nhất quán của chương.
+  // Thông báo luôn mang bibleEntryId nên phải xét trước nhánh Bible chung.
   if (n.type === 'BibleChangeAffectsChapters') {
-    let targetSeriesId = n.seriesId || resolvedSeriesId;
-    if (!targetSeriesId && n.chapterId) {
-      const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
-      if (chap?.seriesId) targetSeriesId = chap.seriesId;
+    if (!n.chapterId)
+      return buildBibleUrl(resolvedWsId, resolvedSeriesId, { entry: n.bibleEntryId });
+    if (role === 'WRITER') {
+      return buildScriptReviewUrl(resolvedWsId, resolvedSeriesId, n.chapterId, 'checks');
     }
-    if (targetSeriesId && (!resolvedWsId || (n.seriesId && n.seriesId !== ctx?.seriesId))) {
-      const ser = await seriesService.getSeriesById(targetSeriesId).catch(() => null);
-      if (ser?.workspaceId) resolvedWsId = ser.workspaceId;
-    }
-    if (!resolvedWsId || !targetSeriesId) {
-      return resolvedWsId ? buildWorkspacePath(resolvedWsId) : null;
-    }
-    if (n.chapterId) {
-      const rawRole =
-        ctx?.workspaceRole ??
-        (typeof window !== 'undefined' ? localStorage.getItem('workspaceRole') : null);
-      const normRole = normalizeWorkspaceRole(rawRole);
-      if (normRole === 'WRITER') {
-        return buildScriptReviewUrl(resolvedWsId, targetSeriesId, n.chapterId, 'checks');
-      }
-      return buildChapterReviewUrl(resolvedWsId, targetSeriesId, n.chapterId, 'consistency');
-    }
-    return buildBibleUrl(resolvedWsId, targetSeriesId, { entry: n.bibleEntryId });
+    return buildChapterReviewUrl(resolvedWsId, resolvedSeriesId, n.chapterId, 'consistency');
   }
 
-  // Thông báo Series Bible (TASK-380 / TASK-406): mở đúng Series Bible và chọn đúng mục (entityId).
-  // ReworkLoopWarning dùng chung cho ô việc (có chapterId, không có bibleEntryId) và concept Bible (có seriesId/bibleEntryId).
+  // ReworkLoopWarning dùng chung cho ô việc (có chapterId, không có bibleEntryId) và concept Bible.
   const isBibleNotification =
     Boolean(n.bibleEntryId) || (BIBLE_NOTIFICATION_TYPES.has(String(n.type)) && !n.chapterId);
-
   if (isBibleNotification) {
-    const targetSeriesId = n.seriesId || resolvedSeriesId;
-    if (targetSeriesId) {
-      if (!resolvedWsId || (n.seriesId && n.seriesId !== ctx?.seriesId)) {
-        const ser = await seriesService.getSeriesById(targetSeriesId).catch(() => null);
-        if (ser?.workspaceId) {
-          resolvedWsId = ser.workspaceId;
-        }
-      }
-      if (resolvedWsId) {
-        return buildBibleUrl(resolvedWsId, targetSeriesId, { entry: n.bibleEntryId });
-      }
-    }
-    return null;
+    return buildBibleUrl(resolvedWsId, resolvedSeriesId, { entry: n.bibleEntryId });
+  }
+
+  if (role && CREATOR_ROLES.has(role)) {
+    return n.chapterId
+      ? buildChapterProductionUrl(resolvedWsId, resolvedSeriesId, {
+          chapterId: n.chapterId,
+          tab: 'mine',
+        })
+      : buildSeriesOverviewUrl(resolvedWsId, resolvedSeriesId);
   }
 
   if (!n.chapterId) {
-    if (n.type === 'AiImageQuotaWarning' && resolvedWsId) {
-      return `/workspaces/${resolvedWsId}/settings`;
-    }
-    if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
+    if (n.type === 'AssignmentSubmitted')
       return buildReviewInboxUrl(resolvedWsId, resolvedSeriesId);
-    }
-    return null;
-  }
-
-  // Luôn tra chương: thông báo có thể thuộc Series khác Series đang mở (ctx.seriesId), dùng ctx sẽ mở nhầm Series.
-  const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
-  if (chap?.seriesId) {
-    resolvedSeriesId = chap.seriesId;
-  }
-
-  if (resolvedSeriesId && (!resolvedWsId || (chap?.seriesId && chap.seriesId !== ctx?.seriesId))) {
-    const ser = await seriesService.getSeriesById(resolvedSeriesId).catch(() => null);
-    if (ser?.workspaceId) {
-      resolvedWsId = ser.workspaceId;
-    }
-  }
-
-  if (!resolvedWsId || !resolvedSeriesId) {
-    return resolvedWsId ? buildWorkspacePath(resolvedWsId) : null;
+    return buildSeriesOverviewUrl(resolvedWsId, resolvedSeriesId);
   }
 
   if (

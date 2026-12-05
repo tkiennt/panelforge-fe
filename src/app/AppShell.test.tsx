@@ -118,7 +118,9 @@ describe('AppShell Component', () => {
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
-    expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toBeInTheDocument();
+    // TASK-42.6 #1: Tổng quan series đứng đầu, thay mục Việc của tôi cùng đích (Q2).
+    expect(within(sidebar).getAllByRole('link')[0]).toHaveAccessibleName('Tổng quan series');
+    expect(within(sidebar).queryByRole('link', { name: 'Việc của tôi' })).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('TỔNG QUAN')).not.toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     // Letterer không thấy màn Artist hoặc màn cũ
@@ -152,7 +154,7 @@ describe('AppShell Component', () => {
       screen.queryByRole('link', { name: 'Góp ý & Yêu cầu chỉnh sửa' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Hồ sơ Nhân vật & Lore')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Việc của tôi' }).getAttribute('href')).toContain(
+    expect(screen.getByRole('link', { name: 'Tổng quan series' }).getAttribute('href')).toContain(
       '/workspaces/ws-1/series/ser-1/overview',
     );
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
@@ -1071,7 +1073,9 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
     expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
+    expect(
+      within(sidebar).getByRole('link', { name: 'Tổng quan series' }).getAttribute('href'),
+    ).toContain('/workspaces/ws-1/series/ser-1/overview');
     expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();
   });

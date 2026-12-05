@@ -2,7 +2,9 @@ import React, { useMemo } from 'react';
 import type { Location } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
+import { SeriesSwitcher } from './SeriesSwitcher';
+import { buildStudioOverviewUrl } from './routePaths';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useTranslation } from '@/lib/i18n';
 import type { WorkspaceDto } from '@/services/workspace.service';
@@ -19,7 +21,6 @@ export interface LettererBreadcrumbProps {
   isStudioHome?: boolean;
   onSelectStudio?: (ws: { id: string }) => void;
   onCreateNewStudio?: () => void;
-  onNavigateSeries?: () => void;
 }
 
 export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
@@ -33,7 +34,6 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
   isStudioHome = false,
   onSelectStudio,
   onCreateNewStudio,
-  onNavigateSeries,
 }) => {
   const { t } = useTranslation();
   const isSeriesContext = Boolean(workspaceId && seriesId);
@@ -106,21 +106,12 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
           >
             ›
           </span>
-          <button
-            type='button'
-            onClick={onNavigateSeries}
-            className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-studio-hover transition-colors cursor-pointer ${
-              isProduction || isBible || chapterId
-                ? 'text-studio-ink-muted hover:text-studio-ink'
-                : 'text-studio-ink'
-            }`}
-            title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
-          >
-            <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
-            <span className='truncate'>
-              {activeSeries?.title || t('navigation.breadcrumbs.activeSeries', 'Active Series')}
-            </span>
-          </button>
+          <SeriesSwitcher
+            workspaceId={workspaceId!}
+            seriesId={seriesId!}
+            title={activeSeries?.title}
+            muted={isProduction || isBible || Boolean(chapterId)}
+          />
 
           {isProduction ? (
             <>
@@ -185,7 +176,7 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
           {isSchedule ? (
             <>
               <Link
-                to={`/workspaces/${workspaceId}/overview`}
+                to={buildStudioOverviewUrl(workspaceId!)}
                 className='text-studio-ink-muted hover:text-studio-ink hover:underline px-1 py-0.5 rounded'
               >
                 {t('navigation.letterer.myWork', 'Việc của tôi')}

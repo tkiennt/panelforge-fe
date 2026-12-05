@@ -77,7 +77,7 @@ const Where = () => {
 const renderBell = (props: Partial<ComponentProps<typeof NotificationBell>> = {}) =>
   render(
     <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/dashboard']}>
-      <NotificationBell workspaceId='ws-1' seriesId='se-1' {...props} />
+      <NotificationBell {...props} />
       <Routes>
         <Route path='*' element={<Where />} />
       </Routes>
@@ -90,8 +90,12 @@ describe('NotificationBell', () => {
     localStorage.clear();
     vi.mocked(notificationService.markAsRead).mockResolvedValue(1);
     vi.mocked(notificationService.markAllAsRead).mockResolvedValue(2);
-    vi.mocked(chapterService.getChapterById).mockResolvedValue(null as any);
-    vi.mocked(seriesService.getSeriesById).mockResolvedValue(null as any);
+    vi.mocked(chapterService.getChapterById).mockResolvedValue({ id: 'chap', seriesId: 'se-1' } as any);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'se-1',
+      workspaceId: 'ws-1',
+      currentUserRole: 'Producer',
+    } as any);
     vi.mocked(workspaceService.getPendingInvitations).mockResolvedValue([]);
   });
 
@@ -225,8 +229,10 @@ describe('NotificationBell', () => {
 
     expect(notificationService.markAsRead).toHaveBeenCalledWith('n1');
     await waitFor(() => expect(screen.queryByTestId('notification-badge')).not.toBeInTheDocument());
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/workspaces/ws-1/series/se-1/my-work?chapterId=chap-1&assignmentId=asg-1',
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-1/series/se-1/my-work?chapterId=chap-1&assignmentId=asg-1',
+      ),
     );
   });
 
@@ -248,8 +254,10 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-v3'));
 
     expect(notificationService.markAsRead).toHaveBeenCalledWith('n-v3');
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-v3',
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-v3',
+      ),
     );
   });
 
@@ -343,7 +351,7 @@ describe('NotificationBell', () => {
       ]),
     );
     const user = userEvent.setup();
-    renderBell({ workspaceId: 'ws-1', seriesId: undefined });
+    renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
     await user.click(await screen.findByTestId('notification-n-sub-editor'));
@@ -377,7 +385,7 @@ describe('NotificationBell', () => {
       ]),
     );
     const user = userEvent.setup();
-    renderBell({ workspaceId: 'ws-1', seriesId: 'se-1' });
+    renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
     await user.click(await screen.findByTestId('notification-n-sub-direct'));
@@ -437,7 +445,7 @@ describe('NotificationBell', () => {
     );
 
     const user = userEvent.setup();
-    renderBell({ workspaceId: 'ws-1', seriesId: 'se-1' });
+    renderBell();
 
     // 1. Chương sẵn sàng chốt (thuộc bộ truyện/Studio khác se-other / ws-2)
     await user.click(await screen.findByTestId('notification-bell'));
@@ -480,18 +488,17 @@ describe('NotificationBell', () => {
     expect(notificationService.markAsRead).not.toHaveBeenCalled();
   });
 
-  it('không điều hướng khi đang ở ngoài một Series nhưng vẫn đánh dấu đã đọc', async () => {
+  it('không tra được series của thông báo thì về Bàn việc của tôi, vẫn đánh dấu đã đọc', async () => {
+    vi.mocked(chapterService.getChapterById).mockResolvedValueOnce(null as any);
     vi.mocked(notificationService.getNotifications).mockResolvedValue(list([notification()]));
     const user = userEvent.setup();
-    renderBell({ workspaceId: undefined, seriesId: undefined });
+    renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
     await user.click(await screen.findByTestId('notification-n1'));
 
     expect(notificationService.markAsRead).toHaveBeenCalledWith('n1');
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/workspaces/ws-1/series/se-1/dashboard',
-    );
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/my-work$/));
   });
 
   it('"Đánh dấu đã đọc tất cả" gọi Backend và xoá số chưa đọc', async () => {
@@ -627,7 +634,7 @@ describe('NotificationBell', () => {
       );
 
       const user = userEvent.setup();
-      renderBell({ workspaceId: 'ws-1', seriesId: 'se-1' });
+      renderBell();
 
       await user.click(await screen.findByTestId('notification-bell'));
       expect(await screen.findByText(expectedLabel)).toBeInTheDocument();
@@ -658,7 +665,7 @@ describe('NotificationBell', () => {
     );
 
     const user = userEvent.setup();
-    renderBell({ workspaceId: 'ws-1', seriesId: 'se-1' });
+    renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
     await user.click(await screen.findByTestId('notification-n-loop-cell'));
@@ -748,6 +755,7 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({
       id: 'se-1',
       workspaceId: 'ws-1',
+      currentUserRole: 'Editor',
     } as any);
   });
 
@@ -767,7 +775,14 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
         }),
       ]),
     );
-    renderBell({ workspaceRole: 'WRITER' });
+    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+      id: 'se-1',
+      workspaceId: 'ws-1',
+      currentUserRole: 'Writer',
+    } as any);
+    // Vai đọc từ series, không từ localStorage (còn vai Editor của series trước).
+    localStorage.setItem('workspaceRole', 'EDITOR');
+    renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
     const row = await screen.findByTestId('notification-n-bible-w');
@@ -798,7 +813,7 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
         }),
       ]),
     );
-    renderBell({ workspaceRole: 'EDITOR' });
+    renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
     await user.click(await screen.findByTestId('notification-n-bible-e'));
@@ -826,7 +841,7 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
         }),
       ]),
     );
-    renderBell({ workspaceRole: 'EDITOR' });
+    renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
     await user.click(await screen.findByTestId('notification-n-bible-multi'));
@@ -834,6 +849,139 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
         '/workspaces/ws-1/series/se-1/bible?entry=entry-9',
+      );
+    });
+  });
+});
+
+describe('NotificationBell — thông báo của studio khác (TASK-42.6 #3, plan 17 §4.3)', () => {
+  const renderInStudioA = () =>
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-A/series/se-A/overview']}>
+        <NotificationBell />
+        <Routes>
+          <Route path='*' element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    // Đang đứng ở studio A với vai Editor: cả hai không được dùng để mở thông báo của studio B.
+    localStorage.setItem('activeWorkspace', JSON.stringify({ id: 'ws-A' }));
+    localStorage.setItem('workspaceRole', 'EDITOR');
+    vi.mocked(notificationService.markAsRead).mockResolvedValue(1);
+    vi.mocked(workspaceService.getPendingInvitations).mockResolvedValue([]);
+    vi.mocked(chapterService.getChapterById).mockResolvedValue({
+      id: 'chap-B',
+      seriesId: 'se-B',
+    } as any);
+  });
+
+  const seriesB = (role: string) =>
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'se-B',
+      workspaceId: 'ws-B',
+      currentUserRole: role,
+    } as any);
+
+  const clickOnly = async (n: NotificationDto) => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue(list([n]));
+    const user = userEvent.setup();
+    renderInStudioA();
+    await user.click(await screen.findByTestId('notification-bell'));
+    await user.click(await screen.findByTestId(`notification-${n.id}`));
+  };
+
+  it.each(['Writer', 'Artist', 'Letterer'])(
+    '%s ở series của studio B: thông báo có chương mở khung chương của studio B, tab Việc của tôi',
+    async (role) => {
+      seriesB(role);
+      await clickOnly(
+        notification({ id: 'n-b', type: 'AssignmentReady', assignmentId: null, chapterId: 'chap-B' }),
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('location')).toHaveTextContent(
+          '/workspaces/ws-B/series/se-B/production?chapter=chap-B&tab=mine',
+        );
+      });
+      expect(chapterService.getChapterById).toHaveBeenCalledWith('chap-B');
+      expect(seriesService.getSeriesById).toHaveBeenCalledWith('se-B');
+    },
+  );
+
+  it('việc V2 có assignmentId cũng mở khung chương của studio B, không mở màn chọn chương cũ', async () => {
+    seriesB('Artist');
+    await clickOnly(
+      notification({ id: 'n-v2', type: 'AssignmentApproved', assignmentId: 'asg-B', chapterId: 'chap-B' }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-B/series/se-B/production?chapter=chap-B&tab=mine',
+      );
+    });
+  });
+
+  it('thông báo chỉ có series (không chương) mở tổng quan series ở studio B', async () => {
+    seriesB('Letterer');
+    await clickOnly(
+      notification({
+        id: 'n-series',
+        type: 'AssignmentUpdated',
+        assignmentId: null,
+        chapterId: null,
+        seriesId: 'se-B',
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        /^\/workspaces\/ws-B\/series\/se-B\/overview$/,
+      );
+    });
+    expect(chapterService.getChapterById).not.toHaveBeenCalled();
+  });
+
+  it('Bible của series ở studio B mở Bible của studio B đúng mục', async () => {
+    seriesB('Artist');
+    await clickOnly(
+      notification({
+        id: 'n-bible-b',
+        type: 'BibleConceptReworkRequested',
+        assignmentId: null,
+        chapterId: null,
+        seriesId: 'se-B',
+        bibleEntryId: 'entry-B',
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-B/series/se-B/bible?entry=entry-B',
+      );
+    });
+  });
+
+  it('vai ở series B là Editor thì vẫn theo màn của Editor, dù đang đứng ở series A với vai khác', async () => {
+    localStorage.setItem('workspaceRole', 'WRITER');
+    seriesB('Editor');
+    await clickOnly(
+      notification({
+        id: 'n-bc',
+        type: 'BibleChangeAffectsChapters',
+        assignmentId: null,
+        chapterId: 'chap-B',
+        seriesId: 'se-B',
+        bibleEntryId: 'entry-B',
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-B/series/se-B/chapters/chap-B/review?tab=consistency',
       );
     });
   });

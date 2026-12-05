@@ -1482,15 +1482,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
               }
             />
-            <Route
-              path='notifications'
-              element={
-                <NotificationCenterView
-                  workspaceRole={currentWorkspaceRole}
-                  onNavigateToWorkspace={(workspaceId) => navigate(`/workspaces/${workspaceId}`)}
-                />
-              }
-            />
+            <Route path='notifications' element={<NotificationCenterView />} />
 
             {/* Admin Portal: dùng chung AppShell (header + sidebar) như Publisher Portal */}
             <Route
