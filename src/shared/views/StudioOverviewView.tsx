@@ -758,19 +758,6 @@ export const StudioOverviewView: React.FC = () => {
 
   // Writers, artists, letterers and editors land on their own series picker, not the studio governance hub.
   if (!isProducerOrAdmin) {
-    if (wsRole === 'EDITOR' && activeTab === 'automation') {
-      return (
-        <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-10 py-6 space-y-6 text-studio-ink font-sans'>
-          <StudioAutomationTab
-            workspaceId={activeWorkspace?.id || workspaceId}
-            workspaceName={activeWorkspace?.name}
-            canEdit={false}
-            onShowToast={showToast}
-            onBackToSeries={() => setActiveTab('series')}
-          />
-        </div>
-      );
-    }
     return (
       <MemberSeriesPortal
         workspaceId={activeWorkspace?.id || workspaceId}
@@ -781,7 +768,6 @@ export const StudioOverviewView: React.FC = () => {
         loading={loading}
         onOpenSeries={handleOpenSeries}
         onOpenTask={navigate}
-        onOpenAutomation={wsRole === 'EDITOR' ? () => setActiveTab('automation') : undefined}
       />
     );
   }

@@ -227,7 +227,8 @@
       "thoughtTag": "thought",
       "legendArtworkLocked": "Artwork locked",
       "legendNoArtwork": "No artwork yet",
-      "legendUndefined": "Not defined"
+      "legendUndefined": "Not defined",
+      "defaultWriter": "Writer"
     },
     "location": {
       "line": "Scene {scene} · line {line}",
@@ -401,7 +402,8 @@
       "saveFailed": "Could not send the comment",
       "saved": "Comment sent",
       "staleChanged": "Line changed after the comment",
-      "staleRemoved": "Line was removed"
+      "staleRemoved": "Line was removed",
+      "withdrawFailed": "Could not withdraw the comment"
     },
     "desk": {
       "scriptsInReview": "Scripts in review ({count})",
@@ -429,7 +431,8 @@
       "typeMain": "Main",
       "typeCrowd": "Crowd",
       "blockerTitle": "Script is blocked from starting production:",
-      "openDesignSheet": "Open design sheet"
+      "openDesignSheet": "Open design sheet",
+      "statusRework": "Needs redraw"
     },
     "stitch": {
       "readerTitle": "Script Content & Editorial Comments",

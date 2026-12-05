@@ -659,7 +659,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(screen.queryByTestId('automation-save-error')).not.toBeInTheDocument();
     });
 
-    it('renders read-only disabled controls for Editor and blocks non-Editor/Producer roles (BR-07)', async () => {
+    it('renders read-only disabled controls for a non-Producer admin and blocks member roles (BR-07)', async () => {
       const editorWorkspace = {
         ...mockWorkspace,
         isOwner: false,
@@ -667,6 +667,8 @@ describe('StudioOverviewView Library UX/UI', () => {
       };
       localStorage.setItem('activeWorkspace', JSON.stringify(editorWorkspace));
       localStorage.setItem('workspaceRole', 'EDITOR');
+      // Editor không còn vào Automation; chỉ admin hệ thống (không phải Producer) xem chỉ đọc.
+      localStorage.setItem('userRole', 'ADMINISTRATOR');
       vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([editorWorkspace as any]);
       const getSpy = vi.spyOn(workspaceService, 'getAutomationSettings').mockResolvedValue({
         ...defaultAutomationSettings,
@@ -710,6 +712,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       };
       localStorage.setItem('activeWorkspace', JSON.stringify(artistWorkspace));
       localStorage.setItem('workspaceRole', 'ARTIST');
+      localStorage.removeItem('userRole');
       vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([artistWorkspace as any]);
 
       render(
@@ -898,7 +901,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(await screen.findByTestId('grid-v3-destination')).toBeInTheDocument();
     });
 
-    it('renders empty message for Recent Activity, allows Editor read access, and blocks Artist from fetching activity (TASK-364 / BR-07)', async () => {
+    it('renders empty message for Recent Activity, allows admin read access, and blocks Artist from fetching activity (TASK-364 / BR-07)', async () => {
       const editorWorkspace = {
         ...mockWorkspace,
         isOwner: false,
@@ -906,6 +909,8 @@ describe('StudioOverviewView Library UX/UI', () => {
       };
       localStorage.setItem('activeWorkspace', JSON.stringify(editorWorkspace));
       localStorage.setItem('workspaceRole', 'EDITOR');
+      // Editor không còn vào Automation; chỉ admin hệ thống (không phải Producer) xem chỉ đọc.
+      localStorage.setItem('userRole', 'ADMINISTRATOR');
       vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([editorWorkspace as any]);
       vi.spyOn(workspaceService, 'getAutomationSettings').mockResolvedValue(
         defaultAutomationSettings,
@@ -953,6 +958,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       };
       localStorage.setItem('activeWorkspace', JSON.stringify(artistWorkspace));
       localStorage.setItem('workspaceRole', 'ARTIST');
+      localStorage.removeItem('userRole');
       vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([artistWorkspace as any]);
 
       render(

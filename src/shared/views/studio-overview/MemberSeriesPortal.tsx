@@ -10,7 +10,6 @@ import {
   LayoutGrid,
   List,
   Search,
-  Sliders,
   X,
 } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
@@ -34,7 +33,6 @@ export interface MemberSeriesPortalProps {
   loading: boolean;
   onOpenSeries: (seriesId: string) => void;
   onOpenTask?: (href: string) => void;
-  onOpenAutomation?: () => void;
 }
 
 const STATUS_KEYS = [
@@ -91,7 +89,6 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
   loading,
   onOpenSeries,
   onOpenTask,
-  onOpenAutomation,
 }) => {
   const { t, lang } = useTranslation();
   const chapterCountLabel = (count: number) =>
@@ -367,18 +364,6 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
           userName
             ? t('workspace.portal.greeting', { name: userName })
             : t(`workspace.library.subtitle.${roleKey}`, t('workspace.library.subtitle.default'))
-        }
-        actions={
-          onOpenAutomation ? (
-            <button
-              type='button'
-              onClick={onOpenAutomation}
-              className='focus-ring inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink shadow-2xs transition-colors cursor-pointer'
-            >
-              <Sliders className='w-4 h-4 text-accent-dark' aria-hidden='true' />
-              <span>{t('workspace.automationTab.openAutomation')}</span>
-            </button>
-          ) : undefined
         }
       />
 

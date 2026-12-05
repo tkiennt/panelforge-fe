@@ -53,14 +53,32 @@ const makeAssignment = (
 });
 
 const toLot = (assignment: WorkspaceAssignmentDto): MyTaskLotDto => ({
-  id: assignment.id, seriesId: assignment.seriesId, seriesTitle: assignment.seriesTitle,
-  chapterId: assignment.chapterId, chapterTitle: assignment.chapterTitle, chapterNumber: assignment.chapterNumber,
-  pipelineStageId: assignment.pipelineStageId, stageName: assignment.stageName, stageOrder: assignment.stageOrder ?? 1,
-  assignedRole: assignment.assignedRole, dueDate: assignment.dueDate, brief: assignment.brief,
-  status: 'Active', isOverdue: false,
-  tasks: [{ id: assignment.id + '-page', pageNumber: Number(assignment.scopeLabel?.match(/\d+/)?.[0]),
-    status: assignment.status === 4 ? 'Approved' : assignment.status as MyTaskLotDto['tasks'][number]['status'],
-    isStartable: true, isInputOutdated: false }],
+  id: assignment.id,
+  seriesId: assignment.seriesId,
+  seriesTitle: assignment.seriesTitle,
+  chapterId: assignment.chapterId,
+  chapterTitle: assignment.chapterTitle,
+  chapterNumber: assignment.chapterNumber,
+  pipelineStageId: assignment.pipelineStageId,
+  stageName: assignment.stageName,
+  stageOrder: assignment.stageOrder ?? 1,
+  assignedRole: assignment.assignedRole,
+  dueDate: assignment.dueDate,
+  brief: assignment.brief,
+  status: 'Active',
+  isOverdue: false,
+  tasks: [
+    {
+      id: assignment.id + '-page',
+      pageNumber: Number(assignment.scopeLabel?.match(/\d+/)?.[0]),
+      status:
+        assignment.status === 4
+          ? 'Approved'
+          : (assignment.status as MyTaskLotDto['tasks'][number]['status']),
+      isStartable: true,
+      isInputOutdated: false,
+    },
+  ],
 });
 
 describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
@@ -124,33 +142,39 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     expect(onOpenSeries).toHaveBeenCalledWith('series-1');
   });
 
-  it('sorts open tasks (urgent first, nearest due date), excludes Approved, highlights at most one featured card, and exposes Automation action only when provided (BR-07)', async () => {
+  it('sorts open tasks (urgent first, nearest due date), excludes Approved, highlights at most one featured card (BR-07)', async () => {
     const onOpenSeries = vi.fn();
-    const onOpenAutomation = vi.fn();
 
-    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([{ workspaceId: 'ws-1', workspaceName: 'Workspace', reviewQueue: [], lots: [
-      makeAssignment({
-        id: 'asg-approved',
-        seriesId: 'series-1',
-        scopeLabel: 'Trang 1',
-        status: 4, // numeric Approved
-      }),
-      makeAssignment({
-        id: 'asg-later',
-        seriesId: 'series-2',
-        scopeLabel: 'Trang 9',
-        dueDate: '2026-12-20T00:00:00Z',
-        status: 'Assigned',
-      }),
-      makeAssignment({
-        id: 'asg-rework',
-        seriesId: 'series-2',
-        scopeLabel: 'Trang 4',
-        brief: 'Sửa thoại khung 2',
-        dueDate: '2026-12-25T00:00:00Z',
-        status: 'ReworkRequired',
-      }),
-    ].map(toLot) }]);
+    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([
+      {
+        workspaceId: 'ws-1',
+        workspaceName: 'Workspace',
+        reviewQueue: [],
+        lots: [
+          makeAssignment({
+            id: 'asg-approved',
+            seriesId: 'series-1',
+            scopeLabel: 'Trang 1',
+            status: 4, // numeric Approved
+          }),
+          makeAssignment({
+            id: 'asg-later',
+            seriesId: 'series-2',
+            scopeLabel: 'Trang 9',
+            dueDate: '2026-12-20T00:00:00Z',
+            status: 'Assigned',
+          }),
+          makeAssignment({
+            id: 'asg-rework',
+            seriesId: 'series-2',
+            scopeLabel: 'Trang 4',
+            brief: 'Sửa thoại khung 2',
+            dueDate: '2026-12-25T00:00:00Z',
+            status: 'ReworkRequired',
+          }),
+        ].map(toLot),
+      },
+    ]);
 
     render(
       <MemberSeriesPortal
@@ -172,7 +196,6 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
         ]}
         loading={false}
         onOpenSeries={onOpenSeries}
-        onOpenAutomation={onOpenAutomation}
       />,
     );
 
@@ -212,10 +235,6 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
 
     expect(screen.getByTestId('open-series-btn-series-2')).toHaveClass('bg-orange-600');
     expect(screen.getByTestId('open-series-btn-series-1')).toHaveClass('bg-studio-paper-pure');
-
-    // Editor Automation button works
-    fireEvent.click(screen.getByRole('button', { name: 'Automation' }));
-    expect(onOpenAutomation).toHaveBeenCalledTimes(1);
   });
 
   it('filters series by search query and resets search from no-results state', async () => {
