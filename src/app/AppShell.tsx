@@ -91,6 +91,8 @@ import {
   buildStudioOverviewUrl,
   buildWorkspacePath,
 } from './routePaths';
+import { studioSwitchPath } from './navSwitchTargets';
+import { SeriesSwitcher } from './SeriesSwitcher';
 import {
   computeProducerChaptersList,
   getDefaultChapter,
@@ -262,6 +264,7 @@ export function AppShell({
   const isEditor = effectiveRole === 'EDITOR';
   const isLetterer = effectiveRole === 'LETTERER';
   const isArtist = effectiveRole === 'ARTIST';
+  const isCreatorRole = effectiveRole === 'WRITER' || isArtist || isLetterer;
   const isEditorProductionRoute = isEditor && location.pathname.includes('/production');
   const isLettererProductionRoute =
     isLetterer &&
@@ -930,13 +933,8 @@ export function AppShell({
                 chapterNumberLabel={chapterNumberLabel}
                 location={location}
                 isStudioHome={isStudioHome}
-                onSelectStudio={(ws) => {
-                  navigate(`/workspaces/${ws.id}/overview`);
-                }}
+                onSelectStudio={(ws) => navigate(studioSwitchPath(location.pathname, ws.id))}
                 onCreateNewStudio={() => navigate('/workspaces?create=true')}
-                onNavigateSeries={() =>
-                  navigate(`/workspaces/${workspaceId}/series/${seriesId}/production`)
-                }
               />
             ) : (
               <nav className='flex items-center text-xs font-semibold text-studio-ink min-w-0'>
@@ -955,9 +953,13 @@ export function AppShell({
                       ? buildStudioOverviewUrl(workspaceId)
                       : undefined
                   }
-                  onSelectStudio={(ws) => {
-                    navigate(buildStudioOverviewUrl(ws.id));
-                  }}
+                  onSelectStudio={(ws) =>
+                    navigate(
+                      isCreatorRole
+                        ? studioSwitchPath(location.pathname, ws.id)
+                        : buildStudioOverviewUrl(ws.id),
+                    )
+                  }
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
                 {isProducer
@@ -1015,27 +1017,38 @@ export function AppShell({
                         <span className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'>
                           /
                         </span>
-                        <button
-                          type='button'
-                          onClick={() =>
-                            navigate(
-                              getRoleDefaultPath(
-                                currentUser.workspaceRole || currentUser.role,
-                                workspaceId,
-                                seriesId,
-                              ),
-                            )
-                          }
-                          className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-studio-hover transition-colors cursor-pointer ${
-                            chapterId
-                              ? 'text-studio-ink-muted hover:text-studio-ink'
-                              : 'text-studio-ink'
-                          }`}
-                          title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
-                        >
-                          <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
-                          <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
-                        </button>
+                        {isCreatorRole && workspaceId && seriesId ? (
+                          <SeriesSwitcher
+                            workspaceId={workspaceId}
+                            seriesId={seriesId}
+                            title={activeSeries?.title}
+                            muted={Boolean(chapterId)}
+                          />
+                        ) : (
+                          <button
+                            type='button'
+                            onClick={() =>
+                              navigate(
+                                getRoleDefaultPath(
+                                  currentUser.workspaceRole || currentUser.role,
+                                  workspaceId,
+                                  seriesId,
+                                ),
+                              )
+                            }
+                            className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-studio-hover transition-colors cursor-pointer ${
+                              chapterId
+                                ? 'text-studio-ink-muted hover:text-studio-ink'
+                                : 'text-studio-ink'
+                            }`}
+                            title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
+                          >
+                            <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
+                            <span className='truncate'>
+                              {activeSeries?.title || 'Active Series'}
+                            </span>
+                          </button>
+                        )}
                         {chapterNumberLabel && (
                           <>
                             <span className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'>
