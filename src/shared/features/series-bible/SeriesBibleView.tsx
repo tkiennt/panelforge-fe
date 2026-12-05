@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect, useCallback, useId, useRef } from 
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
-  Search,
   Plus,
   Layers,
   Eye,
@@ -60,7 +59,14 @@ import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewe
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
-import { CollapsibleSidebar, Modal, PageHeader, SidebarSection, Spinner } from '@/shared/ui';
+import {
+  CollapsibleSidebar,
+  Modal,
+  PageHeader,
+  SearchInput,
+  SidebarSection,
+  Spinner,
+} from '@/shared/ui';
 import { Button } from '@/shared/ui/Button';
 import {
   CATEGORIES,
@@ -1707,17 +1713,17 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                 {/* Search, Filter & View Controls */}
                 {activeTab !== 'glossary' && (
                   <div className='flex items-center gap-2.5 flex-1 lg:max-w-lg'>
-                    <div className='relative flex-1'>
-                      <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-studio-ink-faint' />
-                      <input
-                        data-testid='bible-search-input'
-                        type='text'
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={getSearchPlaceholder()}
-                        className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:bg-studio-paper-pure focus:border-orange-500'
-                      />
-                    </div>
+                    <SearchInput
+                      data-testid='bible-search-input'
+                      type='text'
+                      size='sm'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={getSearchPlaceholder()}
+                      aria-label={getSearchPlaceholder()}
+                      clearLabel={t('common.clear')}
+                      className='flex-1'
+                    />
 
                     <select
                       data-testid='bible-status-filter'

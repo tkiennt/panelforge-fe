@@ -81,22 +81,37 @@ export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<H
   },
 );
 
-export interface SearchInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+export interface SearchInputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'size'
+> {
   clearLabel: string;
   onClear?: () => void;
+  /** `sm` cho ô tìm gọn trên thanh công cụ (cao 32px, chữ 12px). */
+  size?: 'sm' | 'md';
 }
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { className, clearLabel, onClear, value, ...props },
+  { className, clearLabel, onClear, value, size = 'md', ...props },
   ref,
 ) {
   const hasValue = value !== undefined && String(value).length > 0;
+  const compact = size === 'sm';
   return (
     <div className={cn('relative', className)}>
       <Search
         aria-hidden='true'
-        className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-studio-ink-subtle'
+        className={cn(
+          'pointer-events-none absolute top-1/2 -translate-y-1/2 text-studio-ink-subtle',
+          compact ? 'left-2.5 size-3.5' : 'left-3 size-4',
+        )}
       />
-      <Input ref={ref} type='search' value={value} className='pl-9 pr-9' {...props} />
+      <Input
+        ref={ref}
+        type='search'
+        value={value}
+        className={compact ? 'min-h-8 py-1.5 pl-8 pr-8 text-xs' : 'pl-9 pr-9'}
+        {...props}
+      />
       {onClear && hasValue && (
         <button
           type='button'

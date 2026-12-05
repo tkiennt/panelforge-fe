@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Languages, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, Languages, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { isImeComposing } from '@/lib/keyboard';
 import {
@@ -9,7 +9,7 @@ import {
 } from '@/services/bible.service';
 import { CONTENT_LANGUAGES } from '@/services/payment.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import { Badge, Button, EmptyState, Spinner } from '@/shared/ui';
+import { Badge, Button, EmptyState, SearchInput, Spinner } from '@/shared/ui';
 import { getCategoryBadgeStyle } from './bibleCategory';
 
 const MAX_TERM_LENGTH = 200;
@@ -272,18 +272,17 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
       </p>
 
       <div className='flex flex-wrap items-center gap-2'>
-        <div className='relative min-w-[160px] flex-1'>
-          <Search className='pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400' />
-          <input
-            type='text'
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('bible.glossary.searchPlaceholder')}
-            aria-label={t('bible.glossary.searchPlaceholder')}
-            data-testid='glossary-search-input'
-            className='w-full rounded-lg border border-stone-200 bg-stone-50 py-1.5 pl-8 pr-2.5 text-xs text-stone-800 placeholder-stone-400 focus:border-orange-500 focus:bg-white focus:outline-none'
-          />
-        </div>
+        <SearchInput
+          type='text'
+          size='sm'
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('bible.glossary.searchPlaceholder')}
+          aria-label={t('bible.glossary.searchPlaceholder')}
+          data-testid='glossary-search-input'
+          clearLabel={t('common.clear')}
+          className='min-w-[160px] flex-1'
+        />
 
         <div
           className='inline-flex rounded-lg border border-stone-200/80 bg-stone-100 p-0.5 text-xs'
