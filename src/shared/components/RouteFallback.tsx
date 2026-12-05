@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 
 export const RouteFallback: React.FC = () => {
   const { t } = useTranslation();
@@ -9,7 +10,7 @@ export const RouteFallback: React.FC = () => {
       role='status'
       aria-label='Loading'
     >
-      <div className='w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin' />
+      <Spinner size='md' tone='brand' />
       <span className='text-xs font-medium'>{t('common.components.routeFallback.loading')}</span>
     </div>
   );

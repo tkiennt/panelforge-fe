@@ -27,7 +27,6 @@ import {
   Clock,
   Check,
   ArrowUpRight,
-  Loader2,
   Type,
   MessageSquare,
   Volume2,
@@ -1794,7 +1793,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             <div className='flex-1 overflow-y-auto p-3 space-y-2'>
               {isLoadingPageHistory ? (
                 <div className='flex flex-col items-center justify-center py-10 gap-2 text-[var(--sb-muted)]'>
-                  <Loader2 className='w-4 h-4 animate-spin text-[var(--sb-accent)]' />
+                  <Spinner className='text-[var(--sb-accent)]' />
                   <span className='text-xs'>{t('canvaSidebar.historyLoading')}</span>
                 </div>
               ) : !pageHistory || !pageHistory.items || pageHistory.items.length === 0 ? (

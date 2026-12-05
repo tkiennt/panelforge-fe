@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Camera, Check, Loader2, RotateCcw, Upload, X } from 'lucide-react';
+import { AlertCircle, Camera, Check, RotateCcw, Upload, X } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
 import { WorkspaceDto } from '@/types';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { StudioCoverFallback } from '@/shared/components/StudioCoverFallback';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 
 interface WorkspaceCoverPickerDialogProps {
   isOpen: boolean;
@@ -295,7 +295,7 @@ export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProp
           >
             {saving ? (
               <>
-                <Loader2 className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
+                <Spinner />
                 <span>{t('workspace.shelf.saving')}</span>
               </>
             ) : (

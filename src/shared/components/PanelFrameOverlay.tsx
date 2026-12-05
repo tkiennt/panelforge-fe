@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { AlertTriangle, Eye, ImagePlus, Loader2, Trash2, UploadCloud } from 'lucide-react';
+import { AlertTriangle, Eye, ImagePlus, Trash2, UploadCloud } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 import type { PanelDto } from '@/types/pipeline';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 
@@ -296,7 +297,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                         aria-label={t('panelFrame.replaceAria', { panelNum })}
                       >
                         {isUploading ? (
-                          <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                          <Spinner />
                         ) : (
                           <UploadCloud className='h-4 w-4' aria-hidden='true' />
                         )}

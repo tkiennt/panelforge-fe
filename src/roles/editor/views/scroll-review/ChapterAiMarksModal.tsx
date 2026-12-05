@@ -1,8 +1,8 @@
 // src/roles/editor/views/scroll-review/ChapterAiMarksModal.tsx
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, CheckCheck, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, CheckCheck, RotateCcw, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { assignmentService, type AiMarkDto } from '@/services/assignment.service';
 
@@ -149,7 +149,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
 
         {loading ? (
           <div className='flex items-center justify-center gap-2 py-10 text-stone-500'>
-            <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+            <Spinner />
           </div>
         ) : marks.length === 0 ? (
           <div
@@ -174,7 +174,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                 className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50'
               >
                 {busyKey === 'ack-all' ? (
-                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                  <Spinner />
                 ) : (
                   <CheckCheck className='h-3.5 w-3.5' aria-hidden='true' />
                 )}
@@ -226,7 +226,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                           className='inline-flex cursor-pointer items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50'
                         >
                           {busyKey === `ack-${mark.submissionId}` ? (
-                            <Loader2 className='h-3 w-3 animate-spin' aria-hidden='true' />
+                            <Spinner size='xs' />
                           ) : (
                             <Check className='h-3 w-3' aria-hidden='true' />
                           )}

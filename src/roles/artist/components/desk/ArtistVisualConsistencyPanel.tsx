@@ -1,14 +1,7 @@
 import React from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Eye,
-  Info,
-  Loader2,
-  ScanSearch,
-  Sparkles,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, Info, ScanSearch, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 import type {
   ImageConsistencyDeviationDto,
   ImageConsistencyResultDto,
@@ -148,7 +141,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
               className='w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 px-3 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer'
             >
               {selfCheckLoading ? (
-                <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                <Spinner />
               ) : (
                 <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
               )}

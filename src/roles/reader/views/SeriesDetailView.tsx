@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { Spinner } from '@/shared/ui/Spinner';
 import {
   ArrowDownUp,
   ArrowLeft,
@@ -459,9 +460,7 @@ export const SeriesDetailView: React.FC = () => {
                 {t('workspace.reader.catalog.publishedChaptersHeading', {
                   count: series.chapters.length,
                 })}
-                {loading && (
-                  <RefreshCw className='w-4 h-4 motion-safe:animate-spin text-studio-accent-hover' />
-                )}
+                {loading && <Spinner tone='brand' />}
               </h2>
               {series.chapters.length > 1 && (
                 <div className='flex items-center gap-2'>

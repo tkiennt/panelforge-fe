@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Inbox,
-  Loader2,
   SearchX,
   X,
 } from 'lucide-react';
@@ -198,25 +197,21 @@ export const AdminTableState: React.FC<{
   hint?: string;
   action?: React.ReactNode;
 }> = ({ colSpan, kind, message, hint, action }) => {
-  const Icon =
-    kind === 'loading'
-      ? Loader2
-      : kind === 'error'
-        ? AlertCircle
-        : kind === 'no-results'
-          ? SearchX
-          : Inbox;
+  const Icon = kind === 'error' ? AlertCircle : kind === 'no-results' ? SearchX : Inbox;
   return (
     <tr>
       <td colSpan={colSpan} className='py-12 px-4 text-center'>
-        <Icon
-          className={cn(
-            'w-6 h-6 mx-auto mb-2',
-            kind === 'loading' && 'animate-spin text-admin-accent',
-            kind === 'error' ? 'text-red-600' : 'text-admin-muted',
-          )}
-          aria-hidden
-        />
+        {kind === 'loading' ? (
+          <Spinner size='lg' className='mx-auto mb-2 text-admin-accent' />
+        ) : (
+          <Icon
+            className={cn(
+              'w-6 h-6 mx-auto mb-2',
+              kind === 'error' ? 'text-red-600' : 'text-admin-muted',
+            )}
+            aria-hidden
+          />
+        )}
         <div
           className={cn(
             'text-sm font-semibold',
