@@ -237,6 +237,7 @@ function toUiError(e: unknown, fallback: string): UiError {
         lockAi: false,
       };
     case 'CONFLICT':
+    case 'PAGE_APPROVED':
       return { message: msg, lockAi: false };
     default:
       if (status === 503) {

@@ -40,6 +40,7 @@ import {
   ResolveStageTaskImpactRequest,
   ReopenStageTaskResultDto,
   RequestStageTaskChangesRequest,
+  StageTaskChangeItemRequest,
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
   SubmissionPanelDto,
@@ -797,9 +798,15 @@ export const assignmentService = {
     taskId: string,
     reason: string,
     panelIds?: string[] | null,
+    items?: StageTaskChangeItemRequest[] | null,
   ): Promise<ReopenStageTaskResultDto> => {
     try {
-      const payload = panelIds && panelIds.length > 0 ? { reason, panelIds } : { reason };
+      // TASK-16.13: vùng khoanh đi kèm thành yêu cầu sửa của ô được mở lại, người làm thấy lại đúng vùng đó
+      const payload = {
+        reason,
+        ...(panelIds && panelIds.length > 0 ? { panelIds } : {}),
+        ...(items && items.length > 0 ? { items } : {}),
+      };
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/reopen`,
         payload,

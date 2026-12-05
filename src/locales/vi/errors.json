@@ -15,6 +15,11 @@
   "CHAPTER_LOCKED": "Chương đã bị khóa hoặc đang chờ duyệt.",
   "ERR_CONFLICT": "Xung đột phiên bản. Dữ liệu bị người khác cập nhật, hãy tải lại trang.",
   "CONFLICT": "Dữ liệu đã bị thay đổi bởi người khác, vui lòng tải lại.",
+  "PAGE_APPROVED": "Trang đã được duyệt nên không sửa thẳng được. Cần Editor hoặc Producer mở lại trang trước.",
+  "pageApproved": {
+    "title": "Trang đã được duyệt",
+    "reopenAction": "Mở lại trang"
+  },
   "ERR_VALIDATION_FAILED": "Dữ liệu không hợp lệ. Thiếu trường bắt buộc, hãy kiểm tra biểu mẫu.",
   "VALIDATION_FAILED": "Dữ liệu không hợp lệ hoặc thiếu thông tin bắt buộc.",
   "ERR_AI_UNAVAILABLE": "Dịch vụ AI gián đoạn. Máy chủ AI đang bận, hãy thử lại sau ít phút.",

@@ -803,6 +803,8 @@ export interface ReopenStageTaskRequest {
   reason: string;
   /** Chỉ các Panel lỗi của trang cần sửa; bỏ trống = cả trang (Q27/REV-09). */
   panelIds?: string[] | null;
+  /** TASK-16.13: mục sửa kèm vùng khoanh; mỗi mục thành một yêu cầu sửa của ô được mở lại. */
+  items?: StageTaskChangeItemRequest[] | null;
 }
 
 export interface ResolveStageTaskImpactRequest {

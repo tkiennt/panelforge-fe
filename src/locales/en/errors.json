@@ -15,6 +15,11 @@
   "CHAPTER_LOCKED": "Chapter is locked or pending review.",
   "ERR_CONFLICT": "Version conflict. Data was updated by another user, please reload.",
   "CONFLICT": "Data conflict detected. Please refresh and try again.",
+  "PAGE_APPROVED": "This page is approved and cannot be edited directly. An Editor or Producer must reopen it first.",
+  "pageApproved": {
+    "title": "Page already approved",
+    "reopenAction": "Reopen page"
+  },
   "ERR_VALIDATION_FAILED": "Validation failed. Missing required fields, please check form.",
   "VALIDATION_FAILED": "Validation failed or required information is missing.",
   "ERR_AI_UNAVAILABLE": "AI service offline. Upstream servers busy, please retry in minutes.",

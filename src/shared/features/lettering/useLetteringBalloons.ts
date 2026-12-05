@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fontService, sfxSizeToPx } from '@/services/font.service';
 import { translate, useTranslation } from '@/lib/i18n';
+import { isPageApprovedError } from '@/lib/api-error';
 import type { PageDto } from '@/services/page.service';
 import {
   elementService,
@@ -65,6 +66,8 @@ export interface UseLetteringBalloonsOptions {
   /** Mũi tên dời bóng đang chọn, lưu một lần khi nhả phím. Mặc định bật. */
   keyboardNudge?: boolean;
   strictScriptPage?: boolean;
+  /** BC-03: lỗi trang đã duyệt; màn có vai mở lại được (Producer/Editor) tự hiện lối mở lại. Bỏ trống = báo lỗi thường. */
+  onPageApproved?: (err: unknown) => void;
 }
 
 // BE nhận clientElementId là Guid (NFR-09) → phải là UUID, không phải chuỗi tự đặt
@@ -88,8 +91,14 @@ const resizeBox = (r: ResizeState, dx: number, dy: number) => {
   };
 };
 
+// Ghi bị chặn: ngoài phạm vi việc (403) hoặc trang đã duyệt (409 PAGE_APPROVED); cả hai đều trả bóng về như cũ
 function isForbiddenError(err: any): boolean {
-  return err?.status === 403 || err?.response?.status === 403 || err?.code === 'FORBIDDEN';
+  return (
+    err?.status === 403 ||
+    err?.response?.status === 403 ||
+    err?.code === 'FORBIDDEN' ||
+    isPageApprovedError(err)
+  );
 }
 
 export function useLetteringBalloons(
@@ -102,7 +111,7 @@ export function useLetteringBalloons(
   originalLang: string = 'vi',
   options: UseLetteringBalloonsOptions = {},
 ) {
-  const { keyboardNudge = true, strictScriptPage = false } = options;
+  const { keyboardNudge = true, strictScriptPage = false, onPageApproved } = options;
   const { t } = useTranslation('artist');
   const [elementsByPageId, setElementsByPageId] = useState<Record<string, ElementSnapshotDto[]>>(
     {},
@@ -280,11 +289,20 @@ export function useLetteringBalloons(
 
   const notifyForbidden = useCallback(
     (err?: any) => {
+      if (isPageApprovedError(err)) {
+        if (onPageApproved) onPageApproved(err);
+        else
+          toast.error?.(
+            translate('errors.pageApproved.title'),
+            err?.message || translate('errors.PAGE_APPROVED'),
+          );
+        return;
+      }
       const forbiddenMsg = t('lettering.balloons.forbidden');
       const detail = err?.message && err.message !== forbiddenMsg ? err.message : '';
       toast.error?.(forbiddenMsg, detail);
     },
-    [toast, t],
+    [toast, t, onPageApproved],
   );
 
   const scaleElement = useCallback(
@@ -617,7 +635,12 @@ export function useLetteringBalloons(
         updatePageElements((list) => list.filter((item) => item.elementId !== id));
         setSelectedElementId((cur) => (cur === id ? null : cur));
         if (!options?.suppressToast) notifyForbidden(err);
-        return { ok: false, error: t('lettering.balloons.forbidden') };
+        return {
+          ok: false,
+          error: isPageApprovedError(err)
+            ? translate('errors.PAGE_APPROVED')
+            : t('lettering.balloons.forbidden'),
+        };
       }
       updatePageElements((list) => list.filter((item) => item.elementId !== id));
       setSelectedElementId((cur) => (cur === id ? null : cur));

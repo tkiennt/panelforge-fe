@@ -2,7 +2,13 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.service';
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { buildChapterProductionUrl, buildLettererDeskUrl } from '@/app/routePaths';
+import {
+  buildChapterProductionUrl,
+  buildLettererDeskUrl,
+  buildPageReviewUrl,
+} from '@/app/routePaths';
+import { isPageApprovedError } from '@/lib/api-error';
+import { translate } from '@/lib/i18n';
 import { AlertTriangle, Flag, Loader2 } from 'lucide-react';
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
@@ -206,6 +212,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [seriesTitle, setSeriesTitle] = useState<string | undefined>(undefined);
   const [pages, setPages] = useState<PageDto[]>(DEFAULT_INITIAL_PAGES);
   const [selectedPageId, setSelectedPageId] = useState<string | null>(DEFAULT_INITIAL_PAGES[0].id);
+
+  // BC-03: trang đã duyệt thì không sửa thẳng. Editor/Producer có lối mở lại ngay ở màn duyệt trang; vai khác chỉ đọc lời nhắn.
+  const canReopenPage = normalizedDeskRole === 'EDITOR' || normalizedDeskRole === 'PRODUCER';
+  const notifyPageApproved = useCallback(
+    (err: unknown, pageId?: string | null) => {
+      const message =
+        (err as { message?: string } | null)?.message || translate('errors.PAGE_APPROVED');
+      const reviewChapterId = currentChapterId;
+      toast.error(translate('errors.pageApproved.title'), message, {
+        action:
+          canReopenPage && workspaceId && seriesId && reviewChapterId
+            ? {
+                label: translate('errors.pageApproved.reopenAction'),
+                onClick: () =>
+                  navigate(
+                    buildPageReviewUrl(workspaceId, seriesId, reviewChapterId, {
+                      pageId: pageId ?? selectedPageId,
+                    }),
+                  ),
+              }
+            : undefined,
+      });
+    },
+    [canReopenPage, currentChapterId, navigate, selectedPageId, seriesId, toast, workspaceId],
+  );
 
   // Tiến độ công đoạn (Stage progression trên Header)
   const [artistStages, setArtistStages] = useState<FocusStageItem[]>(() =>
@@ -2597,7 +2628,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           err?.message;
         setTemplateError(backendMsg || t('artist.deskView.saveLayoutServerError'));
         const status = err?.status || err?.response?.status;
-        if (
+        if (isPageApprovedError(err)) {
+          notifyPageApproved(err, targetPage.id);
+        } else if (
           (status === 403 ||
             status === 409 ||
             status === 400 ||
@@ -2739,7 +2772,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             status === 400 ||
             err?.code === 'FORBIDDEN' ||
             err?.code === 'CONFLICT';
-          if (isDirectBackendErr) {
+          if (isPageApprovedError(err)) {
+            notifyPageApproved(err);
+          } else if (isDirectBackendErr) {
             toast.error(errorMsg);
           } else {
             toast.error(
@@ -3484,7 +3519,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     true,
     originalLang,
     originalLang,
-    { keyboardNudge: false },
+    { keyboardNudge: false, onPageApproved: notifyPageApproved },
   );
   const currentVisualImpactCell = useMemo(() => {
     if (gridTasks.length === 0 || isLettererRole) return null;
