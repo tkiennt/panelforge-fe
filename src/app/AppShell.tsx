@@ -36,7 +36,6 @@ import {
   Grid,
   LogOut,
   KeyRound,
-  Send,
   Menu,
   Palette,
   Download,
@@ -134,7 +133,7 @@ interface GlobalAppShellProps {
 const getRoleNavConfig = (
   t: (k: string, fallback?: string) => string,
 ): Record<string, { section: string; items: any[] }[]> => ({
-  // Khung Admin dùng chung AppShell như Publisher Portal; nhãn lấy từ admin.nav.* để khớp nội dung tab.
+  // Khung Admin dùng chung AppShell; nhãn lấy từ admin.nav.* để khớp nội dung tab.
   ADMINISTRATOR: [
     {
       section: t('admin.nav.groups.overview'),
@@ -201,7 +200,7 @@ export function AppShell({
   const location = useLocation();
   const params = useParams();
   // Cấp 1 (plan 17 §3.7): danh bạ studio, việc của tôi, thông báo, hồ sơ dùng chung một sidebar cho mọi
-  // vai và không gắn studio đang chọn. Admin và Publisher giữ khung riêng.
+  // vai và không gắn studio đang chọn. Admin giữ khung riêng.
   const isAccountLevel =
     !params.workspaceId &&
     /^\/(workspaces|my-work|notifications|profile)\/?$/.test(location.pathname) &&
@@ -227,17 +226,14 @@ export function AppShell({
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const searchParams = new URLSearchParams(location.search);
 
-  // Publisher là vai trong studio (spec Q44); chỉ cổng `/publisher/*` cũ (đang chuyển hướng) giữ khung riêng.
-  const isPublisher = location.pathname.startsWith('/publisher');
   const isAdminPortal = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
   const hasAdminNavigation =
     (currentUser.role === 'ADMINISTRATOR' || currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
     !currentUser.workspaceRole;
   const isProfileRoute = /^\/profile\/?$/.test(location.pathname);
   const isStudioProfile = isProfileRoute && currentUser.role === 'USER';
-  const isPublisherProfile = isProfileRoute && isPublisher;
   const profileAppearance = isProfileRoute && (hasAdminNavigation || isStudioProfile);
-  const useProfileChrome = profileAppearance || isPublisherProfile;
+  const useProfileChrome = profileAppearance;
 
   // Thành viên thường của studio không có vai studio: không được rơi về menu Producer.
   const isPlainStudioMember =
@@ -452,9 +448,6 @@ export function AppShell({
         canCreateStudio: currentUser.canCreateStudio,
       });
     }
-
-    // Cổng `/publisher/*` cũ chỉ còn chuyển hướng vào studio (spec Q44): không có menu riêng.
-    if (location.pathname.startsWith('/publisher')) return [];
 
     const navRole = isNavRole(effectiveRole) ? effectiveRole : isProducer ? 'PRODUCER' : null;
     if (!navRole || !workspaceId) return [];
@@ -683,7 +676,6 @@ export function AppShell({
       !href.startsWith('/workspace') &&
       !href.startsWith('/catalog') &&
       !href.startsWith('/admin') &&
-      !href.startsWith('/publisher') &&
       !href.startsWith('/notifications') &&
       !href.startsWith('/profile')
     ) {
@@ -891,12 +883,6 @@ export function AppShell({
                 <ChevronRight size={14} aria-hidden='true' />
                 <span aria-current='page'>{t('profile.accountBreadcrumb')}</span>
               </nav>
-            ) : isPublisherProfile ? (
-              <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
-                <span>{t('navigation.roles.publisher')}</span>
-                <ChevronRight size={14} aria-hidden='true' />
-                <span aria-current='page'>{t('profile.accountBreadcrumb')}</span>
-              </nav>
             ) : isAdminPortal ? (
               <div className='flex items-center gap-3' data-testid='admin-portal-header'>
                 <BrandMark size={28} className='shrink-0' />
@@ -906,18 +892,6 @@ export function AppShell({
                   </span>
                   <span className='px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 text-xs font-mono font-bold'>
                     ADMIN PORTAL
-                  </span>
-                </div>
-              </div>
-            ) : isPublisher ? (
-              <div className='flex items-center gap-3'>
-                <BrandMark size={28} className='shrink-0' />
-                <div className='flex items-center gap-2'>
-                  <span className='text-studio-ink font-serif font-bold text-sm'>
-                    {t('navigation.header.publisherPortal')}
-                  </span>
-                  <span className='px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 text-xs font-mono font-bold'>
-                    PUBLISHER PORTAL
                   </span>
                 </div>
               </div>
@@ -1206,19 +1180,6 @@ export function AppShell({
                       >
                         <LayoutDashboard className='w-3.5 h-3.5 text-orange-600' />
                         <span>{t('navigation.menu.systemDashboard')}</span>
-                      </button>
-                    ) : isPublisher ? (
-                      <button
-                        type='button'
-                        data-testid='user-menu-publisher-desk'
-                        onClick={() => {
-                          setUserMenuOpen(false);
-                          navigate('/publisher/desk');
-                        }}
-                        className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
-                      >
-                        <Send className='w-3.5 h-3.5 text-orange-600' />
-                        <span>{t('navigation.menu.publisherDesk')}</span>
                       </button>
                     ) : (
                       <button
