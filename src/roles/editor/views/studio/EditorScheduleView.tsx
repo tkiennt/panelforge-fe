@@ -204,6 +204,8 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
                 <GanttTimeline
                   seriesData={timelineData}
                   now={now}
+                  collapseUndated
+                  highlightOverdue
                   onSelectChapter={(seriesId, chapter) =>
                     navigate(
                       buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapter.id }),

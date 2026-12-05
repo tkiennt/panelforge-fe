@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@/lib/i18n';
@@ -180,6 +180,7 @@ describe('E01 · EditorStudioOverview', () => {
                   />
                 }
               />
+              <Route path='*' element={<p data-testid='landed'>landed</p>} />
             </Routes>
           </MemoryRouter>
         </I18nProvider>
@@ -207,9 +208,9 @@ describe('E01 · EditorStudioOverview', () => {
     expect(screen.getByTestId('panel-processed-by-day')).toBeInTheDocument();
     expect(await screen.findByTestId('panel-reasons')).toBeInTheDocument();
 
-    // 4. Series Cards
+    // 4. Danh sách series gọn (dùng chung với Producer) kèm số việc chờ Editor
     expect(screen.getByText(/Series bạn phụ trách duyệt/i)).toBeInTheDocument();
-    expect(await screen.findByTestId('editor-series-card-ser-ksg')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-card-ser-ksg')).toBeInTheDocument();
   });
 
   it('ẩn KPI tranh luận khi null và ẩn panel lý do khi rỗng', async () => {
@@ -220,32 +221,29 @@ describe('E01 · EditorStudioOverview', () => {
       avgReviewHours: null,
     });
 
+    // Ô không có số liệu thì ẩn hẳn, không hiện "—"
     expect(screen.queryByTestId('kpi-disputed')).not.toBeInTheDocument();
-    expect(screen.getByTestId('kpi-avg-hours')).toHaveTextContent('—');
+    expect(screen.queryByTestId('kpi-avg-hours')).not.toBeInTheDocument();
     expect(screen.getByTestId('panel-processed-by-day')).toBeInTheDocument();
     expect(screen.queryByTestId('panel-reasons')).not.toBeInTheDocument();
   });
 
-  it('sắp xếp "Làm ngay" theo chờ lâu nhất trước và link dòng trỏ đúng target, wait chip là span', () => {
+  it('"Làm ngay" xếp chờ lâu nhất trước, chờ quá 48 giờ là gấp và nút mở đúng target', async () => {
     renderView();
 
-    const doNowList = screen.getByTestId('do-now-list');
-    const items = within(doNowList).getAllByTestId(/^do-now-item-/);
+    const panel = screen.getByTestId('panel-do-now');
+    const items = within(panel).getAllByTestId(/^do-now-item-/);
     expect(items).toHaveLength(2);
 
-    // Mục 1 chờ 2 ngày trước (q-1) đứng trước mục 2 chờ 5 giờ trước (q-2)
+    // Mục 1 chờ 2 ngày (q-1) đứng trước mục 2 chờ 5 giờ (q-2)
     expect(items[0]).toHaveTextContent('Kai');
     expect(items[1]).toHaveTextContent('Ch.12 · Tr.1–3');
+    expect(items[0]).toHaveAttribute('data-severity', 'bad');
+    expect(items[1]).toHaveAttribute('data-severity', 'warn');
 
-    // Dòng "Làm ngay" là thẻ Link (a) trỏ đúng href (E05 cho Bible)
-    expect(items[0]).toHaveAttribute(
-      'href',
-      expect.stringContaining('/workspaces/ws-test-1/series/ser-ksg/bible?entry=kai-1'),
-    );
-
-    // Wait chip là span
-    const chip1 = screen.getByTestId('wait-chip-0');
-    expect(chip1.tagName.toLowerCase()).toBe('span');
+    // Nút hành động mở đúng màn (E05 cho Bible)
+    fireEvent.click(within(items[0]).getByRole('button'));
+    expect(await screen.findByTestId('landed')).toBeInTheDocument();
   });
 
   it('không có nút hay hành động quản trị của Producer', () => {

@@ -31,6 +31,8 @@ export interface SeriesCompactRow {
   nearestDue: number | null;
   isDueOverdue: boolean;
   openCr: number | null;
+  /** Thay ô "CR mở" bằng nội dung riêng của vai (vd Editor: số việc chờ mình duyệt). */
+  attention?: React.ReactNode;
 }
 
 export interface SeriesCompactListProps {
@@ -226,15 +228,18 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                       })}
                     </span>
                   )}
-                  {row.openCr !== null && row.openCr > 0 && (
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-medium ${toneTokens.bad.chip}`}
-                    >
-                      {t('producerStudioOverview.series.openCr', {
-                        count: numberFmt.format(row.openCr),
-                      })}
-                    </span>
-                  )}
+                  {row.attention !== undefined
+                    ? row.attention
+                    : row.openCr !== null &&
+                      row.openCr > 0 && (
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 font-medium ${toneTokens.bad.chip}`}
+                        >
+                          {t('producerStudioOverview.series.openCr', {
+                            count: numberFmt.format(row.openCr),
+                          })}
+                        </span>
+                      )}
                 </p>
               </div>
             </article>
@@ -338,7 +343,9 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
           </span>
 
           <span className='tabular-nums'>
-            {row.openCr === null ? (
+            {row.attention !== undefined ? (
+              row.attention
+            ) : row.openCr === null ? (
               <span className='text-studio-ink-subtle'>—</span>
             ) : row.openCr > 0 ? (
               <span
