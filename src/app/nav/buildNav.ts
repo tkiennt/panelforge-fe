@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Plus,
   Settings,
+  Tag,
   UserCircle,
   Users,
 } from 'lucide-react';
@@ -30,9 +31,17 @@ import {
   buildWorkspacePath,
 } from '../routePaths';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
+import { publisherPaths } from '@/roles/publisher/lib/publisherPaths';
 
-/** Vai có sidebar studio. Admin và Publisher (tới CTR-12) dựng riêng ở AppShell. */
-export type NavRole = 'PRODUCER' | 'EDITOR' | 'WRITER' | 'ARTIST' | 'LETTERER' | 'MEMBER';
+/** Vai có sidebar studio. Admin dựng riêng ở AppShell. */
+export type NavRole =
+  | 'PRODUCER'
+  | 'EDITOR'
+  | 'WRITER'
+  | 'ARTIST'
+  | 'LETTERER'
+  | 'PUBLISHER'
+  | 'MEMBER';
 /** `account` là cấp 1 (/workspaces, /my-work, /notifications, /profile): chung mọi vai, không gắn studio. */
 export type NavLevel = 'account' | 'studio' | 'series';
 
@@ -53,6 +62,7 @@ export type NavItemId =
   | 'storageAndAi'
   | 'chapterProduction'
   | 'script'
+  | 'publishing'
   | 'notifications'
   | 'allStudios'
   | 'openStudio'
@@ -104,9 +114,13 @@ export interface BuildNavInput {
 }
 
 const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];
+/** Q6 (Kiên 05/12): vai sáng tác đã được gán đều đọc được chương đã duyệt. */
+const READER_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER'];
 
 export const isNavRole = (role: string): role is NavRole =>
-  (['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER', 'MEMBER'] as string[]).includes(role);
+  (['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER', 'PUBLISHER', 'MEMBER'] as string[]).includes(
+    role,
+  );
 
 const alertCount = (count?: number): SidebarNavItem['badge'] =>
   count && count > 0 ? { type: 'count', count, color: 'bg-rose-500 text-white' } : undefined;
@@ -205,14 +219,16 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
   const isCreator = CREATOR_ROLES.includes(role);
   const homePaths = [home, `${home}/`, `${home}/series`, `${home}/overview`];
 
-  // Mục ② luôn ghi "Việc của tôi"; mỗi vai mở hàng việc của mình (K1: Editor là màn Cần duyệt).
-  // Letterer dùng chung màn việc của tôi với vai sáng tác khác (Kiên 05/12).
+  // Mục ② luôn ghi "Việc của tôi"; mỗi vai mở hàng việc của mình (K1: Editor là màn Cần duyệt,
+  // Publisher là hàng Chờ phát hành). Letterer dùng chung màn việc của tôi với vai sáng tác khác.
   const myWorkHref =
     role === 'PRODUCER'
       ? buildStudioBoardUrl(ws)
       : role === 'EDITOR'
         ? buildEditorReviewQueueUrl(ws)
-        : buildWorkspacePath(ws, 'my-work');
+        : role === 'PUBLISHER'
+          ? publisherPaths.queue(ws)
+          : buildWorkspacePath(ws, 'my-work');
 
   const studio: NavItem[] = [
     {
@@ -248,6 +264,22 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
   ];
 
   const sections: NavSection[] = [{ section: t('navigation.nav.groups.studio'), items: studio }];
+
+  if (role === 'PUBLISHER') {
+    const revenueHref = publisherPaths.revenue(ws);
+    sections.push({
+      section: t('navigation.nav.groups.manage'),
+      items: [
+        {
+          id: 'revenue',
+          icon: DollarSign,
+          label: t('navigation.nav.items.revenue'),
+          href: revenueHref,
+          isActive: pathname === revenueHref || pathname.startsWith(`${revenueHref}/`),
+        },
+      ],
+    });
+  }
 
   if (role === 'PRODUCER') {
     const peopleHref = buildWorkspacePath(ws, 'members');
@@ -287,10 +319,8 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
       items: seriesList.map((s) => ({
         id: `series:${s.id}` as const,
         label: s.title,
-        href:
-          role === 'PRODUCER' || role === 'EDITOR'
-            ? buildSeriesOverviewUrl(ws, s.id)
-            : buildSeriesPath(ws, s.id, 'my-work'),
+        // Q2: vào series là Tổng quan series, với mọi vai.
+        href: buildSeriesOverviewUrl(ws, s.id),
         isActive: false,
         colorClass: getSeriesToken(s.id, order).bgClass,
         badge: s.count && s.count > 0 ? { type: 'count', count: s.count } : undefined,
@@ -306,6 +336,40 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   const { role, workspaceId: ws, seriesId: sid, pathname, search = '', t, counts = {} } = input;
   if (!sid) return studioNav(input);
   const series = (sub: string) => buildSeriesPath(ws, sid, sub);
+  const overviewPath = buildSeriesOverviewUrl(ws, sid);
+
+  // Publisher chỉ làm phần phát hành của series: không có hàng việc, tài nguyên hay sản xuất.
+  if (role === 'PUBLISHER') {
+    const revenuePath = publisherPaths.seriesRevenue(ws, sid);
+    return [
+      {
+        section: t('navigation.nav.groups.seriesResources'),
+        items: [
+          {
+            id: 'seriesOverview',
+            icon: LayoutDashboard,
+            label: t('navigation.nav.items.seriesOverview'),
+            href: overviewPath,
+          },
+          {
+            id: 'publishing',
+            icon: Tag,
+            label: t('navigation.nav.items.publishing'),
+            href: publisherPaths.seriesPricing(ws, sid),
+            isActive:
+              pathname === publisherPaths.seriesPricing(ws, sid) ||
+              (pathname.startsWith(series('chapters/')) && pathname.endsWith('/publishing')),
+          },
+          {
+            id: 'seriesRevenue',
+            icon: DollarSign,
+            label: t('navigation.nav.items.revenue'),
+            href: revenuePath,
+          },
+        ],
+      },
+    ];
+  }
   const isCreator = CREATOR_ROLES.includes(role);
   const isWriter = role === 'WRITER';
   const sections: NavSection[] = [];
@@ -314,16 +378,23 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   if (role !== 'PRODUCER') {
     const myWorkPath = series('my-work');
     const viewingFeedback =
-      isWriter && pathname === myWorkPath && new URLSearchParams(search).get('view') === 'feedback';
+      isWriter &&
+      (pathname === myWorkPath || pathname === overviewPath) &&
+      new URLSearchParams(search).get('view') === 'feedback';
     const scheduleBase = buildWorkspacePath(ws, 'schedule');
     const mine: NavItem[] = [
       {
         id: 'myWork',
         icon: Layers,
         label: t('navigation.nav.items.myWork'),
-        href: role === 'EDITOR' ? buildEditorReviewQueueUrl(ws, sid) : myWorkPath,
+        // Q2: việc của tôi cấp series nằm trên cùng Tổng quan series; `my-work` chỉ còn chuyển hướng.
+        href: role === 'EDITOR' ? buildEditorReviewQueueUrl(ws, sid) : overviewPath,
+        isActive: viewingFeedback
+          ? false
+          : role === 'EDITOR'
+            ? undefined
+            : pathname === overviewPath || pathname === myWorkPath,
         badge: alertCount(counts.myWork),
-        isActive: viewingFeedback ? false : undefined,
       },
     ];
     if (isWriter) {
@@ -355,7 +426,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
     sections.push({ section: t('navigation.nav.groups.mine'), items: mine });
   }
 
-  const overviewPath = buildSeriesOverviewUrl(ws, sid);
   const bibleBadge: SidebarNavItem['badge'] =
     role === 'ARTIST' && input.bible?.needsDrawing
       ? {
@@ -395,7 +465,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       isActive: pathname.startsWith(series('bible')),
       badge: bibleBadge,
     },
-    ...(isWriter
+    ...(READER_ROLES.includes(role)
       ? [
           {
             id: 'readSeries' as const,

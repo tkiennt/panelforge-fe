@@ -56,14 +56,14 @@ describe('buildNav · cấp studio', () => {
     expect(href('LETTERER')?.href).toBe(`/workspaces/${ws}/my-work`);
   });
 
-  it('nhóm SERIES: Producer/Editor mở tổng quan series, vai sáng tác mở việc của tôi trong series', () => {
+  it('nhóm SERIES: mọi vai mở Tổng quan series (Q2)', () => {
     const list = [{ id: sid, title: 'Series A', count: 2 }];
     expect(item(studio('EDITOR', { series: list }), `series:${sid}`)).toMatchObject({
       href: `/workspaces/${ws}/series/${sid}/overview`,
       badge: { type: 'count', count: 2 },
     });
     expect(item(studio('ARTIST', { series: list }), `series:${sid}`)?.href).toBe(
-      `/workspaces/${ws}/series/${sid}/my-work`,
+      `/workspaces/${ws}/series/${sid}/overview`,
     );
     expect(ids(studio('EDITOR'))).not.toContainEqual(expect.arrayContaining(['series']));
   });
@@ -105,7 +105,7 @@ describe('buildNav · cấp series', () => {
       'ARTIST',
       [
         ['mine', ['myWork', 'taskBoard', 'schedule']],
-        ['seriesResources', ['bible', 'crew']],
+        ['seriesResources', ['bible', 'readSeries', 'crew']],
         ['production', ['chapterProduction', 'script']],
       ],
     ],
@@ -113,10 +113,11 @@ describe('buildNav · cấp series', () => {
       'LETTERER',
       [
         ['mine', ['myWork', 'taskBoard', 'schedule']],
-        ['seriesResources', ['bible', 'crew']],
+        ['seriesResources', ['bible', 'readSeries', 'crew']],
         ['production', ['chapterProduction', 'script']],
       ],
     ],
+    ['PUBLISHER', [['seriesResources', ['seriesOverview', 'publishing', 'seriesRevenue']]]],
   ] as const)('%s có cùng khuôn mục', (role, expected) => {
     expect(ids(series(role))).toEqual(expected);
   });
@@ -157,6 +158,53 @@ describe('buildNav · cấp series', () => {
     expect(item(series('PRODUCER', { productionHref: '/x' }), 'chapterProduction')?.href).toBe(
       '/x',
     );
+  });
+});
+
+describe('buildNav · Publisher (K4, spec Q44)', () => {
+  it('cấp studio: Việc của tôi là hàng Chờ phát hành, Lịch, Doanh thu, mọi series của studio', () => {
+    const sections = studio('PUBLISHER', { series: [{ id: sid, title: 'Series A' }] });
+    expect(ids(sections)).toEqual([
+      ['studio', ['overview', 'myWork', 'schedule']],
+      ['manage', ['revenue']],
+      ['series', [`series:${sid}`]],
+    ]);
+    expect(item(sections, 'myWork')?.href).toBe(`/workspaces/${ws}/my-work`);
+    expect(item(sections, 'revenue')?.href).toBe(`/workspaces/${ws}/revenue`);
+  });
+
+  it('cấp series: Ấn bản & giá sáng cả ở màn ấn bản của một chương', () => {
+    const onChapter = markActiveNavItem(
+      series('PUBLISHER', { pathname: `/workspaces/${ws}/series/${sid}/chapters/c1/publishing` }),
+      `/workspaces/${ws}/series/${sid}/chapters/c1/publishing`,
+    );
+    expect(item(onChapter, 'publishing')).toMatchObject({
+      href: `/workspaces/${ws}/series/${sid}/publishing`,
+      isActive: true,
+    });
+  });
+});
+
+describe('buildNav · Q2 Việc của tôi cấp series', () => {
+  it('vai sáng tác mở Tổng quan series; sáng cả khi còn ở my-work cũ', () => {
+    const overview = `/workspaces/${ws}/series/${sid}/overview`;
+    expect(item(series('ARTIST', { pathname: overview }), 'myWork')).toMatchObject({
+      href: overview,
+      isActive: true,
+    });
+    expect(
+      item(series('LETTERER', { pathname: `/workspaces/${ws}/series/${sid}/my-work` }), 'myWork')
+        ?.isActive,
+    ).toBe(true);
+  });
+
+  it('Writer xem góp ý trên Tổng quan series: sáng Yêu cầu chỉnh sửa', () => {
+    const s = series('WRITER', {
+      pathname: `/workspaces/${ws}/series/${sid}/overview`,
+      search: '?view=feedback',
+    });
+    expect(item(s, 'myWork')?.isActive).toBe(false);
+    expect(item(s, 'revisionRequests')?.isActive).toBe(true);
   });
 });
 
