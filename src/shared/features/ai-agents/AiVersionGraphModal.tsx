@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Modal, Spinner } from '@/shared/ui';
+import { Modal, Spinner, Badge } from '@/shared/ui';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { assignmentService } from '@/services/assignment.service';
 import {
@@ -453,15 +453,15 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         </span>
                         <h3 className='text-sm font-bold text-stone-900'>{stage.name}</h3>
                         {stage.aiImageTool !== 'None' && (
-                          <span className='inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800'>
+                          <Badge tone='ai' size='sm'>
                             <Sparkles className='h-3 w-3' aria-hidden='true' />
                             {toolLabel(stage.aiImageTool, t)}
-                          </span>
+                          </Badge>
                         )}
                         {stage.aiPixelsInFinal && (
-                          <span className='rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-800'>
+                          <Badge tone='brand' size='sm'>
                             {t('aiAgents.aiImage.graphPixelsInFinal')}
-                          </span>
+                          </Badge>
                         )}
                       </div>
                       {stage.approvedPriorVersionId && overlayTarget && (
@@ -521,16 +521,16 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                       </span>
                                       <div className='flex flex-wrap items-center gap-1'>
                                         {v.isCurrent && (
-                                          <span className='rounded-full bg-emerald-100 px-1.5 py-0.2 text-xs font-bold text-emerald-800'>
+                                          <Badge tone='success' size='sm'>
                                             {t('aiAgents.aiImage.graphCurrentBadge')}
-                                          </span>
+                                          </Badge>
                                         )}
                                         {isDirectAi && (
-                                          <span className='rounded-full bg-violet-100 px-1.5 py-0.2 text-xs font-bold text-violet-800'>
+                                          <Badge tone='ai' size='sm'>
                                             {v.source === 'AiDraft'
                                               ? t('aiAgents.aiImage.graphSourceAiDraft')
                                               : t('aiAgents.aiImage.graphSourceAiThumbnail')}
-                                          </span>
+                                          </Badge>
                                         )}
                                         {isAiDownload && (
                                           <span

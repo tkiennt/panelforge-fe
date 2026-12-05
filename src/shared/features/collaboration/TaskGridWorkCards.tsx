@@ -47,7 +47,7 @@ import {
 } from './panelChangeItems';
 import { AiBackgroundQuestionsModal } from '@/shared/features/ai-agents/AiBackgroundQuestionsModal';
 import type { AiBackgroundAnswerDto, AiBackgroundQuestionDto } from '@/types/pipeline';
-import { Spinner } from '@/shared/ui';
+import { Spinner, Badge } from '@/shared/ui';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -331,9 +331,9 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
               })}
             </span>
             {lot.isOverdue && (
-              <span className='px-2 py-0.5 rounded-md bg-rose-100 border border-rose-300 text-rose-800 text-xs font-bold'>
+              <Badge tone='danger' size='sm'>
                 {t('collaboration.taskGrid.overdue')}
-              </span>
+              </Badge>
             )}
           </div>
           {lot.brief && <p className='text-sm font-semibold text-studio-ink'>{lot.brief}</p>}

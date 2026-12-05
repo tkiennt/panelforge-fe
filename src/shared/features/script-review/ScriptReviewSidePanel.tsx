@@ -11,6 +11,7 @@ import type {
 import { ScriptCommentItemCard } from './ScriptCommentCard';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, rowLineId } from '@/shared/features/script-versions/versionDiff';
+import { Badge } from '@/shared/ui';
 
 export interface ScriptReviewSidePanelProps {
   chapter: ChapterDto | null;
@@ -153,11 +154,11 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
                     <div className='flex items-center justify-between px-1 text-xs text-studio-ink-subtle'>
                       <span className='font-semibold text-studio-ink-muted'>{location}</span>
                       {stale && (
-                        <span className='rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800'>
+                        <Badge tone='info' size='sm'>
                           {stale === 'removed'
                             ? t('scriptReview.lineRemoved')
                             : t('scriptReview.contentChanged')}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <ScriptCommentItemCard
