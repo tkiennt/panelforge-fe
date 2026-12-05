@@ -34,7 +34,7 @@ import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
-import { ProductionStageStepper } from '@/roles/producer/views/chapter-production/ProductionStageStepper';
+import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameStepper';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { computePhaseProgress, isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
 
@@ -528,15 +528,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   const seriesTitle = series?.title || 'Series';
 
-  const productionStagesText = useMemo(() => {
-    const stages = (seriesPipeline?.stages ?? []).filter((st) => st.isEnabled !== false);
-    if (stages.length === 0) return t('production.chapterProduction.stagesFallback');
-    return [...stages]
-      .sort((a, b) => a.stageOrder - b.stageOrder)
-      .map((st) => st.name)
-      .join(' → ');
-  }, [seriesPipeline?.stages, t]);
-
   // Số trang · hạn/ngày phát hành; bỏ phần ngày khi chương chưa đặt hạn.
   const chapterMeta = (() => {
     if (!selectedChapter) return '';
@@ -745,9 +736,14 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   }
                 />
               )}
-              <ProductionStageStepper
+              <ChapterFrameStepper
                 phase={currentChapterPhase}
-                productionStagesText={productionStagesText}
+                isScriptFrozen={
+                  Boolean(selectedChapter.isScriptFrozen) ||
+                  selectedChapter.scriptStatus === 'Frozen'
+                }
+                pipelineStages={seriesPipeline?.stages ?? []}
+                taskGrid={taskGrid}
               />
             </>
           }
