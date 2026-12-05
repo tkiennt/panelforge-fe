@@ -216,6 +216,8 @@
     "backToReviewDesk": "Về bàn duyệt",
     "backToSeries": "Về bộ truyện",
     "breadcrumbAria": "Điều hướng bộ truyện và chương",
+    "backToChapter": "‹ Ch.{number}",
+    "backToChapterTooltip": "Về khung chương {number} · {title}",
     "openSeriesTooltip": "Mở trang bộ truyện: {title}",
     "selectChapterAria": "Chọn chương",
     "stageProgressAria": "Tiến độ công đoạn",
