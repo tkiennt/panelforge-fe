@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import {
   CTR07,
   ctr07Screenshot,
@@ -96,11 +96,13 @@ async function seriesTodoCount(page: Page): Promise<number> {
 }
 
 async function chapterCardTodoCount(page: Page): Promise<number> {
+  // ChapterCardList shows the chapter's todo count only as the amber "Chờ bạn N" <strong>; no strong = 0.
   const card = page.getByRole('radio', { checked: true });
   if (!(await card.count())) return 0;
-  const text = await card.innerText();
-  const match = text.match(/(?:Chờ bạn|việc)\s*(\d+)|(\d+)\s*(?:việc|task)/i);
-  return Number(match?.[1] ?? match?.[2] ?? 0);
+  const pending = card.locator('strong');
+  if (!(await pending.count())) return 0;
+  const match = (await pending.first().innerText()).match(/(\d+)/);
+  return Number(match?.[1] ?? 0);
 }
 
 function softCount(scope: string, actual: number, expected: number): void {
@@ -426,22 +428,42 @@ test.describe('CASES §5 · C4 desk return paths', () => {
     await expectBackToChapter(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'loc');
   });
 
-  test.fixme('C4-V2 legacy chooser routes redirect once to production', async ({ page }) => {
-    test.fixme(true, 'depends on CTR-06 #4');
+  // CTR-06 #4 (FE trungkien 04c60f21): V2 chooser routes redirect once via `toContributorChapter(tab)`:
+  // script → tab=script, artist → work, letterer → letter, workspace → grid (chapter/chapterId kept).
+  test('C4-V2 legacy chooser routes redirect once to production', async ({ browser }) => {
     const cases = [
-      [ACCOUNT.writer, WS.toei, SERIES.onePiece, CHAPTER.onePiece1, 'script'],
-      [ACCOUNT.artist, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'artist'],
-      [ACCOUNT.letterer, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'letterer'],
+      [ACCOUNT.writer, WS.toei, SERIES.onePiece, CHAPTER.onePiece1, 'script', 'script'],
+      [ACCOUNT.writer, WS.toei, SERIES.onePiece, CHAPTER.onePiece1, 'workspace', 'grid'],
+      [ACCOUNT.artist, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'artist', 'work'],
+      [ACCOUNT.artist, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'workspace', 'grid'],
+      [ACCOUNT.letterer, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'letterer', 'letter'],
+      [ACCOUNT.letterer, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'workspace', 'grid'],
     ] as const;
-    for (const [email, ws, sid, cid, route] of cases) {
-      await loginAs(page, email);
-      for (const legacy of [`/workspaces/${ws}/series/${sid}/${route}?chapterId=${cid}`, `/workspaces/${ws}/series/${sid}/workspace?chapterId=${cid}`]) {
-        const navigations: string[] = [];
-        page.on('framenavigated', (frame) => frame === page.mainFrame() && navigations.push(frame.url()));
-        await page.goto(legacy);
-        await expect(page).toHaveURL(new RegExp(`${productionPath(ws, sid).replaceAll('/', '\\/')}\\?[^#]*chapter=${cid}`));
-        expect(navigations.filter((url) => url.includes('/production?'))).toHaveLength(1);
+    const pages = new Map<string, Page>();
+    for (const [email, ws, sid, cid, route, tab] of cases) {
+      let page = pages.get(email);
+      if (!page) {
+        page = await (await browser.newContext()).newPage();
+        await loginAs(page, email);
+        pages.set(email, page);
       }
+      const legacy = `/workspaces/${ws}/series/${sid}/${route}?chapterId=${cid}`;
+      const navigations: string[] = [];
+      const current = page;
+      const record = (frame: Frame) => {
+        if (frame === current.mainFrame()) navigations.push(frame.url());
+      };
+      page.on('framenavigated', record);
+      await page.goto(legacy);
+      await expect(page).toHaveURL(new RegExp(`${productionPath(ws, sid).replaceAll('/', '\\/')}\\?[^#]*chapter=${cid}`));
+      page.off('framenavigated', record);
+      const final = new URL(page.url());
+      expect.soft(final.searchParams.get('tab'), `${route} → tab`).toBe(tab);
+      const intermediate = navigations.filter(
+        (url) => !url.includes(`/${route}?`) && !url.includes('/production?'),
+      );
+      expect.soft(intermediate, `${route}: no intermediate route`).toEqual([]);
     }
+    for (const p of pages.values()) await p.context().close();
   });
 });
