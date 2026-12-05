@@ -265,6 +265,25 @@ describe('TranslationDeskView (BR-34)', () => {
     );
   });
 
+  it('CTR-05: opened straight from a link, the back link returns to the same chapter frame', async () => {
+    svc.getTranslationWorkspace.mockResolvedValue(workspace('Draft', true, null));
+    renderDesk(['ARTIST']);
+
+    const back = await screen.findByRole('link', { name: /Về trang chương/ });
+    expect(back).toHaveAttribute('href', '/workspaces/w1/series/s1/production?chapter=c1');
+  });
+
+  it('CTR-05: the Producer back link keeps the languages tab and language', async () => {
+    svc.getTranslationWorkspace.mockResolvedValue(workspace('Draft', true, null));
+    renderDesk(['PRODUCER']);
+
+    const back = await screen.findByRole('link', { name: /Về trang chương/ });
+    expect(back).toHaveAttribute(
+      'href',
+      '/workspaces/w1/series/s1/production?chapter=c1&tab=languages&lang=en',
+    );
+  });
+
   it('lets the Editor review side by side and sends change requests to the balloon review screen', async () => {
     svc.getTranslationWorkspace.mockResolvedValue(workspace('InReview', false, 'Hello'));
     renderDesk(['EDITOR']);
