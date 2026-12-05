@@ -53,7 +53,7 @@ export interface ReadTabPageNotesContext {
 export interface ReadTabProps {
   chapterInfo: Pick<ProducerChapterInfo, 'chapter' | 'phase'>;
   /** 'editor': không có ô gửi ghi chú cho Editor, ghi chú trang hiện qua renderPageNotes, ←/→ đổi trang. */
-  role?: 'producer' | 'editor';
+  role?: 'producer' | 'editor' | 'viewer';
   renderPageNotes?: (ctx: ReadTabPageNotesContext) => React.ReactNode;
   seriesId?: string;
   currentPage?: number;
@@ -82,6 +82,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   onShowToast,
 }) => {
   const isEditor = role === 'editor';
+  // 'viewer' (vai sáng tác, CTR-05): chỉ đọc, không gửi ghi chú, không xác nhận duyệt.
+  const canSendNote = role === 'producer';
   const { t } = useTranslation('production');
   const queryClient = useQueryClient();
   const { chapter, phase } = chapterInfo;
@@ -1032,7 +1034,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
 
               {/* Ô nhập ghi chú và các nút hành động: luôn dùng được dù API tải có lỗi */}
               <div className='pt-2 mt-3 border-t border-studio-line-soft dark:border-stone-800 space-y-2'>
-                {!isEditor && (
+                {canSendNote && (
                   <>
                     <textarea
                       rows={2}

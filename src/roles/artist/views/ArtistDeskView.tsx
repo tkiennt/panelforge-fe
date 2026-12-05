@@ -1162,7 +1162,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (!currentChapterId) {
       toast.warning(
         t('artist.deskView.cannotSubmitStageTitle'),
-        t('artist.deskView.noAssignmentForStageDesc', { stage: workStageLabel(currentStage.label) }),
+        t('artist.deskView.noAssignmentForStageDesc', {
+          stage: workStageLabel(currentStage.label),
+        }),
       );
       return;
     }
@@ -1218,14 +1220,18 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           if (!targetCell) {
             toast.warning(
               t('artist.deskView.cannotSubmitStageTitle'),
-              t('artist.deskView.noAssignmentForStageDesc', { stage: workStageLabel(currentStage.label) }),
+              t('artist.deskView.noAssignmentForStageDesc', {
+                stage: workStageLabel(currentStage.label),
+              }),
             );
             return;
           }
           if (isWaitingForPreviousStage(targetCell)) {
             toast.warning(
               t('artist.deskView.cannotSubmitStageTitle'),
-              t('artist.deskView.waitingPreviousStageDesc', { stage: workStageLabel(currentStage.label) }),
+              t('artist.deskView.waitingPreviousStageDesc', {
+                stage: workStageLabel(currentStage.label),
+              }),
             );
             return;
           }
@@ -1358,7 +1364,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (!handledViaGrid) {
         toast.warning(
           t('artist.deskView.cannotSubmitStageTitle'),
-          t('artist.deskView.noAssignmentForStageDesc', { stage: workStageLabel(currentStage.label) }),
+          t('artist.deskView.noAssignmentForStageDesc', {
+            stage: workStageLabel(currentStage.label),
+          }),
         );
         return;
       }
@@ -1571,6 +1579,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       return normalizedDeskRole === 'ARTIST'
         ? buildChapterProductionUrl(workspaceId, seriesId, {
             chapterId: currentChapterId ?? undefined,
+            tab: 'work',
           })
         : `/workspaces/${workspaceId}/series/${seriesId}/artist`;
     }
@@ -4263,7 +4272,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             panelCountsByPageId={panelCountsByPageId}
           />
         </div>
-
       </div>
 
       <Modal

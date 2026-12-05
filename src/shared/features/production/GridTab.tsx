@@ -33,6 +33,8 @@ export interface GridTabProps {
   taskGridQueryKey?: readonly unknown[];
   /** Chế độ chỉ xem: bấm ô chờ duyệt mở trang đó. */
   onOpenReviewPage?: (pageNumber: number) => void;
+  /** CTR-05: viền cam ô của người này (vai sáng tác xem lưới chỉ đọc, ô của mình nổi lên). */
+  highlightUserId?: string;
 }
 
 const LEGEND_STATUSES: TaskStatus[] = ['todo', 'doing', 'review', 'fix', 'done'];
@@ -56,6 +58,7 @@ export const GridTab: React.FC<GridTabProps> = ({
   onNavigateTab,
   taskGridQueryKey,
   onOpenReviewPage,
+  highlightUserId,
 }) => {
   const { t, lang } = useTranslation('production');
 
@@ -182,6 +185,15 @@ export const GridTab: React.FC<GridTabProps> = ({
           />
           <span>{t('production.gridTab.legendLayoutGate', 'Chờ duyệt bố cục')}</span>
         </div>
+        {highlightUserId && (
+          <div className='flex items-center gap-1.5'>
+            <span
+              className='size-2.5 shrink-0 rounded-[3px] ring-2 ring-orange-500'
+              aria-hidden='true'
+            />
+            <span>{t('production.gridTab.legendMine')}</span>
+          </div>
+        )}
       </div>
 
       <div className='flex flex-col gap-3.5'>
@@ -285,9 +297,13 @@ export const GridTab: React.FC<GridTabProps> = ({
                       ]
                         .filter(Boolean)
                         .join(' · ');
+                      const isMine =
+                        Boolean(highlightUserId) && task?.assigneeUserId === highlightUserId;
                       const cellClass = cn(
                         'h-[22px] min-w-[60px] w-full rounded-[5px] box-border block',
                         !isBlocked && CELL_STATUS_CLASSES[taskStatus],
+                        isMine &&
+                          'ring-2 ring-orange-500 ring-offset-1 ring-offset-studio-paper-pure',
                       );
                       const cellStyle = isBlocked
                         ? { background: layoutGateBackground(3, 7) }
@@ -310,10 +326,11 @@ export const GridTab: React.FC<GridTabProps> = ({
                           ) : (
                             <div
                               role='img'
-                              aria-label={`${ariaLabel} · ${detail}`}
+                              aria-label={`${ariaLabel} · ${detail}${isMine ? ` · ${t('production.gridTab.legendMine')}` : ''}`}
                               title={detail}
                               style={cellStyle}
                               className={cellClass}
+                              data-mine={isMine || undefined}
                             />
                           )}
                         </td>

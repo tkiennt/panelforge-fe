@@ -1667,6 +1667,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         return (
           <FocusHeaderContext.Provider value={headerCtx}>
             <div data-testid='test-header-script-status'>{config?.chapterMeta}</div>
+            <div data-testid='test-header-series-path'>{config?.seriesPath}</div>
             {config?.onWithdrawStage && <button type='button'>Rút về bản thảo</button>}
             {config && !config.showScriptSuffix && (
               <div data-testid='test-header-script-title'>{config.chapters?.[0]?.title}</div>
@@ -1702,6 +1703,10 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         /Đang viết.*27\/12/,
       );
       expect(screen.getByTestId('test-header-script-title')).not.toHaveTextContent('(Kịch bản)');
+      // CTR-05: nút quay về của bàn viết đưa về đúng chương, tab Việc của tôi của khung chương.
+      expect(screen.getByTestId('test-header-series-path')).toHaveTextContent(
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-1&tab=work',
+      );
       expect(screen.queryByRole('button', { name: 'Rút về bản thảo' })).not.toBeInTheDocument();
       await user.click(submitBtn);
 

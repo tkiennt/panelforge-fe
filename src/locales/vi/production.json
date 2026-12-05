@@ -3628,7 +3628,8 @@
     "reassignStartedConfirm": "Đổi người",
     "loading": "Đang tải lưới công đoạn...",
     "unassigned": "Chưa giao",
-    "dueOn": "Hạn {date}"
+    "dueOn": "Hạn {date}",
+    "legendMine": "Ô của tôi"
   },
   "readTab": {
     "viewMode": {
@@ -4466,5 +4467,17 @@
       "read": "Đọc chương",
       "feedback": "Góp ý & yêu cầu chỉnh sửa"
     }
+  },
+  "contributorFrame": {
+    "mine": {
+      "writer": "Viết kịch bản",
+      "artist": "Vẽ"
+    },
+    "tabs": {
+      "grid": "Lưới chương",
+      "read": "Đọc chương"
+    },
+    "openDeskAtPage": "Mở bàn vẽ trang {page}",
+    "openWriterDesk": "Mở bàn viết"
   }
 }

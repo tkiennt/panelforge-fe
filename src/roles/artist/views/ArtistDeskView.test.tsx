@@ -613,7 +613,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     });
     expect(screen.getByTestId('focus-series-link')).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-1/production?chapter=chap-1',
+      '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work',
     );
 
     const chapterSelect = await screen.findByTestId('focus-chapter-select');
@@ -2083,10 +2083,17 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         lots: [],
         tasks: [
           pencilCell({ id: 'cell-ready', pageId: null, status: 'InProgress', isStartable: false }),
-          pencilCell({ id: 'cell-waiting', pageId: 'page-2', status: 'Assigned', isStartable: false }),
+          pencilCell({
+            id: 'cell-waiting',
+            pageId: 'page-2',
+            status: 'Assigned',
+            isStartable: false,
+          }),
         ],
       } as any);
-      const submitSpy = vi.spyOn(assignmentService, 'submitStageTasks').mockResolvedValue([] as any);
+      const submitSpy = vi
+        .spyOn(assignmentService, 'submitStageTasks')
+        .mockResolvedValue([] as any);
 
       try {
         renderArtistDesk();
