@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, History, PanelsTopLeft, ScanSearch, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Drawer, Tabs, type TabItem } from '@/shared/ui';
+import { Drawer, EmptyState, Tabs, type TabItem } from '@/shared/ui';
 import type { AiImageTool } from '@/services/pipeline.service';
 import type { AiImageLevel } from '@/services/series.service';
 import type { ReadingDirection } from '@/services/aiAgents.service';
@@ -277,9 +277,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
               />
             ) : (
               <div className='p-4'>
-                <div className='rounded-xl border border-dashed border-stone-300 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
-                  {t('inspector.panelsEmpty')}
-                </div>
+                <EmptyState title={t('inspector.panelsEmpty')} size='sm' />
               </div>
             )
           ) : (
@@ -311,9 +309,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
             />
           ) : (
             <div className='p-4'>
-              <div className='rounded-xl border border-dashed border-stone-300 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
-                {t('inspector.versionsEmpty')}
-              </div>
+              <EmptyState title={t('inspector.versionsEmpty')} size='sm' />
             </div>
           )
         ) : panelTab === 'ai' ? (
@@ -340,9 +336,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
             />
           ) : (
             <div className='p-4'>
-              <div className='rounded-xl border border-dashed border-stone-300 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
-                {t('inspector.aiUnavailable')}
-              </div>
+              <EmptyState title={t('inspector.aiUnavailable')} size='sm' />
             </div>
           )
         ) : (

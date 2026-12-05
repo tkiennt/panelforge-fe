@@ -28,6 +28,7 @@ import {
   type SplitPreset,
 } from '@/shared/utils/panelLayout';
 import type { PanelDto } from '@/types/pipeline';
+import { Badge } from '@/shared/ui';
 import type { PageDto } from '@/services/page.service';
 import { useTranslation } from '@/lib/i18n';
 
@@ -248,21 +249,13 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
           </span>
           {panelCount >= 2 &&
             (issues.length === 0 ? (
-              <span
-                className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs whitespace-nowrap'
-                data-testid='layout-ok'
-              >
-                <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' />
+              <Badge tone='success' icon={<CheckCircle2 />} data-testid='layout-ok'>
                 {t('panelLayout.layoutBalanced')}
-              </span>
+              </Badge>
             ) : (
-              <span
-                className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs whitespace-nowrap'
-                data-testid='layout-issues-badge'
-              >
-                <AlertTriangle className='w-3.5 h-3.5 text-amber-600' />
+              <Badge tone='warning' icon={<AlertTriangle />} data-testid='layout-issues-badge'>
                 {t('panelLayout.layoutIssues', { count: issues.length })}
-              </span>
+              </Badge>
             ))}
         </div>
       </div>

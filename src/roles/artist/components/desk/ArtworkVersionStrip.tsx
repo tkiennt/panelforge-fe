@@ -1,14 +1,6 @@
 // Lucian UX/UI Prompt #176 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#176
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Eye,
-  History,
-  Lock,
-  RotateCcw,
-  Sparkles,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import { translate, useTranslation } from '@/lib/i18n';
 import {
   formatAiDownloadRefs,
@@ -17,7 +9,7 @@ import {
 } from '@/services/aiImageDrafts.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
-import { Spinner } from '@/shared/ui';
+import { Badge, EmptyState, Spinner } from '@/shared/ui';
 
 export interface ArtworkVersionStripProps {
   chapterId: string;
@@ -138,9 +130,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           aria-label={t('artworkVersions.title')}
           className='p-4'
         >
-          <div className='rounded-xl border border-dashed border-stone-300 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
-            {emptyMessage || t('inspector.versionsEmpty')}
-          </div>
+          <EmptyState title={emptyMessage || t('inspector.versionsEmpty')} size='sm' />
         </section>
       );
     }
@@ -348,39 +338,38 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         return (
           <div className='flex flex-wrap items-center gap-1'>
             {ai.isAi && (
-              <span
+              <Badge
+                tone='ai'
+                size='sm'
+                icon={<Sparkles />}
                 data-testid={`artwork-version-ai-badge-${activeVersion.id}`}
-                className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
-                  ai.isAiDownload
-                    ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
-                    : 'border-violet-200 bg-violet-50 text-violet-800'
-                }`}
               >
-                <Sparkles className='h-3 w-3' aria-hidden='true' />
                 {ai.label}
-              </span>
+              </Badge>
             )}
             {ai.isAiCleared && (
-              <span
+              <Badge
+                tone='success'
+                size='sm'
                 data-testid={`artwork-version-ai-cleared-badge-${activeVersion.id}`}
                 title={t('artworkVersions.aiMarkClearedTitle', {
                   time: formatTime(activeVersion.aiMarkClearedAt!),
                 })}
-                className='inline-flex w-fit items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800'
               >
                 {t('artworkVersions.aiMarkClearedBadge')}
-              </span>
+              </Badge>
             )}
             {ai.isDeclinedDownload && (
-              <span
+              <Badge
+                tone='warning'
+                size='sm'
                 data-testid={`artwork-version-ai-declined-badge-${activeVersion.id}`}
                 title={t('artworkVersions.previouslyDownloadedAiTitle')}
-                className='inline-flex w-fit items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800'
               >
                 {ai.downloadRefs
                   ? t('artworkVersions.previouslyDownloadedAiBadge', { refs: ai.downloadRefs })
                   : t('artworkVersions.previouslyDownloadedAiFallback')}
-              </span>
+              </Badge>
             )}
           </div>
         );

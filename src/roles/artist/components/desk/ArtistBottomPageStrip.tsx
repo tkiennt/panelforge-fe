@@ -1,4 +1,5 @@
 import React from 'react';
+import { Badge } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import {
   BookOpen,
@@ -179,13 +180,14 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                     {t('bottomPageStrip.pageAria', { pageNumber: page.pageNumber })}
                   </span>
                   {hasVisionDeviation && (
-                    <span
+                    <Badge
+                      tone='warning'
+                      size='sm'
                       data-testid={`vision-deviation-badge-${page.pageNumber}`}
                       title={t('visualConsistency.badgeTooltip', { page: page.pageNumber })}
-                      className='rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0 text-[10px] font-semibold leading-tight text-amber-900 whitespace-nowrap'
                     >
                       {t('visualConsistency.badgeLabel')}
-                    </span>
+                    </Badge>
                   )}
                 </div>
               );

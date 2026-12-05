@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { Sparkles, AlertCircle, BookOpen, User, ExternalLink, X } from 'lucide-react';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
-import { Modal, Spinner } from '@/shared/ui';
+import { EmptyState, Modal, Spinner } from '@/shared/ui';
 
 export interface PanelModelSheetBlockProps {
   panelId?: string | null;
@@ -145,13 +145,13 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
   // Trạng thái rỗng
   if (entries.length === 0) {
     return (
-      <div
+      <EmptyState
         data-testid='panel-model-sheet-empty'
-        className={`p-4 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-pure text-center text-xs text-studio-ink-faint font-sans ${className}`}
-      >
-        <BookOpen className='w-5 h-5 mx-auto mb-1.5 text-studio-ink-faint stroke-[1.5]' />
-        <p>{t('bible.panelModelSheet.empty', 'Khung này chưa có Model Sheet tham chiếu.')}</p>
-      </div>
+        className={className}
+        size='sm'
+        icon={<BookOpen />}
+        title={t('bible.panelModelSheet.empty', 'Khung này chưa có Model Sheet tham chiếu.')}
+      />
     );
   }
 
