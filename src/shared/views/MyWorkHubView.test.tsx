@@ -81,21 +81,16 @@ describe('MyWorkHubView helpers', () => {
 });
 
 describe('MyWorkHubView', () => {
-  it('shows the studio directory header with a way back to the studio list and logout', async () => {
+  it('renders inside the app shell without its own directory header (CTR-09)', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
-    const onLogout = vi.fn();
     render(
       <MemoryRouter>
-        <MyWorkHubView currentUser={{ name: 'Alex Producer', role: 'USER' }} onLogout={onLogout} />
+        <MyWorkHubView />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('link', { name: 'Danh sách studio' })).toHaveAttribute(
-      'href',
-      '/workspaces',
-    );
-    expect(screen.getByText('Alex Producer')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất|Log out|Logout/i }));
-    expect(onLogout).toHaveBeenCalled();
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Đăng xuất|Log out|Logout/i })).toBeNull();
   });
 
   it('lists work across studios and filters by studio SegTabs when >= 2 studios', async () => {

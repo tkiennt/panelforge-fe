@@ -19,23 +19,13 @@ import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { PageContainer } from '@/shared/components/PageContainer';
-import { StudioDirectoryHeader, type StudioDirectoryHeaderProps } from './StudioDirectoryHeader';
-
-type MyWorkHubViewProps =
-  | (Pick<StudioDirectoryHeaderProps, 'currentUser' | 'onLogout'> & { workspaceId?: undefined })
-  | {
-      /** Mở trong khung studio (có sidebar): bỏ thanh đầu trang danh bạ, mặc định lọc studio này. */
-      workspaceId: string;
-      currentUser?: undefined;
-      onLogout?: undefined;
-    };
+interface MyWorkHubViewProps {
+  /** Mở trong một studio: mặc định lọc studio này. Bỏ trống ở cấp 1 (mọi studio). */
+  workspaceId?: string;
+}
 
 /** UIQ-11q: "Việc của tôi" xuyên mọi Studio cho Writer / Artist / Letterer / Editor. */
-export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
-  currentUser,
-  onLogout,
-  workspaceId,
-}) => {
+export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const [studios, setStudios] = useState<MyWorkStudioDto[] | null>(null);
@@ -131,7 +121,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
   const selectClass =
     'h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink';
 
-  const page = (
+  return (
     <PageContainer className='max-w-[1840px] mx-auto space-y-5 py-6 md:py-8'>
       <PageHeader
         icon={<ClipboardList className='h-5 w-5' aria-hidden='true' />}
@@ -345,17 +335,5 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
         </ul>
       )}
     </PageContainer>
-  );
-
-  if (!currentUser) return page;
-  return (
-    <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
-      <StudioDirectoryHeader
-        currentUser={currentUser}
-        onLogout={onLogout}
-        current={t('workspace.myWorkHub.title')}
-      />
-      {page}
-    </div>
   );
 };

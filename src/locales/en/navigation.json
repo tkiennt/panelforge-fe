@@ -314,7 +314,8 @@
       "manage": "MANAGE",
       "series": "SERIES",
       "seriesResources": "SERIES RESOURCES",
-      "production": "PRODUCTION"
+      "production": "PRODUCTION",
+      "account": "ACCOUNT"
     },
     "items": {
       "overview": "Overview",
@@ -331,7 +332,12 @@
       "crew": "People",
       "storageAndAi": "Storage & AI",
       "chapterProduction": "Chapter production",
-      "script": "Script"
+      "script": "Script",
+      "notifications": "Notifications",
+      "profile": "Profile",
+      "allStudios": "All studios",
+      "openStudio": "Open a studio",
+      "viewPlans": "View studio plans"
     },
     "back": {
       "studioOverview": "Studio overview",

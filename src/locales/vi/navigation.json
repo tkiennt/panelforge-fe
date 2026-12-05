@@ -314,7 +314,8 @@
       "manage": "QUẢN TRỊ",
       "series": "SERIES",
       "seriesResources": "TÀI NGUYÊN SERIES",
-      "production": "SẢN XUẤT"
+      "production": "SẢN XUẤT",
+      "account": "TÀI KHOẢN"
     },
     "items": {
       "overview": "Tổng quan",
@@ -331,7 +332,12 @@
       "crew": "Nhân sự",
       "storageAndAi": "Lưu trữ & AI",
       "chapterProduction": "Sản xuất chương",
-      "script": "Kịch bản"
+      "script": "Kịch bản",
+      "notifications": "Thông báo",
+      "profile": "Hồ sơ",
+      "allStudios": "Tất cả studio",
+      "openStudio": "Mở studio",
+      "viewPlans": "Xem gói Mở Studio"
     },
     "back": {
       "studioOverview": "Tổng quan studio",
