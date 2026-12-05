@@ -375,8 +375,8 @@ describe('Producer Routes & Redirects (prod-01)', () => {
   });
 
   it.each<[WorkspaceRole, RegExp, string]>([
-    ['ARTIST', /mở bàn vẽ/i, 'artist-desk'],
-    ['WRITER', /mở trình soạn kịch bản/i, 'script-editor'],
+    ['ARTIST', /^mở bàn vẽ$/i, 'artist-desk'],
+    ['WRITER', /^mở trình soạn kịch bản$/i, 'script-editor'],
   ])('opens the selected chapter in the existing desk for %s', async (role, openLabel, deskId) => {
     renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
       currentWorkspaceRole: role,
@@ -384,7 +384,11 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     });
     const card = await screen.findByRole('radio', { name: /first story chapter/i });
     expect(card).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByRole('radio', { name: /second story chapter/i })).not.toBeInTheDocument();
+    // CTR-05: khung chương chung hiện mọi chương của series, chương không có việc chỉ không có số việc.
+    expect(screen.getByRole('radio', { name: /second story chapter/i })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
     expect(screen.queryByTestId(deskId)).not.toBeInTheDocument();
     if (role === 'ARTIST')
       expect(screen.queryByText('Letter', { exact: true })).not.toBeInTheDocument();
@@ -403,10 +407,10 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       currentWorkspaceRole: 'ARTIST',
       activeProjectRoles: ['ARTIST'],
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Tất cả chương' }));
     const chapter = await screen.findByRole('radio', { name: /second story chapter/i });
     fireEvent.click(chapter);
     expect(chapter).toHaveAttribute('aria-checked', 'true');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /mở bàn vẽ/i })).not.toBeInTheDocument();
     expect(screen.getByTestId('author-chapter-production')).toBeInTheDocument();
   });
