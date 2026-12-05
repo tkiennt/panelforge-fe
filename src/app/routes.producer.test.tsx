@@ -199,16 +199,15 @@ vi.mock('@/roles/artist/views/ArtistDeskView', () => ({
   ArtistDeskView: () => <div data-testid='artist-desk'>{useLocation().search}</div>,
 }));
 
-vi.mock('@/roles/letterer/views/production/LettererChapterProductionView', () => ({
-  LettererChapterProductionView: () => {
-    const location = useLocation();
-    return <div data-testid='letterer-chapter-production'>{location.search}</div>;
-  },
-}));
-
-vi.mock('@/shared/features/production-workspace/WorkspaceView', () => ({
-  WorkspaceView: () => <div data-testid='shared-production-workspace' />,
-}));
+const LocationProbe = () => {
+  const location = useLocation();
+  return (
+    <span data-testid='location-probe' hidden>
+      {location.pathname}
+      {location.search}
+    </span>
+  );
+};
 
 describe('Producer Routes & Redirects (prod-01)', () => {
   const defaultProps = {
@@ -254,6 +253,7 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[initialUrl]}>
           <AppRoutes {...defaultProps} {...propOverrides} />
+          <LocationProbe />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -420,17 +420,22 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       currentWorkspaceRole: 'LETTERER',
       activeProjectRoles: ['LETTERER'],
     });
-    expect(await screen.findByTestId('letterer-chapter-production')).toHaveTextContent(
-      'chapter=c1',
-    );
+    expect(await screen.findByTestId('letterer-chapter-production')).toBeInTheDocument();
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('chapter=c1');
   });
 
-  it('keeps the shared grid accessible for Artist', async () => {
+  it('redirects the Artist V2 workspace picker to the chapter grid', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/workspace?tab=progress&chapterId=c1', {
       currentWorkspaceRole: 'ARTIST',
       activeProjectRoles: ['ARTIST'],
     });
-    expect(await screen.findByTestId('shared-production-workspace')).toBeInTheDocument();
+    expect(await screen.findByTestId('author-chapter-production')).toBeInTheDocument();
+    const probe = screen.getByTestId('location-probe').textContent ?? '';
+    const [pathname, search = ''] = probe.split('?');
+    expect(pathname).toBe('/workspaces/ws-1/series/ser-1/production');
+    const params = new URLSearchParams(search);
+    expect(params.get('chapter')).toBe('c1');
+    expect(params.get('tab')).toBe('grid');
   });
 
   it('renders the editable studio-wide schedule for PRODUCER', async () => {

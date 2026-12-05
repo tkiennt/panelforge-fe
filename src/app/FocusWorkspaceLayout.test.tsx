@@ -60,7 +60,7 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(chapterBreadcrumb).toHaveTextContent('Chương 01');
     expect(screen.getByTestId('focus-chapter-link')).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-1/workspace?chapterId=01',
+      '/workspaces/ws-1/series/ser-1/production?chapter=01',
     );
 
     // No technical jargon visible
@@ -142,7 +142,8 @@ describe('FocusWorkspaceLayout Component', () => {
     );
 
     const sidebar = within(screen.getByTestId('app-shell-sidebar'));
-    expect(sidebar.getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+    // TASK-42.6 #1: cấp series của Letterer mở đầu bằng Tổng quan series (không còn mục Việc của tôi).
+    expect(sidebar.getByRole('link', { name: 'Tổng quan series' })).toHaveAttribute(
       'href',
       '#/workspaces/ws-1/series/ser-1/overview',
     );

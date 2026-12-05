@@ -28,13 +28,10 @@ vi.mock('@/shared/features/task-board/TaskBoard', () => ({
 vi.mock('@/shared/features/series-crew/SeriesMembersView', () => ({
   SeriesMembersView: () => <div data-testid='series-members-view' />,
 }));
-vi.mock('@/shared/features/production/AuthorChapterProductionView', () => ({
-  AuthorChapterProductionView: ({ role }: { role: string }) => (
-    <div data-testid='author-chapter-production' data-role={role} />
+vi.mock('@/shared/features/production/ContributorChapterFrame', () => ({
+  ContributorChapterFrame: ({ role }: { role: string }) => (
+    <div data-testid='contributor-chapter-frame' data-role={role} />
   ),
-}));
-vi.mock('@/roles/letterer/views/production/LettererChapterProductionView', () => ({
-  LettererChapterProductionView: () => <div data-testid='letterer-chapter-production' />,
 }));
 vi.mock('@/roles/producer/views/StudioScheduleView', () => ({
   StudioScheduleView: () => <div data-testid='studio-schedule-view' />,
@@ -117,6 +114,27 @@ const expectLanded = async (from: string, target: string) => {
   expect(visited).toEqual(from === target ? [target] : [from, target]);
 };
 
+const splitUrl = (url: string) => {
+  const idx = url.indexOf('?');
+  return idx === -1
+    ? { pathname: url, params: new URLSearchParams() }
+    : { pathname: url.slice(0, idx), params: new URLSearchParams(url.slice(idx + 1)) };
+};
+
+const sortedEntries = (params: URLSearchParams) =>
+  Array.from(params.entries()).sort(([a], [b]) => a.localeCompare(b));
+
+const expectOneHopTo = async (from: string, expected: string) => {
+  await waitFor(() => expect(visited.length).toBeGreaterThanOrEqual(2));
+  expect(visited).toHaveLength(2);
+  expect(visited[0]).toBe(from);
+  const actual = splitUrl(visited[1]);
+  const exp = splitUrl(expected);
+  expect(actual.pathname).toBe(exp.pathname);
+  expect(sortedEntries(actual.params)).toEqual(sortedEntries(exp.params));
+  return visited[1];
+};
+
 describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
   describe.each(ROLES)('%s', (role) => {
     it('series index → tổng quan series, một bước', async () => {
@@ -149,14 +167,10 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
 
     it('khung chương giữ tham số chương, không chuyển hướng', async () => {
       renderAs(role, `${S}/production?chapter=chap-1`);
-      if (role === 'LETTERER') {
-        expect(await screen.findByTestId('letterer-chapter-production')).toBeInTheDocument();
-      } else {
-        expect(await screen.findByTestId('author-chapter-production')).toHaveAttribute(
-          'data-role',
-          role,
-        );
-      }
+      expect(await screen.findByTestId('contributor-chapter-frame')).toHaveAttribute(
+        'data-role',
+        role,
+      );
       await expectLanded(`${S}/production?chapter=chap-1`, `${S}/production?chapter=chap-1`);
     });
 
@@ -202,4 +216,88 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
     expect(await screen.findByTestId('series-my-work')).toBeInTheDocument();
     await expectLanded(`${S}/my-work?view=feedback`, `${S}/my-work?view=feedback`);
   });
+});
+
+type PickerCase = {
+  role: WorkspaceRole;
+  from: string;
+  expected: string;
+  testId: 'contributor-chapter-frame' | 'series-members-view';
+};
+
+const PICKER_CASES: PickerCase[] = [
+  ...ROLES.map((role) => ({
+    role,
+    from: '/script?chapterId=chap-1&page=3',
+    expected: '/production?chapter=chap-1&tab=script&page=3',
+    testId: 'contributor-chapter-frame' as const,
+  })),
+  {
+    role: 'WRITER',
+    from: '/artist?chapter=chap-1',
+    expected: '/production?chapter=chap-1&tab=work',
+    testId: 'contributor-chapter-frame',
+  },
+  {
+    role: 'ARTIST',
+    from: '/artist?chapter=chap-1&page=2',
+    expected: '/production?chapter=chap-1&tab=work&page=2',
+    testId: 'contributor-chapter-frame',
+  },
+  {
+    role: 'LETTERER',
+    from: '/artist?chapter=chap-1',
+    expected: '/production?chapter=chap-1&tab=letter',
+    testId: 'contributor-chapter-frame',
+  },
+  ...(['WRITER', 'ARTIST'] as const).map((role) => ({
+    role,
+    from: '/letterer?chapter=chap-1',
+    expected: '/production?chapter=chap-1&tab=work',
+    testId: 'contributor-chapter-frame' as const,
+  })),
+  {
+    role: 'LETTERER',
+    from: '/letterer?chapter=chap-1&page=4',
+    expected: '/production?chapter=chap-1&tab=letter&page=4',
+    testId: 'contributor-chapter-frame',
+  },
+  ...ROLES.map((role) => ({
+    role,
+    from: '/workspace?chapterId=chap-1',
+    expected: '/production?chapter=chap-1&tab=grid',
+    testId: 'contributor-chapter-frame' as const,
+  })),
+  ...ROLES.map((role) => ({
+    role,
+    from: '/workspace?tab=crew',
+    expected: '/crew',
+    testId: 'series-members-view' as const,
+  })),
+  ...ROLES.map((role) => ({
+    role,
+    from: '/script',
+    expected: '/production?tab=script',
+    testId: 'contributor-chapter-frame' as const,
+  })),
+];
+
+describe('TASK-42.6 #4 — V2 chapter pickers', () => {
+  it.each(PICKER_CASES)(
+    '$role: $from → $expected (1 hop, stays)',
+    async ({ role, from, expected, testId }) => {
+      const startUrl = `${S}${from}`;
+      const expectedUrl = `${S}${expected}`;
+      const first = renderAs(role, startUrl);
+      const landed = await expectOneHopTo(startUrl, expectedUrl);
+      first.unmount();
+
+      renderAs(role, landed);
+      const el = await screen.findByTestId(testId);
+      if (testId === 'contributor-chapter-frame') {
+        expect(el).toHaveAttribute('data-role', role);
+      }
+      await expectLanded(landed, landed);
+    },
+  );
 });
