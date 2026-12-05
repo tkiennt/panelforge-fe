@@ -28,7 +28,7 @@ import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { AssignTranslationButton } from '@/shared/features/language-edition/AssignTranslationButton';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
-import { ProductionStageStepper } from './chapter-production/ProductionStageStepper';
+import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
 import { GridTab } from './chapter-production/GridTab';
@@ -170,6 +170,13 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       return !open;
     });
   };
+
+  // Bước công đoạn của khung chương dùng lưới việc của chương như ba vai sáng tác (CTR-11).
+  const { data: stepperTaskGrid = null } = useQuery({
+    queryKey: ['task-grid', selectedChapter?.chapter.id],
+    queryFn: () => assignmentService.getTaskGrid(selectedChapter!.chapter.id),
+    enabled: Boolean(selectedChapter?.chapter.id) && selectedChapter?.phase !== 'preProduction',
+  });
 
   const { data: pagesForPageId } = useQuery({
     queryKey: ['chapters', selectedChapter?.chapter.id, 'pages', 'strict'],
@@ -348,17 +355,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     [t],
   );
 
-  // Stages text for Production stage
-  const productionStagesText = useMemo(() => {
-    if (pipelineStages.length > 0) {
-      return [...pipelineStages]
-        .sort((a, b) => a.stageOrder - b.stageOrder)
-        .map((s) => s.name)
-        .join(' → ');
-    }
-    return t('production.chapterProduction.stagesFallback');
-  }, [pipelineStages, t]);
-
   const seriesTitle =
     seriesDetail?.title || t('production.chapterProduction.defaultSeriesTitle', 'Series');
 
@@ -519,9 +515,14 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
             </>
           }
           stepper={
-            <ProductionStageStepper
+            <ChapterFrameStepper
               phase={currentPhase}
-              productionStagesText={productionStagesText}
+              isScriptFrozen={
+                Boolean(selectedChapter.chapter.isScriptFrozen) ||
+                selectedChapter.chapter.scriptStatus === 'Frozen'
+              }
+              pipelineStages={pipelineStages}
+              taskGrid={stepperTaskGrid}
             />
           }
           historyOpen={historyDrawerOpen}

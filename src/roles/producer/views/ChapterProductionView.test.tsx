@@ -329,7 +329,7 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(screen.getAllByText('+ Chương mới').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('render hàng thẻ chương, cả 5 tab luôn hiện và thanh 3 giai đoạn', async () => {
+  it('render hàng thẻ chương, cả 5 tab luôn hiện và bước công đoạn của khung chương', async () => {
     renderComponent();
 
     // 1. Cột chương: chương chưa phát hành (Ch.13, Ch.12, Ch.11) và nhóm Đã phát hành (Ch.10)
@@ -358,11 +358,13 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     const gridTab = screen.getByRole('tab', { name: 'Phân công' });
     expect(gridTab).toHaveAttribute('aria-selected', 'true');
 
-    // 4. Thanh 3 giai đoạn
-    expect(screen.getByText('Tiền sản xuất', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByText('Sản xuất', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByText('Hậu kỳ', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByText('Phác thảo → Đi nét → Tô màu → Chữ')).toBeInTheDocument();
+    // 4. Bước công đoạn dùng chung với ba vai sáng tác: lưới chưa có công đoạn thì lấy pipeline,
+    // bỏ công đoạn cuối (Chữ).
+    const stepper = await screen.findByLabelText('Công đoạn của chương');
+    expect(within(stepper).getByText('Phác thảo')).toBeInTheDocument();
+    expect(within(stepper).getByText('Đi nét')).toBeInTheDocument();
+    expect(within(stepper).getByText('Tô màu')).toBeInTheDocument();
+    expect(within(stepper).queryByText('Chữ')).not.toBeInTheDocument();
   });
 
   it('link cũ tab=pipeline mở tab Phân công', async () => {
