@@ -342,7 +342,14 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const [seriesList, setSeriesList] = useState<SeriesDto[]>([]);
   const [loadingSeries, setLoadingSeries] = useState(false);
   const seriesBtnRef = useRef<HTMLButtonElement>(null);
-  const seriesMenuRef = useRef<HTMLDivElement>(null);
+  const seriesMenuRef = useRef<HTMLDivElement | null>(null);
+  // The menu only mounts with the series card (e.g. a Producer stepping from the studio home into a
+  // series), so the toggle listeners below must re-attach when the element appears.
+  const [seriesMenuEl, setSeriesMenuEl] = useState<HTMLDivElement | null>(null);
+  const attachSeriesMenu = React.useCallback((node: HTMLDivElement | null) => {
+    seriesMenuRef.current = node;
+    setSeriesMenuEl(node);
+  }, []);
   const userMenuBtnRef = useRef<HTMLButtonElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const focusUserMenuOnOpenRef = useRef(false);
@@ -375,7 +382,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 
   // Sync native Popover API toggle state for series switcher (no document mousedown listener).
   useEffect(() => {
-    const el = seriesMenuRef.current;
+    const el = seriesMenuEl;
     if (!el) return;
     const onBeforeToggle = (ev: Event) => {
       if ((ev as ToggleEvent).newState === 'open') {
@@ -402,7 +409,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       el.removeEventListener('beforetoggle', onBeforeToggle);
       el.removeEventListener('toggle', onToggle);
     };
-  }, [showFullContent, seriesList.length, loadSeries]);
+  }, [seriesMenuEl, showFullContent, seriesList.length, loadSeries]);
 
   // Sync native Popover API toggle state for user settings menu (no document mousedown listener).
   useEffect(() => {
@@ -746,7 +753,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 
   const seriesPopoverEl = (
     <div
-      ref={seriesMenuRef}
+      ref={attachSeriesMenu}
       id={seriesMenuId}
       popover='auto'
       data-placement={showFullContent ? 'bottom' : 'right-start'}
