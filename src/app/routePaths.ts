@@ -140,16 +140,12 @@ export const buildArtistDeskUrl = (
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'artist/desk'), query);
 };
 
-/** Lưới việc của Artist (WorkspaceView); Producer/Editor mở đường này được chuyển sang tab Lưới công đoạn. */
+/** Lưới công đoạn của chương: tab `grid` của khung chương (route V2 `workspace` chỉ còn chuyển hướng). */
 export const buildArtistTaskGridUrl = (
   workspaceId: string,
   seriesId: string,
   chapterId?: string,
-): string => {
-  const query = new URLSearchParams();
-  if (chapterId) query.set('chapterId', chapterId);
-  return withQuery(buildSeriesPath(workspaceId, seriesId, 'workspace'), query);
-};
+): string => buildChapterProductionUrl(workspaceId, seriesId, { chapterId, tab: 'grid' });
 
 /** Mẫu route của bàn chữ Letterer (L09), dùng với `matchPath`. */
 export const LETTERER_DESK_ROUTE = '/workspaces/:workspaceId/series/:seriesId/letterer/desk';

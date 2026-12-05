@@ -216,6 +216,8 @@
     "backToReviewDesk": "Back to review desk",
     "backToSeries": "Back to series",
     "breadcrumbAria": "Series and chapter navigation",
+    "backToChapter": "‹ Ch.{number}",
+    "backToChapterTooltip": "Back to chapter {number} · {title}",
     "openSeriesTooltip": "Open series page: {title}",
     "selectChapterAria": "Select chapter",
     "stageProgressAria": "Stage progress",

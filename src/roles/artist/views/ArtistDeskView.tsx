@@ -1588,10 +1588,18 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   const chapterPath = useMemo(() => {
     if (workspaceId && seriesId && currentChapterId) {
-      return `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(currentChapterId)}`;
+      return buildChapterProductionUrl(workspaceId, seriesId, {
+        chapterId: currentChapterId,
+        tab:
+          normalizedDeskRole === 'ARTIST'
+            ? 'work'
+            : normalizedDeskRole === 'LETTERER'
+              ? 'letter'
+              : undefined,
+      });
     }
     return seriesPath;
-  }, [workspaceId, seriesId, currentChapterId, seriesPath]);
+  }, [workspaceId, seriesId, currentChapterId, seriesPath, normalizedDeskRole]);
 
   // Yêu cầu sửa của người đang làm: mình chịu trách nhiệm, hoặc gắn ô lưới mình đang giữ
   const myChangeRequests = useMemo(() => {

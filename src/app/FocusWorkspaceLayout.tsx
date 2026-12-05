@@ -171,8 +171,10 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   const resolvedChapterPath =
     headerConfig?.chapterPath ||
     (workspaceId && seriesId && activeChapterId
-      ? `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(activeChapterId)}`
+      ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: activeChapterId })
       : resolvedSeriesPath);
+  // Plan 17 §4.3: bàn làm việc quay về khung chương ("‹ Ch.N"); chưa biết số chương thì về series.
+  const backChapterNumber = activeChapter?.chapterNumber ?? null;
 
   const stages = headerConfig?.stages ?? [];
   const currentStageIndex = headerConfig?.currentStageIndex ?? 0;
@@ -233,12 +235,21 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
         className='flex items-center gap-1 min-w-0 shrink-0 text-xs text-studio-ink-muted'
       >
         <Link
-          to={resolvedSeriesPath}
+          to={backChapterNumber != null ? resolvedChapterPath : resolvedSeriesPath}
           data-testid='focus-series-link'
-          title={t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })}
+          title={
+            backChapterNumber != null
+              ? t('navigation.focus.backToChapterTooltip', {
+                  number: backChapterNumber,
+                  title: resolvedSeriesTitle,
+                })
+              : t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })
+          }
           className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate max-w-[140px] sm:max-w-[165px] shrink-0'
         >
-          {resolvedSeriesTitle}
+          {backChapterNumber != null
+            ? t('navigation.focus.backToChapter', { number: backChapterNumber })
+            : resolvedSeriesTitle}
         </Link>
 
         {(chapters.length > 0 || activeChapterId) && (

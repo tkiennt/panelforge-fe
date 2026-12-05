@@ -15,6 +15,11 @@ import {
   buildWorkspacePath,
   type ProductionTab,
 } from './routePaths';
+import {
+  CONTRIBUTOR_ROLE_CONFIG,
+  type ContributorChapterTab,
+  type ContributorRole,
+} from '@/shared/features/production/contributorChapterConfig';
 
 export interface RouteRoleProps {
   currentWorkspaceRole?: WorkspaceRole | null;
@@ -60,7 +65,7 @@ const isEditor = (role: string) => role === 'EDITOR';
 const seriesHome = (ctx: RedirectContext) =>
   getRoleDefaultPath(ctx.role, ctx.workspaceId, ctx.seriesId);
 
-const production = (ctx: RedirectContext, tab?: ProductionTab) =>
+const production = (ctx: RedirectContext, tab?: ProductionTab | ContributorChapterTab) =>
   buildChapterProductionUrl(ctx.workspaceId, ctx.seriesId, {
     chapterId: ctx.chapterId,
     tab,
@@ -217,6 +222,15 @@ export const toProductionTab =
   (tab?: ProductionTab): RedirectResolver =>
   (ctx) =>
     production(ctx, tab);
+
+/**
+ * Q7 plan 17: màn chọn chương V2 (`script`, `artist`, `letterer`) của Writer/Artist/Letterer → khung
+ * chương, 1 bước, giữ chương và trang. Không ghi `tab` thì mở tab Việc của tôi của vai.
+ */
+export const toContributorChapter =
+  (tab?: 'script'): RedirectResolver =>
+  (ctx) =>
+    production(ctx, tab ?? CONTRIBUTOR_ROLE_CONFIG[ctx.role as ContributorRole]?.mineTab);
 
 /**
  * Bible của Producer/Editor đọc `cat`, `entry`, `era` (Editor còn nhận `search` làm ô lọc).

@@ -607,10 +607,14 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     expect(headers).toHaveLength(1);
     expect(headers[0]).toHaveClass('bg-studio-paper-pure', 'border-studio-line-soft');
 
-    // Wait for Series title, Chapter select, and Artist stages to load
+    // Nút quay về ghi "‹ Ch.N" và mở khung chương; tên series nằm ở tooltip (plan 17 §4.3).
     await waitFor(() => {
-      expect(screen.getByTestId('focus-series-link')).toHaveTextContent('Kiếm Sĩ Phương Đông');
+      expect(screen.getByTestId('focus-series-link')).toHaveTextContent('‹ Ch.1');
     });
+    expect(screen.getByTestId('focus-series-link')).toHaveAttribute(
+      'title',
+      expect.stringContaining('Kiếm Sĩ Phương Đông'),
+    );
     expect(screen.getByTestId('focus-series-link')).toHaveAttribute(
       'href',
       '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work',

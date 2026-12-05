@@ -69,7 +69,9 @@ describe('legacy series redirects', () => {
       `${SS}/production?chapter=c1&page=3`,
     );
     expect(fromChapterManagement(ctx('LETTERER', '', 'c1'))).toBe(`${SS}/production?chapter=c1`);
-    expect(fromChapterManagement(ctx('ARTIST', '', 'c1'))).toBe(`${SS}/workspace?chapterId=c1`);
+    expect(fromChapterManagement(ctx('ARTIST', '', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=grid`,
+    );
     expect(fromChapterManagement(ctx('WRITER', '', 'c1'))).toContain(`${SS}/script/editor`);
     expect(fromChapterManagement(ctx('PUBLISHER', '', 'c1'))).toBe(`${SS}/chapters/c1/publishing`);
   });
@@ -79,7 +81,7 @@ describe('legacy series redirects', () => {
       `${SS}/production?chapter=c1&tab=review`,
     );
     expect(fromSeriesReview(ctx('ARTIST', 'chapter=c1', 'c1'))).toBe(
-      `${SS}/workspace?chapterId=c1`,
+      `${SS}/production?chapter=c1&tab=grid`,
     );
   });
 

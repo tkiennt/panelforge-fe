@@ -52,7 +52,7 @@ describe('canonical series routes', () => {
       '/workspaces/workspace%201/series/series%2F1/writer/chapters/chapter%3F1/reader',
     );
     expect(buildArtistTaskGridUrl('ws-1', 'ser-1', 'ch-1')).toBe(
-      '/workspaces/ws-1/series/ser-1/workspace?chapterId=ch-1',
+      '/workspaces/ws-1/series/ser-1/production?chapter=ch-1&tab=grid',
     );
     expect(
       buildChapterProductionUrl('ws-1', 'ser-1', {
