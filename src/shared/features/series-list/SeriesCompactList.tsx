@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Eye } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Card } from '@/shared/ui';
+import { Card, Skeleton } from '@/shared/ui';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
@@ -80,10 +80,10 @@ export const SeriesCompactListSkeleton: React.FC<{ variant?: 'list' | 'grid' }> 
   variant === 'grid' ? (
     <div className={GRID_CLASS} aria-busy='true'>
       {[0, 1, 2, 3].map((n) => (
-        <div key={n} className='space-y-2.5 animate-pulse'>
-          <div className='aspect-[3/4] w-full rounded-xl bg-studio-track/70 dark:bg-stone-800' />
-          <div className='h-4 w-3/4 rounded bg-studio-track/70 dark:bg-stone-800' />
-          <div className='h-3 w-1/2 rounded bg-studio-hover dark:bg-stone-800' />
+        <div key={n} className='space-y-2.5'>
+          <Skeleton className='aspect-[3/4] w-full rounded-xl' />
+          <Skeleton className='h-4 w-3/4 rounded' />
+          <Skeleton className='h-3 w-1/2 rounded' />
         </div>
       ))}
     </div>
@@ -93,10 +93,10 @@ export const SeriesCompactListSkeleton: React.FC<{ variant?: 'list' | 'grid' }> 
       aria-busy='true'
     >
       {[0, 1, 2].map((n) => (
-        <div key={n} className='flex items-center gap-3 px-4 py-3 animate-pulse'>
-          <span className='size-2.5 rounded-full bg-studio-track dark:bg-stone-700' />
-          <span className='h-3.5 w-40 rounded bg-studio-track dark:bg-stone-700' />
-          <span className='h-2 w-24 rounded bg-studio-hover dark:bg-stone-800' />
+        <div key={n} className='flex items-center gap-3 px-4 py-3'>
+          <Skeleton className='size-2.5 rounded-full' />
+          <Skeleton className='h-3.5 w-40 rounded' />
+          <Skeleton className='h-2 w-24 rounded' />
         </div>
       ))}
     </Card>
@@ -301,7 +301,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
 
           <div className='min-w-0 w-32 @3xl:w-auto'>
             {row.isPending ? (
-              <span className='block h-2 rounded-full bg-studio-hover dark:bg-stone-800 animate-pulse' />
+              <Skeleton className='h-2 rounded-full' />
             ) : row.currentChapter ? (
               <div className='flex items-center gap-2'>
                 <span className='shrink-0 text-studio-ink-subtle tabular-nums'>

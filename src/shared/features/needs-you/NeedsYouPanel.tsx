@@ -338,10 +338,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       return (
         <div className='space-y-2' aria-busy='true'>
           {[0, 1, 2].map((n) => (
-            <div
-              key={n}
-              className='h-10 rounded-lg bg-studio-hover dark:bg-stone-800 animate-pulse'
-            />
+            <Skeleton key={n} className='h-10 rounded-lg' />
           ))}
         </div>
       );

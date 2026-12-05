@@ -734,12 +734,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </span>
                   <span className='text-xs text-emerald-700 font-medium'>{completionPercent}%</span>
                 </div>
-                <div className='w-full bg-studio-hover h-1.5 rounded-full overflow-hidden'>
-                  <div
-                    className='bg-emerald-600 h-full'
-                    style={{ width: `${completionPercent}%` }}
-                  />
-                </div>
+                <ProgressBar
+                  value={completionPercent}
+                  max={100}
+                  tone='success'
+                  label={t(
+                    'workbench.chaptersOverview.kpiCompletedPages',
+                    'Tổng số trang hoàn tất',
+                  )}
+                  className='h-1.5'
+                />
               </div>
 
               {/* KPI 3: Chương trọng tâm Sprint */}
@@ -912,18 +916,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             : scriptStatusLabel(chap)}
                         </span>
                       </div>
-                      <div className='w-full bg-studio-hover h-1.5 rounded-full overflow-hidden'>
-                        <div
-                          className={`h-full ${
-                            isPublished
-                              ? 'bg-emerald-600'
-                              : isInProd
-                                ? 'bg-orange-600'
-                                : 'bg-amber-500'
-                          }`}
-                          style={{ width: `${isPublished || isInProd ? metrics.percent : 0}%` }}
-                        />
-                      </div>
+                      <ProgressBar
+                        value={isPublished || isInProd ? metrics.percent : 0}
+                        max={100}
+                        tone={isPublished ? 'success' : isInProd ? 'brand' : 'warning'}
+                        label={t('workbench.chaptersOverview.pageProgress', {
+                          percent: metrics.percent,
+                          pages: metrics.pageCount,
+                        })}
+                        className='h-1.5'
+                      />
                       {isInProd && (
                         <div className='flex items-center justify-between text-xs text-amber-800'>
                           {metrics.rework > 0 ? (
@@ -1317,12 +1319,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                     })}
                                   </span>
                                 </div>
-                                <div className='w-full bg-studio-hover h-1.5 rounded-full overflow-hidden'>
-                                  <div
-                                    className='h-full bg-emerald-600'
-                                    style={{ width: `${load.percent}%` }}
-                                  />
-                                </div>
+                                <ProgressBar
+                                  value={load.percent}
+                                  max={100}
+                                  tone='success'
+                                  label={t('workbench.crewOverview.loadDetail', {
+                                    done: memberWork?.done ?? 0,
+                                    total: load.total,
+                                  })}
+                                  className='h-1.5'
+                                />
                               </div>
                             </td>
                             <td className='py-3 px-4 text-right'>
