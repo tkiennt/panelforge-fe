@@ -2669,7 +2669,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       seriesPath:
         workspaceId && seriesId
           ? isWriterRole
-            ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: currentChapter.id })
+            ? buildChapterProductionUrl(workspaceId, seriesId, {
+                chapterId: currentChapter.id,
+                tab: 'work',
+              })
             : `/workspaces/${workspaceId}/series/${seriesId}/script`
           : undefined,
       chapters: headerChapters,

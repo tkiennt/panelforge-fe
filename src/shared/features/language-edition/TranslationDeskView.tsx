@@ -468,11 +468,12 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   if (!ws)
     return <p className='p-8 text-xs text-studio-ink-subtle'>{t('translationEdition.loading')}</p>;
 
-  const backUrl = buildChapterProductionUrl(workspaceId, seriesId, {
-    chapterId,
-    tab: 'languages',
-    lang,
-  });
+  // Producer về tab Ngôn ngữ; vai sáng tác về khung chương chung (tab mặc định của vai).
+  const backUrl = buildChapterProductionUrl(
+    workspaceId,
+    seriesId,
+    isProducer ? { chapterId, tab: 'languages', lang } : { chapterId },
+  );
   const sourceById = new Map(page?.sourceElements.map((s) => [s.elementId, s]) ?? []);
   const warningsFor = (id: string) => page?.warnings.filter((w) => w.elementId === id) ?? [];
 

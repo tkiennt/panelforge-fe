@@ -3628,7 +3628,8 @@
     "reassignStartedConfirm": "Reassign",
     "loading": "Loading task grid...",
     "unassigned": "Unassigned",
-    "dueOn": "Due {date}"
+    "dueOn": "Due {date}",
+    "legendMine": "My cells"
   },
   "readTab": {
     "viewMode": {
@@ -4466,5 +4467,17 @@
       "read": "Read chapter",
       "feedback": "Feedback & change requests"
     }
+  },
+  "contributorFrame": {
+    "mine": {
+      "writer": "Write script",
+      "artist": "Draw"
+    },
+    "tabs": {
+      "grid": "Chapter grid",
+      "read": "Read chapter"
+    },
+    "openDeskAtPage": "Open desk at page {page}",
+    "openWriterDesk": "Open script editor"
   }
 }
