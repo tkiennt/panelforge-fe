@@ -96,7 +96,7 @@ describe('PublisherLegacyRedirect', () => {
     renderAt(from);
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(expected);
+      expect(screen.getByTestId('location').textContent).toBe(expected);
     });
   });
 
@@ -138,7 +138,7 @@ describe('PublisherLegacyRedirect', () => {
     renderAt(from);
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(expected);
+      expect(screen.getByTestId('location').textContent).toBe(expected);
     });
     expect(publisherService.getSeriesDetail).toHaveBeenCalledWith('s-1');
   });
@@ -161,7 +161,7 @@ describe('PublisherLegacyRedirect', () => {
     renderAt(from);
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(expected);
+      expect(screen.getByTestId('location').textContent).toBe(expected);
     });
     expect(publisherService.getWorkspaces).not.toHaveBeenCalled();
     expect(publisherService.getSeriesDetail).not.toHaveBeenCalled();
@@ -176,7 +176,7 @@ describe('PublisherLegacyRedirect', () => {
     render(<RouterProvider router={router} />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/workspaces/ws-1/my-work');
+      expect(screen.getByTestId('location').textContent).toBe('/workspaces/ws-1/my-work');
     });
     expect(router.state.historyAction).toBe('REPLACE');
   });
