@@ -153,7 +153,7 @@ describe('AppShell Component', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Hồ sơ Nhân vật & Lore')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Việc của tôi' }).getAttribute('href')).toContain(
-      '/workspaces/ws-1/series/ser-1/my-work',
+      '/workspaces/ws-1/series/ser-1/overview',
     );
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
@@ -411,34 +411,29 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('AI Multi-Agent')).not.toBeInTheDocument();
   });
 
-  it('Publisher giữ menu xuất bản và giao diện Sidebar đã chọn khi mở Profile', () => {
-    localStorage.setItem('pf.sidebar.theme', 'ocean');
+  it('Publisher của studio dùng sidebar studio chung (K4, spec Q44)', () => {
     renderInRouter(
-      { name: 'Publisher', role: 'PUBLISHER', activeRoles: ['PUBLISHER'], avatarInitials: 'P' },
-      '/profile',
+      {
+        name: 'Grace Publisher',
+        role: 'USER',
+        workspaceRole: 'PUBLISHER' as any,
+        activeRoles: ['PUBLISHER'],
+        avatarInitials: 'GP',
+      },
+      '/workspaces/ws-1/my-work',
+      { activeWorkspace: { id: 'ws-1', name: 'KomaForge' } },
     );
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(sidebar).toHaveAttribute('data-sb-theme', 'ocean');
-    expect(sidebar.querySelector('a[href="#/publisher/desk"]')).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Tài khoản' })).toBeInTheDocument();
-    expect(screen.queryByTestId('studio-switcher-trigger')).not.toBeInTheDocument();
-    expect(screen.getByTestId('outlet-content').closest('.profile-shell')).not.toBeNull();
-  });
-
-  it('Publisher (vai trò hệ thống, không có vai trò Workspace) thấy menu Publisher, không thấy menu Studio', () => {
-    const publisherUser: CurrentUser = {
-      name: 'Nhà Xuất Bản',
-      role: 'PUBLISHER' as any,
-      activeRoles: ['PUBLISHER'] as any,
-      avatarInitials: 'NX',
-    };
-
-    renderInRouter(publisherUser, '/publisher/desk');
-
-    expect(screen.getByText('Quản lý Xuất bản')).toBeInTheDocument();
-    expect(screen.queryByText('Studio Workspaces')).not.toBeInTheDocument();
-    expect(screen.queryByText('Tiến độ & Giao việc')).not.toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+      'href',
+      '#/workspaces/ws-1/my-work',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Doanh thu' })).toHaveAttribute(
+      'href',
+      '#/workspaces/ws-1/revenue',
+    );
+    expect(sidebar.querySelector('a[href^="#/publisher"]')).toBeNull();
   });
 
   it('hiển thị menu Admin cho vai trò ADMINISTRATOR', () => {

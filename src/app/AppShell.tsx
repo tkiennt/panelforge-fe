@@ -12,7 +12,6 @@ import {
   List,
   Settings,
   Briefcase,
-  BookMarked,
   History,
   FileText,
   Upload,
@@ -40,7 +39,6 @@ import {
   Send,
   Menu,
   Palette,
-  CreditCard,
   Download,
   Plus,
   FileCheck,
@@ -207,7 +205,6 @@ export function AppShell({
   const isAccountLevel =
     !params.workspaceId &&
     /^\/(workspaces|my-work|notifications|profile)\/?$/.test(location.pathname) &&
-    String(currentUser.role).toUpperCase() !== 'PUBLISHER' &&
     !(
       (currentUser.role === 'ADMINISTRATOR' ||
         currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
@@ -230,8 +227,8 @@ export function AppShell({
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const searchParams = new URLSearchParams(location.search);
 
-  const isPublisher =
-    currentUser.role === 'PUBLISHER' || location.pathname.startsWith('/publisher');
+  // Publisher là vai trong studio (spec Q44); chỉ cổng `/publisher/*` cũ (đang chuyển hướng) giữ khung riêng.
+  const isPublisher = location.pathname.startsWith('/publisher');
   const isAdminPortal = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
   const hasAdminNavigation =
     (currentUser.role === 'ADMINISTRATOR' || currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
@@ -286,7 +283,8 @@ export function AppShell({
   const { data: studioSeriesList = [] } = useQuery({
     queryKey: SERIES_QUERY_KEYS.all(workspaceId || ''),
     queryFn: () => seriesService.getSeriesList(workspaceId!),
-    enabled: !!workspaceId && isProducer,
+    // Publisher của studio thấy mọi series (spec Q44), như Producer.
+    enabled: !!workspaceId && (isProducer || effectiveRole === 'PUBLISHER'),
   });
 
   const { data: rawWorkspaceMembers = [] } = useQuery({
@@ -455,54 +453,14 @@ export function AppShell({
       });
     }
 
-    // Publisher (vai trò hệ thống) không có vai trò Workspace: effectiveRole mặc định là PRODUCER,
-    // nên phải xét trước nhánh Producer để không hiện menu Studio.
-    if (isPublisher || effectiveRole === 'PUBLISHER') {
-      return [
-        {
-          section: t('navigation.sections.publisherOverview', 'TỔNG QUAN'),
-          items: [
-            {
-              icon: LayoutDashboard,
-              label: t('navigation.menu.publisherOverview', 'Tổng quan xuất bản'),
-              href: '/publisher/desk',
-            },
-          ],
-        },
-        {
-          section: t('navigation.sections.publisherPublishing', 'XUẤT BẢN'),
-          items: [
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.publisherManagement', 'Quản lý xuất bản'),
-              href: '/publisher/series',
-              badge: { type: 'dot', color: 'bg-orange-500' },
-            },
-            {
-              icon: BookOpen,
-              label: t('navigation.menu.publicCatalog', 'Danh mục công khai'),
-              href: '/catalog',
-            },
-          ],
-        },
-        {
-          section: t('navigation.sections.publisherBusiness', 'KINH DOANH'),
-          items: [
-            {
-              icon: CreditCard,
-              label: t('navigation.menu.revenue', 'Doanh thu & Lượt đọc'),
-              href: '/publisher/revenue',
-            },
-          ],
-        },
-      ];
-    }
+    // Cổng `/publisher/*` cũ chỉ còn chuyển hướng vào studio (spec Q44): không có menu riêng.
+    if (location.pathname.startsWith('/publisher')) return [];
 
     const navRole = isNavRole(effectiveRole) ? effectiveRole : isProducer ? 'PRODUCER' : null;
     if (!navRole || !workspaceId) return [];
 
     const level = isSeriesContext ? 'series' : 'studio';
-    const isCreatorRole = navRole !== 'PRODUCER' && navRole !== 'EDITOR';
+    const isCreatorRole = !['PRODUCER', 'EDITOR', 'PUBLISHER'].includes(navRole);
 
     let productionHref: string | undefined;
     let productionCount: number | undefined;
@@ -530,7 +488,7 @@ export function AppShell({
 
     let navSeries: NavSeriesRef[] = [];
     if (!isSeriesContext) {
-      if (navRole === 'PRODUCER') {
+      if (navRole === 'PRODUCER' || navRole === 'PUBLISHER') {
         const fallbackSeriesId =
           ('id' in (activeSeries || {}) ? (activeSeries as { id?: string })?.id : undefined) ||
           seriesId;

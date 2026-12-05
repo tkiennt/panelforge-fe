@@ -1669,11 +1669,8 @@
       "setDueSave": "Set date",
       "setDueConflict": "Someone else just updated this chapter. It has been reloaded; set the date again.",
       "setDueFailed": "Could not set the chapter date.",
-      "scopeAria": "Schedule scope",
-      "scopeMine": "Mine",
-      "scopeStudio": "Whole studio",
       "noMySeries": "You are not on any series in this studio yet",
-      "noMySeriesHint": "Choose \"Whole studio\" to see every series."
+      "noMySeriesHint": "Once you are added to a series, its schedule shows up here."
     },
     "members": {
       "title": "Team",
