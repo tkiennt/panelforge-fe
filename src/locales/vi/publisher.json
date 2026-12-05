@@ -15,6 +15,8 @@
     "scheduled": "Đã lên lịch"
   },
   "desk": {
+    "scheduleTitle": "Lịch phát hành",
+    "scheduleSubtitle": "Chương của {{studio}} đã xuất bản hoặc đã lên lịch phát hành.",
     "thisStudio": "studio này",
     "title": "Chờ phát hành",
     "subtitle": "Chương của {{studio}} đã được Producer duyệt hoàn tất sản xuất: lên lịch phát hành hoặc xuất bản tới độc giả.",
