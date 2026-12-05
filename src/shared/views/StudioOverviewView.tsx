@@ -25,10 +25,10 @@ import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
 import { StudioAutomationTab } from './studio-overview/StudioAutomationTab';
-import { MemberSeriesPortal } from './studio-overview/MemberSeriesPortal';
+import { ContributorStudioOverview } from './studio-overview/ContributorStudioOverview';
 import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
 import { isMemberPending } from '@/roles/producer/lib/studioOverview';
-import { Alert } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
 import {
   CoverPickerModal,
   CreateSeriesModal,
@@ -80,6 +80,8 @@ export const StudioOverviewView: React.FC = () => {
       return next;
     });
   const [loading, setLoading] = useState(false);
+  // Vai trong studio chỉ biết chắc sau lần nạp đầu khi không có cache (vd ngay sau đăng nhập).
+  const [loadedOnce, setLoadedOnce] = useState(false);
 
   // Selected series for UC-03 Modals
   const [selectedPipelineSeries, setSelectedPipelineSeries] = useState<{
@@ -374,6 +376,7 @@ export const StudioOverviewView: React.FC = () => {
       } finally {
         inFlightLoadRef.current = null;
         setLoading(false);
+        setLoadedOnce(true);
       }
     })();
     inFlightLoadRef.current = run;
@@ -722,12 +725,12 @@ export const StudioOverviewView: React.FC = () => {
   };
 
   const handleOpenSeries = (sId: string) => {
-    const wsId = activeWorkspace?.id || workspaceId;
+    const wsId = workspaceId || activeWorkspace?.id;
     if (wsId) navigate(buildSeriesPath(wsId, sId));
   };
 
   const handleRetryUsage = React.useCallback(async () => {
-    const wsId = activeWorkspace?.id || workspaceId;
+    const wsId = workspaceId || activeWorkspace?.id;
     if (!wsId) return;
     setIsPendingUsage(true);
     setIsErrorUsage(false);
@@ -756,18 +759,23 @@ export const StudioOverviewView: React.FC = () => {
     [readerStats],
   );
 
-  // Writers, artists, letterers and editors land on their own series picker, not the studio governance hub.
-  if (!isProducerOrAdmin) {
+  // Chưa biết vai: không dựng màn của thành viên cho Producer trong lúc chờ.
+  if (!activeWorkspace && !loadedOnce && userRole !== 'ADMINISTRATOR') {
     return (
-      <MemberSeriesPortal
-        workspaceId={activeWorkspace?.id || workspaceId}
-        workspaceName={activeWorkspace?.name}
-        userName={currentUser?.fullName}
-        workspaceRole={wsRole}
-        seriesList={seriesList}
-        loading={loading}
-        onOpenSeries={handleOpenSeries}
-        onOpenTask={navigate}
+      <div className='flex flex-1 items-center justify-center py-16' role='status'>
+        <Spinner />
+      </div>
+    );
+  }
+
+  // CTR-03 cấp 2: mọi vai không phải Producer xem một tổng quan studio gộp vai theo series (D10).
+  if (!isProducerOrAdmin) {
+    const wsId = workspaceId || activeWorkspace?.id;
+    if (!wsId) return null;
+    return (
+      <ContributorStudioOverview
+        workspaceId={wsId}
+        workspaceName={activeWorkspace?.id === wsId ? activeWorkspace?.name : undefined}
       />
     );
   }

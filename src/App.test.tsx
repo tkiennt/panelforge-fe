@@ -128,6 +128,20 @@ describe('App Integration Smoke Test', () => {
     vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([
       { id: 's-1', title: 'Series One', createdAt: '2026-01-01T00:00:00Z' } as any,
     ]);
+    vi.spyOn(seriesService, 'getMySeries').mockResolvedValue([
+      {
+        workspaceId: 'ws-b',
+        workspaceName: 'Workspace Beta (Artist)',
+        seriesId: 's-1',
+        title: 'Series One',
+        coverUrl: null,
+        myRole: 'Artist',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 0, pendingReview: 0, inProgress: 1, rework: 0, notStarted: 0, total: 1 },
+        nextDueDate: null,
+      },
+    ]);
 
     renderApp();
 
@@ -167,17 +181,17 @@ describe('App Integration Smoke Test', () => {
     // 8. User chọn vào Workspace Beta (Artist)
     fireEvent.click(screen.getByRole('button', { name: 'Vào studio: Workspace Beta (Artist)' }));
 
-    // 9. Artist vào màn chọn series của thành viên, không có hành động của Producer
+    // 9. Artist vào tổng quan studio gộp vai (CTR-03), không có hành động của Producer
     expect(
-      await screen.findByTestId('portal-series-s-1', {}, { timeout: 10000 }),
+      await screen.findByTestId('studio-series-s-1', {}, { timeout: 10000 }),
     ).toBeInTheDocument();
     expect(window.location.pathname.startsWith('/workspaces/ws-b')).toBe(true);
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
 
-    // 10. Mở Series One: Artist vào màn sản xuất chương theo vai trò
-    fireEvent.click(screen.getByTestId('open-series-btn-s-1'));
+    // 10. Vào series: Artist mở Tổng quan series
+    fireEvent.click(screen.getByRole('button', { name: 'Vào series' }));
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/artist');
+      expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/overview');
     });
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
   }, 30000);

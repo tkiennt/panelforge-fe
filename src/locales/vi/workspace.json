@@ -1328,7 +1328,7 @@
     "allRoles": "Mọi vai trò",
     "loading": "Đang tải việc của bạn…",
     "loadError": "Không tải được việc của bạn",
-    "empty": "Không có việc nào trong nhóm này.",
+    "empty": "Bạn không có việc nào đang mở.",
     "chapter": "Chương {n}",
     "pages": "Trang {pages}",
     "flaggedPanels": "Panel {panels}",
@@ -1337,7 +1337,17 @@
     "due": "Hạn {date}",
     "openMyWork": "Việc của tôi",
     "retry": "Thử lại",
-    "editionLoadError": "Không tải được việc dịch"
+    "editionLoadError": "Không tải được việc dịch",
+    "needsYou": "{count} việc cần bạn",
+    "todoTitle": "Việc cần làm",
+    "emptyFiltered": "Không có việc nào khớp ô đang lọc.",
+    "next14Days": "Hạn 14 ngày tới",
+    "unreadTitle": "Thông báo chưa đọc",
+    "seeAll": "Xem tất cả",
+    "myStudios": "Studio của tôi",
+    "openCount": "{count} việc mở",
+    "enterStudio": "Vào studio",
+    "studiosLoadError": "Không tải được danh sách studio của bạn"
   },
   "contributorSeries": {
     "subtitle": "Tổng quan series · bạn là {role}",
@@ -1436,7 +1446,14 @@
       "review": "Duyệt",
       "view": "Xem",
       "openTranslation": "Mở bàn dịch"
-    }
+    },
+    "kpi": {
+      "rework": "Cần sửa",
+      "inProgress": "Đang làm",
+      "startable": "Có thể bắt đầu",
+      "overdue": "Quá hạn"
+    },
+    "kpiFiltering": "Đang lọc · bấm lại để bỏ"
   },
   "editorOverview": {
     "greeting": "Chào {name}",
@@ -2245,5 +2262,21 @@
       "done": "Hoàn thành",
       "todo": "Chưa giao"
     }
+  },
+  "contributorOverview": {
+    "title": "Tổng quan studio",
+    "description": "Việc của bạn và các series bạn tham gia trong studio này.",
+    "awaitingReview": "Chờ bạn duyệt",
+    "awaitingReviewCount": "{count} ô đang chờ bạn duyệt.",
+    "awaitingReviewNone": "Không có ô nào chờ bạn duyệt.",
+    "openReviewQueue": "Mở hàng chờ duyệt",
+    "upcoming": "Hạn sắp tới",
+    "mySeries": "Series của tôi",
+    "seriesLoadError": "Không tải được series của bạn",
+    "noSeries": "Bạn chưa tham gia series nào ở studio này",
+    "noSeriesHint": "Producer sẽ thêm bạn vào series khi giao việc.",
+    "chaptersInProduction": "{count} chương đang sản xuất",
+    "myPart": "Phần của tôi",
+    "openSeries": "Vào series"
   }
 }

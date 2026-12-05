@@ -22,6 +22,7 @@ import {
 } from './types';
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
 import { buildSeriesPath } from './app/routePaths';
+import { resolveMemberLanding } from './app/memberLanding';
 import { GlobalModals } from './app/GlobalModals';
 import { AppRoutes } from './app/routes';
 import { ROLE_MANIFEST } from './roles/roles';
@@ -893,8 +894,10 @@ function AppContent() {
           // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
           navigate('/catalog');
         } else {
-          // Spec §5.3 Bước 2: sau đăng nhập luôn vào màn chọn Studio, không tự vào studio gần nhất.
-          navigate('/workspaces');
+          // Plan 17 Q1: Producer giữ màn chọn Studio (spec §5.3 Bước 2); người làm ở 1 studio vào
+          // thẳng tổng quan studio đó, ở ≥2 studio vào Bàn việc.
+          const workspaces = await workspaceService.getMyWorkspaces();
+          navigate(resolveMemberLanding(workspaces));
         }
       })
       .catch(async () => {

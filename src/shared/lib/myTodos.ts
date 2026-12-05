@@ -341,3 +341,43 @@ export const groupTodosByDue = (
           a.chapterNumber - b.chapterNumber,
       ),
   })).filter((entry) => entry.items.length > 0);
+
+/** KPI chung của Bàn việc và Tổng quan studio (plan 17 §3.2 ②). Một việc có thể thuộc nhiều ô. */
+export type MyTodoKpi = 'rework' | 'inProgress' | 'startable' | 'overdue';
+export const MY_TODO_KPIS: readonly MyTodoKpi[] = ['rework', 'inProgress', 'startable', 'overdue'];
+
+export const matchesTodoKpi = (todo: MyTodo, kpi: MyTodoKpi): boolean => {
+  switch (kpi) {
+    case 'rework':
+      return todo.bucket === 'rework';
+    case 'inProgress':
+      return todo.bucket !== 'rework' && Boolean(todo.isInProgress);
+    case 'startable':
+      return todo.bucket !== 'rework' && !todo.isInProgress && Boolean(todo.isStartable);
+    case 'overdue':
+      return todo.isOverdue;
+  }
+};
+
+export const countTodoKpis = (todos: readonly MyTodo[]): Record<MyTodoKpi, number> => ({
+  rework: todos.filter((t) => matchesTodoKpi(t, 'rework')).length,
+  inProgress: todos.filter((t) => matchesTodoKpi(t, 'inProgress')).length,
+  startable: todos.filter((t) => matchesTodoKpi(t, 'startable')).length,
+  overdue: todos.filter((t) => matchesTodoKpi(t, 'overdue')).length,
+});
+
+/** Việc có hạn từ hôm nay tới `days` ngày tới (không gồm quá hạn), hạn sớm trước. */
+export const upcomingTodos = (todos: readonly MyTodo[], days = 14, now = new Date()): MyTodo[] =>
+  todos
+    .filter((todo) => {
+      if (!todo.dueDate || todo.isOverdue) return false;
+      const date = new Date(todo.dueDate);
+      if (Number.isNaN(date.getTime())) return false;
+      const left = workDaysRemaining(date, now);
+      return left >= 0 && left <= days;
+    })
+    .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
+
+/** Thứ tự hiển thị của MyTodoList (nhóm theo hạn), dùng khi cần cắt N dòng đầu. */
+export const sortTodosForList = (todos: readonly MyTodo[]): MyTodo[] =>
+  groupTodosByDue(todos).flatMap((g) => g.items);

@@ -16,6 +16,8 @@ export interface MyTodoListProps {
   emptyTitle?: string;
   /** Mặc định điều hướng tới `todo.href`. */
   onOpen?: (todo: MyTodo) => void;
+  /** Chip bổ sung của từng dòng (vd số Panel bị gắn cờ ở Bàn việc). */
+  renderExtra?: (todo: MyTodo) => React.ReactNode;
   className?: string;
 }
 
@@ -50,6 +52,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
   showRole = true,
   emptyTitle,
   onOpen,
+  renderExtra,
   className,
 }) => {
   const { t, lang } = useTranslation();
@@ -84,7 +87,6 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
             {items.map((todo) => {
               const state = stateOf(todo);
               const meta = [
-                showStudio ? todo.workspaceName : '',
                 todo.edition
                   ? `${todo.edition.originalLanguage.toUpperCase()} → ${todo.edition.languageCode.toUpperCase()}`
                   : workStageLabel(todo.stageName, lang),
@@ -107,6 +109,12 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                       </p>
                       <p className='text-xs text-studio-ink-subtle'>{meta.join(' · ')}</p>
                     </div>
+                    {renderExtra?.(todo)}
+                    {showStudio && todo.workspaceName && (
+                      <Badge tone='brand' size='sm' data-testid={`my-todo-studio-${todo.key}`}>
+                        {todo.workspaceName}
+                      </Badge>
+                    )}
                     {showRole && (
                       <Badge tone='neutral' size='sm'>
                         {workRoleLabel(todo.role, lang)}

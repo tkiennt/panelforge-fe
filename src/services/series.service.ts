@@ -44,6 +44,31 @@ export type AiReviewMode = 'HoldForReview' | 'PassWithMark';
 /** Loại gói dữ liệu của khoá API sinh ảnh (TASK-425.33). */
 export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
 
+/** CTR-01 `GET /api/me/series`: ô của tôi theo 5 trạng thái (BE `MyCellCountsDto`). */
+export interface MyCellCounts {
+  done: number;
+  pendingReview: number;
+  inProgress: number;
+  rework: number;
+  notStarted: number;
+  total: number;
+}
+
+/** CTR-01 (BE `MySeriesDto`): một series tôi tham gia, kèm vai của tôi trong series (D10). */
+export interface MySeriesDto {
+  workspaceId: string;
+  workspaceName: string;
+  seriesId: string;
+  title: string;
+  coverUrl: string | null;
+  /** Chuỗi enum BE: Producer | Writer | Artist | Letterer | Editor. */
+  myRole: string;
+  isCompleted: boolean;
+  chaptersInProduction: number;
+  myCells: MyCellCounts;
+  nextDueDate: string | null;
+}
+
 export interface SeriesDto {
   id: string;
   workspaceId: string;
@@ -370,6 +395,14 @@ export const seriesService = {
       params: search ? { search } : undefined,
     });
     return res.data;
+  },
+
+  /** CTR-01: series của tôi xuyên studio; `workspaceId` lọc một studio (ngoài phạm vi → 403). */
+  async getMySeries(workspaceId?: string): Promise<MySeriesDto[]> {
+    const res = await axiosClient.get('/me/series', {
+      params: workspaceId ? { workspaceId } : undefined,
+    });
+    return res.data ?? [];
   },
 
   async getSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
