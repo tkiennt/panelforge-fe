@@ -38,6 +38,7 @@ import {
 import { LettererCellStatus } from '@/roles/letterer/components/LettererCellStatus';
 import type { LettererCrItem } from '@/roles/letterer/components/LettererChangeRequestList';
 import LettererTranslationMode from './LettererTranslationMode';
+import { SFX_EDGE_GAP_PX, sfxElementEdgeGap } from '@/shared/lib/lettering/sfxEdge';
 import { useOpenedLettererEditions } from '@/roles/letterer/hooks/useLettererDeskFrame';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -148,11 +149,26 @@ function LettererLetterMode({
           'production.lettererDesk.scriptNotLoaded',
           'Chưa tải được kịch bản nên chưa kiểm tra được đủ chữ',
         );
+  // Plan 14 §3.4: SFX nằm trong khung mà cách mép dưới 6px chỉ được nhắc sau khi nộp, không chặn
+  const sfxNearEdgeNotice = (pageIds?: readonly string[]) => {
+    let count = 0;
+    for (const pg of data.pages) {
+      if (pageIds && !pageIds.includes(pg.id)) continue;
+      const panels = data.panelsByPageId[pg.id] ?? [];
+      for (const el of desk.balloons.elementsByPageId[pg.id] ?? []) {
+        if (sfxElementEdgeGap(el, panels, pg.widthPx || 1200, pg.heightPx || 1800) != null) count++;
+      }
+    }
+    return count > 0
+      ? t('production.lettererProps.sfxNearEdgeAfterSubmit', { count, min: SFX_EDGE_GAP_PX })
+      : null;
+  };
   const cellActions = useLetterCellActions(
     chapterId,
     myCell,
     checkBeforeSubmit,
     page?.pageNumber ?? null,
+    sfxNearEdgeNotice,
   );
   const panelNumberById = useMemo(
     () =>

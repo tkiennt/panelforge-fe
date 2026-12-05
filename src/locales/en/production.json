@@ -4204,6 +4204,8 @@
     "staleNew": "New script: {text}",
     "sync": "Update from script",
     "keepOut": "Balloon overlaps {label}",
+    "sfxNearEdge": "SFX is {gap}px from the panel edge and looks like it touches by mistake. Move it at least {min}px inside or let it overlap the edge.",
+    "sfxNearEdgeAfterSubmit": "Submitted, but the page still has {count} SFX less than {min}px from a panel edge. Check them before the Editor reviews.",
     "textLabel": "Text",
     "type": "Balloon type",
     "shapes": {

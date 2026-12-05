@@ -105,22 +105,16 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
   const { role, workspaceId: ws, pathname, t, counts = {} } = input;
   const home = buildStudioOverviewUrl(ws);
   const isCreator = CREATOR_ROLES.includes(role);
-  const homePaths = [
-    home,
-    `${home}/`,
-    `${home}/series`,
-    ...(role === 'LETTERER' ? [] : [`${home}/overview`]),
-  ];
+  const homePaths = [home, `${home}/`, `${home}/series`, `${home}/overview`];
 
   // Mục ② luôn ghi "Việc của tôi"; mỗi vai mở hàng việc của mình (K1: Editor là màn Cần duyệt).
+  // Letterer dùng chung màn việc của tôi với vai sáng tác khác (Kiên 05/12).
   const myWorkHref =
     role === 'PRODUCER'
       ? buildStudioBoardUrl(ws)
       : role === 'EDITOR'
         ? buildEditorReviewQueueUrl(ws)
-        : role === 'LETTERER'
-          ? buildWorkspacePath(ws, 'overview')
-          : buildWorkspacePath(ws, 'my-work');
+        : buildWorkspacePath(ws, 'my-work');
 
   const studio: NavItem[] = [
     {

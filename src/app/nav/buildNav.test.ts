@@ -53,7 +53,7 @@ describe('buildNav · cấp studio', () => {
       href: `/workspaces/${ws}/review-queue`,
     });
     expect(href('WRITER')?.href).toBe(`/workspaces/${ws}/my-work`);
-    expect(href('LETTERER')?.href).toBe(`/workspaces/${ws}/overview`);
+    expect(href('LETTERER')?.href).toBe(`/workspaces/${ws}/my-work`);
   });
 
   it('nhóm SERIES: Producer/Editor mở tổng quan series, vai sáng tác mở việc của tôi trong series', () => {

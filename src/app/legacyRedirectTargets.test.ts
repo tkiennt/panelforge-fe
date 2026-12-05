@@ -33,16 +33,16 @@ describe('legacy studio redirects', () => {
     expect(toStudioHome(ctx('PRODUCER', 'tab=schedule'))).toBe(`${S}/schedule?view=release`);
     expect(toStudioHome(ctx('EDITOR', 'tab=schedule'))).toBe(`${S}/schedule?view=release`);
     expect(toStudioHome(ctx('EDITOR', 'tab=automation&x=1'))).toBe(`${S}?x=1`);
-    expect(toStudioHome(ctx('LETTERER'))).toBe(`${S}/overview`);
+    expect(toStudioHome(ctx('LETTERER'))).toBe(S);
     expect(toStudioHome(ctx('ARTIST', 'tab=series'))).toBe(`${S}?tab=series`);
   });
 
-  it('only redirects the studio home when a legacy tab or Letterer needs it', () => {
+  it('only redirects the studio home when a legacy tab needs it', () => {
     expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams())).toBe(false);
     expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams('tab=series'))).toBe(false);
     expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams('tab=audit'))).toBe(true);
     expect(needsStudioHomeRedirect('EDITOR', new URLSearchParams('tab=automation'))).toBe(true);
-    expect(needsStudioHomeRedirect('LETTERER', new URLSearchParams())).toBe(true);
+    expect(needsStudioHomeRedirect('LETTERER', new URLSearchParams())).toBe(false);
   });
 
   it('keeps every board filter when Producer opens the review queue', () => {

@@ -86,10 +86,9 @@ const LEGACY_STUDIO_TAB_TARGETS: Record<string, Record<string, string>> = {
 
 /**
  * Trang chủ studio theo vai, 1 bước: `?tab=` cũ đi thẳng tới trang riêng của nó; Editor không có tab
- * nên bỏ `tab`; Letterer có trang `overview` riêng.
+ * nên bỏ `tab`.
  */
 export const toStudioHome: RedirectResolver = (ctx) => {
-  if (ctx.role === 'LETTERER') return buildWorkspacePath(ctx.workspaceId, 'overview');
   const tab = ctx.search.get('tab');
   if (tab) {
     const target = LEGACY_STUDIO_TAB_TARGETS[ctx.role]?.[tab];
@@ -105,7 +104,6 @@ export const toStudioHome: RedirectResolver = (ctx) => {
 
 /** `S?tab=` cũ cần đổi đường dẫn (trang chủ studio dùng để quyết định có chuyển hay không). */
 export const needsStudioHomeRedirect = (role: string, search: URLSearchParams): boolean => {
-  if (role === 'LETTERER') return true;
   const tab = search.get('tab');
   if (!tab) return false;
   return Boolean(LEGACY_STUDIO_TAB_TARGETS[role]?.[tab]) || isEditor(role);
