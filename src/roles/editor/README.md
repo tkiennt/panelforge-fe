@@ -22,6 +22,7 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 - **Tổng quan** (`views/studio/EditorStudioOverview`): header "Chào {tên}" + số mục chờ. KPI có hình: Chờ bạn duyệt kèm vòng tròn theo loại việc (`QueueKindRing`), Yêu cầu sửa đang mở, Đang tranh luận, Thời gian duyệt TB kèm cột 7 ngày (`MiniBars`). Ô không có số liệu (nguồn chưa có hoặc lỗi) thì ẩn, không hiện "—".
 - **Làm ngay** dùng `NeedsYouPanel` dùng chung với Producer (8/12 cột): tranh luận hoặc chờ quá 48 giờ là mức gấp (rose), còn lại amber; hiện 8 mục, bấm "Xem tất cả" để mở hết. **Tình trạng việc theo series** ở 4/12 cột.
 - **Series bạn phụ trách duyệt** dùng `SeriesCompactList` (bảng gọn chung với Producer); cột cuối là số việc chờ Editor (`attention`) thay cho CR mở.
+- **Cần duyệt** (`EditorReviewQueueView`): 3 cột theo giai đoạn giữ nguyên; lọc Series ▸ Chương ▸ Loại bằng select trên URL (`?series=&chapter=&kind=`, đổi series thì bỏ chương, có "Xoá lọc"); cột có nhiều series chia làn theo series gập được; thời gian chờ trên thẻ đổi màu (>24h amber, >48h rose).
 - **Lịch hạn** (`EditorScheduleView`): Gantt gom chương chưa có hạn (`collapseUndated`), tô đỏ chương quá hạn (`highlightOverdue`), lọc `?series=`; không có form đặt hạn.
 
 ## 2C. Cấp Series (Editor UI v2, TASK-19 lượt 3)
