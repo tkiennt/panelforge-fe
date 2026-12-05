@@ -144,7 +144,7 @@ describe('FocusWorkspaceLayout Component', () => {
     const sidebar = within(screen.getByTestId('app-shell-sidebar'));
     expect(sidebar.getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
       'href',
-      '#/workspaces/ws-1/series/ser-1/my-work',
+      '#/workspaces/ws-1/series/ser-1/overview',
     );
     expect(sidebar.getByRole('link', { name: 'Lịch' })).toHaveAttribute(
       'href',
