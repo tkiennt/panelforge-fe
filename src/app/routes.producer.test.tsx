@@ -10,6 +10,25 @@ vi.mock('@/shared/features/collaboration/MyWorkView', () => ({
   MyWorkView: () => <div data-testid='series-my-work' />,
 }));
 
+vi.mock('@/shared/features/contributor-series/ContributorSeriesOverview', () => {
+  const MockContributorOverview = ({ role }: { role: string }) => {
+    const location = useLocation();
+    return (
+      <div data-testid='contributor-series-overview' data-role={role}>
+        {location.pathname}
+        {location.search}
+      </div>
+    );
+  };
+  return { ContributorSeriesOverview: MockContributorOverview, default: MockContributorOverview };
+});
+
+vi.mock('@/shared/features/series-reader/SeriesReaderView', () => ({
+  SeriesReaderView: ({ approvedOnly }: { approvedOnly?: boolean }) => (
+    <div data-testid='series-reader-view' data-approved-only={String(Boolean(approvedOnly))} />
+  ),
+}));
+
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesList: vi.fn().mockResolvedValue([]),
@@ -245,8 +264,9 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('series-overview-view')).toBeInTheDocument();
   });
 
+  // CTR-04 · Q2: vào series mở Tổng quan series cho ba vai sáng tác.
   it.each<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER'])(
-    'opens My Work for a verified %s in the series',
+    'opens the series overview for a verified %s in the series',
     async (role) => {
       renderRoutes('/workspaces/ws-1/series/ser-1', {
         currentWorkspaceRole: role,
@@ -258,9 +278,56 @@ describe('Producer Routes & Redirects (prod-01)', () => {
         } as React.ComponentProps<typeof AppRoutes>['activeWorkspace'],
         verifiedSeriesRole: role,
       });
-      expect(await screen.findByTestId('series-my-work')).toBeInTheDocument();
+      const el = await screen.findByTestId('contributor-series-overview');
+      expect(el).toHaveAttribute('data-role', role);
+      expect(el).toHaveTextContent('/workspaces/ws-1/series/ser-1/overview');
     },
   );
+
+  it.each<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER'])(
+    'redirects series my-work to the overview and keeps the query for %s',
+    async (role) => {
+      renderRoutes('/workspaces/ws-1/series/ser-1/my-work?chapterId=c1&taskId=t1', {
+        currentWorkspaceRole: role,
+        activeProjectRoles: [role],
+      });
+      const el = await screen.findByTestId('contributor-series-overview');
+      expect(el).toHaveTextContent('/series/ser-1/overview?chapterId=c1&taskId=t1');
+    },
+  );
+
+  it('keeps the Writer revision-request mode on my-work?view=feedback', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/my-work?view=feedback', {
+      currentWorkspaceRole: 'WRITER',
+      activeProjectRoles: ['WRITER'],
+    });
+    expect(await screen.findByTestId('series-my-work')).toBeInTheDocument();
+    expect(screen.queryByTestId('contributor-series-overview')).not.toBeInTheDocument();
+  });
+
+  it('keeps series my-work for EDITOR', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/my-work', {
+      currentWorkspaceRole: 'EDITOR',
+      activeProjectRoles: ['EDITOR'],
+    });
+    expect(await screen.findByTestId('series-my-work')).toBeInTheDocument();
+  });
+
+  // Q6: Artist, Letterer đọc bộ truyện, chỉ chương đã duyệt; Writer đọc mọi chương.
+  it.each<[WorkspaceRole, string]>([
+    ['ARTIST', 'true'],
+    ['LETTERER', 'true'],
+    ['WRITER', 'false'],
+  ])('opens Đọc bộ truyện for %s (approved only: %s)', async (role, approvedOnly) => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/read', {
+      currentWorkspaceRole: role,
+      activeProjectRoles: [role],
+    });
+    expect(await screen.findByTestId('series-reader-view')).toHaveAttribute(
+      'data-approved-only',
+      approvedOnly,
+    );
+  });
 
   it('offers a return to the studio when the server confirms there is no series role', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1', {

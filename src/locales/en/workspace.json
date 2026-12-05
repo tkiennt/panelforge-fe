@@ -1339,6 +1339,82 @@
     "retry": "Retry",
     "editionLoadError": "Could not load translation tasks"
   },
+  "contributorSeries": {
+    "subtitle": "Series overview · you are {role}",
+    "retry": "Retry",
+    "chapterShort": "Ch.{n}",
+    "myTodos": {
+      "title": "My work in this series",
+      "empty": "You have no work in this series yet.",
+      "error": "Could not load your work"
+    },
+    "chapters": {
+      "title": "Chapters",
+      "note": "click a row to open the chapter",
+      "error": "Could not load chapters",
+      "empty": "No chapters in progress.",
+      "tasksError": "Could not load chapter tasks",
+      "pages": "{n} pages",
+      "noMine": "No part for you yet",
+      "mineDone": "{done}/{total} done",
+      "releaseDue": "release date",
+      "col": {
+        "chapter": "Chapter",
+        "phase": "Phase",
+        "mine": "My part",
+        "waiting": "Waiting on",
+        "due": "Due"
+      }
+    },
+    "waiting": {
+      "script": "Waiting for script approval",
+      "mine": "Your turn",
+      "review": "Submitted, awaiting review",
+      "reviewBy": "Submitted, awaiting review by {names}",
+      "stage": "Waiting on {stage}",
+      "stageBy": "Waiting on {stage} · {names}",
+      "stageUnassigned": "Waiting on {stage} · unassigned"
+    },
+    "progress": {
+      "title": "Series progress by stage",
+      "note": "read-only, chapters in progress"
+    },
+    "others": {
+      "title": "Other people's work",
+      "note": "read-only, nearest due first",
+      "empty": "No open work from others.",
+      "openBoard": "Open task board"
+    },
+    "writer": {
+      "title": "Scripts to write / submit",
+      "empty": "No scripts to write.",
+      "toWrite": "To write and submit",
+      "submitted": "Submitted, awaiting review",
+      "write": "Write",
+      "view": "View",
+      "feedback": "Revision requests"
+    },
+    "artist": {
+      "title": "Designs to draw",
+      "note": "from Bible entry status",
+      "empty": "No designs to draw.",
+      "error": "Could not load Bible entries",
+      "waitingChapters": "Chapters waiting: {chapters}",
+      "draft": "Draft",
+      "rework": "Redraw"
+    },
+    "letterer": {
+      "title": "Pages to letter / translate",
+      "empty": "No pages to letter or translate.",
+      "error": "Could not load your pages",
+      "letter": "Lettering",
+      "translate": "Translate {lang}",
+      "ready": "{pages} ready",
+      "rework": "{n} pages to fix",
+      "locked": "{n} pages waiting on {stage}",
+      "open": "Open"
+    }
+  },
   "myTodos": {
     "empty": "No tasks.",
     "group": {

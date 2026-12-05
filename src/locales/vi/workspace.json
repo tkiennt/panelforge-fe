@@ -1339,6 +1339,82 @@
     "retry": "Thử lại",
     "editionLoadError": "Không tải được việc dịch"
   },
+  "contributorSeries": {
+    "subtitle": "Tổng quan series · bạn là {role}",
+    "retry": "Thử lại",
+    "chapterShort": "Ch.{n}",
+    "myTodos": {
+      "title": "Việc của tôi trong series",
+      "empty": "Bạn chưa có việc nào ở series này.",
+      "error": "Không tải được việc của bạn"
+    },
+    "chapters": {
+      "title": "Các chương",
+      "note": "bấm dòng để mở chương",
+      "error": "Không tải được danh sách chương",
+      "empty": "Series chưa có chương đang làm.",
+      "tasksError": "Không tải được việc trong các chương",
+      "pages": "{n} trang",
+      "noMine": "Chưa có phần của bạn",
+      "mineDone": "Xong {done}/{total}",
+      "releaseDue": "ngày phát hành",
+      "col": {
+        "chapter": "Chương",
+        "phase": "Giai đoạn",
+        "mine": "Phần của tôi",
+        "waiting": "Đang chờ",
+        "due": "Hạn"
+      }
+    },
+    "waiting": {
+      "script": "Chờ kịch bản được duyệt",
+      "mine": "Tới lượt bạn",
+      "review": "Đã nộp, chờ duyệt",
+      "reviewBy": "Đã nộp, chờ {names} duyệt",
+      "stage": "Chờ {stage}",
+      "stageBy": "Chờ {stage} · {names}",
+      "stageUnassigned": "Chờ {stage} · chưa giao"
+    },
+    "progress": {
+      "title": "Tiến độ series theo công đoạn",
+      "note": "chỉ xem, các chương đang làm"
+    },
+    "others": {
+      "title": "Việc của người khác",
+      "note": "chỉ xem, hạn gần trước",
+      "empty": "Không còn việc mở của người khác.",
+      "openBoard": "Mở bảng việc"
+    },
+    "writer": {
+      "title": "Kịch bản cần viết / nộp",
+      "empty": "Không có kịch bản cần viết.",
+      "toWrite": "Cần viết và nộp",
+      "submitted": "Đã nộp, chờ duyệt",
+      "write": "Viết",
+      "view": "Xem",
+      "feedback": "Yêu cầu chỉnh sửa"
+    },
+    "artist": {
+      "title": "Tạo hình cần vẽ",
+      "note": "theo trạng thái mục Bible",
+      "empty": "Không có tạo hình cần vẽ.",
+      "error": "Không tải được mục Bible",
+      "waitingChapters": "Chương đang chờ: {chapters}",
+      "draft": "Nháp",
+      "rework": "Vẽ lại"
+    },
+    "letterer": {
+      "title": "Trang cần chữ / dịch",
+      "empty": "Không có trang cần chữ hay dịch.",
+      "error": "Không tải được trang của bạn",
+      "letter": "Đặt chữ",
+      "translate": "Dịch {lang}",
+      "ready": "{pages} làm được",
+      "rework": "{n} trang cần sửa",
+      "locked": "{n} trang chờ {stage}",
+      "open": "Mở"
+    }
+  },
   "myTodos": {
     "empty": "Không có việc nào.",
     "group": {

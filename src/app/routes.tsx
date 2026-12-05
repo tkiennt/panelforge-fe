@@ -95,6 +95,19 @@ const SeriesIndexRedirect: React.FC<
   return <Navigate to={getRoleDefaultPath(role, workspaceId, seriesId)} replace />;
 };
 
+/**
+ * Q2 (CTR-04): Việc của tôi cấp series đã gộp vào Tổng quan series. Writer giữ `?view=feedback`
+ * (Yêu cầu chỉnh sửa) ở đây; mọi tham số khác chuyển sang `overview`.
+ */
+const WriterFeedbackOnly: React.FC<RouteRoleProps & { children: React.ReactNode }> = ({
+  children,
+  ...roleProps
+}) => {
+  const [searchParams] = useSearchParams();
+  if (searchParams.get('view') === 'feedback') return <>{children}</>;
+  return <LegacyRedirect {...roleProps} resolve={toSeriesSubPath('overview')} />;
+};
+
 /** `S`: Tổng quan studio của mọi vai; `?tab=` cũ và Letterer được chuyển 1 bước sang trang riêng. */
 const StudioHome: React.FC<
   RouteRoleProps & { currentUserId?: string; currentUserName?: string }
@@ -218,6 +231,9 @@ const EditorReviewQueueView = lazy(() =>
   import('@/roles/editor/views/studio/EditorReviewQueueView').then((m) => ({
     default: m.EditorReviewQueueView,
   })),
+);
+const ContributorSeriesOverview = lazy(
+  () => import('@/shared/features/contributor-series/ContributorSeriesOverview'),
 );
 const EditorSeriesOverview = lazy(() =>
   import('@/roles/editor/views/series/EditorSeriesOverview').then((m) => ({
@@ -864,7 +880,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             </PrivateRoute>
           }
         >
-
           {/* D12: kho tài nguyên Producer (dung lượng + token mua một lần) chia cho từng Studio */}
           <Route
             path='workspaces/resources'
@@ -874,7 +889,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               </div>
             }
           />
-
 
           <Route
             element={
@@ -1077,6 +1091,24 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         cases={{
                           EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
                           PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                          WRITER: (
+                            <ContributorSeriesOverview
+                              role='WRITER'
+                              currentUserId={currentUserInfo?.id}
+                            />
+                          ),
+                          ARTIST: (
+                            <ContributorSeriesOverview
+                              role='ARTIST'
+                              currentUserId={currentUserInfo?.id}
+                            />
+                          ),
+                          LETTERER: (
+                            <ContributorSeriesOverview
+                              role='LETTERER'
+                              currentUserId={currentUserInfo?.id}
+                            />
+                          ),
                         }}
                         fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
                       />
@@ -1174,9 +1206,22 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           PRODUCER: <LegacyRedirect {...rp} resolve={toSeriesSubPath('work')} />,
+                          ARTIST: <LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />,
+                          LETTERER: (
+                            <LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />
+                          ),
+                          WRITER: (
+                            <WriterFeedbackOnly {...rp}>
+                              <MyWorkView
+                                currentUserId={currentUserInfo?.id}
+                                workspaceRole={currentWorkspaceRole}
+                                onShowToast={showToast}
+                              />
+                            </WriterFeedbackOnly>
+                          ),
                         }}
                         fallback={guard(
-                          ['WRITER', 'ARTIST', 'LETTERER', 'EDITOR'],
+                          ['EDITOR'],
                           <MyWorkView
                             currentUserId={currentUserInfo?.id}
                             workspaceRole={currentWorkspaceRole}
@@ -1343,9 +1388,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                           EDITOR: <LegacyRedirect {...rp} resolve={fromChapterReader} />,
                         }}
                         fallback={guard(
-                          ['WRITER'],
+                          ['WRITER', 'ARTIST', 'LETTERER'],
                           <SeriesReaderView
                             workspaceRole={currentWorkspaceRole}
+                            approvedOnly={effectiveRole !== 'WRITER'}
                             onShowToast={showToast}
                           />,
                         )}
