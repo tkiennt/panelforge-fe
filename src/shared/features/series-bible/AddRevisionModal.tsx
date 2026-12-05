@@ -16,7 +16,7 @@ import type { CharacterVariant } from './BibleEntityDetailModal';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Modal, Spinner } from '@/shared/ui';
+import { Alert, Modal, Spinner, Badge } from '@/shared/ui';
 import { SpecFieldsEditor } from './SpecFieldsEditor';
 import {
   SPEC_SCHEMA,
@@ -409,14 +409,14 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         {(isArtistConceptSubmit || variantMode === 'new') && (
           <div className='flex flex-wrap items-center gap-2'>
             {isArtistConceptSubmit && isArtist && (
-              <span className='px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-studio-accent-border'>
+              <Badge tone='brand' size='sm'>
                 {t('bible.addRevisionModal.badgeArtist')}
-              </span>
+              </Badge>
             )}
             {variantMode === 'new' && (
-              <span className='px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300'>
+              <Badge tone='warning' size='sm'>
                 {t('bible.addRevisionModal.badgeNewVariant')}
-              </span>
+              </Badge>
             )}
           </div>
         )}

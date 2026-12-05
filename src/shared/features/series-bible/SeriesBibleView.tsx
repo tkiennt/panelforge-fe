@@ -66,6 +66,7 @@ import {
   SearchInput,
   SidebarSection,
   Spinner,
+  Badge,
 } from '@/shared/ui';
 import { Button } from '@/shared/ui/Button';
 import {
@@ -1338,38 +1339,38 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     switch (status) {
       case 'CanonLocked':
         return (
-          <span className='px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold whitespace-nowrap flex items-center gap-1'>
+          <Badge tone='success' size='sm'>
             <span className='w-1.5 h-1.5 rounded-full bg-emerald-500'></span>
             {t('bible.view.cardCanonLocked', 'Đã khóa')}
-          </span>
+          </Badge>
         );
       case 'ConceptSubmitted':
         return (
-          <span className='px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold whitespace-nowrap flex items-center gap-1'>
+          <Badge tone='info' size='sm'>
             <span className='w-1.5 h-1.5 rounded-full bg-blue-500'></span>
             {t('bible.view.cardConceptSubmitted', 'Chờ nét in')}
-          </span>
+          </Badge>
         );
       case 'WriterEndorsed':
         return (
-          <span className='px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold whitespace-nowrap flex items-center gap-1'>
+          <Badge tone='warning' size='sm'>
             <span className='w-1.5 h-1.5 rounded-full bg-amber-500'></span>
             {t('bible.detailModal.stepWriterEndorse', 'Chờ khóa')}
-          </span>
+          </Badge>
         );
       case 'ReworkRequired':
         return (
-          <span className='px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold whitespace-nowrap flex items-center gap-1'>
+          <Badge tone='danger' size='sm'>
             <span className='w-1.5 h-1.5 rounded-full bg-rose-500'></span>
             {t('bible.view.cardReworkRequired', 'Cần sửa')}
-          </span>
+          </Badge>
         );
       default:
         return (
-          <span className='px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold whitespace-nowrap flex items-center gap-1'>
+          <Badge tone='danger' size='sm'>
             <span className='w-1.5 h-1.5 rounded-full bg-rose-500'></span>
             {t('bible.view.cardDraft', 'Draft')}
-          </span>
+          </Badge>
         );
     }
   };
@@ -2782,17 +2783,17 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         {rev.stageName || t('bible.view.defaultVariant', 'Mặc định')}
                       </span>
                       {rev.reviewStatus === 'CanonLocked' ? (
-                        <span className='px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold'>
+                        <Badge tone='success' size='sm'>
                           {t('bible.view.statusCanonLocked', 'Đã khóa Canon')}
-                        </span>
+                        </Badge>
                       ) : rev.reviewStatus === 'ConceptSubmitted' ? (
-                        <span className='px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold'>
+                        <Badge tone='info' size='sm'>
                           {t('bible.view.statusWaitingInker', 'Chờ nét in')}
-                        </span>
+                        </Badge>
                       ) : rev.reviewStatus === 'ReworkRequired' ? (
-                        <span className='px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold'>
+                        <Badge tone='danger' size='sm'>
                           {t('bible.view.statusReworkNeeded', 'Cần sửa')}
-                        </span>
+                        </Badge>
                       ) : null}
                     </div>
                     <span className='text-xs text-studio-ink-faint font-mono'>

@@ -734,7 +734,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
         );
 
         const chapters = await screen.findByTestId('artist-entry-chapters');
-        expect(within(chapters).getByText('Biến cố')).toBeInTheDocument();
+        expect(await within(chapters).findByText('Biến cố')).toBeInTheDocument();
         expect(screen.getByTestId('bible-artwork-column')).toBeInTheDocument();
         expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
         const comments = screen.getByTestId('bible-comments-column');
