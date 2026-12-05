@@ -3,7 +3,7 @@ import { taskGridQueryKey as defaultTaskGridQueryKey } from '@/shared/lib/chapte
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { LayoutGrid, ArrowRight, Loader2 } from 'lucide-react';
+import { LayoutGrid, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { taskStatusTokens, type TaskStatus } from '@/shared/ui/dashboard/statusTokens';
@@ -17,6 +17,7 @@ import {
   buildCellKey,
   mapGridTaskStatus,
 } from '@/shared/lib/taskGridSelection';
+import { Spinner } from '@/shared/ui';
 
 export interface GridTabChapterInfo {
   chapter: ChapterDto;
@@ -188,7 +189,7 @@ export const GridTab: React.FC<GridTabProps> = ({
         <Panel className='overflow-x-auto min-w-0 p-4'>
           {isGridLoading ? (
             <div className='flex items-center justify-center p-12 text-studio-ink-faint'>
-              <Loader2 className='w-6 h-6 animate-spin mr-2' />
+              <Spinner size='lg' tone='current' className='mr-2' />
               <span className='text-xs'>
                 {t('production.gridTab.loading', 'Đang tải lưới công đoạn...')}
               </span>

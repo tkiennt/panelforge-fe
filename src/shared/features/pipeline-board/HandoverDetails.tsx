@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
@@ -7,6 +6,7 @@ import { panelService } from '@/services/panel.service';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import type { ImageViewerSlide } from '@/shared/components/image-viewer/ImageViewerLightbox';
 import type { ChangeRequestDto, StageTaskDto } from '@/types/pipeline';
+import { Spinner } from '@/shared/ui';
 
 const isOpenRequest = (cr: ChangeRequestDto) => cr.status === 'Open' || cr.status === 'Resolved';
 
@@ -91,7 +91,7 @@ export function HandoverDetails({
         </div>
         {draft === undefined ? (
           <div className='flex h-24 items-center justify-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm text-xs text-studio-ink-subtle'>
-            <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+            <Spinner size='sm' tone='current' />
             <span>{t('taskGridV3.latestPreviewLoading')}</span>
           </div>
         ) : draft === null ? (
@@ -126,7 +126,7 @@ export function HandoverDetails({
           {t('taskGridV3.handover.openRequestsTitle')}
         </div>
         {requests === null ? (
-          <Loader2 className='h-3.5 w-3.5 animate-spin text-studio-ink-faint' aria-hidden='true' />
+          <Spinner size='sm' tone='current' className='text-studio-ink-faint' />
         ) : requests.length === 0 ? (
           <p className='text-xs text-studio-ink-subtle'>
             {t('taskGridV3.handover.openRequestsEmpty')}

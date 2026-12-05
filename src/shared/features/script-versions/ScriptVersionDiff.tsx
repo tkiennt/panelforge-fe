@@ -4,7 +4,7 @@
  * phần không đổi được ẩn. Mỗi phiên bản ghi rõ đã gửi duyệt hay mới lưu; có thể so với "bản đang viết".
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { useTranslation } from '@/lib/i18n';
 import {
   chapterService,
@@ -19,6 +19,7 @@ import {
   WORKING_COPY,
   type RowLabels,
 } from './versionDiff';
+import { Spinner } from '@/shared/ui';
 
 export interface ScriptVersionDiffProps {
   chapterId: string;
@@ -137,7 +138,7 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
   if (!versions)
     return (
       <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
-        <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
+        <Spinner size='sm' tone='current' /> {t('scriptStudio.versions.loading')}
       </div>
     );
   if (versions.length === 0 && !allowWorkingCopy)
@@ -201,7 +202,7 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
       <div className='min-h-0 flex-1 overflow-auto text-xs leading-5'>
         {!diff ? (
           <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
-            <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
+            <Spinner size='sm' tone='current' /> {t('scriptStudio.versions.loading')}
           </div>
         ) : hunks.length === 0 ? (
           <p className='p-4 text-xs text-studio-ink-subtle'>
