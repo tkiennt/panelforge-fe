@@ -132,7 +132,7 @@
     "rejectErrorTitle": "Rejection failed",
     "rejectErrorDesc": "Could not reject the transaction.",
     "bankSavedTitle": "VietQR account saved",
-    "bankSavedDesc": "Account {accountNo} - {bankName} is ready to receive payments.",
+    "bankSavedDesc": "Saved account {accountNo} - {bankName} to the Studio profile.",
     "bankErrorTitle": "Failed to save account",
     "bankErrorDesc": "Could not update the bank account."
   },

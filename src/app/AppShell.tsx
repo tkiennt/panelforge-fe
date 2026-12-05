@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Users,
   Shield,
+  Landmark,
   Cpu,
   Database,
   List,
@@ -176,6 +177,7 @@ const getRoleNavConfig = (
           label: t('admin.nav.items.emailLogs'),
           href: '/admin?tab=email-logs',
         },
+        { icon: Landmark, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
       ],
     },
     {

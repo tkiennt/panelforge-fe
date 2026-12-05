@@ -61,6 +61,10 @@
         "label": "Chính sách phiên",
         "desc": "Thời hạn phiên, idle timeout, số thiết bị"
       },
+      "payments": {
+        "label": "Thanh toán & ngân hàng",
+        "desc": "Tài khoản SePay nhận tiền VietQR của độc giả"
+      },
       "audit": {
         "label": "Nhật ký hệ thống",
         "desc": "Tra cứu và xuất lịch sử thao tác"
@@ -122,6 +126,7 @@
       "sessionPolicy": "Chính sách phiên",
       "emailSettings": "Cấu hình email",
       "emailLogs": "Lịch sử email",
+      "payments": "Thanh toán & ngân hàng",
       "audit": "Nhật ký hệ thống",
       "analytics": "Thống kê độc giả",
       "resources": "Tài nguyên & hạn mức",
@@ -348,6 +353,40 @@
       "d1": "1 ngày",
       "d7": "7 ngày",
       "d30": "30 ngày"
+    }
+  },
+  "payments": {
+    "title": "Thanh toán & ngân hàng",
+    "description": "Tài khoản ngân hàng nền tảng (đã liên kết SePay) nhận mọi tiền VietQR của độc giả. Tài khoản ngân hàng Studio tự khai chỉ để hiển thị.",
+    "refresh": "Làm mới",
+    "retry": "Thử lại",
+    "loading": "Đang tải cấu hình thanh toán...",
+    "loadError": "Không tải được cấu hình thanh toán.",
+    "currentTitle": "Tài khoản đang nhận tiền",
+    "source": "Nguồn cấu hình",
+    "sourceDefault": "Mặc định từ cấu hình máy chủ (SePay:DefaultBank)",
+    "sourceConfigured": "Admin {name} cập nhật lúc {time}",
+    "formTitle": "Đổi tài khoản nhận tiền",
+    "formNote": "Tài khoản phải trùng tài khoản đã liên kết SePay, nếu không giao dịch sẽ không được đối soát tự động. Đơn đang chờ giữ nguyên tài khoản cũ. Cần bật 2FA cho tài khoản Admin.",
+    "selectBank": "Chọn ngân hàng",
+    "save": "Lưu tài khoản",
+    "reset": "Hoàn tác",
+    "historyTitle": "Lịch sử thay đổi",
+    "fields": {
+      "bank": "Ngân hàng",
+      "accountNo": "Số tài khoản",
+      "accountName": "Tên chủ tài khoản",
+      "twoFactor": "Mã 2FA hoặc mã khôi phục"
+    },
+    "errors": {
+      "bank": "Chọn ngân hàng.",
+      "accountNo": "Số tài khoản gồm 6 đến 19 chữ số.",
+      "accountName": "Nhập tên chủ tài khoản.",
+      "twoFactor": "Nhập mã 2FA."
+    },
+    "toast": {
+      "saved": "Đã cập nhật tài khoản nhận tiền.",
+      "saveFailed": "Không lưu được tài khoản nhận tiền."
     }
   },
   "aiConfig": {
