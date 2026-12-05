@@ -260,6 +260,13 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
                 'điều kiện chưa đạt: {names}.',
               )}
             </p>
+          ) : !canStartProduction && (readiness?.blockers.length ?? 0) > 0 ? (
+            // API còn chặn ở điều kiện không có trong danh sách trên (vd. Writer sửa sau lần gửi duyệt — D2)
+            <ul className='text-rose-700 dark:text-rose-300 leading-relaxed space-y-1'>
+              {readiness!.blockers.map((b) => (
+                <li key={b.code}>{b.message}</li>
+              ))}
+            </ul>
           ) : (
             <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
               {t(

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PreProductionTab } from './PreProductionTab';
 import { chapterService, type ChapterReadinessDto } from '@/services/chapter.service';
@@ -396,6 +396,20 @@ describe('PreProductionTab (P11)', () => {
     await waitFor(() => {
       expect(screen.getByText('3/3 đạt')).toBeInTheDocument();
     });
+    expect(screen.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeDisabled();
+
+    // D2: API chặn ở điều kiện không có trong danh sách → hiện lý do của API, không báo "mọi điều kiện đã đạt"
+    const blockerMessage = 'Kịch bản có thay đổi mới hơn bản đã gửi duyệt.';
+    vi.mocked(chapterService.getChapterReadiness).mockResolvedValue({
+      ...mockReadiness,
+      blockers: [{ code: 'SCRIPT_DRAFT_AHEAD', severity: 'BLOCKING', message: blockerMessage }],
+    });
+    cleanup();
+    queryClient.clear();
+    renderComponent();
+
+    expect(await screen.findByText(blockerMessage)).toBeInTheDocument();
+    expect(screen.queryByText(/Mọi điều kiện đã đạt/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeDisabled();
   });
 });
