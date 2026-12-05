@@ -388,8 +388,7 @@
     "pipeline": "Pipeline",
     "review": "Page Review",
     "translations": "Translations",
-    "read": "Read chapter",
-    "grid": "Task grid"
+    "read": "Read chapter"
   },
   "canvas": {
     "title": "Panel Layout",

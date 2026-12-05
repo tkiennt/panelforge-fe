@@ -139,6 +139,11 @@ describe('AppShell Component', () => {
       'href',
       expect.stringContaining('/workspaces/ws-1/series/ser-1/script'),
     );
+    // Cùng khung SẢN XUẤT với Artist/Letterer: Sản xuất chương rồi Kịch bản.
+    expect(screen.getByRole('link', { name: 'Sản xuất chương' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/production'),
+    );
     expect(screen.getByText('Đọc bộ truyện')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     expect(
@@ -856,7 +861,8 @@ describe('AppShell Component', () => {
       expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
       const sidebar = screen.getByTestId('app-shell-sidebar');
       expect(within(sidebar).getByText('Cần duyệt')).toBeInTheDocument();
-      expect(within(sidebar).getByText('Bảng việc')).toBeInTheDocument();
+      // Bảng việc của Editor nằm trong tab Phân công của từng chương, không còn mục riêng.
+      expect(within(sidebar).queryByText('Bảng việc')).not.toBeInTheDocument();
 
       unmount();
 

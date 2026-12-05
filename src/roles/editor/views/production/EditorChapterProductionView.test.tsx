@@ -127,6 +127,22 @@ vi.mock('@/services/aiAgents.service', () => ({
   },
 }));
 
+vi.mock('@/shared/features/task-board/TaskBoard', () => ({
+  TaskBoard: (props: {
+    viewerRole?: string;
+    lockedChapter?: { id: string };
+    headerActions?: React.ReactNode;
+    columnActions?: Record<string, React.ReactNode>;
+  }) => (
+    <div
+      data-testid='mock-task-board'
+      data-role={props.viewerRole}
+      data-chapter={props.lockedChapter?.id}
+      data-has-actions={String(Boolean(props.headerActions || props.columnActions))}
+    />
+  ),
+}));
+
 vi.mock('@/roles/editor/hooks/useEditorQueue', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/roles/editor/hooks/useEditorQueue')>()),
   useEditorQueue: vi.fn(),
@@ -1350,21 +1366,19 @@ describe('EditorChapterProductionView', () => {
     expect(screen.queryByTestId('selected-panels-container')).not.toBeInTheDocument();
   });
 
-  it('tab Phân công chỉ xem: không có nút giao việc, bấm ô chờ duyệt mở trang ở tab Duyệt trang', async () => {
+  it('tab Phân công là bảng việc của Producer ở chế độ chỉ xem của Editor', async () => {
     renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=grid');
 
-    const reviewCell = await screen.findByRole('button', { name: /^Trang 2 Phác thảo/ });
-    expect(screen.getByRole('img', { name: /^Trang 1 Phác thảo/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Giao|^Lưu$/ })).not.toBeInTheDocument();
-    expect(document.querySelector('input[type="date"]')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Phác thảo$/ })).not.toBeInTheDocument();
+    const board = await screen.findByTestId('mock-task-board');
+    expect(board).toHaveAttribute('data-role', 'EDITOR');
+    expect(board).toHaveAttribute('data-chapter', 'ch-2');
+    expect(board).toHaveAttribute('data-has-actions', 'false');
+    expect(screen.getByRole('tab', { name: 'Phân công' })).toHaveAttribute('aria-selected', 'true');
+  });
 
-    fireEvent.click(reviewCell);
+  it('link cũ tab=pipeline mở tab Phân công', async () => {
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=pipeline');
 
-    await waitFor(() => {
-      const params = new URLSearchParams(currentLocation.search);
-      expect(params.get('tab')).toBe('review');
-      expect(params.get('page')).toBe('2');
-    });
+    expect(await screen.findByTestId('mock-task-board')).toBeInTheDocument();
   });
 });

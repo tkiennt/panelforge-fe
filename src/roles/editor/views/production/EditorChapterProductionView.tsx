@@ -31,6 +31,7 @@ import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { PageNotesSection } from './PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
 import { GridTab } from '@/shared/features/production/GridTab';
+import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ProductionStageStepper } from '@/roles/producer/views/chapter-production/ProductionStageStepper';
@@ -49,7 +50,7 @@ const VALID_TABS: readonly ProductionTabId[] = [
 
 // Cùng khoá với màn Producer: một lựa chọn ẩn/hiện danh sách chương cho mọi vai trò.
 const RAIL_OPEN_KEY = 'pf.chapterProduction.railOpen';
-/** Dưới 1600px, mở danh sách chương ở tab Duyệt trang/Bản dịch thì tranh và cột yêu cầu sửa bị hẹp. */
+/** Dưới 1600px, mở danh sách chương ở tab Duyệt trang/Bản dịch/Phân công thì nội dung bị hẹp. */
 const MID_SCREEN_QUERY = '(min-width: 64rem) and (max-width: 99.999rem)';
 const subscribeMidScreen = (onChange: () => void) => {
   const query = window.matchMedia(MID_SCREEN_QUERY);
@@ -255,8 +256,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     return defaultTab;
   }, [rawTabParam, defaultTab]);
 
-  // Tab có tranh cần chỗ rộng: màn vừa tự đóng danh sách chương; mở lại chỉ trong phiên.
-  const canvasAutoCollapse = midScreen && (activeTab === 'review' || activeTab === 'translations');
+  // Tab có tranh và bảng việc nhiều cột công đoạn cần chỗ rộng: màn vừa tự đóng danh sách chương;
+  // mở lại chỉ trong phiên.
+  const canvasAutoCollapse =
+    midScreen && (activeTab === 'review' || activeTab === 'translations' || activeTab === 'grid');
   const railOpen = canvasAutoCollapse ? canvasRailOpen : railPref;
   const toggleRail = () => {
     if (canvasAutoCollapse) {
@@ -511,7 +514,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   const tabItems: SegTabItem[] = [
     { id: 'script', label: t('production.tabs.script', 'Kịch bản') },
-    { id: 'grid', label: t('production.tabs.grid', 'Lưới công đoạn') },
+    { id: 'grid', label: t('production.productionTabs.grid', 'Phân công') },
     { id: 'review', label: t('production.tabs.review', 'Duyệt trang') },
     { id: 'read', label: t('production.tabs.read', 'Đọc chương') },
     { id: 'translations', label: t('production.tabs.translations', 'Bản dịch') },
@@ -782,16 +785,25 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                 />
               )}
 
-              {activeTab === 'grid' && (
-                <GridTab
-                  chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
-                  workspaceId={workspaceId}
-                  seriesId={seriesId}
-                  taskGridQueryKey={['task-grid', selectedChapter.id]}
-                  onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
-                  onOpenReviewPage={handleOpenReviewPage}
-                />
-              )}
+              {/* Phân công như Producer nhưng chỉ xem: TaskBoard tắt chọn thẻ và thanh giao việc với EDITOR. */}
+              {activeTab === 'grid' &&
+                (currentChapterPhase === 'preProduction' ? (
+                  <GridTab
+                    chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
+                    workspaceId={workspaceId}
+                    seriesId={seriesId}
+                    taskGridQueryKey={['task-grid', selectedChapter.id]}
+                    onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
+                    onOpenReviewPage={handleOpenReviewPage}
+                  />
+                ) : (
+                  <TaskBoard
+                    scope='series'
+                    viewerRole='EDITOR'
+                    lockedChapter={selectedChapter}
+                    currentUserId={me?.id}
+                  />
+                ))}
 
               {activeTab === 'read' && (
                 <ReadTab

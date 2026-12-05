@@ -27,6 +27,7 @@ import {
   needsStudioHomeRedirect,
   toProductionTab,
   toSeriesBoard,
+  fromEditorStudioBoard,
   fromSeriesWorkBoard,
   toSeriesSubPath,
   toStudioBoard,
@@ -466,11 +467,6 @@ const LettererChapterProductionView = lazy(() =>
 const LettererStudioOverview = lazy(() =>
   import('@/roles/letterer/views/LettererStudioOverview').then((m) => ({
     default: m.LettererStudioOverview,
-  })),
-);
-const LettererScheduleView = lazy(() =>
-  import('@/roles/letterer/views/LettererScheduleView').then((m) => ({
-    default: m.LettererScheduleView,
   })),
 );
 import {
@@ -1019,7 +1015,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                             workspaceRole={currentWorkspaceRole}
                           />
                         ),
-                        LETTERER: <LettererScheduleView />,
                       }}
                       fallback={
                         <StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />
@@ -1037,14 +1032,20 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         currentUserId={currentUserInfo?.id}
                       />
                     ) : (
-                      guard(
-                        ['PRODUCER', 'EDITOR', 'ARTIST', 'LETTERER', 'WRITER'],
-                        <TaskBoard
-                          scope='studio'
-                          viewerRole={effectiveRole}
-                          currentUserId={currentUserInfo?.id}
-                        />,
-                      )
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          EDITOR: <LegacyRedirect {...rp} resolve={fromEditorStudioBoard} />,
+                        }}
+                        fallback={guard(
+                          ['PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
+                          <TaskBoard
+                            scope='studio'
+                            viewerRole={effectiveRole}
+                            currentUserId={currentUserInfo?.id}
+                          />,
+                        )}
+                      />
                     )
                   }
                 />
@@ -1257,9 +1258,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           PRODUCER: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
+                          EDITOR: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
                         }}
                         fallback={guard(
-                          ['EDITOR', 'ARTIST', 'LETTERER', 'WRITER'],
+                          ['ARTIST', 'LETTERER', 'WRITER'],
                           <TaskBoard
                             scope='series'
                             viewerRole={effectiveRole}
