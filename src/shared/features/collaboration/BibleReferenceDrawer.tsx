@@ -9,7 +9,6 @@ import {
   ExternalLink,
   ShieldCheck,
   Tag,
-  Loader2,
   AlertCircle,
   Eye,
   Filter,
@@ -17,7 +16,7 @@ import {
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
-import { Drawer } from '@/shared/ui';
+import { Drawer, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface BibleReferenceDrawerProps {
@@ -256,7 +255,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                 className='py-16 text-center text-studio-ink-subtle space-y-2'
                 data-testid='bible-drawer-loading'
               >
-                <Loader2 className='w-6 h-6 animate-spin text-studio-accent mx-auto' />
+                <Spinner size='lg' tone='brand' className='mx-auto flex w-fit' />
                 <p className='text-xs font-medium'>{t('bibleDrawer.loading')}</p>
               </div>
             ) : error ? (

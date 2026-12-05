@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -11,7 +11,6 @@ import {
   ImageIcon,
   Info,
   LayoutTemplate,
-  Loader2,
   Maximize2,
   RefreshCw,
   RotateCcw,
@@ -194,7 +193,7 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
       <div className='relative w-full flex items-center justify-center min-h-[160px] max-h-[480px] rounded-lg bg-stone-950/5 p-2 overflow-hidden'>
         {imageStatus === 'loading' && (
           <div className='flex flex-col items-center justify-center gap-2 py-8 text-studio-ink-subtle text-xs'>
-            <Loader2 className='w-5 h-5 animate-spin text-studio-accent' />
+            <Spinner size='md' tone='brand' />
             <span>{t('artworkPanel.loadingImage')}</span>
           </div>
         )}
@@ -221,7 +220,7 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
               className='px-2.5 py-1 rounded-md bg-[#171717] hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
             >
               {isRetrying ? (
-                <Loader2 className='w-3 h-3 animate-spin' />
+                <Spinner size='xs' tone='current' />
               ) : (
                 <RefreshCw className='w-3 h-3 text-studio-accent' />
               )}
@@ -1014,7 +1013,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                   className='px-2.5 py-1 rounded-lg bg-[#171717] hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2'
                 >
                   {busy ? (
-                    <Loader2 className='w-3 h-3 animate-spin' />
+                    <Spinner size='xs' tone='current' />
                   ) : (
                     <Upload className='w-3 h-3 text-studio-accent' />
                   )}
@@ -1039,7 +1038,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                 className='px-2.5 py-1 rounded-lg bg-[#171717] hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors shadow-2xs'
               >
                 {busy ? (
-                  <Loader2 className='w-3 h-3 animate-spin' />
+                  <Spinner size='xs' tone='current' />
                 ) : (
                   <Upload className='w-3 h-3 text-studio-accent' />
                 )}
@@ -1510,7 +1509,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                       className='px-2.5 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shrink-0 shadow-2xs'
                     >
                       {previewLoading === art.id ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
+                        <Spinner size='xs' tone='current' />
                       ) : (
                         <Eye className='w-3 h-3' />
                       )}
@@ -1692,7 +1691,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           className='px-2.5 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shrink-0 shadow-2xs'
                         >
                           {previewLoading === art.id ? (
-                            <Loader2 className='w-3 h-3 animate-spin' />
+                            <Spinner size='xs' tone='current' />
                           ) : (
                             <Eye className='w-3 h-3' />
                           )}
@@ -1870,7 +1869,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                                 className='px-2.5 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shadow-2xs'
                               >
                                 {previewLoading === art.id ? (
-                                  <Loader2 className='w-3 h-3 animate-spin' />
+                                  <Spinner size='xs' tone='current' />
                                 ) : (
                                   <Eye className='w-3 h-3' />
                                 )}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Badge, Button, IconButton, PageHeader } from '@/shared/ui';
+import { Alert, Badge, Button, IconButton, PageHeader, Spinner } from '@/shared/ui';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
@@ -8,7 +8,6 @@ import {
   CalendarClock,
   Film,
   Layers,
-  Loader2,
   MessageSquare,
   Palette,
   PenLine,
@@ -1436,7 +1435,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       {isStudioTab ? (
         loadingStudio ? (
           <div className='py-12 text-center text-studio-ink-subtle text-xs'>
-            <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-accent' />
+            <Spinner size='lg' tone='current' className='mx-auto mb-2 text-accent flex w-fit' />
             {t('myWork.loadingStudio')}
           </div>
         ) : studioLots.length === 0 ? (
@@ -1465,7 +1464,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         )
       ) : loadingChapters || loadingWork ? (
         <div className='py-12 text-center text-studio-ink-subtle text-xs'>
-          <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-accent' />
+          <Spinner size='lg' tone='current' className='mx-auto mb-2 text-accent flex w-fit' />
           {t('myWork.loadingWork')}
         </div>
       ) : visibleGridLots.length === 0 &&
