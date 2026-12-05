@@ -79,13 +79,13 @@ describe('legacy series redirects', () => {
     );
   });
 
-  it('chapter reader: Producer/Editor read tab, Writer own reader, others series home', () => {
+  it('chapter reader: Producer/Editor read tab, Writer own reader, Artist/Letterer read approved chapters', () => {
     expect(fromChapterReader(ctx('EDITOR', 'page=2', 'c1'))).toBe(
       `${SS}/production?chapter=c1&tab=read&page=2`,
     );
     expect(fromChapterReader(ctx('WRITER', '', 'c1'))).toBe(`${SS}/writer/chapters/c1/reader`);
-    expect(fromChapterReader(ctx('ARTIST', '', 'c1'))).toBe(`${SS}/my-work`);
-    expect(fromChapterReader(ctx('LETTERER', '', 'c1'))).toBe(`${SS}/my-work`);
+    expect(fromChapterReader(ctx('ARTIST', '', 'c1'))).toBe(`${SS}/read?chapterId=c1`);
+    expect(fromChapterReader(ctx('LETTERER', ''))).toBe(`${SS}/read`);
   });
 
   it('scroll review keeps page and stage (stageId is accepted)', () => {
@@ -102,7 +102,7 @@ describe('legacy series redirects', () => {
       `${SS}/production?chapter=c1&tab=postproduction`,
     );
     expect(fromExport(ctx('EDITOR', '', 'c1'))).toBe(`${SS}/production?chapter=c1&tab=read`);
-    expect(fromExport(ctx('WRITER', '', 'c1'))).toBe(`${SS}/my-work`);
+    expect(fromExport(ctx('WRITER', '', 'c1'))).toBe(`${SS}/overview`);
   });
 
   it('Editor task board: series board opens the read-only assign tab, studio board the review queue', () => {

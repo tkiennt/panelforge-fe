@@ -149,6 +149,10 @@ export const fromChapterReader: RedirectResolver = (ctx) => {
       ? buildRoleChapterReaderUrl('writer', ctx.workspaceId, ctx.seriesId, ctx.chapterId)
       : buildSeriesReaderUrl(ctx.workspaceId, ctx.seriesId);
   }
+  // Q6 (plan 17): Artist, Letterer đọc bộ truyện, chỉ chương đã duyệt.
+  if (ctx.role === 'ARTIST' || ctx.role === 'LETTERER') {
+    return buildSeriesReaderUrl(ctx.workspaceId, ctx.seriesId, { chapterId: ctx.chapterId });
+  }
   return seriesHome(ctx);
 };
 

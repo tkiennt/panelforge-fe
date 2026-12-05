@@ -28,19 +28,20 @@ export const ROLE_MANIFEST = {
     label: 'Writer',
     scope: 'workspace',
     folder: 'roles/writer',
-    defaultRoute: 'my-work',
+    // Plan 17 Q2: vào Series mở Tổng quan series, việc của tôi ở trên cùng
+    defaultRoute: 'overview',
   },
   ARTIST: {
     label: 'Artist',
     scope: 'workspace',
     folder: 'roles/artist',
-    defaultRoute: 'my-work',
+    defaultRoute: 'overview',
   },
   LETTERER: {
     label: 'Letterer',
     scope: 'workspace',
     folder: 'roles/letterer',
-    defaultRoute: 'my-work',
+    defaultRoute: 'overview',
   },
   EDITOR: {
     label: 'Editor',
