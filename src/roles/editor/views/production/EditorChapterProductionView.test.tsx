@@ -1381,4 +1381,20 @@ describe('EditorChapterProductionView', () => {
 
     expect(await screen.findByTestId('mock-task-board')).toBeInTheDocument();
   });
+
+  it('hiển thị chương hậu kỳ trong ChapterFrame cùng nút phản hồi xem trước', async () => {
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-3&tab=review&page=1');
+
+    const frame = await screen.findByTestId('chapter-frame');
+    expect(within(frame).getByTestId('chapter-frame-title')).toHaveTextContent(/3.*Đã xuất bản/);
+    expect(within(frame).getByTestId('preview-feedback-button')).toBeInTheDocument();
+  });
+
+  it('nút lịch sử trên ChapterFrame mở được drawer lịch sử của Editor', async () => {
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+
+    fireEvent.click(await screen.findByTestId('chapter-frame-history'));
+
+    expect(await screen.findByText(/Họa sĩ A \(Artist\): Nộp lần 1/)).toBeInTheDocument();
+  });
 });

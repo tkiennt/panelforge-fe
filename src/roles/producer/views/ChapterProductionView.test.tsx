@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation, type Location } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
@@ -102,11 +102,12 @@ vi.mock('./chapter-production/GridTab', () => ({
 }));
 
 vi.mock('./chapter-production/ChapterHistoryDrawer', () => ({
-  ChapterHistoryDrawer: ({ isOpen, onOpenFullProvenance, initialPageNumber }: any) =>
+  ChapterHistoryDrawer: ({ isOpen, onClose, onOpenFullProvenance, initialPageNumber }: any) =>
     isOpen ? (
       <div data-testid='mock-history-drawer' data-page={initialPageNumber ?? ''}>
         <span>History Drawer {initialPageNumber ? `Trang ${initialPageNumber}` : 'Cả chương'}</span>
         <button onClick={onOpenFullProvenance}>Truy vết đầy đủ</button>
+        <button onClick={onClose}>Đóng lịch sử</button>
       </div>
     ) : null,
 }));
@@ -288,6 +289,12 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
   });
 
+  let currentLocation: Location;
+  const LocationTracker = () => {
+    currentLocation = useLocation();
+    return null;
+  };
+
   const renderComponent = (initialRoute = '/workspaces/ws-1/series/ser-1/production') => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -297,6 +304,7 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
       <QueryClientProvider client={queryClient}>
         <I18nProvider>
           <MemoryRouter initialEntries={[initialRoute]}>
+            <LocationTracker />
             <Routes>
               <Route
                 path='/workspaces/:workspaceId/series/:seriesId/production'
@@ -428,5 +436,39 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     resolvePages!(mockPagesChap12);
 
     expect(await screen.findByText('Trang 5')).toBeInTheDocument();
+  });
+
+  it('hiển thị chương đang chọn trong ChapterFrame cùng tiêu đề và nút ẩn/hiện cột chương', async () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
+
+    const frame = await screen.findByTestId('chapter-frame');
+    expect(within(frame).getByTestId('chapter-frame-title')).toHaveTextContent(
+      /12.*Trận chiến thành phố ngầm/,
+    );
+    expect(within(frame).getByTestId('chapter-rail-toggle')).toBeInTheDocument();
+  });
+
+  it('nút lịch sử trên ChapterFrame mở và đóng được drawer lịch sử của Producer', async () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=pipeline');
+
+    fireEvent.click(await screen.findByTestId('chapter-frame-history'));
+
+    const drawer = await screen.findByTestId('mock-history-drawer');
+    expect(drawer).toBeInTheDocument();
+    expect(screen.getByText('History Drawer Cả chương')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng lịch sử' }));
+    expect(screen.queryByTestId('mock-history-drawer')).not.toBeInTheDocument();
+  });
+
+  it('giữ nguyên tham số URL tab=read và page=2 khi render trong ChapterFrame', async () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=read&page=2');
+
+    expect(await screen.findByText('Trang 2')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Đọc chương' })).toHaveAttribute('aria-selected', 'true');
+
+    const params = new URLSearchParams(currentLocation.search);
+    expect(params.get('tab')).toBe('read');
+    expect(params.get('page')).toBe('2');
   });
 });
