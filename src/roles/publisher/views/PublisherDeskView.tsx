@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import {
   Send,
   Calendar,
@@ -40,9 +41,14 @@ import { SearchInput, Spinner } from '@/shared/ui';
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
+  /** `published` cho màn Lịch phát hành, mặc định hàng chờ phát hành. */
+  initialTab?: 'approved' | 'published' | 'all';
 }
 
-export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToast }) => {
+export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
+  onShowToast,
+  initialTab = 'approved',
+}) => {
   const routeParams = useParams<{ seriesId?: string; workspaceId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -64,7 +70,9 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
     Record<string, ChapterEditionDto[]>
   >({});
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'approved' | 'published' | 'all'>('approved');
+  const [activeTab, setActiveTab] = useState<'approved' | 'published' | 'all'>(initialTab);
+  // Spec Q44: trong khung Studio, phạm vi cố định theo Studio trên đường dẫn.
+  const scopedWorkspaceId = routeParams.workspaceId;
 
   // Modals state
   const [publishingChapter, setPublishingChapter] = useState<PublisherChapterDto | null>(null);
@@ -224,7 +232,11 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
           </button>
           <button
             type='button'
-            onClick={() => navigate('/publisher/series')}
+            onClick={() =>
+              navigate(
+                scopedWorkspaceId ? publisherPaths.overview(scopedWorkspaceId) : '/workspaces',
+              )
+            }
             className='px-3.5 py-1.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm active:scale-95'
           >
             <BookMarked className='w-3.5 h-3.5' />
@@ -237,27 +249,29 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-3 flex-1'>
           {/* Studio Filter */}
-          <div className='flex items-center gap-1.5'>
-            <Briefcase className='w-4 h-4 text-studio-accent-text shrink-0' />
-            <select
-              value={selectedWorkspaceId}
-              onChange={(e) => {
-                setSelectedWorkspaceId(e.target.value);
-                setSelectedSeriesId('');
-              }}
-              className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
-            >
-              <option value=''>{t('desk.studioFilter')}</option>
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.name}{' '}
-                  {ws.approvedChaptersCount > 0
-                    ? t('desk.studioPendingCount', { count: ws.approvedChaptersCount })
-                    : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!scopedWorkspaceId && (
+            <div className='flex items-center gap-1.5'>
+              <Briefcase className='w-4 h-4 text-studio-accent-text shrink-0' />
+              <select
+                value={selectedWorkspaceId}
+                onChange={(e) => {
+                  setSelectedWorkspaceId(e.target.value);
+                  setSelectedSeriesId('');
+                }}
+                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+              >
+                <option value=''>{t('desk.studioFilter')}</option>
+                {workspaces.map((ws) => (
+                  <option key={ws.id} value={ws.id}>
+                    {ws.name}{' '}
+                    {ws.approvedChaptersCount > 0
+                      ? t('desk.studioPendingCount', { count: ws.approvedChaptersCount })
+                      : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Series Filter */}
           <div className='flex items-center gap-1.5'>
@@ -532,7 +546,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                                   type='button'
                                   onClick={() =>
                                     navigate(
-                                      `/publisher/revenue/series/${chap.seriesId}/chapters/${chap.id}?section=editions&lang=${ed.languageCode.toLowerCase()}`,
+                                      `${publisherPaths.chapter(chap.workspaceId, chap.seriesId, chap.id)}?section=editions&lang=${ed.languageCode.toLowerCase()}`,
                                     )
                                   }
                                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold cursor-pointer hover:opacity-85 ${st.badgeClass}`}

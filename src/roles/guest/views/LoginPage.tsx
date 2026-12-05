@@ -118,8 +118,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const landing = await authService.getLandingContext();
       if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
         navigate('/admin');
-      } else if (landing?.suggestedLanding === 'PublisherPortal' || role === 'PUBLISHER') {
-        navigate('/publisher/series');
       } else if (landing?.suggestedLanding === 'PublicCatalog') {
         // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
         navigate('/catalog');
@@ -130,8 +128,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     } catch {
       if (role === 'ADMINISTRATOR') {
         navigate('/admin');
-      } else if (role === 'PUBLISHER') {
-        navigate('/publisher/series');
       } else {
         navigate('/workspaces');
       }

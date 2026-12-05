@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import {
   BookMarked,
   BookOpen,
@@ -52,20 +53,26 @@ import { Badge, Modal, Spinner } from '@/shared/ui';
 
 interface PublisherSeriesDetailViewProps {
   onShowToast?: (title: string, desc: string) => void;
+  /** `pricing` cho màn "Ấn bản & giá" của series; mặc định ma trận xuất bản (Tổng quan series). */
+  initialTab?: SeriesPublishingTab;
 }
 
 type ChapterTab = 'all' | 'approved' | 'published';
 
 export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps> = ({
   onShowToast,
+  initialTab = 'matrix',
 }) => {
-  const { seriesId } = useParams<{ seriesId: string }>();
+  const { workspaceId = '', seriesId = '' } = useParams<{
+    workspaceId: string;
+    seriesId: string;
+  }>();
   const navigate = useNavigate();
   const { t, lang } = useTranslation('publisher');
 
   const [detail, setDetail] = useState<PublisherSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
-  const [workspaceTab, setWorkspaceTab] = useState<SeriesPublishingTab>('matrix');
+  const [workspaceTab, setWorkspaceTab] = useState<SeriesPublishingTab>(initialTab);
   const [activeTab, setActiveTab] = useState<ChapterTab>('all');
   const [originalLanguage, setOriginalLanguage] = useState<ContentLanguage>('vi');
   const [releaseLanguages, setReleaseLanguages] = useState<ContentLanguage[]>([
@@ -227,7 +234,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
           {t('detail.notFound')}
         </p>
         <button
-          onClick={() => navigate('/publisher/series')}
+          onClick={() => navigate(publisherPaths.overview(workspaceId))}
           className='px-4 py-2 bg-stone-900 text-white text-xs font-semibold rounded-xl hover:bg-stone-800 transition-colors'
         >
           {t('publisher.detail.backToSeries')}
@@ -244,7 +251,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       <div className='flex items-center justify-between gap-4'>
         <button
           type='button'
-          onClick={() => navigate('/publisher/series')}
+          onClick={() => navigate(publisherPaths.overview(workspaceId))}
           className='px-3.5 py-1.5 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted rounded-xl flex items-center gap-2 transition-colors cursor-pointer shadow-2xs'
         >
           <ArrowLeft className='w-4 h-4' />
@@ -353,7 +360,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               </button>
               <button
                 type='button'
-                onClick={() => navigate(`/publisher/revenue/series/${seriesId}`)}
+                onClick={() => navigate(publisherPaths.seriesRevenue(workspaceId, seriesId))}
                 className='px-4 py-1.5 rounded-xl bg-studio-paper-card hover:bg-studio-hover text-studio-ink border border-studio-line text-xs font-bold flex items-center gap-2 shadow-2xs cursor-pointer transition-all'
               >
                 <Layers className='w-4 h-4 text-studio-ink-muted' />
@@ -523,14 +530,14 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
             onSelectLanguageFilter={setLanguageFilter}
             onOpenEditionDetail={(chapId, targetLang) =>
               navigate(
-                `/publisher/revenue/series/${seriesId}/chapters/${chapId}?section=editions&lang=${targetLang}`,
+                `${publisherPaths.chapter(workspaceId, seriesId, chapId)}?section=editions&lang=${targetLang}`,
               )
             }
             onOpenSeriesInsights={(targetLang) =>
               navigate(
                 targetLang
-                  ? `/publisher/revenue/series/${seriesId}?lang=${targetLang}`
-                  : `/publisher/revenue/series/${seriesId}`,
+                  ? `${publisherPaths.seriesRevenue(workspaceId, seriesId)}?lang=${targetLang}`
+                  : publisherPaths.seriesRevenue(workspaceId, seriesId),
               )
             }
             onOpenPublishModal={(chap) => setPublishingChapter(chap)}

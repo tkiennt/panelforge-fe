@@ -66,7 +66,11 @@ const SeriesIndexRedirect: React.FC<
   const { t } = useTranslation();
   const navigate = useNavigate();
   if (roleProps.roleResolved === false) return <RouteFallback />;
-  const role = verifiedSeriesRole === undefined ? fallbackRole : verifiedSeriesRole;
+  // Spec Q44: Publisher là vai cấp Studio, không có vai Series.
+  const role =
+    verifiedSeriesRole === undefined || fallbackRole === 'PUBLISHER'
+      ? fallbackRole
+      : verifiedSeriesRole;
   if (!role || role === 'MEMBER') {
     return (
       <div className='mx-auto max-w-2xl p-6'>
@@ -101,6 +105,7 @@ const StudioHome: React.FC<
   if (needsStudioHomeRedirect(role, searchParams)) {
     return <LegacyRedirect {...roleProps} resolve={toStudioHome} />;
   }
+  if (role === 'PUBLISHER') return <PublisherSeriesCatalogView />;
   if (role === 'EDITOR') {
     return (
       <EditorStudioOverview
@@ -431,6 +436,11 @@ const PublisherSeriesCatalogView = lazy(() =>
 const PublisherSeriesDetailView = lazy(() =>
   import('@/roles/publisher/views/PublisherSeriesDetailView').then((m) => ({
     default: m.PublisherSeriesDetailView,
+  })),
+);
+const PublisherLegacyRedirect = lazy(() =>
+  import('@/roles/publisher/views/PublisherLegacyRedirect').then((m) => ({
+    default: m.PublisherLegacyRedirect,
   })),
 );
 const PublisherBankSettingsView = lazy(() =>
@@ -868,8 +878,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             element={
               isSystemAdmin(currentRole) ? (
                 <Navigate to='/admin' replace />
-              ) : currentRole === 'PUBLISHER' ? (
-                <Navigate to='/publisher/series' replace />
               ) : (
                 <div className='relative h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
                   <WorkspaceListView
@@ -896,13 +904,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           <Route
             path='workspaces/resources'
             element={
-              currentRole === 'PUBLISHER' ? (
-                <Navigate to='/publisher/series' replace />
-              ) : (
-                <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
-                  <StudioResourcesView />
-                </div>
-              )
+              <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
+                <StudioResourcesView />
+              </div>
             }
           />
 
@@ -986,7 +990,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route path='series' element={<LegacyRedirect {...rp} resolve={toStudioHome} />} />
-                <Route path='my-work' element={<StudioMyWork />} />
+                <Route
+                  path='my-work'
+                  element={
+                    <ByRole
+                      {...rp}
+                      cases={{ PUBLISHER: <PublisherDeskView onShowToast={showToast} /> }}
+                      fallback={<StudioMyWork />}
+                    />
+                  }
+                />
                 <Route
                   path='review-queue'
                   element={
@@ -1009,6 +1022,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     <ByRole
                       {...rp}
                       cases={{
+                        PUBLISHER: (
+                          <PublisherDeskView onShowToast={showToast} initialTab='published' />
+                        ),
                         EDITOR: (
                           <EditorScheduleView
                             currentUserId={currentUserInfo?.id}
@@ -1060,7 +1076,24 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route path='settings' element={guard(['PRODUCER'], <StudioSettingsView />)} />
-                <Route path='revenue' element={guard(['PRODUCER'], <StudioRevenueView />)} />
+                <Route
+                  path='revenue'
+                  element={
+                    <ByRole
+                      {...rp}
+                      cases={{ PUBLISHER: <PublisherRevenueView /> }}
+                      fallback={guard(['PRODUCER'], <StudioRevenueView />)}
+                    />
+                  }
+                />
+                <Route
+                  path='revenue/payments'
+                  element={guard(
+                    ['PUBLISHER'],
+                    <PublisherBankSettingsView onShowToast={showToast} />,
+                  )}
+                />
+                <Route path='revenue/readers' element={guard(['PUBLISHER'], <ReaderStatsView />)} />
                 <Route path='reader-stats' element={<Navigate to='../revenue' replace />} />
                 <Route path='payments' element={<Navigate to='../revenue' replace />} />
 
@@ -1080,7 +1113,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     element={
                       <ByRole
                         {...rp}
-                        cases={{ EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' /> }}
+                        cases={{
+                          EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                          PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                        }}
                         fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
                       />
                     }
@@ -1191,12 +1227,38 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='publishing'
-                    element={<LegacyRedirect {...rp} resolve={fromExport} />}
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PUBLISHER: (
+                            <PublisherSeriesDetailView
+                              onShowToast={showToast}
+                              initialTab='pricing'
+                            />
+                          ),
+                        }}
+                        fallback={<LegacyRedirect {...rp} resolve={fromExport} />}
+                      />
+                    }
+                  />
+                  <Route
+                    path='chapters/:chapterId/publishing'
+                    element={guard(['PUBLISHER'], <PublisherChapterManageView />)}
                   />
                   <Route path='export' element={<LegacyRedirect {...rp} resolve={fromExport} />} />
                   <Route
                     path='revenue'
-                    element={guard(['PRODUCER'], <SeriesRevenueView onShowToast={showToast} />)}
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{ PUBLISHER: <PublisherSeriesInsightsView /> }}
+                        fallback={guard(
+                          ['PRODUCER'],
+                          <SeriesRevenueView onShowToast={showToast} />,
+                        )}
+                      />
+                    }
                   />
                   <Route
                     path='settings'
@@ -1433,47 +1495,37 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               }
             />
 
-            {/* Dedicated Top-Level Publisher Portal */}
-            <Route
-              path='publisher'
-              element={
-                <RequireWorkspaceRole
-                  allowedRoles={['PUBLISHER']}
-                  currentWorkspaceRole={currentWorkspaceRole}
-                  currentRole={currentRole}
-                  activeRoles={activeProjectRoles}
-                />
-              }
-            >
-              <Route index element={<Navigate to='series' replace />} />
-              <Route
-                path='series'
-                element={<PublisherSeriesCatalogView onShowToast={showToast} />}
-              />
+            {/* Spec Q44: cổng /publisher/* cũ chuyển 1 bước vào Studio của Publisher */}
+            <Route path='publisher'>
+              <Route index element={<PublisherLegacyRedirect target='queue' />} />
+              <Route path='desk' element={<PublisherLegacyRedirect target='queue' />} />
+              <Route path='series' element={<PublisherLegacyRedirect target='overview' />} />
               <Route
                 path='series/:seriesId'
-                element={<PublisherSeriesDetailView onShowToast={showToast} />}
+                element={<PublisherLegacyRedirect target='series' />}
               />
-              <Route path='desk' element={<PublisherDeskView onShowToast={showToast} />} />
-              {/* Doanh thu: Publisher quản lý tài khoản ngân hàng nền tảng (Q13), duyệt VietQR, giá theo ngôn ngữ */}
-              <Route path='revenue' element={<PublisherRevenueView />} />
-              <Route path='revenue/series/:seriesId' element={<PublisherSeriesInsightsView />} />
-              <Route
-                path='revenue/series/:seriesId/chapters/:chapterId'
-                element={<PublisherChapterManageView />}
-              />
+              <Route path='revenue' element={<PublisherLegacyRedirect target='revenue' />} />
               <Route
                 path='revenue/payments'
-                element={<PublisherBankSettingsView onShowToast={showToast} />}
+                element={<PublisherLegacyRedirect target='revenue' />}
+              />
+              <Route
+                path='revenue/series/:seriesId'
+                element={<PublisherLegacyRedirect target='seriesRevenue' />}
+              />
+              <Route
+                path='revenue/series/:seriesId/chapters/:chapterId'
+                element={<PublisherLegacyRedirect target='chapter' />}
               />
               <Route
                 path='revenue/workspaces/:workspaceId/dashboard'
-                element={<ReaderStatsView />}
+                element={<PublisherLegacyRedirect target='workspaceReaders' />}
               />
               <Route
                 path='revenue/workspaces/:workspaceId'
-                element={<PublisherBankSettingsView onShowToast={showToast} />}
+                element={<PublisherLegacyRedirect target='workspaceRevenue' />}
               />
+              <Route path='*' element={<PublisherLegacyRedirect target='queue' />} />
             </Route>
           </Route>
 

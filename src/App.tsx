@@ -137,13 +137,6 @@ function AppContent() {
       setViewScope('project');
       setCurrentView('admin-dash');
       navigate(ROLE_MANIFEST.ADMINISTRATOR.defaultRoute);
-    } else if (role === 'PUBLISHER') {
-      setCurrentRole('PUBLISHER');
-      setActiveProjectRoles(['PUBLISHER']);
-      setCurrentWorkspaceRole('PUBLISHER');
-      setViewScope('project');
-      setCurrentView('publisher-desk');
-      navigate('/publisher/desk');
     } else {
       setCurrentRole('USER');
       setCurrentWorkspaceRole(null);
@@ -831,11 +824,9 @@ function AppContent() {
   const defaultRedirectPath =
     isAuthenticated && (verifiedRole === 'ADMINISTRATOR' || currentRole === 'ADMINISTRATOR')
       ? '/admin'
-      : isAuthenticated && (verifiedRole === 'PUBLISHER' || currentRole === 'PUBLISHER')
-        ? '/publisher/series'
-        : readerAccount.isReader
-          ? '/catalog'
-          : '/workspaces';
+      : readerAccount.isReader
+        ? '/catalog'
+        : '/workspaces';
 
   const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
     markWorkspaceVerified(null);
@@ -891,15 +882,13 @@ function AppContent() {
       return;
     }
 
-    // 2-tier architecture: Admin -> /admin, Publisher -> /publisher/series, Producer & Creators -> /workspaces/:wId (Studio Hub)
+    // 2-tier architecture: Admin -> /admin, Producer & Creators -> /workspaces/:wId (Studio Hub)
     authService
       .getLandingContext()
       .then(async (landing) => {
         readerAccount.setFromLanding(landing);
         if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
           navigate('/admin');
-        } else if (landing?.suggestedLanding === 'PublisherPortal' || role === 'PUBLISHER') {
-          navigate('/publisher/series');
         } else if (landing?.suggestedLanding === 'PublicCatalog') {
           // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
           navigate('/catalog');
@@ -911,8 +900,6 @@ function AppContent() {
       .catch(async () => {
         if (role === 'ADMINISTRATOR') {
           navigate('/admin');
-        } else if (role === 'PUBLISHER') {
-          navigate('/publisher/series');
         } else {
           navigate('/workspaces');
         }

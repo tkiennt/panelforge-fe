@@ -60,7 +60,7 @@ describe('legacy series redirects', () => {
     expect(fromChapterManagement(ctx('LETTERER', '', 'c1'))).toBe(`${SS}/production?chapter=c1`);
     expect(fromChapterManagement(ctx('ARTIST', '', 'c1'))).toBe(`${SS}/workspace?chapterId=c1`);
     expect(fromChapterManagement(ctx('WRITER', '', 'c1'))).toContain(`${SS}/script/editor`);
-    expect(fromChapterManagement(ctx('PUBLISHER', '', 'c1'))).toBe('/publisher/desk');
+    expect(fromChapterManagement(ctx('PUBLISHER', '', 'c1'))).toBe(`${SS}/chapters/c1/publishing`);
   });
 
   it('series review goes to production once for production roles, to the own desk otherwise', () => {

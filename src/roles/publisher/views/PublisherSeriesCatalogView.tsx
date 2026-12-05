@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import {
   BookMarked,
   BookOpen,
@@ -16,11 +17,7 @@ import {
   X,
   Send,
 } from 'lucide-react';
-import {
-  publisherService,
-  PublisherSeriesListItemDto,
-  PublisherWorkspaceDto,
-} from '@/services/publisher.service';
+import { publisherService, PublisherSeriesListItemDto } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import { SearchInput, Spinner } from '@/shared/ui';
@@ -40,19 +37,11 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('');
+  // Spec Q44: Tổng quan studio của Publisher, phạm vi là Studio trên đường dẫn.
+  const { workspaceId: selectedWorkspaceId = '' } = useParams<{ workspaceId: string }>();
   const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [seriesList, setSeriesList] = useState<PublisherSeriesListItemDto[]>([]);
-  const [workspaces, setWorkspaces] = useState<PublisherWorkspaceDto[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Load Workspaces for studio filter
-  useEffect(() => {
-    publisherService
-      .getWorkspaces()
-      .then((data) => setWorkspaces(data || []))
-      .catch((err) => console.warn('Không thể tải danh sách Studio:', err));
-  }, []);
 
   // Fetch Series
   const fetchSeries = useCallback(async () => {
@@ -196,23 +185,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               className='flex-1 min-w-[220px]'
             />
 
-            {/* Studio Filter */}
-            <div className='flex items-center gap-1.5'>
-              <Briefcase className='w-4 h-4 text-studio-accent-text shrink-0' />
-              <select
-                value={selectedWorkspaceId}
-                onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[170px]'
-              >
-                <option value=''>{t('desk.studioFilter')}</option>
-                {workspaces.map((ws) => (
-                  <option key={ws.id} value={ws.id}>
-                    {t('catalog.studioOption', { name: ws.name, count: ws.seriesCount })}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             {/* Sort Dropdown */}
             <div className='flex items-center gap-1.5'>
               <ArrowUpDown className='w-4 h-4 text-studio-ink-subtle shrink-0' />
@@ -226,13 +198,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               </select>
             </div>
 
-            {(selectedWorkspaceId || searchQuery) && (
+            {searchQuery && (
               <button
                 type='button'
-                onClick={() => {
-                  setSelectedWorkspaceId('');
-                  setSearchQuery('');
-                }}
+                onClick={() => setSearchQuery('')}
                 className='px-2.5 py-1.5 rounded-xl border border-studio-line hover:bg-studio-track text-xs font-semibold text-studio-ink-muted flex items-center gap-1 transition-colors cursor-pointer'
               >
                 <X className='w-3.5 h-3.5' />
@@ -276,7 +245,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               >
                 {/* Left: Vertical Cover Image (Aspect 3:4) */}
                 <div
-                  onClick={() => navigate(`/publisher/series/${seriesTargetId}`)}
+                  onClick={() =>
+                    navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
+                  }
                   className='w-full sm:w-[130px] md:w-[145px] shrink-0 cursor-pointer group'
                 >
                   <div className='relative aspect-[3/4] rounded-xl overflow-hidden bg-studio-hover border border-studio-line-soft/80 shadow-2xs flex items-center justify-center'>
@@ -332,7 +303,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
                     {/* Title */}
                     <h2
-                      onClick={() => navigate(`/publisher/series/${seriesTargetId}`)}
+                      onClick={() =>
+                        navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
+                      }
                       className='text-base sm:text-lg font-serif font-bold text-studio-ink hover:text-studio-accent-text cursor-pointer transition-colors line-clamp-1 leading-snug'
                       title={s.title}
                     >
@@ -440,7 +413,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                     <div className='flex justify-end pt-1'>
                       <button
                         type='button'
-                        onClick={() => navigate(`/publisher/series/${seriesTargetId}`)}
+                        onClick={() =>
+                          navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
+                        }
                         className='px-3.5 py-1.5 bg-studio-hover hover:bg-studio-accent-soft hover:text-studio-accent-text border border-studio-line-soft hover:border-studio-accent-border text-xs font-semibold text-studio-ink-muted rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group'
                       >
                         <span>{t('catalog.manageAndReview')}</span>

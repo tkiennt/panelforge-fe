@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { isAxiosError } from 'axios';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import {
   Building2,
   ArrowLeft,
@@ -266,7 +267,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
       {/* ─── Header ─── */}
       <div className='pb-4 border-b border-studio-line-soft space-y-2'>
         <Link
-          to='/publisher/revenue'
+          to={workspaceId ? publisherPaths.revenue(workspaceId) : '/admin'}
           className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle hover:text-studio-ink font-medium transition-colors'
         >
           <ArrowLeft className='w-3.5 h-3.5' />
@@ -474,7 +475,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
           <div className='flex items-center justify-end gap-3 pt-3'>
             <button
               type='button'
-              onClick={() => navigate('/publisher/revenue')}
+              onClick={() => navigate(workspaceId ? publisherPaths.revenue(workspaceId) : '/admin')}
               className='px-4 py-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink-muted transition-colors cursor-pointer'
             >
               {t('actions.cancel')}
@@ -761,7 +762,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                           )}
                         </td>
                         <td className='px-4 py-3 text-right'>
-                          {tx.status === 'Pending' ? (
+                          {tx.status === 'Pending' && !workspaceId ? (
                             <div className='inline-flex items-center gap-1.5'>
                               <button
                                 type='button'

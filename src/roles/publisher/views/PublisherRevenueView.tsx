@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import { CreditCard, AlertTriangle, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
-import { publisherService } from '@/services/publisher.service';
 import { Badge, Card, CardBody, CardHeader, SearchInput, Spinner } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
@@ -14,11 +14,6 @@ import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timese
 
 const TOP_SERIES = 8;
 
-interface WorkspaceOption {
-  id: string;
-  name: string;
-}
-
 /**
  * Publisher quản lý doanh thu theo bộ truyện (mở khóa chương + trang trả phí) kèm lượt đọc.
  * Bấm một bộ truyện → màn giao dịch của Studio (duyệt VietQR, cấu hình ngân hàng), lọc sẵn bộ truyện.
@@ -27,21 +22,14 @@ export const PublisherRevenueView: React.FC = () => {
   const { t, lang } = useTranslation('payments');
   const navigate = useNavigate();
   const [data, setData] = useState<PublisherRevenueDto | null>(null);
-  const [workspaces, setWorkspaces] = useState<WorkspaceOption[]>([]);
-  const [workspaceId, setWorkspaceId] = useState('');
+  // Spec Q44: doanh thu của Studio đang mở (Publisher là vai cấp Studio).
+  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN');
   const vnd = (n: number) => t('publisher.currency.vnd', { amount: fmt(n) });
-
-  useEffect(() => {
-    publisherService
-      .getWorkspaces()
-      .then((ws) => setWorkspaces((ws ?? []).map((w) => ({ id: w.id, name: w.name }))))
-      .catch(() => setWorkspaces([]));
-  }, []);
 
   useEffect(() => {
     const h = setTimeout(() => setSearch(searchInput.trim()), 350);
@@ -164,38 +152,17 @@ export const PublisherRevenueView: React.FC = () => {
           clearLabel={t('common.clear')}
           className='flex-1 min-w-[200px]'
         />
-        <select
-          value={workspaceId}
-          onChange={(e) => setWorkspaceId(e.target.value)}
-          aria-label={t('revenue.studio')}
-          className='px-3 py-2 rounded-xl border border-studio-line-soft text-sm bg-studio-paper-pure'
-        >
-          <option value=''>{t('revenue.allStudios')}</option>
-          {workspaces.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-        {workspaceId && (
-          <button
-            type='button'
-            onClick={() => navigate(`/publisher/revenue/workspaces/${workspaceId}/dashboard`)}
-            className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink text-xs font-semibold cursor-pointer'
-          >
-            <span>{t('insights.readerDashboard')}</span>
-            <ChevronRight className='w-3.5 h-3.5' />
-          </button>
-        )}
         <button
           type='button'
-          onClick={() =>
-            navigate(
-              workspaceId
-                ? `/publisher/revenue/workspaces/${workspaceId}`
-                : '/publisher/revenue/payments',
-            )
-          }
+          onClick={() => navigate(publisherPaths.readerStats(workspaceId))}
+          className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink text-xs font-semibold cursor-pointer'
+        >
+          <span>{t('insights.readerDashboard')}</span>
+          <ChevronRight className='w-3.5 h-3.5' />
+        </button>
+        <button
+          type='button'
+          onClick={() => navigate(publisherPaths.payments(workspaceId))}
           className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold cursor-pointer'
         >
           <span>{workspaceId ? t('insights.transactions') : t('bank.platformPayments')}</span>
@@ -269,7 +236,6 @@ export const PublisherRevenueView: React.FC = () => {
               <thead className='bg-studio-paper-warm text-xs text-studio-ink-subtle'>
                 <tr>
                   <th className='text-left font-medium px-4 py-2.5'>{t('revenue.series')}</th>
-                  <th className='text-left font-medium px-4 py-2.5'>{t('revenue.studio')}</th>
                   <th className='text-right font-medium px-4 py-2.5'>{t('revenue.total')}</th>
                   <th className='text-right font-medium px-4 py-2.5'>{t('revenue.unlocks')}</th>
                   <th className='text-right font-medium px-4 py-2.5'>{t('revenue.pending')}</th>
@@ -287,13 +253,14 @@ export const PublisherRevenueView: React.FC = () => {
                     <td className='px-4 py-2.5 font-semibold text-studio-ink'>
                       <button
                         type='button'
-                        onClick={() => navigate(`/publisher/revenue/series/${r.seriesId}`)}
+                        onClick={() =>
+                          navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
+                        }
                         className='text-left hover:text-studio-accent hover:underline cursor-pointer'
                       >
                         {r.seriesTitle}
                       </button>
                     </td>
-                    <td className='px-4 py-2.5 text-studio-ink-muted'>{r.workspaceName}</td>
                     <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
                       {vnd(r.totalRevenueVnd)}
                     </td>
@@ -319,7 +286,9 @@ export const PublisherRevenueView: React.FC = () => {
                     <td className='px-4 py-2.5 text-right'>
                       <button
                         type='button'
-                        onClick={() => navigate(`/publisher/revenue/workspaces/${r.workspaceId}`)}
+                        onClick={() =>
+                          navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
+                        }
                         className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-pure cursor-pointer'
                       >
                         {t('revenue.manage')}

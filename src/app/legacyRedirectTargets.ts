@@ -127,6 +127,13 @@ export const fromChapterManagement: RedirectResolver = (ctx) => {
   if (ctx.role === 'WRITER') {
     return buildScriptEditorUrl(ctx.workspaceId, ctx.seriesId, { chapterId: ctx.chapterId });
   }
+  if (ctx.role === 'PUBLISHER' && ctx.chapterId) {
+    return buildSeriesPath(
+      ctx.workspaceId,
+      ctx.seriesId,
+      `chapters/${encodeURIComponent(ctx.chapterId)}/publishing`,
+    );
+  }
   return seriesHome(ctx);
 };
 
@@ -191,7 +198,12 @@ export const fromEditorStudioBoard: RedirectResolver = (ctx) => {
   if (!seriesId) return buildEditorReviewQueueUrl(ctx.workspaceId);
   const rest = new URLSearchParams(ctx.search);
   rest.delete('series');
-  return fromSeriesWorkBoard({ ...ctx, seriesId, chapterId: rest.get('chapter') ?? undefined, search: rest });
+  return fromSeriesWorkBoard({
+    ...ctx,
+    seriesId,
+    chapterId: rest.get('chapter') ?? undefined,
+    search: rest,
+  });
 };
 
 /** `board` (series) → `work`, giữ bộ lọc. */

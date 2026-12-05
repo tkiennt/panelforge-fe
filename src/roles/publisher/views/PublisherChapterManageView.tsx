@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import {
   ArrowLeft,
   BarChart3,
@@ -43,7 +44,7 @@ type Section = 'general' | 'editions';
  */
 export const PublisherChapterManageView: React.FC = () => {
   const { t, lang: uiLang } = useTranslation('payments');
-  const { seriesId = '', chapterId = '' } = useParams();
+  const { workspaceId = '', seriesId = '', chapterId = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const urlSection = searchParams.get('section');
@@ -123,7 +124,7 @@ export const PublisherChapterManageView: React.FC = () => {
       <div className='pb-4 border-b border-studio-line-soft'>
         <div className='flex flex-wrap items-center gap-3'>
           <Link
-            to={`/publisher/series/${seriesId}`}
+            to={publisherPaths.seriesPricing(workspaceId, seriesId)}
             className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
           >
             <ArrowLeft className='w-3.5 h-3.5' />
@@ -131,7 +132,7 @@ export const PublisherChapterManageView: React.FC = () => {
           </Link>
           <span className='text-xs text-studio-ink-faint'>|</span>
           <Link
-            to={`/publisher/revenue/series/${seriesId}`}
+            to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
             className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
           >
             {t('manage.backToSeries')}

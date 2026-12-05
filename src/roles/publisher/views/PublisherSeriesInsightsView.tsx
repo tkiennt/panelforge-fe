@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import { ArrowLeft, AlertTriangle, Eye, ChevronRight, Grid3X3 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
@@ -39,7 +40,7 @@ const ChartCard: React.FC<{
  */
 export const PublisherSeriesInsightsView: React.FC = () => {
   const { t, lang: uiLang } = useTranslation('payments');
-  const { seriesId = '' } = useParams();
+  const { workspaceId = '', seriesId = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { num, vnd } = useMoney();
@@ -84,7 +85,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
       <div className='flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-studio-line-soft'>
         <div>
           <Link
-            to='/publisher/revenue'
+            to={publisherPaths.revenue(workspaceId)}
             className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
           >
             <ArrowLeft className='w-3.5 h-3.5' />
@@ -98,7 +99,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
         <div className='flex flex-wrap items-center gap-2'>
           <LanguageFilter value={language} onChange={handleLanguageChange} />
           <Link
-            to={`/publisher/series/${seriesId}`}
+            to={publisherPaths.series(workspaceId, seriesId)}
             className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
           >
             <Grid3X3 className='w-3.5 h-3.5 text-studio-accent' />
@@ -106,7 +107,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
           </Link>
           {data && (
             <Link
-              to={`/publisher/revenue/workspaces/${data.workspaceId}?seriesId=${data.seriesId}`}
+              to={`${publisherPaths.payments(workspaceId)}?seriesId=${data.seriesId}`}
               className='px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
             >
               {t('insights.transactions')}
@@ -297,7 +298,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                           className='border-t border-[#F0F0F0] hover:bg-studio-paper-warm cursor-pointer'
                           onClick={() =>
                             navigate(
-                              `/publisher/revenue/series/${seriesId}/chapters/${c.chapterId}${
+                              `${publisherPaths.chapter(workspaceId, seriesId, c.chapterId)}${
                                 language ? `?section=editions&lang=${language}` : ''
                               }`,
                             )

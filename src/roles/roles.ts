@@ -48,11 +48,12 @@ export const ROLE_MANIFEST = {
     folder: 'roles/editor',
     defaultRoute: 'overview',
   },
+  // Spec Q44: Publisher là vai cấp Studio, đi qua mô hình 4 cấp như các vai khác.
   PUBLISHER: {
     label: 'Publisher',
-    scope: 'system',
+    scope: 'workspace',
     folder: 'roles/publisher',
-    defaultRoute: '/publisher/desk',
+    defaultRoute: 'overview',
   },
   READER: {
     label: 'Reader',
@@ -75,7 +76,6 @@ export function getRoleDefaultPath(
   if (!role) return '/workspaces';
   const upperRole = String(role).toUpperCase();
   if (upperRole === 'ADMINISTRATOR') return '/admin';
-  if (upperRole === 'PUBLISHER') return '/publisher/desk';
 
   if (!workspaceId) return '/workspaces';
   if (!seriesId) return `/workspaces/${workspaceId}`;
