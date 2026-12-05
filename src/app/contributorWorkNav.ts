@@ -146,25 +146,24 @@ export const contributorSeriesNav = (
           tooltip: t('navigation.sidebar.scriptReadOnlyTooltip'),
         };
 
-  const production: SidebarNavItem[] =
-    role === 'WRITER'
-      ? [script]
-      : [
-          {
-            icon: Kanban,
-            label: t('navigation.letterer.chapterProduction'),
-            href: buildChapterProductionUrl(workspaceId, seriesId, { chapterId }),
-            // Bàn vẽ / bàn chữ là màn con của sản xuất chương.
-            isActive:
-              pathname.startsWith(series('production')) ||
-              pathname.startsWith(series(role === 'ARTIST' ? 'artist' : 'letterer')),
-            badge:
-              role === 'LETTERER' && pendingCount > 0
-                ? { type: 'count', count: pendingCount, color: 'bg-rose-500 text-white' }
-                : undefined,
-          },
-          script,
-        ];
+  // Bàn làm việc riêng của vai là màn con của sản xuất chương (bàn viết nằm dưới Kịch bản).
+  const deskPath =
+    role === 'ARTIST' ? series('artist') : role === 'LETTERER' ? series('letterer') : undefined;
+  const production: SidebarNavItem[] = [
+    {
+      icon: Kanban,
+      label: t('navigation.letterer.chapterProduction'),
+      href: buildChapterProductionUrl(workspaceId, seriesId, { chapterId }),
+      isActive:
+        pathname.startsWith(series('production')) ||
+        (deskPath !== undefined && pathname.startsWith(deskPath)),
+      badge:
+        role === 'LETTERER' && pendingCount > 0
+          ? { type: 'count', count: pendingCount, color: 'bg-rose-500 text-white' }
+          : undefined,
+    },
+    script,
+  ];
 
   return [
     { section: t('navigation.letterer.seriesResources'), items: resources },

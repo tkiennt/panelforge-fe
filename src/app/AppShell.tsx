@@ -237,8 +237,7 @@ export function AppShell({
   // Route ngoài workspace (vd /profile) không có :workspaceId → lấy workspace đang chọn; chuỗi "undefined"/"null" coi như không có
   const validId = (v?: string | null) => (v && v !== 'undefined' && v !== 'null' ? v : undefined);
   const workspaceId = validId(params.workspaceId) ?? validId(activeWorkspace?.id);
-  // Trang chủ studio là danh sách series của vai sáng tác (`/series` cũ chỉ còn là đường chuyển hướng).
-  const seriesListHref = workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces';
+  const seriesListHref = workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces';
   const routeHasBadWorkspace = params.workspaceId !== undefined && !validId(params.workspaceId);
   // Mở trực tiếp /workspaces/undefined/... → quay về chọn workspace (giữ query)
   useEffect(() => {

@@ -469,6 +469,11 @@ const LettererStudioOverview = lazy(() =>
     default: m.LettererStudioOverview,
   })),
 );
+const LettererScheduleView = lazy(() =>
+  import('@/roles/letterer/views/LettererScheduleView').then((m) => ({
+    default: m.LettererScheduleView,
+  })),
+);
 import {
   SystemRole,
   WorkspaceRole,
@@ -1015,6 +1020,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                             workspaceRole={currentWorkspaceRole}
                           />
                         ),
+                        LETTERER: <LettererScheduleView />,
                       }}
                       fallback={
                         <StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />

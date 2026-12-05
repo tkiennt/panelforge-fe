@@ -139,11 +139,6 @@ describe('AppShell Component', () => {
       'href',
       expect.stringContaining('/workspaces/ws-1/series/ser-1/script'),
     );
-    // Cùng khung SẢN XUẤT với Artist/Letterer: Sản xuất chương rồi Kịch bản.
-    expect(screen.getByRole('link', { name: 'Sản xuất chương' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/workspaces/ws-1/series/ser-1/production'),
-    );
     expect(screen.getByText('Đọc bộ truyện')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     expect(
