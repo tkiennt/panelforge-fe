@@ -33,6 +33,10 @@ import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 import type { StageTaskDto, TaskGridStageDto } from '@/types';
 import { ChapterReviewBar } from './ChapterReviewBar';
 import { renderLetteredPage } from '@/shared/features/chapter-reader/letteredPage';
+import { useScriptPanelAlignment } from './scriptPanelAlignment';
+
+/** Khoảng cách tối thiểu giữa hai nhóm kịch bản khung liền nhau (px). */
+const SCRIPT_GROUP_GAP = 8;
 
 export interface ReadTabPageNotesContext {
   chapterId: string;
@@ -326,6 +330,36 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   const validPanels = useMemo(() => {
     return panels.filter((p) => hasValidBoundingBox(p.boundingBox));
   }, [panels]);
+
+  // Kịch bản gom theo khung; đỉnh mỗi khung (tỉ lệ chiều cao trang) để đặt nhóm ngang khung trên ảnh.
+  const scriptGroups = useMemo(() => {
+    const groups: { panel: number; rows: ScriptVersionRow[] }[] = [];
+    for (const row of pageScriptRows) {
+      const panel = Number(row.panel) || 0;
+      const last = groups[groups.length - 1];
+      if (last && last.panel === panel) last.rows.push(row);
+      else groups.push({ panel, rows: [row] });
+    }
+    return groups;
+  }, [pageScriptRows]);
+  const panelTopRatio = useMemo(() => {
+    const tops = new Map<number, number>();
+    if (!hasValidDimensions || isErrorPanels) return tops;
+    for (const panel of validPanels) {
+      const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
+      const rect = getPanelRectCoords(box, panel.boundingBox, pageW, pageH);
+      tops.set(panel.panelNumber, rect.y / pageH);
+    }
+    return tops;
+  }, [validPanels, hasValidDimensions, isErrorPanels, pageW, pageH]);
+  const scriptListRef = useRef<HTMLDivElement>(null);
+  const pageArtRef = useRef<HTMLDivElement>(null);
+  const scriptSpacers = useScriptPanelAlignment(
+    scriptListRef,
+    pageArtRef,
+    `${currentPageObj?.id}|${displayUrl}|${isLoadingArt || isLoadingLettered}|${scriptGroups.length}|${panelTopRatio.size}`,
+    SCRIPT_GROUP_GAP,
+  );
 
   const pageChangeRequests = useMemo(() => {
     if (!currentPageObj) return [];
@@ -711,47 +745,56 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                   {t('production.readTab.noScriptForPage', 'Chưa có kịch bản cho trang này.')}
                 </p>
               ) : (
-                <div className='flex flex-col px-1'>
-                  {pageScriptRows.map((row, idx) => {
-                    const panelChanged =
-                      Boolean(row.panel) && row.panel !== pageScriptRows[idx - 1]?.panel;
-                    const isDesc =
-                      !row.label ||
-                      row.label === 'Mô tả' ||
-                      row.type.toLowerCase() === 'action' ||
-                      row.type.toLowerCase() === 'description';
-
+                <div ref={scriptListRef} className='flex flex-col px-1'>
+                  {scriptGroups.map((group, groupIdx) => {
+                    const topRatio = group.panel ? panelTopRatio.get(group.panel) : undefined;
                     return (
-                      <React.Fragment key={row.key || idx}>
-                        {panelChanged && (
+                      <div
+                        key={`${group.panel}-${groupIdx}`}
+                        data-panel-top={topRatio}
+                        style={{
+                          marginTop:
+                            scriptSpacers?.[groupIdx] ?? (groupIdx > 0 ? SCRIPT_GROUP_GAP : 0),
+                        }}
+                      >
+                        {group.panel > 0 && (
                           <div
                             className={cn(
                               'flex items-center gap-2 pb-1 text-xs font-semibold text-studio-ink-muted dark:text-stone-300',
-                              idx > 0 &&
-                                'mt-2 border-t border-studio-line-soft pt-2.5 dark:border-stone-800',
+                              groupIdx > 0 &&
+                                'border-t border-studio-line-soft pt-2.5 dark:border-stone-800',
                             )}
                           >
                             <span className='inline-flex size-5 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900'>
-                              {row.panel}
+                              {group.panel}
                             </span>
-                            {t('production.readTab.panelHeading', { number: row.panel })}
+                            {t('production.readTab.panelHeading', { number: group.panel })}
                           </div>
                         )}
-                        <div className='py-1 pl-7 text-xs'>
-                          <div className='min-w-0 text-studio-ink dark:text-stone-200'>
-                            {isDesc ? (
-                              <i className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'>
-                                {row.text}
-                              </i>
-                            ) : (
-                              <div>
-                                <b className='font-semibold'>{row.label}: </b>
-                                <span>{row.text}</span>
+                        {group.rows.map((row, idx) => {
+                          const isDesc =
+                            !row.label ||
+                            row.label === 'Mô tả' ||
+                            row.type.toLowerCase() === 'action' ||
+                            row.type.toLowerCase() === 'description';
+                          return (
+                            <div key={row.key || idx} className='py-1 pl-7 text-xs'>
+                              <div className='min-w-0 text-studio-ink dark:text-stone-200'>
+                                {isDesc ? (
+                                  <i className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'>
+                                    {row.text}
+                                  </i>
+                                ) : (
+                                  <div>
+                                    <b className='font-semibold'>{row.label}: </b>
+                                    <span>{row.text}</span>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
-                        </div>
-                      </React.Fragment>
+                            </div>
+                          );
+                        })}
+                      </div>
                     );
                   })}
                 </div>
@@ -834,6 +877,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 </div>
               ) : (
                 <div
+                  ref={pageArtRef}
                   style={hasValidDimensions ? { aspectRatio: `${pageW} / ${pageH}` } : undefined}
                   className={cn(
                     'relative w-full rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-800 flex items-center justify-center bg-studio-hover dark:bg-stone-900',
