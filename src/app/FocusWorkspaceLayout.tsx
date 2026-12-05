@@ -42,7 +42,7 @@ import {
   safeShowPopover,
 } from '@/shared/views/studio-overview/popoverMenu';
 import { useSidebarTheme } from './useSidebarTheme';
-import { contributorSeriesNav, contributorWorkNav } from './contributorWorkNav';
+import { buildNav, isNavRole, markActiveNavItem } from './nav/buildNav';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import {
   buildChapterProductionUrl,
@@ -401,7 +401,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                               ? 'text-emerald-600 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
                               : isAwaitingApproval
                                 ? 'text-amber-700 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
-                              : 'text-studio-ink-faint font-medium px-0.5 cursor-not-allowed'
+                                : 'text-studio-ink-faint font-medium px-0.5 cursor-not-allowed'
                       }`}
                     >
                       {content}
@@ -793,104 +793,29 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
   const activeChapterId = headerConfig?.currentChapterId ?? chapterId ?? undefined;
 
+  // Cùng hàm dựng sidebar với khung studio (plan 17 §3.7) để đi qua lại không đổi mục.
   const navSections = useMemo(() => {
-    const myWorkSections = workspaceId
-      ? [
-          contributorWorkNav(workspaceId, seriesId, t, {
-            writer: effectiveRole === 'WRITER',
-            pathname: location.pathname,
-          }),
-        ]
-      : [];
-    const seriesManagementSection = {
-      section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-      items: [
-        {
-          icon: BookMarked,
-          label: t('navigation.menu.bible', 'Series Bible'),
-          href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-        },
-      ],
-    };
-
-    // Cùng menu series với khung studio (contributorSeriesNav) để đi qua lại không đổi mục.
-    if (
-      workspaceId &&
-      seriesId &&
-      (effectiveRole === 'WRITER' || effectiveRole === 'ARTIST' || effectiveRole === 'LETTERER')
-    ) {
-      return [
-        ...myWorkSections,
-        ...contributorSeriesNav(effectiveRole, workspaceId, seriesId, t, {
-          pathname: location.pathname,
-          chapterId: activeChapterId,
-        }),
-      ];
-    }
-
-    if (effectiveRole === 'EDITOR') {
-      return [
-        {
-          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-          items: [
-            {
-              icon: ShieldCheck,
-              label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
-              href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
-            },
-          ],
-        },
-        {
-          section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-          items: [
-            {
-              icon: BookOpen,
-              label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
-            },
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              badge: {
-                type: 'text',
-                text: 'VAULT',
-                color: 'bg-studio-hover text-studio-ink-muted',
-              },
-            },
-          ],
-        },
-      ];
-    }
-
-    return [
-      {
-        section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-        items: [
-          {
-            icon: Kanban,
-            label: t('navigation.menu.progressAndTasks', 'Tiến độ & Giao việc'),
-            href: `/workspaces/${workspaceId}/series/${seriesId}/workspace${chapterQuery}`,
-          },
-          {
-            icon: BookOpen,
-            label: t('navigation.menu.artworkReview', 'Đọc duyệt tranh'),
-            href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
-          },
-        ],
-      },
-      {
-        section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-        items: [
-          {
-            icon: BookMarked,
-            label: t('navigation.menu.bible', 'Series Bible'),
-            href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-          },
-        ],
-      },
-    ];
-  }, [t, workspaceId, seriesId, effectiveRole, chapterQuery, location.pathname, activeChapterId]);
+    if (!workspaceId || !seriesId) return [];
+    const sections = buildNav({
+      level: 'series',
+      role: isNavRole(effectiveRole) ? effectiveRole : 'PRODUCER',
+      workspaceId,
+      seriesId,
+      chapterId: activeChapterId,
+      pathname: location.pathname,
+      search: location.search,
+      t,
+    });
+    return markActiveNavItem(sections, location.pathname, location.search);
+  }, [
+    t,
+    workspaceId,
+    seriesId,
+    effectiveRole,
+    location.pathname,
+    location.search,
+    activeChapterId,
+  ]);
 
   const handleNavClick = useCallback(
     (e: React.MouseEvent, href: string) => {

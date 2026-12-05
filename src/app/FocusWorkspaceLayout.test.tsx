@@ -221,7 +221,7 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(screen.queryByTestId('focus-stage-stepper')).not.toBeInTheDocument();
   });
 
-  it('renders slimmed 3-item Editor sidebar without duplicate dashboard/work/my-work/script links (TASK-390)', () => {
+  it('Editor focus sidebar uses the shared series menu without script links (CTR-08)', () => {
     const editorUser: CurrentUser = {
       name: 'Vũ Biên Tập',
       role: 'USER',
@@ -252,13 +252,17 @@ describe('FocusWorkspaceLayout Component', () => {
     );
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(within(sidebar).getByText('Bàn duyệt')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
+    // Cùng menu series với khung studio (buildNav, plan 17 §3.7).
+    expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/workspaces/ws-1/review-queue?series=ser-1'),
+    );
+    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Bàn duyệt')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
   });
 });

@@ -12,12 +12,9 @@ import {
   List,
   Settings,
   Briefcase,
-  Kanban,
   BookMarked,
-  Calendar,
   History,
   FileText,
-  ShieldCheck,
   Upload,
   FileEdit,
   Sparkles,
@@ -29,7 +26,6 @@ import {
   AlertTriangle,
   Settings2,
   Columns,
-  Columns3,
   CheckSquare,
   Server,
   BookOpen,
@@ -40,7 +36,6 @@ import {
   UserCircle,
   Eye,
   Activity,
-  Layers,
   Grid,
   LogOut,
   KeyRound,
@@ -55,18 +50,16 @@ import {
   Gauge,
   ListTodo,
   ArrowLeft,
-  DollarSign,
   Mail,
   MailSearch,
 } from 'lucide-react';
-import { seriesService, type SeriesDto } from '@/services/series.service';
+import { seriesService } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import { bibleService } from '@/services/bible.service';
 import { useQuery } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
-import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
-import { AppShellSidebar, type SidebarNavItem } from './AppShellSidebar';
+import { AppShellSidebar } from './AppShellSidebar';
 import { isSidebarTheme, SIDEBAR_ID, SIDEBAR_THEMES } from './sidebarTheme';
 import { useSidebarTheme } from './useSidebarTheme';
 import { StudioSidebarArtworkPicker } from './StudioSidebarArtworkPicker';
@@ -78,7 +71,7 @@ import {
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
-import { contributorSeriesNav, contributorWorkNav } from './contributorWorkNav';
+import { buildNav, isNavRole, markActiveNavItem, type NavSeriesRef } from './nav/buildNav';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -95,16 +88,10 @@ import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { EditorBreadcrumb } from './editorBreadcrumb';
 import { LettererBreadcrumb } from './lettererBreadcrumb';
 import { useLettererTodos } from '@/roles/letterer/hooks/useLettererTodos';
-import { getAvatarColor } from '@/shared/ui/dashboard';
 import {
   buildArtistTaskGridUrl,
   buildChapterProductionUrl,
-  buildEditorReviewQueueUrl,
-  buildSeriesOverviewUrl,
-  buildSeriesPath,
-  buildStudioBoardUrl,
   buildStudioOverviewUrl,
-  buildStudioScheduleUrl,
   buildWorkspacePath,
 } from './routePaths';
 import {
@@ -192,27 +179,6 @@ const getRoleNavConfig = (
       ],
     },
   ],
-  WRITER: [
-    {
-      section: t('navigation.sections.desk'),
-      items: [
-        { icon: Layers, label: t('navigation.menu.myWork'), href: '/my-work' },
-        { icon: FileText, label: t('navigation.menu.script'), href: '/script' },
-        { icon: BookMarked, label: t('navigation.menu.bible'), href: '/bible' },
-      ],
-    },
-  ],
-  ARTIST: [
-    {
-      section: t('navigation.sections.desk'),
-      items: [
-        { icon: Layers, label: t('navigation.menu.myWork'), href: '/my-work' },
-        { icon: LayoutTemplate, label: t('navigation.menu.desk'), href: '/artist' },
-        { icon: BookMarked, label: t('navigation.menu.bible'), href: '/bible' },
-      ],
-    },
-  ],
-  READER: [],
 });
 
 export function AppShell({
@@ -493,410 +459,99 @@ export function AppShell({
       ];
     }
 
-    if (effectiveRole === 'PRODUCER') {
-      if (isSeriesContext) {
-        const overviewPath = buildSeriesOverviewUrl(workspaceId!, seriesId!);
-        const biblePath = buildSeriesPath(workspaceId!, seriesId!, 'bible');
-        const crewPath = buildSeriesPath(workspaceId!, seriesId!, 'crew');
-        const revenuePath = buildSeriesPath(workspaceId!, seriesId!, 'revenue');
-        const settingsPath = buildSeriesPath(workspaceId!, seriesId!, 'settings');
-        const productionBasePath = buildSeriesPath(workspaceId!, seriesId!, 'production');
+    const navRole = isNavRole(effectiveRole) ? effectiveRole : isProducer ? 'PRODUCER' : null;
+    if (!navRole || !workspaceId) return [];
 
-        const rawChapters = Array.isArray(seriesChaptersData)
-          ? seriesChaptersData
-          : seriesChaptersData?.items || [];
-        const producerChapters = computeProducerChaptersList(rawChapters);
-        const unpublishedCount = producerChapters.filter((c) => c.phase !== 'published').length;
-        const defaultChap = getDefaultChapter(producerChapters);
-        const defaultHref = defaultChap
-          ? buildChapterProductionUrl(workspaceId!, seriesId!, {
-              chapterId: defaultChap.chapter.id,
-              tab: getDefaultTabForPhase(defaultChap.phase),
-            })
-          : productionBasePath;
+    const level = isSeriesContext ? 'series' : 'studio';
+    const isCreatorRole = navRole !== 'PRODUCER' && navRole !== 'EDITOR';
 
-        const isProductionActive =
-          location.pathname.startsWith(productionBasePath) ||
-          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'chapters')) ||
-          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'review')) ||
-          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'script/review')) ||
-          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'translate'));
+    let productionHref: string | undefined;
+    let productionCount: number | undefined;
+    if (navRole === 'PRODUCER' && isSeriesContext) {
+      const rawChapters = Array.isArray(seriesChaptersData)
+        ? seriesChaptersData
+        : seriesChaptersData?.items || [];
+      const producerChapters = computeProducerChaptersList(rawChapters);
+      const defaultChap = getDefaultChapter(producerChapters);
+      productionHref = defaultChap
+        ? buildChapterProductionUrl(workspaceId, seriesId!, {
+            chapterId: defaultChap.chapter.id,
+            tab: getDefaultTabForPhase(defaultChap.phase),
+          })
+        : undefined;
+      productionCount =
+        producerChapters.length > 0
+          ? producerChapters.filter((c) => c.phase !== 'published').length
+          : undefined;
+    } else if (navRole === 'EDITOR' && isSeriesContext) {
+      productionHref = buildChapterProductionUrl(workspaceId, seriesId!, {
+        chapterId: defaultProductionChapter?.id,
+      });
+    }
 
-        return [
-          {
-            section: t('navigation.producer.seriesResources', 'Tài nguyên series'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.producer.seriesOverview', 'Tổng quan series'),
-                href: overviewPath,
-                isActive:
-                  location.pathname === overviewPath ||
-                  location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'dashboard'),
-              },
-              {
-                icon: BookMarked,
-                label: t('navigation.producer.seriesBible', 'Series Bible'),
-                href: biblePath,
-                isActive: location.pathname.startsWith(biblePath),
-                badge: hasPendingBible
-                  ? {
-                      type: 'text',
-                      text: t('production.producer.bible.pendingReviewBadge', 'chờ duyệt'),
-                      className:
-                        'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-                    }
-                  : undefined,
-              },
-              {
-                icon: Users,
-                label: t('navigation.producer.crew', 'Nhân sự'),
-                href: crewPath,
-                isActive: location.pathname === crewPath,
-              },
-              {
-                icon: DollarSign,
-                label: t('navigation.producer.revenue', 'Doanh thu'),
-                href: revenuePath,
-                isActive: location.pathname === revenuePath,
-              },
-              {
-                icon: HardDrive,
-                label: t('navigation.producer.storageAndAi', 'Lưu trữ & AI'),
-                href: settingsPath,
-                isActive: location.pathname === settingsPath,
-              },
-            ],
-          },
-          {
-            section: t('navigation.producer.production', 'Sản xuất'),
-            items: [
-              {
-                icon: Kanban,
-                label: t('navigation.producer.chapterProduction', 'Sản xuất chương'),
-                href: defaultHref,
-                isActive: isProductionActive,
-                badge:
-                  producerChapters.length > 0
-                    ? {
-                        type: 'count',
-                        count: unpublishedCount,
-                        className: isProductionActive
-                          ? 'bg-[var(--studio-accent,#f97316)] text-studio-accent-ink'
-                          : 'bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
-                      }
-                    : undefined,
-              },
-            ],
-          },
-        ];
-      } else {
-        const studioOverviewPath = buildStudioOverviewUrl(workspaceId!);
+    let navSeries: NavSeriesRef[] = [];
+    if (!isSeriesContext) {
+      if (navRole === 'PRODUCER') {
         const fallbackSeriesId =
           ('id' in (activeSeries || {}) ? (activeSeries as { id?: string })?.id : undefined) ||
           seriesId;
-        const fallbackSeriesList: SeriesDto[] =
-          fallbackSeriesId && activeSeries?.title
-            ? [
-                {
-                  id: fallbackSeriesId,
-                  title: activeSeries.title,
-                } as SeriesDto,
-              ]
-            : [];
-        const seriesSource = studioSeriesList.length > 0 ? studioSeriesList : fallbackSeriesList;
-        const orderedSeriesIds = seriesSource.map((s) => s.id);
-
-        const seriesItems = seriesSource.map((s) => ({
-          label: s.title,
-          href: buildSeriesOverviewUrl(workspaceId!, s.id),
-          isActive: false,
-          colorClass: getSeriesToken(s.id, orderedSeriesIds).bgClass,
-          showChevron: true,
+        navSeries =
+          studioSeriesList.length > 0
+            ? studioSeriesList.map((s) => ({ id: s.id, title: s.title }))
+            : fallbackSeriesId && activeSeries?.title
+              ? [{ id: fallbackSeriesId, title: activeSeries.title }]
+              : [];
+      } else if (navRole === 'EDITOR') {
+        navSeries = editorAssignedSeries.map((s) => ({
+          id: s.id,
+          title: s.title,
+          count: editorQueue.countsBySeries[s.id] ?? 0,
         }));
-
-        return [
-          {
-            section: t('navigation.producer.studioGroup', 'Studio'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.producer.overview', 'Tổng quan'),
-                href: studioOverviewPath,
-                isActive:
-                  location.pathname === studioOverviewPath ||
-                  location.pathname === `${studioOverviewPath}/` ||
-                  location.pathname === `${studioOverviewPath}/overview` ||
-                  location.pathname === `${studioOverviewPath}/series`,
-              },
-              {
-                icon: Columns3,
-                label: t('navigation.producer.taskBoard', 'Bảng việc'),
-                href: buildStudioBoardUrl(workspaceId!),
-                isActive: location.pathname === buildWorkspacePath(workspaceId!, 'board'),
-              },
-              {
-                icon: Calendar,
-                label: t('navigation.producer.schedule', 'Lịch'),
-                href: buildStudioScheduleUrl(workspaceId!),
-                isActive: location.pathname === buildWorkspacePath(workspaceId!, 'schedule'),
-              },
-              {
-                icon: Users,
-                label: t('navigation.producer.people', 'Nhân sự'),
-                href: `/workspaces/${workspaceId}/members`,
-                isActive: location.pathname === `/workspaces/${workspaceId}/members`,
-                badge:
-                  workspaceMembers.length > 0
-                    ? {
-                        type: 'count',
-                        count: workspaceMembers.length,
-                        className:
-                          location.pathname === `/workspaces/${workspaceId}/members`
-                            ? 'bg-[var(--studio-accent,#f97316)] text-studio-accent-ink'
-                            : 'bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
-                      }
-                    : undefined,
-              },
-              {
-                icon: DollarSign,
-                label: t('navigation.producer.revenue', 'Doanh thu'),
-                href: `/workspaces/${workspaceId}/revenue`,
-                isActive:
-                  location.pathname === `/workspaces/${workspaceId}/revenue` ||
-                  location.pathname === `/workspaces/${workspaceId}/reader-stats`,
-              },
-              {
-                icon: Settings,
-                label: t('navigation.producer.studioSettings', 'Cài đặt studio'),
-                href: `/workspaces/${workspaceId}/settings`,
-                isActive: location.pathname === `/workspaces/${workspaceId}/settings`,
-              },
-            ],
-          },
-          {
-            section: t('navigation.producer.seriesGroup', 'Series'),
-            items: seriesItems,
-          },
-        ];
-      }
-    }
-
-    if (effectiveRole === 'EDITOR') {
-      if (isSeriesContext) {
-        const seriesPendingCount = seriesId ? (editorQueue.countsBySeries[seriesId] ?? 0) : 0;
-        const productionHref = buildChapterProductionUrl(workspaceId!, seriesId!, {
-          chapterId: defaultProductionChapter?.id,
-        });
-
-        return [
-          {
-            section: t('navigation.sections.seriesResources', 'TÀI NGUYÊN SERIES'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.menu.seriesOverview', 'Tổng quan series'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/overview`,
-              },
-              {
-                icon: BookMarked,
-                label: t('navigation.menu.bible', 'Series Bible'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-                badge: hasPendingBibleItems
-                  ? {
-                      type: 'text',
-                      text: t('navigation.badges.pendingReview', 'chờ duyệt'),
-                      color: 'bg-amber-100 text-amber-800',
-                    }
-                  : undefined,
-              },
-              {
-                icon: Users,
-                label: t('navigation.menu.seriesCrew', 'Nhân sự'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/crew`,
-              },
-            ],
-          },
-          {
-            section: t('navigation.sections.production', 'SẢN XUẤT'),
-            items: [
-              {
-                icon: Kanban,
-                label: t('navigation.menu.chapterProduction', 'Sản xuất chương'),
-                href: productionHref,
-                isActive:
-                  location.pathname.includes('/production') ||
-                  location.pathname.includes('/chapters/') ||
-                  location.pathname.includes('/review/') ||
-                  location.pathname.includes('/script/review'),
-                badge:
-                  seriesPendingCount > 0
-                    ? {
-                        type: 'count',
-                        count: seriesPendingCount,
-                        color: 'bg-rose-500 text-white',
-                      }
-                    : undefined,
-              },
-            ],
-          },
-        ];
       } else {
-        const studioItems = [
-          {
-            icon: LayoutDashboard,
-            label: t('navigation.menu.overview', 'Tổng quan'),
-            href: buildWorkspacePath(workspaceId!),
-            isActive: isStudioHome,
-          },
-          {
-            icon: ShieldCheck,
-            label: t('navigation.menu.reviewQueue', 'Cần duyệt'),
-            href: buildEditorReviewQueueUrl(workspaceId!),
-            badge:
-              editorQueue.queue.length > 0
-                ? {
-                    type: 'count',
-                    count: editorQueue.queue.length,
-                    color: 'bg-rose-500 text-white',
-                  }
-                : undefined,
-          },
-          {
-            icon: Calendar,
-            label: t('navigation.menu.schedule', 'Lịch'),
-            href: buildStudioScheduleUrl(workspaceId!),
-          },
-        ];
-
-        const seriesItems = editorAssignedSeries.map((s) => {
-          const count = editorQueue.countsBySeries[s.id] ?? 0;
-          return {
-            icon: () => (
-              <span
-                className={`w-2 h-2 rounded-[2px] shrink-0 ${getAvatarColor(s.id)}`}
-                aria-hidden='true'
-              />
-            ),
-            label: s.title,
-            href: `/workspaces/${workspaceId}/series/${s.id}/overview`,
-            badge: count > 0 ? { type: 'count', count } : '›',
-          };
-        });
-
-        return [
-          {
-            section: t('navigation.sections.studio', 'STUDIO'),
-            items: studioItems,
-          },
-          {
-            section: t('navigation.sections.series', 'SERIES'),
-            items: seriesItems,
-          },
-        ];
+        navSeries = allWorkspaceSeries
+          .filter((s) => lettererTodos.seriesIdsWithWork.has(s.id))
+          .map((s) => ({
+            id: s.id,
+            title: s.title,
+            count: lettererTodos.seriesTodoCounts[s.id] ?? 0,
+          }));
       }
     }
 
-    const contributorNav = workspaceId
-      ? contributorWorkNav(workspaceId, seriesId, t, {
-          writer: effectiveRole === 'WRITER',
-          viewingFeedback:
-            effectiveRole === 'WRITER' &&
-            location.pathname.endsWith('/my-work') &&
-            searchParams.get('view') === 'feedback',
-          pathname: location.pathname,
-        })
-      : null;
-    // Một khung chung cho mọi vai sáng tác: "Của tôi" (Việc của tôi · Bảng việc · Lịch) bám theo
-    // studio hoặc series đang xem, rồi tới phần series. Đổi ngữ cảnh chỉ đổi đích, không đổi mục.
-    const myGroup = contributorNav ? [contributorNav] : [];
+    const myWorkCount =
+      navRole === 'EDITOR'
+        ? isSeriesContext
+          ? (editorQueue.countsBySeries[seriesId!] ?? 0)
+          : editorQueue.queue.length
+        : isCreatorRole
+          ? isSeriesContext
+            ? (lettererTodos.seriesTodoCounts[seriesId!] ?? 0)
+            : lettererTodos.todos.length
+          : undefined;
 
-    if (
-      isSeriesContext &&
-      (effectiveRole === 'WRITER' || effectiveRole === 'ARTIST' || effectiveRole === 'LETTERER')
-    ) {
-      return [
-        ...myGroup,
-        ...contributorSeriesNav(effectiveRole, workspaceId!, seriesId!, t, {
-          pathname: location.pathname,
-          ...(isArtist ? { bibleNeedsDrawing: hasBibleItemsToDraw } : {}),
-          ...(effectiveRole === 'LETTERER'
-            ? {
-                pendingCount: lettererTodos.seriesTodoCounts[seriesId!] ?? 0,
-                biblePending: hasPendingBibleItems,
-              }
-            : {}),
-        }),
-      ];
-    }
-
-    if (effectiveRole === 'WRITER' || effectiveRole === 'ARTIST') {
-      return [
-        ...myGroup,
-        {
-          section: t('navigation.letterer.seriesGroup', 'SERIES'),
-          items: [
-            {
-              icon: LayoutDashboard,
-              label: t('navigation.menu.seriesList'),
-              href: seriesListHref,
-              isActive: isStudioHome,
+    return buildNav({
+      level,
+      role: navRole,
+      workspaceId,
+      seriesId,
+      pathname: location.pathname,
+      search: location.search,
+      t,
+      series: navSeries,
+      counts: {
+        myWork: myWorkCount,
+        people: navRole === 'PRODUCER' ? workspaceMembers.length : undefined,
+        chapterProduction: productionCount,
+      },
+      bible:
+        navRole === 'PRODUCER'
+          ? { pending: hasPendingBible }
+          : {
+              pending: navRole !== 'ARTIST' && hasPendingBibleItems,
+              needsDrawing: navRole === 'ARTIST' && hasBibleItemsToDraw,
             },
-          ],
-        },
-      ];
-    }
-
-    if (effectiveRole === 'LETTERER' || effectiveRole === 'MEMBER') {
-      // Series có việc của mình, kèm số việc còn chờ; vào series là tới màn sản xuất chương.
-      const seriesItems: SidebarNavItem[] = allWorkspaceSeries
-        .filter((s) => lettererTodos.seriesIdsWithWork.has(s.id))
-        .map((s) => {
-          const count = lettererTodos.seriesTodoCounts[s.id] ?? 0;
-          return {
-            icon: () => (
-              <span
-                className={`w-2 h-2 rounded-[2px] shrink-0 ${getAvatarColor(s.id)}`}
-                aria-hidden='true'
-              />
-            ),
-            label: s.title,
-            href: `/workspaces/${workspaceId}/series/${s.id}/production`,
-            badge: count > 0 ? { type: 'count', count } : '›',
-          };
-        });
-      const seriesSection =
-        seriesItems.length > 0
-          ? [{ section: t('navigation.letterer.seriesGroup', 'SERIES'), items: seriesItems }]
-          : [];
-
-      if (effectiveRole === 'MEMBER') return [...myGroup, ...seriesSection];
-
-      // Letterer có trang tổng quan riêng ở cấp studio thay cho trang "Việc của tôi" chung.
-      const lettererMyGroup = myGroup.map((section) => ({
-        ...section,
-        items: section.items.map((item, index) =>
-          index === 0
-            ? {
-                ...item,
-                href: `/workspaces/${workspaceId}/overview`,
-                badge:
-                  lettererTodos.todos.length > 0
-                    ? {
-                        type: 'count',
-                        count: lettererTodos.todos.length,
-                        color: 'bg-rose-500 text-white',
-                      }
-                    : undefined,
-              }
-            : item,
-        ),
-      }));
-      return [...lettererMyGroup, ...seriesSection];
-    }
-
-    const base = roleNavConfig[effectiveRole] || [];
-    return base;
+      productionHref,
+    });
   };
 
   const rawSections = getNavSections();
@@ -1017,10 +672,7 @@ export function AppShell({
   const sidebarArtworkUrl = STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === sidebarArtwork)?.src;
   const openArtworkPicker = isStudioProfile ? () => setArtworkPickerOpen(true) : undefined;
 
-  const navSections = rawSections.map((sec) => ({
-    ...sec,
-    items: sec.items.map((item) => ({ ...item })),
-  }));
+  const navSections = markActiveNavItem(rawSections, location.pathname, location.search);
 
   const handleNavClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
@@ -1047,49 +699,6 @@ export function AppShell({
     // whole screen (sidebar included) froze and cross-faded into the old frame before the page popped.
     navigate(target.startsWith('/') ? target : `/${target}`);
   };
-
-  // Set isActive based on location pathname & tab query (ưu tiên item đã tính sẵn isActive kiểu boolean)
-  const explicitActiveItem = navSections
-    .flatMap((section) => section.items)
-    .find((item: any) => item.isActive === true);
-  let bestMatch: any = explicitActiveItem ?? null;
-  let bestScore = -1;
-  const currentTab = searchParams.get('tab');
-
-  if (!bestMatch) {
-    navSections.forEach((section) => {
-      section.items.forEach((item: any) => {
-        if (typeof item.isActive === 'boolean') return;
-        const [itemPath, itemQuery] = String(item.href).split('?');
-        const itemSearchParams = new URLSearchParams(itemQuery || '');
-        const itemTab = itemSearchParams.get('tab');
-
-        // Kiểm tra khớp pathname
-        const isPathMatch =
-          location.pathname === itemPath ||
-          (itemPath !== '/' && location.pathname.startsWith(`${itemPath}/`));
-
-        if (!isPathMatch) return;
-
-        // Kiểm tra khớp tab: nếu item có tab thì tab hiện tại phải khớp; nếu URL có tab=crew thì item không được là item không tab
-        if (itemTab && itemTab !== currentTab) return;
-        if (!itemTab && currentTab === 'crew') return;
-
-        // Điểm ưu tiên: khớp tab cụ thể > khớp path dài hơn
-        const score = itemPath.length + (itemTab === currentTab && itemTab ? 1000 : 0);
-        if (score > bestScore) {
-          bestMatch = item;
-          bestScore = score;
-        }
-      });
-    });
-  }
-
-  navSections.forEach((section) => {
-    section.items.forEach((item: any) => {
-      item.isActive = item === bestMatch;
-    });
-  });
 
   const renderBadge = (badge: any) => {
     if (!badge) return null;

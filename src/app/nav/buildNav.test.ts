@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'vitest';
+import { buildBackLink, buildNav, markActiveNavItem, type NavRole } from './buildNav';
+
+const t = (key: string) => key;
+const ws = 'ws-1';
+const sid = 'ser-1';
+
+const ids = (sections: ReturnType<typeof buildNav>) =>
+  sections.map((s) => [s.section.replace('navigation.nav.groups.', ''), s.items.map((i) => i.id)]);
+
+const item = (sections: ReturnType<typeof buildNav>, id: string) =>
+  sections.flatMap((s) => s.items).find((i) => i.id === id);
+
+const studio = (role: NavRole, extra: Partial<Parameters<typeof buildNav>[0]> = {}) =>
+  buildNav({ level: 'studio', role, workspaceId: ws, pathname: `/workspaces/${ws}`, t, ...extra });
+
+const series = (role: NavRole, extra: Partial<Parameters<typeof buildNav>[0]> = {}) =>
+  buildNav({
+    level: 'series',
+    role,
+    workspaceId: ws,
+    seriesId: sid,
+    pathname: `/workspaces/${ws}/series/${sid}/production`,
+    t,
+    ...extra,
+  });
+
+describe('buildNav · cấp studio', () => {
+  it.each([
+    [
+      'PRODUCER',
+      [
+        ['studio', ['overview', 'myWork', 'schedule']],
+        ['manage', ['people', 'revenue', 'studioSettings']],
+      ],
+    ],
+    ['EDITOR', [['studio', ['overview', 'myWork', 'schedule']]]],
+    ['WRITER', [['studio', ['overview', 'myWork', 'taskBoard', 'schedule']]]],
+    ['ARTIST', [['studio', ['overview', 'myWork', 'taskBoard', 'schedule']]]],
+    ['LETTERER', [['studio', ['overview', 'myWork', 'taskBoard', 'schedule']]]],
+  ] as const)('%s có cùng khuôn mục', (role, expected) => {
+    expect(ids(studio(role))).toEqual(expected);
+  });
+
+  it('mục ② luôn ghi "Việc của tôi", mỗi vai mở hàng việc của mình (K1)', () => {
+    const href = (role: NavRole) => item(studio(role), 'myWork');
+    expect(href('PRODUCER')).toMatchObject({
+      label: 'navigation.nav.items.myWork',
+      href: `/workspaces/${ws}/board`,
+    });
+    expect(href('EDITOR')).toMatchObject({
+      label: 'navigation.nav.items.myWork',
+      href: `/workspaces/${ws}/review-queue`,
+    });
+    expect(href('WRITER')?.href).toBe(`/workspaces/${ws}/my-work`);
+    expect(href('LETTERER')?.href).toBe(`/workspaces/${ws}/overview`);
+  });
+
+  it('nhóm SERIES: Producer/Editor mở tổng quan series, vai sáng tác mở việc của tôi trong series', () => {
+    const list = [{ id: sid, title: 'Series A', count: 2 }];
+    expect(item(studio('EDITOR', { series: list }), `series:${sid}`)).toMatchObject({
+      href: `/workspaces/${ws}/series/${sid}/overview`,
+      badge: { type: 'count', count: 2 },
+    });
+    expect(item(studio('ARTIST', { series: list }), `series:${sid}`)?.href).toBe(
+      `/workspaces/${ws}/series/${sid}/my-work`,
+    );
+    expect(ids(studio('EDITOR'))).not.toContainEqual(expect.arrayContaining(['series']));
+  });
+
+  it('Tổng quan sáng ở trang chủ studio', () => {
+    expect(item(studio('WRITER'), 'overview')?.isActive).toBe(true);
+    expect(
+      item(studio('WRITER', { pathname: `/workspaces/${ws}/schedule` }), 'overview')?.isActive,
+    ).toBe(false);
+  });
+});
+
+describe('buildNav · cấp series', () => {
+  it.each([
+    [
+      'PRODUCER',
+      [
+        ['seriesResources', ['seriesOverview', 'bible', 'crew', 'seriesRevenue', 'storageAndAi']],
+        ['production', ['chapterProduction']],
+      ],
+    ],
+    [
+      'EDITOR',
+      [
+        ['mine', ['myWork']],
+        ['seriesResources', ['seriesOverview', 'bible', 'crew']],
+        ['production', ['chapterProduction']],
+      ],
+    ],
+    [
+      'WRITER',
+      [
+        ['mine', ['myWork', 'revisionRequests', 'taskBoard', 'schedule']],
+        ['seriesResources', ['bible', 'readSeries', 'crew']],
+        ['production', ['chapterProduction', 'script']],
+      ],
+    ],
+    [
+      'ARTIST',
+      [
+        ['mine', ['myWork', 'taskBoard', 'schedule']],
+        ['seriesResources', ['bible', 'crew']],
+        ['production', ['chapterProduction', 'script']],
+      ],
+    ],
+    [
+      'LETTERER',
+      [
+        ['mine', ['myWork', 'taskBoard', 'schedule']],
+        ['seriesResources', ['bible', 'crew']],
+        ['production', ['chapterProduction', 'script']],
+      ],
+    ],
+  ] as const)('%s có cùng khuôn mục', (role, expected) => {
+    expect(ids(series(role))).toEqual(expected);
+  });
+
+  it('"Nhân sự" là nhãn mục thành viên series ở mọi vai', () => {
+    for (const role of ['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER'] as const) {
+      expect(item(series(role), 'crew')?.label).toBe('navigation.nav.items.crew');
+    }
+  });
+
+  it('Editor: "Việc của tôi" mở màn Cần duyệt lọc theo series', () => {
+    expect(item(series('EDITOR', { counts: { myWork: 3 } }), 'myWork')).toMatchObject({
+      href: `/workspaces/${ws}/review-queue?series=${sid}`,
+      badge: { type: 'count', count: 3 },
+    });
+  });
+
+  it('bàn làm việc riêng sáng mục Sản xuất chương; kịch bản chỉ đọc với vai không phải Writer', () => {
+    const artist = series('ARTIST', { pathname: `/workspaces/${ws}/series/${sid}/artist` });
+    expect(item(artist, 'chapterProduction')?.isActive).toBe(true);
+    expect(item(artist, 'script')?.readOnly).toBe(true);
+    expect(item(series('WRITER'), 'script')?.readOnly).toBeUndefined();
+  });
+
+  it('Writer xem góp ý: sáng Yêu cầu chỉnh sửa, không sáng Việc của tôi', () => {
+    const nav = series('WRITER', {
+      pathname: `/workspaces/${ws}/series/${sid}/my-work`,
+      search: '?view=feedback',
+    });
+    expect(item(nav, 'revisionRequests')?.isActive).toBe(true);
+    expect(item(nav, 'myWork')?.isActive).toBe(false);
+  });
+
+  it('đích Sản xuất chương mang chương đang mở hoặc đích nơi gọi chọn sẵn', () => {
+    expect(item(series('LETTERER', { chapterId: 'ch-9' }), 'chapterProduction')?.href).toContain(
+      'chapter=ch-9',
+    );
+    expect(item(series('PRODUCER', { productionHref: '/x' }), 'chapterProduction')?.href).toBe(
+      '/x',
+    );
+  });
+});
+
+describe('buildBackLink', () => {
+  it('trong series lên tổng quan studio, trong studio lên tất cả studio', () => {
+    expect(buildBackLink(ws, sid, t)).toEqual({
+      href: `/workspaces/${ws}`,
+      label: 'navigation.nav.back.studioOverview',
+    });
+    expect(buildBackLink(ws, undefined, t)).toEqual({
+      href: '/workspaces',
+      label: 'navigation.nav.back.allStudios',
+    });
+  });
+});
+
+describe('markActiveNavItem', () => {
+  it('chọn mục có đường dẫn khớp dài nhất khi chưa có mục nào sáng sẵn', () => {
+    const marked = markActiveNavItem(
+      studio('PRODUCER', { pathname: `/workspaces/${ws}/members` }),
+      `/workspaces/${ws}/members`,
+    );
+    const active = marked.flatMap((s) => s.items).filter((i) => i.isActive);
+    expect(active.map((i) => i.href)).toEqual([`/workspaces/${ws}/members`]);
+  });
+});
