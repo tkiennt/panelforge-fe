@@ -1026,6 +1026,12 @@
     "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}"
   },
   "reopenForm": {
+    "regionsLabel": "Mark areas to fix (optional)",
+    "regionsHint": "Drag on the page to mark what needs fixing. Each area must sit inside a panel; the assignee sees the same area.",
+    "regionsCanvasCaption": "Page to reopen",
+    "regionOutsidePanel": "A marked area must sit inside a panel",
+    "regionItem": "M{index} · panel {panel}",
+    "removeRegion": "Remove area M{index}",
     "openBtn": "Reopen for edits",
     "reasonLabel": "Reason for reopening",
     "reasonPlaceholder": "Enter required reason for reopening this approved page...",
