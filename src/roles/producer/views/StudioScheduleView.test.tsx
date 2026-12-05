@@ -1,11 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioScheduleView } from './StudioScheduleView';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
+import { assignmentService } from '@/services/assignment.service';
+import type { MyWorkStudioDto } from '@/types/pipeline';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -20,6 +22,12 @@ vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesList: vi.fn(),
     getSeriesProgress: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: {
+    getMyWork: vi.fn(),
   },
 }));
 
@@ -217,6 +225,7 @@ describe('StudioScheduleView (P02)', () => {
       ]);
       vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockPagedChapters1);
       vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(progress);
+      vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
     });
 
     it('shows only my series and offers no whole-studio toggle', async () => {
@@ -250,6 +259,158 @@ describe('StudioScheduleView (P02)', () => {
       renderComponent();
       expect(await screen.findByRole('heading', { name: 'Lịch' })).toBeInTheDocument();
       expect(screen.queryByTestId('schedule-scope-mine')).not.toBeInTheDocument();
+    });
+  });
+  describe('Hạn của tôi (CTR-03 #5)', () => {
+    const progress = {
+      seriesId: 's1',
+      generatedAt: '2026-11-29T00:00:00Z',
+      chapters: [],
+      workload: [],
+      overdue: [],
+      burndown: [],
+    };
+    const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    // D10: Writer ở series One, Artist ở series Two trong cùng studio.
+    const myWork: MyWorkStudioDto[] = [
+      {
+        workspaceId: 'ws-1',
+        workspaceName: 'Studio 1',
+        scriptChapters: [
+          {
+            seriesId: 's1',
+            seriesTitle: 'Series One',
+            chapterId: 'c1',
+            chapterNumber: 3,
+            chapterTitle: 'Kịch bản',
+            dueDate: inDays(3).slice(0, 10),
+            status: 'Draft',
+          },
+        ],
+        lots: [
+          {
+            id: 'lot-a',
+            seriesId: 's2',
+            seriesTitle: 'Series Two',
+            chapterId: 'c9',
+            chapterNumber: 5,
+            pipelineStageId: 'st-ink',
+            stageName: 'Ink',
+            stageOrder: 2,
+            assignedRole: 'ARTIST',
+            dueDate: inDays(5),
+            status: 'Active',
+            isOverdue: false,
+            tasks: [
+              {
+                id: 't1',
+                pageNumber: 2,
+                status: 'InProgress',
+                isStartable: true,
+                isInputOutdated: false,
+              },
+            ],
+          },
+          {
+            id: 'lot-undated',
+            seriesId: 's2',
+            seriesTitle: 'Series Two',
+            chapterId: 'c9',
+            chapterNumber: 5,
+            pipelineStageId: 'st-color',
+            stageName: 'Color',
+            stageOrder: 3,
+            assignedRole: 'ARTIST',
+            dueDate: null,
+            status: 'Active',
+            isOverdue: false,
+            tasks: [
+              {
+                id: 't2',
+                pageNumber: 3,
+                status: 'NotStarted',
+                isStartable: false,
+                isInputOutdated: false,
+              },
+            ],
+          },
+        ],
+        reviewQueue: [],
+      },
+      {
+        workspaceId: 'ws-other',
+        workspaceName: 'Studio 2',
+        scriptChapters: [
+          {
+            seriesId: 's-x',
+            seriesTitle: 'Other Studio Series',
+            chapterId: 'cx',
+            chapterNumber: 1,
+            dueDate: inDays(2).slice(0, 10),
+            status: 'Draft',
+          },
+        ],
+        lots: [],
+        reviewQueue: [],
+      },
+    ] as MyWorkStudioDto[];
+
+    beforeEach(() => {
+      vi.mocked(seriesService.getSeriesList).mockResolvedValue([
+        { ...mockSeries1, currentUserRole: 'WRITER' },
+        { ...mockSeries2, currentUserRole: 'ARTIST' },
+      ]);
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockPagedChapters1);
+      vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(progress);
+    });
+
+    it('merges Writer script deadlines and Artist grid deadlines across my series', async () => {
+      vi.mocked(assignmentService.getMyWork).mockResolvedValue(myWork);
+      renderComponent({ readOnly: true, defaultScope: 'mine' });
+
+      const panel = await screen.findByTestId('schedule-my-deadlines');
+      expect(await within(panel).findByTestId('my-todo-script-c1')).toBeInTheDocument();
+      expect(within(panel).getByTestId('my-todo-lot-lot-a')).toBeInTheDocument();
+      expect(within(panel).getByText('Biên kịch')).toBeInTheDocument();
+      expect(within(panel).getByText('Họa sĩ')).toBeInTheDocument();
+      // Việc chưa có hạn và việc ở studio khác không lên lịch hạn của studio này.
+      expect(within(panel).queryByTestId('my-todo-lot-lot-undated')).not.toBeInTheDocument();
+      expect(within(panel).queryByText(/Other Studio Series/)).not.toBeInTheDocument();
+    });
+
+    it('narrows my deadlines to the ?series= filter', async () => {
+      vi.mocked(assignmentService.getMyWork).mockResolvedValue(myWork);
+      renderComponent(
+        { readOnly: true, defaultScope: 'mine' },
+        '/workspaces/ws-1/schedule?series=s2',
+      );
+      const panel = await screen.findByTestId('schedule-my-deadlines');
+      expect(await within(panel).findByTestId('my-todo-lot-lot-a')).toBeInTheDocument();
+      expect(within(panel).queryByTestId('my-todo-script-c1')).not.toBeInTheDocument();
+    });
+
+    it('shows the empty state when none of my work has a deadline', async () => {
+      vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+      renderComponent({ readOnly: true, defaultScope: 'mine' });
+      expect(
+        await screen.findByText('Bạn chưa có việc nào có hạn trong studio này.'),
+      ).toBeInTheDocument();
+    });
+
+    it('shows a retryable error when my work fails to load', async () => {
+      vi.mocked(assignmentService.getMyWork).mockRejectedValueOnce(new Error('boom'));
+      renderComponent({ readOnly: true, defaultScope: 'mine' });
+      expect(await screen.findByTestId('schedule-my-deadlines-error')).toBeInTheDocument();
+      vi.mocked(assignmentService.getMyWork).mockResolvedValue(myWork);
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+      expect(await screen.findByTestId('my-todo-script-c1')).toBeInTheDocument();
+    });
+
+    it('keeps the Producer schedule without my deadlines', async () => {
+      renderComponent();
+      expect(await screen.findByRole('heading', { name: 'Lịch' })).toBeInTheDocument();
+      expect(screen.queryByTestId('schedule-my-deadlines')).not.toBeInTheDocument();
+      expect(assignmentService.getMyWork).not.toHaveBeenCalled();
     });
   });
 });

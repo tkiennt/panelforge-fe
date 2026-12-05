@@ -1687,7 +1687,11 @@
       "setDueConflict": "Someone else just updated this chapter. It has been reloaded; set the date again.",
       "setDueFailed": "Could not set the chapter date.",
       "noMySeries": "You are not on any series in this studio yet",
-      "noMySeriesHint": "Once you are added to a series, its schedule shows up here."
+      "noMySeriesHint": "Once you are added to a series, its schedule shows up here.",
+      "myDeadlinesTitle": "My deadlines",
+      "myDeadlinesNote": "script and grid-cell deadlines for your role in each series",
+      "myDeadlinesEmpty": "You have no dated work in this studio yet.",
+      "myDeadlinesLoadError": "Could not load your deadlines."
     },
     "members": {
       "title": "Team",

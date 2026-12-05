@@ -9,6 +9,7 @@ import { X } from 'lucide-react';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
 import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
+import { MyDeadlinesPanel } from '@/shared/features/my-todos/MyDeadlinesPanel';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
@@ -295,6 +296,10 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
         </Panel>
       ) : (
         <>
+          {scope === 'mine' && (
+            <MyDeadlinesPanel workspaceId={workspaceId} seriesId={filteredSeries?.id} />
+          )}
+
           {/* Main Gantt Timeline Panel */}
           <Panel className='p-4'>
             {isSeriesLoading ? (
