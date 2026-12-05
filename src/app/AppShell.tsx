@@ -1082,11 +1082,7 @@ export function AppShell({
             <LanguageSwitcher />
 
             {/* Chuông thông báo thật (UC-14): số chưa đọc và danh sách lấy từ Backend */}
-            <NotificationBell
-              workspaceId={workspaceId}
-              seriesId={seriesId}
-              workspaceRole={effectiveRole}
-            />
+            <NotificationBell />
 
             {/* User Profile Dropdown Menu */}
             <div className='relative'>

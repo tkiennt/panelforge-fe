@@ -15,7 +15,7 @@ import {
   Inbox,
   Filter,
 } from 'lucide-react';
-import { SystemRole, NotificationDto } from '@/types';
+import type { NotificationDto } from '@/types';
 import { notificationService } from '@/services/notification.service';
 import {
   CONNECTED_POLL_INTERVAL_MS,
@@ -28,8 +28,6 @@ import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
 
 interface NotificationCenterViewProps {
-  workspaceRole?: string | null;
-  onNavigateToWorkspace?: (workspaceId: string, targetView?: string, role?: SystemRole) => void;
   onClose?: () => void;
 }
 
@@ -183,11 +181,7 @@ const TYPE_CONFIG: Record<
   },
 };
 
-export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
-  workspaceRole,
-  onNavigateToWorkspace,
-  onClose,
-}) => {
+export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ onClose }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
@@ -275,15 +269,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       onClose();
     }
 
-    const targetPath = await resolveNotificationTargetPath(n, { workspaceRole });
-    if (targetPath) {
-      navigate(targetPath);
-      return;
-    }
-
-    if (onNavigateToWorkspace) {
-      onNavigateToWorkspace('default');
-    }
+    navigate(await resolveNotificationTargetPath(n));
   };
 
   const displayedNotifications = useMemo(() => {
