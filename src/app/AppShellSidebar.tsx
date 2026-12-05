@@ -258,10 +258,15 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [pillReady, setPillReady] = useState(false);
 
-  // Lucian #286: stepping into a series (or another one) slides in from the right, back to the
-  // studio from the left. The attribute is dropped and re-set so the animation replays every step.
+  // Moving to another level (account, studio, series) reloads the menu in place instead of sliding
+  // it, so the change of level is plain to see. The attribute is dropped and re-set so the reload
+  // replays on every step; the pill lands on the new item without springing across.
   const stepRef = useRef<HTMLDivElement>(null);
-  const level = seriesId ? `series:${seriesId}` : 'studio';
+  const level = accountLevel
+    ? 'account'
+    : seriesId
+      ? `series:${seriesId}`
+      : `studio:${workspaceId ?? ''}`;
   const levelRef = useRef(level);
   useLayoutEffect(() => {
     if (levelRef.current === level) return;
@@ -271,7 +276,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     if (!el) return;
     el.removeAttribute('data-step');
     void el.offsetWidth;
-    el.setAttribute('data-step', level === 'studio' ? 'back' : 'fwd');
+    el.setAttribute('data-step', 'reload');
   }, [level]);
 
   const measurePill = () => {
@@ -1156,7 +1161,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
           )}
         </div>
 
-        {/* Lucian #286: studio ↔ series steps in from the side it leads to (lucian-286-sidebar-step.css). */}
+        {/* A level change reloads the menu in place (lucian-286-sidebar-step.css). */}
         <div ref={stepRef} className='u286s-step flex flex-col flex-1 min-h-0'>
           {/* Thẻ bộ truyện đang mở: một kiểu đổi series cho mọi vai (Lucian #037). Producer ở trang chủ studio không có thẻ. */}
           {!showBrandHeader && (!isProducer || seriesId) && (
