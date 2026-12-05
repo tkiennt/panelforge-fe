@@ -224,9 +224,13 @@ describe('StudioScheduleView (P02)', () => {
       expect(await screen.findByText('Series One')).toBeInTheDocument();
       expect(screen.queryByText('Series Two')).not.toBeInTheDocument();
       expect(screen.getByText('Cần chú ý')).toBeInTheDocument();
+      expect(
+        screen.getByText('Các chương đang làm trong series của bạn · 6 tuần'),
+      ).toBeInTheDocument();
 
       fireEvent.click(screen.getByTestId('schedule-scope-studio'));
       expect(await screen.findByText('Series Two')).toBeInTheDocument();
+      expect(screen.getByText('Các chương đang làm trên toàn studio · 6 tuần')).toBeInTheDocument();
     });
 
     it('keeps the ?series= filter even outside my scope', async () => {

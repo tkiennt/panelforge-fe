@@ -1562,6 +1562,7 @@
     "schedule": {
       "title": "Schedule",
       "subtitle": "Active chapters across the studio · 6 weeks",
+      "subtitleMine": "Active chapters in your series · 6 weeks",
       "description": "Active chapters across the studio · 6 weeks",
       "loadError": "Unable to load series list",
       "attentionTitle": "Needs Attention",

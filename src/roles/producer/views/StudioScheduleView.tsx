@@ -228,7 +228,9 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
         description={
           view === 'release'
             ? t('producer.schedule.releaseSubtitle')
-            : t('producer.schedule.subtitle')
+            : scope === 'mine'
+              ? t('producer.schedule.subtitleMine')
+              : t('producer.schedule.subtitle')
         }
         actions={
           <div className='flex flex-wrap items-center gap-2'>
