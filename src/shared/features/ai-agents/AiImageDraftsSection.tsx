@@ -17,7 +17,6 @@ import {
   GitCompare,
   Grid2x2Plus,
   Image as ImageIcon,
-  Loader2,
   Lock,
   RefreshCw,
   RotateCcw,
@@ -44,6 +43,7 @@ import {
   type AiImageDraftPurpose,
 } from '@/services/aiImageDrafts.service';
 import { AiVersionGraphModal, type CompareNodeRef } from './AiVersionGraphModal';
+import { Spinner } from '@/shared/ui';
 
 export interface AiImageDraftsSectionProps {
   seriesId: string;
@@ -663,7 +663,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                   className='inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
                 >
                   {busyAction === 'create-Draft' ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' />
                   ) : (
                     <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
                   )}
@@ -682,7 +682,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                   className='inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
                 >
                   {busyAction === 'create-Reference' ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' />
                   ) : (
                     <ImageIcon className='h-3.5 w-3.5' aria-hidden='true' />
                   )}
@@ -886,7 +886,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                   className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
                 >
                   {busyAction === 'create-Draft' ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' />
                   ) : (
                     <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
                   )}
@@ -906,7 +906,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                 className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50'
               >
                 {busyAction === 'create-Reference' ? (
-                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                  <Spinner size='sm' tone='current' />
                 ) : (
                   <ImageIcon className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
                 )}
@@ -934,7 +934,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                 className='inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50'
               >
                 {busyAction === 'preview' ? (
-                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                  <Spinner size='sm' tone='current' />
                 ) : (
                   <Edit3 className='h-3.5 w-3.5' aria-hidden='true' />
                 )}
@@ -1091,9 +1091,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                 onClick={() => void handleRunBatch()}
                 className='inline-flex cursor-pointer items-center gap-1 rounded-lg bg-violet-600 px-3 py-1 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
               >
-                {busyAction === 'batch' && (
-                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
-                )}
+                {busyAction === 'batch' && <Spinner size='sm' tone='current' />}
                 <span>
                   {t('aiAgents.aiImage.batchSubmitBtn', { count: batchSelectedIds.length })}
                 </span>
@@ -1159,7 +1157,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
           </p>
           {pageZipLoading ? (
             <div className='flex items-center gap-1.5 py-3 text-stone-500'>
-              <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+              <Spinner size='sm' tone='current' />
               <span>Đang nạp nháp Ready của các khung...</span>
             </div>
           ) : (
@@ -1466,7 +1464,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
 
           {loadingDrafts && drafts.length === 0 ? (
             <div className='flex items-center justify-center gap-1.5 py-6 text-stone-500'>
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              <Spinner size='sm' tone='current' />
             </div>
           ) : drafts.length === 0 ? (
             <p className='py-4 text-center text-stone-400 italic'>
@@ -1495,9 +1493,7 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                         <span
                           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.cls}`}
                         >
-                          {isActiveDraftStatus(d.status) && (
-                            <Loader2 className='h-3 w-3 animate-spin' aria-hidden='true' />
-                          )}
+                          {isActiveDraftStatus(d.status) && <Spinner size='xs' tone='current' />}
                           {badge.label}
                         </span>
                         <span className='rounded bg-stone-100 px-1.5 py-0.5 text-xs font-medium text-stone-700'>

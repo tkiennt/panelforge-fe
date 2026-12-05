@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/shared/ui';
+import { Button, SearchInput } from '@/shared/ui';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import {
@@ -186,21 +186,16 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           >
             {t('taskBoard.filters.search')}
           </label>
-          <div className='relative'>
-            <Search
-              className='pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-studio-ink-faint'
-              aria-hidden='true'
-            />
-            <input
-              id={searchId}
-              type='search'
-              data-testid='task-board-search'
-              className={cn(fieldClass, 'w-44 pl-7')}
-              placeholder={t('taskBoard.filters.searchPlaceholder')}
-              value={filters.query}
-              onChange={(event) => onChange({ q: event.target.value })}
-            />
-          </div>
+          <SearchInput
+            id={searchId}
+            size='sm'
+            data-testid='task-board-search'
+            className='w-44'
+            placeholder={t('taskBoard.filters.searchPlaceholder')}
+            value={filters.query}
+            onChange={(event) => onChange({ q: event.target.value })}
+            clearLabel={t('common.clear')}
+          />
         </div>
         {canClear && (
           <Button

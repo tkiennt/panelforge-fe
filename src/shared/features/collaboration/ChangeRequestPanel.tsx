@@ -1,7 +1,7 @@
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useState } from 'react';
-import { Alert } from '@/shared/ui';
-import { AlertTriangle, CheckCircle2, Eye, Loader2, MessageSquareWarning } from 'lucide-react';
+import { Alert, Spinner } from '@/shared/ui';
+import { AlertTriangle, CheckCircle2, Eye, MessageSquareWarning } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
 import { useTranslation } from '@/lib/i18n';
 import type { AssetReferenceDto, ChangeRequestDto, PanelDto, SubmissionDto } from '@/types';
@@ -295,7 +295,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                       }
                       className='px-2.5 py-1 rounded-lg bg-stone-900 text-white font-semibold disabled:opacity-40 cursor-pointer flex items-center gap-1 text-xs'
                     >
-                      {busyId === cr.id && <Loader2 className='w-3 h-3 animate-spin' />}
+                      {busyId === cr.id && <Spinner size='xs' tone='current' />}
                       {t(FORM_LABEL[active.kind].confirmKey)}
                     </button>
                     <button

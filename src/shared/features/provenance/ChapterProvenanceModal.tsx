@@ -13,7 +13,6 @@ import {
   GitBranch,
   Info,
   Layers,
-  Loader2,
   ShieldCheck,
   Sparkles,
   User,
@@ -33,7 +32,7 @@ import {
   type ProvenanceReportResponse,
   type SceneLite,
 } from '@/services/aiAgents.service';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 import {
   EVENT_LABEL,
   canViewProvenanceReport,
@@ -134,7 +133,7 @@ function formatAuthor(val?: unknown): string {
 const Loading: React.FC<{ text: string }> = ({ text }) => (
   <div className='py-16 flex flex-col items-center justify-center text-xs text-studio-ink-subtle gap-3'>
     <div className='w-10 h-10 rounded-2xl bg-studio-accent-soft border border-orange-200 flex items-center justify-center'>
-      <Loader2 className='w-5 h-5 animate-spin text-orange-600' />
+      <Spinner size='md' tone='current' className='text-orange-600' />
     </div>
     <span className='font-medium'>{text}</span>
   </div>

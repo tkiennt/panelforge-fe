@@ -1,16 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  AlertTriangle,
-  BookOpen,
-  CheckCircle2,
-  Flag,
-  Loader2,
-  MessageSquare,
-  History,
-} from 'lucide-react';
+import { AlertTriangle, BookOpen, CheckCircle2, Flag, MessageSquare, History } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, EmptyState, PageHeader } from '@/shared/ui';
+import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/shared/ui';
 import {
   buildChapterProductionUrl,
   buildRoleChapterReaderUrl,
@@ -375,7 +367,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
 
       {loading && (
         <div className='flex flex-1 items-center justify-center py-24 text-studio-ink-subtle'>
-          <Loader2 className='w-6 h-6 animate-spin' />
+          <Spinner size='lg' tone='current' />
         </div>
       )}
 

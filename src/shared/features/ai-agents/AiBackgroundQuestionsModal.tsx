@@ -4,8 +4,8 @@
  * hỏi từng khung "Bản này có giữ nền AI không?" để gửi kèm `aiBackgroundAnswers` khi submit.
  */
 import React, { useEffect, useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { Sparkles } from 'lucide-react';
+import { Modal, Spinner } from '@/shared/ui';
 import type { AiBackgroundAnswerDto, AiBackgroundQuestionDto } from '@/types/pipeline';
 
 export interface AiBackgroundQuestionsModalProps {
@@ -129,7 +129,7 @@ export const AiBackgroundQuestionsModal: React.FC<AiBackgroundQuestionsModalProp
             onClick={handleConfirm}
             className='inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50'
           >
-            {busy && <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />}
+            {busy && <Spinner size='sm' tone='current' />}
             <span>Xác nhận &amp; nộp bài</span>
           </button>
         </div>

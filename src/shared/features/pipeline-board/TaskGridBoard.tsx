@@ -13,7 +13,6 @@ import {
   Eye,
   Grid,
   History,
-  Loader2,
   Lock,
   Pencil,
   Play,
@@ -31,7 +30,7 @@ import {
   Wand2,
   XCircle,
 } from 'lucide-react';
-import { Badge, Button, Drawer, ProgressBar, StatusBadge } from '@/shared/ui';
+import { Badge, Button, Drawer, ProgressBar, StatusBadge, Spinner } from '@/shared/ui';
 import { displayStageName } from '@/shared/lib/stageName';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
 import type { StageTaskChangeItemRequest, ChangeRequestLayer } from '@/types/pipeline';
@@ -2286,7 +2285,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50'
             >
               {actionLoading === 'unassignBatch' ? (
-                <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <UserMinus className='h-3.5 w-3.5' />
               )}
@@ -2303,7 +2302,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               className='inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50'
             >
               {actionLoading === 'approveBatch' ? (
-                <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <CheckCircle2 className='h-3.5 w-3.5' />
               )}
@@ -2321,7 +2320,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               className='inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50'
             >
               {actionLoading === 'submitBatch' ? (
-                <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <Send className='h-3.5 w-3.5' />
               )}
@@ -2338,7 +2337,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               className='inline-flex items-center gap-1.5 rounded-lg border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 text-studio-accent-text px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50'
             >
               {autoAssignLoading ? (
-                <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <Wand2 className='h-3.5 w-3.5' />
               )}
@@ -2358,7 +2357,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               }`}
             >
               {actionLoading === 'generate' ? (
-                <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <Grid3X3 className='h-3.5 w-3.5' aria-hidden='true' />
               )}
@@ -2776,7 +2775,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       {/* Bảng Lưới Trang × Công đoạn */}
       {loading && !grid ? (
         <div className='py-12 text-center text-studio-ink-subtle text-xs'>
-          <Loader2 className='h-6 w-6 animate-spin mx-auto mb-2 text-studio-accent' />
+          <Spinner size='lg' tone='brand' className='mx-auto mb-2 flex w-fit' />
           <span>{t('taskGridV3.loadingGrid')}</span>
         </div>
       ) : !grid || (activeTasks.length === 0 && grid.pages.length === 0) ? (
@@ -3197,7 +3196,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       if (slides === undefined) {
                         return (
                           <div className='flex h-40 items-center justify-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle'>
-                            <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                            <Spinner size='sm' tone='current' />
                             <span>{t('taskGridV3.latestPreviewLoading')}</span>
                           </div>
                         );
@@ -3259,7 +3258,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='inline-flex items-center gap-1 rounded bg-[#171717] hover:bg-black text-white px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
                       >
                         {actionLoading === `start:${drawerTask.id}` ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Play className='h-3 w-3 text-studio-accent' />
                         )}
@@ -3286,7 +3285,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='inline-flex items-center gap-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
                       >
                         {actionLoading === `submit:${drawerTask.id}` ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Send className='h-3 w-3' />
                         )}
@@ -3304,7 +3303,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >
                         {actionLoading === `withdraw:${drawerTask.id}` ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Undo2 className='h-3 w-3' />
                         )}
@@ -3334,7 +3333,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                           className='inline-flex items-center gap-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
                         >
                           {actionLoading === `approve:${drawerTask.id}` ? (
-                            <Loader2 className='h-3 w-3 animate-spin' />
+                            <Spinner size='xs' tone='current' />
                           ) : (
                             <CheckCircle2 className='h-3 w-3' />
                           )}
@@ -3380,7 +3379,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='inline-flex items-center gap-1 rounded border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >
                         {actionLoading === `releaseReview:${drawerTask.id}` ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Unlock className='h-3 w-3' />
                         )}
@@ -3398,7 +3397,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='inline-flex items-center gap-1 rounded border border-indigo-300 bg-studio-paper-pure hover:bg-indigo-50 text-indigo-900 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >
                         {actionLoading === `releaseReview:${drawerTask.id}` ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Unlock className='h-3 w-3' />
                         )}
@@ -3428,7 +3427,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='inline-flex items-center gap-1 rounded border border-studio-accent-border bg-studio-paper-pure hover:bg-studio-accent-soft text-studio-accent-text px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer'
                       >
                         {actionLoading === `lotTransfer:${drawerLot.id}` && (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         )}
                         <span>
                           {t('taskGridV3.handover.transferLotBtn', { count: drawerLot.taskCount })}
@@ -3466,7 +3465,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='inline-flex items-center gap-1 rounded border border-studio-line bg-studio-paper-warm hover:bg-studio-hover text-studio-ink-muted px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >
                         {actionLoading === `unassign:${drawerTask.id}` ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <UserMinus className='h-3 w-3' />
                         )}
@@ -3611,7 +3610,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                           className='inline-flex items-center gap-1 rounded border border-studio-accent-border bg-studio-paper-pure hover:bg-studio-accent-soft text-studio-accent-text px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
                         >
                           {actionLoading === `aiImpact:${drawerTask.id}` ? (
-                            <Loader2 className='h-3 w-3 animate-spin' />
+                            <Spinner size='xs' tone='current' />
                           ) : (
                             <Sparkles className='h-3 w-3' />
                           )}
@@ -3732,7 +3731,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     </div>
                     {loadingHistoryTaskId === drawerTask.id ? (
                       <div className='flex items-center gap-1.5 text-studio-ink-subtle py-2'>
-                        <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                        <Spinner size='sm' tone='current' />
                         <span>{t('taskGridV3.historyLoading')}</span>
                       </div>
                     ) : (submissionsByTaskId[drawerTask.id] || []).length === 0 ? (
@@ -3812,7 +3811,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                   </span>
                                 </div>
                               )}
-                                                            <div className='flex flex-wrap items-center justify-between gap-1 text-studio-ink-muted'>
+                              <div className='flex flex-wrap items-center justify-between gap-1 text-studio-ink-muted'>
                                 <span>
                                   {scriptVersionNum !== undefined && (
                                     <>
@@ -3838,7 +3837,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                     title={t('taskGridV3.replayTooltip')}
                                   >
                                     {replayingSubmissionId === sub.id ? (
-                                      <Loader2 className='h-2.5 w-2.5 animate-spin' />
+                                      <Spinner size='xs' tone='current' />
                                     ) : (
                                       <Eye className='h-2.5 w-2.5' />
                                     )}

@@ -10,14 +10,13 @@ import {
   Columns2,
   GitBranch,
   Layers,
-  Loader2,
   MessageSquareText,
   MoveHorizontal,
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { assignmentService } from '@/services/assignment.service';
 import {
@@ -337,7 +336,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
         />
       ) : (
         <span className='flex h-[110px] items-center justify-center text-stone-400'>
-          <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+          <Spinner size='sm' tone='current' />
         </span>
       )}
     </button>
@@ -405,7 +404,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
         )}
         {loading ? (
           <div className='flex items-center justify-center gap-2 py-12 text-stone-500'>
-            <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+            <Spinner size='sm' tone='current' />
             <span>{t('aiAgents.aiImage.graphLoading')}</span>
           </div>
         ) : error ? (
@@ -907,7 +906,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                             />
                           ) : side.loadingImg ? (
                             <span className='inline-flex items-center gap-1.5 text-stone-500'>
-                              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                              <Spinner size='sm' tone='current' />
                               {t('aiAgents.aiImage.compareLoadingImage')}
                             </span>
                           ) : (

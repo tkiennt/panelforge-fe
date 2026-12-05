@@ -20,7 +20,6 @@ import {
   CornerDownRight,
   Check,
   Users,
-  Loader2,
 } from 'lucide-react';
 import { BibleEntity, normalizeWorkspaceRole } from '@/types';
 import {
@@ -30,7 +29,7 @@ import {
   bibleService,
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
@@ -312,7 +311,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             className='px-4 py-1.5 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed'
           >
             {isSubmitting ? (
-              <Loader2 className='w-3.5 h-3.5 animate-spin' />
+              <Spinner size='sm' tone='current' />
             ) : (
               <CheckCircle2 className='w-3.5 h-3.5' />
             )}
@@ -2569,7 +2568,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   className='inline-flex items-center gap-1.5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700 disabled:opacity-50'
                                 >
                                   {isSubmittingConcept ? (
-                                    <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                                    <Spinner size='sm' tone='current' />
                                   ) : (
                                     <Upload className='h-3.5 w-3.5' />
                                   )}

@@ -7,7 +7,6 @@ import {
   Lock,
   Upload,
   Trash2,
-  Loader2,
   Palette,
   Layers,
 } from 'lucide-react';
@@ -17,7 +16,7 @@ import type { CharacterVariant } from './BibleEntityDetailModal';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 import { SpecFieldsEditor } from './SpecFieldsEditor';
 import {
   SPEC_SCHEMA,
@@ -550,7 +549,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                 >
                   {uploadingRevImage ? (
                     <>
-                      <Loader2 className='w-8 h-8 animate-spin text-studio-accent-hover' />
+                      <Spinner size='xl' tone='current' className='text-studio-accent-hover' />
                       <span className='text-xs font-semibold text-studio-ink-muted'>
                         {t('bible.addRevisionModal.uploadingToServer')}
                       </span>
@@ -875,7 +874,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     >
                       {uploadingRevImage ? (
                         <>
-                          <Loader2 className='w-3.5 h-3.5 animate-spin text-studio-accent' />
+                          <Spinner size='sm' tone='brand' />
                           <span>{t('bible.addRevisionModal.uploadingImage')}</span>
                         </>
                       ) : (

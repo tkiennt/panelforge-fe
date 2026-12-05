@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, Loader2, RefreshCw, Trash2 } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { AlertCircle, AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type {
   AutoAssignPlanDto,
@@ -325,7 +325,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
               onClick={() => onConfirm(mergedPayload)}
               className='inline-flex items-center gap-1.5 rounded-lg bg-[#171717] hover:bg-black text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
             >
-              {submitting && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+              {submitting && <Spinner size='sm' tone='current' />}
               <span>
                 {submitting
                   ? t('taskGridV3.autoAssign.confirmingBtn')
@@ -373,7 +373,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
 
         {loading ? (
           <div className='py-10 text-center text-xs text-studio-ink-subtle'>
-            <Loader2 className='h-5 w-5 animate-spin mx-auto mb-2 text-studio-accent' />
+            <Spinner size='md' tone='brand' className='mx-auto mb-2 flex w-fit' />
             <span>{t('taskGridV3.autoAssign.loading')}</span>
           </div>
         ) : plan ? (

@@ -4,7 +4,6 @@ import {
   BookOpen,
   ImageOff,
   Layers,
-  Loader2,
   MapPin,
   MessageSquare,
   PanelLeftClose,
@@ -31,6 +30,7 @@ import {
   EmptyState,
   StatusBadge,
   Tabs,
+  Spinner,
 } from '@/shared/ui';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import {
@@ -788,7 +788,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
       {loading ? (
         <div className='flex flex-1 items-center justify-center py-24 text-studio-ink-subtle'>
-          <Loader2 className='w-6 h-6 animate-spin' aria-hidden='true' />
+          <Spinner size='lg' tone='current' />
         </div>
       ) : loadError ? (
         <div className='max-w-xl mx-auto p-6 w-full'>
@@ -963,7 +963,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     {/* Chapter Pages */}
                     {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
                       <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
-                        <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />
+                        <Spinner size='sm' tone='current' />
                         <span>{t('seriesReader.loadingChapter')}</span>
                       </div>
                     ) : loaded.pages.length === 0 ? (

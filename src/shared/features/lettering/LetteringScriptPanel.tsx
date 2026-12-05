@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Download,
   Globe,
-  Loader2,
   MessageCircle,
   MessageSquare,
   RefreshCw,
@@ -22,6 +21,7 @@ import type { ScriptLineItem } from './types';
 import { useTranslation } from '@/lib/i18n';
 
 import type { ChapterPanelRef } from './types';
+import { Spinner } from '@/shared/ui';
 
 export interface LetteringScriptPanelProps {
   chapterTitle?: string;
@@ -383,7 +383,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
               >
                 {isBatchTranslating ? (
                   <>
-                    <Loader2 className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
+                    <Spinner size='sm' tone='current' />
                     <span>{t('lettering.translate.translating')}</span>
                   </>
                 ) : (
@@ -676,7 +676,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           >
                             {isTranslatingLine[line.id] ? (
                               <>
-                                <Loader2 className='w-3 h-3 animate-spin' aria-hidden='true' />
+                                <Spinner size='xs' tone='current' />
                                 <span>{t('lettering.translate.translating')}</span>
                               </>
                             ) : (
@@ -767,7 +767,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                             >
                               {isApplyingLine[line.id] ? (
                                 <>
-                                  <Loader2 className='w-3 h-3 animate-spin' />
+                                  <Spinner size='xs' tone='current' />
                                   <span>{t('lettering.translate.applying')}</span>
                                 </>
                               ) : (

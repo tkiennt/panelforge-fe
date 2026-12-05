@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import { ArtworkCanvas, type Box } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { Spinner } from '@/shared/ui';
 
 /** Vùng khoanh khi mở lại: luôn thuộc một Panel của trang (TASK-16.13). */
 export interface ReopenRegion {
@@ -275,7 +276,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           className='inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded bg-amber-700 hover:bg-amber-800 text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
         >
           {busy ? (
-            <Loader2 className='w-3 h-3 animate-spin' aria-hidden='true' />
+            <Spinner size='xs' tone='current' />
           ) : (
             <RotateCcw className='w-3 h-3' aria-hidden='true' />
           )}

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { aiAgentsService, type AiSuggestionDto } from '@/services/aiAgents.service';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 
 export interface LetteringAiShortenProps {
   element: ElementSnapshotDto;
@@ -149,7 +150,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
           className='h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0'
         >
           {runningAi ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
+            <Spinner size='sm' tone='current' />
           ) : (
             <Sparkles className='w-3.5 h-3.5' aria-hidden='true' />
           )}

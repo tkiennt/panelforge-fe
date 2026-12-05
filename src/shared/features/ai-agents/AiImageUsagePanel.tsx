@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, RefreshCw, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert } from '@/shared/ui';
+import { Alert, ProgressBar } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import {
   aiImageDraftsService,
@@ -268,14 +268,13 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                   </span>
                 </div>
                 {monthlyPct !== null && (
-                  <div className='mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700'>
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        monthlyPct >= 80 ? 'bg-amber-500' : 'bg-violet-600'
-                      }`}
-                      style={{ width: `${monthlyPct}%` }}
-                    />
-                  </div>
+                  <ProgressBar
+                    value={monthlyPct}
+                    max={100}
+                    tone={monthlyPct >= 80 ? 'warning' : 'ai'}
+                    label={t('aiAgents.aiImage.usageMonthlyQuota')}
+                    className='mt-2'
+                  />
                 )}
               </div>
 
@@ -295,14 +294,13 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                   </span>
                 </div>
                 {dailyPct !== null && (
-                  <div className='mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700'>
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        dailyPct >= 80 ? 'bg-amber-500' : 'bg-violet-600'
-                      }`}
-                      style={{ width: `${dailyPct}%` }}
-                    />
-                  </div>
+                  <ProgressBar
+                    value={dailyPct}
+                    max={100}
+                    tone={dailyPct >= 80 ? 'warning' : 'ai'}
+                    label={t('aiAgents.aiImage.usageDailyQuota')}
+                    className='mt-2'
+                  />
                 )}
               </div>
             </div>

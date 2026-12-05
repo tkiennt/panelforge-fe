@@ -4,7 +4,6 @@ import {
   BookOpen,
   Upload,
   Trash2,
-  Loader2,
   CheckCircle2,
   Link as LinkIcon,
   HelpCircle,
@@ -14,7 +13,7 @@ import { bibleService } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import {
   getTempBibleCodes,
   removeTempBibleCode,
@@ -459,7 +458,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
                 >
                   {uploadingImage ? (
                     <div className='flex items-center gap-2 text-xs font-semibold text-studio-accent py-2'>
-                      <Loader2 className='w-4 h-4 animate-spin' />
+                      <Spinner size='sm' tone='current' />
                       <span>{t('bible.addEntityModal.uploadingToStorage')}</span>
                     </div>
                   ) : (

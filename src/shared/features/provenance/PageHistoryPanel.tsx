@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { GitCompare, History, Loader2, RotateCcw } from 'lucide-react';
+import { GitCompare, History, RotateCcw } from 'lucide-react';
 import {
   pageService,
   type PageDto,
@@ -9,7 +9,7 @@ import {
 } from '@/services/page.service';
 import { canRestorePage, formatDateTime } from './provenanceRules';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Alert } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
 
 interface PageHistoryPanelProps {
   chapterId: string;
@@ -126,7 +126,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
   if (!pages) {
     return (
       <div className='py-12 flex justify-center'>
-        <Loader2 className='w-5 h-5 animate-spin text-orange-500' />
+        <Spinner size='md' tone='current' className='text-orange-500' />
       </div>
     );
   }
@@ -218,7 +218,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
       {!history ? (
         !error && (
           <div className='py-8 flex justify-center'>
-            <Loader2 className='w-5 h-5 animate-spin text-orange-500' />
+            <Spinner size='md' tone='current' className='text-orange-500' />
           </div>
         )
       ) : (

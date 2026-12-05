@@ -6,7 +6,6 @@ import {
   Calendar,
   Check,
   History,
-  Loader2,
   Lock,
   Palette,
   PenTool,
@@ -48,6 +47,7 @@ import {
 } from './panelChangeItems';
 import { AiBackgroundQuestionsModal } from '@/shared/features/ai-agents/AiBackgroundQuestionsModal';
 import type { AiBackgroundAnswerDto, AiBackgroundQuestionDto } from '@/types/pipeline';
+import { Spinner } from '@/shared/ui';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -356,7 +356,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
               className='inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
               {busyKey === 'submitAll' || busyKey?.startsWith('submit:') ? (
-                <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <Send className='w-3.5 h-3.5' />
               )}
@@ -600,7 +600,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         className='inline-flex items-center gap-1 rounded-lg bg-[#1C1917] hover:bg-stone-800 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                       >
                         {busyKey === `start:${cell.id}` ? (
-                          <Loader2 className='w-3 h-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Play className='w-3 h-3 text-studio-accent' />
                         )}
@@ -622,7 +622,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         className='inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                       >
                         {busyKey === `submit:${cell.id}` ? (
-                          <Loader2 className='w-3 h-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Send className='w-3 h-3' />
                         )}
@@ -638,7 +638,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         className='inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                       >
                         {busyKey === `withdraw:${cell.id}` ? (
-                          <Loader2 className='w-3 h-3 animate-spin' />
+                          <Spinner size='xs' tone='current' />
                         ) : (
                           <Undo2 className='w-3 h-3' />
                         )}
@@ -939,7 +939,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               className='inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-studio-paper-pure hover:bg-indigo-100 text-indigo-900 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
               {busy === 'release' ? (
-                <Loader2 className='w-3 h-3 animate-spin' />
+                <Spinner size='xs' tone='current' />
               ) : (
                 <Unlock className='w-3 h-3' />
               )}
@@ -968,7 +968,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               className='inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
             >
               {busy === 'approve' ? (
-                <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <Check className='w-3.5 h-3.5' />
               )}
@@ -994,7 +994,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                   className='inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
                 >
                   {busy === 'release' ? (
-                    <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                    <Spinner size='sm' tone='current' />
                   ) : (
                     <Unlock className='w-3.5 h-3.5' />
                   )}
@@ -1086,7 +1086,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               onClick={() => void handleRequestChanges()}
               className='inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
-              {busy === 'reject' && <Loader2 className='w-3 h-3 animate-spin' />}
+              {busy === 'reject' && <Spinner size='xs' tone='current' />}
               <span>{t('collaboration.taskGrid.sendChangesBtn')}</span>
             </button>
           </div>
@@ -1097,7 +1097,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         <div className='rounded-xl border border-studio-line-soft bg-studio-paper-card p-3 space-y-1.5 text-xs'>
           {loadingHistory ? (
             <div className='flex items-center gap-1.5 text-studio-ink-subtle'>
-              <Loader2 className='w-3.5 h-3.5 animate-spin' />
+              <Spinner size='sm' tone='current' />
               <span>{t('collaboration.taskGrid.loadingHistory')}</span>
             </div>
           ) : !submissions || submissions.length === 0 ? (
