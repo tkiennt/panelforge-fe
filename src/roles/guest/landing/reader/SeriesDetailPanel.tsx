@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Info, Loader2, Lock, RefreshCw, Star, X } from 'lucide-react';
+import { BookOpen, Info, Lock, RefreshCw, Star, X } from 'lucide-react';
+import { Spinner } from '@/shared/ui/Spinner';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { LandingCover } from './LandingCover';
@@ -138,7 +139,7 @@ export const SeriesDetailPanel: React.FC<SeriesDetailPanelProps> = ({
               className='flex items-center gap-2 py-6 text-sm text-studio-ink-subtle'
               role='status'
             >
-              <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />
+              <Spinner />
               {t('drawer.loading')}
             </p>
           ) : error ? (

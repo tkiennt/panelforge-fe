@@ -4,7 +4,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
-  Loader2,
   Lock,
   Mail,
   CheckCircle2,
@@ -23,6 +22,7 @@ import {
 } from '@/shared/features/account/recoveryCodes';
 import { AuthResponse, SystemRole, normalizeSystemRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 import '@/styles/modules/auth.css';
 
 /** Decorative clipped layers (shadow, ink frame, fill) for a cut-corner comic panel. */
@@ -566,12 +566,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           >
             <PanelLayers />
             <span className='pf-btn-label'>
-              {isLoading && (
-                <Loader2
-                  className='w-4 h-4 animate-spin motion-reduce:animate-none'
-                  aria-hidden='true'
-                />
-              )}
+              {isLoading && <Spinner />}
               {isLoading ? t('common.auth.submitting') : t('common.auth.submit')}
             </span>
             <span className='pf-btn-arrow' aria-hidden='true'>
@@ -740,7 +735,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.auth.twoFactorChecking', 'Đang kiểm tra mã 2FA…')}</span>
               </>
             ) : (
@@ -781,7 +776,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.auth.sendingOtp', 'Đang gửi mã…')}</span>
               </>
             ) : (
@@ -886,7 +881,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.actions.saving', 'Đang xử lý…')}</span>
               </>
             ) : (

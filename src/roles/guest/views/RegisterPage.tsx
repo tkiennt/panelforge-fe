@@ -4,7 +4,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
-  Loader2,
   Check,
   X,
   CheckCircle2,
@@ -17,6 +16,7 @@ import { signInWithPopup, auth, googleProvider } from '@/config/firebase';
 import { authService } from '@/services/auth.service';
 import { AuthResponse, SystemRole, normalizeSystemRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 
 export interface RegisterPageProps {
   onRegisterSuccess?: (authResponse: AuthResponse) => void;
@@ -634,7 +634,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.auth.registerSubmitting', 'Đang tạo tài khoản…')}</span>
               </>
             ) : (
@@ -744,7 +744,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.auth.verifyingPin', 'Đang xác thực mã PIN…')}</span>
               </>
             ) : (

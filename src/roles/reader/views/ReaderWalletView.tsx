@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   Wallet,
 } from 'lucide-react';
-import { Alert, Button, Card, CardBody, CardHeader, Skeleton } from '@/shared/ui';
+import { Alert, Button, Card, CardBody, CardHeader, Skeleton, Spinner } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 import {
   TOPUP_MAX_VND,
@@ -521,7 +521,7 @@ export const ReaderWalletView: React.FC = () => {
                 {orderState === 'pending' ? (
                   <>
                     <p className='flex items-center gap-2 text-xs text-amber-800'>
-                      <RefreshCw className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
+                      <Spinner />
                       {t('workspace.reader.wallet.orderPending')}
                     </p>
                     {pollError && (
