@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import {
   aiAgentsService,
   type AiSuggestionDto,
@@ -7,6 +7,7 @@ import {
 } from '@/services/aiAgents.service';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 
 interface BibleStubAiDraftSectionProps {
   seriesId?: string;
@@ -104,11 +105,7 @@ export const BibleStubAiDraftSection: React.FC<BibleStubAiDraftSectionProps> = (
           disabled={loading || deciding}
           className='inline-flex items-center gap-1.5 rounded-lg border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 px-2.5 py-1 text-xs font-semibold text-studio-accent-text cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
         >
-          {loading ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin' />
-          ) : (
-            <Sparkles className='w-3.5 h-3.5' />
-          )}
+          {loading ? <Spinner size='sm' tone='current' /> : <Sparkles className='w-3.5 h-3.5' />}
           <span>{t('bible.defineStub.aiDraftBtn', 'Soạn nháp từ kịch bản')}</span>
         </button>
       </div>

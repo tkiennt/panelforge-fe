@@ -16,7 +16,6 @@ import {
   AlertTriangle,
   Lock,
   Upload,
-  Loader2,
   LayoutGrid,
   List,
   RotateCcw,
@@ -61,7 +60,7 @@ import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewe
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
-import { CollapsibleSidebar, Modal, PageHeader, SidebarSection } from '@/shared/ui';
+import { CollapsibleSidebar, Modal, PageHeader, SidebarSection, Spinner } from '@/shared/ui';
 import { Button } from '@/shared/ui/Button';
 import {
   CATEGORIES,
@@ -2754,7 +2753,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         <div className='p-4 space-y-4 max-h-[70vh] overflow-y-auto text-xs'>
           {loadingHistory ? (
             <div className='py-8 text-center text-studio-ink-subtle flex items-center justify-center gap-2'>
-              <Loader2 className='w-4 h-4 animate-spin' />
+              <Spinner size='sm' tone='current' />
               <span>{t('bible.view.loadingHistory', 'Đang tải lịch sử phiên bản...')}</span>
             </div>
           ) : historyRevisions.length === 0 ? (

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Languages, Loader2, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, Languages, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { isImeComposing } from '@/lib/keyboard';
 import {
@@ -9,7 +9,7 @@ import {
 } from '@/services/bible.service';
 import { CONTENT_LANGUAGES } from '@/services/payment.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import { Badge, Button, EmptyState } from '@/shared/ui';
+import { Badge, Button, EmptyState, Spinner } from '@/shared/ui';
 import { getCategoryBadgeStyle } from './bibleCategory';
 
 const MAX_TERM_LENGTH = 200;
@@ -329,7 +329,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
 
       {loading && rows.length === 0 ? (
         <div className='flex items-center justify-center gap-2 py-8 text-xs text-stone-500'>
-          <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+          <Spinner size='sm' tone='current' />
           <span>{t('bible.glossary.loading')}</span>
         </div>
       ) : loadError ? (

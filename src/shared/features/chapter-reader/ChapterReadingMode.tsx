@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import { renderLetteredPage } from './letteredPage';
@@ -87,10 +88,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
       >
         {src === undefined ? (
           <div className='flex aspect-[2/3] items-center justify-center text-studio-ink-faint'>
-            <Loader2
-              className='h-5 w-5 animate-spin'
-              aria-label={t('readerView.readingModeLoading')}
-            />
+            <Spinner size='md' tone='current' label={t('readerView.readingModeLoading')} />
           </div>
         ) : src ? (
           <img

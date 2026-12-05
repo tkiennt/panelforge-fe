@@ -5,7 +5,6 @@ import {
   AlertCircle,
   Check,
   Crop,
-  Loader2,
   Maximize2,
   RotateCcw,
   Upload,
@@ -21,7 +20,7 @@ import {
   SERIES_BANNER_PRESETS,
   SERIES_IMAGE_RULES,
 } from '@/shared/utils/seriesImagePresets';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 
 interface Props {
   seriesId: string;
@@ -675,7 +674,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             data-testid='series-image-apply'
             className={`min-h-9 px-4 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-sm font-semibold text-studio-accent-ink inline-flex items-center gap-1.5 cursor-pointer disabled:bg-studio-track disabled:text-studio-ink-subtle disabled:cursor-not-allowed ${ring}`}
           >
-            {saving && <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />}
+            {saving && <Spinner size='sm' tone='current' />}
             {saving ? t('seriesIdentity.saving') : t('seriesIdentity.apply')}
           </button>
         </div>
