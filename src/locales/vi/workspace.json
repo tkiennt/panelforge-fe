@@ -1590,7 +1590,12 @@
       "setDueAria": "Hạn phát hành Ch.{number}",
       "setDueSave": "Đặt hạn",
       "setDueConflict": "Chương vừa được người khác cập nhật. Đã tải lại, hãy đặt hạn lại.",
-      "setDueFailed": "Không đặt được hạn chương."
+      "setDueFailed": "Không đặt được hạn chương.",
+      "scopeAria": "Phạm vi lịch",
+      "scopeMine": "Của tôi",
+      "scopeStudio": "Cả studio",
+      "noMySeries": "Bạn chưa tham gia series nào trong studio này",
+      "noMySeriesHint": "Chọn \"Cả studio\" để xem lịch mọi series."
     },
     "members": {
       "title": "Nhân sự",
