@@ -1339,6 +1339,29 @@
     "retry": "Retry",
     "editionLoadError": "Could not load translation tasks"
   },
+  "myTodos": {
+    "empty": "No tasks.",
+    "group": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "later": "Later",
+      "none": "No due date"
+    },
+    "state": {
+      "rework": "Needs changes",
+      "toReview": "To review",
+      "waitingReview": "Awaiting review"
+    },
+    "action": {
+      "start": "Start",
+      "continue": "Continue",
+      "fix": "Fix",
+      "review": "Review",
+      "view": "View",
+      "openTranslation": "Open translation desk"
+    }
+  },
   "editorOverview": {
     "greeting": "Hello {name}",
     "pendingSubtitle": "There are {count} items waiting for your review today",
