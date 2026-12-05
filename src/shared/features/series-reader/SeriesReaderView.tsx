@@ -114,7 +114,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     return () => mq.removeEventListener('change', onChange);
   }, []);
   const openCommentPanel = () => {
-    if (!isWide) setDrawerOpen(true);
+    if (canViewComments && !isWide) setDrawerOpen(true);
   };
   const [commentStatusFilter, setCommentStatusFilter] = useState<PageCommentStatus>('Open');
   const [commentScopeFilter, setCommentScopeFilter] = useState<CommentScopeFilter>('series');
@@ -273,14 +273,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       ) {
         return;
       }
-      if (e.key === 'c' || e.key === 'C') {
+      if (canViewComments && (e.key === 'c' || e.key === 'C')) {
         e.preventDefault();
         setPinMode((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pinMode, selectedPanel, hasOpenModal, clearSelectedPanel]);
+  }, [pinMode, selectedPanel, hasOpenModal, clearSelectedPanel, canViewComments]);
 
   const chaptersById = useMemo(
     () => Object.fromEntries(chapters.map((c) => [c.id, c])),
@@ -744,29 +744,32 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         seriesFormat={series?.format}
         subtitle={t('seriesReader.headerSubtitle')}
         actionCta={
-          <div className='flex items-center gap-2'>
-            <Button
-              variant={pinMode ? 'primary' : 'secondary'}
-              size='sm'
-              leadingIcon={<MapPin aria-hidden='true' />}
-              onClick={() => setPinMode((prev) => !prev)}
-              data-testid='series-reader-pin-mode-btn'
-            >
-              {pinMode
-                ? t('seriesReader.toolbar.pinModeActive')
-                : t('seriesReader.toolbar.addCommentMode')}
-            </Button>
-            <Button
-              variant='secondary'
-              size='sm'
-              leadingIcon={<MessageSquare aria-hidden='true' />}
-              className='xl:hidden'
-              onClick={() => setDrawerOpen(true)}
-              data-testid='series-reader-open-drawer-btn'
-            >
-              {t('seriesReader.toolbar.commentsBtn', { count: totalOpenComments })}
-            </Button>
-          </div>
+          // Artist, Letterer (Q6) chỉ đọc: PageCommentsController trả 403 nên không mở góp ý.
+          canViewComments && (
+            <div className='flex items-center gap-2'>
+              <Button
+                variant={pinMode ? 'primary' : 'secondary'}
+                size='sm'
+                leadingIcon={<MapPin aria-hidden='true' />}
+                onClick={() => setPinMode((prev) => !prev)}
+                data-testid='series-reader-pin-mode-btn'
+              >
+                {pinMode
+                  ? t('seriesReader.toolbar.pinModeActive')
+                  : t('seriesReader.toolbar.addCommentMode')}
+              </Button>
+              <Button
+                variant='secondary'
+                size='sm'
+                leadingIcon={<MessageSquare aria-hidden='true' />}
+                className='xl:hidden'
+                onClick={() => setDrawerOpen(true)}
+                data-testid='series-reader-open-drawer-btn'
+              >
+                {t('seriesReader.toolbar.commentsBtn', { count: totalOpenComments })}
+              </Button>
+            </div>
+          )
         }
       />
 
@@ -1336,12 +1339,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           </main>
 
           {/* Right Column: Comments Panel (~360px on >= 1280px) */}
-          <aside
-            data-testid='series-reader-comments-panel'
-            className='hidden xl:flex w-[360px] shrink-0 border-l border-studio-line-soft bg-studio-paper-pure flex-col min-h-0'
-          >
-            <CommentPanelContent {...commentPanelProps} />
-          </aside>
+          {canViewComments && (
+            <aside
+              data-testid='series-reader-comments-panel'
+              className='hidden xl:flex w-[360px] shrink-0 border-l border-studio-line-soft bg-studio-paper-pure flex-col min-h-0'
+            >
+              <CommentPanelContent {...commentPanelProps} />
+            </aside>
+          )}
         </div>
       )}
 

@@ -84,6 +84,7 @@ function LocationSearchProbe() {
 function renderView(
   workspaceRole = 'PRODUCER',
   initialUrl = '/workspaces/ws-1/series/series-1/read',
+  approvedOnly = false,
 ) {
   const onShowToast = vi.fn();
   render(
@@ -93,7 +94,11 @@ function renderView(
           path='/workspaces/:workspaceId/series/:seriesId/read'
           element={
             <>
-              <SeriesReaderView workspaceRole={workspaceRole} onShowToast={onShowToast} />
+              <SeriesReaderView
+                workspaceRole={workspaceRole}
+                approvedOnly={approvedOnly}
+                onShowToast={onShowToast}
+              />
               <LocationSearchProbe />
             </>
           }
@@ -260,6 +265,16 @@ describe('SeriesReaderView', () => {
     expect(screen.getByTestId('toc-chapter-chap-2')).toBeInTheDocument();
     expect(screen.getByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
     expect(screen.getByTestId('reader-chapter-section-chap-2')).toBeInTheDocument();
+  });
+
+  it('Q6: Artist reads only approved chapters, without the comment tools', async () => {
+    renderView('ARTIST', undefined, true);
+
+    expect(await screen.findByTestId('toc-chapter-chap-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('toc-chapter-chap-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-reader-pin-mode-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-reader-comments-panel')).not.toBeInTheDocument();
+    expect(pageCommentService.listBySeries).not.toHaveBeenCalled();
   });
 
   it('submitting a new comment calls pageCommentService.create with chapterId and message', async () => {
