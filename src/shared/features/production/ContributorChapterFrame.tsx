@@ -31,7 +31,8 @@ import { LettererScriptTab } from '@/roles/letterer/views/production/LettererScr
 import { ChapterCardList } from './ChapterCardList';
 import { ChapterFrame } from './ChapterFrame';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
-import { ChapterStageStepper, stageLabel, type StepperStage } from './ChapterStageStepper';
+import { ChapterFrameStepper } from './ChapterFrameStepper';
+import { stageLabel } from './ChapterStageStepper';
 import { GridTab } from './GridTab';
 import { PipelineTab } from './PipelineTab';
 import { ReadTab } from './ReadTab';
@@ -229,27 +230,6 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     [pipelineStages, taskGrid?.stages],
   );
   const parallelStageIds = config.marksLetterStagesParallel ? letterStageIds : undefined;
-
-  const stepperStages: StepperStage[] = useMemo(() => {
-    const gridStages = taskGrid?.stages;
-    const source =
-      gridStages && gridStages.length > 0
-        ? gridStages.filter((s) => s.isEnabled !== false)
-        : pipelineStages.filter(
-            (s) =>
-              s.isEnabled !== false &&
-              !s.isTerminal &&
-              String(s.allowedRole ?? '').toLowerCase() !== 'writer',
-          );
-    return [...source]
-      .filter((s) => !config.hidesLetterStages || !isLetterStage(s))
-      .sort((a, b) => a.stageOrder - b.stageOrder)
-      .map((s) => ({
-        id: s.id,
-        name: s.name,
-        isParallel: parallelStageIds?.includes(s.id) ?? false,
-      }));
-  }, [taskGrid?.stages, pipelineStages, config.hidesLetterStages, parallelStageIds]);
 
   const progressByChapter = useMemo(
     () => new Map((progressQuery.data?.chapters ?? []).map((c) => [c.chapterId, c])),
@@ -468,13 +448,13 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
               )}
             />
           ) : (
-            <ChapterStageStepper
-              className='flex-wrap overflow-x-visible'
+            <ChapterFrameStepper
               phase={phase}
               isScriptFrozen={isScriptFrozen}
-              stages={stepperStages}
-              gateStageId={gateStageId}
-              tasks={taskGrid?.tasks ?? []}
+              pipelineStages={pipelineStages}
+              taskGrid={taskGrid}
+              hideStage={config.hidesLetterStages ? isLetterStage : undefined}
+              parallelStageIds={parallelStageIds}
             />
           )
         }
