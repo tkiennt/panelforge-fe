@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { BookOpen, RefreshCw, Loader2 } from 'lucide-react';
+import { BookOpen, RefreshCw } from 'lucide-react';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -34,6 +34,7 @@ import type { StageTaskDto, TaskGridStageDto } from '@/types';
 import { ChapterReviewBar } from './ChapterReviewBar';
 import { renderLetteredPage } from '@/shared/features/chapter-reader/letteredPage';
 import { useScriptPanelAlignment } from './scriptPanelAlignment';
+import { Spinner } from '@/shared/ui';
 
 /** Khoảng cách tối thiểu giữa hai nhóm kịch bản khung liền nhau (px). */
 const SCRIPT_GROUP_GAP = 8;
@@ -856,7 +857,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
 
               {isLoadingArt || isLoadingLettered ? (
                 <div className='flex items-center justify-center aspect-[300/420] w-full bg-studio-paper-warm dark:bg-stone-900 rounded-lg'>
-                  <Loader2 className='w-6 h-6 animate-spin text-studio-ink-faint' />
+                  <Spinner size='lg' tone='current' className='text-studio-ink-faint' />
                 </div>
               ) : isErrorArt ? (
                 <div className='p-3'>
@@ -1067,7 +1068,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                     >
                       {addCommentMutation.isPending ? (
                         <>
-                          <Loader2 className='w-3.5 h-3.5 animate-spin mr-1.5' />
+                          <Spinner size='sm' tone='current' className='mr-1.5' />
                           <span>{t('production.readTab.sendingNote', 'Đang gửi…')}</span>
                         </>
                       ) : (
@@ -1130,7 +1131,7 @@ const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
       >
         {isLoading ? (
           <div className='flex aspect-[2/3] items-center justify-center'>
-            <Loader2 className='w-5 h-5 animate-spin text-studio-ink-faint' aria-hidden='true' />
+            <Spinner size='md' tone='current' className='text-studio-ink-faint' />
           </div>
         ) : src ? (
           <img src={src} alt={label} className='block w-full' loading='lazy' />
