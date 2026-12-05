@@ -15,10 +15,10 @@
     "completed": "Đã duyệt"
   },
   "myWork": {
-    "title": "Công việc của tôi",
+    "title": "Việc của tôi",
     "desc": "Bắt đầu, tải artwork, nộp bài và xử lý yêu cầu sửa của từng chương.",
     "artistOverview": {
-      "title": "Công việc của tôi",
+      "title": "Việc của tôi",
       "desc": "Theo dõi công việc sản xuất, bài nộp và yêu cầu chỉnh sửa.",
       "openDesk": "Mở bàn vẽ",
       "openDesignRequests": "Yêu cầu thiết kế",

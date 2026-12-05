@@ -238,6 +238,8 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     );
 
     expect(await screen.findByTestId('writer-workspace-overview')).toBeInTheDocument();
+    // Cùng tiêu đề với mục sidebar và màn của Artist/Letterer.
+    expect(screen.getByRole('heading', { level: 1, name: 'Việc của tôi' })).toBeInTheDocument();
     expect(screen.getAllByText('Chương 2: Hành trình mở ra').length).toBeGreaterThan(0);
     expect(screen.getByText('Goku cùng Bulma lên đường vào Thành phố.')).toBeInTheDocument();
     await waitFor(() => {

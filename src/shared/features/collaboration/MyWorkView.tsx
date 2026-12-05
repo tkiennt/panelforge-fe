@@ -829,7 +829,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           eyebrow={t('writerStudio.workspaceEyebrow', {
             series: seriesTitle || t('myWork.currentSeries'),
           })}
-          title={t('writerStudio.creativeWorkspace')}
+          title={t('myWork.title')}
           description={t('myWork.greeting', { name: currentMemberName })}
           actions={
             <Button
