@@ -267,6 +267,20 @@ describe('assignmentService', () => {
     });
     expect(reopened.outdatedTaskIds).toEqual(['t-2']);
 
+    // TASK-16.13: vùng khoanh gửi kèm khi mở lại
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { task: mockTask, outdatedTaskIds: [] },
+    });
+    const region = { x: 0.1, y: 0.2, w: 0.3, h: 0.25 };
+    await assignmentService.reopenStageTask('chap-1', 't-1', 'Tay lệch', ['p-1'], [
+      { panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region },
+    ]);
+    expect(axiosClient.post).toHaveBeenLastCalledWith('/chapters/chap-1/task-grid/tasks/t-1/reopen', {
+      reason: 'Tay lệch',
+      panelIds: ['p-1'],
+      items: [{ panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region }],
+    });
+
     vi.mocked(axiosClient.post).mockResolvedValueOnce({
       data: { ...mockTask, status: 'InProgress', isInputOutdated: false },
     });

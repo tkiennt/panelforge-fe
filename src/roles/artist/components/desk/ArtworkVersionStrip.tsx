@@ -1,7 +1,7 @@
 // Lucian UX/UI Prompt #176 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#176
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'lucide-react';
-import { useTranslation } from '@/lib/i18n';
+import { translate, useTranslation } from '@/lib/i18n';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 import { Spinner } from '@/shared/ui';
@@ -172,6 +172,13 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         setForbidden(true);
         const msg = serverMsg || t('artworkVersions.forbiddenError');
         onToast?.('error', t('artworkVersions.restoreErrorTitle'), msg);
+      } else if (code === 'PAGE_APPROVED') {
+        // BC-03: ô đã duyệt, tải lại không giúp được; phải chờ Editor/Producer mở lại trang
+        onToast?.(
+          'error',
+          translate('errors.pageApproved.title'),
+          serverMsg || translate('errors.PAGE_APPROVED'),
+        );
       } else if (status === 409 || code === 'CONFLICT') {
         const msg = serverMsg || t('artworkVersions.conflictError');
         setConflictMessage(msg);

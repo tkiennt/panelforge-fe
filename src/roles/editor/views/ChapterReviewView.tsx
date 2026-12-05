@@ -1099,11 +1099,20 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       const targetCell = returnTargetCell;
       const trimmed = returnDescription.trim();
       const reopened = isReopenReturnTarget;
+      const st = targetCell ? stageMap.get(targetCell.pipelineStageId) : undefined;
+      const isLettering =
+        st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
+      const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
       if (reopened) {
         if (draftRegion?.panelId) {
-          await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed, [
-            draftRegion.panelId,
-          ]);
+          // TASK-16.13: vùng khoanh đi cùng yêu cầu sửa để người làm thấy lại khi ô được mở lại
+          await assignmentService.reopenStageTask(
+            chapterId,
+            targetAssignmentId,
+            trimmed,
+            [draftRegion.panelId],
+            [{ panelId: draftRegion.panelId, layer, comment: trimmed, region: draftRegion.box }],
+          );
         } else {
           await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed);
         }
@@ -1112,11 +1121,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           t('chapterReview.toast.cellReopenedDesc'),
         );
       } else {
-        const st = targetCell ? stageMap.get(targetCell.pipelineStageId) : undefined;
-        const isLettering =
-          st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
-        const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
-        const items = buildPanelChangeItems(returnItems, layer);
+        // Vùng khoanh trên khung đã chọn đi kèm mục sửa của khung đó
+        const items = buildPanelChangeItems(returnItems, layer).map((item) =>
+          draftRegion?.panelId === item.panelId ? { ...item, region: draftRegion.box } : item,
+        );
         const updated = await assignmentService.requestStageTaskChanges(
           chapterId,
           targetAssignmentId,

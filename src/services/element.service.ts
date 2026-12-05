@@ -202,7 +202,8 @@ function extractError(error: any, defaultMsg: string): any {
   }
   const err: any = new Error(msg);
   // BR-12: chương đã duyệt/phát hành chỉ đọc cũng là 409 nhưng không phải xung đột phiên bản
-  const readOnly = data?.code === 'CHAPTER_READ_ONLY';
+  // BC-03: trang đã duyệt (PAGE_APPROVED) cũng là 409 nhưng phải mở lại trang, tải lại không giải quyết được
+  const readOnly = data?.code === 'CHAPTER_READ_ONLY' || data?.code === 'PAGE_APPROVED';
   err.conflict =
     data?.conflict ||
     (error.response?.status === 409 && !readOnly ? 'ELEMENT_VERSION_CONFLICT' : undefined);
