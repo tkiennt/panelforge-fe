@@ -73,6 +73,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   const [activeTab, setActiveTab] = useState<'approved' | 'published' | 'all'>(initialTab);
   // Spec Q44: trong khung Studio, phạm vi cố định theo Studio trên đường dẫn.
   const scopedWorkspaceId = routeParams.workspaceId;
+  const isSchedulePage = initialTab === 'published';
 
   // Modals state
   const [publishingChapter, setPublishingChapter] = useState<PublisherChapterDto | null>(null);
@@ -211,13 +212,15 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
           </div>
           <div>
             <div className='flex items-center gap-2'>
-              <h1 className='text-xl font-serif font-bold text-studio-ink'>{t('desk.title')}</h1>
+              <h1 className='text-xl font-serif font-bold text-studio-ink'>
+                {t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
+              </h1>
               <span className='px-2 py-0.5 rounded bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
                 STAGE: PUBLISHING
               </span>
             </div>
             <p className='text-xs text-studio-ink-muted mt-1'>
-              {t('desk.subtitle', {
+              {t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
                 studio:
                   workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ??
                   t('desk.thisStudio'),
