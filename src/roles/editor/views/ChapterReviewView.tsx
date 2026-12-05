@@ -58,7 +58,7 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
-import { Alert, Button, Modal, PageHeader, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState, Modal, PageHeader, Spinner } from '@/shared/ui';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
 import {
@@ -1566,23 +1566,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 {chapterTitle ? `${chapterTitle} · ` : ''}
                 {t('chapterReview.gate2Subtitle')}
               </h2>
-              <span
-                className={`px-2 py-0.5 rounded text-xs font-bold shrink-0 ${
-                  isApproved
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border border-amber-200'
-                }`}
-              >
+              <Badge tone={isApproved ? 'success' : 'warning'} size='sm'>
                 {getStatusLabel(effectiveReviewStatus)}
-              </span>
+              </Badge>
               {gridReviewTask?.isInputOutdated && (
-                <span
+                <Badge
+                  tone='warning'
+                  size='sm'
+                  icon={<AlertTriangle />}
                   data-testid='chapter-review-input-outdated-badge'
-                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-xs font-semibold text-amber-900 shrink-0'
                 >
-                  <AlertTriangle className='w-3 h-3 text-amber-700 shrink-0' />
                   <span>{t('chapterReview.inputOutdatedBadge')}</span>
-                </span>
+                </Badge>
               )}
             </div>
             <p className='text-xs text-studio-ink-muted font-medium truncate'>
@@ -1731,10 +1726,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
             )}
 
             {isApproved && (
-              <div className='px-4 py-2 flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold rounded-full shadow-xs'>
-                <CheckCircle2 className='w-4 h-4 text-emerald-600' />
+              <Badge tone='success' icon={<CheckCircle2 />}>
                 <span>{t('chapterReview.approvedChapterBadge')}</span>
-              </div>
+              </Badge>
             )}
           </div>
         </div>
@@ -1858,13 +1852,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             })}
                           </span>
                           {pCrs.length > 0 ? (
-                            <span className='px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold'>
+                            <Badge tone='danger' size='sm'>
                               {t('chapterReview.panelOpenCrs', { count: pCrs.length })}
-                            </span>
+                            </Badge>
                           ) : (
-                            <span className='px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold'>
+                            <Badge tone='success' size='sm'>
                               {t('chapterReview.panelMatched')}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         <p className='text-xs text-studio-ink-muted italic leading-relaxed'>
@@ -2125,13 +2119,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </span>
               </div>
             ) : !activeComposite?.dataUrl ? (
-              <div className='w-96 h-[32rem] bg-studio-paper-pure border-2 border-dashed border-studio-line-soft rounded-2xl flex flex-col items-center justify-center gap-3 text-studio-ink-subtle p-6 text-center'>
-                <AlertTriangle className='w-10 h-10 text-amber-500' />
-                <p className='text-sm font-bold text-studio-ink-muted'>
-                  {t('chapterReview.noArtworkTitle')}
-                </p>
-                <p className='text-xs text-studio-ink-subtle'>{t('chapterReview.noArtworkDesc')}</p>
-              </div>
+              <EmptyState
+                className='h-[32rem] w-96'
+                icon={<AlertTriangle />}
+                title={t('chapterReview.noArtworkTitle')}
+                description={t('chapterReview.noArtworkDesc')}
+              />
             ) : (
               <div
                 ref={imageWrapperRef}
@@ -3050,20 +3043,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             >
                               {f.severity} · {f.ruleCode}
                             </span>
-                            <span
-                              className={`text-xs font-bold ${
-                                String(f.status) === 'Stale' && isVisualFinding(f.ruleCode)
-                                  ? 'px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800'
-                                  : 'text-studio-ink-subtle'
-                              }`}
-                            >
-                              {String(f.status) === 'Stale' && isVisualFinding(f.ruleCode)
-                                ? t('chapterReview.staleVisualBadge')
-                                : t(
-                                    `chapterReview.findingStatus.${String(f.status)}`,
-                                    String(f.status),
-                                  )}
-                            </span>
+                            {String(f.status) === 'Stale' && isVisualFinding(f.ruleCode) ? (
+                              <Badge tone='warning' size='sm'>
+                                {t('chapterReview.staleVisualBadge')}
+                              </Badge>
+                            ) : (
+                              <span className='text-xs font-bold text-studio-ink-subtle'>
+                                {t(
+                                  `chapterReview.findingStatus.${String(f.status)}`,
+                                  String(f.status),
+                                )}
+                              </span>
+                            )}
                           </div>
                           {panelBadge && (
                             <div>
@@ -3269,12 +3260,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                       {d.characterName}
                                     </span>
                                     {isStale && (
-                                      <span
+                                      <Badge
+                                        tone='warning'
+                                        size='sm'
                                         data-testid={`visual-deviation-stale-${d.findingId}`}
-                                        className='rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800'
                                       >
                                         {t('chapterReview.staleVisualBadge')}
-                                      </span>
+                                      </Badge>
                                     )}
                                   </div>
                                   {panelLabel &&

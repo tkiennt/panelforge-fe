@@ -16,6 +16,7 @@ import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
+import { EmptyState } from '@/shared/ui';
 
 /**
  * Hiển thị nội dung lời thoại/SFX không lặp lại tiền tố tên nhân vật ("GOKU: GOKU: ...")
@@ -149,14 +150,11 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
 
   if (rows.length === 0) {
     return (
-      <div className='m-6 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-studio-line p-8 text-center'>
-        <p className='font-serif text-base font-bold text-studio-ink'>
-          {t('scriptReview.manuscript.emptyTitle')}
-        </p>
-        <p className='mt-1 text-xs text-studio-ink-subtle'>
-          {t('scriptReview.manuscript.emptyBody')}
-        </p>
-      </div>
+      <EmptyState
+        className='m-6'
+        title={t('scriptReview.manuscript.emptyTitle')}
+        description={t('scriptReview.manuscript.emptyBody')}
+      />
     );
   }
 

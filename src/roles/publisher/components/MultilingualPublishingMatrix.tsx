@@ -20,7 +20,7 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
-import { Badge, SearchInput, Spinner } from '@/shared/ui';
+import { Badge, EmptyState, SearchInput, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export type SeriesPublishingTab = 'matrix' | 'editions' | 'pricing' | 'chapters';
@@ -167,9 +167,9 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                         {formatContentLanguageName(card.langCode, uiLang)}
                       </h3>
                       {card.isOriginal && (
-                        <span className='px-2 py-0.5 rounded-full bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-bold uppercase'>
+                        <Badge tone='brand' size='sm'>
                           {isEn ? 'Source Language' : 'Ngôn ngữ gốc'}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <p className='text-xs text-studio-ink-subtle mt-1'>
@@ -418,11 +418,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
 
       {/* Matrix Table */}
       {sortedChapters.length === 0 ? (
-        <div className='py-12 text-center text-xs text-studio-ink-subtle border border-dashed border-studio-line rounded-2xl bg-studio-paper-pure'>
-          {isEn
-            ? 'No chapters match the current filter.'
-            : 'Không có chương nào phù hợp bộ lọc hiện tại.'}
-        </div>
+        <EmptyState
+          title={
+            isEn
+              ? 'No chapters match the current filter.'
+              : 'Không có chương nào phù hợp bộ lọc hiện tại.'
+          }
+        />
       ) : (
         <div className='rounded-2xl border border-studio-line bg-studio-paper-pure overflow-x-auto shadow-2xs'>
           <table className='w-full text-xs border-collapse min-w-[640px]'>

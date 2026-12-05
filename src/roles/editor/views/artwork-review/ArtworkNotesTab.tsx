@@ -2,12 +2,9 @@ import React, { useState } from 'react';
 import { CheckCircle2, RotateCcw, Trash2, XCircle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { ChangeRequestDto } from '@/types/pipeline';
-import {
-  CR_STATUS_BADGE,
-  crStatus,
-  type CrStatus,
-} from '@/shared/features/script-review/reviewModel';
+import { crStatus, type CrStatus } from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
+import { Badge, EmptyState } from '@/shared/ui';
 import type { Box } from './artworkModel';
 
 /** Vùng khoanh nháp; thành một ChangeRequest khi Editor trả bài (CF3 bước 7). */
@@ -86,20 +83,31 @@ export const ArtworkNotesTab: React.FC<{
           >
             {label ? t('artworkReview.notes.region', { label }) : t('artworkReview.notes.whole')}
           </button>
-          <span
-            className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${CR_STATUS_BADGE[s]}`}
+          <Badge
+            tone={
+              s === 'Open'
+                ? 'danger'
+                : s === 'Resolved'
+                  ? 'warning'
+                  : s === 'Verified'
+                    ? 'success'
+                    : 'neutral'
+            }
+            size='sm'
           >
             {t(`scriptReview.crStatus.${s}`)}
-          </span>
+          </Badge>
         </div>
         <p className='mt-1.5 text-sm leading-relaxed text-studio-ink'>{cr.description}</p>
         {cr.reason === 'AiDeviatesFromPreviousStage' && (
-          <span
+          <Badge
+            tone='danger'
+            size='sm'
             data-testid={`cr-reason-ai-deviates-${cr.id}`}
-            className='mt-1.5 inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800'
+            className='mt-1.5'
           >
             {t('artworkReview.notes.aiDeviatesReason')}
-          </span>
+          </Badge>
         )}
         {cr.resolutionNote && (
           <p className='mt-2 text-xs text-studio-ink-muted'>
@@ -309,9 +317,10 @@ export const ArtworkNotesTab: React.FC<{
       </div>
 
       {drafts.length === 0 && changeRequests.length === 0 && (
-        <p className='rounded-lg border border-dashed border-studio-line p-4 text-center text-xs leading-normal text-studio-ink-subtle'>
-          {canDecide ? t('artworkReview.notes.emptyCanDraw') : t('scriptReview.notes.empty')}
-        </p>
+        <EmptyState
+          className='py-6'
+          title={canDecide ? t('artworkReview.notes.emptyCanDraw') : t('scriptReview.notes.empty')}
+        />
       )}
     </div>
   );

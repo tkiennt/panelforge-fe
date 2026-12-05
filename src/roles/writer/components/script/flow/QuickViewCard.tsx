@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import axiosClient from '@/api/axiosClient';
 import { useTranslation } from '@/lib/i18n';
+import { EmptyState } from '@/shared/ui';
 
 // Bộ nhớ đệm ảnh trong phiên làm việc (Session In-Memory Image Cache)
 const sessionImageCache = new Map<string, string>();
@@ -245,13 +246,12 @@ export const QuickViewCard: React.FC<QuickViewCardProps> = ({
               />
             ) : (
               /* Ô trống ghi "Chưa có phác thảo" — Tuyệt đối không hiện ảnh lỗi */
-              <div
+              <EmptyState
                 data-testid='panel-no-sketch-placeholder'
-                className='h-24 w-full rounded-lg bg-studio-hover border border-dashed border-studio-line flex flex-col items-center justify-center text-studio-ink-faint gap-1'
-              >
-                <ImageOff className='w-5 h-5 text-studio-ink-faint' />
-                <span className='text-xs font-medium'>{t('quickView.noSketch')}</span>
-              </div>
+                className='h-24 w-full p-2'
+                icon={<ImageOff />}
+                title={t('quickView.noSketch')}
+              />
             )}
           </div>
         )}

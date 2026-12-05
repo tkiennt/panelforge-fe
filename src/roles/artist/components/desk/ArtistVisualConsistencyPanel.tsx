@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Badge } from '@/shared/ui';
 import type {
   ImageConsistencyDeviationDto,
   ImageConsistencyResultDto,
@@ -190,9 +191,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
 
                 {selfCheckResult.skipped ? (
                   <div className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2 text-xs text-studio-ink-muted space-y-1'>
-                    <span className='inline-block rounded-full bg-studio-track px-2 py-0.5 text-xs font-semibold text-studio-ink-muted'>
+                    <Badge tone='neutral' size='sm'>
                       {t('visualConsistency.selfCheck.skippedBadge')}
-                    </span>
+                    </Badge>
                     {selfCheckResult.summaryReason && <p>{selfCheckResult.summaryReason}</p>}
                   </div>
                 ) : (
@@ -223,24 +224,21 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                               </span>
                             )}
                           </span>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold shrink-0 ${
-                              entry.skipped
-                                ? 'bg-studio-track text-studio-ink-muted'
-                                : entry.passed
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-200/80 text-amber-900'
-                            }`}
+                          <Badge
+                            tone={entry.skipped ? 'neutral' : entry.passed ? 'success' : 'warning'}
+                            size='sm'
+                            icon={
+                              entry.passed && !entry.skipped ? (
+                                <CheckCircle2 aria-hidden='true' />
+                              ) : undefined
+                            }
                           >
-                            {entry.passed && !entry.skipped && (
-                              <CheckCircle2 className='h-3 w-3' aria-hidden='true' />
-                            )}
                             {entry.skipped
                               ? t('visualConsistency.selfCheck.skippedBadge')
                               : entry.passed
                                 ? t('visualConsistency.selfCheck.passedBadge')
                                 : t('visualConsistency.selfCheck.failedBadge')}
-                          </span>
+                          </Badge>
                         </div>
                         {!entry.skipped && (
                           <p className='font-mono text-xs text-studio-ink-subtle'>
@@ -307,17 +305,13 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                         </p>
                       )}
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                        isConfirmed
-                          ? 'bg-rose-600 text-white border-rose-600'
-                          : isStale
-                            ? 'bg-studio-track text-studio-ink-subtle border-studio-line-soft'
-                            : 'bg-amber-50 text-amber-800 border-amber-300'
-                      }`}
+                    <Badge
+                      tone={isConfirmed ? 'danger' : isStale ? 'neutral' : 'warning'}
+                      appearance={isConfirmed ? 'solid' : 'soft'}
+                      size='sm'
                     >
                       {t(`visualConsistency.status.${status}`, status)}
-                    </span>
+                    </Badge>
                   </div>
 
                   <p className='font-mono text-xs text-studio-ink-subtle'>

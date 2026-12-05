@@ -7,13 +7,14 @@ import {
   deviationMatchesPage,
 } from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
+import { Badge } from '@/shared/ui';
 
 export type VisualDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification';
 
-const SEVERITY_BADGE: Record<string, string> = {
-  Blocking: 'bg-rose-50 text-rose-800 border-rose-200',
-  Warning: 'bg-amber-50 text-amber-800 border-amber-200',
-  Info: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
+const SEVERITY_TONE: Record<string, 'danger' | 'warning' | 'neutral'> = {
+  Blocking: 'danger',
+  Warning: 'warning',
+  Info: 'neutral',
 };
 
 /**
@@ -128,13 +129,9 @@ export const VisualChecksTab: React.FC<{
                       </span>
                     ) : null}
                   </p>
-                  <span
-                    className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${
-                      SEVERITY_BADGE[severity] ?? SEVERITY_BADGE.Info
-                    }`}
-                  >
+                  <Badge tone={SEVERITY_TONE[severity] ?? SEVERITY_TONE.Info} size='sm'>
                     {t(`scriptReview.severity.${severity}`, severity)}
-                  </span>
+                  </Badge>
                 </div>
                 <p className='mt-1 font-mono text-xs text-studio-ink-muted'>
                   {t('artworkReview.checks.similarity', {
@@ -266,9 +263,9 @@ export const VisualChecksTab: React.FC<{
                       </span>
                     ) : null}
                   </p>
-                  <span className='whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800'>
+                  <Badge tone='warning' size='sm'>
                     {t('artworkReview.checks.staleVisualBadge')}
-                  </span>
+                  </Badge>
                 </div>
                 <p className='font-mono text-xs text-stone-500'>
                   {t('artworkReview.checks.similarity', {

@@ -3,7 +3,7 @@ import { Clapperboard, Edit2, PanelLeftClose, Plus, PlusCircle, Trash2 } from 'l
 import type { SceneDetailDto, SceneDto } from '@/services/scriptLine.service';
 import { useTranslation } from '@/lib/i18n';
 import { parseScenePanelRange } from '../../utils/sceneUtils';
-import { SearchInput } from '@/shared/ui';
+import { EmptyState, SearchInput } from '@/shared/ui';
 
 interface ScriptScenesDrawerProps {
   scenes: SceneDto[];
@@ -101,18 +101,20 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
 
       <div className='flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar'>
         {scenes.length === 0 ? (
-          <div className='text-xs text-studio-ink-subtle text-center py-10 bg-studio-paper-pure rounded-xl border border-dashed border-studio-line-soft p-4'>
-            <p>{t('scriptStudio.scenes.empty', 'Chưa có phân cảnh nào.')}</p>
-            {canEdit && (
-              <button
-                type='button'
-                onClick={onAdd}
-                className='block mx-auto mt-2 font-semibold text-primary hover:underline cursor-pointer'
-              >
-                {t('scriptStudio.scenes.add', 'Thêm phân cảnh')}
-              </button>
-            )}
-          </div>
+          <EmptyState
+            title={t('scriptStudio.scenes.empty', 'Chưa có phân cảnh nào.')}
+            action={
+              canEdit ? (
+                <button
+                  type='button'
+                  onClick={onAdd}
+                  className='font-semibold text-primary hover:underline cursor-pointer'
+                >
+                  {t('scriptStudio.scenes.add', 'Thêm phân cảnh')}
+                </button>
+              ) : undefined
+            }
+          />
         ) : (
           visible.map((s) => {
             const isSelected = s.id === selectedSceneId;
