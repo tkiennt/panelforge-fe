@@ -430,10 +430,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       </div>
                       {hasPendingEra && (
                         <div className='mt-1.5'>
-                          <span className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'>
+                          <Badge tone='warning' size='sm'>
                             <AlertTriangle className='w-2.5 h-2.5' />
                             <span>{t('producer.bible.hasPendingEra', 'Có era chờ duyệt')}</span>
-                          </span>
+                          </Badge>
                         </div>
                       )}
                     </div>

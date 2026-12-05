@@ -6,6 +6,7 @@ import { buildLettererDeskUrl } from '@/app/routePaths';
 import { formatPageRange } from '@/shared/ui/dashboard/format';
 import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
 import { useTranslation } from '@/lib/i18n';
+import { Badge } from '@/shared/ui';
 
 const STATUS_TONE: Record<string, string> = {
   Draft: 'bg-blue-50 border-blue-200 text-blue-800',
@@ -64,9 +65,9 @@ export const TranslationEditionCard: React.FC<TranslationEditionCardProps> = ({
               {t(`myWork.translation.status.${task.status}`)}
             </span>
             {overdue && (
-              <span className='px-2 py-0.5 rounded-md bg-rose-100 border border-rose-300 text-rose-800 text-xs font-bold'>
+              <Badge tone='danger' size='sm'>
                 {t('taskGrid.overdue')}
-              </span>
+              </Badge>
             )}
           </div>
           <p className='text-sm text-studio-ink'>

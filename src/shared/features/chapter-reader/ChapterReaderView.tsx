@@ -493,13 +493,13 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                               })}
                             </span>
                             {hasOpenCr ? (
-                              <span className='px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold'>
+                              <Badge tone='danger' size='sm'>
                                 {t('readerView.hasReworkFlag')}
-                              </span>
+                              </Badge>
                             ) : (
-                              <span className='px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold'>
+                              <Badge tone='success' size='sm'>
                                 {t('readerView.matchedBadge')}
-                              </span>
+                              </Badge>
                             )}
                           </div>
 

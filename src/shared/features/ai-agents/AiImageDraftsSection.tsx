@@ -43,7 +43,7 @@ import {
   type AiImageDraftPurpose,
 } from '@/services/aiImageDrafts.service';
 import { AiVersionGraphModal, type CompareNodeRef } from './AiVersionGraphModal';
-import { Spinner } from '@/shared/ui';
+import { Spinner, Badge } from '@/shared/ui';
 
 export interface AiImageDraftsSectionProps {
   seriesId: string;
@@ -610,14 +610,14 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
         <div className='flex flex-wrap items-center gap-1.5'>
           <Sparkles className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
           <span className='font-bold text-stone-900'>{t('aiAgents.aiImage.sectionTitle')}</span>
-          <span className='rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800'>
+          <Badge tone='ai' size='sm'>
             {aiImageLevel === 'SuggestOnly'
               ? t('aiAgents.aiImage.levelSuggestOnly')
               : t('aiAgents.aiImage.levelDraftPerStep')}
-          </span>
-          <span className='rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-700'>
+          </Badge>
+          <Badge tone='neutral' size='sm'>
             {toolDisplayName(currentStageTool, t)}
-          </span>
+          </Badge>
         </div>
 
         {!singleColumn && (
@@ -1359,9 +1359,9 @@ export const AiImageDraftsSection: React.FC<AiImageDraftsSectionProps> = ({
                             v{ver.versionNumber}
                           </span>
                           {isLatest && (
-                            <span className='rounded-full bg-emerald-100 px-1.5 py-0.2 text-xs font-bold text-emerald-800'>
+                            <Badge tone='success' size='sm'>
                               {t('aiAgents.aiImage.manualLatest')}
-                            </span>
+                            </Badge>
                           )}
                           {isAi && (
                             <span

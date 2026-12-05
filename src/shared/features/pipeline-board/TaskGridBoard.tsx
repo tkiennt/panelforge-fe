@@ -30,7 +30,7 @@ import {
   Wand2,
   XCircle,
 } from 'lucide-react';
-import { Badge, Button, Drawer, ProgressBar, StatusBadge, Spinner } from '@/shared/ui';
+import { Badge, Button, Drawer, EmptyState, ProgressBar, StatusBadge, Spinner } from '@/shared/ui';
 import { displayStageName } from '@/shared/lib/stageName';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
 import type { StageTaskChangeItemRequest, ChangeRequestLayer } from '@/types/pipeline';
@@ -2779,14 +2779,14 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           <span>{t('taskGridV3.loadingGrid')}</span>
         </div>
       ) : !grid || (activeTasks.length === 0 && grid.pages.length === 0) ? (
-        <div className='rounded-xl border border-dashed border-studio-line bg-studio-paper-card p-8 text-center space-y-2'>
-          <div className='font-bold text-sm text-studio-ink'>{t('taskGridV3.emptyGridTitle')}</div>
-          <p className='text-xs text-studio-ink-subtle'>
-            {isProducerOnly
+        <EmptyState
+          title={t('taskGridV3.emptyGridTitle')}
+          description={
+            isProducerOnly
               ? t('taskGridV3.emptyGridProducerHint')
-              : t('taskGridV3.emptyGridMemberHint')}
-          </p>
-        </div>
+              : t('taskGridV3.emptyGridMemberHint')
+          }
+        />
       ) : (
         <div
           tabIndex={0}

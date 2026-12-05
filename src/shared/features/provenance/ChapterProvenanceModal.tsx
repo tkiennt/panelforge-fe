@@ -32,7 +32,7 @@ import {
   type ProvenanceReportResponse,
   type SceneLite,
 } from '@/services/aiAgents.service';
-import { Alert, Modal, Spinner } from '@/shared/ui';
+import { Alert, Badge, EmptyState, Modal, Spinner } from '@/shared/ui';
 import {
   EVENT_LABEL,
   canViewProvenanceReport,
@@ -145,11 +145,7 @@ const ErrorBox: React.FC<{ text: string }> = ({ text }) => (
   </Alert>
 );
 
-const Empty: React.FC<{ text: string }> = ({ text }) => (
-  <div className='py-14 text-center text-xs text-studio-ink-faint bg-studio-paper-warm/50 rounded-2xl border border-dashed border-studio-line-soft'>
-    {text}
-  </div>
-);
+const Empty: React.FC<{ text: string }> = ({ text }) => <EmptyState title={text} />;
 
 const str = (v: unknown): string | undefined =>
   v === null || v === undefined || v === '' ? undefined : String(v);
@@ -328,9 +324,9 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
             <div>
               <div className='flex items-center gap-2'>
                 <h3 className='font-bold text-sm text-studio-ink'>{t('provenance.modalTitle')}</h3>
-                <span className='px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100/70 text-orange-800 border border-orange-200'>
+                <Badge tone='brand' size='sm'>
                   CF4
-                </span>
+                </Badge>
               </div>
               <p className='text-xs text-studio-ink-subtle font-medium'>
                 {chapterNumber === undefined
@@ -419,9 +415,9 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                             {t('provenance.snapshots.itemTitle', { number: s.snapshotNumber })}
                           </span>
                           {s.isLatest && (
-                            <span className='text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'>
+                            <Badge tone='success' size='sm'>
                               {t('provenance.snapshots.latestBadge')}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         <div className='text-xs text-studio-ink-subtle mt-1 flex items-center gap-1.5'>
@@ -746,14 +742,14 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         <div className='flex items-center justify-between gap-2 flex-wrap bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft'>
                           <div className='flex items-center gap-2'>
                             {trace.origin === 'AI' ? (
-                              <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-xs font-semibold'>
+                              <Badge tone='ai' size='sm'>
                                 <Bot className='w-3.5 h-3.5' /> {t('provenance.report.originAi')}
-                              </span>
+                              </Badge>
                             ) : (
-                              <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold'>
+                              <Badge tone='success' size='sm'>
                                 <User className='w-3.5 h-3.5' />{' '}
                                 {t('provenance.report.originHuman')}
-                              </span>
+                              </Badge>
                             )}
                             <span className='text-xs font-bold text-studio-ink'>
                               v{String(detail(trace.revision, 'versionNumber') ?? '')} •{' '}

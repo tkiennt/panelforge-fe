@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { EmptyState, Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface GraphNodeItem {
@@ -132,15 +132,11 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
         {/* Graph Body */}
         <div className='p-6 overflow-y-auto flex-1 custom-scrollbar space-y-6'>
           {dependencies.length === 0 ? (
-            <div className='py-12 text-center text-studio-ink-subtle bg-studio-paper-pure rounded-xl border border-dashed border-studio-line p-6 space-y-2'>
-              <Info className='w-8 h-8 text-studio-ink-faint mx-auto' />
-              <p className='text-sm font-medium text-studio-ink-muted'>
-                {t('dependencyGraph.emptyTitle')}
-              </p>
-              <p className='text-xs text-studio-ink-subtle max-w-md mx-auto'>
-                {t('dependencyGraph.emptyDesc')}
-              </p>
-            </div>
+            <EmptyState
+              icon={<Info />}
+              title={t('dependencyGraph.emptyTitle')}
+              description={t('dependencyGraph.emptyDesc')}
+            />
           ) : (
             <div className='flex flex-col md:flex-row items-center justify-between gap-6 relative'>
               {/* Left Column: Predecessors */}

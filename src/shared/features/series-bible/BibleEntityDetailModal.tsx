@@ -29,7 +29,7 @@ import {
   bibleService,
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Modal, Spinner } from '@/shared/ui';
+import { Alert, Modal, Spinner, Badge } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
@@ -1745,10 +1745,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     <span>{vLabel}</span>
 
                     {variant.isLocked ? (
-                      <span className='flex items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-bold text-emerald-700'>
+                      <Badge tone='success' size='sm'>
                         <Lock className='w-2.5 h-2.5' />
                         {t('bible.detailModal.officialBadge', 'Đã khóa chuẩn')}
-                      </span>
+                      </Badge>
                     ) : (
                       <span
                         className={`text-xs px-1.5 py-px rounded font-medium border ${

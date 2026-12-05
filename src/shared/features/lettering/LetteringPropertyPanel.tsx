@@ -46,6 +46,7 @@ import { BalloonTextEditor } from './BalloonTextEditor';
 import { LetteringAiShorten } from './LetteringAiShorten';
 import { SpeakerAvatar } from './SpeakerAvatar';
 import { useTranslation } from '@/lib/i18n';
+import { Badge } from '@/shared/ui';
 
 export interface LetteringPropertyPanelProps {
   element: ElementSnapshotDto;
@@ -275,9 +276,9 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                   className='rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-stone-700'
                 >
                   <summary className='cursor-pointer list-none font-medium text-amber-800'>
-                    <span className='inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800'>
+                    <Badge tone='warning' size='sm'>
                       {t('letteringProperty.staleBadge')}
-                    </span>
+                    </Badge>
                   </summary>
                   <div className='mt-2 space-y-2'>
                     <p>
