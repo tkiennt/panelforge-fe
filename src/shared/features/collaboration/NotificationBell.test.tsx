@@ -90,7 +90,10 @@ describe('NotificationBell', () => {
     localStorage.clear();
     vi.mocked(notificationService.markAsRead).mockResolvedValue(1);
     vi.mocked(notificationService.markAllAsRead).mockResolvedValue(2);
-    vi.mocked(chapterService.getChapterById).mockResolvedValue({ id: 'chap', seriesId: 'se-1' } as any);
+    vi.mocked(chapterService.getChapterById).mockResolvedValue({
+      id: 'chap',
+      seriesId: 'se-1',
+    } as any);
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({
       id: 'se-1',
       workspaceId: 'ws-1',
@@ -256,7 +259,7 @@ describe('NotificationBell', () => {
     expect(notificationService.markAsRead).toHaveBeenCalledWith('n-v3');
     await waitFor(() =>
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-v3',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-v3&tab=grid',
       ),
     );
   });
@@ -289,7 +292,7 @@ describe('NotificationBell', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('location')).toHaveTextContent(
-          '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-42',
+          '/workspaces/ws-1/series/se-1/production?chapter=chap-42&tab=grid',
         );
       });
       expect(screen.getByTestId('location').textContent).not.toContain('my-work');
@@ -452,7 +455,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-ready-lock'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-2/series/se-other/workspace?chapterId=chap-lock',
+        '/workspaces/ws-2/series/se-other/production?chapter=chap-lock&tab=grid',
       );
     });
 
@@ -461,7 +464,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-stale-cells'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-stale',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-stale&tab=grid',
       );
     });
 
@@ -470,7 +473,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-lot-escalated'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-escalated',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-escalated&tab=grid',
       );
     });
   });
@@ -672,7 +675,7 @@ describe('NotificationBell', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-loop',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-loop&tab=grid',
       );
     });
   });
@@ -697,10 +700,14 @@ describe('getNotificationBadge', () => {
     expect(badge.bg).toBe('bg-studio-accent-soft');
     expect(badge.text).toBe('text-orange-600');
     expect(badge.border).toBe('border-orange-200');
-    expect(badge.containerClass).toContain('bg-studio-accent-soft text-orange-600 border-orange-200');
+    expect(badge.containerClass).toContain(
+      'bg-studio-accent-soft text-orange-600 border-orange-200',
+    );
 
     const publication = getNotificationBadge('ChapterReadyForPublication');
-    expect(publication.containerClass).toContain('bg-studio-accent-soft text-orange-600 border-orange-200');
+    expect(publication.containerClass).toContain(
+      'bg-studio-accent-soft text-orange-600 border-orange-200',
+    );
   });
 
   it('trả về FileEdit với tông xanh dương cho thông báo Đã sửa xong', () => {
@@ -737,7 +744,9 @@ describe('getNotificationBadge', () => {
     const assigned = getNotificationBadge('AssignmentAssigned');
     const fallback = getNotificationBadge('UnknownType');
     expect(assigned.containerClass).toContain('bg-indigo-50 text-indigo-600 border-indigo-200');
-    expect(fallback.containerClass).toContain('bg-studio-hover text-studio-ink-muted border-studio-line-soft');
+    expect(fallback.containerClass).toContain(
+      'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
+    );
   });
 
   it('trả về tông cảnh báo nhất quán cho BibleChangeAffectsChapters (TASK-417)', () => {
@@ -899,7 +908,12 @@ describe('NotificationBell — thông báo của studio khác (TASK-42.6 #3, pla
     async (role) => {
       seriesB(role);
       await clickOnly(
-        notification({ id: 'n-b', type: 'AssignmentReady', assignmentId: null, chapterId: 'chap-B' }),
+        notification({
+          id: 'n-b',
+          type: 'AssignmentReady',
+          assignmentId: null,
+          chapterId: 'chap-B',
+        }),
       );
 
       await waitFor(() => {
@@ -915,7 +929,12 @@ describe('NotificationBell — thông báo của studio khác (TASK-42.6 #3, pla
   it('việc V2 có assignmentId cũng mở khung chương của studio B, không mở màn chọn chương cũ', async () => {
     seriesB('Artist');
     await clickOnly(
-      notification({ id: 'n-v2', type: 'AssignmentApproved', assignmentId: 'asg-B', chapterId: 'chap-B' }),
+      notification({
+        id: 'n-v2',
+        type: 'AssignmentApproved',
+        assignmentId: 'asg-B',
+        chapterId: 'chap-B',
+      }),
     );
 
     await waitFor(() => {
