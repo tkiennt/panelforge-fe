@@ -32,6 +32,7 @@ import { BrandMark } from '@/shared/components/BrandMark';
 import { SIDEBAR_ID, SIDEBAR_THEMES, type SidebarTheme } from './sidebarTheme';
 import { COLOR_MODES, IS_DARK_MODE_ENABLED, type ColorMode } from './colorMode';
 import { useColorMode } from './useColorMode';
+import { buildBackLink } from './nav/buildNav';
 import { readStudioSidebarArtwork, STUDIO_SIDEBAR_ARTWORK } from './studioSidebarArtwork';
 
 /** Ảnh đại diện người dùng; ảnh lỗi/không có thì hiện chữ viết tắt (giống header AppShell). */
@@ -723,24 +724,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     if (['production', 'chapters', 'export', 'workspace'].includes(screen)) return 'production';
     return 'overview';
   };
-  const backToStudioHref = workspaceId
-    ? isMemberRole && seriesId
-      ? buildSeriesPath(workspaceId, seriesId, 'my-work')
-      : isEditor || isMemberRole
-        ? `/workspaces/${workspaceId}/overview`
-        : isProducer
-          ? buildStudioOverviewUrl(workspaceId)
-          : `/workspaces/${workspaceId}/series`
-    : '/workspaces';
-
-  // Một nhãn cho lối về cấp studio, dùng ở đầu thanh bên và trong menu đổi series.
-  const backLabel = isProducer
-    ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
-    : isLettererSeries
-      ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
-      : isEditorSeries
-        ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
-        : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio');
+  // Lối về luôn lên đúng một cấp: series → tổng quan studio, studio → tất cả studio (plan 17 §3.7).
+  const { href: backToStudioHref, label: backLabel } = buildBackLink(workspaceId, seriesId, t);
   const studioName = activeWorkspace?.name || t('navigation.producer.studioGroup', 'Studio');
 
   const trackMenuHl = (el: HTMLElement) =>
@@ -1089,10 +1074,6 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                     <small>Manga Production Studio</small>
                   </span>
                 </span>
-              ) : isProducer && !seriesId ? (
-                <span className='pf-sb-text px-1 text-xs font-bold uppercase tracking-wider truncate'>
-                  {studioName}
-                </span>
               ) : (
                 <button
                   type='button'
@@ -1134,7 +1115,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
               {profileAppearance && (
                 <BrandMark size={18} tone={theme === 'paper' ? 'ink' : 'paper'} />
               )}
-              {!profileAppearance && (!isProducer || seriesId) && (
+              {!profileAppearance && (
                 <button
                   type='button'
                   data-testid='sidebar-workspace-switcher'
