@@ -18,7 +18,8 @@ const variantClasses: Record<ButtonVariant, string> = {
     'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 focus-visible:outline-amber-600',
   danger:
     'border border-rose-300 bg-studio-paper-pure text-rose-700 hover:bg-rose-50 focus-visible:outline-rose-600',
-  ghost: 'bg-transparent text-studio-ink-muted hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
+  ghost:
+    'bg-transparent text-studio-ink-muted hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -53,6 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
+      data-variant={variant}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(

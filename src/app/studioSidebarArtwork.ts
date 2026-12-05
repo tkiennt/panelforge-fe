@@ -15,12 +15,12 @@ export const STUDIO_SIDEBAR_ARTWORK = [
 export type StudioSidebarArtworkId = (typeof STUDIO_SIDEBAR_ARTWORK)[number]['id'];
 const storageKey = 'pf.profile.sidebar-artwork';
 
-export function readStudioSidebarArtwork(): StudioSidebarArtworkId {
+export function readStudioSidebarArtwork(): StudioSidebarArtworkId | null {
   try {
     const saved = localStorage.getItem(storageKey);
-    return STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === saved)?.id ?? 'default';
+    return STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === saved)?.id ?? null;
   } catch {
-    return 'default';
+    return null;
   }
 }
 

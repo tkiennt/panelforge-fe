@@ -45,6 +45,7 @@ export function SessionsDialog({
 
   return (
     <Modal
+      className='profile-account-dialog'
       isOpen
       onClose={onClose}
       closeLabel={t('profile.close')}

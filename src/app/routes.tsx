@@ -41,6 +41,7 @@ import { getRoleDefaultPath } from '@/roles/roles';
 import {
   buildLettererDeskUrl,
   buildEditorTranslationReviewUrl,
+  buildSeriesPath,
   buildWorkspacePath,
 } from './routePaths';
 import { AuthLayout } from '@/roles/guest/views/AuthLayout';
@@ -316,6 +317,45 @@ const SeriesBibleView = lazy(() =>
     default: m.SeriesBibleView,
   })),
 );
+
+function SeriesBibleRoute({
+  onSelectSeries,
+  ...props
+}: React.ComponentProps<typeof SeriesBibleView>) {
+  const [params, setParams] = useSearchParams();
+  const { workspaceId, seriesId } = useParams();
+  const navigate = useNavigate();
+  const selectSeries = React.useCallback(
+    (project: MangaProject) => {
+      onSelectSeries?.(project);
+      if (workspaceId) navigate(buildSeriesPath(workspaceId, project.id, 'bible'));
+    },
+    [navigate, onSelectSeries, workspaceId],
+  );
+  const editor = props.workspaceRole === 'EDITOR';
+  // `entityId` là tham số cũ (bị đổi thành `entry`), nên trang chi tiết dùng `workbench` riêng.
+  if ((editor || props.workspaceRole === 'LETTERER') && !params.get('workbench')) {
+    return <EditorSeriesBibleView workspaceRole={props.workspaceRole} readOnly={!editor} />;
+  }
+  return (
+    <SeriesBibleView
+      key={seriesId}
+      {...props}
+      workspaceId={workspaceId}
+      onSelectSeries={selectSeries}
+      onCloseWorkbench={
+        params.has('workbench')
+          ? () => {
+              const next = new URLSearchParams(params);
+              next.delete('workbench');
+              next.delete('revisionId');
+              setParams(next, { replace: true });
+            }
+          : undefined
+      }
+    />
+  );
+}
 const MyWorkView = lazy(() =>
   import('@/shared/features/collaboration/MyWorkView').then((m) => ({ default: m.MyWorkView })),
 );
@@ -631,6 +671,23 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     >
       {screen}
     </RequireWorkspaceRole>
+  );
+
+  const seriesBibleScreen = (
+    <SeriesBibleRoute
+      workspaceRole={effectiveRole}
+      renderContributorOverview={(overview) => (
+        <EditorSeriesBibleView readOnly className='p-0 max-md:p-0' {...overview} />
+      )}
+      activeProject={activeProject}
+      currentUserId={currentUserInfo?.id}
+      onAddEntity={handleAddEntity}
+      onSelectSeries={setActiveProject}
+      onEditEntity={(e) =>
+        showToast('Series Bible', t('navigation.app.openEntityDetail', { name: e.name }))
+      }
+      onShowToast={showToast}
+    />
   );
 
   const appCurrentUser = {
@@ -1087,49 +1144,13 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           PRODUCER: (
-                            <CanonicalBibleParams {...rp}>
-                              <SeriesBibleView
-                                activeProject={activeProject}
-                                onAddEntity={handleAddEntity}
-                                onSelectSeries={(p) => setActiveProject(p)}
-                                onEditEntity={(e) =>
-                                  showToast(
-                                    'Series Bible',
-                                    t('navigation.app.openEntityDetail', { name: e.name }),
-                                  )
-                                }
-                                onShowToast={showToast}
-                              />
-                            </CanonicalBibleParams>
+                            <CanonicalBibleParams {...rp}>{seriesBibleScreen}</CanonicalBibleParams>
                           ),
                           EDITOR: (
-                            <CanonicalBibleParams {...rp}>
-                              <EditorSeriesBibleView workspaceRole='EDITOR' />
-                            </CanonicalBibleParams>
+                            <CanonicalBibleParams {...rp}>{seriesBibleScreen}</CanonicalBibleParams>
                           ),
-                          LETTERER: <EditorSeriesBibleView readOnly />,
                         }}
-                        fallback={
-                          <SeriesBibleView
-                            renderContributorOverview={(overview) => (
-                              <EditorSeriesBibleView
-                                readOnly
-                                className='p-0 max-md:p-0'
-                                {...overview}
-                              />
-                            )}
-                            activeProject={activeProject}
-                            onAddEntity={handleAddEntity}
-                            onSelectSeries={(p) => setActiveProject(p)}
-                            onEditEntity={(e) =>
-                              showToast(
-                                'Series Bible',
-                                t('navigation.app.openEntityDetail', { name: e.name }),
-                              )
-                            }
-                            onShowToast={showToast}
-                          />
-                        }
+                        fallback={seriesBibleScreen}
                       />,
                     )}
                   />

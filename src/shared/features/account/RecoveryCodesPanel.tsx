@@ -45,11 +45,14 @@ export const RecoveryCodesPanel: React.FC<RecoveryCodesPanelProps> = ({
   return (
     <section
       aria-labelledby='pf-2fa-recovery-title'
-      className='space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4 text-left'
+      className='space-y-3 rounded-xl border border-[var(--studio-status-warning-line)] bg-[var(--studio-status-warning-soft)] p-4 text-left'
       data-testid='recovery-codes-panel'
     >
       <div className='flex items-start gap-2'>
-        <LifeBuoy className='mt-0.5 size-4 shrink-0 text-amber-700' aria-hidden='true' />
+        <LifeBuoy
+          className='mt-0.5 size-4 shrink-0 text-[var(--studio-status-warning)]'
+          aria-hidden='true'
+        />
         <div>
           <h3 id='pf-2fa-recovery-title' className='text-sm font-bold text-studio-ink'>
             {t('profile.twoFactorModal.recoveryTitle')}
@@ -61,7 +64,7 @@ export const RecoveryCodesPanel: React.FC<RecoveryCodesPanelProps> = ({
       </div>
 
       <ol
-        className='grid select-all grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-4 py-3 font-mono text-sm font-semibold tracking-wider text-studio-ink'
+        className='grid select-all grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg border border-studio-line bg-studio-surface-2 px-4 py-3 font-mono text-sm font-semibold tracking-wider text-studio-ink'
         aria-label={t('profile.twoFactorModal.recoveryTitle')}
       >
         {codes.map((code) => (
@@ -90,7 +93,7 @@ export const RecoveryCodesPanel: React.FC<RecoveryCodesPanelProps> = ({
           type='checkbox'
           checked={acknowledged}
           onChange={(e) => onAcknowledgedChange(e.target.checked)}
-          className='mt-0.5 size-4 rounded border-studio-line text-orange-600 focus:ring-orange-500'
+          className='mt-0.5 size-4 rounded border-studio-line-strong text-studio-accent-dark focus:ring-[var(--studio-focus-ring)]'
         />
         {t('profile.twoFactorModal.recoverySavedAck')}
       </label>

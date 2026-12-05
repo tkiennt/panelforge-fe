@@ -333,6 +333,8 @@ interface BibleEntityDetailModalProps {
   isArtist?: boolean;
   isWriter?: boolean;
   isEditor?: boolean;
+  workspaceRole?: string | null;
+  currentUserId?: string;
   canCreateDraft?: boolean;
   canEndorse?: boolean;
   canRequestRework?: boolean;
@@ -386,6 +388,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   isArtist = false,
   isWriter = false,
   isEditor = false,
+  workspaceRole,
+  currentUserId,
   canCreateDraft = true,
   canEndorse = false,
   canRequestRework = canEndorse,
@@ -469,6 +473,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
   // User workspace role detection
   const currentRole = useMemo(() => {
+    if (workspaceRole !== undefined) return normalizeWorkspaceRole(workspaceRole);
     try {
       const rawWs = localStorage.getItem('activeWorkspace');
       const ws = rawWs ? JSON.parse(rawWs) : null;
@@ -479,7 +484,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     } catch {
       return null;
     }
-  }, []);
+  }, [workspaceRole]);
 
   const isProducerUser = isProducer || currentRole === 'PRODUCER';
   const isArtistUser = isArtist || currentRole === 'ARTIST';
@@ -490,8 +495,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     (!isProducerUser && canCreateDraft && !isArtistUser && !isEditorUser);
 
   const effectiveCanCreateDraft = canCreateDraft || isWriterUser;
-  // §5.1: Producer chỉ đọc nhận xét concept; server trả 403 khi Producer không giữ vai chuyên môn
-  const canComment = !isProducerUser || isWriterUser || isEditorUser || isArtistUser;
+  // Khớp quyền ở server: Writer, Editor tạo nhận xét; Artist chỉ trả lời.
+  const canComment = isWriterUser || isEditorUser;
+  const canReply = canComment || isArtistUser;
   const [localDefinedForId, setLocalDefinedForId] = useState<string | null>(null);
   const [isLocalDefineOpen, setIsLocalDefineOpen] = useState(false);
   const [cancelingReplacementId, setCancelingReplacementId] = useState<string | null>(null);
@@ -745,7 +751,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   }, [seriesId, entity.id, activeRevision?.id]);
 
   const handleCreateComment = async () => {
-    if (!seriesId || !entity.id || !activeRevision?.id || !newCommentText.trim()) return;
+    if (!canComment || !seriesId || !entity.id || !activeRevision?.id || !newCommentText.trim())
+      return;
     setSubmittingComment(true);
     try {
       await bibleService.createConceptComment(seriesId, entity.id, activeRevision.id, {
@@ -767,7 +774,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
   const handleReplyComment = async (parentCommentId: string) => {
     const text = replyTextMap[parentCommentId]?.trim();
-    if (!seriesId || !entity.id || !activeRevision?.id || !text) return;
+    if (!canReply || !seriesId || !entity.id || !activeRevision?.id || !text) return;
     setSubmittingComment(true);
     try {
       await bibleService.replyConceptComment(
@@ -1342,6 +1349,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     (lifecycleStatus === 'Draft' && (isVisualDesign ? isArtistUser : canEndorse)) ||
     (lifecycleStatus === 'ConceptSubmitted' && canEndorse) ||
     (lifecycleStatus === 'ReworkRequired' && isArtistUser);
+  const isEditorOwnSubmission = Boolean(
+    isEditorUser && currentUserId && activeRevision?.artistUserId === currentUserId,
+  );
+  const canRequestArtworkRework = canRequestRework && !isEditorOwnSubmission;
 
   // Nhập trực tiếp các trường đặc tả còn trống → lưu thành bản nháp mới (append-only).
   const [specDraft, setSpecDraft] = useState<Record<string, string>>({});
@@ -1788,19 +1799,20 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         <div
           className={`grid grid-cols-1 items-start gap-3 min-w-0 ${
             isVisualDesign ? '' : 'xl:h-[calc(100dvh-12rem)] xl:min-h-[32rem] xl:items-stretch'
-          } ${
-            // Artist không có cột ngữ cảnh kịch bản → không chừa cột 20rem trống.
-            isArtistUser ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'
-          }`}
+          } ${isArtistUser || isVisualDesign ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'}`}
         >
           {/* ================= SIDEBAR: ngữ cảnh kịch bản · phiên bản ================= */}
           {!isArtistUser && (
             <aside
               aria-label={t('bible.detailModal.navSidebarAria', 'Điều hướng mục Series Bible')}
-              className='order-2 flex w-full min-w-0 flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start xl:h-full xl:min-h-0 xl:grid-cols-1 xl:grid-rows-[minmax(0,0.65fr)_minmax(0,1.35fr)] xl:items-stretch'
+              className={
+                isVisualDesign
+                  ? 'order-2 flex w-full min-w-0 flex-col gap-3'
+                  : 'order-2 flex w-full min-w-0 flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start xl:h-full xl:min-h-0 xl:grid-cols-1 xl:grid-rows-[minmax(0,0.65fr)_minmax(0,1.35fr)] xl:items-stretch'
+              }
               data-testid='bible-workbench-sidebar'
             >
-              {seriesId && (
+              {seriesId && !isVisualDesign && (
                 <section
                   className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm xl:min-h-0'
                   data-testid='bible-usages'
@@ -2022,34 +2034,37 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </div>
                   )}
 
-                  {/* AUDIT TRAIL GỘP TRỰC TIẾP VÀO VERSION CARD */}
-                  <div className='flex min-h-0 flex-1 flex-col gap-2 pt-2 border-t border-studio-line-soft/80'>
-                    <div className='font-bold text-xs uppercase tracking-wider text-studio-ink-muted flex items-center justify-between'>
-                      <span>{t('bible.detailModal.changeHistoryTitle')}</span>
-                      <span className='text-xs font-normal text-studio-ink-subtle'>
-                        {t('bible.detailModal.eventCount', { count: auditLogs.length })}
-                      </span>
-                    </div>
+                  {!isVisualDesign && (
+                    <div className='flex min-h-0 flex-1 flex-col gap-2 pt-2 border-t border-studio-line-soft/80'>
+                      <div className='font-bold text-xs uppercase tracking-wider text-studio-ink-muted flex items-center justify-between'>
+                        <span>{t('bible.detailModal.changeHistoryTitle')}</span>
+                        <span className='text-xs font-normal text-studio-ink-subtle'>
+                          {t('bible.detailModal.eventCount', { count: auditLogs.length })}
+                        </span>
+                      </div>
 
-                    <div className='space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar pr-0.5 text-xs xl:max-h-none xl:flex-1'>
-                      {auditLogs.map((log, i) => (
-                        <div
-                          key={i}
-                          className='p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft flex items-start justify-between gap-2 text-xs'
-                        >
-                          <div className='min-w-0 space-y-0.5'>
-                            <strong className='block truncate text-studio-ink'>{log.actor}</strong>
-                            <span className='block line-clamp-2 text-studio-ink-muted'>
-                              {log.action}
+                      <div className='space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar pr-0.5 text-xs xl:max-h-none xl:flex-1'>
+                        {auditLogs.map((log, i) => (
+                          <div
+                            key={i}
+                            className='p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft flex items-start justify-between gap-2 text-xs'
+                          >
+                            <div className='min-w-0 space-y-0.5'>
+                              <strong className='block truncate text-studio-ink'>
+                                {log.actor}
+                              </strong>
+                              <span className='block line-clamp-2 text-studio-ink-muted'>
+                                {log.action}
+                              </span>
+                            </div>
+                            <span className='text-xs text-studio-ink-subtle shrink-0 font-medium'>
+                              {log.time}
                             </span>
                           </div>
-                          <span className='text-xs text-studio-ink-subtle shrink-0 font-medium'>
-                            {log.time}
-                          </span>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </aside>
@@ -2154,20 +2169,18 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             <div
               className={`grid min-h-0 grid-cols-1 gap-3 items-start min-w-0 xl:h-full xl:items-stretch ${
                 isVisualDesign
-                  ? selectedImageUrl
-                    ? 'lg:grid-cols-2 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,1fr)]'
-                    : 'xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]'
+                  ? 'lg:grid-cols-2 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,1fr)]'
                   : ''
               }`}
             >
               <section
-                className={`min-w-0 self-start ${isArtistUser ? 'space-y-3' : 'xl:h-full xl:min-h-0'}`}
+                className={`min-w-0 self-start ${isVisualDesign || isArtistUser ? 'space-y-3' : 'xl:h-full xl:min-h-0'}`}
                 data-testid='bible-spec-column'
               >
                 {/* CARD 1: THÔNG TIN ĐẶC TẢ THU GỌN (METADATA SPECS) — Artist chỉ đọc ghi chú nên giữ thẻ gọn */}
                 <div
                   className={`flex h-fit flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm ${
-                    isArtistUser ? '' : 'xl:h-full xl:min-h-0'
+                    isVisualDesign || isArtistUser ? '' : 'xl:h-full xl:min-h-0'
                   }`}
                 >
                   <div className='flex items-center justify-between relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-5 py-3'>
@@ -2458,7 +2471,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     )}
                   </div>
                 </div>
-                {isArtistUser && <ArtistEntryContext usages={usages} seriesId={seriesId} />}
+                {(isVisualDesign || isArtistUser) && (
+                  <ArtistEntryContext
+                    usages={usages}
+                    seriesId={seriesId}
+                    canOpenArtistChapter={isArtistUser}
+                  />
+                )}
               </section>
 
               {isVisualDesign && (
@@ -2869,6 +2888,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           {/* Editor Confirm (= Lock Canon) Action per Q20/Q22 */}
                           {isEditorUser &&
                             !isProducerUser &&
+                            !isEditorOwnSubmission &&
                             (entity.isVisualDesign ?? (isCharacter || isLocation || isProp)) &&
                             activeRevision &&
                             activeRevision.reviewStatus !== 'CanonLocked' && (
@@ -2911,7 +2931,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             )}
 
                           {/* Request Rework Action (Writer + Editor + Producer per Q22) */}
-                          {canRequestRework && activeRevision && selectedImageUrl && (
+                          {canRequestArtworkRework && activeRevision && selectedImageUrl && (
                             <button
                               type='button'
                               disabled={activeRevision.reviewStatus === 'CanonLocked' || isLocking}
@@ -3040,255 +3060,256 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 </section>
               )}
               {/* CONCEPT REVIEW: COMMENTS (BIB-10 FE) — cột phải, luôn hiện ô nhận xét */}
-              {isVisualDesign && selectedImageUrl && (
+              {isVisualDesign && (
                 <section
                   className='min-w-0 self-start space-y-3'
                   data-testid='bible-comments-column'
                 >
-                  <div
-                    id='concept-comments-section'
-                    className='flex min-w-0 flex-col gap-3 rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]'
-                    data-testid='concept-comments-section'
-                    tabIndex={-1}
-                  >
-                    <div className='flex items-center justify-between'>
-                      <div className='flex items-center gap-2 text-xs sm:text-sm font-bold text-studio-ink'>
-                        <MessageSquare className='w-4 h-4 text-studio-ink-subtle' />
-                        <span>
-                          {t('bible.detailModal.conceptCommentsTitle', 'Nhận xét Concept Art')}
-                        </span>
-                        <span className='px-2 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted text-xs font-semibold'>
-                          {conceptComments.length}
-                        </span>
+                  {selectedImageUrl && (
+                    <div
+                      id='concept-comments-section'
+                      className='flex min-w-0 flex-col gap-3 rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]'
+                      data-testid='concept-comments-section'
+                      tabIndex={-1}
+                    >
+                      <div className='flex items-center justify-between'>
+                        <div className='flex items-center gap-2 text-xs sm:text-sm font-bold text-studio-ink'>
+                          <MessageSquare className='w-4 h-4 text-studio-ink-subtle' />
+                          <span>
+                            {t('bible.detailModal.conceptCommentsTitle', 'Nhận xét Concept Art')}
+                          </span>
+                          <span className='px-2 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted text-xs font-semibold'>
+                            {conceptComments.length}
+                          </span>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Comments List */}
-                    {loadingComments ? (
-                      <div className='py-4 text-center text-xs text-studio-ink-subtle'>
-                        {t('bible.detailModal.loadingComments', 'Đang tải nhận xét...')}
-                      </div>
-                    ) : conceptComments.length === 0 ? (
-                      <div className='p-3 text-center text-xs text-studio-ink-subtle italic bg-studio-paper-warm/60 rounded-xl border border-studio-line-soft/60'>
-                        {t(
-                          'bible.detailModal.noCommentsYet',
-                          'Chưa có nhận xét nào cho bản vẽ này.',
-                        )}
-                      </div>
-                    ) : (
-                      <div className='space-y-2.5'>
-                        {conceptComments.map((c) => {
-                          const isResolved = Boolean(c.resolvedAt);
-                          const authorName =
-                            c.authorDisplayName?.trim() ||
-                            c.authorName?.trim() ||
-                            t('bible.detailModal.memberLabel', 'Thành viên');
-                          const authorRole = normalizeWorkspaceRole(c.authorRole);
-                          return (
-                            <div
-                              key={c.id}
-                              className={`p-3 rounded-xl border text-xs space-y-2 transition-all ${
-                                isResolved
-                                  ? 'bg-studio-paper-warm/70 border-studio-line-soft text-studio-ink-subtle opacity-80'
-                                  : 'bg-studio-paper-pure border-studio-line-soft shadow-2xs text-studio-ink'
-                              }`}
-                              data-testid={`concept-comment-${c.id}`}
-                            >
-                              <div className='flex items-center justify-between gap-2'>
-                                <div className='flex items-center gap-2 min-w-0'>
-                                  <span className='font-bold text-studio-ink truncate'>
-                                    {authorName}
-                                  </span>
-                                  {authorRole && (
-                                    <span className='whitespace-nowrap rounded-full bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'>
-                                      {authorRole === 'WRITER'
-                                        ? t('bible.detailModal.roleWriter')
-                                        : authorRole === 'ARTIST'
-                                          ? t('bible.detailModal.roleArtist')
-                                          : authorRole === 'EDITOR'
-                                            ? t('bible.detailModal.roleEditor')
-                                            : t('bible.detailModal.roleViewer')}
-                                    </span>
-                                  )}
-                                  <span className='text-studio-ink-subtle font-mono text-xs'>
-                                    {new Date(c.createdAt).toLocaleDateString('vi-VN')}
-                                  </span>
-                                </div>
-                                <div className='flex items-center gap-1.5 shrink-0'>
-                                  {isResolved && (
-                                    <span className='inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200'>
-                                      <Check className='w-3 h-3 text-emerald-600' />
-                                      {t('bible.detailModal.resolvedBadge', 'Đã giải quyết')}
-                                    </span>
-                                  )}
-                                  {(isWriterUser || isEditorUser) && (
-                                    <button
-                                      type='button'
-                                      onClick={() => void handleResolveComment(c.id, isResolved)}
-                                      className='px-2 py-0.5 text-xs font-medium text-studio-ink-muted hover:text-studio-ink bg-studio-hover hover:bg-studio-track rounded border border-studio-line-soft transition cursor-pointer'
-                                      data-testid={`resolve-comment-btn-${c.id}`}
-                                      title={
-                                        isResolved
-                                          ? t(
-                                              'bible.detailModal.reopenCommentTitle',
-                                              'Mở lại nhận xét',
-                                            )
-                                          : t(
-                                              'bible.detailModal.resolveCommentTitle',
-                                              'Đánh dấu đã giải quyết',
-                                            )
-                                      }
-                                    >
-                                      {isResolved
-                                        ? t('bible.detailModal.reopenBtn', 'Mở lại')
-                                        : t('bible.detailModal.resolveBtn', 'Giải quyết')}
-                                    </button>
-                                  )}
-                                  {canComment && (
-                                    <button
-                                      type='button'
-                                      onClick={() =>
-                                        setActiveReplyId(activeReplyId === c.id ? null : c.id)
-                                      }
-                                      className='px-2 py-0.5 text-xs font-medium text-studio-ink-subtle hover:text-studio-ink bg-studio-hover hover:bg-studio-track rounded border border-studio-line transition cursor-pointer flex items-center gap-1'
-                                      data-testid={`reply-comment-btn-${c.id}`}
-                                    >
-                                      <CornerDownRight className='w-3 h-3' />
-                                      <span>{t('bible.detailModal.replyBtn', 'Trả lời')}</span>
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              <p className='text-xs leading-relaxed text-studio-ink whitespace-pre-wrap'>
-                                {c.body}
-                              </p>
-
-                              {/* Nested Replies */}
-                              {c.replies && c.replies.length > 0 && (
-                                <div className='pl-3 border-l-2 border-studio-line-soft space-y-1.5 pt-1 mt-1'>
-                                  {c.replies.map((r) => {
-                                    const replyAuthorName =
-                                      r.authorDisplayName?.trim() ||
-                                      r.authorName?.trim() ||
-                                      t('bible.detailModal.memberLabel', 'Thành viên');
-                                    return (
-                                      <div
-                                        key={r.id}
-                                        className='bg-studio-paper-warm p-2 rounded-lg text-xs space-y-1'
-                                      >
-                                        <div className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
-                                          <span className='font-bold text-studio-ink'>
-                                            {replyAuthorName}
-                                          </span>
-                                          <span className='font-mono'>
-                                            {new Date(r.createdAt).toLocaleDateString('vi-VN')}
-                                          </span>
-                                        </div>
-                                        <p className='text-studio-ink-muted'>{r.body}</p>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-
-                              {/* Inline Reply Box */}
-                              {activeReplyId === c.id && (
-                                <div className='pt-2 flex items-center gap-2'>
-                                  <input
-                                    type='text'
-                                    value={replyTextMap[c.id] || ''}
-                                    onChange={(e) =>
-                                      setReplyTextMap((prev) => ({
-                                        ...prev,
-                                        [c.id]: e.target.value,
-                                      }))
-                                    }
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter' && !e.shiftKey) {
-                                        if (
-                                          e.nativeEvent?.isComposing ||
-                                          (e as any).keyCode === 229
-                                        )
-                                          return;
-                                        e.preventDefault();
-                                        void handleReplyComment(c.id);
-                                      }
-                                    }}
-                                    placeholder={t(
-                                      'bible.detailModal.replyPlaceholder',
-                                      'Viết câu trả lời...',
-                                    )}
-                                    className='min-w-0 flex-1 px-3 py-1.5 text-xs bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:ring-1 focus:ring-studio-accent'
-                                    data-testid={`reply-input-${c.id}`}
-                                  />
-                                  <button
-                                    type='button'
-                                    disabled={submittingComment || !replyTextMap[c.id]?.trim()}
-                                    onClick={() => void handleReplyComment(c.id)}
-                                    className='shrink-0 px-3 py-1.5 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition cursor-pointer flex items-center gap-1'
-                                    data-testid={`submit-reply-btn-${c.id}`}
-                                  >
-                                    <Send className='w-3 h-3' />
-                                    <span>{t('bible.detailModal.sendReply', 'Gửi')}</span>
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Add Comment Input */}
-                    {canComment && (
-                      <div className='pt-2 flex items-center gap-2'>
-                        <input
-                          type='text'
-                          value={newCommentText}
-                          onChange={(e) => setNewCommentText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
-                              if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) return;
-                              e.preventDefault();
-                              void handleCreateComment();
-                            }
-                          }}
-                          placeholder={t(
-                            'bible.detailModal.newCommentPlaceholder',
-                            'Thêm nhận xét về bản vẽ Concept Art...',
+                      {/* Comments List */}
+                      {loadingComments ? (
+                        <div className='py-4 text-center text-xs text-studio-ink-subtle'>
+                          {t('bible.detailModal.loadingComments', 'Đang tải nhận xét...')}
+                        </div>
+                      ) : conceptComments.length === 0 ? (
+                        <div className='p-3 text-center text-xs text-studio-ink-subtle italic bg-studio-paper-warm/60 rounded-xl border border-studio-line-soft/60'>
+                          {t(
+                            'bible.detailModal.noCommentsYet',
+                            'Chưa có nhận xét nào cho bản vẽ này.',
                           )}
-                          className='min-w-0 flex-1 px-3 py-2 text-xs bg-studio-paper-warm hover:bg-studio-paper-pure border border-studio-line-soft rounded-xl focus:outline-none focus:ring-1 focus:ring-studio-accent transition'
-                          data-testid='create-concept-comment-input'
-                        />
-                        <button
-                          type='button'
-                          disabled={submittingComment || !newCommentText.trim()}
-                          onClick={() => void handleCreateComment()}
-                          className='shrink-0 px-3 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
-                          data-testid='create-concept-comment-btn'
-                        >
-                          <Send className='w-3.5 h-3.5' />
-                          <span>{t('bible.detailModal.sendComment', 'Gửi nhận xét')}</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  {isArtistUser && (
-                    <ArtistEntryProgress
-                      reviewStatus={activeRevision?.reviewStatus}
-                      reworkFeedback={activeRevision?.reworkFeedback}
-                      hasDrawing={Boolean(selectedImageUrl)}
-                      hasAngles={Boolean(entity.gallery && entity.gallery.length > 0)}
-                      anglesLabel={visualCardInfo.tab2}
-                      auditLogs={auditLogs}
-                      onUpload={
-                        onSubmitConceptFile && !isStubEntity
-                          ? () => conceptFileInputRef.current?.click()
-                          : undefined
-                      }
-                    />
+                        </div>
+                      ) : (
+                        <div className='space-y-2.5'>
+                          {conceptComments.map((c) => {
+                            const isResolved = Boolean(c.resolvedAt);
+                            const authorName =
+                              c.authorDisplayName?.trim() ||
+                              c.authorName?.trim() ||
+                              t('bible.detailModal.memberLabel', 'Thành viên');
+                            const authorRole = normalizeWorkspaceRole(c.authorRole);
+                            return (
+                              <div
+                                key={c.id}
+                                className={`p-3 rounded-xl border text-xs space-y-2 transition-all ${
+                                  isResolved
+                                    ? 'bg-studio-paper-warm/70 border-studio-line-soft text-studio-ink-subtle opacity-80'
+                                    : 'bg-studio-paper-pure border-studio-line-soft shadow-2xs text-studio-ink'
+                                }`}
+                                data-testid={`concept-comment-${c.id}`}
+                              >
+                                <div className='flex items-center justify-between gap-2'>
+                                  <div className='flex items-center gap-2 min-w-0'>
+                                    <span className='font-bold text-studio-ink truncate'>
+                                      {authorName}
+                                    </span>
+                                    {authorRole && (
+                                      <span className='whitespace-nowrap rounded-full bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'>
+                                        {authorRole === 'WRITER'
+                                          ? t('bible.detailModal.roleWriter')
+                                          : authorRole === 'ARTIST'
+                                            ? t('bible.detailModal.roleArtist')
+                                            : authorRole === 'EDITOR'
+                                              ? t('bible.detailModal.roleEditor')
+                                              : t('bible.detailModal.roleViewer')}
+                                      </span>
+                                    )}
+                                    <span className='text-studio-ink-subtle font-mono text-xs'>
+                                      {new Date(c.createdAt).toLocaleDateString('vi-VN')}
+                                    </span>
+                                  </div>
+                                  <div className='flex items-center gap-1.5 shrink-0'>
+                                    {isResolved && (
+                                      <span className='inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200'>
+                                        <Check className='w-3 h-3 text-emerald-600' />
+                                        {t('bible.detailModal.resolvedBadge', 'Đã giải quyết')}
+                                      </span>
+                                    )}
+                                    {(isWriterUser || isEditorUser) && (
+                                      <button
+                                        type='button'
+                                        onClick={() => void handleResolveComment(c.id, isResolved)}
+                                        className='px-2 py-0.5 text-xs font-medium text-studio-ink-muted hover:text-studio-ink bg-studio-hover hover:bg-studio-track rounded border border-studio-line-soft transition cursor-pointer'
+                                        data-testid={`resolve-comment-btn-${c.id}`}
+                                        title={
+                                          isResolved
+                                            ? t(
+                                                'bible.detailModal.reopenCommentTitle',
+                                                'Mở lại nhận xét',
+                                              )
+                                            : t(
+                                                'bible.detailModal.resolveCommentTitle',
+                                                'Đánh dấu đã giải quyết',
+                                              )
+                                        }
+                                      >
+                                        {isResolved
+                                          ? t('bible.detailModal.reopenBtn', 'Mở lại')
+                                          : t('bible.detailModal.resolveBtn', 'Giải quyết')}
+                                      </button>
+                                    )}
+                                    {canReply && (
+                                      <button
+                                        type='button'
+                                        onClick={() =>
+                                          setActiveReplyId(activeReplyId === c.id ? null : c.id)
+                                        }
+                                        className='px-2 py-0.5 text-xs font-medium text-studio-ink-subtle hover:text-studio-ink bg-studio-hover hover:bg-studio-track rounded border border-studio-line transition cursor-pointer flex items-center gap-1'
+                                        data-testid={`reply-comment-btn-${c.id}`}
+                                      >
+                                        <CornerDownRight className='w-3 h-3' />
+                                        <span>{t('bible.detailModal.replyBtn', 'Trả lời')}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <p className='text-xs leading-relaxed text-studio-ink whitespace-pre-wrap'>
+                                  {c.body}
+                                </p>
+
+                                {/* Nested Replies */}
+                                {c.replies && c.replies.length > 0 && (
+                                  <div className='pl-3 border-l-2 border-studio-line-soft space-y-1.5 pt-1 mt-1'>
+                                    {c.replies.map((r) => {
+                                      const replyAuthorName =
+                                        r.authorDisplayName?.trim() ||
+                                        r.authorName?.trim() ||
+                                        t('bible.detailModal.memberLabel', 'Thành viên');
+                                      return (
+                                        <div
+                                          key={r.id}
+                                          className='bg-studio-paper-warm p-2 rounded-lg text-xs space-y-1'
+                                        >
+                                          <div className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
+                                            <span className='font-bold text-studio-ink'>
+                                              {replyAuthorName}
+                                            </span>
+                                            <span className='font-mono'>
+                                              {new Date(r.createdAt).toLocaleDateString('vi-VN')}
+                                            </span>
+                                          </div>
+                                          <p className='text-studio-ink-muted'>{r.body}</p>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {/* Inline Reply Box */}
+                                {canReply && activeReplyId === c.id && (
+                                  <div className='pt-2 flex items-center gap-2'>
+                                    <input
+                                      type='text'
+                                      value={replyTextMap[c.id] || ''}
+                                      onChange={(e) =>
+                                        setReplyTextMap((prev) => ({
+                                          ...prev,
+                                          [c.id]: e.target.value,
+                                        }))
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' && !e.shiftKey) {
+                                          if (
+                                            e.nativeEvent?.isComposing ||
+                                            (e as any).keyCode === 229
+                                          )
+                                            return;
+                                          e.preventDefault();
+                                          void handleReplyComment(c.id);
+                                        }
+                                      }}
+                                      placeholder={t(
+                                        'bible.detailModal.replyPlaceholder',
+                                        'Viết câu trả lời...',
+                                      )}
+                                      className='min-w-0 flex-1 px-3 py-1.5 text-xs bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:ring-1 focus:ring-studio-accent'
+                                      data-testid={`reply-input-${c.id}`}
+                                    />
+                                    <button
+                                      type='button'
+                                      disabled={submittingComment || !replyTextMap[c.id]?.trim()}
+                                      onClick={() => void handleReplyComment(c.id)}
+                                      className='shrink-0 px-3 py-1.5 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition cursor-pointer flex items-center gap-1'
+                                      data-testid={`submit-reply-btn-${c.id}`}
+                                    >
+                                      <Send className='w-3 h-3' />
+                                      <span>{t('bible.detailModal.sendReply', 'Gửi')}</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Add Comment Input */}
+                      {canComment && (
+                        <div className='pt-2 flex items-center gap-2'>
+                          <input
+                            type='text'
+                            value={newCommentText}
+                            onChange={(e) => setNewCommentText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                if (e.nativeEvent?.isComposing || (e as any).keyCode === 229)
+                                  return;
+                                e.preventDefault();
+                                void handleCreateComment();
+                              }
+                            }}
+                            placeholder={t(
+                              'bible.detailModal.newCommentPlaceholder',
+                              'Thêm nhận xét về bản vẽ Concept Art...',
+                            )}
+                            className='min-w-0 flex-1 px-3 py-2 text-xs bg-studio-paper-warm hover:bg-studio-paper-pure border border-studio-line-soft rounded-xl focus:outline-none focus:ring-1 focus:ring-studio-accent transition'
+                            data-testid='create-concept-comment-input'
+                          />
+                          <button
+                            type='button'
+                            disabled={submittingComment || !newCommentText.trim()}
+                            onClick={() => void handleCreateComment()}
+                            className='shrink-0 px-3 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
+                            data-testid='create-concept-comment-btn'
+                          >
+                            <Send className='w-3.5 h-3.5' />
+                            <span>{t('bible.detailModal.sendComment', 'Gửi nhận xét')}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   )}
+                  <ArtistEntryProgress
+                    reviewStatus={activeRevision?.reviewStatus}
+                    reworkFeedback={activeRevision?.reworkFeedback}
+                    hasDrawing={Boolean(selectedImageUrl)}
+                    hasAngles={Boolean(entity.gallery && entity.gallery.length > 0)}
+                    anglesLabel={visualCardInfo.tab2}
+                    auditLogs={auditLogs}
+                    onUpload={
+                      isArtistUser && onSubmitConceptFile && !isStubEntity
+                        ? () => conceptFileInputRef.current?.click()
+                        : undefined
+                    }
+                  />
                 </section>
               )}
             </div>
