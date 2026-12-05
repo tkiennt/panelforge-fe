@@ -424,4 +424,43 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
       });
     });
   });
+
+  describe('Cờ AI trước khi phát hành (TASK-425.10)', () => {
+    it('hiển thị tóm tắt cờ AI và nhãn AI trên trang có hasAiInFinal / hasUneditedAi', async () => {
+      vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+        {
+          id: 'p-1',
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          layoutFormat: 'Page',
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 300,
+          elementsCount: 0,
+          hasAiInFinal: true,
+          hasUneditedAi: true,
+        },
+        {
+          id: 'p-2',
+          chapterId: 'chap-1',
+          pageNumber: 2,
+          layoutFormat: 'Page',
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 300,
+          elementsCount: 0,
+          hasAiInFinal: false,
+          hasUneditedAi: false,
+        },
+      ]);
+
+      renderComponent({
+        chapterInfo: createChapterInfo({ phase: 'postProduction', locked: false, pageCount: 2 }),
+      });
+
+      expect(await screen.findByTestId('post-tab-ai-flags-summary')).toBeInTheDocument();
+      expect(screen.getByTestId('post-page-ai-chip-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('post-page-ai-chip-2')).not.toBeInTheDocument();
+    });
+  });
 });

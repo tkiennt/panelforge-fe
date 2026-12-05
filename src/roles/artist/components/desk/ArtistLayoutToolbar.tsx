@@ -1,11 +1,13 @@
-import React, { useRef } from 'react';
-import { Check, Crop, LayoutTemplate, Scissors, Upload } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Check, Crop, LayoutTemplate, PanelRightOpen, Scissors, Upload } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Spinner } from '@/shared/ui';
+import { ConfirmDialog, Spinner } from '@/shared/ui';
 
 interface ArtistLayoutToolbarProps {
   hasSketch: boolean;
   hasPanels: boolean;
+  /** TASK-430: true khi ít nhất một khung trên trang đã có ảnh (cần cảnh báo trước khi cắt lại từ ảnh nguyên trang). */
+  hasPanelArtworks?: boolean;
   isLayoutSaved: boolean;
   hasPendingArtwork?: boolean;
   isDetectingPanels: boolean;
@@ -19,6 +21,9 @@ interface ArtistLayoutToolbarProps {
   onSplitPanels: () => void;
   onRecutPanels?: () => void;
   onSaveLayout: () => void;
+  /** TASK-429: nút mở Inspector Drawer ở màn hình <1280px. */
+  onOpenInspector?: () => void;
+  inspectorLabel?: string;
 }
 
 const PRIMARY =
@@ -29,6 +34,7 @@ const SECONDARY =
 export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   hasSketch,
   hasPanels,
+  hasPanelArtworks = false,
   isLayoutSaved,
   hasPendingArtwork = false,
   isDetectingPanels,
@@ -42,20 +48,37 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   onSplitPanels,
   onRecutPanels,
   onSaveLayout,
+  onOpenInspector,
+  inspectorLabel,
 }) => {
   const { t } = useTranslation('artist');
   const sketchInputRef = useRef<HTMLInputElement | null>(null);
+  const [resplitConfirmOpen, setResplitConfirmOpen] = useState(false);
   const canSavePageResult = hasPanels && (!isLayoutSaved || hasPendingArtwork);
 
-  const uploadButton = (primary: boolean, replace = false) => (
+  const handleRequestUploadPage = (warnIfHasArtworks: boolean) => {
+    if (warnIfHasArtworks && hasPanelArtworks) {
+      setResplitConfirmOpen(true);
+      return;
+    }
+    sketchInputRef.current?.click();
+  };
+
+  const uploadButton = (primary: boolean, mode: 'upload' | 'replace' | 'resplit' = 'upload') => (
     <button
       type='button'
-      onClick={() => sketchInputRef.current?.click()}
+      onClick={() => handleRequestUploadPage(mode === 'resplit')}
       data-testid='btn-upload-sketch-simple'
       className={primary ? PRIMARY : SECONDARY}
     >
       <Upload className='h-3.5 w-3.5' aria-hidden='true' />
-      {t(replace ? 'layoutToolbar.replacePageImage' : 'layoutToolbar.uploadPageImage')}
+      {t(
+        mode === 'resplit'
+          ? 'layoutToolbar.uploadFullPageResplit'
+          : mode === 'replace'
+            ? 'layoutToolbar.replacePageImage'
+            : 'layoutToolbar.uploadPageImage',
+      )}
     </button>
   );
 
@@ -96,10 +119,12 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
 
       {!readOnly && (
         <div className='flex min-w-0 flex-wrap items-center justify-end gap-1.5'>
-          {uploadMode === 'page' && !hasSketch && uploadButton(true)}
+          {uploadMode === 'page' &&
+            !hasSketch &&
+            (hasPanels ? uploadButton(false, 'resplit') : uploadButton(true, 'upload'))}
           {uploadMode === 'page' && hasSketch && (
             <>
-              {uploadButton(false, true)}
+              {uploadButton(false, 'replace')}
               {canSavePageResult && !isInkOrColorStage && (
                 <button
                   type='button'
@@ -210,6 +235,18 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
         </div>
       )}
 
+      {onOpenInspector && (
+        <button
+          type='button'
+          data-testid='artist-inspector-drawer-toggle'
+          onClick={onOpenInspector}
+          className={`${SECONDARY} xl:hidden`}
+        >
+          <PanelRightOpen className='h-3.5 w-3.5 text-[#EA580C]' aria-hidden='true' />
+          <span>{inspectorLabel || t('inspector.openDrawerBtn')}</span>
+        </button>
+      )}
+
       <input
         ref={sketchInputRef}
         type='file'
@@ -220,6 +257,21 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
           if (file) onUploadSketch(file);
           event.target.value = '';
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={resplitConfirmOpen}
+        variant='danger'
+        title={t('layoutToolbar.resplitConfirmTitle')}
+        description={t('layoutToolbar.resplitConfirmDesc')}
+        confirmLabel={t('layoutToolbar.resplitConfirmAction')}
+        cancelLabel={t('layoutToolbar.resplitConfirmCancel')}
+        closeLabel={t('layoutToolbar.resplitConfirmCancel')}
+        onConfirm={() => {
+          setResplitConfirmOpen(false);
+          sketchInputRef.current?.click();
+        }}
+        onCancel={() => setResplitConfirmOpen(false)}
       />
     </section>
   );

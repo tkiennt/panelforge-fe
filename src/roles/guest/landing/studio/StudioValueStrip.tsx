@@ -20,12 +20,7 @@ export const StudioValueStrip: React.FC<StudioValueStripProps> = ({ id = 'mo-stu
   const { t } = useTranslation('landing');
 
   return (
-    <LandingSection
-      id={id}
-      tone='ink'
-      aria-labelledby={`${id}-title`}
-      className='overflow-hidden'
-    >
+    <LandingSection id={id} tone='ink' aria-labelledby={`${id}-title`} className='overflow-hidden'>
       {/* Tranh mực đen trắng mờ ở hai mép (chỉ màn rộng), fade dần vào giữa để không rối chữ. */}
       {(['left', 'right'] as const).map((side) => (
         <img

@@ -32,6 +32,10 @@ export interface PageDto {
   isContentReady?: boolean;
   contentReadyAt?: string | null;
   contentReadyById?: string | null;
+  /** Cờ AI theo trang: ảnh AI ở bước "điểm ảnh vào bản cuối" (luật 4, TASK-425.7). */
+  hasAiInFinal?: boolean;
+  /** Dấu "AI chưa sửa": version hiện hành của một khung/bước là ảnh AI dùng nguyên. */
+  hasUneditedAi?: boolean;
 }
 
 export interface ReorderPageRequest {
@@ -52,6 +56,10 @@ export interface PageDetailDto {
   isContentReady?: boolean;
   contentReadyAt?: string | null;
   contentReadyById?: string | null;
+  /** Cờ AI theo trang: ảnh AI ở bước "điểm ảnh vào bản cuối" (luật 4, TASK-425.7). */
+  hasAiInFinal?: boolean;
+  /** Dấu "AI chưa sửa": version hiện hành của một khung/bước là ảnh AI dùng nguyên. */
+  hasUneditedAi?: boolean;
 }
 
 async function parseErrorResponse(error: any, defaultMsg: string): Promise<string> {

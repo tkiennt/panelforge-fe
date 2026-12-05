@@ -12,19 +12,35 @@ import {
   type AiSuggestionDto,
   type ReadingDirection,
 } from '@/services/aiAgents.service';
+import type { AiImageLevel } from '@/services/series.service';
+import type { AiImageTool } from '@/services/pipeline.service';
+import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 import { AiAssistPanel } from './AiAssistPanel';
+import { AiImageDraftsSection } from './AiImageDraftsSection';
 import { SuggestionCard } from './SuggestionCard';
 
 interface PanelAiToolsProps {
   seriesId: string;
   chapterId: string;
   panelId: string;
+  panelLabel?: string;
   /** Scene của Panel; workflow Artist cần Scene có layout đã duyệt. */
   sceneId?: string | null;
   chapterVersion: number;
   readingDirection: ReadingDirection | number;
   nameById: Record<string, string>;
-  /** Tải lại artwork / dữ liệu bàn vẽ sau khi Chấp nhận. */
+  /** Mức AI sinh ảnh của Series (TASK-425.10). Khi truyền, bật màn hai cột Thủ công | Nháp AI. */
+  aiImageLevel?: AiImageLevel;
+  currentStageId?: string | null;
+  currentStageName?: string | null;
+  currentStageTool?: AiImageTool;
+  manualVersions?: AssetReferenceDto[];
+  pagePanels?: PanelDto[];
+  canRestoreArtwork?: boolean;
+  onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
+  /** TASK-429: 'inspector' khi nằm trong tab AI của Inspector bên phải (xếp 1 cột gọn, bỏ cột Thủ công trùng lặp). */
+  layout?: 'inline' | 'inspector';
+  /** Tải lại artwork / dữ liệu bàn vẽ sau khi Chấp nhận / Dùng nháp. */
   onReload: () => void | Promise<void>;
   /** Nằm trong cột khung đang chọn: bỏ viền/nền thanh riêng. */
   embedded?: boolean;
@@ -37,10 +53,20 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
   seriesId,
   chapterId,
   panelId,
+  panelLabel,
   sceneId,
   chapterVersion,
   readingDirection,
   nameById,
+  aiImageLevel,
+  currentStageId,
+  currentStageName,
+  currentStageTool,
+  manualVersions = [],
+  pagePanels = [],
+  canRestoreArtwork = false,
+  onPreviewArtwork,
+  layout = 'inline',
   onReload,
   embedded = false,
 }) => {
@@ -81,6 +107,8 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
   const buttonClass =
     'inline-flex items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm disabled:cursor-not-allowed disabled:opacity-50';
 
+  const isInspector = layout === 'inspector';
+
   return (
     <section
       data-testid='panel-ai-tools'
@@ -88,7 +116,9 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
       className={
         embedded
           ? 'space-y-2'
-          : 'space-y-2 border-t border-studio-line-soft bg-studio-paper-card px-3 py-2'
+          : isInspector
+            ? 'space-y-3 bg-studio-paper-pure p-3'
+            : 'space-y-2 border-t border-studio-line-soft bg-studio-paper-card px-3 py-2'
       }
     >
       <div className='flex flex-wrap items-center gap-2'>
@@ -105,20 +135,25 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
           <Sparkles className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
           {t('aiAgents.panelTools.imagePrompt')}
         </button>
-        <button
-          type='button'
-          data-testid='panel-ai-thumbnail'
-          disabled={running || deciding || !!thumbnail}
-          onClick={() => void runThumbnail()}
-          className={buttonClass}
-        >
-          {running ? (
-            <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
-          ) : (
-            <ImageIcon className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
+        {aiImageLevel !== 'Off' &&
+          (currentStageTool === undefined || currentStageTool === 'TextToImage') && (
+            <button
+              type='button'
+              data-testid='panel-ai-thumbnail'
+              disabled={running || deciding || !!thumbnail}
+              onClick={() => void runThumbnail()}
+              className={buttonClass}
+            >
+              {running ? (
+                <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+              ) : (
+                <ImageIcon className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
+              )}
+              {running
+                ? t('aiAgents.panelTools.thumbnailRunning')
+                : t('aiAgents.panelTools.thumbnail')}
+            </button>
           )}
-          {running ? t('aiAgents.panelTools.thumbnailRunning') : t('aiAgents.panelTools.thumbnail')}
-        </button>
       </div>
       <p className='text-xs text-studio-ink-subtle'>
         {sceneId ? t('aiAgents.panelTools.hint') : t('aiAgents.panelTools.noScene')}
@@ -135,6 +170,25 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
           busy={deciding}
           nameById={nameById}
           onDecide={(decision, reason) => void decide(decision, reason)}
+        />
+      )}
+      {aiImageLevel && aiImageLevel !== 'Off' && (
+        <AiImageDraftsSection
+          seriesId={seriesId}
+          chapterId={chapterId}
+          panelId={panelId}
+          panelLabel={panelLabel}
+          aiImageLevel={aiImageLevel}
+          currentStageId={currentStageId}
+          currentStageName={currentStageName}
+          currentStageTool={currentStageTool}
+          manualVersions={manualVersions}
+          pagePanels={pagePanels}
+          canRestoreArtwork={canRestoreArtwork}
+          nameById={nameById}
+          singleColumn={isInspector}
+          onReload={onReload}
+          onPreviewArtwork={onPreviewArtwork}
         />
       )}
       {promptOpen && sceneId && (

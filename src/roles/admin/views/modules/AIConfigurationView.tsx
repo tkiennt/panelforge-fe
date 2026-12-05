@@ -20,6 +20,7 @@ import {
   AiUsageReportItemDto,
   AiUsageRecordDto,
   AiUsageRecordsFilterParams,
+  CreateAiProviderCredentialRequest,
   WorkspaceAiConfigDto,
   downloadBlob,
 } from '@/services/admin.service';
@@ -309,6 +310,9 @@ const AiProvidersPanel: React.FC<{
   const [apiKey, setApiKey] = useState('');
   const [textModel, setTextModel] = useState(DEFAULT_TEXT_MODEL.Gemini);
   const [imageModel, setImageModel] = useState('');
+  const [imageFallbackModel, setImageFallbackModel] = useState('');
+  const [dataUse, setDataUse] = useState<'Unknown' | 'FreeMayTrain' | 'PaidNoTraining'>('Unknown');
+  const [logRetentionDays, setLogRetentionDays] = useState('');
   const [isEnabled, setIsEnabled] = useState(true);
   const [assignWorkspaceIds, setAssignWorkspaceIds] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -347,6 +351,9 @@ const AiProvidersPanel: React.FC<{
     setApiKey('');
     setTextModel(DEFAULT_TEXT_MODEL.Gemini);
     setImageModel('');
+    setImageFallbackModel('');
+    setDataUse('Unknown');
+    setLogRetentionDays('');
     setIsEnabled(true);
     setAssignWorkspaceIds([]);
     setFieldErrors({});
@@ -365,6 +372,9 @@ const AiProvidersPanel: React.FC<{
     setApiKey('');
     setTextModel(item.textModel);
     setImageModel(item.imageModel ?? '');
+    setImageFallbackModel(item.imageFallbackModel ?? '');
+    setDataUse(item.dataUse ?? 'Unknown');
+    setLogRetentionDays(item.logRetentionDays != null ? String(item.logRetentionDays) : '');
     setIsEnabled(item.isEnabled);
     setAssignWorkspaceIds([]);
     setFieldErrors({});
@@ -425,17 +435,27 @@ const AiProvidersPanel: React.FC<{
     setSubmitting(true);
     try {
       const cleanAccount = providerType === 'Cloudflare' ? accountId.trim() || null : null;
+      // OpenAI chỉ dùng cho văn bản/dịch: không gửi model ảnh hay model ảnh dự phòng.
       const cleanImage = providerType === 'OpenAI' ? null : imageModel.trim() || null;
+      const cleanFallback = providerType === 'OpenAI' ? null : imageFallbackModel.trim() || null;
+      const parsedRetention =
+        logRetentionDays.trim() !== '' && Number.isFinite(Number(logRetentionDays))
+          ? Math.max(0, Math.floor(Number(logRetentionDays)))
+          : null;
       if (modal.kind === 'add') {
         const targetWsIds = [...assignWorkspaceIds];
-        const created = await adminService.createAiProvider({
+        const createPayload: CreateAiProviderCredentialRequest = {
           name: name.trim(),
           providerType,
           accountId: cleanAccount,
           apiKey: apiKey.trim(),
           textModel: textModel.trim(),
           imageModel: cleanImage,
-        });
+          ...(dataUse !== 'Unknown' ? { dataUse } : {}),
+          ...(parsedRetention !== null ? { logRetentionDays: parsedRetention } : {}),
+          ...(cleanFallback ? { imageFallbackModel: cleanFallback } : {}),
+        };
+        const created = await adminService.createAiProvider(createPayload);
         setApiKey('');
         setAssignWorkspaceIds([]);
         setModal(null);
@@ -485,6 +505,9 @@ const AiProvidersPanel: React.FC<{
           textModel: textModel.trim(),
           imageModel: cleanImage,
           isEnabled,
+          dataUse,
+          logRetentionDays: parsedRetention,
+          imageFallbackModel: cleanFallback,
         });
         setApiKey('');
         setModal(null);
@@ -982,6 +1005,64 @@ const AiProvidersPanel: React.FC<{
               )}
             </div>
 
+            {/* TASK-425.33 & TASK-425.34: Model dự phòng + Loại gói dữ liệu (NDA) + Số ngày lưu log */}
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+              <AdminField
+                label='Model ảnh dự phòng'
+                htmlFor='aip-image-fallback-model'
+                hint='Cùng nhà cung cấp; bỏ trống khi sửa sẽ xoá model dự phòng.'
+              >
+                <input
+                  id='aip-image-fallback-model'
+                  data-testid='aip-image-fallback-model'
+                  type='text'
+                  maxLength={200}
+                  value={imageFallbackModel}
+                  onChange={(e) => setImageFallbackModel(e.target.value)}
+                  placeholder='Tuỳ chọn'
+                  className={cn(adminFieldClass, 'font-mono')}
+                />
+              </AdminField>
+
+              <AdminField
+                label='Loại gói dữ liệu (NDA)'
+                htmlFor='aip-data-use'
+                hint='Hiển thị cạnh công tắc AI của Series để Producer nắm trước khi bật.'
+              >
+                <select
+                  id='aip-data-use'
+                  data-testid='aip-data-use'
+                  value={dataUse}
+                  onChange={(e) =>
+                    setDataUse(e.target.value as 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining')
+                  }
+                  className={adminFieldClass}
+                >
+                  <option value='Unknown'>Chưa khai báo</option>
+                  <option value='FreeMayTrain'>Gói miễn phí (có thể huấn luyện)</option>
+                  <option value='PaidNoTraining'>Gói trả phí (không huấn luyện)</option>
+                </select>
+              </AdminField>
+
+              <AdminField
+                label='Số ngày lưu log'
+                htmlFor='aip-log-retention-days'
+                hint='Số ngày nhà cung cấp lưu log; để trống nếu chưa rõ.'
+              >
+                <input
+                  id='aip-log-retention-days'
+                  data-testid='aip-log-retention-days'
+                  type='number'
+                  min={0}
+                  max={3650}
+                  value={logRetentionDays}
+                  onChange={(e) => setLogRetentionDays(e.target.value)}
+                  placeholder='VD: 30'
+                  className={adminFieldClass}
+                />
+              </AdminField>
+            </div>
+
             {providerType === 'Cloudflare' && (
               <div className='space-y-1 text-xs text-admin-muted'>
                 {modal.kind === 'add' && <p>{t('admin.aiConfig.providers.cfAddDefaultNote')}</p>}
@@ -1124,6 +1205,7 @@ const StudioAiConfigPanel: React.FC<{
   const [isEnabled, setIsEnabled] = useState(true);
   const [credentialId, setCredentialId] = useState('');
   const [imageCredentialId, setImageCredentialId] = useState('');
+  const [dailyImageQuota, setDailyImageQuota] = useState('0');
   const [customModels, setCustomModels] = useState<string[] | null>(null);
   const activeWorkspaceId = workspaceId || workspaces[0]?.id || '';
 
@@ -1132,6 +1214,7 @@ const StudioAiConfigPanel: React.FC<{
     setIsEnabled(c.isEnabled);
     setCredentialId(c.providerCredentialId ?? '');
     setImageCredentialId(c.imageProviderCredentialId ?? '');
+    setDailyImageQuota(String(c.dailyImageQuota ?? 0));
     setCustomModels(null);
   };
 
@@ -1309,10 +1392,20 @@ const StudioAiConfigPanel: React.FC<{
           imageCredentialId || null,
         );
       }
-      const updated = await adminService.updateWorkspaceAiConfig(activeWorkspaceId, {
+      const prevDailyQuota = config?.dailyImageQuota ?? 0;
+      const parsedDailyQuota = Math.max(0, Math.floor(Number(dailyImageQuota) || 0));
+      const updatePayload: {
+        isEnabled: boolean;
+        allowedModels: string[];
+        dailyImageQuota?: number;
+      } = {
         isEnabled,
         allowedModels: activeModels,
-      });
+      };
+      if (parsedDailyQuota !== prevDailyQuota) {
+        updatePayload.dailyImageQuota = parsedDailyQuota;
+      }
+      const updated = await adminService.updateWorkspaceAiConfig(activeWorkspaceId, updatePayload);
       applyConfig(updated);
       if (credentialChanged || imageCredentialChanged) onProviderAssigned();
       showToast(t('admin.aiConfig.studio.saveSuccess'));
@@ -1509,6 +1602,23 @@ const StudioAiConfigPanel: React.FC<{
 
             <p className='text-sm text-admin-muted'>{t('admin.aiConfig.studio.quotaMovedHint')}</p>
 
+            <AdminField
+              label={t('admin.aiConfig.studio.dailyImageQuotaLabel')}
+              htmlFor='ai-studio-daily-image-quota'
+              hint={t('admin.aiConfig.studio.dailyImageQuotaHint')}
+            >
+              <input
+                id='ai-studio-daily-image-quota'
+                data-testid='ai-studio-daily-image-quota'
+                type='number'
+                min={0}
+                step={1}
+                value={dailyImageQuota}
+                onChange={(e) => setDailyImageQuota(e.target.value)}
+                className={cn(adminFieldClass, 'max-w-[200px] tabular-nums')}
+              />
+            </AdminField>
+
             <fieldset className='min-w-0'>
               <legend className='text-sm font-semibold text-admin-ink mb-2'>
                 {t('admin.aiConfig.studio.allowedModels')}
@@ -1623,6 +1733,32 @@ const StudioAiConfigPanel: React.FC<{
                 </span>
               </dd>
             </div>
+            <div data-testid='ai-summary-daily-images'>
+              <dt className='text-admin-muted'>{t('admin.aiConfig.summary.imagesToday')}</dt>
+              <dd className='text-lg font-semibold text-admin-ink-strong tabular-nums'>
+                {fmt(config.usedImagesToday)}
+                <span className='text-sm font-normal text-admin-muted'>
+                  {' '}
+                  /{' '}
+                  {config.dailyImageQuota
+                    ? fmt(config.dailyImageQuota)
+                    : t('admin.aiConfig.summary.unlimited')}
+                </span>
+              </dd>
+            </div>
+            {config.imageQuotaWarning && (
+              <div
+                data-testid='admin-ai-image-quota-warning'
+                role='alert'
+                className='flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900'
+              >
+                <AlertCircle
+                  className='mt-0.5 h-4 w-4 shrink-0 text-amber-700'
+                  aria-hidden='true'
+                />
+                <span>{t('admin.aiConfig.summary.imageQuotaWarning')}</span>
+              </div>
+            )}
             {config.lastResetAt && (
               <div>
                 <dt className='text-admin-muted'>{t('admin.aiConfig.summary.lastReset')}</dt>

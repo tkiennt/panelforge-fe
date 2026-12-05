@@ -40,7 +40,8 @@
     "BibleConceptReworkRequested": "Concept cần vẽ lại",
     "BibleCanonLocked": "Đã khoá Canon",
     "ReworkLoopWarning": "Cảnh báo vòng sửa",
-    "BibleChangeAffectsChapters": "Bible đổi — kiểm tra nhất quán"
+    "BibleChangeAffectsChapters": "Bible đổi — kiểm tra nhất quán",
+    "AiImageQuotaWarning": "Cảnh báo hạn mức ảnh AI"
   },
   "bellAriaUnread": "Thông báo, {count} chưa đọc",
   "bellAria": "Thông báo",

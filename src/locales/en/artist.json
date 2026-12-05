@@ -722,6 +722,11 @@
     "uploadModePanel": "Per panel",
     "uploadPageImage": "Upload page",
     "replacePageImage": "Replace image",
+    "uploadFullPageResplit": "Upload full page (re-split panels)",
+    "resplitConfirmTitle": "Upload full page and re-split panels?",
+    "resplitConfirmDesc": "This will re-split the panel layout and replace existing artwork in this page's panels. Do you want to continue?",
+    "resplitConfirmAction": "Continue upload",
+    "resplitConfirmCancel": "Cancel",
     "chooseTemplate": "Choose layout",
     "splittingPanels": "Splitting…",
     "extractPanels": "Split panels",
@@ -1019,10 +1024,21 @@
     "downloadAria": "Download panel {panelNum} image"
   },
   "artworkVersions": {
+    "aiMarkClearedBadge": "AI mark cleared",
+    "aiMarkClearedTitle": "AI mark cleared at {time}",
     "title": "Artwork versions",
     "scopePage": "Full page",
     "scopePanel": "Panel #{panelNum}",
     "latestBadge": "Latest",
+    "aiDraftSourceBadge": "AI Source (Draft)",
+    "aiThumbnailSourceBadge": "AI Source (Thumbnail)",
+    "basedOnAiBadge": "Based on AI {refs}",
+    "basedOnAiFallback": "Based on AI",
+    "previouslyDownloadedAiBadge": "downloaded AI {refs}",
+    "previouslyDownloadedAiFallback": "downloaded AI",
+    "previouslyDownloadedAiTitle": "Original AI draft PNG was downloaded earlier, but the artist declared not using it.",
+    "declineDownloadedAiLabel": "I did not use the downloaded AI image",
+    "declineDownloadedAiHint": "You downloaded an original AI draft PNG at this step. Your next artwork upload will be marked \"Based on AI\" by default unless you check this box (a subtle note remains for Editor review).",
     "reuseBtn": "Reuse this version",
     "restoring": "Restoring…",
     "previewAria": "Preview version v{version}",
@@ -1076,5 +1092,21 @@
       "resultTitle": "Self-check result for Panel #{number}",
       "errorFallback": "Could not run visual design self-check for this panel."
     }
+  },
+  "inspector": {
+    "ariaLabel": "Page and panel inspector",
+    "openDrawerBtn": "Inspector",
+    "closeDrawer": "Close inspector",
+    "drawerTitle": "Page {page}",
+    "breadcrumb": "Page {page} › Panel {panel}",
+    "panelLabel": "Panel #{panel}",
+    "backToPage": "Back to page",
+    "tabPanels": "Panels",
+    "tabVersions": "Versions",
+    "tabAi": "AI",
+    "tabVision": "Vision",
+    "panelsEmpty": "This page has no panels yet.",
+    "versionsEmpty": "No artwork versions for this panel yet.",
+    "aiUnavailable": "Save the panel layout before using AI tools for this panel."
   }
 }

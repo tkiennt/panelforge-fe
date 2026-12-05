@@ -26,6 +26,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import type { Box } from '@/roles/editor/views/artwork-review/artworkModel';
 import type { StageTaskChangeItemRequest } from '@/types/pipeline';
 import { suggestReworkDue } from '@/shared/lib/handover';
+import { isAiMarksBlockingConflict } from '@/roles/editor/views/scroll-review/ChapterAiMarksModal';
 
 /** Vùng khoanh tự do, toạ độ chuẩn hoá 0–1 theo ảnh trang, luôn gắn với một khung. */
 export interface DraftRegion {
@@ -139,6 +140,10 @@ export function useStageTaskPageReview({
   const queryClient = useQueryClient();
 
   const [backendError, setBackendError] = useState<string | null>(null);
+  // TASK-425.22: 409 khi duyệt bị chặn vì còn dấu AI chưa xác nhận ở bước trước
+  const [aiMarksConflict, setAiMarksConflict] = useState<string | null>(null);
+  // TASK-425.36: lý do "Lệch so với bước trước" cho lớp Artwork có ảnh AI
+  const [aiDeviates, setAiDeviates] = useState(false);
 
   // Vai trò Editor: nếu thiếu workspaceRole thì là false (chỉ xem)
   const isEditor = useMemo(() => {
@@ -681,6 +686,7 @@ export function useStageTaskPageReview({
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setBackendError(null);
+    setAiMarksConflict(null);
 
     const submittingSession = sessionRef.current;
     const initialPageNumber = currentPageRef.current;
@@ -817,7 +823,10 @@ export function useStageTaskPageReview({
             `Duyệt trang ${initialPageNumber} thất bại`,
           );
 
-      if (isConflict) {
+      if (isAiMarksBlockingConflict(error)) {
+        setAiMarksConflict(errorMsg || failTitle);
+        toast.danger(failTitle, errorMsg);
+      } else if (isConflict) {
         queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
         queryClient.invalidateQueries({ queryKey: ['stage-task-submissions', chapterId] });
         queryClient.invalidateQueries({
@@ -875,10 +884,13 @@ export function useStageTaskPageReview({
     try {
       // Mỗi vùng khoanh là một item có region; khung không có vùng là một item cả khung
       const items: StageTaskChangeItemRequest[] = validSelectedPanelIds.flatMap((pid) => {
-        const base = {
+        const base: StageTaskChangeItemRequest = {
           panelId: pid,
           layer: targetTaskResult.backendLayer,
           comment: comment.trim(),
+          ...(aiDeviates && targetTaskResult.backendLayer === 'Artwork'
+            ? { reason: 'AiDeviatesFromPreviousStage' as const }
+            : {}),
         };
         const panelRegions = currentDraft.regions.filter((r) => r.panelId === pid);
         return panelRegions.length === 0
@@ -892,6 +904,7 @@ export function useStageTaskPageReview({
         reworkDueDate: reworkDue ? new Date(`${reworkDue}T23:59:59`).toISOString() : null,
       });
       setReworkDue(suggestReworkDue(new Date()));
+      setAiDeviates(false);
 
       submittingSession?.untrackTask(targetTaskId);
       submittingSession?.unmarkDecisionInFlight([targetTaskId]);
@@ -992,6 +1005,7 @@ export function useStageTaskPageReview({
     validSelectedPanelIds,
     targetTaskResult.backendLayer,
     comment,
+    aiDeviates,
     reworkDue,
     chapterId,
     targetTaskSubmissionId,
@@ -1047,6 +1061,10 @@ export function useStageTaskPageReview({
     reviewerNamesMap,
     backendError,
     clearBackendError: () => setBackendError(null),
+    aiMarksConflict,
+    clearAiMarksConflict: () => setAiMarksConflict(null),
+    aiDeviates,
+    setAiDeviates,
     approvePage,
     requestChanges,
     onRetrySubmissions: () => {

@@ -72,6 +72,8 @@
       "approveStageTaskFailed": "Failed to approve task cell",
       "confirmChapterReviewFailed": "Failed to confirm the chapter review",
       "approveStageTasksFailed": "Failed to approve selected task cells",
+      "getAiMarksFailed": "Failed to load pending AI marks",
+      "acknowledgeAiMarksFailed": "Failed to acknowledge selected AI marks",
       "requestStageTaskChangesFailed": "Failed to request changes for task cell",
       "getStageTaskSubmissionsFailed": "Failed to load task cell submission history",
       "reopenStageTaskFailed": "Failed to reopen task cell",
@@ -186,6 +188,21 @@
       "getProvenanceReportFailed": "Failed to load Provenance Report.",
       "getScenesFailed": "Failed to load scenes.",
       "reviewFailed": "Failed to record decision."
+    },
+    "aiImage": {
+      "createFailed": "Failed to queue AI image generation.",
+      "previewFailed": "Failed to preview AI image prompt.",
+      "batchFailed": "Failed to queue batch AI image generation.",
+      "listFailed": "Failed to load AI image drafts.",
+      "getFailed": "Failed to fetch AI image draft status.",
+      "downloadFailed": "Failed to download AI draft image.",
+      "downloadForbidden": "Cannot download original PNG (only available in Draft Per Step mode for the step assignee, not for reference images).",
+      "downloadConflict": "The approved prior-stage artwork changed after this draft was generated. Regenerate from the latest version.",
+      "useFailed": "Failed to use AI image as a new artwork version.",
+      "discardFailed": "Failed to discard AI image draft.",
+      "regenerateFailed": "Failed to regenerate AI image draft.",
+      "versionGraphFailed": "Failed to load AI version graph.",
+      "usageFailed": "Failed to load AI image usage and cost report."
     },
     "bible": {
       "getFailed": "Failed to load Series Bible.",

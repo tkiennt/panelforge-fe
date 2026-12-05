@@ -5,6 +5,7 @@ import { AssetReferenceDto, ArtworkAccessLinkDto } from '@/types';
 import { panelService } from './panel.service';
 import { pageService } from './page.service';
 import { elementService } from './element.service';
+import { clearPendingAiDownloads } from './aiImageDrafts.service';
 import { selectPageArtwork, type StageOrderInfo } from './selectPageArtwork';
 
 export type { StageOrderInfo };
@@ -50,7 +51,8 @@ export function toThumbnailUrl(url: string): string {
 export const artworkService = {
   /**
    * Tải lên artwork cho Page (POST /api/chapters/{chapterId}/pages/{pageId}/artwork)
-   * Yêu cầu multipart/form-data: file, stageId tuỳ chọn, clientSha256 tuỳ chọn, layerType tuỳ chọn
+   * Yêu cầu multipart/form-data: file, stageId tuỳ chọn, clientSha256 tuỳ chọn, layerType tuỳ chọn,
+   * panelId tuỳ chọn, declineDownloadedAi tuỳ chọn (TASK-425.27).
    */
   uploadArtwork: async (
     chapterId: string,
@@ -60,6 +62,7 @@ export const artworkService = {
     clientSha256?: string,
     layerType?: string,
     panelId?: string,
+    declineDownloadedAi?: boolean,
   ): Promise<AssetReferenceDto> => {
     const sha = clientSha256 || (await computeFileSha256(file));
     const formData = new FormData();
@@ -74,6 +77,9 @@ export const artworkService = {
     if (panelId) {
       formData.append('panelId', panelId);
     }
+    if (declineDownloadedAi) {
+      formData.append('declineDownloadedAi', 'true');
+    }
 
     try {
       const res = await axiosClient.post<AssetReferenceDto>(
@@ -85,6 +91,11 @@ export const artworkService = {
           },
         },
       );
+      clearPendingAiDownloads({
+        pageId,
+        stageId: res.data?.pipelineStageId || stageId,
+        panelId: panelId ?? null,
+      });
       return res.data;
     } catch (error: any) {
       const data = error?.response?.data;
@@ -99,7 +110,9 @@ export const artworkService = {
           ? 'FORBIDDEN'
           : error?.response?.status === 409
             ? 'CONFLICT'
-            : undefined);
+            : error?.response?.status === 400
+              ? 'VALIDATION'
+              : undefined);
       err.response = error?.response;
       throw err;
     }

@@ -1739,6 +1739,23 @@
         "actionFailed": "Không cập nhật được quyền phát hành",
         "revokeTitle": "Thu hồi quyền phát hành?",
         "revokeDesc": "{{name}} sẽ không xem được hàng đợi và không phát hành được truyện của Studio. Ấn bản đã phát hành giữ nguyên."
+      },
+      "tabAi": "AI sinh ảnh",
+      "aiImage": {
+        "title": "Cấu hình AI sinh ảnh của Studio",
+        "note": "chính sách khoá API & từ cấm prompt",
+        "keyPolicyLabel": "Chính sách khoá sinh ảnh:",
+        "keyPaidNoTraining": "Gói trả phí (không dùng dữ liệu huấn luyện)",
+        "keyFreeMayTrain": "Gói miễn phí (nhà cung cấp có thể huấn luyện)",
+        "keyUndeclared": "Admin chưa khai báo",
+        "logRetention": "· Lưu log: {days} ngày",
+        "blockedTermsLabel": "Danh sách từ cấm cho prompt sinh ảnh (mỗi dòng hoặc phân cách bằng dấu phẩy)",
+        "blockedTermsHint": "Tên hoạ sĩ, phong cách cấm hoặc từ khoá không được phép đưa vào prompt. Các mẫu cấm mặc định của hệ thống luôn được áp dụng song song.",
+        "blockedTermsPlaceholder": "Ví dụ: Studio Ghibli, Makoto Shinkai...",
+        "saveBlockedTerms": "Lưu từ cấm",
+        "savedToast": "Đã lưu danh sách từ cấm sinh ảnh AI",
+        "savedToastDesc": "{count} từ/cụm từ",
+        "saveError": "Không thể lưu danh sách từ cấm"
       }
     }
   },

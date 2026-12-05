@@ -134,7 +134,10 @@ export const SeriesDetailPanel: React.FC<SeriesDetailPanelProps> = ({
       ) : (
         <div role='tabpanel' id={tabId('chapters')} aria-labelledby={`${tabId('chapters')}-tab`}>
           {loading ? (
-            <p className='flex items-center gap-2 py-6 text-sm text-studio-ink-subtle' role='status'>
+            <p
+              className='flex items-center gap-2 py-6 text-sm text-studio-ink-subtle'
+              role='status'
+            >
               <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />
               {t('drawer.loading')}
             </p>

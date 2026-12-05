@@ -45,6 +45,7 @@ import { pipelineService } from '@/services/pipeline.service';
 import { getSeriesReviewStatsQueryKey, useEditorQueue } from '@/roles/editor/hooks';
 import { phasePercents } from '@/roles/editor/utils/chapterProgress';
 import { countQueueByKind, queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
+import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { QueueKindRing } from '@/roles/editor/views/studio/QueueKindRing';
 import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -235,6 +236,11 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     (sum, ch) => sum + ch.openChangeRequests,
     0,
   );
+  // TASK-425.22: dấu AI (ảnh AI cho qua ở bước không cổng) còn chờ Editor xác nhận
+  const aiMarksPending = (reviewStatsQuery.data?.chapters ?? []).reduce(
+    (sum, ch) => sum + (ch.aiMarksPending ?? 0),
+    0,
+  );
   const disputedCount = seriesQueue.filter((q) => q.kind === 'Dispute').length;
   const reviewQueueHref = buildEditorReviewQueueUrl(workspaceId, seriesId);
 
@@ -411,6 +417,14 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
               data-testid='kpi-open-cr'
             />
           </Link>
+        )}
+        {aiMarksPending > 0 && (
+          <KpiCard
+            label={t('production.seriesOverview.kpi.aiMarksPending')}
+            value={<span className='text-violet-700 dark:text-violet-300'>{aiMarksPending}</span>}
+            subLine={t('production.seriesOverview.kpi.aiMarksPendingNote')}
+            data-testid='kpi-ai-marks-pending'
+          />
         )}
         {editorQueue.disputedCount != null && (
           <KpiCard
@@ -763,6 +777,8 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           </div>
         )}
       </Panel>
+
+      {seriesId && <AiImageUsagePanel scope='series' seriesId={seriesId} />}
     </div>
   );
 };

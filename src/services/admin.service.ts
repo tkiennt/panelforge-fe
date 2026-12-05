@@ -215,6 +215,11 @@ export interface AiProviderCredentialDto {
   isDefaultText?: boolean;
   isDefaultImage?: boolean;
   keyDecryptable?: boolean;
+  /** TASK-425.33: loại gói & số ngày lưu log. */
+  dataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+  logRetentionDays?: number | null;
+  /** TASK-425.34: model ảnh dự phòng cùng nhà cung cấp. */
+  imageFallbackModel?: string | null;
 }
 
 export interface CreateAiProviderCredentialRequest {
@@ -224,6 +229,9 @@ export interface CreateAiProviderCredentialRequest {
   apiKey: string;
   textModel: string;
   imageModel?: string | null;
+  dataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+  logRetentionDays?: number | null;
+  imageFallbackModel?: string | null;
 }
 
 export interface UpdateAiProviderCredentialRequest {
@@ -233,6 +241,9 @@ export interface UpdateAiProviderCredentialRequest {
   textModel: string;
   imageModel?: string | null;
   isEnabled: boolean;
+  dataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining' | null;
+  logRetentionDays?: number | null;
+  imageFallbackModel?: string | null;
 }
 
 export interface AiProviderModelDto {
@@ -264,12 +275,25 @@ export interface WorkspaceAiConfigDto {
   updatedAt?: string | null;
   monthlyImageQuota: number;
   usedImagesCurrentMonth: number;
+  /** Hạn mức ảnh AI mỗi ngày UTC (0 = không giới hạn, TASK-425.17). */
+  dailyImageQuota?: number;
+  usedImagesToday?: number;
+  /** Đã dùng từ 80% hạn mức ảnh tháng hoặc ngày. */
+  imageQuotaWarning?: boolean;
+  /** TASK-425.32: danh sách từ cấm cho prompt sinh ảnh của Studio. */
+  imageBlockedTerms?: string[] | null;
+  /** TASK-425.33: loại gói & số ngày lưu log của khoá sinh ảnh Studio đang dùng. */
+  imageKeyDataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+  imageKeyLogRetentionDays?: number | null;
 }
 
 /** Hạn mức token/ảnh/lượt gọi đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
 export interface UpdateWorkspaceAiConfigRequest {
   isEnabled: boolean;
   allowedModels: string[];
+  monthlyImageQuota?: number | null;
+  /** Hạn mức ảnh mỗi ngày UTC (null = giữ nguyên, 0 = không giới hạn). */
+  dailyImageQuota?: number | null;
 }
 
 export interface AdminWorkspaceDto {
@@ -852,6 +876,36 @@ export const adminService = {
       throw new Error(
         extractError(error, translate('errors.services.admin.setWorkspaceAiImageProviderFailed')),
       );
+    }
+  },
+
+  /** GET /api/workspaces/{id}/ai-config — Producer xem cấu hình AI Studio (imageBlockedTerms, imageKeyDataUse, imageKeyLogRetentionDays). */
+  getProducerWorkspaceAiConfig: async (workspaceId: string): Promise<WorkspaceAiConfigDto> => {
+    try {
+      const response = await axiosClient.get<WorkspaceAiConfigDto>(
+        `/workspaces/${workspaceId}/ai-config`,
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.getWorkspaceAiConfigFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/workspaces/{id}/ai-image-blocked-terms — Producer đặt danh sách từ cấm cho prompt sinh ảnh (TASK-425.32). */
+  setWorkspaceAiImageBlockedTerms: async (
+    workspaceId: string,
+    terms: string[],
+  ): Promise<string[]> => {
+    try {
+      const response = await axiosClient.put<string[]>(
+        `/workspaces/${workspaceId}/ai-image-blocked-terms`,
+        { terms },
+      );
+      return response.data || [];
+    } catch (error) {
+      throw new Error(extractError(error, 'Không thể lưu danh sách từ cấm cho prompt sinh ảnh.'));
     }
   },
 

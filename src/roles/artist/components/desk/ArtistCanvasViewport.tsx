@@ -15,6 +15,8 @@ interface ArtistCanvasViewportProps {
   zoomScale: number;
   sketch: PageSketch | null;
   hasPanels: boolean;
+  /** TASK-430: true khi ít nhất một khung đã có ảnh. */
+  hasPanelArtworks?: boolean;
   isLayoutSaved: boolean;
   hasPendingArtwork?: boolean;
   isDetectingPanels: boolean;
@@ -30,6 +32,9 @@ interface ArtistCanvasViewportProps {
   onRecutPanels?: () => void;
   onOpenTemplates: () => void;
   onSaveLayout: () => void;
+  /** TASK-429: mở Inspector Drawer ở màn hình <1280px. */
+  onOpenInspector?: () => void;
+  inspectorLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -45,6 +50,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   zoomScale,
   sketch,
   hasPanels,
+  hasPanelArtworks = false,
   isLayoutSaved,
   hasPendingArtwork = false,
   isDetectingPanels,
@@ -60,12 +66,14 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   onRecutPanels,
   onOpenTemplates,
   onSaveLayout,
+  onOpenInspector,
+  inspectorLabel,
   children,
 }) => {
   const { t } = useTranslation('artist');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const acceptDrop = !hideArtTools && uploadMode === 'page' && !readOnly;
+  const acceptDrop = !hideArtTools && uploadMode === 'page' && !readOnly && !hasPanels;
 
   return (
     <main
@@ -76,6 +84,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
         <ArtistLayoutToolbar
           hasSketch={Boolean(sketch)}
           hasPanels={hasPanels}
+          hasPanelArtworks={hasPanelArtworks}
           isLayoutSaved={isLayoutSaved}
           hasPendingArtwork={hasPendingArtwork}
           isDetectingPanels={isDetectingPanels}
@@ -89,6 +98,8 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           onSplitPanels={onSplitPanels}
           onRecutPanels={onRecutPanels}
           onSaveLayout={onSaveLayout}
+          onOpenInspector={onOpenInspector}
+          inspectorLabel={inspectorLabel}
         />
       )}
       {!hideArtTools && uploadMode === 'page' && sketch && (
@@ -183,9 +194,10 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                     </div>
                   </div>
                 )}
-                {!hideArtTools && uploadMode === 'page' && !sketch && !readOnly && (
+                {!hideArtTools && uploadMode === 'page' && !sketch && !hasPanels && !readOnly && (
                   <button
                     type='button'
+                    data-testid='canvas-drop-page-upload-btn'
                     onClick={(event) => {
                       event.stopPropagation();
                       inputRef.current?.click();

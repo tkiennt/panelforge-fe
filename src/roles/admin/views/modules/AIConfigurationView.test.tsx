@@ -1,7 +1,18 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AIConfigurationView } from './AIConfigurationView';
+
+// AIConfigurationView nhúng AdminTranslationProviders (TanStack Query) nên cần QueryClientProvider.
+const renderView = () =>
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <AIConfigurationView />
+    </QueryClientProvider>,
+  );
 import { adminService } from '@/services/admin.service';
 
 vi.mock('@/services/admin.service', () => ({
@@ -83,7 +94,7 @@ describe('AIConfigurationView', () => {
   });
 
   it('gọn màn Studio khi chưa gán API: bỏ key Gemini riêng, mô tả checkbox theo trạng thái hiện tại và cảnh báo Chưa chọn API', async () => {
-    render(<AIConfigurationView />);
+    renderView();
 
     // Không còn ô Nhà cung cấp, API key riêng hay option Key Gemini riêng; mặc định đầu tiên là Theo mặc định
     const textSelect = (await screen.findByLabelText(/API cho chữ|Text API/i)) as HTMLSelectElement;
@@ -136,7 +147,7 @@ describe('AIConfigurationView', () => {
       createdAt: '2026-11-01T00:00:00Z',
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     expect(await screen.findByText('gemini-3.8-flash', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText('gemini-3.1-pro-preview')).toBeInTheDocument();
@@ -155,7 +166,7 @@ describe('AIConfigurationView', () => {
 
   it('hiển thị danh sách API AI với keyHint (không lộ key) và gọi POST /test khi bấm Kiểm tra', async () => {
     vi.mocked(adminService.testAiProvider).mockResolvedValue({ ok: true });
-    render(<AIConfigurationView />);
+    renderView();
 
     expect(await screen.findByText('Gemini Chính')).toBeInTheDocument();
     expect(screen.getByText('••••9a1f')).toBeInTheDocument();
@@ -174,7 +185,7 @@ describe('AIConfigurationView', () => {
     vi.mocked(adminService.createAiProvider).mockRejectedValue(
       new Error('Cloudflare token không hợp lệ.'),
     );
-    render(<AIConfigurationView />);
+    renderView();
 
     await screen.findByText('Gemini Chính');
     fireEvent.click(screen.getByRole('button', { name: /Thêm API|Add API/i }));
@@ -214,7 +225,7 @@ describe('AIConfigurationView', () => {
     vi.mocked(adminService.deleteAiProvider).mockRejectedValue(
       new Error('Còn 2 Workspace đang dùng API này.'),
     );
-    render(<AIConfigurationView />);
+    renderView();
 
     await screen.findByText('Gemini Chính');
     const deleteButtons = screen.getAllByRole('button', { name: /^Xoá$|^Delete$/i });
@@ -258,7 +269,7 @@ describe('AIConfigurationView', () => {
       createdAt: '2026-11-01T00:00:00Z',
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     const select = await screen.findByLabelText(/API cho chữ|Text API/i);
     fireEvent.change(select, { target: { value: 'cred-cf-1' } });
@@ -290,7 +301,7 @@ describe('AIConfigurationView', () => {
       createdAt: '2026-11-01T00:00:00Z',
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     expect(
       await screen.findByText('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { selector: 'span' }),
@@ -347,7 +358,7 @@ describe('AIConfigurationView', () => {
       .mockResolvedValueOnce({} as any)
       .mockRejectedValueOnce(new Error('Workspace không tồn tại'));
 
-    render(<AIConfigurationView />);
+    renderView();
 
     await screen.findByText('Gemini Chính');
     fireEvent.click(screen.getByRole('button', { name: /Thêm API|Add API/i }));
@@ -436,7 +447,7 @@ describe('AIConfigurationView', () => {
       createdAt: '2026-11-01T00:00:00Z',
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     const imageSelect = (await screen.findByLabelText(
       /API cho ảnh|Image API/i,
@@ -502,7 +513,7 @@ describe('AIConfigurationView', () => {
       imageModel: '@cf/black-forest-labs/flux-1-schnell',
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     await screen.findByText('Cloudflare Dự phòng');
     const editButtons = screen.getAllByRole('button', { name: /^Sửa$|^Edit$/i });
@@ -586,7 +597,7 @@ describe('AIConfigurationView', () => {
         createdAt: '2026-11-01T00:00:00Z',
       });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     const defaultTextSelect = await screen.findByLabelText(
       /API mặc định cho chữ|Default text API/i,
@@ -653,7 +664,7 @@ describe('AIConfigurationView', () => {
       createdAt: '2026-11-01T00:00:00Z',
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     const badges = await screen.findAllByText(
       /Gemini – PanelForge_FA26SE251 · ••••q7CA · Đang bật/i,
@@ -699,7 +710,7 @@ describe('AIConfigurationView', () => {
       createdAt: '2026-11-25T00:00:00Z',
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     await waitFor(() => {
       expect(screen.getAllByText(/Lỗi giải mã khóa/i).length).toBeGreaterThanOrEqual(2);
@@ -707,7 +718,7 @@ describe('AIConfigurationView', () => {
   });
 
   it('chặn lưu API key chứa chuỗi gợi ý ••••, khoảng trắng hoặc ký tự ngoài ASCII ngay trên form', async () => {
-    render(<AIConfigurationView />);
+    renderView();
     await screen.findByText('Gemini Chính');
 
     fireEvent.click(screen.getByRole('button', { name: /Thêm API|Add API/i }));
@@ -742,7 +753,7 @@ describe('AIConfigurationView', () => {
       MOCK_PROVIDERS[1],
     ]);
 
-    render(<AIConfigurationView />);
+    renderView();
     await screen.findByText('Gemini Chính');
 
     const deleteButtons = screen.getAllByRole('button', { name: /^Xoá$|^Delete$/i });
@@ -790,7 +801,7 @@ describe('AIConfigurationView', () => {
       },
     ]);
 
-    render(<AIConfigurationView />);
+    renderView();
     await screen.findByText('Cloudflare Mất Khóa');
 
     // Ô chọn Mặc định chữ & API chữ của Studio: option bị khoá kèm hậu tố (lỗi giải mã khóa)
@@ -860,7 +871,7 @@ describe('AIConfigurationView', () => {
       pageSize: 25,
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     fireEvent.click(screen.getByRole('tab', { name: /Báo cáo sử dụng|Usage reports/i }));
 
@@ -901,7 +912,7 @@ describe('AIConfigurationView', () => {
       pageSize: 25,
     });
 
-    render(<AIConfigurationView />);
+    renderView();
 
     fireEvent.click(screen.getByRole('tab', { name: /Báo cáo sử dụng|Usage reports/i }));
 
@@ -911,5 +922,63 @@ describe('AIConfigurationView', () => {
     expect(
       screen.queryByText(/Tỷ lệ sử dụng quota AI theo Studio|AI quota usage by Studio/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('cho phép Admin cấu hình hạn mức ảnh AI ngày (dailyImageQuota) và hiển thị cảnh báo 80% (TASK-425.20)', async () => {
+    vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValueOnce({
+      id: 'cfg-1',
+      workspaceId: 'ws-1',
+      provider: 'Gemini',
+      hasApiKey: true,
+      apiKeyUsable: true,
+      providerCredentialId: 'cred-gemini-1',
+      imageProviderCredentialId: null,
+      isEnabled: true,
+      monthlyTokenQuota: 1000000,
+      usedTokensCurrentMonth: 100,
+      monthlyImageQuota: 100,
+      usedImagesCurrentMonth: 82,
+      dailyImageQuota: 20,
+      usedImagesToday: 17,
+      imageQuotaWarning: true,
+      allowedModels: ['gemini-3.8-flash'],
+      createdAt: '2026-11-01T00:00:00Z',
+    });
+    vi.mocked(adminService.updateWorkspaceAiConfig).mockResolvedValueOnce({
+      id: 'cfg-1',
+      workspaceId: 'ws-1',
+      provider: 'Gemini',
+      hasApiKey: true,
+      apiKeyUsable: true,
+      providerCredentialId: 'cred-gemini-1',
+      imageProviderCredentialId: null,
+      isEnabled: true,
+      monthlyTokenQuota: 1000000,
+      usedTokensCurrentMonth: 100,
+      monthlyImageQuota: 100,
+      usedImagesCurrentMonth: 82,
+      dailyImageQuota: 50,
+      usedImagesToday: 17,
+      imageQuotaWarning: true,
+      allowedModels: ['gemini-3.8-flash'],
+      createdAt: '2026-11-01T00:00:00Z',
+    });
+
+    renderView();
+
+    const dailyInput = await screen.findByTestId('ai-studio-daily-image-quota');
+    expect((dailyInput as HTMLInputElement).value).toBe('20');
+    expect(screen.getByTestId('ai-summary-daily-images')).toHaveTextContent('17');
+    expect(screen.getByTestId('admin-ai-image-quota-warning')).toBeInTheDocument();
+
+    fireEvent.change(dailyInput, { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình|Save configuration/i }));
+
+    await waitFor(() => {
+      expect(adminService.updateWorkspaceAiConfig).toHaveBeenCalledWith(
+        'ws-1',
+        expect.objectContaining({ dailyImageQuota: 50 }),
+      );
+    });
   });
 });

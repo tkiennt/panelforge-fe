@@ -111,6 +111,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
       };
 
     case 'BibleChangeAffectsChapters':
+    case 'AiImageQuotaWarning':
       return {
         icon: AlertTriangle,
         bg: 'bg-amber-50',
@@ -256,6 +257,9 @@ export async function resolveNotificationTargetPath(
   }
 
   if (!n.chapterId) {
+    if (n.type === 'AiImageQuotaWarning' && resolvedWsId) {
+      return `/workspaces/${resolvedWsId}/settings`;
+    }
     if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
       return buildReviewInboxUrl(resolvedWsId, resolvedSeriesId);
     }
@@ -304,11 +308,11 @@ export async function resolveNotificationTargetPath(
     if ((!targetPageId || !targetStageId) && typeof assignmentService?.getTaskGrid === 'function') {
       const grid = await assignmentService.getTaskGrid(n.chapterId).catch(() => null);
       if (grid) {
-        const enabledGates = [...(grid.stages ?? [])]
-          .filter((s) => s.isEnabled !== false && s.isApprovalGate)
+        const enabledStages = [...(grid.stages ?? [])]
+          .filter((s) => s.isEnabled !== false)
           .sort((a, b) => a.stageOrder - b.stageOrder);
-        const gateOrder = new Map<string, number>(
-          enabledGates.map((s) => [s.id, Number(s.stageOrder)]),
+        const stageOrder = new Map<string, number>(
+          enabledStages.map((s) => [s.id, Number(s.stageOrder)]),
         );
         const pageNumberById = new Map<string, number>(
           (grid.pages ?? []).map((p) => [p.id, Number(p.pageNumber)]),
@@ -317,7 +321,7 @@ export async function resolveNotificationTargetPath(
           if (!tk.pageId) return false;
           const st = String(tk.status);
           if (st !== 'Submitted' && st !== 'UnderReview') return false;
-          if (gateOrder.size > 0 && !gateOrder.has(tk.pipelineStageId)) return false;
+          if (stageOrder.size > 0 && !stageOrder.has(tk.pipelineStageId)) return false;
           return true;
         });
 
@@ -328,13 +332,13 @@ export async function resolveNotificationTargetPath(
                 .filter((tk) => tk.pageId === targetPageId)
                 .sort(
                   (a, b) =>
-                    (gateOrder.get(a.pipelineStageId) ?? 99) -
-                    (gateOrder.get(b.pipelineStageId) ?? 99),
+                    (stageOrder.get(a.pipelineStageId) ?? 99) -
+                    (stageOrder.get(b.pipelineStageId) ?? 99),
                 )[0]
             : undefined) ??
           pendingTasks.sort((a, b) => {
             const stageDiff =
-              (gateOrder.get(a.pipelineStageId) ?? 99) - (gateOrder.get(b.pipelineStageId) ?? 99);
+              (stageOrder.get(a.pipelineStageId) ?? 99) - (stageOrder.get(b.pipelineStageId) ?? 99);
             if (stageDiff !== 0) return stageDiff;
             return (
               (pageNumberById.get(a.pageId ?? '') ?? 9999) -

@@ -1,5 +1,5 @@
 import type { TaskGridDto } from '@/types';
-import type { PipelineStageDto } from '@/services/pipeline.service';
+import type { AiImageTool, PipelineStageDto } from '@/services/pipeline.service';
 
 export interface PipelineStageInfo {
   id: string;
@@ -10,6 +10,10 @@ export interface PipelineStageInfo {
   track?: string | null;
   isApprovalGate?: boolean;
   isEnabled?: boolean;
+  aiImageTool?: AiImageTool;
+  aiPixelsInFinal?: boolean;
+  /** Bước vốn không có cổng duyệt (Ink/Color) nhưng đang có bài chờ Editor duyệt vì có ảnh AI (Luật 2, TASK-425.7). */
+  heldForAiReview?: boolean;
 }
 
 const LETTER_PATTERN = /letter|chữ|thoại|balloon/i;
@@ -37,6 +41,17 @@ export function resolveApprovalGateStages(
   const pipeById = new Map(pipelineStages.map((s) => [s.id, s]));
   const firstGrid = grids.find((g) => g && (g.stages?.length ?? 0) > 0) ?? null;
 
+  // Luật 2 (TASK-425.7): bước không có cổng duyệt (Ink/Color) vẫn giữ bài chờ Editor duyệt khi bản nộp có ảnh AI.
+  const pendingNonGateStageIds = new Set<string>();
+  for (const g of grids) {
+    for (const tk of g?.tasks ?? []) {
+      const st = String(tk.status);
+      if (tk.pageId && (st === 'Submitted' || st === 'UnderReview')) {
+        pendingNonGateStageIds.add(tk.pipelineStageId);
+      }
+    }
+  }
+
   const isNonPageStage = (slug: string, name: string, isTerminal?: boolean) =>
     Boolean(isTerminal) ||
     SCRIPT_PATTERN.test(slug) ||
@@ -59,6 +74,9 @@ export function resolveApprovalGateStages(
             track: s.track ?? null,
             isApprovalGate: Boolean(s.isApprovalGate),
             isEnabled: s.isEnabled,
+            aiImageTool: s.aiImageTool,
+            aiPixelsInFinal: s.aiPixelsInFinal,
+            heldForAiReview: !s.isApprovalGate && pendingNonGateStageIds.has(s.id),
           }))
       : (firstGrid?.stages ?? [])
           .filter((s) => {
@@ -68,6 +86,7 @@ export function resolveApprovalGateStages(
           })
           .map((s) => {
             const base = pipeById.get(s.id);
+            const isGate = Boolean(s.isApprovalGate);
             return {
               id: s.id,
               name: s.name,
@@ -75,12 +94,15 @@ export function resolveApprovalGateStages(
               stageOrder: s.stageOrder,
               allowedRole: s.allowedRole ?? base?.allowedRole ?? null,
               track: base?.track ?? null,
-              isApprovalGate: Boolean(s.isApprovalGate),
+              isApprovalGate: isGate,
               isEnabled: s.isEnabled,
+              aiImageTool: base?.aiImageTool,
+              aiPixelsInFinal: base?.aiPixelsInFinal,
+              heldForAiReview: !isGate && pendingNonGateStageIds.has(s.id),
             };
           });
 
   const sorted = [...raw].sort((a, b) => a.stageOrder - b.stageOrder);
-  const gates = sorted.filter((s) => s.isApprovalGate);
+  const gates = sorted.filter((s) => s.isApprovalGate || s.heldForAiReview);
   return gates.length > 0 ? gates : sorted;
 }

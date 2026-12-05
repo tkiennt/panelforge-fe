@@ -1,7 +1,20 @@
 // Lucian UX/UI Prompt #176 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#176
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  History,
+  Lock,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import { translate, useTranslation } from '@/lib/i18n';
+import {
+  formatAiDownloadRefs,
+  hasDeclinedAiDownload,
+  isAiDownloadBasedArtwork,
+} from '@/services/aiImageDrafts.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 import { Spinner } from '@/shared/ui';
@@ -17,6 +30,11 @@ export interface ArtworkVersionStripProps {
   canRestore: boolean;
   /** Ô lưới của trang ở công đoạn hiện tại đã Approved (cần Editor mở lại). */
   isApprovedCell?: boolean;
+  /** Tuỳ chọn: ánh xạ draftId → số thứ tự AI #n để hiện nhãn "Dựa trên AI #n" / "từng tải AI #n". */
+  draftNumberById?: ReadonlyMap<string, number> | Record<string, number> | null;
+  /** TASK-429: 'vertical' khi nằm trong tab Phiên bản của Inspector bên phải (một danh sách duy nhất). */
+  layout?: 'horizontal' | 'vertical';
+  emptyMessage?: string;
   onRestored: (restored?: AssetReferenceDto) => Promise<void> | void;
   onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
   onToast?: (kind: 'success' | 'error', title: string, desc?: string) => void;
@@ -33,6 +51,9 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   panels,
   canRestore,
   isApprovedCell = false,
+  draftNumberById = null,
+  layout = 'horizontal',
+  emptyMessage,
   onRestored,
   onPreviewArtwork,
   onToast,
@@ -109,11 +130,51 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     setSelectedVersionId(null);
   }, [chapterId, scopeKey]);
 
-  if (scopedVersions.length === 0) return null;
+  if (scopedVersions.length === 0) {
+    if (layout === 'vertical') {
+      return (
+        <section
+          data-testid='artwork-version-strip'
+          aria-label={t('artworkVersions.title')}
+          className='p-4'
+        >
+          <div className='rounded-xl border border-dashed border-stone-300 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
+            {emptyMessage || t('inspector.versionsEmpty')}
+          </div>
+        </section>
+      );
+    }
+    return null;
+  }
 
   const latestVersion = scopedVersions[scopedVersions.length - 1];
   const activeVersion = scopedVersions.find((v) => v.id === selectedVersionId) ?? latestVersion;
+  const displayVersions = layout === 'vertical' ? [...scopedVersions].reverse() : scopedVersions;
   const allowRestore = canRestore && !forbidden;
+
+  // Nguồn AI của một phiên bản (TASK-425.39): nháp AI / thumbnail AI / dựa trên PNG AI đã tải / từng tải nhưng không dùng.
+  const aiOriginOf = (ver: AssetReferenceDto) => {
+    const isDirectAi = Boolean(ver.sourceAiImageDraftId || ver.sourceAiSuggestionId);
+    const isAiCleared = Boolean(ver.aiMarkClearedAt) && !isDirectAi;
+    const isAiDownload = !isAiCleared && isAiDownloadBasedArtwork(ver);
+    const isDeclinedDownload = !isAiCleared && hasDeclinedAiDownload(ver);
+    const downloadRefs = formatAiDownloadRefs(ver.aiDownloadDraftIds, draftNumberById);
+    const label = ver.sourceAiImageDraftId
+      ? t('artworkVersions.aiDraftSourceBadge')
+      : ver.sourceAiSuggestionId
+        ? t('artworkVersions.aiThumbnailSourceBadge')
+        : downloadRefs
+          ? t('artworkVersions.basedOnAiBadge', { refs: downloadRefs })
+          : t('artworkVersions.basedOnAiFallback');
+    return {
+      isAi: isDirectAi || isAiDownload,
+      isAiDownload,
+      isAiCleared,
+      isDeclinedDownload,
+      downloadRefs,
+      label,
+    };
+  };
 
   const handlePreviewVersion = async (ver: AssetReferenceDto) => {
     if (!onPreviewArtwork || previewingId || !artworkService?.getArtworkAccessLink) return;
@@ -197,7 +258,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     <section
       data-testid='artwork-version-strip'
       aria-label={t('artworkVersions.title')}
-      className='space-y-2'
+      className={layout === 'vertical' ? 'space-y-2 p-3' : 'space-y-2'}
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
@@ -244,7 +305,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
 
       {/* Lucian UX/UI Prompt #176 Version filmstrip: chọn một bản để xem, chỉ một nút khôi phục cho bản đang chọn. */}
       <div role='group' aria-label={t('artworkVersions.title')} className='flex flex-wrap gap-1'>
-        {scopedVersions.map((ver) => {
+        {displayVersions.map((ver) => {
           const isLatest = ver.id === latestVersion.id;
           const isSelected = ver.id === activeVersion.id;
           return (
@@ -262,6 +323,13 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
               }`}
             >
               v{ver.versionNumber}
+              {aiOriginOf(ver).isAi && (
+                <Sparkles
+                  data-testid={`artwork-version-ai-mark-${ver.id}`}
+                  className='h-3 w-3 text-violet-600'
+                  aria-label={aiOriginOf(ver).label}
+                />
+              )}
               {isLatest && (
                 <CheckCircle2
                   data-testid={`artwork-version-latest-badge-${ver.id}`}
@@ -273,6 +341,50 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           );
         })}
       </div>
+
+      {(() => {
+        const ai = aiOriginOf(activeVersion);
+        if (!ai.isAi && !ai.isAiCleared && !ai.isDeclinedDownload) return null;
+        return (
+          <div className='flex flex-wrap items-center gap-1'>
+            {ai.isAi && (
+              <span
+                data-testid={`artwork-version-ai-badge-${activeVersion.id}`}
+                className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
+                  ai.isAiDownload
+                    ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                    : 'border-violet-200 bg-violet-50 text-violet-800'
+                }`}
+              >
+                <Sparkles className='h-3 w-3' aria-hidden='true' />
+                {ai.label}
+              </span>
+            )}
+            {ai.isAiCleared && (
+              <span
+                data-testid={`artwork-version-ai-cleared-badge-${activeVersion.id}`}
+                title={t('artworkVersions.aiMarkClearedTitle', {
+                  time: formatTime(activeVersion.aiMarkClearedAt!),
+                })}
+                className='inline-flex w-fit items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800'
+              >
+                {t('artworkVersions.aiMarkClearedBadge')}
+              </span>
+            )}
+            {ai.isDeclinedDownload && (
+              <span
+                data-testid={`artwork-version-ai-declined-badge-${activeVersion.id}`}
+                title={t('artworkVersions.previouslyDownloadedAiTitle')}
+                className='inline-flex w-fit items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800'
+              >
+                {ai.downloadRefs
+                  ? t('artworkVersions.previouslyDownloadedAiBadge', { refs: ai.downloadRefs })
+                  : t('artworkVersions.previouslyDownloadedAiFallback')}
+              </span>
+            )}
+          </div>
+        );
+      })()}
 
       <div
         data-testid='artwork-version-detail'

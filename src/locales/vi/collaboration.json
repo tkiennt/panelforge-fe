@@ -370,7 +370,8 @@
     "loadingHistory": "Đang tải lịch sử nộp...",
     "emptyHistory": "Chưa có bản ghi lịch sử nộp.",
     "attemptLine": "Lần #{attempt} · {status}",
-    "artworkCount": "{count} ảnh"
+    "artworkCount": "{count} ảnh",
+    "aiDeviatesLabel": "Lệch so với bước trước (AI)"
   },
   "artworkPanel": {
     "deletedPanelTitle": "Ảnh của khung đã xóa (v{version})",
@@ -408,6 +409,14 @@
     "badgePending": "Đang duyệt",
     "badgeApproved": "Đã duyệt",
     "badgeRejected": "Bị trả về",
+    "badgeAiDraft": "Nguồn AI",
+    "badgeAiThumbnail": "Thumbnail AI",
+    "badgeBasedOnAi": "Dựa trên AI {refs}",
+    "badgeBasedOnAiFallback": "Dựa trên AI",
+    "badgePreviouslyDownloadedAi": "từng tải AI {refs}",
+    "badgePreviouslyDownloadedAiFallback": "từng tải AI",
+    "declineDownloadedAiLabel": "Tôi không dùng ảnh AI đã tải",
+    "declineDownloadedAiHint": "Bản tải lên kế tiếp mặc định ghi nguồn AI từ ảnh PNG gốc bạn đã tải, trừ khi đánh dấu ô này.",
     "headerTitle": "Artwork của trang ({count} phiên bản)",
     "breakdownTooltip": "Mỗi phạm vi (cả trang / từng khung) đánh số phiên bản riêng",
     "breakdownFullPage": "{count} cả trang",

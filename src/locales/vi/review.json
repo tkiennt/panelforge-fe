@@ -478,6 +478,7 @@
       "orphan": "Lần nộp {attempt}: bố cục khung lúc nộp không còn nên không ghép được trang, chỉ xem được ảnh từng khung."
     },
     "notes": {
+      "aiDeviatesReason": "Lệch so với bước trước",
       "region": "Vùng {label}",
       "whole": "Cả trang",
       "draftsHint": "Chưa gửi. Mỗi vùng thành một yêu cầu sửa khi bạn trả bài.",
@@ -1218,10 +1219,43 @@
       "reworkFeedbackTitle": "Góp ý đang cần sửa",
       "balloonCheckWarning": "{count} khung đang chờ kiểm tra bóng thoại (Check Balloon Fit)",
       "balloonCheckBlocker": "Đang chờ kiểm tra bóng thoại (Check Balloon Fit), chưa thể duyệt.",
-      "stageNotAssigned": "Chưa nộp bài ở công đoạn {stage}"
+      "stageNotAssigned": "Chưa nộp bài ở công đoạn {stage}",
+      "stageHasAiBadge": "Bước có AI",
+      "pageAiFinalBadge": "Cờ AI bản cuối",
+      "pageUneditedAiBadge": "AI chưa sửa",
+      "pageUneditedAiTitle": "Phiên bản hiện hành của khung/bước là ảnh AI dùng nguyên chưa tải bản sửa tay.",
+      "basedOnAiBadge": "Dựa trên AI {refs}",
+      "basedOnAiFallback": "Dựa trên AI",
+      "previouslyDownloadedAiBadge": "từng tải AI {refs}",
+      "previouslyDownloadedAiFallback": "từng tải AI",
+      "previouslyDownloadedAiTitle": "Artist từng tải PNG gốc của nháp AI ở bước này và khai báo không dùng ảnh AI đã tải.",
+      "openAiVersionGraphBtn": "Đồ thị AI"
+    },
+    "aiMarks": {
+      "btnLabel": "Dấu AI chờ xác nhận ({count})",
+      "deskBadge": "{count} dấu AI chờ xác nhận",
+      "modalTitle": "Bản AI đã cho qua chờ xác nhận",
+      "modalEmpty": "Không còn bản AI nào chờ xác nhận trong chương này.",
+      "acknowledgeOne": "Xác nhận",
+      "acknowledgeAll": "Xác nhận tất cả bản AI của chương ({count})",
+      "reopenBtn": "Mở lại để sửa",
+      "reopenReasonLabel": "Lý do mở lại ô (bắt buộc)",
+      "reopenConfirm": "Xác nhận mở lại",
+      "reopenedToast": "Đã mở lại ô để Artist sửa",
+      "acknowledgedToast": "Đã xác nhận {count} bản AI",
+      "conflictBannerTitle": "Chưa thể duyệt cổng vì còn dấu AI ở bước trước chưa xác nhận",
+      "openListLink": "Xem & xác nhận danh sách bản AI của chương",
+      "bulkApproveAiBtn": "Duyệt tất cả bài AI của chương ({count})",
+      "bulkApproveAiSuccess": "Đã duyệt {count} bài AI của chương",
+      "pageLabel": "Trang {number}",
+      "chapterScope": "Cả chương",
+      "artworksCount": "{count} ảnh",
+      "submissionAiMarkedPending": "Qua kèm dấu AI · chờ xác nhận",
+      "submissionAiMarkedReviewed": "Đã xác nhận dấu AI"
     },
     "gateTab": {
       "label": "Duyệt {stage}",
+      "aiHeldSuffix": "AI",
       "finalLabel": "Duyệt {stage} (cuối)",
       "tablistAria": "Cổng duyệt công đoạn"
     },

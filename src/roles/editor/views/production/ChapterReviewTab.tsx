@@ -1,5 +1,13 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import { Check, ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  GitBranch,
+  Keyboard,
+  Sparkles,
+} from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { elementService } from '@/services/element.service';
 import { pageService } from '@/services/page.service';
@@ -31,6 +39,8 @@ import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { isLetteringStage, isValidBoundingBox } from './pageReviewRules';
 import { PageReviewPanel } from './PageReviewPanel';
+import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
+import { ChapterAiMarksModal } from '@/roles/editor/views/scroll-review/ChapterAiMarksModal';
 import { PageNotesSection } from './PageNotesSection';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
 import type { TaskGridStageDto } from '@/types';
@@ -154,6 +164,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     const match = realPages.find((p) => p.pageNumber === activePage);
     return match || realPages[0];
   }, [realPages, activePage]);
+
+  // TASK-425: cờ AI của trang (ảnh AI trong bản cuối / ảnh AI chưa chỉnh) và đồ thị phiên bản AI
+  const currentPageAiFlags = useMemo(() => {
+    const p = currentPageObj as Partial<PageDto> | null;
+    return { hasAiInFinal: Boolean(p?.hasAiInFinal), hasUneditedAi: Boolean(p?.hasUneditedAi) };
+  }, [currentPageObj]);
+  const [aiGraphPanelId, setAiGraphPanelId] = useState<string | null>(null);
+  const [aiMarksModalOpen, setAiMarksModalOpen] = useState(false);
 
   const currentIndex = useMemo(() => {
     if (!currentPageObj) return -1;
@@ -1176,6 +1194,39 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             </span>
           )}
 
+          {currentPageAiFlags.hasAiInFinal && (
+            <span
+              data-testid='review-page-ai-final-badge'
+              className='inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800'
+            >
+              <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+              {t('review.scrollReview.page.pageAiFinalBadge')}
+            </span>
+          )}
+          {currentPageAiFlags.hasUneditedAi && (
+            <span
+              data-testid='review-page-ai-unedited-badge'
+              title={t('review.scrollReview.page.pageUneditedAiTitle')}
+              className='inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900'
+            >
+              <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
+              {t('review.scrollReview.page.pageUneditedAiBadge')}
+            </span>
+          )}
+          {(currentPageAiFlags.hasAiInFinal || currentPageAiFlags.hasUneditedAi) &&
+            commentsSeriesId &&
+            pagePanels.length > 0 && (
+              <button
+                type='button'
+                data-testid='review-ai-version-graph-btn'
+                onClick={() => setAiGraphPanelId(stageReview.selectedPanelIds[0] ?? pagePanels[0].id)}
+                className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100'
+              >
+                <GitBranch className='h-3.5 w-3.5' aria-hidden='true' />
+                {t('review.scrollReview.page.openAiVersionGraphBtn')}
+              </button>
+            )}
+
           <span
             className='inline-flex text-studio-ink-faint dark:text-stone-500'
             title={t(
@@ -1214,6 +1265,28 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           </Button>
         )}
       </div>
+
+      {stageReview.aiMarksConflict && (
+        <div data-testid='review-ai-marks-409-banner'>
+          <Alert
+            tone='warning'
+            title={t('production.review.aiMarksConflictTitle')}
+            action={
+              <Button
+                variant='secondary'
+                size='sm'
+                data-testid='review-ai-marks-409-link'
+                onClick={() => setAiMarksModalOpen(true)}
+              >
+                <Sparkles className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
+                {t('production.review.openAiMarks')}
+              </Button>
+            }
+          >
+            {stageReview.aiMarksConflict}
+          </Alert>
+        </div>
+      )}
 
       {currentPhase === 'production' &&
         hasStages &&
@@ -1569,6 +1642,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           onRequestChanges={stageReview.requestChanges}
           reworkDue={stageReview.reworkDue}
           onReworkDueChange={stageReview.setReworkDue}
+          aiDeviates={stageReview.aiDeviates}
+          onAiDeviatesChange={stageReview.setAiDeviates}
           changeRequests={currentPageCrs}
           v3ReworkTasks={currentPageV3ReworkTasks}
           totalPageOpenCount={totalPageOpenCount}
@@ -1618,6 +1693,52 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           findingFrameMap={findingFrameMap}
         />
       </div>
+
+      {aiGraphPanelId && commentsSeriesId && (
+        <AiVersionGraphModal
+          isOpen
+          onClose={() => setAiGraphPanelId(null)}
+          seriesId={commentsSeriesId}
+          chapterId={chapter.id}
+          panelId={aiGraphPanelId}
+          panelLabel={t(
+            'production.review.aiGraphPanelLabel',
+            {
+              page: currentPageObj?.pageNumber ?? activePage,
+              panel: panelNumberMap.get(aiGraphPanelId) ?? 1,
+            },
+          )}
+          panels={[...pagePanels]
+            .sort((a, b) => a.panelNumber - b.panelNumber)
+            .map((p) => ({
+              id: p.id,
+              label: t('production.review.aiGraphPanelLabel', {
+                page: currentPageObj?.pageNumber ?? activePage,
+                panel: p.panelNumber,
+              }),
+            }))}
+          onSelectPanel={setAiGraphPanelId}
+          nameById={Object.fromEntries(memberNamesMap ?? [])}
+          canClearAiMarks
+          onAiMarkCleared={async () => {
+            await Promise.all([refetchPanels(), onRetryTaskGrid()]);
+          }}
+        />
+      )}
+
+      {aiMarksModalOpen && (
+        <ChapterAiMarksModal
+          isOpen
+          onClose={() => setAiMarksModalOpen(false)}
+          chapterId={chapter.id}
+          chapterLabel={t('review.scriptReview.header.title', { number: chapter.chapterNumber })}
+          memberNames={memberNamesMap}
+          onChanged={() => {
+            stageReview.clearAiMarksConflict();
+            onRetryTaskGrid();
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -370,7 +370,8 @@
     "loadingHistory": "Loading submission history...",
     "emptyHistory": "No submission history yet.",
     "attemptLine": "Attempt #{attempt} · {status}",
-    "artworkCount": "{count} image(s)"
+    "artworkCount": "{count} image(s)",
+    "aiDeviatesLabel": "Deviates from the previous step (AI)"
   },
   "artworkPanel": {
     "deletedPanelTitle": "Deleted panel image (v{version})",
@@ -408,6 +409,14 @@
     "badgePending": "Pending",
     "badgeApproved": "Approved",
     "badgeRejected": "Rejected",
+    "badgeAiDraft": "AI Source",
+    "badgeAiThumbnail": "AI Thumbnail",
+    "badgeBasedOnAi": "Based on AI {refs}",
+    "badgeBasedOnAiFallback": "Based on AI",
+    "badgePreviouslyDownloadedAi": "downloaded AI {refs}",
+    "badgePreviouslyDownloadedAiFallback": "downloaded AI",
+    "declineDownloadedAiLabel": "I did not use the downloaded AI image",
+    "declineDownloadedAiHint": "Your next artwork upload is marked as AI-based from the downloaded PNG unless you check this box.",
     "headerTitle": "Page Artwork ({count} versions)",
     "breakdownTooltip": "Each scope (full page / per panel) has its own version numbering",
     "breakdownFullPage": "{count} full page",

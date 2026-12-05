@@ -174,6 +174,12 @@ const TYPE_CONFIG: Record<
     color: 'text-amber-700',
     bg: 'bg-amber-50 border-amber-200',
   },
+  AiImageQuotaWarning: {
+    labelKey: 'notifications.types.AiImageQuotaWarning',
+    icon: AlertTriangle,
+    color: 'text-amber-600',
+    bg: 'bg-amber-50 border-amber-200',
+  },
 };
 
 export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({

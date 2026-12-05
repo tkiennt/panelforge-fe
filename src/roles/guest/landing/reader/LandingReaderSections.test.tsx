@@ -126,7 +126,9 @@ describe('LandingReaderSections', () => {
     expect(screen.queryByText(/Kiếm Sĩ Phố Cổ/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Thử lại|Try again/ }));
     await waitFor(() => expect(catalog.getPublicSeries).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText(/Chưa có truyện phát hành|No series published yet/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Chưa có truyện phát hành|No series published yet/),
+    ).toBeTruthy();
   });
 
   it('chưa có truyện: hero giữ khung truyện nổi bật, nút Mở Studio đi qua cổng đăng nhập', async () => {
@@ -136,7 +138,9 @@ describe('LandingReaderSections', () => {
         <LandingReaderSections searchQuery='' onSearchChange={() => {}} />
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/Truyện nổi bật sẽ hiện ở đây|Featured series will appear here/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Truyện nổi bật sẽ hiện ở đây|Featured series will appear here/),
+    ).toBeTruthy();
     fireEvent.click(screen.getByTestId('hero-open-studio'));
     expect(gate.requireAuth).toHaveBeenCalledWith({ type: 'OPEN_STUDIO' });
   });

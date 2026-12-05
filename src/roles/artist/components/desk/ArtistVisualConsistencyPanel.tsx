@@ -22,6 +22,10 @@ export interface ArtistVisualConsistencyPanelProps {
   deviations: VisualDeviationDto[];
   panels: Pick<PanelDto, 'id' | 'panelNumber' | 'readingOrder'>[];
   selectedPanel?: { id: string; panelNumber: number } | null;
+  /** TASK-429: lọc báo cáo lệch Vision theo khung đang chọn khi ở tab Vision của Inspector. */
+  filterPanelId?: string | null;
+  /** TASK-429: true khi nằm trong Inspector bên phải (không tự vẽ viền/cột w-80 riêng). */
+  embedded?: boolean;
   selfCheckLoading: boolean;
   selfCheckResult: ImageConsistencyResultDto | null;
   selfCheckError: string | null;
@@ -45,6 +49,8 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
   deviations,
   panels,
   selectedPanel,
+  filterPanelId = null,
+  embedded = false,
   selfCheckLoading,
   selfCheckResult,
   selfCheckError,
@@ -57,7 +63,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
   const visibleDeviations = [...deviations]
     .filter((d) => {
       const st = String(d.status);
-      return st !== 'Ignored' && st !== 'Rejected' && st !== 'Resolved';
+      if (st === 'Ignored' || st === 'Rejected' || st === 'Resolved') return false;
+      if (filterPanelId && d.panelId && d.panelId !== filterPanelId) return false;
+      return true;
     })
     .sort((a, b) => statusRank(String(a.status)) - statusRank(String(b.status)));
 
@@ -92,11 +100,13 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
       : [selfCheckResult]
     : [];
 
+  const Wrapper = embedded ? 'div' : 'section';
+
   return (
-    <section
+    <Wrapper
       data-testid='artist-visual-consistency-panel'
       aria-label={t('visualConsistency.panelTitle')}
-      className='space-y-2'
+      className={embedded ? 'flex h-full min-h-0 flex-col' : 'space-y-2'}
     >
       <header>
         <div className='flex items-center justify-between gap-2'>
@@ -389,6 +399,6 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
           </ul>
         )}
       </div>
-    </section>
+    </Wrapper>
   );
 };

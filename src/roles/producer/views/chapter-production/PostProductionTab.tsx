@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { invalidateChapterProduction, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CheckSquare, Send } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckSquare, Send, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Button, EmptyState } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -225,6 +225,8 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   const passed = rows.filter((r) => r.passed).length;
   const canApprove = gate?.canApprove ?? false;
   const extraPages = Math.max(0, pageCount - THUMB_COUNT);
+  const aiInFinalCount = pages.filter((p) => p.hasAiInFinal).length;
+  const uneditedAiCount = pages.filter((p) => p.hasUneditedAi).length;
 
   return (
     <div className='grid grid-cols-1 min-[901px]:grid-cols-[1.6fr_1fr] gap-3.5 items-start'>
@@ -246,6 +248,35 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             />
           ))}
         </div>
+        {(aiInFinalCount > 0 || uneditedAiCount > 0) && (
+          <div
+            data-testid='post-tab-ai-flags-summary'
+            className={`mt-3 rounded-lg border px-3 py-2 text-xs ${
+              uneditedAiCount > 0
+                ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200'
+                : 'border-violet-200 bg-violet-50 text-violet-950 dark:border-violet-700/60 dark:bg-violet-950/30 dark:text-violet-200'
+            }`}
+          >
+            <div className='flex items-center gap-1.5 font-semibold'>
+              {uneditedAiCount > 0 ? (
+                <AlertTriangle className='h-3.5 w-3.5 shrink-0 text-amber-700' aria-hidden='true' />
+              ) : (
+                <Sparkles className='h-3.5 w-3.5 shrink-0 text-violet-700' aria-hidden='true' />
+              )}
+              <span>{t('postTab.aiFlagsSummaryTitle')}</span>
+            </div>
+            <ul className='mt-1 list-disc space-y-0.5 pl-5'>
+              {aiInFinalCount > 0 && (
+                <li>{t('postTab.aiFlagsFinalCount', { count: aiInFinalCount })}</li>
+              )}
+              {uneditedAiCount > 0 && (
+                <li className='font-medium'>
+                  {t('postTab.aiFlagsUneditedCount', { count: uneditedAiCount })}
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
         {thumbPages.length > 0 && (
           <div className='mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(54px,1fr))] gap-2'>
             {thumbPages.map((p) => (
@@ -270,7 +301,22 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                     className='absolute inset-0 size-full object-cover'
                   />
                 )}
-                <span className='absolute bottom-0 inset-x-0 text-xs text-center bg-studio-paper-pure/80 dark:bg-stone-900/80 tabular-nums'>
+                {(p.hasAiInFinal || p.hasUneditedAi) && (
+                  <span
+                    data-testid={`post-page-ai-chip-${p.pageNumber}`}
+                    title={
+                      p.hasUneditedAi
+                        ? t('postTab.aiFlagsUneditedCount', { count: 1 })
+                        : t('postTab.aiFlagsFinalCount', { count: 1 })
+                    }
+                    className={`absolute top-1 right-1 rounded px-1 py-0.5 text-xs font-bold leading-none text-white ${
+                      p.hasUneditedAi ? 'bg-amber-600' : 'bg-violet-600'
+                    }`}
+                  >
+                    {t('postTab.aiFlagsPageChip')}
+                  </span>
+                )}
+                                <span className='absolute bottom-0 inset-x-0 text-xs text-center bg-studio-paper-pure/80 dark:bg-stone-900/80 tabular-nums'>
                   {p.pageNumber}
                 </span>
               </button>

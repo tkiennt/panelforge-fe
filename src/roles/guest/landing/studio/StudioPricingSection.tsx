@@ -86,7 +86,10 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
     value === true ? (
       <Check className='mx-auto w-4 h-4 text-emerald-600' aria-label={t('portal.pricing.yes')} />
     ) : value === false ? (
-      <Minus className='mx-auto w-4 h-4 text-studio-ink-faint' aria-label={t('portal.pricing.no')} />
+      <Minus
+        className='mx-auto w-4 h-4 text-studio-ink-faint'
+        aria-label={t('portal.pricing.no')}
+      />
     ) : (
       t(`portal.pricing.${value}`)
     );
@@ -126,7 +129,11 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
               {FREE_FEATURES.map((key) => featureItem(key, t(`portal.pricing.${key}`)))}
             </ul>
             <div className='mt-auto pt-6'>
-              <Button variant='secondary' className={cn(CTA_SECONDARY, 'w-full')} onClick={onRegister}>
+              <Button
+                variant='secondary'
+                className={cn(CTA_SECONDARY, 'w-full')}
+                onClick={onRegister}
+              >
                 {t('portal.pricing.freeCta')}
               </Button>
             </div>
@@ -205,7 +212,9 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                       <span className='font-serif text-3xl font-bold tabular-nums text-studio-accent-hover'>
                         {money.format(plan.priceVnd)}
                       </span>
-                      <span className='text-sm text-studio-ink-subtle'>{t('portal.pricing.oneTime')}</span>
+                      <span className='text-sm text-studio-ink-subtle'>
+                        {t('portal.pricing.oneTime')}
+                      </span>
                     </p>
                     {plan.description && (
                       <p className='mt-3 text-sm leading-relaxed text-studio-ink-muted'>

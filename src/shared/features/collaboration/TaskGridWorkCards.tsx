@@ -46,6 +46,8 @@ import {
   getPanelChangeItemsIssue,
   type PanelCommentDraft,
 } from './panelChangeItems';
+import { AiBackgroundQuestionsModal } from '@/shared/features/ai-agents/AiBackgroundQuestionsModal';
+import type { AiBackgroundAnswerDto, AiBackgroundQuestionDto } from '@/types/pipeline';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -193,12 +195,25 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     }
   };
 
-  const handleSubmitCells = async (taskIds: string[], scopeDesc: string) => {
-    if (taskIds.length === 0) return;
+  const [pendingAiBgSubmit, setPendingAiBgSubmit] = useState<{
+    taskIds: string[];
+    scopeDesc: string;
+    questions: AiBackgroundQuestionDto[];
+  } | null>(null);
+
+  const executeSubmitCells = async (
+    taskIds: string[],
+    scopeDesc: string,
+    aiBackgroundAnswers?: AiBackgroundAnswerDto[],
+  ) => {
     setBusyKey(taskIds.length === 1 ? `submit:${taskIds[0]}` : 'submitAll');
     setError(null);
     try {
-      const updated = await assignmentService.submitStageTasks(lot.chapterId, taskIds);
+      const updated = await assignmentService.submitStageTasks(
+        lot.chapterId,
+        taskIds,
+        aiBackgroundAnswers,
+      );
       onToast?.(
         t('collaboration.taskGrid.submittedGridToast'),
         `${workStageLabel(lot.stageName, lang)} · ${scopeDesc}`,
@@ -222,6 +237,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       } else {
         onChanged();
       }
+      setPendingAiBgSubmit(null);
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.submitCellError'));
       setError(msg);
@@ -232,6 +248,23 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     } finally {
       setBusyKey(null);
     }
+  };
+
+  const handleSubmitCells = async (taskIds: string[], scopeDesc: string) => {
+    if (taskIds.length === 0) return;
+    if (typeof assignmentService.getAiBackgroundQuestions === 'function') {
+      setBusyKey(taskIds.length === 1 ? `submit:${taskIds[0]}` : 'submitAll');
+      setError(null);
+      const questions = await assignmentService
+        .getAiBackgroundQuestions(lot.chapterId, taskIds)
+        .catch(() => []);
+      if (Array.isArray(questions) && questions.length > 0) {
+        setBusyKey(null);
+        setPendingAiBgSubmit({ taskIds, scopeDesc, questions });
+        return;
+      }
+    }
+    await executeSubmitCells(taskIds, scopeDesc);
   };
 
   const handleWithdrawCell = async (cell: MyTaskCellDto) => {
@@ -618,6 +651,17 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
             );
           })}
       </div>
+      <AiBackgroundQuestionsModal
+        isOpen={Boolean(pendingAiBgSubmit)}
+        questions={pendingAiBgSubmit?.questions ?? []}
+        busy={busyKey !== null}
+        onCancel={() => setPendingAiBgSubmit(null)}
+        onConfirm={(answers) =>
+          pendingAiBgSubmit
+            ? executeSubmitCells(pendingAiBgSubmit.taskIds, pendingAiBgSubmit.scopeDesc, answers)
+            : undefined
+        }
+      />
     </article>
   );
 };
@@ -652,6 +696,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   const [comment, setComment] = useState('');
   const [changeItems, setChangeItems] = useState<PanelCommentDraft[]>([]);
   const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
+  const [aiDeviatesFromPrev, setAiDeviatesFromPrev] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [submissions, setSubmissions] = useState<StageTaskSubmissionDto[] | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -699,13 +744,18 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     try {
       const layer = item.stageName?.toLowerCase().includes('letter') ? 'Lettering' : 'Artwork';
       await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, {
-        items: buildPanelChangeItems(changeItems, layer),
+        items: buildPanelChangeItems(changeItems, layer).map((it) =>
+          layer === 'Artwork' && aiDeviatesFromPrev
+            ? { ...it, reason: 'AiDeviatesFromPreviousStage' as const }
+            : it,
+        ),
         comment: trimmed || null,
         reworkDueDate: dueInputToIso(reworkDue),
       });
       setRejectOpen(false);
       setComment('');
       setChangeItems([]);
+      setAiDeviatesFromPrev(false);
       onToast?.(
         t('collaboration.taskGrid.reworkRequestedToast'),
         `${workStageLabel(item.stageName, lang)} · ${scope}`,
@@ -1004,6 +1054,18 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             disabled={busy !== null}
             testId={`work-card-rework-due-${item.taskId}`}
           />
+          {!item.stageName?.toLowerCase().includes('letter') && (
+            <label className='flex cursor-pointer items-center gap-2 text-xs text-studio-ink-muted'>
+              <input
+                type='checkbox'
+                checked={aiDeviatesFromPrev}
+                onChange={(e) => setAiDeviatesFromPrev(e.target.checked)}
+                data-testid={`reject-grid-task-deviates-${item.taskId}`}
+                className='h-3.5 w-3.5 rounded border-studio-line text-rose-600'
+              />
+              <span>{t('collaboration.taskGrid.aiDeviatesLabel')}</span>
+            </label>
+          )}
           <div className='flex items-center justify-end gap-2'>
             <button
               type='button'
@@ -1011,6 +1073,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                 setRejectOpen(false);
                 setComment('');
                 setChangeItems([]);
+                setAiDeviatesFromPrev(false);
               }}
               className='px-2.5 py-1 rounded-lg border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted cursor-pointer'
             >
@@ -1061,6 +1124,25 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                       {panelCount > 0 ? ` · ${panelCount} panel` : ''}
                     </span>
                   </div>
+                  {sub.aiMarked && (
+                    <div
+                      data-testid={`workcard-submission-ai-mark-${sub.id}`}
+                      className={`inline-flex flex-wrap items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                        sub.aiReviewedByUserId
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-violet-200 bg-violet-50 text-violet-800'
+                      }`}
+                    >
+                      <span>
+                        {sub.aiReviewedByUserId
+                          ? `${t('review.scrollReview.aiMarks.submissionAiMarkedReviewed', 'Đã xác nhận dấu AI')}${sub.aiReviewedAt ? ` · ${new Date(sub.aiReviewedAt).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}`
+                          : t(
+                              'review.scrollReview.aiMarks.submissionAiMarkedPending',
+                              'Qua kèm dấu AI · chờ xác nhận',
+                            )}
+                      </span>
+                    </div>
+                  )}
                   {sub.decisionComment && (
                     <p className='text-studio-ink-muted italic'>
                       &ldquo;{sub.decisionComment}&rdquo;
