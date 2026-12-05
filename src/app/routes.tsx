@@ -459,11 +459,6 @@ const LettererChapterProductionView = lazy(() =>
     default: m.LettererChapterProductionView,
   })),
 );
-const LettererStudioOverview = lazy(() =>
-  import('@/roles/letterer/views/LettererStudioOverview').then((m) => ({
-    default: m.LettererStudioOverview,
-  })),
-);
 import {
   SystemRole,
   WorkspaceRole,
@@ -972,13 +967,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
                 <Route
                   path='overview'
-                  element={
-                    <ByRole
-                      {...rp}
-                      cases={{ LETTERER: <LettererStudioOverview /> }}
-                      fallback={<LegacyRedirect {...rp} resolve={toStudioHome} />}
-                    />
-                  }
+                  element={<LegacyRedirect {...rp} resolve={toStudioHome} />}
                 />
                 <Route path='series' element={<LegacyRedirect {...rp} resolve={toStudioHome} />} />
                 <Route path='my-work' element={<StudioMyWork />} />
