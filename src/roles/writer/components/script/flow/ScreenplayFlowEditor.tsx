@@ -16,7 +16,6 @@ import {
   Clapperboard,
   FileDown,
   FileText,
-  Loader2,
   MessageSquare,
   Plus,
   Save,
@@ -26,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 import { SceneDetailDto } from '@/services/scriptLine.service';
 import type { NextLineKind } from '@/services/aiAgents.service';
 import { PageDto } from '@/services/page.service';
@@ -1059,11 +1059,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 label: isSaving
                   ? t('scriptStudio.gn.saving', 'Đang lưu...')
                   : t('scriptStudio.gn.saveTooltip', 'Lưu kịch bản (Ctrl+S)'),
-                icon: isSaving ? (
-                  <Loader2 className='animate-spin' aria-hidden='true' />
-                ) : (
-                  <Save aria-hidden='true' />
-                ),
+                icon: isSaving ? <Spinner /> : <Save aria-hidden='true' />,
                 disabled: isSaving,
                 testId: 'flow-sheet-save-btn',
                 color: 'var(--u460-save)',
@@ -1217,7 +1213,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     >
                       <span className='flex items-center gap-2'>
                         {rewritingLineId === effectiveRewriteLineId ? (
-                          <Loader2 className='size-4 animate-spin' aria-hidden='true' />
+                          <Spinner />
                         ) : (
                           <Sparkles className='size-4' aria-hidden='true' />
                         )}
@@ -1296,11 +1292,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                         >
                           <div className='flex items-center justify-between mb-0.5'>
                             <span className='font-semibold text-studio-ink group-hover:text-violet-700 flex items-center gap-1.5'>
-                              {busy ? (
-                                <Loader2 className='w-3.5 h-3.5 animate-spin text-violet-600' />
-                              ) : (
-                                item.icon
-                              )}
+                              {busy ? <Spinner tone='ai' /> : item.icon}
                               {item.label}
                             </span>
                             <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-violet-600' />

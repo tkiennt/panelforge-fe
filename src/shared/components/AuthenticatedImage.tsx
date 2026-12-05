@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axiosClient from '@/api/axiosClient';
-import { ImageOff, Loader2, RotateCw } from 'lucide-react';
+import { ImageOff, RotateCw } from 'lucide-react';
+import { Spinner } from '@/shared/ui/Spinner';
 
 interface AuthenticatedImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src?: string | null;
@@ -198,7 +199,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
         className={`flex items-center justify-center bg-stone-900 text-stone-400 ${className}`}
         data-testid='authenticated-image-loading'
       >
-        {showLoader ? <Loader2 className='w-4 h-4 animate-spin text-studio-accent' /> : null}
+        {showLoader ? <Spinner tone='brand' /> : null}
       </div>
     );
   }

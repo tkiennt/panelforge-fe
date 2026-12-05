@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Clock,
   Command,
-  Loader2,
   Maximize2,
   Minimize2,
   MoreHorizontal,
@@ -26,6 +25,7 @@ import {
 import { BrandMark } from '@/shared/components/BrandMark';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
+import { Spinner } from '@/shared/ui/Spinner';
 import { FocusResubmitControl } from './FocusResubmitControl';
 import { MangaProject } from '@/types';
 import { getRoleDefaultPath } from '@/roles/roles';
@@ -489,7 +489,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 className='focus-ring flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
               >
                 {headerConfig?.isWithdrawingStage ? (
-                  <Loader2 className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
+                  <Spinner />
                 ) : (
                   <RotateCcw className='w-3.5 h-3.5 text-studio-ink-subtle' aria-hidden='true' />
                 )}
@@ -517,11 +517,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             }
             className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shrink-0 whitespace-nowrap'
           >
-            {headerConfig?.isWithdrawingStage ? (
-              <Loader2 className='w-3.5 h-3.5 animate-spin' />
-            ) : (
-              <RotateCcw className='w-3.5 h-3.5' />
-            )}
+            {headerConfig?.isWithdrawingStage ? <Spinner /> : <RotateCcw className='w-3.5 h-3.5' />}
             <span>
               {headerConfig?.isWithdrawingStage
                 ? t('navigation.focus.withdrawing')
@@ -563,7 +559,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
             >
               {isSubmittingStage ? (
-                <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                <Spinner />
               ) : isLastStage ? (
                 <Send className='w-3.5 h-3.5' />
               ) : (

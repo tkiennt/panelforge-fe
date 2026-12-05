@@ -25,6 +25,7 @@ import {
 import { formatRelativeTime } from '@/shared/features/collaboration/collaborationRules';
 import { resolveNotificationTargetPath } from '@/shared/features/collaboration/notificationBadge';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 
 interface NotificationCenterViewProps {
   workspaceRole?: string | null;
@@ -394,7 +395,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl shadow-soft-sm overflow-hidden'>
         {loading ? (
           <div className='py-20 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3'>
-            <RefreshCw className='w-7 h-7 animate-spin text-studio-accent' />
+            <Spinner size='lg' tone='brand' />
             <span className='text-sm font-medium text-studio-ink-muted'>
               {t('notifications.loading')}
             </span>
