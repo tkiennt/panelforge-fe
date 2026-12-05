@@ -1339,6 +1339,29 @@
     "retry": "Thử lại",
     "editionLoadError": "Không tải được việc dịch"
   },
+  "myTodos": {
+    "empty": "Không có việc nào.",
+    "group": {
+      "overdue": "Quá hạn",
+      "today": "Hôm nay",
+      "week": "Trong 7 ngày",
+      "later": "Sau đó",
+      "none": "Chưa có hạn"
+    },
+    "state": {
+      "rework": "Cần sửa",
+      "toReview": "Cần duyệt",
+      "waitingReview": "Chờ duyệt"
+    },
+    "action": {
+      "start": "Bắt đầu",
+      "continue": "Làm tiếp",
+      "fix": "Sửa",
+      "review": "Duyệt",
+      "view": "Xem",
+      "openTranslation": "Mở bàn dịch"
+    }
+  },
   "editorOverview": {
     "greeting": "Chào {name}",
     "pendingSubtitle": "Hôm nay có {count} mục cần bạn xem",
@@ -1568,7 +1591,12 @@
       "setDueAria": "Hạn phát hành Ch.{number}",
       "setDueSave": "Đặt hạn",
       "setDueConflict": "Chương vừa được người khác cập nhật. Đã tải lại, hãy đặt hạn lại.",
-      "setDueFailed": "Không đặt được hạn chương."
+      "setDueFailed": "Không đặt được hạn chương.",
+      "scopeAria": "Phạm vi lịch",
+      "scopeMine": "Của tôi",
+      "scopeStudio": "Cả studio",
+      "noMySeries": "Bạn chưa tham gia series nào trong studio này",
+      "noMySeriesHint": "Chọn \"Cả studio\" để xem lịch mọi series."
     },
     "members": {
       "title": "Nhân sự",

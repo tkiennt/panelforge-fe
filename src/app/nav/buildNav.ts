@@ -1,0 +1,436 @@
+import {
+  BookMarked,
+  BookOpen,
+  Calendar,
+  Columns3,
+  DollarSign,
+  FileText,
+  HardDrive,
+  Kanban,
+  Layers,
+  LayoutDashboard,
+  MessageSquare,
+  Settings,
+  Users,
+} from 'lucide-react';
+import type { SidebarNavItem } from '../AppShellSidebar';
+import {
+  buildChapterProductionUrl,
+  buildEditorReviewQueueUrl,
+  buildSeriesOverviewUrl,
+  buildSeriesPath,
+  buildSeriesWorkBoardUrl,
+  buildStudioBoardUrl,
+  buildStudioOverviewUrl,
+  buildStudioScheduleUrl,
+  buildWorkspacePath,
+} from '../routePaths';
+import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
+
+/** Vai có sidebar studio. Admin, Publisher (tới CTR-12) và hồ sơ ngoài studio dựng riêng ở AppShell. */
+export type NavRole = 'PRODUCER' | 'EDITOR' | 'WRITER' | 'ARTIST' | 'LETTERER' | 'MEMBER';
+export type NavLevel = 'studio' | 'series';
+
+export type NavItemId =
+  | 'overview'
+  | 'myWork'
+  | 'revisionRequests'
+  | 'taskBoard'
+  | 'schedule'
+  | 'people'
+  | 'revenue'
+  | 'studioSettings'
+  | 'seriesOverview'
+  | 'bible'
+  | 'readSeries'
+  | 'crew'
+  | 'seriesRevenue'
+  | 'storageAndAi'
+  | 'chapterProduction'
+  | 'script';
+
+export interface NavItem extends SidebarNavItem {
+  id: NavItemId | `series:${string}`;
+}
+
+export interface NavSection {
+  section: string;
+  items: NavItem[];
+}
+
+export interface NavSeriesRef {
+  id: string;
+  title: string;
+  /** Số việc còn mở của người xem trong series. */
+  count?: number;
+}
+
+export interface BuildNavInput {
+  level: NavLevel;
+  role: NavRole;
+  workspaceId: string;
+  seriesId?: string;
+  chapterId?: string;
+  pathname: string;
+  search?: string;
+  t: (key: string) => string;
+  /** Nhóm SERIES ở cấp studio: mọi series (Producer) hoặc series của tôi (vai khác). */
+  series?: NavSeriesRef[];
+  counts?: Partial<Record<'myWork' | 'people' | 'chapterProduction', number>>;
+  bible?: { pending?: boolean; needsDrawing?: boolean };
+  /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
+  productionHref?: string;
+}
+
+const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];
+
+export const isNavRole = (role: string): role is NavRole =>
+  (['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER', 'MEMBER'] as string[]).includes(role);
+
+const alertCount = (count?: number): SidebarNavItem['badge'] =>
+  count && count > 0 ? { type: 'count', count, color: 'bg-rose-500 text-white' } : undefined;
+
+const neutralCount = (count: number | undefined, active: boolean): SidebarNavItem['badge'] =>
+  count && count > 0
+    ? {
+        type: 'count',
+        count,
+        className: active
+          ? 'bg-[var(--studio-accent,#f97316)] text-studio-accent-ink'
+          : 'bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
+      }
+    : undefined;
+
+const studioNav = (input: BuildNavInput): NavSection[] => {
+  const { role, workspaceId: ws, pathname, t, counts = {} } = input;
+  const home = buildStudioOverviewUrl(ws);
+  const isCreator = CREATOR_ROLES.includes(role);
+  const homePaths = [
+    home,
+    `${home}/`,
+    `${home}/series`,
+    ...(role === 'LETTERER' ? [] : [`${home}/overview`]),
+  ];
+
+  // Mục ② luôn ghi "Việc của tôi"; mỗi vai mở hàng việc của mình (K1: Editor là màn Cần duyệt).
+  const myWorkHref =
+    role === 'PRODUCER'
+      ? buildStudioBoardUrl(ws)
+      : role === 'EDITOR'
+        ? buildEditorReviewQueueUrl(ws)
+        : role === 'LETTERER'
+          ? buildWorkspacePath(ws, 'overview')
+          : buildWorkspacePath(ws, 'my-work');
+
+  const studio: NavItem[] = [
+    {
+      id: 'overview',
+      icon: LayoutDashboard,
+      label: t('navigation.nav.items.overview'),
+      href: home,
+      isActive: homePaths.includes(pathname),
+    },
+    {
+      id: 'myWork',
+      icon: Layers,
+      label: t('navigation.nav.items.myWork'),
+      href: myWorkHref,
+      badge: alertCount(counts.myWork),
+    },
+    ...(isCreator
+      ? [
+          {
+            id: 'taskBoard' as const,
+            icon: Columns3,
+            label: t('navigation.nav.items.taskBoard'),
+            href: buildStudioBoardUrl(ws),
+          },
+        ]
+      : []),
+    {
+      id: 'schedule',
+      icon: Calendar,
+      label: t('navigation.nav.items.schedule'),
+      href: buildStudioScheduleUrl(ws),
+    },
+  ];
+
+  const sections: NavSection[] = [{ section: t('navigation.nav.groups.studio'), items: studio }];
+
+  if (role === 'PRODUCER') {
+    const peopleHref = buildWorkspacePath(ws, 'members');
+    const revenueHref = buildWorkspacePath(ws, 'revenue');
+    sections.push({
+      section: t('navigation.nav.groups.manage'),
+      items: [
+        {
+          id: 'people',
+          icon: Users,
+          label: t('navigation.nav.items.people'),
+          href: peopleHref,
+          badge: neutralCount(counts.people, pathname === peopleHref),
+        },
+        {
+          id: 'revenue',
+          icon: DollarSign,
+          label: t('navigation.nav.items.revenue'),
+          href: revenueHref,
+          isActive: pathname === revenueHref || pathname === buildWorkspacePath(ws, 'reader-stats'),
+        },
+        {
+          id: 'studioSettings',
+          icon: Settings,
+          label: t('navigation.nav.items.studioSettings'),
+          href: buildWorkspacePath(ws, 'settings'),
+        },
+      ],
+    });
+  }
+
+  const seriesList = input.series ?? [];
+  if (seriesList.length > 0) {
+    const order = seriesList.map((s) => s.id);
+    sections.push({
+      section: t('navigation.nav.groups.series'),
+      items: seriesList.map((s) => ({
+        id: `series:${s.id}` as const,
+        label: s.title,
+        href:
+          role === 'PRODUCER' || role === 'EDITOR'
+            ? buildSeriesOverviewUrl(ws, s.id)
+            : buildSeriesPath(ws, s.id, 'my-work'),
+        isActive: false,
+        colorClass: getSeriesToken(s.id, order).bgClass,
+        badge: s.count && s.count > 0 ? { type: 'count', count: s.count } : undefined,
+        showChevron: !(s.count && s.count > 0),
+      })),
+    });
+  }
+
+  return sections;
+};
+
+const seriesNav = (input: BuildNavInput): NavSection[] => {
+  const { role, workspaceId: ws, seriesId: sid, pathname, search = '', t, counts = {} } = input;
+  if (!sid) return studioNav(input);
+  const series = (sub: string) => buildSeriesPath(ws, sid, sub);
+  const isCreator = CREATOR_ROLES.includes(role);
+  const isWriter = role === 'WRITER';
+  const sections: NavSection[] = [];
+
+  // CỦA TÔI: hàng việc của người xem trong series (Producer quản lý cả series nên không có nhóm này).
+  if (role !== 'PRODUCER') {
+    const myWorkPath = series('my-work');
+    const viewingFeedback =
+      isWriter && pathname === myWorkPath && new URLSearchParams(search).get('view') === 'feedback';
+    const scheduleBase = buildWorkspacePath(ws, 'schedule');
+    const mine: NavItem[] = [
+      {
+        id: 'myWork',
+        icon: Layers,
+        label: t('navigation.nav.items.myWork'),
+        href: role === 'EDITOR' ? buildEditorReviewQueueUrl(ws, sid) : myWorkPath,
+        badge: alertCount(counts.myWork),
+        isActive: viewingFeedback ? false : undefined,
+      },
+    ];
+    if (isWriter) {
+      mine.push({
+        id: 'revisionRequests',
+        icon: MessageSquare,
+        label: t('navigation.nav.items.revisionRequests'),
+        href: `${myWorkPath}?view=feedback`,
+        isActive: viewingFeedback,
+      });
+    }
+    if (isCreator) {
+      mine.push(
+        {
+          id: 'taskBoard',
+          icon: Columns3,
+          label: t('navigation.nav.items.taskBoard'),
+          href: buildSeriesWorkBoardUrl(ws, sid),
+          isActive: pathname === series('work'),
+        },
+        {
+          id: 'schedule',
+          icon: Calendar,
+          label: t('navigation.nav.items.schedule'),
+          href: `${scheduleBase}?${new URLSearchParams({ series: sid })}`,
+        },
+      );
+    }
+    sections.push({ section: t('navigation.nav.groups.mine'), items: mine });
+  }
+
+  const overviewPath = buildSeriesOverviewUrl(ws, sid);
+  const bibleBadge: SidebarNavItem['badge'] =
+    role === 'ARTIST' && input.bible?.needsDrawing
+      ? {
+          type: 'text',
+          text: t('navigation.badges.needsDrawing'),
+          color: 'bg-amber-100 text-amber-800',
+        }
+      : input.bible?.pending
+        ? {
+            type: 'text',
+            text: t(
+              role === 'PRODUCER' || role === 'EDITOR'
+                ? 'navigation.badges.pendingReview'
+                : 'navigation.badges.updating',
+            ),
+            color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+          }
+        : undefined;
+
+  const resources: NavItem[] = [
+    ...(role === 'PRODUCER' || role === 'EDITOR'
+      ? [
+          {
+            id: 'seriesOverview' as const,
+            icon: LayoutDashboard,
+            label: t('navigation.nav.items.seriesOverview'),
+            href: overviewPath,
+            isActive: pathname === overviewPath || pathname === series('dashboard'),
+          },
+        ]
+      : []),
+    {
+      id: 'bible',
+      icon: BookMarked,
+      label: t('navigation.nav.items.bible'),
+      href: series('bible'),
+      isActive: pathname.startsWith(series('bible')),
+      badge: bibleBadge,
+    },
+    ...(isWriter
+      ? [
+          {
+            id: 'readSeries' as const,
+            icon: BookOpen,
+            label: t('navigation.nav.items.readSeries'),
+            href: series('read'),
+          },
+        ]
+      : []),
+    {
+      id: 'crew',
+      icon: Users,
+      label: t('navigation.nav.items.crew'),
+      href: series('crew'),
+    },
+    ...(role === 'PRODUCER'
+      ? [
+          {
+            id: 'seriesRevenue' as const,
+            icon: DollarSign,
+            label: t('navigation.nav.items.revenue'),
+            href: series('revenue'),
+          },
+          {
+            id: 'storageAndAi' as const,
+            icon: HardDrive,
+            label: t('navigation.nav.items.storageAndAi'),
+            href: series('settings'),
+          },
+        ]
+      : []),
+  ];
+  sections.push({ section: t('navigation.nav.groups.seriesResources'), items: resources });
+
+  // Bàn làm việc riêng của vai và các màn duyệt là màn con của sản xuất chương.
+  const productionRoots = [
+    series('production'),
+    series('chapters'),
+    series('review'),
+    series('workspace'),
+    series('translate'),
+    ...(role === 'ARTIST' ? [series('artist')] : []),
+    ...(role === 'LETTERER' ? [series('letterer')] : []),
+    ...(role === 'PRODUCER' || role === 'EDITOR' ? [series('script/review')] : []),
+  ];
+  const productionActive = productionRoots.some((root) => pathname.startsWith(root));
+  const production: NavItem[] = [
+    {
+      id: 'chapterProduction',
+      icon: Kanban,
+      label: t('navigation.nav.items.chapterProduction'),
+      href:
+        input.productionHref ?? buildChapterProductionUrl(ws, sid, { chapterId: input.chapterId }),
+      isActive: productionActive,
+      badge:
+        role === 'PRODUCER'
+          ? neutralCount(counts.chapterProduction, productionActive)
+          : alertCount(counts.chapterProduction),
+    },
+  ];
+  if (isCreator) {
+    const onScript = pathname.startsWith(series('script'));
+    production.push({
+      id: 'script',
+      icon: FileText,
+      label: t('navigation.nav.items.script'),
+      href: series('script'),
+      isActive: onScript,
+      ...(isWriter
+        ? {}
+        : { readOnly: true, tooltip: t('navigation.sidebar.scriptReadOnlyTooltip') }),
+    });
+  }
+  sections.push({ section: t('navigation.nav.groups.production'), items: production });
+
+  return sections;
+};
+
+/**
+ * Một hàm dựng sidebar cho mọi vai trong studio (plan 17 §3.7): cùng vị trí thì cùng loại mục, chỉ
+ * khác hàng việc của tôi, nhóm quản trị và bàn làm việc riêng. AppShell và FocusWorkspaceLayout cùng gọi.
+ */
+export const buildNav = (input: BuildNavInput): NavSection[] =>
+  input.level === 'series' ? seriesNav(input) : studioNav(input);
+
+/** Nút quay lại đầu sidebar: luôn lên đúng một cấp. */
+export const buildBackLink = (
+  workspaceId: string | undefined,
+  seriesId: string | undefined,
+  t: (key: string) => string,
+): { href: string; label: string } =>
+  workspaceId && seriesId
+    ? { href: buildStudioOverviewUrl(workspaceId), label: t('navigation.nav.back.studioOverview') }
+    : { href: '/workspaces', label: t('navigation.nav.back.allStudios') };
+
+/**
+ * Chọn mục đang sáng: mục đã tính sẵn `isActive: true` thắng; còn lại lấy mục có đường dẫn khớp dài
+ * nhất (tab trong query khớp được ưu tiên). Mọi mục khác về `false`.
+ */
+export const markActiveNavItem = <S extends { items: SidebarNavItem[] }>(
+  sections: S[],
+  pathname: string,
+  search = '',
+): S[] => {
+  const currentTab = new URLSearchParams(search).get('tab');
+  const all = sections.flatMap((s) => s.items);
+  let best: SidebarNavItem | null = all.find((item) => item.isActive === true) ?? null;
+  if (!best) {
+    let bestScore = -1;
+    for (const item of all) {
+      if (typeof item.isActive === 'boolean') continue;
+      const [itemPath, itemQuery] = String(item.href).split('?');
+      const itemTab = new URLSearchParams(itemQuery || '').get('tab');
+      const pathMatch =
+        pathname === itemPath || (itemPath !== '/' && pathname.startsWith(`${itemPath}/`));
+      if (!pathMatch) continue;
+      if (itemTab && itemTab !== currentTab) continue;
+      if (!itemTab && currentTab === 'crew') continue;
+      const score = itemPath.length + (itemTab && itemTab === currentTab ? 1000 : 0);
+      if (score > bestScore) {
+        best = item;
+        bestScore = score;
+      }
+    }
+  }
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => ({ ...item, isActive: item === best })),
+  }));
+};

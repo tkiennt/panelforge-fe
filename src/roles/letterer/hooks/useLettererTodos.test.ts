@@ -92,7 +92,7 @@ describe('useLettererTodos (L01 §2.3)', () => {
       stageName: 'Lettering',
       assignedRole: 'LETTERER',
       dueDate: new Date(Date.now() + 86400000).toISOString(), // ngày mai
-      status: 'InProgress',
+      status: 'Active',
       tasks: [{ id: 't-1', pageNumber: 1, status: 'InProgress', isStartable: false } as any],
     } as any;
 
@@ -106,7 +106,7 @@ describe('useLettererTodos (L01 §2.3)', () => {
       stageName: 'Lettering',
       assignedRole: 'LETTERER',
       dueDate: new Date(Date.now() + 86400000).toISOString(), // cùng ngày mai
-      status: 'InProgress',
+      status: 'Active',
       tasks: [{ id: 't-2', pageNumber: 2, status: 'ReworkRequired', isStartable: false } as any],
     } as any;
 
@@ -120,7 +120,7 @@ describe('useLettererTodos (L01 §2.3)', () => {
       stageName: 'Lettering',
       assignedRole: 'LETTERER',
       dueDate: new Date(Date.now() + 86400000).toISOString(), // cùng ngày mai
-      status: 'InProgress',
+      status: 'Active',
       tasks: [{ id: 't-3', pageNumber: 3, status: 'Assigned', isStartable: true } as any],
     } as any;
 
@@ -134,7 +134,7 @@ describe('useLettererTodos (L01 §2.3)', () => {
       stageName: 'Lettering',
       assignedRole: 'LETTERER',
       dueDate: new Date(Date.now() + 5 * 86400000).toISOString(), // 5 ngày sau
-      status: 'InProgress',
+      status: 'Active',
       tasks: [{ id: 't-4', pageNumber: 1, status: 'ReworkRequired', isStartable: false } as any],
     } as any;
 
@@ -180,7 +180,7 @@ describe('useLettererTodos (L01 §2.3)', () => {
       stageName: 'Lettering',
       assignedRole: 'LETTERER',
       dueDate: new Date(Date.now() + 2 * 86400000).toISOString(),
-      status: 'InProgress',
+      status: 'Active',
       tasks: [{ id: 't-1', pageNumber: 1, status: 'InProgress', isStartable: false } as any],
     } as any;
 
@@ -230,7 +230,7 @@ describe('useLettererTodos (L01 §2.3)', () => {
       stageName: 'Lettering',
       assignedRole: 'LETTERER',
       dueDate: null,
-      status: 'InProgress',
+      status: 'Active',
       tasks: [{ id: 't-1', pageNumber: 1, status: 'InProgress', isStartable: false } as any],
     } as any;
 

@@ -306,5 +306,36 @@
     "tabLoc": "Translations",
     "tabScript": "Script",
     "tabPipe": "Chapter Progress"
+  },
+  "nav": {
+    "groups": {
+      "studio": "STUDIO",
+      "mine": "MINE",
+      "manage": "MANAGE",
+      "series": "SERIES",
+      "seriesResources": "SERIES RESOURCES",
+      "production": "PRODUCTION"
+    },
+    "items": {
+      "overview": "Overview",
+      "myWork": "My Work",
+      "revisionRequests": "Revision requests",
+      "taskBoard": "Task board",
+      "schedule": "Schedule",
+      "people": "People",
+      "revenue": "Revenue",
+      "studioSettings": "Studio settings",
+      "seriesOverview": "Series overview",
+      "bible": "Series Bible",
+      "readSeries": "Read series",
+      "crew": "People",
+      "storageAndAi": "Storage & AI",
+      "chapterProduction": "Chapter production",
+      "script": "Script"
+    },
+    "back": {
+      "studioOverview": "Studio overview",
+      "allStudios": "All studios"
+    }
   }
 }
