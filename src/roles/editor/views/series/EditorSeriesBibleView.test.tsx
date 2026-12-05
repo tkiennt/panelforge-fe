@@ -135,6 +135,11 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(locTab).toHaveTextContent('1');
   });
 
+  it('header 1 dòng kèm số mục chờ duyệt', async () => {
+    renderView();
+    expect(await screen.findByText(/1 mục chờ duyệt/)).toBeInTheDocument();
+  });
+
   it('mặc định chọn mục đang chờ, hiện chương bị chặn và hai nút quyết định', async () => {
     renderView();
     expect(await screen.findByRole('heading', { name: 'Kai' })).toBeInTheDocument();

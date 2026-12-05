@@ -1423,7 +1423,15 @@
       "production": "Production",
       "translation": "Translation"
     },
-    "otherEditor": "Another editor"
+    "otherEditor": "Another editor",
+    "filterSeries": "Series",
+    "filterChapter": "Chapter",
+    "filterKind": "Type",
+    "allChapters": "All chapters",
+    "clearFilters": "Clear filters",
+    "chapterOption": "Ch.{number}",
+    "optionCount": "{label} ({count})",
+    "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
     "header": {

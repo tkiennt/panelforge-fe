@@ -3301,7 +3301,8 @@
     "eraPending": "pending",
     "historyTitle": "Version history",
     "historyError": "Couldn't load version history",
-    "historyEmpty": "No versions yet"
+    "historyEmpty": "No versions yet",
+    "pendingCount": "{count} waiting for review"
   },
   "seriesOverview": {
     "direction": {

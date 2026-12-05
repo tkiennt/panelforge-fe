@@ -1,23 +1,78 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getStoredCurrentUserId } from '@/types/workspace';
 import type { EditorQueueItem, EditorQueueKind, EditorQueuePhase } from '@/types/editorDashboard';
 import { seriesService } from '@/services/series.service';
 import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
 import { targetToHref } from '@/roles/editor/utils/targetToHref';
-import {
-  FilterChips,
-  AvatarInitials,
-  formatRelativeWait,
-  editorQueueKindTokens,
-} from '@/shared/ui/dashboard';
+import { AvatarInitials, formatRelativeWait, editorQueueKindTokens } from '@/shared/ui/dashboard';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Màu thời gian chờ: dưới 1 ngày trung tính, 1–2 ngày amber, quá 2 ngày rose (cùng ngưỡng với "Làm ngay"). */
+const waitTone = (waitingSince: string | null | undefined, now: number) => {
+  if (!waitingSince) return 'muted';
+  const hours = (now - new Date(waitingSince).getTime()) / HOUR_MS;
+  if (hours > 48) return 'bad';
+  if (hours > 24) return 'warn';
+  return 'muted';
+};
+
+const WAIT_TONE_CLASS: Record<string, string> = {
+  muted: 'text-studio-ink-faint dark:text-stone-500',
+  warn: 'rounded-full border border-amber-200 bg-amber-50 px-1.5 font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300',
+  bad: 'rounded-full border border-rose-200 bg-rose-50 px-1.5 font-semibold text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300',
+};
+
+const filterFieldClass =
+  'h-8 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200';
+
+interface FilterOption {
+  value: string;
+  label: string;
+}
+
+const QueueFilterSelect: React.FC<{
+  label: string;
+  allLabel: string;
+  value: string;
+  options: FilterOption[];
+  disabled?: boolean;
+  testId: string;
+  onChange: (value: string) => void;
+}> = ({ label, allLabel, value, options, disabled, testId, onChange }) => {
+  const id = useId();
+  return (
+    <div className='flex min-w-0 flex-col gap-1'>
+      <label htmlFor={id} className='text-xs font-medium text-studio-ink-muted dark:text-stone-400'>
+        {label}
+      </label>
+      <select
+        id={id}
+        data-testid={testId}
+        className={filterFieldClass}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value=''>{allLabel}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
 
 export interface EditorReviewQueueViewProps {
   currentUserId?: string | null;
@@ -79,8 +134,10 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   const { t, lang } = useTranslation('workspace');
 
   const selectedSeriesId = searchParams.get('series') || 'all';
+  const selectedChapterId = selectedSeriesId === 'all' ? null : searchParams.get('chapter');
   const rawKind = searchParams.get('kind');
   const selectedKind = KINDS.find((k) => k === rawKind) ?? null;
+  const [mountedAt] = useState(() => Date.now());
 
   const resolvedUserId = useMemo(() => {
     if (propUserId !== undefined) return propUserId;
@@ -123,10 +180,17 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     });
   }, [editorQueue.queue, resolvedUserId]);
 
-  const seriesQueue = useMemo(() => {
-    if (selectedSeriesId === 'all') return sanitizedQueue;
-    return sanitizedQueue.filter((item) => item.seriesId === selectedSeriesId);
-  }, [sanitizedQueue, selectedSeriesId]);
+  const matchesPlace = useMemo(
+    () => (item: EditorQueueItem) =>
+      (selectedSeriesId === 'all' || item.seriesId === selectedSeriesId) &&
+      (!selectedChapterId || item.chapterId === selectedChapterId),
+    [selectedSeriesId, selectedChapterId],
+  );
+
+  const seriesQueue = useMemo(
+    () => sanitizedQueue.filter(matchesPlace),
+    [sanitizedQueue, matchesPlace],
+  );
 
   const filteredQueue = useMemo(() => {
     if (!selectedKind) return seriesQueue;
@@ -136,90 +200,229 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   const filteredWaitingOnOthers = useMemo(
     () =>
       editorQueue.waitingOnOthers.filter(
-        (item) =>
-          (selectedSeriesId === 'all' || item.seriesId === selectedSeriesId) &&
-          (!selectedKind || matchesKind(item, selectedKind)),
+        (item) => matchesPlace(item) && (!selectedKind || matchesKind(item, selectedKind)),
       ),
-    [editorQueue.waitingOnOthers, selectedSeriesId, selectedKind],
+    [editorQueue.waitingOnOthers, matchesPlace, selectedKind],
   );
 
   const filteredHeldByOthers = useMemo(
     () =>
       (editorQueue.heldByOthers ?? []).filter(
-        (item) =>
-          (selectedSeriesId === 'all' || item.seriesId === selectedSeriesId) &&
-          (!selectedKind || matchesKind(item, selectedKind)),
+        (item) => matchesPlace(item) && (!selectedKind || matchesKind(item, selectedKind)),
       ),
-    [editorQueue.heldByOthers, selectedSeriesId, selectedKind],
+    [editorQueue.heldByOthers, matchesPlace, selectedKind],
   );
 
-  const kindOptions = useMemo(
-    () => [
-      {
-        id: 'all',
-        label: t('editorReviewQueue.allKinds', 'Tất cả loại'),
-        count: seriesQueue.length,
-      },
-      // Loại không có mục nào thì ẩn, trừ loại đang chọn (link cũ vẫn thấy chip của nó).
-      ...KINDS.map((kind) => ({
-        id: kind,
-        label: t(editorQueueKindTokens[kind].labelKey, editorQueueKindTokens[kind].defaultLabel),
-        count: seriesQueue.filter((item) => matchesKind(item, kind)).length,
-      })).filter((option) => option.count > 0 || option.id === selectedKind),
-    ],
-    [seriesQueue, selectedKind, t],
-  );
+  const withCount = (label: string, count: number) =>
+    t('editorReviewQueue.optionCount', { label, count }, `${label} (${count})`);
 
-  const handleKindFilterChange = (id: string) => {
+  // Loại không có mục nào thì ẩn, trừ loại đang chọn (link cũ vẫn thấy lựa chọn của nó).
+  const kindOptions: FilterOption[] = KINDS.map((kind) => ({
+    kind,
+    count: seriesQueue.filter((item) => matchesKind(item, kind)).length,
+  }))
+    .filter((o) => o.count > 0 || o.kind === selectedKind)
+    .map((o) => ({
+      value: o.kind,
+      label: withCount(
+        t(editorQueueKindTokens[o.kind].labelKey, editorQueueKindTokens[o.kind].defaultLabel),
+        o.count,
+      ),
+    }));
+
+  const seriesOptions: FilterOption[] = assignedSeries.map((s) => ({
+    value: s.id,
+    label: withCount(s.title, sanitizedQueue.filter((x) => x.seriesId === s.id).length),
+  }));
+
+  const chapterOptions: FilterOption[] = [];
+  if (selectedSeriesId !== 'all') {
+    const byChapter = new Map<string, { number: number; count: number }>();
+    for (const item of [...sanitizedQueue, ...editorQueue.waitingOnOthers]) {
+      if (item.seriesId !== selectedSeriesId || !item.chapterId) continue;
+      const entry = byChapter.get(item.chapterId) ?? { number: item.chapterNumber ?? 0, count: 0 };
+      if (sanitizedQueue.includes(item)) entry.count += 1;
+      byChapter.set(item.chapterId, entry);
+    }
+    for (const [id, c] of [...byChapter.entries()].sort((a, b) => a[1].number - b[1].number)) {
+      chapterOptions.push({
+        value: id,
+        label: withCount(
+          t('editorReviewQueue.chapterOption', { number: c.number }, `Ch.${c.number}`),
+          c.count,
+        ),
+      });
+    }
+  }
+
+  const updateParams = (apply: (next: URLSearchParams) => void) =>
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (id === 'all') next.delete('kind');
-        else next.set('kind', id);
+        apply(next);
         return next;
       },
       { replace: true },
     );
+
+  const setParam = (next: URLSearchParams, key: string, value: string) => {
+    if (value) next.set(key, value);
+    else next.delete(key);
   };
 
-  // Options cho FilterChips
-  const filterOptions = useMemo(() => {
-    const list = [
-      {
-        id: 'all',
-        label: t('editorReviewQueue.allSeries', 'Tất cả series'),
-        count: sanitizedQueue.length,
-      },
-    ];
-
-    assignedSeries.forEach((s) => {
-      const cnt = sanitizedQueue.filter((x) => x.seriesId === s.id).length;
-      list.push({
-        id: s.id,
-        label: s.title,
-        count: cnt,
-      });
+  const handleSeriesFilterChange = (id: string) =>
+    updateParams((next) => {
+      setParam(next, 'series', id);
+      next.delete('chapter');
+    });
+  const handleChapterFilterChange = (id: string) =>
+    updateParams((next) => setParam(next, 'chapter', id));
+  const handleKindFilterChange = (id: string) => updateParams((next) => setParam(next, 'kind', id));
+  const hasFilters = selectedSeriesId !== 'all' || Boolean(selectedChapterId || selectedKind);
+  const clearFilters = () =>
+    updateParams((next) => {
+      next.delete('series');
+      next.delete('chapter');
+      next.delete('kind');
     });
 
-    return list;
-  }, [assignedSeries, sanitizedQueue, t]);
+  const localeStr = lang;
 
-  const handleSeriesFilterChange = (id: string) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (id === 'all') {
-          next.delete('series');
-        } else {
-          next.set('series', id);
-        }
-        return next;
-      },
-      { replace: true },
+  const renderCard = (item: EditorQueueItem, idx: number) => {
+    const kindToken = editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
+    const desc = describeQueueItem(item, t, lang);
+    const displayTitle = item.title || desc.title;
+    const displaySubtitle = item.subtitle || desc.subtitle;
+    const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
+    const waitStr = formatRelativeWait(item.waitingSince, new Date(mountedAt), localeStr);
+    const tone = waitTone(item.waitingSince, mountedAt);
+    const heldByOther =
+      item.heldByUserId && item.heldByUserId !== resolvedUserId
+        ? item.heldByName || t('editorReviewQueue.otherEditor', 'Editor khác')
+        : null;
+
+    return (
+      <Link
+        key={item.id ?? `queue-card-${idx}`}
+        to={targetHref}
+        className={cn(
+          'block p-3 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-studio-ink group dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600',
+          heldByOther && 'opacity-60 hover:opacity-100',
+        )}
+        data-testid={`queue-card-${item.id ?? idx}`}
+      >
+        {/* Dòng 1: Chip loại & Thời gian chờ */}
+        <div className='flex items-center justify-between gap-2 text-xs'>
+          <span className='flex items-center gap-1.5 min-w-0'>
+            <span
+              className={cn(
+                'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
+                kindToken.chip,
+              )}
+            >
+              {t(kindToken.labelKey, kindToken.defaultLabel)}
+            </span>
+            {item.isResubmission && (
+              <span
+                className={cn(
+                  'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
+                  editorQueueKindTokens.Resubmitted.chip,
+                )}
+                data-testid={`resubmitted-badge-${idx}`}
+              >
+                {t(
+                  editorQueueKindTokens.Resubmitted.labelKey,
+                  editorQueueKindTokens.Resubmitted.defaultLabel,
+                )}
+              </span>
+            )}
+          </span>
+          {waitStr && (
+            <span
+              className={cn('text-xs truncate', WAIT_TONE_CLASS[tone])}
+              data-wait-tone={tone}
+              data-testid={`wait-chip-${item.id ?? idx}`}
+            >
+              {waitStr}
+            </span>
+          )}
+        </div>
+
+        {/* Dòng 2: Tiêu đề */}
+        <div className='text-xs font-bold text-studio-ink dark:text-stone-100 mt-2 line-clamp-1 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors'>
+          {displayTitle}
+        </div>
+
+        {/* Dòng 3: Phụ đề */}
+        <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-0.5 line-clamp-2'>
+          {displaySubtitle}
+        </div>
+
+        {/* Chân thẻ: Tên series bên trái, avatar + người nộp bên phải */}
+        <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400 mt-2.5 pt-2 border-t border-studio-line-soft dark:border-stone-800/60'>
+          <span className='font-medium truncate max-w-[140px] text-studio-ink-muted dark:text-stone-400'>
+            {item.seriesTitle || '—'}
+          </span>
+          <div className='flex items-center gap-1.5 shrink-0'>
+            {item.fromUserName && (
+              <>
+                <AvatarInitials
+                  name={item.fromUserName}
+                  id={item.fromUserId ?? item.fromUserName}
+                  size={20}
+                />
+                <span className='text-studio-ink-muted dark:text-stone-300 text-xs truncate max-w-[90px]'>
+                  {item.fromUserName}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+        {heldByOther && (
+          <div
+            className='mt-2 text-xs font-medium text-amber-800 dark:text-amber-400'
+            data-testid={`held-by-${item.id ?? idx}`}
+          >
+            {t('editorReviewQueue.heldBy', { name: heldByOther }, `${heldByOther} đang duyệt`)}
+          </div>
+        )}
+      </Link>
     );
   };
 
-  const localeStr = lang;
+  /** Khi xem mọi series mà cột có nhiều series: chia làn theo series, gập được. */
+  const renderLanes = (cards: EditorQueueItem[]) => {
+    const groups = new Map<string, EditorQueueItem[]>();
+    for (const item of cards) {
+      const key = item.seriesId ?? '';
+      groups.set(key, [...(groups.get(key) ?? []), item]);
+    }
+    if (selectedSeriesId !== 'all' || groups.size < 2) return cards.map(renderCard);
+    let idx = 0;
+    return [...groups.entries()].map(([seriesId, items]) => (
+      <details
+        key={seriesId}
+        open
+        className='group/lane space-y-2'
+        data-testid={`queue-lane-${seriesId}`}
+      >
+        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 rounded px-1 py-0.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink dark:text-stone-300 dark:hover:text-stone-100'>
+          <span className='truncate'>
+            {t(
+              'editorReviewQueue.laneTitle',
+              { series: items[0].seriesTitle || '—', count: items.length },
+              `${items[0].seriesTitle || '—'} · ${items.length}`,
+            )}
+          </span>
+          <ChevronDown
+            className='h-3.5 w-3.5 shrink-0 transition-transform group-open/lane:rotate-180'
+            aria-hidden='true'
+          />
+        </summary>
+        <div className='space-y-2.5'>{items.map((item) => renderCard(item, idx++))}</div>
+      </details>
+    ));
+  };
 
   return (
     <div
@@ -250,21 +453,41 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         </Alert>
       )}
 
-      {/* 3. Bộ lọc FilterChips (?series=) */}
-      <div className='space-y-2 pt-1' data-testid='review-queue-filters'>
-        <FilterChips
-          options={filterOptions}
-          value={selectedSeriesId}
+      {/* 3. Bộ lọc Series ▸ Chương ▸ Loại trên URL (?series=&chapter=&kind=) */}
+      <div className='flex flex-wrap items-end gap-3 pt-1' data-testid='review-queue-filters'>
+        <QueueFilterSelect
+          label={t('editorReviewQueue.filterSeries', 'Series')}
+          allLabel={withCount(
+            t('editorReviewQueue.allSeries', 'Tất cả series'),
+            sanitizedQueue.length,
+          )}
+          value={selectedSeriesId === 'all' ? '' : selectedSeriesId}
+          options={seriesOptions}
+          testId='review-queue-series-filter'
           onChange={handleSeriesFilterChange}
-          aria-label={t('editorReviewQueue.filterBySeriesAria', 'Lọc danh sách theo series')}
         />
-        <FilterChips
+        <QueueFilterSelect
+          label={t('editorReviewQueue.filterChapter', 'Chương')}
+          allLabel={t('editorReviewQueue.allChapters', 'Tất cả chương')}
+          value={selectedChapterId ?? ''}
+          options={chapterOptions}
+          disabled={selectedSeriesId === 'all'}
+          testId='review-queue-chapter-filter'
+          onChange={handleChapterFilterChange}
+        />
+        <QueueFilterSelect
+          label={t('editorReviewQueue.filterKind', 'Loại')}
+          allLabel={withCount(t('editorReviewQueue.allKinds', 'Tất cả loại'), seriesQueue.length)}
+          value={selectedKind ?? ''}
           options={kindOptions}
-          value={selectedKind ?? 'all'}
+          testId='review-queue-kind-filter'
           onChange={handleKindFilterChange}
-          aria-label={t('editorReviewQueue.filterByKindAria', 'Lọc danh sách theo loại')}
-          data-testid='review-queue-kind-filter'
         />
+        {hasFilters && (
+          <Button size='sm' variant='ghost' onClick={clearFilters} data-testid='review-queue-clear'>
+            {t('editorReviewQueue.clearFilters', 'Xoá lọc')}
+          </Button>
+        )}
       </div>
 
       {/* 4. Board 3 cột theo phase (<=900px: 1 cột) */}
@@ -330,105 +553,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       {t('editorReviewQueue.emptyColumn', 'Không có mục nào chờ bạn')}
                     </div>
                   ) : (
-                    cards.map((item, idx) => {
-                      const kindToken =
-                        editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
-                      const desc = describeQueueItem(item, t, lang);
-                      const displayTitle = item.title || desc.title;
-                      const displaySubtitle = item.subtitle || desc.subtitle;
-                      const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
-                      const waitStr = formatRelativeWait(item.waitingSince, undefined, localeStr);
-                      const heldByOther =
-                        item.heldByUserId && item.heldByUserId !== resolvedUserId
-                          ? item.heldByName || t('editorReviewQueue.otherEditor', 'Editor khác')
-                          : null;
-
-                      return (
-                        <Link
-                          key={item.id ?? `queue-card-${idx}`}
-                          to={targetHref}
-                          className={cn(
-                            'block p-3 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-studio-ink group dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600',
-                            heldByOther && 'opacity-60 hover:opacity-100',
-                          )}
-                          data-testid={`queue-card-${item.id ?? idx}`}
-                        >
-                          {/* Dòng 1: Chip loại & Thời gian chờ */}
-                          <div className='flex items-center justify-between gap-2 text-xs'>
-                            <span className='flex items-center gap-1.5 min-w-0'>
-                              <span
-                                className={cn(
-                                  'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
-                                  kindToken.chip,
-                                )}
-                              >
-                                {t(kindToken.labelKey, kindToken.defaultLabel)}
-                              </span>
-                              {item.isResubmission && (
-                                <span
-                                  className={cn(
-                                    'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
-                                    editorQueueKindTokens.Resubmitted.chip,
-                                  )}
-                                  data-testid={`resubmitted-badge-${idx}`}
-                                >
-                                  {t(
-                                    editorQueueKindTokens.Resubmitted.labelKey,
-                                    editorQueueKindTokens.Resubmitted.defaultLabel,
-                                  )}
-                                </span>
-                              )}
-                            </span>
-                            <span className='text-studio-ink-faint dark:text-stone-500 text-xs truncate'>
-                              {waitStr ? waitStr : ''}
-                            </span>
-                          </div>
-
-                          {/* Dòng 2: Tiêu đề */}
-                          <div className='text-xs font-bold text-studio-ink dark:text-stone-100 mt-2 line-clamp-1 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors'>
-                            {displayTitle}
-                          </div>
-
-                          {/* Dòng 3: Phụ đề */}
-                          <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-0.5 line-clamp-2'>
-                            {displaySubtitle}
-                          </div>
-
-                          {/* Chân thẻ: Tên series bên trái, avatar + người nộp bên phải */}
-                          <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400 mt-2.5 pt-2 border-t border-studio-line-soft dark:border-stone-800/60'>
-                            <span className='font-medium truncate max-w-[140px] text-studio-ink-muted dark:text-stone-400'>
-                              {item.seriesTitle || '—'}
-                            </span>
-                            <div className='flex items-center gap-1.5 shrink-0'>
-                              {item.fromUserName && (
-                                <>
-                                  <AvatarInitials
-                                    name={item.fromUserName}
-                                    id={item.fromUserId ?? item.fromUserName}
-                                    size={20}
-                                  />
-                                  <span className='text-studio-ink-muted dark:text-stone-300 text-xs truncate max-w-[90px]'>
-                                    {item.fromUserName}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                          {heldByOther && (
-                            <div
-                              className='mt-2 text-xs font-medium text-amber-800 dark:text-amber-400'
-                              data-testid={`held-by-${item.id ?? idx}`}
-                            >
-                              {t(
-                                'editorReviewQueue.heldBy',
-                                { name: heldByOther },
-                                `${heldByOther} đang duyệt`,
-                              )}
-                            </div>
-                          )}
-                        </Link>
-                      );
-                    })
+                    renderLanes(cards)
                   )}
                 </div>
 

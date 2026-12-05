@@ -227,7 +227,8 @@
       "thoughtTag": "nghĩ",
       "legendArtworkLocked": "Đã chốt artwork",
       "legendNoArtwork": "Chưa có artwork",
-      "legendUndefined": "Chưa định nghĩa"
+      "legendUndefined": "Chưa định nghĩa",
+      "defaultWriter": "Writer"
     },
     "location": {
       "line": "Cảnh {scene} · dòng {line}",
@@ -401,7 +402,8 @@
       "saveFailed": "Không gửi được góp ý",
       "saved": "Đã gửi góp ý",
       "staleChanged": "Dòng đã đổi sau góp ý",
-      "staleRemoved": "Dòng đã bị xoá"
+      "staleRemoved": "Dòng đã bị xoá",
+      "withdrawFailed": "Không thể rút góp ý"
     },
     "desk": {
       "scriptsInReview": "Kịch bản chờ duyệt ({count})",
@@ -429,7 +431,8 @@
       "typeMain": "Chính",
       "typeCrowd": "Quần chúng",
       "blockerTitle": "Kịch bản đang bị chặn duyệt sản xuất:",
-      "openDesignSheet": "Mở hồ sơ thiết kế"
+      "openDesignSheet": "Mở hồ sơ thiết kế",
+      "statusRework": "Cần vẽ lại"
     },
     "stitch": {
       "readerTitle": "Nội dung kịch bản & Góp ý biên tập",

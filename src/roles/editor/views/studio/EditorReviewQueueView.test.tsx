@@ -200,22 +200,114 @@ describe('E02 · EditorReviewQueueView', () => {
     expect(screen.queryByText('Bài tự nộp')).not.toBeInTheDocument();
   });
 
-  it('lọc danh sách theo FilterChips (?series=)', async () => {
+  it('lọc Series ▸ Chương ▸ Loại trên URL; đổi series thì bỏ chương', async () => {
     renderView();
 
-    // Chờ filter chips nạp series
-    expect(await screen.findByRole('button', { name: /Tiệm Trà Đêm/i })).toBeInTheDocument();
+    const seriesSelect = await screen.findByTestId('review-queue-series-filter');
+    const chapterSelect = screen.getByTestId('review-queue-chapter-filter');
+    expect(chapterSelect).toBeDisabled();
+    expect(
+      await within(seriesSelect).findByRole('option', { name: 'Tiệm Trà Đêm (1)' }),
+    ).toBeInTheDocument();
 
-    // Bấm chip "Tiệm Trà Đêm"
-    const ttdChip = screen.getByRole('button', { name: /Tiệm Trà Đêm/i });
-    fireEvent.click(ttdChip);
-
-    // Cột Tiền sản xuất và Sản xuất lúc này rỗng vì thuộc Kiếm Sĩ Gió
+    fireEvent.change(seriesSelect, { target: { value: 'ser-ttd' } });
     expect(await screen.findByTestId('column-empty-PreProduction')).toBeInTheDocument();
-    expect(await screen.findByTestId('column-empty-Production')).toBeInTheDocument();
-
-    // Cột Bản dịch vẫn có bài của Tiệm Trà Đêm
+    expect(screen.getByTestId('column-empty-Production')).toBeInTheDocument();
     expect(screen.getByTestId('queue-card-q-trans-1')).toBeInTheDocument();
+
+    fireEvent.change(seriesSelect, { target: { value: 'ser-ksg' } });
+    expect(chapterSelect).not.toBeDisabled();
+    // Ch.12 có 1 mục chờ bạn; Ch.13 chỉ có mục chờ người khác
+    expect(within(chapterSelect).getByRole('option', { name: 'Ch.12 (1)' })).toBeInTheDocument();
+    expect(within(chapterSelect).getByRole('option', { name: 'Ch.13 (0)' })).toBeInTheDocument();
+    fireEvent.change(chapterSelect, { target: { value: 'ch-12' } });
+    expect(await screen.findByTestId('column-empty-PreProduction')).toBeInTheDocument();
+    expect(screen.queryByTestId('waiting-others-PreProduction')).not.toBeInTheDocument();
+    expect(screen.getByTestId('queue-card-q-page-1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('review-queue-clear'));
+    expect(await screen.findByTestId('queue-card-q-bible-1')).toBeInTheDocument();
+    expect(screen.getByTestId('review-queue-chapter-filter')).toBeDisabled();
+  });
+
+  it('link cũ ?series=&chapter= mở đúng bộ lọc', async () => {
+    renderView({}, '/workspaces/ws-test-1/review-queue?series=ser-ksg&chapter=ch-12&kind=Page');
+    expect(await screen.findByTestId('queue-card-q-page-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('queue-card-q-bible-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('review-queue-kind-filter')).toHaveValue('Page');
+  });
+
+  it('thời gian chờ đổi màu theo độ lâu: quá 2 ngày rose, dưới 1 ngày trung tính', async () => {
+    renderView({
+      queue: [
+        {
+          id: 'q-old',
+          kind: 'Bible',
+          phase: 'PreProduction',
+          seriesId: 'ser-ksg',
+          seriesTitle: 'Kiếm Sĩ Gió',
+          title: 'Kai',
+          waitingSince: new Date(Date.now() - 72 * 3600 * 1000).toISOString(),
+          target: { screen: 'E05', entryId: 'kai-1' },
+        },
+        {
+          id: 'q-mid',
+          kind: 'Page',
+          phase: 'Production',
+          seriesId: 'ser-ksg',
+          seriesTitle: 'Kiếm Sĩ Gió',
+          title: 'Ch.12',
+          waitingSince: new Date(Date.now() - 30 * 3600 * 1000).toISOString(),
+          target: { screen: 'E11', chapterId: 'ch-12' },
+        },
+        {
+          id: 'q-new',
+          kind: 'Translation',
+          phase: 'Translation',
+          seriesId: 'ser-ttd',
+          seriesTitle: 'Tiệm Trà Đêm',
+          title: 'Ch.5',
+          waitingSince: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+          target: { screen: 'E12', chapterId: 'ch-5' },
+        },
+      ],
+    });
+    expect(await screen.findByTestId('wait-chip-q-old')).toHaveAttribute('data-wait-tone', 'bad');
+    expect(screen.getByTestId('wait-chip-q-mid')).toHaveAttribute('data-wait-tone', 'warn');
+    expect(screen.getByTestId('wait-chip-q-new')).toHaveAttribute('data-wait-tone', 'muted');
+  });
+
+  it('cột có nhiều series thì chia làn theo series, gập được; lọc một series thì bỏ làn', async () => {
+    const page = (id: string, seriesId: string, seriesTitle: string) => ({
+      id,
+      kind: 'Page' as const,
+      phase: 'Production' as const,
+      seriesId,
+      seriesTitle,
+      title: id,
+      waitingSince: null,
+      target: { screen: 'E11' as const, chapterId: 'ch-1' },
+    });
+    renderView({
+      queue: [
+        page('p-a', 'ser-ksg', 'Kiếm Sĩ Gió'),
+        page('p-b', 'ser-ttd', 'Tiệm Trà Đêm'),
+        page('p-c', 'ser-ksg', 'Kiếm Sĩ Gió'),
+      ],
+      waitingOnOthers: [],
+    });
+    const lane = await screen.findByTestId('queue-lane-ser-ksg');
+    expect(lane).toHaveAttribute('open');
+    expect(within(lane).getByText('Kiếm Sĩ Gió · 2')).toBeInTheDocument();
+    expect(within(lane).getByTestId('queue-card-p-a')).toBeInTheDocument();
+    expect(within(lane).getByTestId('queue-card-p-c')).toBeInTheDocument();
+    expect(screen.getByTestId('queue-lane-ser-ttd')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('review-queue-series-filter'), {
+      target: { value: 'ser-ksg' },
+    });
+    expect(await screen.findByTestId('queue-card-p-a')).toBeInTheDocument();
+    expect(screen.queryByTestId('queue-lane-ser-ksg')).not.toBeInTheDocument();
   });
 
   it('hiển thị mục gập "Đang chờ người khác" với số lượng và thẻ tương ứng', async () => {

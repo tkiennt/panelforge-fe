@@ -213,13 +213,20 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
         title={t('production.seriesBible.title', 'Series Bible')}
         description={
           description ??
-          (readOnly
-            ? t(
-                'production.seriesBible.readOnlySubtitle',
-                { series: seriesQuery.data?.title ?? '' },
-                `${seriesQuery.data?.title ?? ''} · chỉ xem`,
-              )
-            : (seriesQuery.data?.title ?? ''))
+          [
+            readOnly
+              ? t(
+                  'production.seriesBible.readOnlySubtitle',
+                  { series: seriesQuery.data?.title ?? '' },
+                  `${seriesQuery.data?.title ?? ''} · chỉ xem`,
+                )
+              : (seriesQuery.data?.title ?? ''),
+            pendingByEntry.size > 0
+              ? t('production.seriesBible.pendingCount', { count: pendingByEntry.size })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')
         }
         actions={headerActions}
       />

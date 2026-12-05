@@ -1423,7 +1423,15 @@
       "production": "Sản xuất",
       "translation": "Bản dịch"
     },
-    "otherEditor": "Editor khác"
+    "otherEditor": "Editor khác",
+    "filterSeries": "Series",
+    "filterChapter": "Chương",
+    "filterKind": "Loại",
+    "allChapters": "Tất cả chương",
+    "clearFilters": "Xoá lọc",
+    "chapterOption": "Ch.{number}",
+    "optionCount": "{label} ({count})",
+    "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
     "header": {
