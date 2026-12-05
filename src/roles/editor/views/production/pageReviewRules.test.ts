@@ -186,11 +186,21 @@ describe('pageReviewRules', () => {
         makeTask({ id: 't-letter', pipelineStageId: 'st-letter', status: 'Submitted' }),
       ];
 
-      const art = getTargetTaskForLayer({ pageTasks, stages: mockStages, layer: 'Artwork', gate1StageId: 'st-sketch' });
+      const art = getTargetTaskForLayer({
+        pageTasks,
+        stages: mockStages,
+        layer: 'Artwork',
+        gate1StageId: 'st-sketch',
+      });
       expect(art.task?.id).toBe('t-letter');
       expect(art.backendLayer).toBe('Artwork');
 
-      const letter = getTargetTaskForLayer({ pageTasks, stages: mockStages, layer: 'Lettering', gate1StageId: 'st-sketch' });
+      const letter = getTargetTaskForLayer({
+        pageTasks,
+        stages: mockStages,
+        layer: 'Lettering',
+        gate1StageId: 'st-sketch',
+      });
       expect(letter.task?.id).toBe('t-letter');
       expect(letter.backendLayer).toBe('Lettering');
     });

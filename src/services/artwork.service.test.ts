@@ -108,9 +108,10 @@ describe('artworkService', () => {
     vi.mocked(panelService.getPanelsByPage).mockResolvedValueOnce(
       panels as Awaited<ReturnType<typeof panelService.getPanelsByPage>>,
     );
-    vi.mocked(pageService.getPageById).mockResolvedValueOnce(
-      { widthPx: 1920, heightPx: 1080 } as Awaited<ReturnType<typeof pageService.getPageById>>,
-    );
+    vi.mocked(pageService.getPageById).mockResolvedValueOnce({
+      widthPx: 1920,
+      heightPx: 1080,
+    } as Awaited<ReturnType<typeof pageService.getPageById>>);
     vi.mocked(buildPageComposite).mockImplementationOnce(async ({ getAccessUrl }) => {
       await getAccessUrl('ink-panel');
       return { mode: 'panels', dataUrl: 'data:image/png;base64,ink', failedImages: 0 };
@@ -119,15 +120,20 @@ describe('artworkService', () => {
       data: { url: '/api/assets/download?token=ink' },
     });
 
-    await expect(artworkService.fetchPageArtUrl('chap-1', 'page-1', [pencil, ink]))
-      .resolves.toBe('data:image/png;base64,ink');
-    expect(buildPageComposite).toHaveBeenCalledWith(expect.objectContaining({
-      panels,
-      artworks: submitted,
-      width: 1920,
-      height: 1080,
-    }));
-    expect(axiosClient.post).toHaveBeenCalledExactlyOnceWith('/chapters/chap-1/artwork/ink-panel/access-link');
+    await expect(artworkService.fetchPageArtUrl('chap-1', 'page-1', [pencil, ink])).resolves.toBe(
+      'data:image/png;base64,ink',
+    );
+    expect(buildPageComposite).toHaveBeenCalledWith(
+      expect.objectContaining({
+        panels,
+        artworks: submitted,
+        width: 1920,
+        height: 1080,
+      }),
+    );
+    expect(axiosClient.post).toHaveBeenCalledExactlyOnceWith(
+      '/chapters/chap-1/artwork/ink-panel/access-link',
+    );
   });
 
   it('getArtworkAccessLink gọi POST /access-link và trả về URL ngắn hạn', async () => {

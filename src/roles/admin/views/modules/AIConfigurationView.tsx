@@ -364,8 +364,10 @@ const AiProvidersPanel: React.FC<{
   };
 
   const openEdit = (item: AiProviderCredentialDto) => {
-    const type = item.providerType === 'Cloudflare' || item.providerType === 'OpenAI'
-      ? item.providerType : 'Gemini';
+    const type =
+      item.providerType === 'Cloudflare' || item.providerType === 'OpenAI'
+        ? item.providerType
+        : 'Gemini';
     setName(item.name);
     setProviderType(type);
     setAccountId(item.accountId ?? '');

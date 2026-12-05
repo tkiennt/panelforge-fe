@@ -12,7 +12,9 @@ const workDayFormat = new Intl.DateTimeFormat('en-CA', {
 });
 
 const workDateParts = (date: Date) => {
-  const parts = Object.fromEntries(workDayFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  const parts = Object.fromEntries(
+    workDayFormat.formatToParts(date).map(({ type, value }) => [type, value]),
+  );
   return { year: Number(parts.year), month: Number(parts.month) - 1, day: Number(parts.day) };
 };
 
@@ -31,7 +33,11 @@ export const parseWorkCalendarDate = (value?: string | null) => {
 };
 
 export const formatWorkDeadline = (value?: Date | string | null, lang?: string) =>
-  formatDate(value, { year: 'numeric', day: '2-digit', month: '2-digit', timeZone: workTimeZone }, lang);
+  formatDate(
+    value,
+    { year: 'numeric', day: '2-digit', month: '2-digit', timeZone: workTimeZone },
+    lang,
+  );
 
 export const workDaysRemaining = (date: Date, now = new Date()) => dayNumber(date) - dayNumber(now);
 
@@ -60,7 +66,7 @@ const stageKeys: Record<string, string> = {
   'đặt chữ': 'letter',
   'chèn chữ': 'letter',
   review: 'review',
-  'duyệt': 'review',
+  duyệt: 'review',
   approved: 'approved',
   'đã duyệt': 'approved',
   layout: 'layout',
@@ -120,7 +126,11 @@ export const workNotificationCopy = (
   return {
     title: translate('collaboration.notifications.taskGridAssigned', { count, stage }, lang),
     message: date
-      ? translate('collaboration.notifications.taskGridAssignedWithDeadline', { description, date }, lang)
+      ? translate(
+          'collaboration.notifications.taskGridAssignedWithDeadline',
+          { description, date },
+          lang,
+        )
       : description,
   };
 };

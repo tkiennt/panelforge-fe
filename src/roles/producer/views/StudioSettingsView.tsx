@@ -82,11 +82,9 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
       );
     },
     onError: (err: unknown) => {
-      showToast(
-        t('producer.settings.aiImage.saveError'),
-        err instanceof Error ? err.message : '',
-        { tone: 'danger' },
-      );
+      showToast(t('producer.settings.aiImage.saveError'), err instanceof Error ? err.message : '', {
+        tone: 'danger',
+      });
     },
   });
 

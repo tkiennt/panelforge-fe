@@ -560,13 +560,9 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
       const pageTasks = mockPages.map((p) => task(`t-${p.id}`, 'stg-1', p.id, 'Approved'));
       const grid = { chapterId: 'chap-1', stages, pages: mockPages, lots: [], tasks: pageTasks };
 
-      const missing = buildPipelineSummary(
-        grid,
-        stages,
-        'production',
-        false,
-        null,
-      ).allStages.find((s) => s.id === 'stg-rv');
+      const missing = buildPipelineSummary(grid, stages, 'production', false, null).allStages.find(
+        (s) => s.id === 'stg-rv',
+      );
       expect(missing).toMatchObject({ todo: 1, total: 1 });
 
       const inProgress = buildPipelineSummary(

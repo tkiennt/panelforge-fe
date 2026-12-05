@@ -147,7 +147,9 @@ describe('TranslationCellList (L12)', () => {
     expect(screen.getByText('Editor yêu cầu sửa 1 bóng')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tới bóng K2' }));
     expect(onJump).toHaveBeenCalledWith(1, 'src-2');
-    expect(screen.getByTestId('translation-row-request-src-2')).toHaveTextContent('Câu này chưa dịch');
+    expect(screen.getByTestId('translation-row-request-src-2')).toHaveTextContent(
+      'Câu này chưa dịch',
+    );
     expect(screen.queryByTestId('translation-row-request-src-1')).not.toBeInTheDocument();
   });
 
@@ -526,7 +528,12 @@ describe('TranslationCellList (L12)', () => {
     const cell: TranslationCell = {
       key: 'c-sfx',
       order: 1,
-      element: makeElement({ elementType: 'SOUND_EFFECT', disposition: 'KeepOriginal', text: 'ドン', gloss: null }),
+      element: makeElement({
+        elementType: 'SOUND_EFFECT',
+        disposition: 'KeepOriginal',
+        text: 'ドン',
+        gloss: null,
+      }),
       source: null,
       speakerId: null,
       isSfx: true,
@@ -613,7 +620,12 @@ describe('TranslationCellList (L12)', () => {
 
     const copied = {
       ...cell,
-      element: makeElement({ elementType: 'SOUND_EFFECT', text: 'BOOM', rotation: -12, style: source.style }),
+      element: makeElement({
+        elementType: 'SOUND_EFFECT',
+        text: 'BOOM',
+        rotation: -12,
+        style: source.style,
+      }),
     };
     rerender(<TranslationCellList {...props} cells={[copied]} />);
     expect(screen.queryByTestId('sfx-copy-shape')).toBeNull();

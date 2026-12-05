@@ -1137,7 +1137,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
   return (
     <div className='flex flex-1 flex-col font-sans bg-studio-paper-warm text-studio-ink'>
-
       {/* 2. MAIN DIRECTORY CONTENT */}
       <main className='w-full flex-1 bg-studio-paper-warm'>
         <PageContainer className='py-4 md:py-5 flex flex-col gap-4 max-w-[1840px] mx-auto'>

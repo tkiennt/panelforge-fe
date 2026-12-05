@@ -2,7 +2,18 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArtistChapterSelectionView } from './ArtistChapterSelectionView';
+
+vi.mock('@/services/bible.service', () => ({
+  bibleService: { getBibleDesignQueue: vi.fn().mockResolvedValue([]) },
+}));
+
+const queryWrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+);
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 
@@ -68,6 +79,7 @@ describe('artist and letterer chapter stage gates', () => {
           <Route path='*' element={<div>desk opened</div>} />
         </Routes>
       </MemoryRouter>,
+      { wrapper: queryWrapper },
     );
 
     await screen.findByText('Chưa chốt');

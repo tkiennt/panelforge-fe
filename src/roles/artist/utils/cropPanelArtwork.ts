@@ -111,7 +111,7 @@ export async function cropNormalizedBoxes(
     let currentIndex = 0;
 
     const worker = async () => {
-      while (true) {
+      for (;;) {
         const index = currentIndex++;
         if (index >= boxes.length) break;
 
@@ -173,14 +173,20 @@ export async function cropNormalizedBoxes(
               if (lowerQualityBlob && lowerQualityBlob.size < blob.size) {
                 blob = lowerQualityBlob;
               }
-            } else if (blob.size > maxBytes && mimeType === 'image/jpeg' && quality && quality > 0.8) {
+            } else if (
+              blob.size > maxBytes &&
+              mimeType === 'image/jpeg' &&
+              quality &&
+              quality > 0.8
+            ) {
               const lowerQualityBlob = await canvasToBlobWithFallback(canvas, 'image/jpeg', 0.8);
               if (lowerQualityBlob && lowerQualityBlob.size < blob.size) {
                 blob = lowerQualityBlob;
               }
             }
 
-            const ext = mimeType === 'image/webp' ? 'webp' : mimeType === 'image/jpeg' ? 'jpg' : 'png';
+            const ext =
+              mimeType === 'image/webp' ? 'webp' : mimeType === 'image/jpeg' ? 'jpg' : 'png';
             const baseName = box.fileNameBase || `panel-${index + 1}`;
             const fileName = baseName.includes('.') ? baseName : `${baseName}.${ext}`;
 

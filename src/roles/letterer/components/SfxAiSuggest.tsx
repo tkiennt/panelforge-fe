@@ -14,11 +14,7 @@ interface SfxAiSuggestProps {
  * Plan 14 §3.5 (TASK-14.9): gợi ý AI cho một SFX gốc. Chỉ hiện kết quả; bóng dịch chỉ đổi khi bấm Dùng.
  * Mục kho khớp đứng trước chữ do mô hình sinh. Màu violet vì đây là đầu ra AI.
  */
-export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({
-  request,
-  onUse,
-  onKeepWithGloss,
-}) => {
+export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({ request, onUse, onKeepWithGloss }) => {
   const { t } = useTranslation();
   const [result, setResult] = useState<SfxSuggestionDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +26,9 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({
     try {
       setResult(await request());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('production.lettererTranslate.sfxAi.unavailable'));
+      setError(
+        err instanceof Error ? err.message : t('production.lettererTranslate.sfxAi.unavailable'),
+      );
     } finally {
       setAsking(false);
     }
@@ -47,8 +45,16 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({
           <Sparkles className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
           {t('production.lettererTranslate.sfxAi.title')}
         </span>
-        <Button size='sm' variant='ghost' disabled={asking} onClick={() => void ask()} data-testid='sfx-ai-ask'>
-          {asking ? t('production.lettererTranslate.sfxAi.asking') : t('production.lettererTranslate.sfxAi.ask')}
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={asking}
+          onClick={() => void ask()}
+          data-testid='sfx-ai-ask'
+        >
+          {asking
+            ? t('production.lettererTranslate.sfxAi.asking')
+            : t('production.lettererTranslate.sfxAi.ask')}
         </Button>
       </div>
 
@@ -64,13 +70,17 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({
             <dl className='grid grid-cols-[auto_1fr] gap-x-2'>
               {result.reading && (
                 <>
-                  <dt className='text-violet-700'>{t('production.lettererTranslate.sfxAi.reading')}</dt>
+                  <dt className='text-violet-700'>
+                    {t('production.lettererTranslate.sfxAi.reading')}
+                  </dt>
                   <dd>{result.reading}</dd>
                 </>
               )}
               {result.meaning && (
                 <>
-                  <dt className='text-violet-700'>{t('production.lettererTranslate.sfxAi.meaning')}</dt>
+                  <dt className='text-violet-700'>
+                    {t('production.lettererTranslate.sfxAi.meaning')}
+                  </dt>
                   <dd>{result.meaning}</dd>
                 </>
               )}
@@ -93,7 +103,12 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({
             ))}
           </ul>
           {result.gloss && (
-            <Button size='sm' variant='ghost' data-testid='sfx-ai-keep' onClick={() => onKeepWithGloss(result.gloss!)}>
+            <Button
+              size='sm'
+              variant='ghost'
+              data-testid='sfx-ai-keep'
+              onClick={() => onKeepWithGloss(result.gloss!)}
+            >
               {t('production.lettererTranslate.sfxAi.keepWithGloss', { gloss: result.gloss })}
             </Button>
           )}

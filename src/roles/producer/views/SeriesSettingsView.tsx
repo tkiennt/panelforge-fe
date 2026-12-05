@@ -1,15 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Sliders,
-  Share2,
-  Layers,
-  AlertCircle,
-  ArrowRight,
-  RotateCw,
-  Sparkles,
-} from 'lucide-react';
+import { Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';

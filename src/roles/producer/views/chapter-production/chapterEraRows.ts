@@ -1,5 +1,5 @@
 import type { ChapterCastDto, ChapterCastItemDto } from '@/services/chapterCast.service';
-import { mapBibleCategory } from '@/roles/artist/lib/artistDeskHelpers';
+import { mapBibleCategory } from '@/shared/lib/bibleColoring';
 
 export type ChapterEraSource =
   | { kind: 'writer' }

@@ -234,9 +234,9 @@ export const artworkService = {
       options?.drawText ? elementService.fetchPageSnapshot(pageId) : null,
     ]);
     const panelIds = new Set(panels.map((panel) => panel.id));
-    const drawable = wholePage ? [wholePage] : stageArtworks.filter(
-      (artwork) => artwork.panelId && panelIds.has(artwork.panelId),
-    );
+    const drawable = wholePage
+      ? [wholePage]
+      : stageArtworks.filter((artwork) => artwork.panelId && panelIds.has(artwork.panelId));
     if (drawable.length === 0) throw new Error(translate('production.review.artworkErrorTitle'));
 
     const { buildPageComposite } = await import('@/shared/utils/compositePageRenderer');

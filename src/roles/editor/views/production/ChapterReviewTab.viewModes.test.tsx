@@ -208,23 +208,32 @@ describe('Duyệt trang · chế độ xem và khoanh vùng (369a3efd)', () => {
     ['InProgress', 'Assigned', 'art:sketch'],
     ['Approved', 'InProgress', 'art:sketch+ink'],
     ['Approved', 'Submitted', 'art:sketch+ink+color'],
-  ] as const)('ghép Letter với nền đã sẵn sàng khi Ink %s và Color %s', async (inkStatus, colorStatus, url) => {
-    const taskGrid = makeGrid();
-    taskGrid.stages.find((stage) => stage.id === 'ink')!.slug = 'ink';
-    taskGrid.stages.push({ ...gridStage('color', 'Màu', 4, 'ARTIST'), slug: 'color' });
-    taskGrid.tasks = taskGrid.tasks.map((item) =>
-      item.pipelineStageId === 'letter' ? { ...item, status: 'Submitted' } :
-        item.pipelineStageId === 'ink' ? { ...item, status: inkStatus } : item,
-    );
-    taskGrid.tasks.push(task('t-color', 'color', colorStatus));
+  ] as const)(
+    'ghép Letter với nền đã sẵn sàng khi Ink %s và Color %s',
+    async (inkStatus, colorStatus, url) => {
+      const taskGrid = makeGrid();
+      taskGrid.stages.find((stage) => stage.id === 'ink')!.slug = 'ink';
+      taskGrid.stages.push({ ...gridStage('color', 'Màu', 4, 'ARTIST'), slug: 'color' });
+      taskGrid.tasks = taskGrid.tasks.map((item) =>
+        item.pipelineStageId === 'letter'
+          ? { ...item, status: 'Submitted' }
+          : item.pipelineStageId === 'ink'
+            ? { ...item, status: inkStatus }
+            : item,
+      );
+      taskGrid.tasks.push(task('t-color', 'color', colorStatus));
 
-    renderTab({ taskGrid });
+      renderTab({ taskGrid });
 
-    expect(await screen.findByTestId('artwork-canvas')).toHaveAttribute('data-current', url);
-    expect(artworkService.fetchPageArtUrl).toHaveBeenCalledWith(
-      'ch-12', 'p-1', expect.any(Array), { drawText: true },
-    );
-  });
+      expect(await screen.findByTestId('artwork-canvas')).toHaveAttribute('data-current', url);
+      expect(artworkService.fetchPageArtUrl).toHaveBeenCalledWith(
+        'ch-12',
+        'p-1',
+        expect.any(Array),
+        { drawText: true },
+      );
+    },
+  );
 
   it('“Chỉ tranh” bỏ công đoạn của Letterer và ghi ?view=art', async () => {
     renderTab();

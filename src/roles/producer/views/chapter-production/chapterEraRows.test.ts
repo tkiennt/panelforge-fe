@@ -40,9 +40,7 @@ const bound = (over: object = {}) => ({
 
 describe('buildChapterEraRows', () => {
   it('skips crowd entities', () => {
-    const result = buildChapterEraRows(
-      cast([entity({ isCrowd: true, boundRevision: bound() })]),
-    );
+    const result = buildChapterEraRows(cast([entity({ isCrowd: true, boundRevision: bound() })]));
     expect(result.total).toBe(0);
   });
 
@@ -94,7 +92,12 @@ describe('buildChapterEraRows', () => {
   it('marks inherited, writer and default sources', () => {
     const result = buildChapterEraRows(
       cast([
-        entity({ bibleEntryId: 'a', name: 'A', boundRevision: bound(), inheritedFromChapterNumber: 1 }),
+        entity({
+          bibleEntryId: 'a',
+          name: 'A',
+          boundRevision: bound(),
+          inheritedFromChapterNumber: 1,
+        }),
         entity({ bibleEntryId: 'b', name: 'B', boundRevision: bound(), chosenByWriter: true }),
         entity({ bibleEntryId: 'c', name: 'C', boundRevision: bound() }),
       ]),

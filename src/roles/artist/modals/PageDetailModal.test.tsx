@@ -21,7 +21,13 @@ const card: KanbanCard = {
 
 describe('Artist page details', () => {
   it.each([
-    ['vi', 'Kenji S. (Họa sĩ)', '3. Đi nét', 'Đã đổi công đoạn', 'Trang 2 đã chuyển sang công đoạn Đi nét.'],
+    [
+      'vi',
+      'Kenji S. (Họa sĩ)',
+      '3. Đi nét',
+      'Đã đổi công đoạn',
+      'Trang 2 đã chuyển sang công đoạn Đi nét.',
+    ],
     ['en', 'Kenji S. (Artist)', '3. Ink', 'Stage updated', 'Page 2 moved to Ink.'],
   ])('localizes the assignee and stage change in %s', (lang, assignee, ink, toast, description) => {
     localStorage.setItem('panelforge_lang', lang);

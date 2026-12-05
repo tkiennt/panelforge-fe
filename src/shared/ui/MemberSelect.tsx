@@ -9,8 +9,10 @@ export interface MemberOption {
   role?: string;
 }
 
-export interface MemberSelectProps
-  extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'onChange' | 'value' | 'size'> {
+export interface MemberSelectProps extends Omit<
+  React.SelectHTMLAttributes<HTMLSelectElement>,
+  'onChange' | 'value' | 'size'
+> {
   members: MemberOption[];
   value: string;
   onChange: (userId: string) => void;

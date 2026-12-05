@@ -122,13 +122,15 @@ describe('splitPanelArtworkImage', () => {
           width: 0,
           height: 0,
           getContext: vi.fn().mockReturnValue(mockCtx),
-          toBlob: vi.fn().mockImplementation((cb: (b: Blob | null) => void, mime = 'image/webp') => {
-            if (failToBlob) {
-              cb(null);
-              return;
-            }
-            cb(new Blob(['mock'], { type: mime }));
-          }),
+          toBlob: vi
+            .fn()
+            .mockImplementation((cb: (b: Blob | null) => void, mime = 'image/webp') => {
+              if (failToBlob) {
+                cb(null);
+                return;
+              }
+              cb(new Blob(['mock'], { type: mime }));
+            }),
         } as unknown as HTMLCanvasElement;
       }
       return originalCreateElement(tagName);

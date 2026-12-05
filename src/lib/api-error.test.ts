@@ -92,13 +92,18 @@ describe('getApiErrorMessage utility', () => {
 describe('isPageApprovedError', () => {
   it('nhận lỗi trang đã duyệt từ code đã bóc hoặc từ response gốc, không nhầm với CONFLICT', () => {
     expect(isPageApprovedError({ code: 'PAGE_APPROVED', status: 409 })).toBe(true);
-    expect(isPageApprovedError({ response: { status: 409, data: { code: 'PAGE_APPROVED' } } })).toBe(true);
+    expect(
+      isPageApprovedError({ response: { status: 409, data: { code: 'PAGE_APPROVED' } } }),
+    ).toBe(true);
     expect(isPageApprovedError({ code: 'CONFLICT', status: 409 })).toBe(false);
     expect(isPageApprovedError(null)).toBe(false);
   });
 
   it('hiện lời nhắn mở lại trang thay vì "tải lại" của CONFLICT', () => {
-    const error = { isAxiosError: true, response: { status: 409, data: { code: 'PAGE_APPROVED' } } };
+    const error = {
+      isAxiosError: true,
+      response: { status: 409, data: { code: 'PAGE_APPROVED' } },
+    };
     vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
     expect(getApiErrorMessage(error)).toContain('mở lại trang');
   });

@@ -600,7 +600,9 @@ describe('UIQ-10 shared primitives', () => {
   });
 
   it('renders xs toolbar IconButton with pressed state', () => {
-    render(<IconButton aria-label='Bút' icon={<Home />} size='xs' variant='toolbar' aria-pressed />);
+    render(
+      <IconButton aria-label='Bút' icon={<Home />} size='xs' variant='toolbar' aria-pressed />,
+    );
     const btn = screen.getByRole('button', { name: 'Bút' });
     expect(btn).toHaveClass('size-7', 'rounded-md', 'aria-pressed:bg-studio-accent-soft');
   });

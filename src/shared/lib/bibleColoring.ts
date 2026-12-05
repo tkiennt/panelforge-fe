@@ -164,3 +164,16 @@ export function getCharacterStatusTone(
   // 3. Mặc định: Chưa có trong Series Bible và chưa có artwork
   return 'undefined_no_artwork';
 }
+
+// Backend serialises BibleCategory either as its name or its numeric enum value.
+export function mapBibleCategory(cat: string | number): 'character' | 'location' | 'lore' {
+  if (typeof cat === 'string') {
+    const s = cat.toLowerCase();
+    if (s.includes('char')) return 'character';
+    if (s.includes('loc')) return 'location';
+    return 'lore';
+  }
+  if (cat === 0 || cat === 1) return 'character';
+  if (cat === 2) return 'location';
+  return 'lore';
+}

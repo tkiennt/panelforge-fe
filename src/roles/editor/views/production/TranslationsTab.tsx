@@ -32,7 +32,7 @@ import {
 import type { EditionBalloonRequestItem } from '@/services/chapter-edition.service';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { drawTextLayer } from '@/shared/utils/compositePageRenderer';
-import { textStyleOf } from '@/roles/letterer/lib/translationCells';
+import { textStyleOf } from '@/shared/lib/lettering/textStyle';
 
 export interface TranslationsTabProps {
   chapter: ChapterDto;

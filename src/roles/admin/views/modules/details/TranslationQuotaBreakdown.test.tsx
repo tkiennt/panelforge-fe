@@ -19,12 +19,15 @@ describe('TranslationQuotaBreakdown', () => {
     );
 
     const providerRow = (name: string) => within(screen.getByText(name).parentElement!);
-    expect(providerRow('Azure Translator').getByText('Đã dùng 20 ký tự · Đang giữ 3 ký tự'))
-      .toBeInTheDocument();
-    expect(providerRow('Google Gemini').getByText('Đã dùng 9 token · Đang giữ 0 token'))
-      .toBeInTheDocument();
-    expect(providerRow('OpenAI').getByText('Đã dùng 0 token · Đang giữ 8 token'))
-      .toBeInTheDocument();
+    expect(
+      providerRow('Azure Translator').getByText('Đã dùng 20 ký tự · Đang giữ 3 ký tự'),
+    ).toBeInTheDocument();
+    expect(
+      providerRow('Google Gemini').getByText('Đã dùng 9 token · Đang giữ 0 token'),
+    ).toBeInTheDocument();
+    expect(
+      providerRow('OpenAI').getByText('Đã dùng 0 token · Đang giữ 8 token'),
+    ).toBeInTheDocument();
     expect(screen.getAllByText('Còn 8 token / 25 token')).toHaveLength(1);
   });
 

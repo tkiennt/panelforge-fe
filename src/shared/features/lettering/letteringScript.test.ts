@@ -11,10 +11,17 @@ it('counts only unique, present balloons linked to lines on the displayed page',
     ({ elementId: id, scriptLineId, isRemoved }) as ElementSnapshotDto;
   const elements = [element('misplaced', 'page3-line'), element('removed', 'page2-line', true)];
   const page = { id: 'page2', pageNumber: 2 };
-  expect(pageLetteringProgress(page, lines, elements)).toMatchObject({ lines: [lines[0]], placed: 0 });
-  expect(pageLetteringProgress(page, lines, [
-    ...elements, element('valid', 'page2-line'), element('duplicate', 'page2-line'),
-  ]).placed).toBe(1);
+  expect(pageLetteringProgress(page, lines, elements)).toMatchObject({
+    lines: [lines[0]],
+    placed: 0,
+  });
+  expect(
+    pageLetteringProgress(page, lines, [
+      ...elements,
+      element('valid', 'page2-line'),
+      element('duplicate', 'page2-line'),
+    ]).placed,
+  ).toBe(1);
 });
 
 it('letters only script dialogue and SFX; action and narration lines stay hidden', () => {
@@ -24,10 +31,19 @@ it('letters only script dialogue and SFX; action and narration lines stay hidden
     { id: 'nar', pageNumber: 1, kind: 4, stageDirection: 'Ba năm sau...' },
     { id: 'act', pageNumber: 1, kind: 'Action', stageDirection: 'Kai chạy.' },
   ];
-  expect(suggestBalloonType(lines[0])).toEqual({ type: 'SOUND_EFFECT', letterable: true, text: 'BÙM' });
-  expect(suggestBalloonType(lines[1])).toEqual({ type: 'SOUND_EFFECT', letterable: true, text: 'RẮC' });
+  expect(suggestBalloonType(lines[0])).toEqual({
+    type: 'SOUND_EFFECT',
+    letterable: true,
+    text: 'BÙM',
+  });
+  expect(suggestBalloonType(lines[1])).toEqual({
+    type: 'SOUND_EFFECT',
+    letterable: true,
+    text: 'RẮC',
+  });
   expect(suggestBalloonType(lines[2]).letterable).toBe(false);
   expect(suggestBalloonType(lines[3]).letterable).toBe(false);
-  expect(pageLetteringProgress({ id: 'p1', pageNumber: 1 }, lines, []).lines.map((l) => l.id))
-    .toEqual(['sfx-num', 'sfx-str']);
+  expect(
+    pageLetteringProgress({ id: 'p1', pageNumber: 1 }, lines, []).lines.map((l) => l.id),
+  ).toEqual(['sfx-num', 'sfx-str']);
 });

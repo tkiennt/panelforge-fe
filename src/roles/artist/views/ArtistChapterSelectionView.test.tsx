@@ -2,7 +2,18 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArtistChapterSelectionView } from './ArtistChapterSelectionView';
+
+vi.mock('@/services/bible.service', () => ({
+  bibleService: { getBibleDesignQueue: vi.fn().mockResolvedValue([]) },
+}));
+
+const queryWrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+);
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 
@@ -94,6 +105,7 @@ describe('ArtistChapterSelectionView Component', () => {
           />
         </Routes>
       </MemoryRouter>,
+      { wrapper: queryWrapper },
     );
   };
 

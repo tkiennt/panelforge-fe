@@ -82,7 +82,10 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
                 )}
               </div>
               {isSuperseded && (
-                <div className='text-studio-ink-muted text-xs' data-testid='submission-superseded-hint'>
+                <div
+                  className='text-studio-ink-muted text-xs'
+                  data-testid='submission-superseded-hint'
+                >
                   {t('submissionHistory.supersededHint')}
                 </div>
               )}

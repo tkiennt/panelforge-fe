@@ -24,7 +24,12 @@ import {
   defaultMeasure,
   type TailPoint,
 } from '@/shared/lib/lettering/balloonRender';
-import { glyphMeasure, hasGlyphEffects, placeGlyphLine, sfxWarpRoom } from '@/shared/lib/lettering/sfxWarp';
+import {
+  glyphMeasure,
+  hasGlyphEffects,
+  placeGlyphLine,
+  sfxWarpRoom,
+} from '@/shared/lib/lettering/sfxWarp';
 import type { TextStyleDto } from '@/services/element.service';
 import { pageUnit, resolveTextStyle, textStyleCss } from '@/shared/lib/lettering/textStyle';
 import type { ResizeHandle } from './useLetteringBalloons';
@@ -299,7 +304,9 @@ export const BalloonShape: React.FC<{
 
   // Viền kép / chữ rỗng ruột: CSS không vẽ được, dùng cùng đường SVG với chữ có dáng
   const svgText =
-    glyphs || !!(textStyle.outerStrokeColor && textStyle.outerStrokeWidth) || (textStyle.textOpacity ?? 1) < 1;
+    glyphs ||
+    !!(textStyle.outerStrokeColor && textStyle.outerStrokeWidth) ||
+    (textStyle.textOpacity ?? 1) < 1;
   if (svgText)
     return (
       <div className='relative w-full h-full overflow-visible'>
@@ -309,9 +316,20 @@ export const BalloonShape: React.FC<{
           aria-hidden='true'
         >
           {path && appearance.shape !== 'none' && (
-            <path d={path} fill={fill} stroke={appearance.borderColor} strokeWidth={appearance.borderWidth} />
+            <path
+              d={path}
+              fill={fill}
+              stroke={appearance.borderColor}
+              strokeWidth={appearance.borderWidth}
+            />
           )}
-          <GlyphText style={textStyle} layout={layout} align={align} boxH={b.height} testId={`lettering-text-${b.elementId}`} />
+          <GlyphText
+            style={textStyle}
+            layout={layout}
+            align={align}
+            boxH={b.height}
+            testId={`lettering-text-${b.elementId}`}
+          />
         </svg>
       </div>
     );
@@ -380,7 +398,8 @@ const GlyphText: React.FC<{
   const x = align === 'left' ? area.x : align === 'right' ? area.x + area.w : area.x + area.w / 2;
   const top = area.y + area.h / 2 - layout.textHeight / 2 + lineHeightPx / 2;
   const inner = style.strokeColor && style.strokeWidth ? style.strokeWidth : 0;
-  const outer = style.outerStrokeColor && style.outerStrokeWidth ? inner + style.outerStrokeWidth : 0;
+  const outer =
+    style.outerStrokeColor && style.outerStrokeWidth ? inner + style.outerStrokeWidth : 0;
   const passes = [
     outer ? { stroke: style.outerStrokeColor!, width: outer * 2, fill: 'none', opacity: 1 } : null,
     inner ? { stroke: style.strokeColor!, width: inner * 2, fill: 'none', opacity: 1 } : null,
@@ -388,7 +407,15 @@ const GlyphText: React.FC<{
   ].filter((p): p is NonNullable<typeof p> => !!p && (p.fill === 'none' || p.opacity > 0));
   const skew = -(style.skew ?? 0);
   const glyphs = lines.flatMap((line, i) =>
-    placeGlyphLine(line, x, align, font, style, sfxWarpRoom(boxH, layout.textHeight), defaultMeasure).map((g) => ({ ...g, y: top + i * lineHeightPx + g.dy })),
+    placeGlyphLine(
+      line,
+      x,
+      align,
+      font,
+      style,
+      sfxWarpRoom(boxH, layout.textHeight),
+      defaultMeasure,
+    ).map((g) => ({ ...g, y: top + i * lineHeightPx + g.dy })),
   );
 
   // Mỗi lượt vẽ cho cả khối chữ, để viền chữ sau không đè ruột chữ trước (giống ảnh xuất BE)

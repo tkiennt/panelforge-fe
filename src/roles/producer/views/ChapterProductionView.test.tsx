@@ -467,7 +467,10 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=read&page=2');
 
     expect(await screen.findByText('Trang 2')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Đọc chương' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Đọc chương' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
 
     const params = new URLSearchParams(currentLocation.search);
     expect(params.get('tab')).toBe('read');

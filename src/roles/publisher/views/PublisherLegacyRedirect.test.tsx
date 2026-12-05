@@ -72,8 +72,7 @@ const renderAt = (initialEntry: string) =>
     </MemoryRouter>,
   );
 
-const makeWorkspace = (id: string): PublisherWorkspaceDto =>
-  ({ id }) as PublisherWorkspaceDto;
+const makeWorkspace = (id: string): PublisherWorkspaceDto => ({ id }) as PublisherWorkspaceDto;
 
 const makeSeriesDetail = (workspaceId: string): PublisherSeriesDetailDto =>
   ({ workspaceId }) as PublisherSeriesDetailDto;

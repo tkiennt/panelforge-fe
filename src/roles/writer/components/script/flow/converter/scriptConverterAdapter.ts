@@ -260,7 +260,9 @@ function splitPanelDirection(text: string): { cameraAngle: string; description?:
   return angle === clean ? { cameraAngle: angle } : { cameraAngle: angle, description: clean };
 }
 
-function formatPanelDirection(block: Pick<ParsedScriptBlock, 'cameraAngle' | 'description'>): string {
+function formatPanelDirection(
+  block: Pick<ParsedScriptBlock, 'cameraAngle' | 'description'>,
+): string {
   const tag = block.cameraAngle ? `[${block.cameraAngle}]` : '';
   return [tag, block.description].filter(Boolean).join(' ');
 }
@@ -361,7 +363,10 @@ export function parseScriptTextToBlocks(
       const freeText = panelMatch[3]?.trim();
       const { cameraAngle: angle, description } = freeText
         ? splitPanelDirection(freeText)
-        : { cameraAngle: normalizeCameraAngle(panelMatch[2] || 'Toàn cảnh'), description: undefined };
+        : {
+            cameraAngle: normalizeCameraAngle(panelMatch[2] || 'Toàn cảnh'),
+            description: undefined,
+          };
       const pNumber = `${pPage}.${pIdx}`;
 
       rawBlocks.push({

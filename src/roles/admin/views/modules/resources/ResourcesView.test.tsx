@@ -183,12 +183,26 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
     await screen.findByText('Studio Alpha');
     fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Hạn mức ký tự dịch'), { target: { value: '3000' } });
-    fireEvent.change(within(dialog).getByLabelText('Hạn mức token dịch'), { target: { value: '0' } });
-    fireEvent.change(within(dialog).getByLabelText(/Lý do điều chỉnh/), { target: { value: 'Cấp quota dịch' } });
+    fireEvent.change(within(dialog).getByLabelText('Hạn mức ký tự dịch'), {
+      target: { value: '3000' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Hạn mức token dịch'), {
+      target: { value: '0' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Lý do điều chỉnh/), {
+      target: { value: 'Cấp quota dịch' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
-    await waitFor(() => expect(quotaService.updateResources).toHaveBeenCalledWith('ws-a',
-      expect.objectContaining({ monthlyTranslationCharacterQuota: 3000, monthlyTranslationTokenQuota: 0, reason: 'Cấp quota dịch' })));
+    await waitFor(() =>
+      expect(quotaService.updateResources).toHaveBeenCalledWith(
+        'ws-a',
+        expect.objectContaining({
+          monthlyTranslationCharacterQuota: 3000,
+          monthlyTranslationTokenQuota: 0,
+          reason: 'Cấp quota dịch',
+        }),
+      ),
+    );
   });
 
   it('báo lỗi từ server và giữ modal mở', async () => {

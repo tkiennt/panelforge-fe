@@ -316,7 +316,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                     {t('postTab.aiFlagsPageChip')}
                   </span>
                 )}
-                                <span className='absolute bottom-0 inset-x-0 text-xs text-center bg-studio-paper-pure/80 dark:bg-stone-900/80 tabular-nums'>
+                <span className='absolute bottom-0 inset-x-0 text-xs text-center bg-studio-paper-pure/80 dark:bg-stone-900/80 tabular-nums'>
                   {p.pageNumber}
                 </span>
               </button>

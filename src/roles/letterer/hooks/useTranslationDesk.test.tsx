@@ -163,7 +163,13 @@ describe('useTranslationDesk', () => {
 
   it('sends the acceptance ticket only with the first save when a resize follows at once (LTD-19)', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
-    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
+    service.suggestTranslation.mockResolvedValue({
+      text: 'Hello',
+      provider: 'Gemini',
+      sourceText: 'src s1',
+      elementId: 's1',
+      acceptanceToken: 'ticket',
+    });
     service.saveTranslationElement
       .mockResolvedValueOnce(element({ text: 'Hello', version: 4 }))
       .mockResolvedValueOnce(element({ text: 'Hello', version: 5 }));
@@ -205,7 +211,13 @@ describe('useTranslationDesk', () => {
 
   it('hides a suggestion once the cell already holds that text (LTD-21)', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
-    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
+    service.suggestTranslation.mockResolvedValue({
+      text: 'Hello',
+      provider: 'Gemini',
+      sourceText: 'src s1',
+      elementId: 's1',
+      acceptanceToken: 'ticket',
+    });
     const { result } = setup();
     await waitFor(() => expect(result.current.cells).toHaveLength(1));
     await act(() => result.current.requestSuggestion(cellOf(result.current.cells, 's1')));
@@ -218,10 +230,18 @@ describe('useTranslationDesk', () => {
 
   it('keeps an unused suggestion and its ticket across a reload (LTD-18)', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
-    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
+    service.suggestTranslation.mockResolvedValue({
+      text: 'Hello',
+      provider: 'Gemini',
+      sourceText: 'src s1',
+      elementId: 's1',
+      acceptanceToken: 'ticket',
+    });
     const first = setup();
     await waitFor(() => expect(first.result.current.cells).toHaveLength(1));
-    await act(() => first.result.current.requestSuggestion(cellOf(first.result.current.cells, 's1')));
+    await act(() =>
+      first.result.current.requestSuggestion(cellOf(first.result.current.cells, 's1')),
+    );
     first.unmount();
 
     const { result } = setup();
@@ -230,7 +250,10 @@ describe('useTranslationDesk', () => {
     act(() => result.current.acceptSuggestion(cellOf(result.current.cells, 's1')));
     await waitFor(() =>
       expect(service.saveTranslationElement).toHaveBeenCalledWith(
-        'p1', 'en', expect.any(String), expect.objectContaining({ text: 'Hello', acceptanceToken: 'ticket' }),
+        'p1',
+        'en',
+        expect.any(String),
+        expect.objectContaining({ text: 'Hello', acceptanceToken: 'ticket' }),
       ),
     );
     expect(sessionStorage.getItem('pf.translationSuggestions.ch-1/en/p1')).toBeNull();
@@ -238,7 +261,13 @@ describe('useTranslationDesk', () => {
 
   it('shows a contextual suggestion without saving it and lets the Letterer edit before use', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
-    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
+    service.suggestTranslation.mockResolvedValue({
+      text: 'Hello',
+      provider: 'Gemini',
+      sourceText: 'src s1',
+      elementId: 's1',
+      acceptanceToken: 'ticket',
+    });
     const { result } = setup();
     await waitFor(() => expect(result.current.cells).toHaveLength(1));
     const cell = cellOf(result.current.cells, 's1');
@@ -253,21 +282,32 @@ describe('useTranslationDesk', () => {
     expect(service.saveTranslationElement).not.toHaveBeenCalled();
     service.saveTranslationElement.mockResolvedValueOnce(element({ text: 'Hello!', version: 4 }));
     act(() => result.current.typeText(cell, 'Hello!'));
-    await act(async () => { await result.current.flushCell(cell.key); });
+    await act(async () => {
+      await result.current.flushCell(cell.key);
+    });
     expect(service.saveTranslationElement).toHaveBeenCalledWith(
-      'p1', 'en', cell.element.elementId, expect.objectContaining({ text: 'Hello!', acceptanceToken: 'ticket' }),
+      'p1',
+      'en',
+      cell.element.elementId,
+      expect.objectContaining({ text: 'Hello!', acceptanceToken: 'ticket' }),
     );
   });
 
   it('requests a page batch without writing suggestions and can keep editing when quota runs out', async () => {
-    service.getTranslationWorkspace.mockResolvedValue({ ...workspace([element({})], ['s2']), strategy: 'Ai' });
-    service.requestTranslationBatch.mockResolvedValueOnce({
-      provider: 'Gemini', isFallbackUsed: false,
-      elements: [
-        { elementId: 's1', text: 'Hello', sourceText: 'src s1', acceptanceToken: 'first' },
-        { elementId: 's2', text: 'Goodbye', sourceText: 'src s2', acceptanceToken: 'second' },
-      ],
-    }).mockRejectedValueOnce(new EditionApiError('Quota exhausted', 429));
+    service.getTranslationWorkspace.mockResolvedValue({
+      ...workspace([element({})], ['s2']),
+      strategy: 'Ai',
+    });
+    service.requestTranslationBatch
+      .mockResolvedValueOnce({
+        provider: 'Gemini',
+        isFallbackUsed: false,
+        elements: [
+          { elementId: 's1', text: 'Hello', sourceText: 'src s1', acceptanceToken: 'first' },
+          { elementId: 's2', text: 'Goodbye', sourceText: 'src s2', acceptanceToken: 'second' },
+        ],
+      })
+      .mockRejectedValueOnce(new EditionApiError('Quota exhausted', 429));
     const { result } = setup();
     await waitFor(() => expect(result.current.cells).toHaveLength(2));
     await act(() => result.current.requestBatchSuggestions(result.current.cells));
@@ -280,22 +320,38 @@ describe('useTranslationDesk', () => {
     service.saveTranslationElement.mockResolvedValueOnce(element({ text: 'Manual', version: 4 }));
     const cell = cellOf(result.current.cells, 's1');
     act(() => result.current.typeText(cell, 'Manual'));
-    await act(async () => { await result.current.flushCell(cell.key); });
-    expect(service.saveTranslationElement).toHaveBeenCalledWith('p1', 'en', cell.element.elementId,
-      expect.objectContaining({ text: 'Manual', acceptanceToken: undefined }));
+    await act(async () => {
+      await result.current.flushCell(cell.key);
+    });
+    expect(service.saveTranslationElement).toHaveBeenCalledWith(
+      'p1',
+      'en',
+      cell.element.elementId,
+      expect.objectContaining({ text: 'Manual', acceptanceToken: undefined }),
+    );
   });
 
   it('saves the explicit disposition and reason through the current versioned edit route', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
-    service.saveTranslationElement.mockResolvedValueOnce(element({ text: null, disposition: 'NotApplicable', version: 4 }));
+    service.saveTranslationElement.mockResolvedValueOnce(
+      element({ text: null, disposition: 'NotApplicable', version: 4 }),
+    );
     const { result } = setup();
     await waitFor(() => expect(result.current.cells).toHaveLength(1));
     const cell = cellOf(result.current.cells, 's1');
     act(() => result.current.setDisposition(cell, 'NotApplicable', 'Lettered in artwork'));
-    await waitFor(() => expect(service.saveTranslationElement).toHaveBeenCalledWith('p1', 'en', cell.element.elementId,
-      expect.objectContaining({ disposition: 'NotApplicable', dispositionReason: 'Lettered in artwork' })));
+    await waitFor(() =>
+      expect(service.saveTranslationElement).toHaveBeenCalledWith(
+        'p1',
+        'en',
+        cell.element.elementId,
+        expect.objectContaining({
+          disposition: 'NotApplicable',
+          dispositionReason: 'Lettered in artwork',
+        }),
+      ),
+    );
   });
-
 
   it('saves an AI SFX option with its acceptance ticket', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
@@ -305,8 +361,12 @@ describe('useTranslationDesk', () => {
     const cell = cellOf(result.current.cells, 's1');
     act(() => result.current.acceptSfxOption(cell, 'THUD', 'sfx-ticket'));
     await waitFor(() =>
-      expect(service.saveTranslationElement).toHaveBeenCalledWith('p1', 'en', cell.element.elementId,
-        expect.objectContaining({ text: 'THUD', acceptanceToken: 'sfx-ticket' })),
+      expect(service.saveTranslationElement).toHaveBeenCalledWith(
+        'p1',
+        'en',
+        cell.element.elementId,
+        expect.objectContaining({ text: 'THUD', acceptanceToken: 'sfx-ticket' }),
+      ),
     );
   });
 
@@ -331,7 +391,13 @@ describe('useTranslationDesk', () => {
         cell.element.elementId,
         expect.objectContaining({
           rotation: 15,
-          style: expect.objectContaining({ fontFamily: 'Anime Ace', color: '#111111', warp: 'wave', warpAmount: 0.3, skew: -8 }),
+          style: expect.objectContaining({
+            fontFamily: 'Anime Ace',
+            color: '#111111',
+            warp: 'wave',
+            warpAmount: 0.3,
+            skew: -8,
+          }),
         }),
       ),
     );
@@ -501,7 +567,11 @@ describe('useTranslationDesk', () => {
     await waitFor(() => expect(service.getPageArtUrl).toHaveBeenCalledTimes(2));
 
     expect(cellOf(result.current.cells, 's1').element).toMatchObject({
-      x: 417, y: 185, width: 245, height: 110, rotation: 3,
+      x: 417,
+      y: 185,
+      width: 245,
+      height: 110,
+      rotation: 3,
     });
     expect(service.saveTranslationElement).not.toHaveBeenCalled();
   });

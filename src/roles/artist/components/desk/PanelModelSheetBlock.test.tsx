@@ -137,12 +137,7 @@ describe('PanelModelSheetBlock', () => {
       { ...mockFlashbackEntry, isPanelStage: true },
     ]);
 
-    render(
-      <PanelModelSheetBlock
-        panelId='panel-uuid-2'
-        panelNumber={2}
-      />,
-    );
+    render(<PanelModelSheetBlock panelId='panel-uuid-2' panelNumber={2} />);
 
     await waitFor(() => {
       expect(screen.getByTestId('panel-model-sheet-block')).toBeInTheDocument();

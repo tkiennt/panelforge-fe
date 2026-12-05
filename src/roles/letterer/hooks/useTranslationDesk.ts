@@ -469,8 +469,10 @@ export function useTranslationDesk({
       ...(patch.gloss !== undefined || patch.glossPos !== undefined
         ? {
             gloss: patch.gloss ?? current.gloss ?? '',
-            glossX: patch.glossPos !== undefined ? (patch.glossPos?.x ?? null) : (current.glossX ?? null),
-            glossY: patch.glossPos !== undefined ? (patch.glossPos?.y ?? null) : (current.glossY ?? null),
+            glossX:
+              patch.glossPos !== undefined ? (patch.glossPos?.x ?? null) : (current.glossX ?? null),
+            glossY:
+              patch.glossPos !== undefined ? (patch.glossPos?.y ?? null) : (current.glossY ?? null),
           }
         : {}),
       expectedVersion:
@@ -502,7 +504,10 @@ export function useTranslationDesk({
         // (vd "Dùng tất cả" rồi thu cỡ chữ) không gửi lại vé đã dùng với version mới.
         const acceptanceToken = acceptedTokens.current[tokenKey];
         return current
-          ? { elementId: current.elementId, req: { ...requestFor(current, withText), acceptanceToken } }
+          ? {
+              elementId: current.elementId,
+              req: { ...requestFor(current, withText), acceptanceToken },
+            }
           : null;
       },
       withText,
@@ -542,7 +547,8 @@ export function useTranslationDesk({
     const draft = draftsRef.current[key];
     const current = currentElement(targetPageId, key);
     const hasToken = acceptedTokens.current[`${chapterId}/${lang}/${targetPageId}/${key}`];
-    if (draft === undefined || !current || (draft === (current.text ?? '') && !hasToken)) return Promise.resolve();
+    if (draft === undefined || !current || (draft === (current.text ?? '') && !hasToken))
+      return Promise.resolve();
     return saveCell(targetPageId, key, { text: draft });
   };
 
@@ -711,11 +717,18 @@ export function useTranslationDesk({
   const requestSuggestion = async (cell: TranslationCell) => {
     const sourceId = cell.element.sourceElementId;
     if (!chapterId || !page || !sourceId || readOnly || suggesting[cell.key]) return;
-    const sourceText = page.sourceElements.find((source) => source.elementId === sourceId)?.text?.trim();
+    const sourceText = page.sourceElements
+      .find((source) => source.elementId === sourceId)
+      ?.text?.trim();
     if (!sourceText) return;
     setSuggesting((s) => ({ ...s, [cell.key]: true }));
     try {
-      const result = await chapterEditionService.suggestTranslation(chapterId, lang, page.pageId, sourceId);
+      const result = await chapterEditionService.suggestTranslation(
+        chapterId,
+        lang,
+        page.pageId,
+        sourceId,
+      );
       if (suggestionScopeRef.current !== suggestionScope) return;
       if (result.sourceText !== sourceText) {
         void workspaceQuery.refetch();
@@ -737,19 +750,32 @@ export function useTranslationDesk({
     const keysById = new Map<string, string>();
     for (const cell of selected) {
       const sourceId = cell.element.sourceElementId;
-      if (sourceId && !suggesting[cell.key] && page.sourceElements.some((s) => s.elementId === sourceId && s.text?.trim()))
+      if (
+        sourceId &&
+        !suggesting[cell.key] &&
+        page.sourceElements.some((s) => s.elementId === sourceId && s.text?.trim())
+      )
         keysById.set(sourceId, cell.key);
     }
     if (keysById.size === 0) return;
     const keys = [...keysById.values()];
     setSuggesting((s) => ({ ...s, ...Object.fromEntries(keys.map((key) => [key, true])) }));
     try {
-      const batch = await chapterEditionService.requestTranslationBatch(chapterId, lang, page.pageId, [...keysById.keys()]);
+      const batch = await chapterEditionService.requestTranslationBatch(
+        chapterId,
+        lang,
+        page.pageId,
+        [...keysById.keys()],
+      );
       if (suggestionScopeRef.current !== suggestionScope) return;
       const next: Record<string, string> = {};
       for (const item of batch.elements) {
         const key = keysById.get(item.elementId);
-        if (!key || page.sourceElements.find((s) => s.elementId === item.elementId)?.text?.trim() !== item.sourceText) {
+        if (
+          !key ||
+          page.sourceElements.find((s) => s.elementId === item.elementId)?.text?.trim() !==
+            item.sourceText
+        ) {
           void workspaceQuery.refetch();
           toast.warning(t('production.lettererTranslate.sourceChanged'));
           return;
@@ -769,7 +795,11 @@ export function useTranslationDesk({
         setSuggesting((s) => ({ ...s, ...Object.fromEntries(keys.map((key) => [key, false])) }));
     }
   };
-  const setDisposition = (cell: TranslationCell, disposition: TranslationDisposition, dispositionReason: string) =>
+  const setDisposition = (
+    cell: TranslationCell,
+    disposition: TranslationDisposition,
+    dispositionReason: string,
+  ) =>
     guardEdit(() => {
       if (!pageId) return;
       dropDraft(cell.key);
@@ -777,7 +807,7 @@ export function useTranslationDesk({
       void saveCell(pageId, cell.key, {
         disposition,
         dispositionReason,
-        text: disposition === 'KeepOriginal' ? cell.element.sourceText ?? '' : '',
+        text: disposition === 'KeepOriginal' ? (cell.element.sourceText ?? '') : '',
       });
     });
   const dropSuggestion = (key: string) => {
@@ -798,7 +828,13 @@ export function useTranslationDesk({
       if (toDraftOnly) {
         setDrafts((d) => ({ ...d, [cell.key]: text }));
       } else {
-        pushUndo({ key: cell.key, kind: 'text', before: snapshot(cell, 'text'), after: { text }, at: Date.now() });
+        pushUndo({
+          key: cell.key,
+          kind: 'text',
+          before: snapshot(cell, 'text'),
+          after: { text },
+          at: Date.now(),
+        });
         applyPatch(cell.key, { text });
       }
       dropSuggestion(cell.key);
@@ -809,7 +845,13 @@ export function useTranslationDesk({
   const acceptSfxOption = (cell: TranslationCell, text: string, token: string) =>
     guardEdit(() => {
       acceptedTokens.current[`${suggestionScope}/${cell.key}`] = token;
-      pushUndo({ key: cell.key, kind: 'text', before: snapshot(cell, 'text'), after: { text }, at: Date.now() });
+      pushUndo({
+        key: cell.key,
+        kind: 'text',
+        before: snapshot(cell, 'text'),
+        after: { text },
+        at: Date.now(),
+      });
       applyPatch(cell.key, { text });
     });
 

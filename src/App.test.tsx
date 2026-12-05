@@ -156,7 +156,14 @@ describe('App Integration Smoke Test', () => {
     );
 
     // 4. User chọn vào Workspace Alpha (Producer)
-    fireEvent.click(screen.getByRole('button', { name: 'Vào studio: Workspace Alpha (Producer)' }));
+    // Tên studio đã có ở sidebar trước khi trang danh sách (lazy) tải xong: chờ nút của trang.
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Vào studio: Workspace Alpha (Producer)' },
+        { timeout: 10000 },
+      ),
+    );
 
     // 5. Tổng quan studio của Producer có nút tạo series
     expect(

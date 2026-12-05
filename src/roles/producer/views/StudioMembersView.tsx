@@ -502,7 +502,8 @@ export const StudioMembersView: React.FC = () => {
                   />
                 </td>
               </tr>
-            ) : filteredMembers.length === 0 && !(showPublishers && grantedPublishers.length > 0) ? (
+            ) : filteredMembers.length === 0 &&
+              !(showPublishers && grantedPublishers.length > 0) ? (
               <tr>
                 <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
                   {t('producer.members.empty', 'Không có ai')}
@@ -733,7 +734,9 @@ export const StudioMembersView: React.FC = () => {
                   <td className='py-3 px-4 text-right'>
                     <button
                       type='button'
-                      onClick={() => navigate(`/workspaces/${workspaceId}/settings?section=publishers`)}
+                      onClick={() =>
+                        navigate(`/workspaces/${workspaceId}/settings?section=publishers`)
+                      }
                       className='px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                     >
                       {t('producer.members.publisherManage')}

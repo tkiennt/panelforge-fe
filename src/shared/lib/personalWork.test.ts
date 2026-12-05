@@ -4,27 +4,57 @@ import type { MyTaskLotDto } from '@/types/pipeline';
 import { flattenMyWork } from '@/shared/views/myWorkItems';
 import { stageLabel } from '@/shared/features/production/ChapterStageStepper';
 import { writableChapters } from './personalWork';
-import { formatWorkDeadline, parseWorkCalendarDate, trimNotificationChapterNumber, workDeadlineBucket, workNotificationCopy, workRoleLabel, workStageLabel } from './workDisplay';
+import {
+  formatWorkDeadline,
+  parseWorkCalendarDate,
+  trimNotificationChapterNumber,
+  workDeadlineBucket,
+  workNotificationCopy,
+  workRoleLabel,
+  workStageLabel,
+} from './workDisplay';
 
-const cell = (id: string, pageNumber: number, status: MyTaskLotDto['tasks'][number]['status']) =>
-  ({ id, pageNumber, status, isStartable: false, isInputOutdated: false });
+const cell = (id: string, pageNumber: number, status: MyTaskLotDto['tasks'][number]['status']) => ({
+  id,
+  pageNumber,
+  status,
+  isStartable: false,
+  isInputOutdated: false,
+});
 const artistLot: MyTaskLotDto = {
-  id: 'lot', seriesId: 'story', seriesTitle: 'Dragonball', chapterId: 'chapter',
-  chapterNumber: 3, pipelineStageId: 'ink', stageName: 'Ink', stageOrder: 2,
-  assignedRole: 'Artist', status: 'Active', isOverdue: false,
+  id: 'lot',
+  seriesId: 'story',
+  seriesTitle: 'Dragonball',
+  chapterId: 'chapter',
+  chapterNumber: 3,
+  pipelineStageId: 'ink',
+  stageName: 'Ink',
+  stageOrder: 2,
+  assignedRole: 'Artist',
+  status: 'Active',
+  isOverdue: false,
   tasks: [cell('approved', 1, 'Approved'), cell('open', 2, 'InProgress')],
 };
 
 describe('personal series work', () => {
   it('counts one item per open lot, keeps the open page, and includes an unfinished script', () => {
-    const items = flattenMyWork([{
-      workspaceId: 'studio', workspaceName: 'Toei Animation', reviewQueue: [],
-      lots: [artistLot, { ...artistLot, id: 'finished', tasks: artistLot.tasks.slice(0, 1) }],
-      scriptChapters: [{
-        seriesId: 'story', seriesTitle: 'Dragonball', chapterId: 'script',
-        chapterNumber: 2, status: 'Draft',
-      }],
-    }]);
+    const items = flattenMyWork([
+      {
+        workspaceId: 'studio',
+        workspaceName: 'Toei Animation',
+        reviewQueue: [],
+        lots: [artistLot, { ...artistLot, id: 'finished', tasks: artistLot.tasks.slice(0, 1) }],
+        scriptChapters: [
+          {
+            seriesId: 'story',
+            seriesTitle: 'Dragonball',
+            chapterId: 'script',
+            chapterNumber: 2,
+            status: 'Draft',
+          },
+        ],
+      },
+    ]);
     expect(items.map((item) => item.key)).toEqual(['lot-lot', 'script-script']);
     expect(items[0].pages).toEqual([2]);
     expect(items[0].href).toContain('/artist/desk?chapterId=chapter&stage=ink&page=2');
@@ -32,14 +62,20 @@ describe('personal series work', () => {
   });
 
   it('sorts writable chapters by deadline and excludes locked chapters', () => {
-    const chapter = (id: string, chapterNumber: number, targetReleaseDate?: string, isScriptFrozen = false) =>
-      ({ id, chapterNumber, targetReleaseDate, isScriptFrozen }) as ChapterDto;
-    expect(writableChapters([
-      chapter('late', 2, '2026-12-30'),
-      chapter('locked', 1, '2026-12-02', true),
-      chapter('next', 3, '2026-12-06'),
-      chapter('no-date', 4),
-    ]).map(({ id }) => id)).toEqual(['next', 'late', 'no-date']);
+    const chapter = (
+      id: string,
+      chapterNumber: number,
+      targetReleaseDate?: string,
+      isScriptFrozen = false,
+    ) => ({ id, chapterNumber, targetReleaseDate, isScriptFrozen }) as ChapterDto;
+    expect(
+      writableChapters([
+        chapter('late', 2, '2026-12-30'),
+        chapter('locked', 1, '2026-12-02', true),
+        chapter('next', 3, '2026-12-06'),
+        chapter('no-date', 4),
+      ]).map(({ id }) => id),
+    ).toEqual(['next', 'late', 'no-date']);
     expect(writableChapters([])).toEqual([]);
   });
 
@@ -60,7 +96,9 @@ describe('personal series work', () => {
     expect(workStageLabel('Pencil', 'vi')).toBe('Phác thảo');
     expect(workStageLabel('Pencil', 'en')).toBe('Pencil');
     expect(trimNotificationChapterNumber('Bản thảo Chương 1.00')).toBe('Bản thảo Chương 1');
-    expect(trimNotificationChapterNumber('Chapter 7.00 / Chapter 7.05')).toBe('Chapter 7 / Chapter 7.05');
+    expect(trimNotificationChapterNumber('Chapter 7.00 / Chapter 7.05')).toBe(
+      'Chapter 7 / Chapter 7.05',
+    );
   });
 
   it.each([
@@ -82,12 +120,18 @@ describe('personal series work', () => {
       title: 'Đã giao 1 ô · Phác thảo',
       message: 'Phác thảo · Hạn 27/12/2026',
     });
-    expect(workNotificationCopy({ ...assignment, message: 'Check panel 3 (hạn 2026-12-26 18:00 UTC)' }, 'en')).toEqual({
+    expect(
+      workNotificationCopy(
+        { ...assignment, message: 'Check panel 3 (hạn 2026-12-26 18:00 UTC)' },
+        'en',
+      ),
+    ).toEqual({
       title: 'Assigned page tasks: 1 · Pencil',
       message: 'Check panel 3 · Due 12/27/2026',
     });
-    expect(workNotificationCopy({ ...assignment, title: 'From the studio' }, 'vi').message)
-      .toBe(assignment.message);
+    expect(workNotificationCopy({ ...assignment, title: 'From the studio' }, 'vi').message).toBe(
+      assignment.message,
+    );
   });
 
   it('localizes the stage in a page approval', () => {
@@ -102,9 +146,16 @@ describe('personal series work', () => {
 
   it('shows that lettering has started even when other pages are still in Pencil', () => {
     const idle = { notStarted: 0, submitted: 0, inReview: 0, changesRequested: 0 };
-    expect(stageLabel('production', [
-      { ...idle, stageId: 'pencil', stageOrder: 1, name: 'Pencil', inProgress: 2, approved: 1 },
-      { ...idle, stageId: 'letter', stageOrder: 2, name: 'Letter', inProgress: 0, approved: 1 },
-    ], () => 'Final review', true)).toBe(workStageLabel('Letter'));
+    expect(
+      stageLabel(
+        'production',
+        [
+          { ...idle, stageId: 'pencil', stageOrder: 1, name: 'Pencil', inProgress: 2, approved: 1 },
+          { ...idle, stageId: 'letter', stageOrder: 2, name: 'Letter', inProgress: 0, approved: 1 },
+        ],
+        () => 'Final review',
+        true,
+      ),
+    ).toBe(workStageLabel('Letter'));
   });
 });

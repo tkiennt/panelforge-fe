@@ -208,7 +208,8 @@ function buildInkMask(lum: Uint8Array, width: number, height: number): Uint8Arra
       }
       const xa = Math.max(0, x - half);
       const xb = Math.min(width, x + half + 1);
-      const sum = integral[intYb + xb] - integral[intYa + xb] - integral[intYb + xa] + integral[intYa + xa];
+      const sum =
+        integral[intYb + xb] - integral[intYa + xb] - integral[intYb + xa] + integral[intYa + xa];
       if (v * (dy * (xb - xa)) < sum * contrastFactor) raw[yRow + x] = 1;
     }
   }
@@ -289,7 +290,13 @@ function framedEnds(
     let spanStart = 0;
     let spanEnd = cross;
     if (poly && spans) {
-      const [s, e] = polySpanAt(poly, axis, (axis === 'rows' ? r.y0 : r.x0) + i, crossMin, crossMax);
+      const [s, e] = polySpanAt(
+        poly,
+        axis,
+        (axis === 'rows' ? r.y0 : r.x0) + i,
+        crossMin,
+        crossMax,
+      );
       spanStart = s;
       spanEnd = e;
       spans[i * 2] = s;
@@ -424,7 +431,11 @@ function findSegments(
           obstacleSpans[k] = { first, last };
         }
         // Trong mảnh cắt chéo, hàng có mực ở hai phía đối diện (viền trái + viền chéo) không phải nhiễu rãnh.
-        if (bridgedEdges && counts[k] <= looseTol && inkSpan > Math.floor((spanEnd - spanStart) * 0.45)) {
+        if (
+          bridgedEdges &&
+          counts[k] <= looseTol &&
+          inkSpan > Math.floor((spanEnd - spanStart) * 0.45)
+        ) {
           bridgedEdges[k] = 1;
         }
       }
@@ -852,8 +863,10 @@ function dedupePolygon(pts: Pt[]): Pt[] {
   }
   if (
     unique.length > 1 &&
-    Math.hypot(unique[0].x - unique[unique.length - 1].x, unique[0].y - unique[unique.length - 1].y) <=
-      1e-3
+    Math.hypot(
+      unique[0].x - unique[unique.length - 1].x,
+      unique[0].y - unique[unique.length - 1].y,
+    ) <= 1e-3
   ) {
     unique.pop();
   }

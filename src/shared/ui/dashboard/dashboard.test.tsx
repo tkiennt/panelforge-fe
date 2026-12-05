@@ -382,7 +382,6 @@ describe('StatusPill & PhaseBar', () => {
     expect(screen.getByText('Chưa làm')).toBeDefined();
   });
 
-
   it('renders PhaseBar with 3 segments and percentage width', () => {
     render(<PhaseBar phases={[100, 50, 0]} showLabels />);
     const bar = screen.getByRole('progressbar');
@@ -420,7 +419,6 @@ describe('Charts: BarChart, StackedBarChart, HBarList', () => {
     expect(screen.getByText('30')).toBeDefined();
     expect(screen.getByText('40')).toBeDefined();
   });
-
 
   it('renders HBarList with rows and percentages', () => {
     const items = [

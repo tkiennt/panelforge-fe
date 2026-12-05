@@ -219,14 +219,17 @@ describe('ScriptLineBlockNode — gõ kịch bản kiểu WriterSolo', () => {
     ['SFX', 'sfx'],
     ['sfx', 'sfx'],
     ['Caption', 'action'],
-  ] as const)('gõ "%s:" trên dòng Lời dẫn thì xoá nhãn, dòng thành %s, không thành nhân vật', (typed, el) => {
-    const editor = createEditor([line('page'), line('panel'), line('action', typed)]);
-    caretAtEndOf(editor, 2);
-    editor.view.someProp('handleTextInput', (f: any) => f(editor.view, 0, 0, ':'));
-    expect(els(editor)).toEqual(['page', 'panel', el]);
-    expect(texts(editor)[2]).toBe('');
-    expect(activeEl(editor)).toBe(el);
-  });
+  ] as const)(
+    'gõ "%s:" trên dòng Lời dẫn thì xoá nhãn, dòng thành %s, không thành nhân vật',
+    (typed, el) => {
+      const editor = createEditor([line('page'), line('panel'), line('action', typed)]);
+      caretAtEndOf(editor, 2);
+      editor.view.someProp('handleTextInput', (f: any) => f(editor.view, 0, 0, ':'));
+      expect(els(editor)).toEqual(['page', 'panel', el]);
+      expect(texts(editor)[2]).toBe('');
+      expect(activeEl(editor)).toBe(el);
+    },
+  );
 
   it('gắn và gỡ mark bibleRef trên dòng action (BIB-16 & 5A)', () => {
     const editor = createEditor([

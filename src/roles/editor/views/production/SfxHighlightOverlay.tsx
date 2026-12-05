@@ -29,7 +29,12 @@ export const SfxHighlightOverlay: React.FC<{
           key={b.id}
           title={b.text}
           className='absolute rounded-sm border-2 border-amber-500 shadow-[0_0_0_9999px_rgba(28,25,23,0.35)]'
-          style={{ left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%` }}
+          style={{
+            left: `${b.left}%`,
+            top: `${b.top}%`,
+            width: `${b.width}%`,
+            height: `${b.height}%`,
+          }}
         />
       ))}
     </div>

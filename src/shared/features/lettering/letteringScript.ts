@@ -8,15 +8,19 @@ import type { ElementSnapshotDto } from '@/services/element.service';
 export const isOnScriptPage = (
   line: Pick<ScriptLineItem, 'pageId' | 'pageNumber'>,
   page: Pick<PageDto, 'id' | 'pageNumber'>,
-) => line.pageId ? line.pageId === page.id : line.pageNumber === page.pageNumber;
+) => (line.pageId ? line.pageId === page.id : line.pageNumber === page.pageNumber);
 
 export function pageLetteringProgress(
   page: Pick<PageDto, 'id' | 'pageNumber'>,
   scriptLines: readonly ScriptLineItem[],
   elements: readonly ElementSnapshotDto[],
 ) {
-  const lines = scriptLines.filter((line) => isOnScriptPage(line, page) && suggestBalloonType(line).letterable);
-  const placedIds = new Set(elements.filter((element) => !element.isRemoved).map((element) => element.scriptLineId));
+  const lines = scriptLines.filter(
+    (line) => isOnScriptPage(line, page) && suggestBalloonType(line).letterable,
+  );
+  const placedIds = new Set(
+    elements.filter((element) => !element.isRemoved).map((element) => element.scriptLineId),
+  );
   return { lines, placedIds, placed: lines.filter((line) => placedIds.has(line.id)).length };
 }
 

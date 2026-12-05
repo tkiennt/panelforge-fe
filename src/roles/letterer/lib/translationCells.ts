@@ -14,7 +14,8 @@ import {
   layoutText,
   resolveAppearance,
 } from '@/shared/lib/lettering/balloonRender';
-import { resolveTextStyle } from '@/shared/lib/lettering/textStyle';
+import { resolveTextStyle, textStyleOf } from '@/shared/lib/lettering/textStyle';
+export { textStyleOf };
 import { MIN_LETTERING_FONT_PX } from '@/shared/lib/lettering/letteringPrimitives';
 
 export const TEXT_OVERFLOW = 'TEXT_OVERFLOW';
@@ -106,18 +107,17 @@ export function balloonRequestsByCell(
 export const findCellElement = (page: TranslationWorkspacePageDto | undefined, key: string) =>
   page ? (buildCells(page).find((c) => c.key === key)?.element ?? null) : null;
 
-/** BE trả `TextStyle` (fontFamily, fontSize…) nhưng DTO ấn bản khai báo lỏng: chỉ nhận khi đủ hai trường bắt buộc. */
-export const textStyleOf = (style: EditionTextStyleDto | null | undefined): TextStyleDto | null =>
-  style && typeof style.fontFamily === 'string' && typeof style.fontSize === 'number'
-    ? { ...style, fontFamily: style.fontFamily, fontSize: style.fontSize }
-    : null;
-
 /** Dáng chữ SFX chép được giữa bản gốc và bản dịch (plan 14 §3.3 mục 3); null = chữ thẳng. */
 export type SfxShape = Pick<TextStyleDto, 'warp' | 'warpAmount' | 'skew' | 'taper'>;
 
 export const sfxShapeOf = (style: EditionTextStyleDto | null | undefined): SfxShape => {
   const s = textStyleOf(style);
-  return { warp: s?.warp ?? null, warpAmount: s?.warpAmount ?? null, skew: s?.skew ?? null, taper: s?.taper ?? null };
+  return {
+    warp: s?.warp ?? null,
+    warpAmount: s?.warpAmount ?? null,
+    skew: s?.skew ?? null,
+    taper: s?.taper ?? null,
+  };
 };
 
 /** Bóng dịch đã cùng dáng và góc xoay với SFX gốc chưa (để ẩn nút "Lấy dáng từ bản gốc"). */

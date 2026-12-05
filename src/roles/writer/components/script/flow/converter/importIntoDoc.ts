@@ -24,7 +24,10 @@ function isBlankChapterDoc(doc: JSONContent): boolean {
 function adopt(placeholder: JSONContent | undefined, el: 'page' | 'panel', imported?: JSONContent) {
   const base = imported ?? { type: 'scriptLine', attrs: { el, refId: null } };
   if (!placeholder) return base;
-  return { ...base, attrs: { ...placeholder.attrs, ...base.attrs, refId: placeholder.attrs?.refId ?? null } };
+  return {
+    ...base,
+    attrs: { ...placeholder.attrs, ...base.attrs, refId: placeholder.attrs?.refId ?? null },
+  };
 }
 
 /**
@@ -44,7 +47,9 @@ export function applyImportToDoc(
   const panel = existing.find((n) => elOf(n) === 'panel');
 
   const rest = [...imported];
-  const head: JSONContent[] = [adopt(page, 'page', elOf(rest[0]) === 'page' ? rest.shift() : undefined)];
+  const head: JSONContent[] = [
+    adopt(page, 'page', elOf(rest[0]) === 'page' ? rest.shift() : undefined),
+  ];
   head.push(adopt(panel, 'panel', elOf(rest[0]) === 'panel' ? rest.shift() : undefined));
   return { type: 'doc', content: [...head, ...rest] };
 }

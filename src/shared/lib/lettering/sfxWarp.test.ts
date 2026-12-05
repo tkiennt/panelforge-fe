@@ -34,14 +34,30 @@ describe('glyph helpers', () => {
 
   it('places glyphs centred on the anchor with letter spacing', () => {
     const measure = () => 20;
-    const placed = placeGlyphLine('ABC', 100, 'center', '40px x', { ...style, letterSpacing: 0.25 }, 80, measure);
+    const placed = placeGlyphLine(
+      'ABC',
+      100,
+      'center',
+      '40px x',
+      { ...style, letterSpacing: 0.25 },
+      80,
+      measure,
+    );
     // 3 × 20 + 2 × 10 = 80 → bắt đầu ở 60
     expect(placed.map((p) => p.x)).toEqual([70, 100, 130]);
     expect(placed.every((p) => p.dy === 0 && p.scale === 1)).toBe(true);
   });
 
   it('lifts the middle glyph on an arc (∩) and tilts the ends outward', () => {
-    const placed = placeGlyphLine('ABC', 100, 'center', '40px x', { ...style, warp: 'arc', warpAmount: 1 }, 80, () => 20);
+    const placed = placeGlyphLine(
+      'ABC',
+      100,
+      'center',
+      '40px x',
+      { ...style, warp: 'arc', warpAmount: 1 },
+      80,
+      () => 20,
+    );
     expect(placed[1].dy).toBeLessThan(placed[0].dy);
     expect(placed[0].angleDeg).toBeLessThan(0);
     expect(placed[2].angleDeg).toBeGreaterThan(0);
@@ -49,13 +65,29 @@ describe('glyph helpers', () => {
 
   it('keeps a short word inside the free room and its tilt gentle', () => {
     // 3 glyph × 20 = 60px: độ cong bị chặn bởi 0.1·w = 6px, không phải khoảng trống 80px
-    const placed = placeGlyphLine('BÙM', 100, 'center', '40px x', { ...style, warp: 'arc', warpAmount: 1 }, 80, () => 20);
+    const placed = placeGlyphLine(
+      'BÙM',
+      100,
+      'center',
+      '40px x',
+      { ...style, warp: 'arc', warpAmount: 1 },
+      80,
+      () => 20,
+    );
     expect(Math.max(...placed.map((p) => Math.abs(p.dy)))).toBeLessThanOrEqual(6);
     expect(Math.max(...placed.map((p) => Math.abs(p.angleDeg)))).toBeLessThan(30);
   });
 
   it('does not bend a line that already fills the box height', () => {
-    const placed = placeGlyphLine('ABC', 100, 'center', '40px x', { ...style, warp: 'wave', warpAmount: 1 }, 0, () => 20);
+    const placed = placeGlyphLine(
+      'ABC',
+      100,
+      'center',
+      '40px x',
+      { ...style, warp: 'wave', warpAmount: 1 },
+      0,
+      () => 20,
+    );
     expect(placed.every((p) => p.dy === 0 && p.angleDeg === 0)).toBe(true);
   });
 });

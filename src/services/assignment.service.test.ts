@@ -190,7 +190,10 @@ describe('assignmentService', () => {
       data: { ...mockTask, status: 'Approved' },
     });
     const approved = await assignmentService.approveStageTask('chap-1', 't-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/task-grid/tasks/t-1/approve');
+    expect(axiosClient.post).toHaveBeenCalledWith(
+      '/chapters/chap-1/task-grid/tasks/t-1/approve',
+      undefined,
+    );
     expect(approved.status).toBe('Approved');
   });
 
@@ -272,14 +275,21 @@ describe('assignmentService', () => {
       data: { task: mockTask, outdatedTaskIds: [] },
     });
     const region = { x: 0.1, y: 0.2, w: 0.3, h: 0.25 };
-    await assignmentService.reopenStageTask('chap-1', 't-1', 'Tay lệch', ['p-1'], [
-      { panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region },
-    ]);
-    expect(axiosClient.post).toHaveBeenLastCalledWith('/chapters/chap-1/task-grid/tasks/t-1/reopen', {
-      reason: 'Tay lệch',
-      panelIds: ['p-1'],
-      items: [{ panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region }],
-    });
+    await assignmentService.reopenStageTask(
+      'chap-1',
+      't-1',
+      'Tay lệch',
+      ['p-1'],
+      [{ panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region }],
+    );
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/chapters/chap-1/task-grid/tasks/t-1/reopen',
+      {
+        reason: 'Tay lệch',
+        panelIds: ['p-1'],
+        items: [{ panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region }],
+      },
+    );
 
     vi.mocked(axiosClient.post).mockResolvedValueOnce({
       data: { ...mockTask, status: 'InProgress', isInputOutdated: false },

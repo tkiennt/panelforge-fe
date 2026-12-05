@@ -87,7 +87,7 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
 
   it('hiển thị Thống kê độc giả khi URL có ?tab=analytics (Row #13)', async () => {
     renderAt('/admin?tab=analytics');
-    expect(await screen.findByText('Lượt đọc bộ truyện')).toBeInTheDocument();
+    expect(await screen.findByText('Độc giả & doanh thu (360°)')).toBeInTheDocument();
   });
 
   it('Cần xử lý: yêu cầu chờ duyệt dẫn tới Tài nguyên › Yêu cầu', async () => {

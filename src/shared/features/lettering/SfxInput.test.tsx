@@ -10,7 +10,15 @@ vi.mock('@/services/font.service', async (importOriginal) => {
     ...actual,
     fontService: {
       getCatalog: vi.fn().mockResolvedValue({
-        fonts: [{ family: 'Bangers', forDialogue: false, forSfx: true, scripts: ['latin'], license: 'OFL' }],
+        fonts: [
+          {
+            family: 'Bangers',
+            forDialogue: false,
+            forSfx: true,
+            scripts: ['latin'],
+            license: 'OFL',
+          },
+        ],
         sfxSizeFractions: { S: 0.025, M: 0.04, L: 0.06, XL: 0.085 },
         minFontSize: 8,
         maxFontSize: 400,

@@ -85,8 +85,11 @@ describe('cropPanelArtwork & cropNormalizedBoxes', () => {
         };
 
         // Track when width/height are set to 0 in finally
-        const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
-        
+        const originalDescriptor = Object.getOwnPropertyDescriptor(
+          HTMLCanvasElement.prototype,
+          'width',
+        );
+
         return canvas as HTMLCanvasElement;
       }
       return originalCreateElement(tagName);
@@ -113,7 +116,19 @@ describe('cropPanelArtwork & cropNormalizedBoxes', () => {
     });
 
     const boxes = [
-      { x: 0, y: 0, w: 0.5, h: 0.5, fileNameBase: 'box-1', corners: [{x: 0, y: 0}, {x: 1, y: 0}, {x: 1, y: 1}, {x: 0, y: 1}] },
+      {
+        x: 0,
+        y: 0,
+        w: 0.5,
+        h: 0.5,
+        fileNameBase: 'box-1',
+        corners: [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+          { x: 1, y: 1 },
+          { x: 0, y: 1 },
+        ],
+      },
       { x: 0.5, y: 0.5, w: 0.5, h: 0.5, fileNameBase: 'box-2' },
     ];
 

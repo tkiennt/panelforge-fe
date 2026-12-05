@@ -61,8 +61,20 @@ describe('SubmissionHistory', () => {
     render(
       <SubmissionHistory
         submissions={[
-          { ...base, id: 'sub-2', attemptNumber: 2, status: 'Pending', submittedAt: '2026-12-03T10:00:00Z' },
-          { ...base, id: 'sub-1', attemptNumber: 1, status: 'Superseded', submittedAt: '2026-12-03T08:00:00Z' },
+          {
+            ...base,
+            id: 'sub-2',
+            attemptNumber: 2,
+            status: 'Pending',
+            submittedAt: '2026-12-03T10:00:00Z',
+          },
+          {
+            ...base,
+            id: 'sub-1',
+            attemptNumber: 1,
+            status: 'Superseded',
+            submittedAt: '2026-12-03T08:00:00Z',
+          },
         ]}
       />,
     );

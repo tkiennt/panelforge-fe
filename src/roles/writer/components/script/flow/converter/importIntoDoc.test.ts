@@ -39,7 +39,11 @@ describe('applyImportToDoc', () => {
     );
 
     it('giữ Id trang/panel có sẵn khi kịch bản dán không mở đầu bằng TRANG', () => {
-      const doc = applyImportToDoc(blank, [ln('character', 'MINH:'), ln('dialogue', 'Xin chào')], 'append')!;
+      const doc = applyImportToDoc(
+        blank,
+        [ln('character', 'MINH:'), ln('dialogue', 'Xin chào')],
+        'append',
+      )!;
       expect(els(doc)).toEqual(['page', 'panel', 'character', 'dialogue']);
       expect(doc.content?.[0].attrs?.refId).toBe('page-1');
       expect(doc.content?.[1].attrs?.refId).toBe('panel-1');
@@ -50,7 +54,11 @@ describe('applyImportToDoc', () => {
     it.each(['append', 'insert'] as const)('%s: không thay tài liệu (giữ cách chèn cũ)', (mode) => {
       const filled: JSONContent = {
         type: 'doc',
-        content: [ln('page', '', { refId: 'page-1' }), ln('panel', '', { refId: 'panel-1' }), ln('action', 'Mưa rơi')],
+        content: [
+          ln('page', '', { refId: 'page-1' }),
+          ln('panel', '', { refId: 'panel-1' }),
+          ln('action', 'Mưa rơi'),
+        ],
       };
       expect(applyImportToDoc(filled, convertScriptTextToEditorNodes(SCRIPT), mode)).toBeNull();
     });
@@ -60,7 +68,9 @@ describe('applyImportToDoc', () => {
         type: 'doc',
         content: [ln('page'), ln('panel', '[Cận cảnh]')],
       };
-      expect(applyImportToDoc(described, convertScriptTextToEditorNodes(SCRIPT), 'append')).toBeNull();
+      expect(
+        applyImportToDoc(described, convertScriptTextToEditorNodes(SCRIPT), 'append'),
+      ).toBeNull();
     });
 
     it('nhiều trang rỗng không phải khối mặc định', () => {
@@ -68,12 +78,17 @@ describe('applyImportToDoc', () => {
         type: 'doc',
         content: [ln('page'), ln('panel'), ln('page'), ln('panel')],
       };
-      expect(applyImportToDoc(twoPages, convertScriptTextToEditorNodes(SCRIPT), 'append')).toBeNull();
+      expect(
+        applyImportToDoc(twoPages, convertScriptTextToEditorNodes(SCRIPT), 'append'),
+      ).toBeNull();
     });
   });
 
   it('replace luôn thay toàn bộ tài liệu', () => {
-    const filled: JSONContent = { type: 'doc', content: [ln('page'), ln('panel'), ln('action', 'Mưa')] };
+    const filled: JSONContent = {
+      type: 'doc',
+      content: [ln('page'), ln('panel'), ln('action', 'Mưa')],
+    };
     const nodes = convertScriptTextToEditorNodes(SCRIPT);
     expect(applyImportToDoc(filled, nodes, 'replace')).toEqual({ type: 'doc', content: nodes });
   });

@@ -738,7 +738,9 @@ export const assignmentService = {
   /** Q42: Editor đọc cả chương rồi xác nhận duyệt cấp chương (POST /api/chapters/{chapterId}/task-grid/chapter-review/confirm). */
   confirmChapterReview: async (chapterId: string): Promise<StageTaskDto> => {
     try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/chapter-review/confirm`);
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/task-grid/chapter-review/confirm`,
+      );
       return response.data;
     } catch (error: any) {
       const err: any = new Error(

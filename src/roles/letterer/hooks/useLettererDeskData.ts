@@ -127,7 +127,10 @@ export function useLettererDeskData(
   const pages = useMemo(() => pagesQuery.data?.pages ?? [], [pagesQuery.data]);
   const panelsByPageId = useMemo(() => pagesQuery.data?.panelsByPageId ?? {}, [pagesQuery.data]);
   const selectedPage = useMemo(
-    () => pages.find((p) => (pageId ? p.id === pageId : p.pageNumber === pageNumber)) ?? pages[0] ?? null,
+    () =>
+      pages.find((p) => (pageId ? p.id === pageId : p.pageNumber === pageNumber)) ??
+      pages[0] ??
+      null,
     [pages, pageId, pageNumber],
   );
   const selectedPagePanels = useMemo(

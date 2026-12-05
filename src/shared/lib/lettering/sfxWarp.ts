@@ -37,8 +37,10 @@ export function sfxWarpAt(
 ): GlyphTransform {
   const a = clamp(amount, -1, 1);
   const taperScale = 1 + clamp(taper, -1, 1) * (u - 0.5);
-  if (!warp || warp === 'none' || a === 0 || w <= 0) return { dy: 0, angleDeg: 0, scale: taperScale };
-  if (warp === 'bulge') return { dy: 0, angleDeg: 0, scale: taperScale * (1 + a * 4 * u * (1 - u) * 0.5) };
+  if (!warp || warp === 'none' || a === 0 || w <= 0)
+    return { dy: 0, angleDeg: 0, scale: taperScale };
+  if (warp === 'bulge')
+    return { dy: 0, angleDeg: 0, scale: taperScale * (1 + a * 4 * u * (1 - u) * 0.5) };
 
   const s = Math.sin(2 * Math.PI * u);
   const c = Math.cos(2 * Math.PI * u);
@@ -117,13 +119,21 @@ export function placeGlyphLine(
   const adv = advances(line, font, s, measure);
   const lineW = adv.reduce((a, b) => a + b, 0);
   const spacing = (s.letterSpacing ?? 0) * fontPx(font);
-  const startX = align === 'left' ? anchorX : align === 'right' ? anchorX - lineW : anchorX - lineW / 2;
+  const startX =
+    align === 'left' ? anchorX : align === 'right' ? anchorX - lineW : anchorX - lineW / 2;
   let x = 0;
   return gs.map((g, i) => {
     const glyphW = adv[i] - (i < gs.length - 1 ? spacing : 0);
     const cx = x + glyphW / 2;
     x += adv[i];
-    const t = sfxWarpAt(s.warp, s.warpAmount ?? 0, s.taper ?? 0, lineW > 0 ? cx / lineW : 0.5, lineW, room);
+    const t = sfxWarpAt(
+      s.warp,
+      s.warpAmount ?? 0,
+      s.taper ?? 0,
+      lineW > 0 ? cx / lineW : 0.5,
+      lineW,
+      room,
+    );
     return { text: g, x: startX + cx, ...t };
   });
 }

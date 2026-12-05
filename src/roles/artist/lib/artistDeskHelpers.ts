@@ -6,6 +6,8 @@ import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { FocusStageItem } from '@/app/FocusWorkspaceLayout';
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getArtistStageKind } from '../utils/artistStage';
+import { mapBibleCategory } from '@/shared/lib/bibleColoring';
+export { mapBibleCategory };
 
 export { getDeterministicColor } from '@/shared/features/lettering/deskScript';
 import type { PageStage } from '../components/desk/ArtistPageSidebar';
@@ -104,19 +106,6 @@ export function resolveStageKey(stage: Pick<PipelineStageDto, 'name' | 'slug'>):
   if (boardKind === 'letter') return 'lettering';
   if (boardKind === 'color') return 'ink';
   return 'pencil';
-}
-
-// Backend serialises BibleCategory either as its name or its numeric enum value.
-export function mapBibleCategory(cat: string | number): 'character' | 'location' | 'lore' {
-  if (typeof cat === 'string') {
-    const s = cat.toLowerCase();
-    if (s.includes('char')) return 'character';
-    if (s.includes('loc')) return 'location';
-    return 'lore';
-  }
-  if (cat === 0 || cat === 1) return 'character';
-  if (cat === 2) return 'location';
-  return 'lore';
 }
 
 export function getBibleCategoryTag(cat: string | number, subtitle?: string | null): string {

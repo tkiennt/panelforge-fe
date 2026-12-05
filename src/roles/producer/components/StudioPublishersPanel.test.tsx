@@ -19,7 +19,9 @@ vi.mock('@/services/workspace.service', () => ({
 
 const renderPanel = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <StudioPublishersPanel workspaceId='ws-1' />
     </QueryClientProvider>,
   );

@@ -45,7 +45,11 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
     >
       <LoaderCircle
         aria-hidden='true'
-        className={cn('animate-spin motion-reduce:animate-none', sizeClasses[size], toneClasses[tone])}
+        className={cn(
+          'animate-spin motion-reduce:animate-none',
+          sizeClasses[size],
+          toneClasses[tone],
+        )}
       />
       {label && <span className='sr-only'>{label}</span>}
     </span>

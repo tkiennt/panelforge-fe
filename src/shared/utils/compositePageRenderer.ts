@@ -1,7 +1,12 @@
 // src/shared/utils/compositePageRenderer.ts
 // Ghép ảnh các Panel (và element ảnh) thành một trang hoàn chỉnh khổ 1200×1800.
 // Dùng chung cho Artist (xem trước khi nộp) và Editor (ReviewView) để cả hai thấy cùng một kết quả.
-import { glyphMeasure, hasGlyphEffects, placeGlyphLine, sfxWarpRoom } from '@/shared/lib/lettering/sfxWarp';
+import {
+  glyphMeasure,
+  hasGlyphEffects,
+  placeGlyphLine,
+  sfxWarpRoom,
+} from '@/shared/lib/lettering/sfxWarp';
 import type { AssetReferenceDto, PanelDto } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { IMAGE_LAYER_TYPES } from '@/services/element.service';
@@ -277,7 +282,15 @@ export function drawTextElement(
     });
   const placed = glyphs
     ? lines.flatMap((line, i) =>
-        placeGlyphLine(line, x, align, layout.font, style, sfxWarpRoom(rect.h, layout.textHeight), measure).map((g) => ({ ...g, y: top + i * lineHeightPx })),
+        placeGlyphLine(
+          line,
+          x,
+          align,
+          layout.font,
+          style,
+          sfxWarpRoom(rect.h, layout.textHeight),
+          measure,
+        ).map((g) => ({ ...g, y: top + i * lineHeightPx })),
       )
     : [];
   for (const paint of passes) {

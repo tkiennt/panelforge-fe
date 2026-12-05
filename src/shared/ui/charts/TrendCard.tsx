@@ -51,7 +51,9 @@ export const TrendCard: React.FC<{
             ariaLabel={t('charts.lineAriaLabel', { title })}
           />
         ) : (
-          <p className='py-10 text-center text-sm text-studio-ink-subtle'>{t('charts.trendEmpty')}</p>
+          <p className='py-10 text-center text-sm text-studio-ink-subtle'>
+            {t('charts.trendEmpty')}
+          </p>
         )}
       </CardBody>
     </Card>

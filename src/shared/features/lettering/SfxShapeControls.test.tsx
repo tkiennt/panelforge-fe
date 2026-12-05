@@ -27,7 +27,12 @@ describe('SfxShapeControls (plan 14 §3.1)', () => {
   it('không cho làm rỗng ruột khi chữ chưa có viền', () => {
     const { rerender } = render(<SfxShapeControls style={base} onChangeStyle={vi.fn()} />);
     expect(screen.getByTestId('lettering-sfx-hollow')).toBeDisabled();
-    rerender(<SfxShapeControls style={{ ...base, strokeWidth: 3, strokeColor: '#FFFFFF' }} onChangeStyle={vi.fn()} />);
+    rerender(
+      <SfxShapeControls
+        style={{ ...base, strokeWidth: 3, strokeColor: '#FFFFFF' }}
+        onChangeStyle={vi.fn()}
+      />,
+    );
     expect(screen.getByTestId('lettering-sfx-hollow')).toBeEnabled();
   });
 });

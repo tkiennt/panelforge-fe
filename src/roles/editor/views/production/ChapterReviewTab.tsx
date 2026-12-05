@@ -1219,7 +1219,9 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               <button
                 type='button'
                 data-testid='review-ai-version-graph-btn'
-                onClick={() => setAiGraphPanelId(stageReview.selectedPanelIds[0] ?? pagePanels[0].id)}
+                onClick={() =>
+                  setAiGraphPanelId(stageReview.selectedPanelIds[0] ?? pagePanels[0].id)
+                }
                 className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100'
               >
                 <GitBranch className='h-3.5 w-3.5' aria-hidden='true' />
@@ -1701,13 +1703,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           seriesId={commentsSeriesId}
           chapterId={chapter.id}
           panelId={aiGraphPanelId}
-          panelLabel={t(
-            'production.review.aiGraphPanelLabel',
-            {
-              page: currentPageObj?.pageNumber ?? activePage,
-              panel: panelNumberMap.get(aiGraphPanelId) ?? 1,
-            },
-          )}
+          panelLabel={t('production.review.aiGraphPanelLabel', {
+            page: currentPageObj?.pageNumber ?? activePage,
+            panel: panelNumberMap.get(aiGraphPanelId) ?? 1,
+          })}
           panels={[...pagePanels]
             .sort((a, b) => a.panelNumber - b.panelNumber)
             .map((p) => ({

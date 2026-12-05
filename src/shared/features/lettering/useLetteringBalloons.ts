@@ -447,8 +447,12 @@ export function useLetteringBalloons(
       return { ok: false, error: t('lettering.balloons.forbidden') };
     }
     const pageId = selectedPage.id;
-    if (strictScriptPage && scriptLine && (scriptLine.pageId || scriptLine.pageNumber != null) &&
-        !isOnScriptPage(scriptLine, selectedPage)) {
+    if (
+      strictScriptPage &&
+      scriptLine &&
+      (scriptLine.pageId || scriptLine.pageNumber != null) &&
+      !isOnScriptPage(scriptLine, selectedPage)
+    ) {
       const error = t('production.lettererDesk.lineOnAnotherPage');
       if (!options?.suppressToast) toast.info(error);
       return { ok: false, error };
@@ -601,7 +605,9 @@ export function useLetteringBalloons(
           const hinted = {
             ...initialStyle,
             ...(hint.fontFamily ? { fontFamily: hint.fontFamily } : {}),
-            ...(catalog && hint.sizeLevel ? { fontSize: sfxSizeToPx(catalog, hint.sizeLevel, pageHeight) } : {}),
+            ...(catalog && hint.sizeLevel
+              ? { fontSize: sfxSizeToPx(catalog, hint.sizeLevel, pageHeight) }
+              : {}),
           };
           const styled = await elementService.updateElementStyle(pageId, savedId, {
             style: hinted,

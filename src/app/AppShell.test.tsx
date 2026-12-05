@@ -1111,9 +1111,10 @@ describe('AppShell Component', () => {
           'href',
           '#/profile',
         );
-        expect(
-          await within(sidebar).findByRole('link', { name: /KomaForge/ }),
-        ).toHaveAttribute('href', '#/workspaces/ws-1');
+        expect(await within(sidebar).findByRole('link', { name: /KomaForge/ })).toHaveAttribute(
+          'href',
+          '#/workspaces/ws-1',
+        );
         expect(within(sidebar).queryByTestId('sidebar-workspace-switcher')).toBeNull();
         expect(within(sidebar).queryByText('Old Studio')).toBeNull();
       },

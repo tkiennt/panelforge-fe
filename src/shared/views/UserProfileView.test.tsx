@@ -367,9 +367,9 @@ describe('UserProfileView', () => {
     ] as never);
     const projects = [
       ['p', 'Nhà sản xuất', 0, 'overview'],
-      ['w', 'Biên kịch', 'Writer', 'my-work'],
-      ['a', 'Họa sĩ', 'Artist', 'my-work'],
-      ['l', 'Người điền chữ', 'Letterer', 'my-work'],
+      ['w', 'Biên kịch', 'Writer', 'overview'],
+      ['a', 'Họa sĩ', 'Artist', 'overview'],
+      ['l', 'Người điền chữ', 'Letterer', 'overview'],
       ['e', 'Biên tập viên', 'Editor', 'overview'],
     ] as const;
     vi.mocked(seriesService.fetchSeriesList).mockImplementation(async (studioId) =>

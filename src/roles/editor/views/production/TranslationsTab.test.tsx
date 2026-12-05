@@ -108,7 +108,10 @@ const renderTab = (
     { path: '/workspaces/:workspaceId/series/:seriesId/production', url },
   );
 
-const reviewPage = (status: PageTranslationStatusDto['status'], submittedByUserId = 'letterer-1'): PageTranslationStatusDto => ({
+const reviewPage = (
+  status: PageTranslationStatusDto['status'],
+  submittedByUserId = 'letterer-1',
+): PageTranslationStatusDto => ({
   pageId: 'p-1',
   pageNumber: 1,
   status,
@@ -215,7 +218,12 @@ describe('E12 · TranslationsTab', () => {
         action: 'ReworkRequired',
         note: undefined,
         balloons: [
-          { pageId: 'p-1', elementId: null, sourceElementId: 'src-2', comment: 'Câu này chưa dịch' },
+          {
+            pageId: 'p-1',
+            elementId: null,
+            sourceElementId: 'src-2',
+            comment: 'Câu này chưa dịch',
+          },
         ],
       }),
     );
@@ -238,13 +246,17 @@ describe('E12 · TranslationsTab', () => {
       expect(chapterEditionService.reviewEditionPage).toHaveBeenCalledWith('ch-12', 'en', 'p-1', {
         action: 'ReworkRequired',
         note: 'Soát lại giọng nhân vật',
-        balloons: [{ pageId: 'p-1', elementId: 'el-1', sourceElementId: null, comment: 'Dịch sát hơn' }],
+        balloons: [
+          { pageId: 'p-1', elementId: 'el-1', sourceElementId: null, comment: 'Dịch sát hơn' },
+        ],
       }),
     );
   });
 
   it('trang đã duyệt chỉ hiện trạng thái', async () => {
-    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValueOnce([reviewPage('Approved')]);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValueOnce([
+      reviewPage('Approved'),
+    ]);
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
       edition({ languageCode: 'en', status: 'EditorApproved' }),
     ]);
@@ -267,7 +279,9 @@ describe('E12 · TranslationsTab', () => {
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
       edition({ languageCode: 'en', status: 'InReview' }),
     ]);
-    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValueOnce([reviewPage('Submitted', 'editor-1')]);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValueOnce([
+      reviewPage('Submitted', 'editor-1'),
+    ]);
     renderTab();
     expect(await screen.findByText('Bạn không thể tự duyệt trang này')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Duyệt trang' })).not.toBeInTheDocument();

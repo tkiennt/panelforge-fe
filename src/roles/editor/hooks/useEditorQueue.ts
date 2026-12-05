@@ -124,7 +124,9 @@ export function determineGridItemKind(
 ): 'Pencil' | 'Page' {
   if (!seriesPipeline || !pipelineStageId) return 'Page';
   const firstArtStage = [...(seriesPipeline.stages ?? [])]
-    .filter((st) => st.isEnabled !== false && String(st.allowedRole ?? '').toUpperCase() === 'ARTIST')
+    .filter(
+      (st) => st.isEnabled !== false && String(st.allowedRole ?? '').toUpperCase() === 'ARTIST',
+    )
     .sort((a, b) => a.stageOrder - b.stageOrder)[0];
   return firstArtStage?.id === pipelineStageId ? 'Pencil' : 'Page';
 }

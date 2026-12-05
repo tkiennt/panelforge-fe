@@ -8,15 +8,31 @@ import { AdminTranslationProviders } from './AdminTranslationProviders';
 afterEach(() => vi.restoreAllMocks());
 
 it('updates provider state and tests with server credentials without rendering a key input', async () => {
-  const row: AdminTranslationProviderDto = { provider: 'Azure', enabled: false, available: false,
-    secretConfigured: true, meter: 'TranslationCharacters' };
+  const row: AdminTranslationProviderDto = {
+    provider: 'Azure',
+    enabled: false,
+    available: false,
+    secretConfigured: true,
+    meter: 'TranslationCharacters',
+  };
   const active = { ...row, enabled: true, available: true };
-  vi.spyOn(adminService, 'getTranslationProviders').mockResolvedValueOnce([row]).mockResolvedValueOnce([active]);
-  const toggle = vi.spyOn(adminService, 'setTranslationProviderEnabled').mockResolvedValueOnce(active);
+  vi.spyOn(adminService, 'getTranslationProviders')
+    .mockResolvedValueOnce([row])
+    .mockResolvedValueOnce([active]);
+  const toggle = vi
+    .spyOn(adminService, 'setTranslationProviderEnabled')
+    .mockResolvedValueOnce(active);
   const test = vi.spyOn(adminService, 'testTranslationProvider').mockResolvedValueOnce({
-    provider: 'Azure', configured: true, healthy: true, latencyMs: 12,
+    provider: 'Azure',
+    configured: true,
+    healthy: true,
+    latencyMs: 12,
   });
-  render(<QueryClientProvider client={new QueryClient()}><AdminTranslationProviders /></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AdminTranslationProviders />
+    </QueryClientProvider>,
+  );
 
   fireEvent.click(await screen.findByRole('button', { name: 'Bật' }));
   expect(await screen.findByRole('button', { name: 'Tắt' })).toBeInTheDocument();

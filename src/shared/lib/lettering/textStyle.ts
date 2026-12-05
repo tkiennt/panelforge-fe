@@ -1,6 +1,7 @@
 // Kiểu chữ của element chữ (thanh định dạng Letterer). Khớp TextStyle.cs ở Backend: cùng danh sách font và giới hạn.
 import type { CSSProperties } from 'react';
 import type { TextStyleDto } from '@/services/element.service';
+import type { TextStyleDto as EditionTextStyleDto } from '@/services/chapter-edition.service';
 import { translate } from '@/lib/i18n';
 import {
   LETTERING_FONT_PX,
@@ -296,3 +297,9 @@ export function classifyScriptLine(
     cleanText: rawDialogue,
   };
 }
+
+/** BE trả `TextStyle` (fontFamily, fontSize…) nhưng DTO ấn bản khai báo lỏng: chỉ nhận khi đủ hai trường bắt buộc. */
+export const textStyleOf = (style: EditionTextStyleDto | null | undefined): TextStyleDto | null =>
+  style && typeof style.fontFamily === 'string' && typeof style.fontSize === 'number'
+    ? { ...style, fontFamily: style.fontFamily, fontSize: style.fontSize }
+    : null;
