@@ -216,7 +216,13 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                 STAGE: PUBLISHING
               </span>
             </div>
-            <p className='text-xs text-studio-ink-muted mt-1'>{t('desk.subtitle')}</p>
+            <p className='text-xs text-studio-ink-muted mt-1'>
+              {t('desk.subtitle', {
+                studio:
+                  workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ??
+                  t('desk.thisStudio'),
+              })}
+            </p>
           </div>
         </div>
 

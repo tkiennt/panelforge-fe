@@ -15,8 +15,9 @@
     "scheduled": "Đã lên lịch"
   },
   "desk": {
-    "title": "Cổng Xuất Bản Hệ Thống // Publisher Portal",
-    "subtitle": "Duyệt thẩm định chương từ tất cả các Studio sau khi Producer hoàn tất sản xuất, lên lịch phát hành hoặc xuất bản trực tiếp tới độc giả công khai.",
+    "thisStudio": "studio này",
+    "title": "Chờ phát hành",
+    "subtitle": "Chương của {{studio}} đã được Producer duyệt hoàn tất sản xuất: lên lịch phát hành hoặc xuất bản tới độc giả.",
     "waitingApproval": "Chờ Duyệt Xuất Bản",
     "waitingApprovalDesc": "Producer đã duyệt hoàn tất sản xuất",
     "publishedAndScheduled": "Đã Xuất Bản & Lên Lịch",
