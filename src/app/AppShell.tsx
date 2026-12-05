@@ -26,12 +26,10 @@ import {
   AlertTriangle,
   Settings2,
   Columns,
-  CheckSquare,
   Server,
   BookOpen,
   ChevronRight,
   ChevronDown,
-  Bell,
   Search,
   UserCircle,
   Eye,
@@ -55,6 +53,8 @@ import {
 } from 'lucide-react';
 import { seriesService } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
+import { assignmentService } from '@/services/assignment.service';
+import { todosFromMyWork } from '@/shared/lib/myTodos';
 import { bibleService } from '@/services/bible.service';
 import { useQuery } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
@@ -108,6 +108,8 @@ export interface CurrentUser {
   activeRoles?: string[];
   avatarInitials: string;
   avatarUrl?: string | null;
+  /** Đã mua gói Mở Studio (D12): sidebar cấp 1 mở thẳng hộp tạo studio. */
+  canCreateStudio?: boolean;
 }
 
 interface GlobalAppShellProps {
@@ -200,9 +202,22 @@ export function AppShell({
   const navigate = useNavigate();
   const location = useLocation();
   const params = useParams();
-  // Route ngoài workspace (vd /profile) không có :workspaceId → lấy workspace đang chọn; chuỗi "undefined"/"null" coi như không có
+  // Cấp 1 (plan 17 §3.7): danh bạ studio, việc của tôi, thông báo, hồ sơ dùng chung một sidebar cho mọi
+  // vai và không gắn studio đang chọn. Admin và Publisher giữ khung riêng.
+  const isAccountLevel =
+    !params.workspaceId &&
+    /^\/(workspaces|my-work|notifications|profile)\/?$/.test(location.pathname) &&
+    String(currentUser.role).toUpperCase() !== 'PUBLISHER' &&
+    !(
+      (currentUser.role === 'ADMINISTRATOR' ||
+        currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
+      !currentUser.workspaceRole
+    );
+  // Route ngoài workspace còn lại không có :workspaceId → lấy workspace đang chọn; chuỗi "undefined"/"null" coi như không có
   const validId = (v?: string | null) => (v && v !== 'undefined' && v !== 'null' ? v : undefined);
-  const workspaceId = validId(params.workspaceId) ?? validId(activeWorkspace?.id);
+  const workspaceId = isAccountLevel
+    ? undefined
+    : (validId(params.workspaceId) ?? validId(activeWorkspace?.id));
   // Trang chủ studio là danh sách series của vai sáng tác (`/series` cũ chỉ còn là đường chuyển hướng).
   const seriesListHref = workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces';
   const routeHasBadWorkspace = params.workspaceId !== undefined && !validId(params.workspaceId);
@@ -396,6 +411,25 @@ export function AppShell({
     (b) => b.reviewStatus === 'Draft' || b.reviewStatus === 'ReworkRequired',
   );
 
+  const { data: accountStudios = [] } = useQuery({
+    queryKey: ['workspaces', 'mine'],
+    queryFn: () => workspaceService.getMyWorkspaces(),
+    enabled: isAccountLevel,
+    staleTime: 60 * 1000,
+  });
+  const { data: accountWork = [] } = useQuery({
+    queryKey: ['me', 'work'],
+    queryFn: () => assignmentService.getMyWork(),
+    enabled: isAccountLevel,
+    staleTime: 30 * 1000,
+  });
+  const accountTodoCounts = useMemo(() => {
+    const byStudio: Record<string, number> = {};
+    const todos = todosFromMyWork(accountWork);
+    for (const todo of todos) byStudio[todo.workspaceId] = (byStudio[todo.workspaceId] ?? 0) + 1;
+    return { total: todos.length, byStudio };
+  }, [accountWork]);
+
   // Dynamic configuration based on context
   const getNavSections = () => {
     const roleNavConfig = getRoleNavConfig(t);
@@ -403,17 +437,22 @@ export function AppShell({
       return roleNavConfig['ADMINISTRATOR'] || [];
     }
 
-    if (isStudioProfile) {
-      return [
-        {
-          section: t('navigation.sections.workspace'),
-          items: [
-            { icon: Briefcase, label: t('profile.workspaceBreadcrumb'), href: '/workspaces' },
-            { icon: CheckSquare, label: t('navigation.menu.myWork'), href: '/my-work' },
-            { icon: Bell, label: t('profile.studio.notifications'), href: '/notifications' },
-          ],
-        },
-      ];
+    if (isAccountLevel) {
+      return buildNav({
+        level: 'account',
+        role: 'MEMBER',
+        workspaceId: '',
+        pathname: location.pathname,
+        search: location.search,
+        t,
+        studios: accountStudios.map((ws) => ({
+          id: ws.id,
+          name: ws.name,
+          count: accountTodoCounts.byStudio[ws.id] ?? 0,
+        })),
+        counts: { myWork: accountTodoCounts.total, notifications: unreadNotifications },
+        canCreateStudio: currentUser.canCreateStudio,
+      });
     }
 
     // Publisher (vai trò hệ thống) không có vai trò Workspace: effectiveRole mặc định là PRODUCER,
@@ -554,8 +593,6 @@ export function AppShell({
     });
   };
 
-  const rawSections = getNavSections();
-
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   // SignalR đẩy tín hiệu NotificationsChanged + polling dự phòng thích ứng (90s khi kết nối, 30s khi mất kết nối)
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
@@ -672,7 +709,7 @@ export function AppShell({
   const sidebarArtworkUrl = STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === sidebarArtwork)?.src;
   const openArtworkPicker = isStudioProfile ? () => setArtworkPickerOpen(true) : undefined;
 
-  const navSections = markActiveNavItem(rawSections, location.pathname, location.search);
+  const navSections = markActiveNavItem(getNavSections(), location.pathname, location.search);
 
   const handleNavClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
@@ -739,7 +776,7 @@ export function AppShell({
   };
 
   const headerRoleDisplay = (() => {
-    if (isStudioProfile) return null;
+    if (isStudioProfile || isAccountLevel) return null;
     const raw =
       currentUser.workspaceRole ||
       (currentUser.role && String(currentUser.role).toUpperCase() !== 'USER'
@@ -796,6 +833,7 @@ export function AppShell({
             isRailExpanded={true}
             isMobileDrawer={true}
             profileAppearance={profileAppearance}
+            accountLevel={isAccountLevel}
             theme={sidebarTheme}
             onChangeTheme={handleChangeSidebarTheme}
             artworkUrl={sidebarArtworkUrl}
@@ -823,6 +861,7 @@ export function AppShell({
           onToggleSidebar={handleToggleSidebar}
           isMobileDrawer={false}
           profileAppearance={profileAppearance}
+          accountLevel={isAccountLevel}
           theme={sidebarTheme}
           onChangeTheme={handleChangeSidebarTheme}
           artworkUrl={sidebarArtworkUrl}
@@ -865,7 +904,19 @@ export function AppShell({
                 <Menu className='w-5 h-5' />
               </button>
             )}
-            {profileAppearance ? (
+            {isAccountLevel ? (
+              <button
+                type='button'
+                onClick={() => navigate('/workspaces')}
+                className='focus-ring flex md:hidden items-center gap-2 rounded-lg cursor-pointer shrink-0'
+                data-testid='account-header-brand'
+              >
+                <BrandMark size={26} className='shrink-0' />
+                <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>
+                  {t('workspace.studioHub.brand')}
+                </span>
+              </button>
+            ) : profileAppearance ? (
               <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
                 <StudioSwitcher
                   activeWorkspaceId={activeWorkspace?.id || workspaceId}

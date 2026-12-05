@@ -1,6 +1,8 @@
 import {
+  Bell,
   BookMarked,
   BookOpen,
+  Briefcase,
   Calendar,
   Columns3,
   DollarSign,
@@ -10,7 +12,9 @@ import {
   Layers,
   LayoutDashboard,
   MessageSquare,
+  Plus,
   Settings,
+  UserCircle,
   Users,
 } from 'lucide-react';
 import type { SidebarNavItem } from '../AppShellSidebar';
@@ -27,9 +31,10 @@ import {
 } from '../routePaths';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 
-/** Vai có sidebar studio. Admin, Publisher (tới CTR-12) và hồ sơ ngoài studio dựng riêng ở AppShell. */
+/** Vai có sidebar studio. Admin và Publisher (tới CTR-12) dựng riêng ở AppShell. */
 export type NavRole = 'PRODUCER' | 'EDITOR' | 'WRITER' | 'ARTIST' | 'LETTERER' | 'MEMBER';
-export type NavLevel = 'studio' | 'series';
+/** `account` là cấp 1 (/workspaces, /my-work, /notifications, /profile): chung mọi vai, không gắn studio. */
+export type NavLevel = 'account' | 'studio' | 'series';
 
 export type NavItemId =
   | 'overview'
@@ -47,10 +52,14 @@ export type NavItemId =
   | 'seriesRevenue'
   | 'storageAndAi'
   | 'chapterProduction'
-  | 'script';
+  | 'script'
+  | 'notifications'
+  | 'allStudios'
+  | 'openStudio'
+  | 'profile';
 
 export interface NavItem extends SidebarNavItem {
-  id: NavItemId | `series:${string}`;
+  id: NavItemId | `series:${string}` | `studio:${string}`;
 }
 
 export interface NavSection {
@@ -65,9 +74,17 @@ export interface NavSeriesRef {
   count?: number;
 }
 
+export interface NavStudioRef {
+  id: string;
+  name: string;
+  /** Số việc còn mở của người xem trong studio. */
+  count?: number;
+}
+
 export interface BuildNavInput {
   level: NavLevel;
   role: NavRole;
+  /** Bỏ trống ở cấp `account`. */
   workspaceId: string;
   seriesId?: string;
   chapterId?: string;
@@ -76,7 +93,11 @@ export interface BuildNavInput {
   t: (key: string) => string;
   /** Nhóm SERIES ở cấp studio: mọi series (Producer) hoặc series của tôi (vai khác). */
   series?: NavSeriesRef[];
-  counts?: Partial<Record<'myWork' | 'people' | 'chapterProduction', number>>;
+  counts?: Partial<Record<'myWork' | 'people' | 'chapterProduction' | 'notifications', number>>;
+  /** Nhóm STUDIO ở cấp `account`: mọi studio người xem thuộc về. */
+  studios?: NavStudioRef[];
+  /** Cấp `account`, chưa thuộc studio nào: mở thẳng hộp tạo studio thay vì trang gói. */
+  canCreateStudio?: boolean;
   bible?: { pending?: boolean; needsDrawing?: boolean };
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
@@ -100,6 +121,83 @@ const neutralCount = (count: number | undefined, active: boolean): SidebarNavIte
           : 'bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
       }
     : undefined;
+
+const accountNav = (input: BuildNavInput): NavSection[] => {
+  const { t, counts = {}, studios = [] } = input;
+  const studioItems: NavItem[] = [
+    {
+      id: 'allStudios',
+      icon: Briefcase,
+      label: t('navigation.nav.items.allStudios'),
+      href: '/workspaces',
+    },
+    ...studios.map((s) => ({
+      id: `studio:${s.id}` as const,
+      label: s.name,
+      href: buildStudioOverviewUrl(s.id),
+      colorClass: getSeriesToken(
+        s.id,
+        studios.map((x) => x.id),
+      ).bgClass,
+      badge:
+        s.count && s.count > 0 ? ({ type: 'count', count: s.count } as const) : undefined,
+      showChevron: !(s.count && s.count > 0),
+    })),
+  ];
+  // Chưa thuộc studio nào: chỉ còn lối mở studio (D12: phải có gói trước khi tạo).
+  if (studios.length === 0) {
+    studioItems.push(
+      input.canCreateStudio
+        ? {
+            id: 'openStudio',
+            icon: Plus,
+            label: t('navigation.nav.items.openStudio'),
+            href: '/workspaces?create=1',
+            isActive: false,
+          }
+        : {
+            id: 'openStudio',
+            icon: Plus,
+            label: t('navigation.nav.items.viewPlans'),
+            href: '/catalog/pricing',
+            isActive: false,
+          },
+    );
+  }
+  return [
+    {
+      section: t('navigation.nav.groups.mine'),
+      items: [
+        {
+          id: 'myWork',
+          icon: Layers,
+          label: t('navigation.nav.items.myWork'),
+          href: '/my-work',
+          badge: alertCount(counts.myWork),
+        },
+        {
+          id: 'notifications',
+          icon: Bell,
+          label: t('navigation.nav.items.notifications'),
+          href: '/notifications',
+          badge: alertCount(counts.notifications),
+        },
+      ],
+    },
+    { section: t('navigation.nav.groups.studio'), items: studioItems },
+    {
+      section: t('navigation.nav.groups.account'),
+      items: [
+        {
+          id: 'profile',
+          icon: UserCircle,
+          label: t('navigation.nav.items.profile'),
+          href: '/profile',
+        },
+      ],
+    },
+  ];
+};
 
 const studioNav = (input: BuildNavInput): NavSection[] => {
   const { role, workspaceId: ws, pathname, t, counts = {} } = input;
@@ -381,7 +479,11 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
  * khác hàng việc của tôi, nhóm quản trị và bàn làm việc riêng. AppShell và FocusWorkspaceLayout cùng gọi.
  */
 export const buildNav = (input: BuildNavInput): NavSection[] =>
-  input.level === 'series' ? seriesNav(input) : studioNav(input);
+  input.level === 'account'
+    ? accountNav(input)
+    : input.level === 'series'
+      ? seriesNav(input)
+      : studioNav(input);
 
 /** Nút quay lại đầu sidebar: luôn lên đúng một cấp. */
 export const buildBackLink = (

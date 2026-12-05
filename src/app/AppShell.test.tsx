@@ -8,6 +8,8 @@ import { I18nProvider } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
 import { notificationHubService } from '@/services/notificationHub.service';
 import { seriesService } from '@/services/series.service';
+import { workspaceService } from '@/services/workspace.service';
+import { assignmentService } from '@/services/assignment.service';
 
 vi.mock('@/services/series.service', () => ({
   seriesService: {
@@ -1077,5 +1079,56 @@ describe('AppShell Component', () => {
     expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
     expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();
+  });
+
+  describe('Sidebar cấp 1 (CTR-09)', () => {
+    const member: CurrentUser = {
+      name: 'Lan Artist',
+      role: 'USER',
+      workspaceRole: 'ARTIST' as any,
+      activeRoles: ['ARTIST'],
+      avatarInitials: 'LA',
+    };
+
+    it.each(['/my-work', '/workspaces', '/notifications', '/profile'])(
+      '%s dùng sidebar cấp 1, không gắn studio đang chọn',
+      async (route) => {
+        vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
+          { id: 'ws-1', name: 'KomaForge' },
+        ] as any);
+        vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+        renderInRouter(member, route, { activeWorkspace: { id: 'ws-9', name: 'Old Studio' } });
+
+        const sidebar = screen.getByTestId('app-shell-sidebar');
+        expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+          'href',
+          '#/my-work',
+        );
+        expect(within(sidebar).getByRole('link', { name: 'Thông báo' })).toHaveAttribute(
+          'href',
+          '#/notifications',
+        );
+        expect(within(sidebar).getByRole('link', { name: 'Hồ sơ' })).toHaveAttribute(
+          'href',
+          '#/profile',
+        );
+        expect(
+          await within(sidebar).findByRole('link', { name: /KomaForge/ }),
+        ).toHaveAttribute('href', '#/workspaces/ws-1');
+        expect(within(sidebar).queryByTestId('sidebar-workspace-switcher')).toBeNull();
+        expect(within(sidebar).queryByText('Old Studio')).toBeNull();
+      },
+    );
+
+    it('chưa thuộc studio nào: nhóm STUDIO có lối xem gói Mở Studio', async () => {
+      vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
+      vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+      renderInRouter({ name: 'New User', role: 'USER', avatarInitials: 'N' }, '/workspaces');
+      const sidebar = screen.getByTestId('app-shell-sidebar');
+      expect(within(sidebar).getByRole('link', { name: 'Xem gói Mở Studio' })).toHaveAttribute(
+        'href',
+        '#/catalog/pricing',
+      );
+    });
   });
 });

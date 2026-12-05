@@ -699,6 +699,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     avatarInitials: (currentUserInfo?.name || firebaseUser?.displayName || currentRole || 'U')
       .charAt(0)
       .toUpperCase(),
+    canCreateStudio: currentUserInfo?.canCreateStudio,
   };
 
   return (
@@ -863,32 +864,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             </PrivateRoute>
           }
         >
-          <Route
-            path='workspaces'
-            element={
-              isSystemAdmin(currentRole) ? (
-                <Navigate to='/admin' replace />
-              ) : (
-                <div className='relative h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
-                  <WorkspaceListView
-                    onSelectWorkspace={handleSelectWorkspace}
-                    currentUser={{
-                      name:
-                        currentUserInfo?.name ||
-                        firebaseUser?.displayName ||
-                        firebaseUser?.email?.split('@')[0] ||
-                        'User',
-                      email: currentUserInfo?.email || firebaseUser?.email || '',
-                      role: currentRole,
-                      avatarUrl: resolveUserAvatar(currentUserInfo, firebaseUser),
-                      canCreateStudio: currentUserInfo?.canCreateStudio,
-                    }}
-                    onLogout={handleLogout}
-                  />
-                </div>
-              )
-            }
-          />
 
           {/* D12: kho tài nguyên Producer (dung lượng + token mua một lần) chia cho từng Studio */}
           <Route
@@ -900,24 +875,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             }
           />
 
-          {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
-          <Route
-            path='my-work'
-            element={
-              <MyWorkHubView
-                currentUser={{
-                  name:
-                    currentUserInfo?.name ||
-                    firebaseUser?.displayName ||
-                    firebaseUser?.email?.split('@')[0] ||
-                    'User',
-                  role: currentRole,
-                  avatarUrl: resolveUserAvatar(currentUserInfo, firebaseUser),
-                }}
-                onLogout={handleLogout}
-              />
-            }
-          />
 
           <Route
             element={
@@ -957,6 +914,29 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               />
             }
           >
+            {/* Cấp 1 (CTR-09): danh bạ studio và việc của tôi xuyên studio nằm trong khung chung. */}
+            <Route
+              path='workspaces'
+              element={
+                isSystemAdmin(currentRole) ? (
+                  <Navigate to='/admin' replace />
+                ) : (
+                  <WorkspaceListView
+                    onSelectWorkspace={handleSelectWorkspace}
+                    currentUser={{
+                      name: appCurrentUser.name,
+                      email: currentUserInfo?.email || firebaseUser?.email || '',
+                      role: currentRole,
+                      avatarUrl: appCurrentUser.avatarUrl,
+                      canCreateStudio: currentUserInfo?.canCreateStudio,
+                    }}
+                  />
+                )
+              }
+            />
+            {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
+            <Route path='my-work' element={<MyWorkHubView />} />
+
             <Route element={<StudioAdminGate {...rp} />}>
               <Route path='workspaces/:workspaceId'>
                 <Route

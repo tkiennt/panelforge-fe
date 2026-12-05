@@ -32,7 +32,6 @@ import { WorkspaceDto, WorkspaceRole, normalizeWorkspaceRole } from '@/types';
 import { workspaceService } from '@/services/workspace.service';
 import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceModal';
 import { PageContainer } from '@/shared/components/PageContainer';
-import { StudioDirectoryHeader } from './StudioDirectoryHeader';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ScreentoneCover } from './studio-overview/ScreentoneCover';
 import { useTranslation } from '@/lib/i18n';
@@ -52,7 +51,6 @@ interface WorkspaceListViewProps {
     avatarUrl?: string | null;
     canCreateStudio?: boolean;
   } | null;
-  onLogout?: () => void;
   /** Studio the user last entered (from the app's activeWorkspace), if any. */
   recentWorkspaceId?: string | null;
 }
@@ -61,7 +59,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   onSelectWorkspace,
   onCreateWorkspace,
   currentUser,
-  onLogout,
   recentWorkspaceId,
 }) => {
   const confirm = useConfirm();
@@ -1139,8 +1136,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   };
 
   return (
-    <div className='min-h-screen flex flex-col font-sans bg-studio-paper-warm text-studio-ink'>
-      <StudioDirectoryHeader currentUser={currentUser} onLogout={onLogout} />
+    <div className='flex flex-1 flex-col font-sans bg-studio-paper-warm text-studio-ink'>
 
       {/* 2. MAIN DIRECTORY CONTENT */}
       <main className='w-full flex-1 bg-studio-paper-warm'>

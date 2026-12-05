@@ -111,6 +111,8 @@ export interface AppShellSidebarProps {
   activeChapterNumber?: number | null;
   surfaceClassName?: string;
   profileAppearance?: boolean;
+  /** Cấp 1 (ngoài studio): đầu sidebar là logo, không có nút quay lại hay thẻ series. */
+  accountLevel?: boolean;
   artworkUrl?: string;
   onOpenArtworkPicker?: () => void;
 }
@@ -215,6 +217,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   activeChapterNumber,
   surfaceClassName,
   profileAppearance = false,
+  accountLevel = false,
   artworkUrl,
   onOpenArtworkPicker,
 }) => {
@@ -593,6 +596,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     return 'member';
   })();
   const memberProfile = profileAppearance && currentUser.role === 'USER';
+  const showBrandHeader = profileAppearance || accountLevel;
   const savedArtwork =
     currentUser.role === 'USER' && !artworkUrl ? readStudioSidebarArtwork() : null;
   const sidebarArtworkUrl =
@@ -1066,7 +1070,14 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         <div className='pf-sb-chrome h-16 px-3 flex items-center justify-between border-b shrink-0'>
           {showFullContent ? (
             <div className='flex items-center justify-between w-full min-w-0'>
-              {profileAppearance ? (
+              {accountLevel && !profileAppearance ? (
+                <span className='flex items-center gap-2 px-1.5 min-w-0 select-none'>
+                  <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
+                  <span className='truncate pf-sb-text font-serif text-base font-medium tracking-tight'>
+                    {t('workspace.studioHub.brand')}
+                  </span>
+                </span>
+              ) : showBrandHeader ? (
                 <span className='profile-sidebar-brand'>
                   <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
                   <span>
@@ -1112,10 +1123,10 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
             </div>
           ) : (
             <div className='flex flex-col items-center justify-center w-full gap-1 py-1'>
-              {profileAppearance && (
+              {showBrandHeader && (
                 <BrandMark size={18} tone={theme === 'paper' ? 'ink' : 'paper'} />
               )}
-              {!profileAppearance && (
+              {!showBrandHeader && (
                 <button
                   type='button'
                   data-testid='sidebar-workspace-switcher'
@@ -1148,7 +1159,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         {/* Lucian #286: studio ↔ series steps in from the side it leads to (lucian-286-sidebar-step.css). */}
         <div ref={stepRef} className='u286s-step flex flex-col flex-1 min-h-0'>
           {/* Thẻ bộ truyện đang mở: một kiểu đổi series cho mọi vai (Lucian #037). Producer ở trang chủ studio không có thẻ. */}
-          {!profileAppearance && (!isProducer || seriesId) && (
+          {!showBrandHeader && (!isProducer || seriesId) && (
             <div className={`shrink-0 ${showFullContent ? 'px-3 py-3' : 'p-2'}`}>
               {showFullContent ? (
                 <>

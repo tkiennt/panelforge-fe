@@ -160,6 +160,49 @@ describe('buildNav · cấp series', () => {
   });
 });
 
+describe('buildNav · cấp 1 (account)', () => {
+  const account = (extra: Partial<Parameters<typeof buildNav>[0]> = {}) =>
+    markActiveNavItem(
+      buildNav({ level: 'account', role: 'MEMBER', workspaceId: '', pathname: '/my-work', t, ...extra }),
+      extra.pathname ?? '/my-work',
+    );
+
+  it('có CỦA TÔI · STUDIO · TÀI KHOẢN, mỗi studio kèm số việc mở', () => {
+    const sections = account({
+      studios: [
+        { id: 'a', name: 'KomaForge', count: 3 },
+        { id: 'b', name: 'Inkline', count: 0 },
+      ],
+      counts: { myWork: 3 },
+    });
+    expect(ids(sections)).toEqual([
+      ['mine', ['myWork', 'notifications']],
+      ['studio', ['allStudios', 'studio:a', 'studio:b']],
+      ['account', ['profile']],
+    ]);
+    expect(item(sections, 'studio:a')).toMatchObject({
+      href: '/workspaces/a',
+      badge: { type: 'count', count: 3 },
+    });
+    expect(item(sections, 'studio:b')?.badge).toBeUndefined();
+    expect(item(sections, 'myWork')).toMatchObject({ href: '/my-work', isActive: true });
+  });
+
+  it('chưa thuộc studio nào: nhóm STUDIO chỉ còn lối mở studio hoặc xem gói', () => {
+    expect(item(account({ canCreateStudio: true }), 'openStudio')?.href).toBe('/workspaces?create=1');
+    expect(item(account(), 'openStudio')).toMatchObject({
+      href: '/catalog/pricing',
+      label: 'navigation.nav.items.viewPlans',
+    });
+  });
+
+  it('sáng đúng mục ở danh bạ studio, thông báo và hồ sơ', () => {
+    expect(item(account({ pathname: '/workspaces' }), 'allStudios')?.isActive).toBe(true);
+    expect(item(account({ pathname: '/notifications' }), 'notifications')?.isActive).toBe(true);
+    expect(item(account({ pathname: '/profile' }), 'profile')?.isActive).toBe(true);
+  });
+});
+
 describe('buildBackLink', () => {
   it('trong series lên tổng quan studio, trong studio lên tất cả studio', () => {
     expect(buildBackLink(ws, sid, t)).toEqual({
