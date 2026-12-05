@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MyWorkHubView } from './MyWorkHubView';
 import { flattenMyWork, lotHref } from './myWorkItems';
 import { assignmentService } from '@/services/assignment.service';
 import { panelService } from '@/services/panel.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
+import { seriesService } from '@/services/series.service';
+import { notificationService } from '@/services/notification.service';
 
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
 vi.mock('@/services/panel.service', () => ({
@@ -14,6 +17,28 @@ vi.mock('@/services/panel.service', () => ({
 vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: { getMyEditionTasks: vi.fn().mockResolvedValue([]) },
 }));
+vi.mock('@/services/series.service', () => ({
+  seriesService: { getMySeries: vi.fn().mockResolvedValue([]) },
+}));
+vi.mock('@/services/notification.service', () => ({
+  notificationService: {
+    getNotifications: vi
+      .fn()
+      .mockResolvedValue({ items: [], totalCount: 0, unreadCount: 0, pageIndex: 1, pageSize: 5 }),
+    markAsRead: vi.fn().mockResolvedValue(0),
+  },
+}));
+
+const renderHub = (path = '/my-work', props: { workspaceId?: string } = {}) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <MyWorkHubView {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
 
 const lot = (id: string, role: string, statuses: string[]) =>
   ({
@@ -83,11 +108,7 @@ describe('MyWorkHubView helpers', () => {
 describe('MyWorkHubView', () => {
   it('renders inside the app shell without its own directory header (CTR-09)', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
+    renderHub();
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Đăng xuất|Log out|Logout/i })).toBeNull();
@@ -95,35 +116,119 @@ describe('MyWorkHubView', () => {
 
   it('lists work across studios and filters by studio SegTabs when >= 2 studios', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByTestId('my-work-item-lot-a')).toBeInTheDocument();
-    expect(screen.getByTestId('my-work-item-lot-c')).toBeInTheDocument();
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
+    expect(screen.getByTestId('my-todo-studio-lot-c')).toHaveTextContent('Moonlight');
 
     expect(screen.getByRole('tab', { name: /Tất cả studio/ })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /GG/ })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Moonlight/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
-    expect(screen.queryByTestId('my-work-item-lot-a')).toBeNull();
-    expect(screen.getByTestId('my-work-item-lot-c')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
+  });
 
-    expect(screen.getByTestId('my-work-bucket-toReview')).toHaveTextContent(/^Cần duyệt/);
-    fireEvent.click(screen.getByTestId('my-work-bucket-toReview'));
-    expect(screen.queryByTestId('my-work-item-review-rv1')).toBeNull();
+  it('CTR-03: KPI tiles count like the sidebar and filter the list when clicked', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    // 4 open items (sidebar counts the same todosFromMyWork)
+    expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
+    const rework = screen.getByTestId('my-todo-kpi-rework');
+    expect(rework).toHaveTextContent('1');
+    expect(screen.getByTestId('my-todo-kpi-inProgress')).toHaveTextContent('1');
+    fireEvent.click(rework);
+    expect(rework).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('my-todo-lot-b')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.queryByTestId('my-todo-review-rv1')).toBeNull();
+    fireEvent.click(rework);
+    expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
+  });
+
+  it('CTR-03: shows unread notifications and my studios with merged roles', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    vi.mocked(notificationService.getNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: 'n1',
+          type: 'AssignmentReworkRequired',
+          title: 'Cần sửa trang 3',
+          message: 'Editor trả Ink chương 2',
+          createdAt: '2026-12-05T00:00:00Z',
+        },
+      ],
+      totalCount: 1,
+      unreadCount: 1,
+      pageIndex: 1,
+      pageSize: 5,
+    } as any);
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        seriesId: 's1',
+        title: 'Brainrot',
+        coverUrl: null,
+        myRole: 'Artist',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 0, pendingReview: 0, inProgress: 1, rework: 1, notStarted: 0, total: 2 },
+        nextDueDate: null,
+      },
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        seriesId: 's9',
+        title: 'Trăng Giấy',
+        coverUrl: null,
+        myRole: 'Editor',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
+        nextDueDate: null,
+      },
+      {
+        workspaceId: 'w2',
+        workspaceName: 'Moonlight',
+        seriesId: 's2',
+        title: 'Moon',
+        coverUrl: null,
+        myRole: 'Writer',
+        isCompleted: false,
+        chaptersInProduction: 0,
+        myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
+        nextDueDate: null,
+      },
+    ]);
+    renderHub();
+    expect(await screen.findByTestId('unread-notification-n1')).toHaveTextContent(
+      'Cần sửa trang 3',
+    );
+    const gg = await screen.findByTestId('my-studio-w1');
+    expect(gg).toHaveTextContent('GG');
+    // Artist ×1 · Editor ×1: one chip per role held in that studio
+    expect(gg.textContent?.match(/×1/g)).toHaveLength(2);
+    expect(gg).toHaveTextContent('3 việc mở');
+    expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc mở');
+  });
+
+  it('CTR-03: hides notifications and studios inside one studio', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub('/workspaces/w1/my-work', { workspaceId: 'w1' });
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-todo-lot-c')).toBeNull();
+    expect(screen.queryByTestId('my-studios')).toBeNull();
+    expect(screen.queryByTestId('unread-notifications')).toBeNull();
+    expect(notificationService.getNotifications).not.toHaveBeenCalledWith(true, 1, 5);
   });
 
   it('does not show studio filter tabs when there is only 1 studio', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([studios[0]]);
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByTestId('my-work-item-lot-a')).toBeInTheDocument();
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /Tất cả studio/ })).toBeNull();
     expect(screen.queryByRole('tab', { name: /GG/ })).toBeNull();
   });
@@ -165,11 +270,7 @@ describe('MyWorkHubView', () => {
     ];
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue(editionList);
 
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
+    renderHub();
 
     const task1 = await screen.findByTestId('my-translation-task-ed1');
     expect(task1).toHaveTextContent('GG');
@@ -186,11 +287,7 @@ describe('MyWorkHubView', () => {
       new Error('Edition load failed'),
     );
 
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
+    renderHub();
 
     expect(await screen.findByTestId('edition-tasks-error')).toHaveTextContent(
       'Edition load failed',
@@ -201,11 +298,7 @@ describe('MyWorkHubView', () => {
   it('shows empty state with retry button when loading main work fails', async () => {
     vi.mocked(assignmentService.getMyWork).mockRejectedValueOnce(new Error('Network error'));
 
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
+    renderHub();
 
     expect(await screen.findByText('Network error')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Thử lại|Retry/i })).toBeInTheDocument();
@@ -248,15 +341,13 @@ describe('MyWorkHubView', () => {
       },
     ] as any);
 
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
+    renderHub();
 
-    fireEvent.click(await screen.findByTestId('my-work-bucket-rework'));
+    fireEvent.click(await screen.findByTestId('my-todo-kpi-rework'));
     await waitFor(() => {
-      expect(screen.getByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent('Panel 2, 4');
+      expect(screen.getByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent(
+        'Panel 2, 4',
+      );
     });
   });
 });

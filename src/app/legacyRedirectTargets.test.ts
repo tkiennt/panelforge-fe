@@ -37,6 +37,17 @@ describe('legacy studio redirects', () => {
     expect(toStudioHome(ctx('ARTIST', 'tab=series'))).toBe(`${S}?tab=series`);
   });
 
+  it('CTR-03: /overview of every contributor role lands on the studio overview in one hop with its query', () => {
+    for (const role of ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER']) {
+      const target = toStudioHome(ctx(role, 'chapter=c1&from=notif'));
+      expect(target).toBe(`${S}?chapter=c1&from=notif`);
+      // The studio index renders directly for that target: no second redirect.
+      expect(needsStudioHomeRedirect(role, new URLSearchParams('chapter=c1&from=notif'))).toBe(
+        false,
+      );
+    }
+  });
+
   it('only redirects the studio home when a legacy tab needs it', () => {
     expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams())).toBe(false);
     expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams('tab=series'))).toBe(false);

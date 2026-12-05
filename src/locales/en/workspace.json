@@ -1328,7 +1328,7 @@
     "allRoles": "All roles",
     "loading": "Loading your work…",
     "loadError": "Could not load your work",
-    "empty": "Nothing in this group.",
+    "empty": "You have no open tasks.",
     "chapter": "Chapter {n}",
     "pages": "Pages {pages}",
     "flaggedPanels": "Panel {panels}",
@@ -1337,7 +1337,17 @@
     "due": "Due {date}",
     "openMyWork": "My work",
     "retry": "Retry",
-    "editionLoadError": "Could not load translation tasks"
+    "editionLoadError": "Could not load translation tasks",
+    "needsYou": "{count} tasks need you",
+    "todoTitle": "To do",
+    "emptyFiltered": "No tasks match this filter.",
+    "next14Days": "Due in the next 14 days",
+    "unreadTitle": "Unread notifications",
+    "seeAll": "See all",
+    "myStudios": "My studios",
+    "openCount": "{count} open tasks",
+    "enterStudio": "Open studio",
+    "studiosLoadError": "Could not load your studios"
   },
   "myTodos": {
     "empty": "No tasks.",
@@ -1360,7 +1370,14 @@
       "review": "Review",
       "view": "View",
       "openTranslation": "Open translation desk"
-    }
+    },
+    "kpi": {
+      "rework": "Needs fixes",
+      "inProgress": "In progress",
+      "startable": "Ready to start",
+      "overdue": "Overdue"
+    },
+    "kpiFiltering": "Filtering · click again to clear"
   },
   "editorOverview": {
     "greeting": "Hello {name}",
@@ -2172,5 +2189,21 @@
       "done": "Done",
       "todo": "Unassigned"
     }
+  },
+  "contributorOverview": {
+    "title": "Studio overview",
+    "description": "Your work and the series you take part in at this studio.",
+    "awaitingReview": "Waiting for your review",
+    "awaitingReviewCount": "{count} cells are waiting for your review.",
+    "awaitingReviewNone": "Nothing is waiting for your review.",
+    "openReviewQueue": "Open review queue",
+    "upcoming": "Upcoming deadlines",
+    "mySeries": "My series",
+    "seriesLoadError": "Could not load your series",
+    "noSeries": "You are not on any series in this studio yet",
+    "noSeriesHint": "The Producer adds you to a series when assigning work.",
+    "chaptersInProduction": "{count} chapters in production",
+    "myPart": "My part",
+    "openSeries": "Open series"
   }
 }

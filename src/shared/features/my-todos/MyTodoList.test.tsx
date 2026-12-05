@@ -55,7 +55,7 @@ describe('MyTodoList (CTR-02)', () => {
     const onOpen = vi.fn();
     const item = todo({});
     renderList({ todos: [item], showStudio: true, onOpen });
-    expect(screen.getByText(/Studio Mực · /)).toBeInTheDocument();
+    expect(screen.getByTestId(`my-todo-studio-${item.key}`)).toHaveTextContent('Studio Mực');
     expect(screen.getByText(/Trang 2–4/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Làm tiếp' }));
     expect(onOpen).toHaveBeenCalledWith(item);

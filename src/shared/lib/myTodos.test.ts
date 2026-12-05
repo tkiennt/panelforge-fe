@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { MyTaskLotDto, MyWorkStudioDto } from '@/types/pipeline';
 import type { EditionTaskDto } from '@/services/chapter-edition.service';
 import {
+  countTodoKpis,
   filterTodos,
   groupTodosByDue,
+  matchesTodoKpi,
+  upcomingTodos,
   todoDueGroup,
   todosFromEditions,
   todosFromMyWork,
@@ -157,5 +160,43 @@ describe('myTodos (CTR-02)', () => {
       ['none', ['edition-e1', 'review-r1']],
     ]);
     expect(todos.find((t) => t.key === 'edition-e1')?.dueDate).toBeNull();
+  });
+});
+
+describe('myTodos KPI (CTR-03)', () => {
+  it('counts the four KPI tiles from the same todos the sidebar counts', () => {
+    const extra: MyWorkStudioDto = {
+      workspaceId: 'ws3',
+      workspaceName: 'Studio Trăng',
+      lots: [
+        lot({
+          id: 'lot-ready',
+          isOverdue: true,
+          tasks: [cell('t9', 9, 'Assigned', true)],
+        }),
+      ],
+      reviewQueue: [],
+    };
+    const todos = todosFromMyWork([...studios, extra], now);
+    expect(countTodoKpis(todos)).toEqual({ rework: 1, inProgress: 3, startable: 1, overdue: 1 });
+    expect(todos.filter((t) => matchesTodoKpi(t, 'rework')).map((t) => t.key)).toEqual([
+      'lot-lot-b',
+    ]);
+    expect(todos.filter((t) => matchesTodoKpi(t, 'startable')).map((t) => t.key)).toEqual([
+      'lot-lot-ready',
+    ]);
+    // Editor review rows are open work but none of the four tiles.
+    const review = todos.find((t) => t.key === 'review-r1')!;
+    expect(
+      ['rework', 'inProgress', 'startable', 'overdue'].some((k) =>
+        matchesTodoKpi(review, k as never),
+      ),
+    ).toBe(false);
+  });
+
+  it('lists deadlines from today up to N days ahead, earliest first', () => {
+    const todos = todosFromMyWork(studios, now);
+    expect(upcomingTodos(todos, 14, now).map((t) => t.key)).toEqual(['lot-lot-b', 'script-c3']);
+    expect(upcomingTodos(todos, 3, now).map((t) => t.key)).toEqual(['lot-lot-b']);
   });
 });

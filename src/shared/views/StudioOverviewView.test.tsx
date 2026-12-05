@@ -7,6 +7,7 @@ import { StudioOverviewView } from './StudioOverviewView';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
+import { assignmentService } from '@/services/assignment.service';
 import axiosClient from '@/api/axiosClient';
 
 const mockWorkspace = {
@@ -100,6 +101,10 @@ const renderWithRouter = (workspaceId = 'ws-test') => {
             path='/workspaces/:workspaceId/series/:seriesId'
             element={<div data-testid='series-entry' />}
           />
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/overview'
+            element={<div data-testid='series-overview-entry' />}
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -139,6 +144,21 @@ describe('StudioOverviewView Library UX/UI', () => {
     vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue(mockSeriesList as any);
     vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue(mockSeriesList as any);
     vi.spyOn(pipelineService, 'getActivePipelineTemplates').mockResolvedValue([]);
+    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+    vi.spyOn(seriesService, 'getMySeries').mockResolvedValue([
+      {
+        workspaceId: 'ws-test',
+        workspaceName: 'Studio',
+        seriesId: 'series-1',
+        title: 'Hành Trình Bất Tận',
+        coverUrl: null,
+        myRole: 'Artist',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 1, pendingReview: 0, inProgress: 1, rework: 0, notStarted: 0, total: 2 },
+        nextDueDate: null,
+      },
+    ]);
   });
 
   it('renders Studio Library with header, metrics strip, and series cards', async () => {
@@ -318,26 +338,25 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     renderWithRouter();
 
-    await waitFor(() => {
-      expect(screen.getByTestId('portal-series-series-1')).toBeInTheDocument();
-      expect(screen.getByText('Hành Trình Bất Tận')).toBeInTheDocument();
-    });
+    // CTR-03: non-Producer roles get the merged contributor studio overview
+    expect(await screen.findByTestId('studio-series-series-1')).toHaveTextContent(
+      'Hành Trình Bất Tận',
+    );
 
     expect(usageSpy).not.toHaveBeenCalled();
     expect(screen.queryByText(/Tài nguyên Studio/i)).not.toBeInTheDocument();
     expect(screen.queryByTestId('producer-studio-overview')).not.toBeInTheDocument();
   });
 
-  it('opens the series role entry when a studio member clicks My Work', async () => {
+  it('opens the series overview when a studio member clicks Open series (CTR-03)', async () => {
     const memberWorkspace = { ...mockWorkspace, isOwner: false, currentUserRole: null };
     localStorage.setItem('activeWorkspace', JSON.stringify(memberWorkspace));
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([memberWorkspace]);
 
     renderWithRouter();
 
-    const buttons = await screen.findAllByRole('button', { name: /Xem việc của tôi/i });
-    fireEvent.click(buttons[0]);
-    expect(await screen.findByTestId('series-entry')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Vào series' }));
+    expect(await screen.findByTestId('series-overview-entry')).toBeInTheDocument();
   });
 
   it('calls getWorkspaceUsage only once for Producer even under StrictMode and when activeWorkspace updates', async () => {
@@ -485,11 +504,15 @@ describe('StudioOverviewView Library UX/UI', () => {
         .mockResolvedValue(defaultAutomationSettings);
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       expect(await screen.findByTestId('studio-automation-tab')).toBeInTheDocument();
@@ -555,11 +578,15 @@ describe('StudioOverviewView Library UX/UI', () => {
         });
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       await screen.findByLabelText('Nhắc trước hạn (giờ)');
@@ -633,11 +660,15 @@ describe('StudioOverviewView Library UX/UI', () => {
         });
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       await screen.findByLabelText('Nhắc trước hạn (giờ)');
@@ -679,11 +710,15 @@ describe('StudioOverviewView Library UX/UI', () => {
       const putSpy = vi.spyOn(workspaceService, 'updateAutomationSettings');
 
       const { unmount } = render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       expect(await screen.findByTestId('automation-readonly-badge')).toHaveTextContent('Chỉ xem');
@@ -716,16 +751,18 @@ describe('StudioOverviewView Library UX/UI', () => {
       vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([artistWorkspace as any]);
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
-      await waitFor(() => {
-        expect(screen.getByText('Chọn Bộ truyện để làm việc')).toBeInTheDocument();
-      });
+      expect(await screen.findByTestId('contributor-studio-overview')).toBeInTheDocument();
       expect(screen.queryByTestId('studio-automation-tab')).not.toBeInTheDocument();
       expect(getSpy).not.toHaveBeenCalled();
     });
@@ -749,11 +786,15 @@ describe('StudioOverviewView Library UX/UI', () => {
         });
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       const howItWorks = await screen.findByTestId('automation-how-it-works');
@@ -850,15 +891,19 @@ describe('StudioOverviewView Library UX/UI', () => {
       });
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-            <Route
-              path='/workspaces/:workspaceId/series/:seriesId/production'
-              element={<div data-testid='grid-v3-destination'>Grid V3 Loaded</div>}
-            />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/production'
+                element={<div data-testid='grid-v3-destination'>Grid V3 Loaded</div>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       const activityBlock = await screen.findByTestId('automation-recent-activity');
@@ -933,11 +978,15 @@ describe('StudioOverviewView Library UX/UI', () => {
       });
 
       const { unmount } = render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       expect(await screen.findByText('Lỗi tải hoạt động')).toBeInTheDocument();
@@ -962,16 +1011,18 @@ describe('StudioOverviewView Library UX/UI', () => {
       vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([artistWorkspace as any]);
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
-      await waitFor(() => {
-        expect(screen.getByText('Chọn Bộ truyện để làm việc')).toBeInTheDocument();
-      });
+      expect(await screen.findByTestId('contributor-studio-overview')).toBeInTheDocument();
       expect(axiosGetSpy).not.toHaveBeenCalledWith(
         expect.stringContaining('/automation-activity'),
         expect.anything(),
@@ -984,11 +1035,15 @@ describe('StudioOverviewView Library UX/UI', () => {
       );
 
       render(
-        <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/workspaces/ws-test/series?tab=automation']}>
+            <Routes>
+              <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       await screen.findByTestId('studio-automation-tab');
