@@ -8,7 +8,6 @@ import {
   Clapperboard,
   FileText,
   LayoutTemplate,
-  Loader2,
   Lock,
   SlidersHorizontal,
   Sparkles,
@@ -36,6 +35,7 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
+import { Spinner } from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -1470,7 +1470,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   className='inline-flex items-center gap-1.5 rounded-xl border border-studio-accent-border bg-studio-accent-soft px-3 py-1.5 text-xs font-semibold text-orange-700 transition-all hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
                 >
                   {starting || running ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                    <Spinner size='sm' tone='current' />
                   ) : (
                     <Sparkles className='h-3.5 w-3.5' />
                   )}
@@ -1485,7 +1485,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                 className='inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50'
               >
                 {starting || running ? (
-                  <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                  <Spinner size='sm' tone='current' />
                 ) : (
                   <Sparkles className='h-3.5 w-3.5' />
                 )}
@@ -1536,7 +1536,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                     {stage.state === 'done' ? (
                       <CheckCircle2 className='h-3 w-3 shrink-0 text-emerald-600' />
                     ) : stage.state === 'active' ? (
-                      <Loader2 className='h-3 w-3 shrink-0 animate-spin text-sky-600' />
+                      <Spinner size='xs' tone='current' className='text-sky-600' />
                     ) : (
                       <span className='h-2 w-2 shrink-0 rounded-full bg-sky-300' />
                     )}
@@ -1556,7 +1556,7 @@ export const AiAssistPanel: React.FC<Props> = ({
               className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs font-semibold ${TONE[status.tone]}`}
             >
               <div className='flex items-center gap-2'>
-                {running && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+                {running && <Spinner size='sm' tone='current' />}
                 <span className='whitespace-pre-line'>{status.text}</span>
               </div>
               {isScriptWorkflow && run?.status === 'Completed' && runHasPending && (

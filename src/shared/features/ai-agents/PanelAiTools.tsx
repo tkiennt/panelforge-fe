@@ -5,7 +5,7 @@
  * Quyền (vai trò, assignment, chương khoá) do Backend kiểm; lỗi hiện đúng lý do Backend trả.
  */
 import React, { useState } from 'react';
-import { ImageIcon, Loader2, Sparkles } from 'lucide-react';
+import { ImageIcon, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   aiAgentsService,
@@ -18,6 +18,7 @@ import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 import { AiAssistPanel } from './AiAssistPanel';
 import { AiImageDraftsSection } from './AiImageDraftsSection';
 import { SuggestionCard } from './SuggestionCard';
+import { Spinner } from '@/shared/ui';
 
 interface PanelAiToolsProps {
   seriesId: string;
@@ -145,7 +146,7 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
               className={buttonClass}
             >
               {running ? (
-                <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                <Spinner size='sm' tone='current' />
               ) : (
                 <ImageIcon className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
               )}
