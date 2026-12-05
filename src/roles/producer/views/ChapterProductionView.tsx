@@ -2,14 +2,11 @@ import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore 
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Plus, History, PanelLeftClose, PanelLeftOpen, Grid3x3 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Plus, PanelLeftClose, PanelLeftOpen, Grid3x3 } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { Panel } from '@/shared/ui/dashboard/Panel';
-import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import { type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
@@ -27,6 +24,7 @@ import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverv
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { ChapterAssignmentsModal } from '../modals/ChapterAssignmentsModal';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
+import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { AssignTranslationButton } from '@/shared/features/language-edition/AssignTranslationButton';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -485,10 +483,14 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
         {/* 3. Chapter Panel */}
         {selectedChapter && (
-          <Panel className='p-4 min-w-0'>
-            {/* Header row */}
-            <div className='flex flex-wrap items-center gap-3 mb-3'>
-              <div className='flex items-center gap-2.5 min-w-0'>
+          <div className='min-w-0'>
+            <ChapterFrame
+              seriesId={seriesId}
+              chapter={selectedChapter.chapter}
+              tabs={tabItems}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              headerLeading={
                 <button
                   type='button'
                   onClick={toggleRail}
@@ -513,13 +515,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     <PanelLeftOpen className='size-4' aria-hidden='true' />
                   )}
                 </button>
-                <h2 className='text-sm sm:text-base font-bold text-studio-ink dark:text-stone-100 truncate'>
-                  Ch.{selectedChapter.chapter.chapterNumber} ·{' '}
-                  {selectedChapter.chapter.title ||
-                    t('production.chapterProduction.untitled', 'Chưa đặt tên')}
-                </h2>
-                <PhasePill phase={selectedChapter.phase} variant='full' dot={true} />
-                <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+              }
+              meta={
+                <>
                   {selectedChapter.pageCount}{' '}
                   {t('production.chapterProduction.pagesCount', 'trang')} ·{' '}
                   {selectedChapter.phase === 'published'
@@ -529,45 +527,31 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                           '',
                       )}`
                     : `${t('production.chapterProduction.dueDateShort', 'Hạn')} ${formatDate(selectedChapter.targetReleaseDate || '')}`}
-                </span>
-              </div>
-
-              <div className='flex-1' />
-
-              <div className='flex items-center gap-2'>
-                <button
-                  type='button'
-                  onClick={() => {
-                    setHistoryDrawerPage(null);
-                    setHistoryDrawerOpen(true);
-                  }}
-                  className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
-                >
-                  <History className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                  <span>{t('production.chapterProduction.historyBtn', 'Lịch sử')}</span>
-                </button>
-
-                <SegTabs
-                  sliding
-                  items={tabItems}
-                  value={activeTab}
-                  onChange={handleTabChange}
-                  aria-label={t('production.chapterProduction.tabsAria', 'Chọn tab sản xuất')}
+                </>
+              }
+              stepper={
+                <ProductionStageStepper
+                  phase={currentPhase}
+                  productionStagesText={productionStagesText}
                 />
-              </div>
-            </div>
-
-            {/* Thanh 3 giai đoạn (Stage Stepper Bar) */}
-            <ProductionStageStepper
-              phase={currentPhase}
-              productionStagesText={productionStagesText}
-            />
-
-            {/* Tab content glides in from the side of the switch (Lucian #416) */}
-            <SegTabPanel
-              value={activeTab}
-              order={tabItems.map((item) => item.id)}
-              className='mt-3.5'
+              }
+              historyOpen={historyDrawerOpen}
+              onHistoryOpenChange={(open) => {
+                if (open) setHistoryDrawerPage(null);
+                setHistoryDrawerOpen(open);
+              }}
+              renderHistory={({ isOpen, onClose }) => (
+                <ChapterHistoryDrawer
+                  isOpen={isOpen}
+                  onClose={onClose}
+                  seriesId={seriesId}
+                  chapterId={selectedChapter.chapter.id}
+                  chapterNumber={selectedChapter.chapter.chapterNumber}
+                  chapterTitle={selectedChapter.chapter.title}
+                  initialPageNumber={historyDrawerPage}
+                  onOpenFullProvenance={() => setProvenanceOpen(true)}
+                />
+              )}
             >
               {activeTab === 'pre' && (
                 <PreProductionTab
@@ -673,8 +657,8 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                   />
                 </div>
               )}
-            </SegTabPanel>
-          </Panel>
+            </ChapterFrame>
+          </div>
         )}
       </div>
 
@@ -687,20 +671,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         onCreated={handleChapterCreated}
         onShowToast={onShowToast}
       />
-
-      {/* Chapter History Drawer */}
-      {selectedChapter && (
-        <ChapterHistoryDrawer
-          isOpen={historyDrawerOpen}
-          onClose={() => setHistoryDrawerOpen(false)}
-          seriesId={seriesId}
-          chapterId={selectedChapter.chapter.id}
-          chapterNumber={selectedChapter.chapter.chapterNumber}
-          chapterTitle={selectedChapter.chapter.title}
-          initialPageNumber={historyDrawerPage}
-          onOpenFullProvenance={() => setProvenanceOpen(true)}
-        />
-      )}
 
       {/* Provenance Modal */}
       {taskGridOpen && selectedChapter && (

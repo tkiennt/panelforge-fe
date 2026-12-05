@@ -12,8 +12,7 @@ import { previewLinkService } from '@/services/previewLink.service';
 import { PreviewLinksModal } from '@/shared/modals/PreviewLinksModal';
 import { useToast } from '@/shared/context/ToastContext';
 import { useEditorQueue } from '@/roles/editor/hooks';
-import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
-import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
+import { type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
@@ -34,6 +33,7 @@ import { GridTab } from '@/shared/features/production/GridTab';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
+import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { ProductionStageStepper } from '@/roles/producer/views/chapter-production/ProductionStageStepper';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { computePhaseProgress, isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
@@ -670,10 +670,14 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
         {/* 3. Panel chương */}
         {selectedChapter && (
-          <div className='min-w-0 bg-studio-paper-pure dark:bg-stone-900 rounded-2xl border border-studio-line-soft/90 dark:border-stone-800 p-4 shadow-xs space-y-3'>
-            {/* Hàng thông tin chương + Nút lịch sử + Tabs */}
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
+          <div className='min-w-0'>
+            <ChapterFrame
+              seriesId={seriesId}
+              chapter={selectedChapter}
+              tabs={tabItems}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              headerLeading={
                 <button
                   type='button'
                   onClick={toggleRail}
@@ -707,21 +711,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                     </span>
                   )}
                 </button>
-                <h2 className='text-base font-bold text-studio-ink dark:text-stone-100 truncate'>
-                  {t('production.chapterShort', 'Ch.')}
-                  {selectedChapter.chapterNumber} ·{' '}
-                  {selectedChapter.title ||
-                    t('production.chapterProduction.untitled', 'Chưa đặt tên')}
-                </h2>
-                <PhasePill chapterStatus={selectedChapter.status} />
-                {chapterMeta && (
-                  <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                    {chapterMeta}
-                  </span>
-                )}
-              </div>
-              <div className='flex flex-wrap items-center gap-3'>
-                {hasPreviewFeedback && (
+              }
+              meta={chapterMeta}
+              actions={
+                hasPreviewFeedback && (
                   <Button
                     variant='secondary'
                     size='sm'
@@ -737,44 +730,52 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                         )
                       : t('production.previewFeedbackButton', 'Phản hồi xem trước')}
                   </Button>
-                )}
-                <Button variant='secondary' size='sm' onClick={() => openChapterHistory()}>
-                  {t('production.historyButton', 'Lịch sử')}
-                </Button>
-
-                <SegTabs
-                  sliding
-                  items={tabItems}
-                  value={activeTab}
-                  onChange={handleTabChange}
-                  aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
+                )
+              }
+              stepper={
+                <>
+                  {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
+                    <Alert
+                      tone='danger'
+                      title={t(
+                        'production.previewFeedbackError',
+                        'Không tải được phản hồi xem trước',
+                      )}
+                      action={
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => void previewFeedbackQuery.refetch()}
+                        >
+                          {t('production.retry', 'Thử lại')}
+                        </Button>
+                      }
+                    />
+                  )}
+                  <ProductionStageStepper
+                    phase={currentChapterPhase}
+                    productionStagesText={productionStagesText}
+                  />
+                </>
+              }
+              historyOpen={isChapterHistoryOpen}
+              onHistoryOpenChange={(open) => {
+                if (open) setHistoryPageNumber(null);
+                setIsChapterHistoryOpen(open);
+              }}
+              renderHistory={({ isOpen, onClose }) => (
+                <ChapterHistoryDrawer
+                  isOpen={isOpen}
+                  onClose={onClose}
+                  seriesId={seriesId}
+                  chapterId={selectedChapter.id}
+                  chapterNumber={selectedChapter.chapterNumber}
+                  chapterTitle={selectedChapter.title}
+                  initialPageNumber={historyPageNumber}
+                  onOpenFullProvenance={() => setIsProvenanceOpen(true)}
                 />
-              </div>
-            </div>
-
-            {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
-              <Alert
-                tone='danger'
-                title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
-                action={
-                  <Button
-                    size='sm'
-                    variant='secondary'
-                    onClick={() => void previewFeedbackQuery.refetch()}
-                  >
-                    {t('production.retry', 'Thử lại')}
-                  </Button>
-                }
-              />
-            )}
-
-            <ProductionStageStepper
-              phase={currentChapterPhase}
-              productionStagesText={productionStagesText}
-            />
-
-            {/* 4. Nội dung tab */}
-            <SegTabPanel value={activeTab} order={tabItems.map((item) => item.id)} className='pt-2'>
+              )}
+            >
               {activeTab === 'script' && (
                 <ScriptTab
                   chapter={selectedChapter}
@@ -884,7 +885,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   />
                 </div>
               )}
-            </SegTabPanel>
+            </ChapterFrame>
           </div>
         )}
       </div>
@@ -904,20 +905,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           chapterStatus={selectedChapter.status}
           workspaceRole='EDITOR'
           onShowToast={(title, desc) => toast.showToast(title, desc)}
-        />
-      )}
-
-      {/* Drawer Lịch sử chương */}
-      {selectedChapter && (
-        <ChapterHistoryDrawer
-          isOpen={isChapterHistoryOpen}
-          onClose={() => setIsChapterHistoryOpen(false)}
-          seriesId={seriesId}
-          chapterId={selectedChapter.id}
-          chapterNumber={selectedChapter.chapterNumber}
-          chapterTitle={selectedChapter.title}
-          initialPageNumber={historyPageNumber}
-          onOpenFullProvenance={() => setIsProvenanceOpen(true)}
         />
       )}
 
