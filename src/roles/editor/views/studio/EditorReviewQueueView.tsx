@@ -129,11 +129,15 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   activeProjectRoles,
   seriesRoles,
 }) => {
-  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
+  const { workspaceId = '', seriesId: paramSeriesId } = useParams<{
+    workspaceId: string;
+    seriesId?: string;
+  }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, lang } = useTranslation('workspace');
 
-  const selectedSeriesId = searchParams.get('series') || 'all';
+  const isSeriesScoped = Boolean(paramSeriesId);
+  const selectedSeriesId = paramSeriesId || searchParams.get('series') || 'all';
   const selectedChapterId = selectedSeriesId === 'all' ? null : searchParams.get('chapter');
   const rawKind = searchParams.get('kind');
   const selectedKind = KINDS.find((k) => k === rawKind) ?? null;
@@ -278,10 +282,11 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   const handleChapterFilterChange = (id: string) =>
     updateParams((next) => setParam(next, 'chapter', id));
   const handleKindFilterChange = (id: string) => updateParams((next) => setParam(next, 'kind', id));
-  const hasFilters = selectedSeriesId !== 'all' || Boolean(selectedChapterId || selectedKind);
+  const hasFilters =
+    (!isSeriesScoped && selectedSeriesId !== 'all') || Boolean(selectedChapterId || selectedKind);
   const clearFilters = () =>
     updateParams((next) => {
-      next.delete('series');
+      if (!isSeriesScoped) next.delete('series');
       next.delete('chapter');
       next.delete('kind');
     });
@@ -455,17 +460,19 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
       {/* 3. Bộ lọc Series ▸ Chương ▸ Loại trên URL (?series=&chapter=&kind=) */}
       <div className='flex flex-wrap items-end gap-3 pt-1' data-testid='review-queue-filters'>
-        <QueueFilterSelect
-          label={t('editorReviewQueue.filterSeries', 'Series')}
-          allLabel={withCount(
-            t('editorReviewQueue.allSeries', 'Tất cả series'),
-            sanitizedQueue.length,
-          )}
-          value={selectedSeriesId === 'all' ? '' : selectedSeriesId}
-          options={seriesOptions}
-          testId='review-queue-series-filter'
-          onChange={handleSeriesFilterChange}
-        />
+        {!isSeriesScoped && (
+          <QueueFilterSelect
+            label={t('editorReviewQueue.filterSeries', 'Series')}
+            allLabel={withCount(
+              t('editorReviewQueue.allSeries', 'Tất cả series'),
+              sanitizedQueue.length,
+            )}
+            value={selectedSeriesId === 'all' ? '' : selectedSeriesId}
+            options={seriesOptions}
+            testId='review-queue-series-filter'
+            onChange={handleSeriesFilterChange}
+          />
+        )}
         <QueueFilterSelect
           label={t('editorReviewQueue.filterChapter', 'Chương')}
           allLabel={t('editorReviewQueue.allChapters', 'Tất cả chương')}

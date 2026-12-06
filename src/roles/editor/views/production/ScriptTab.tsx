@@ -523,6 +523,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
               </div>
             ) : (
               <SubmittedScriptPane
+                variant='embedded'
                 rows={rows}
                 renderText={renderText}
                 marks={marks}
@@ -546,6 +547,54 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
           </section>
 
           <aside className='space-y-3 lg:sticky lg:top-3'>
+            <section className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4'>
+              <div className='mb-2 flex items-center justify-between gap-2'>
+                <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
+                  {t('production.scriptTab.charactersPanelTitle', 'Nhân vật trong chương')}
+                </h3>
+                <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                  {(castQuery.data?.entities ?? []).length}
+                </span>
+              </div>
+              {(castQuery.data?.entities ?? []).length === 0 ? (
+                <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                  {t('production.scriptTab.noCharactersFound', 'Không tìm thấy nhân vật nào.')}
+                </p>
+              ) : (
+                <div className='space-y-1.5'>
+                  {(castQuery.data?.entities ?? []).map((char) => {
+                    const hasCanon = Boolean(char.isCanonLocked || char.boundRevision?.isCanonLocked);
+                    return (
+                      <button
+                        key={char.bibleEntryId || char.name}
+                        type='button'
+                        onClick={() => {
+                          if (char.bibleEntryId) setFocusEntryId(char.bibleEntryId);
+                          setSub('bible');
+                        }}
+                        className='w-full flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm/50 px-2.5 py-1.5 text-left text-xs hover:border-orange-300 hover:bg-studio-accent-soft/40 dark:border-stone-800 dark:bg-stone-800/50 cursor-pointer transition-colors'
+                      >
+                        <span className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
+                          {char.name}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                            hasCanon
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                          }`}
+                        >
+                          {hasCanon
+                            ? t('production.scriptTab.canonReady', 'Đã có canon')
+                            : t('production.scriptTab.canonMissing', 'Chưa canon')}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
             <section className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4'>
               <h3 className='mb-2 text-sm font-bold text-studio-ink dark:text-stone-100'>
                 {t(

@@ -25,6 +25,7 @@ import {
   buildEditorReviewQueueUrl,
   buildSeriesOverviewUrl,
   buildSeriesPath,
+  buildSeriesReviewQueueUrl,
   buildSeriesWorkBoardUrl,
   buildStudioBoardUrl,
   buildStudioOverviewUrl,
@@ -403,11 +404,12 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             icon: Layers,
             label: t('navigation.nav.items.myWork'),
             // Q2: việc của tôi cấp series nằm trên cùng Tổng quan series; `my-work` chỉ còn chuyển hướng.
-            href: role === 'EDITOR' ? buildEditorReviewQueueUrl(ws, sid) : overviewPath,
+            // Editor giữ nguyên ngữ cảnh series khi bấm "Việc của tôi".
+            href: role === 'EDITOR' ? buildSeriesReviewQueueUrl(ws, sid) : overviewPath,
             isActive: viewingFeedback
               ? false
               : role === 'EDITOR'
-                ? undefined
+                ? pathname === series('review-queue') || pathname === myWorkPath
                 : pathname === overviewPath || pathname === myWorkPath,
             badge: alertCount(counts.myWork),
           },

@@ -1165,6 +1165,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     }
                   />
                   <Route
+                    path='review-queue'
+                    element={guard(
+                      ['EDITOR'],
+                      <EditorReviewQueueView
+                        currentUserId={currentUserInfo?.id}
+                        workspaceRole={currentWorkspaceRole}
+                      />,
+                    )}
+                  />
+                  <Route
                     path='my-work'
                     element={
                       <ByRole

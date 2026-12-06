@@ -18,8 +18,8 @@ import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adap
 import { assignmentService } from '@/services/assignment.service';
 import {
   buildChapterProductionUrl,
-  buildEditorReviewQueueUrl,
   buildScriptReviewUrl,
+  buildSeriesReviewQueueUrl,
 } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
@@ -243,7 +243,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     0,
   );
   const disputedCount = seriesQueue.filter((q) => q.kind === 'Dispute').length;
-  const reviewQueueHref = buildEditorReviewQueueUrl(workspaceId, seriesId);
+  const reviewQueueHref = buildSeriesReviewQueueUrl(workspaceId, seriesId);
 
   const subtitle = [
     series?.format,

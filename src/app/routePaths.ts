@@ -54,6 +54,9 @@ export const buildEditorReviewQueueUrl = (workspaceId: string, seriesId?: string
   return withQuery(buildWorkspacePath(workspaceId, 'review-queue'), query);
 };
 
+export const buildSeriesReviewQueueUrl = (workspaceId: string, seriesId: string): string =>
+  buildSeriesPath(workspaceId, seriesId, 'review-queue');
+
 export const buildStudioScheduleUrl = (
   workspaceId: string,
   params?: { view?: 'production' | 'release'; seriesId?: string },
