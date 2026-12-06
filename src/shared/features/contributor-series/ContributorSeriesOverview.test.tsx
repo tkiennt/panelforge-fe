@@ -9,6 +9,7 @@ import { chapterEditionService } from '@/services/chapter-edition.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import type { SeriesActiveTaskDto } from '@/types/pipeline';
+import { bibleCell } from '@/test/bibleCells';
 import { ContributorSeriesOverview, type ContributorRole } from './ContributorSeriesOverview';
 
 vi.mock('@/services/assignment.service', () => ({
@@ -137,6 +138,23 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
         workspaceName: 'Studio',
         reviewQueue: [],
         lots: [],
+        bibleCells: [
+          bibleCell({ waitingChapterNumbers: [3] }),
+          bibleCell({
+            entryId: 'b2',
+            revisionId: 'r2',
+            entryName: 'Vegeta',
+            status: 'ReworkRequired',
+            reworkFeedback: 'Tóc chưa đúng',
+          }),
+          bibleCell({
+            kind: 'WriterComplete',
+            entryId: 'w1',
+            revisionId: null,
+            entryName: 'NHÂN VẬT MỚI',
+            status: null,
+          }),
+        ],
         scriptChapters: [
           {
             seriesId: 's1',
@@ -192,10 +210,12 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     );
     expect(screen.getByTestId('chapter-waiting-c4')).toHaveTextContent('Tới lượt bạn');
     expect(screen.getByTestId('chapter-action-c4')).toHaveAttribute(
-      'href', '/workspaces/ws1/series/s1/script/editor?chapterId=c4',
+      'href',
+      '/workspaces/ws1/series/s1/script/editor?chapterId=c4',
     );
-    expect(screen.getByTestId('panel-chapters').compareDocumentPosition(mine))
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByTestId('panel-chapters').compareDocumentPosition(mine)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     expect(screen.getByTestId('panel-series-progress')).toBeInTheDocument();
     expect(within(screen.getByTestId('panel-others')).getByText('Lan')).toBeInTheDocument();
 
@@ -213,6 +233,11 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
       'href',
       '/workspaces/ws1/series/s1/my-work?view=feedback',
     );
+    expect(within(block).getByTestId('writer-bible-w1')).toHaveAttribute(
+      'href',
+      '/workspaces/ws1/series/s1/bible?entityId=w1',
+    );
+    expect(within(block).queryByTestId('writer-bible-b1')).not.toBeInTheDocument();
     expect(screen.queryByTestId('role-block-artist')).not.toBeInTheDocument();
     expect(screen.queryByTestId('role-block-letterer')).not.toBeInTheDocument();
   });
@@ -225,6 +250,12 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
       '/workspaces/ws1/series/s1/bible?entry=b1',
     );
     expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Vẽ lại');
+    expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Tóc chưa đúng');
+    expect(within(block).queryByTestId('artist-bible-w1')).not.toBeInTheDocument();
+    // Ô Bible nằm ở khối vai, không lặp trong danh sách việc theo chương.
+    expect(
+      within(screen.getByTestId('panel-my-todos')).queryByText(/Goku/),
+    ).not.toBeInTheDocument();
     expect(within(block).queryByText('Bulma')).not.toBeInTheDocument();
     expect(within(block).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByTestId('role-block-writer')).not.toBeInTheDocument();

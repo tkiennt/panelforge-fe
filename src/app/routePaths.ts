@@ -269,10 +269,18 @@ export const buildTaskReviewUrl = (
 export const buildBibleUrl = (
   workspaceId: string,
   seriesId: string,
-  params?: { entry?: string | null; search?: string | null },
+  params?: {
+    entry?: string | null;
+    search?: string | null;
+    /** Mở thẳng khung Chi tiết của mục (mọi vai), kèm `revisionId` để chọn đúng thời kỳ. */
+    entityId?: string | null;
+    revisionId?: string | null;
+  },
 ): string => {
   const query = new URLSearchParams();
   if (params?.entry) query.set('entry', params.entry);
+  if (params?.entityId) query.set('entityId', params.entityId);
+  if (params?.entityId && params.revisionId) query.set('revisionId', params.revisionId);
   if (params?.search) query.set('search', params.search);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'bible'), query);
 };

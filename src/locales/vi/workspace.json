@@ -1452,7 +1452,8 @@
     "state": {
       "rework": "Cần sửa",
       "toReview": "Cần duyệt",
-      "waitingReview": "Chờ duyệt"
+      "waitingReview": "Chờ duyệt",
+      "toLock": "Chờ khoá"
     },
     "action": {
       "start": "Bắt đầu",
@@ -1460,7 +1461,8 @@
       "fix": "Sửa",
       "review": "Duyệt",
       "view": "Xem",
-      "openTranslation": "Mở bàn dịch"
+      "openTranslation": "Mở bàn dịch",
+      "openBible": "Mở Bible"
     },
     "kpi": {
       "rework": "Cần sửa",
@@ -1468,7 +1470,18 @@
       "startable": "Có thể bắt đầu",
       "overdue": "Quá hạn"
     },
-    "kpiFiltering": "Đang lọc · bấm lại để bỏ"
+    "kpiFiltering": "Đang lọc · bấm lại để bỏ",
+    "bible": {
+      "chip": "Bible",
+      "kind": {
+        "ArtistDesign": "Cần vẽ concept",
+        "EditorLock": "Chờ khoá Canon",
+        "WriterComplete": "Hoàn thiện mục nháp",
+        "GateBlock": "Bible chặn Gate 1"
+      },
+      "waitingChapters": "Chương chờ: {chapters}",
+      "reworkReason": "Lý do vẽ lại: {reason}"
+    }
   },
   "editorOverview": {
     "greeting": "Chào {name}",
@@ -2152,7 +2165,8 @@
       "other": "Công đoạn khác",
       "review": "Duyệt trang",
       "chapterReview": "Duyệt cả chương",
-      "overdue": "{count} quá hạn"
+      "overdue": "{count} quá hạn",
+      "bible": "Bible"
     },
     "status": {
       "Unassigned": "Chưa giao",
@@ -2289,6 +2303,10 @@
       "fix": "Cần sửa",
       "done": "Hoàn thành",
       "todo": "Chưa giao"
+    },
+    "bible": {
+      "gateBlock": "Chặn Gate 1 · {count} mục",
+      "rework": "Vẽ lại concept"
     }
   },
   "contributorOverview": {

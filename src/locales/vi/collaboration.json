@@ -110,6 +110,11 @@
         "Approved": "Đã duyệt",
         "Published": "Đã phát hành"
       }
+    },
+    "editorBibleLock": {
+      "title": "Chờ khoá Canon",
+      "waitingChapters": "Chương đang chờ: {chapters}",
+      "noChapter": "Chưa có chương nào chờ"
     }
   },
   "card": {

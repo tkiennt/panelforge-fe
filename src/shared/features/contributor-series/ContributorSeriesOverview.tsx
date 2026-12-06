@@ -52,8 +52,6 @@ export interface ContributorSeriesOverviewProps {
 
 /** Việc người khác hiện tối đa bấy nhiêu dòng; còn lại mở Bảng việc. */
 const OTHERS_LIMIT = 8;
-/** Bible: mục còn Nháp hoặc bị trả vẽ lại là "cần vẽ" (cùng điều kiện với badge sidebar). */
-const BIBLE_TO_DRAW = new Set(['Draft', 'ReworkRequired']);
 
 const LoadError: React.FC<{ title: string; onRetry: () => void; retryLabel: string }> = ({
   title,
@@ -109,19 +107,35 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   const designQueueQuery = useQuery({
     queryKey: ['bible-design-queue', seriesId],
     queryFn: () => bibleService.getBibleDesignQueue(seriesId),
-    enabled: Boolean(seriesId) && role !== 'LETTERER',
+    enabled: Boolean(seriesId) && role === 'WRITER',
     staleTime: 30 * 1000,
   });
   const board = useTaskBoardData(workspaceId, 'series', seriesId, { creator: true });
   const boardError = board.seriesErrors[0];
 
-  const todos = useMemo(() => filterTodos(allTodos, { workspaceId, seriesId }), [allTodos, workspaceId, seriesId]);
-  const scriptChapterIds = new Set(todos.filter((todo) => todo.kind === 'script').map((todo) => todo.chapterId));
+  const seriesTodos = useMemo(
+    () => filterTodos(allTodos, { workspaceId, seriesId }),
+    [allTodos, workspaceId, seriesId],
+  );
+  // TASK-44.3: ô việc Bible (từ /me/work) hiện ở khối của vai, không lặp trong danh sách theo chương.
+  const todos = useMemo(() => seriesTodos.filter((todo) => todo.kind !== 'bible'), [seriesTodos]);
+  const bibleTodos = useMemo(
+    () => filterTodos(seriesTodos, { kind: 'bible', role }),
+    [seriesTodos, role],
+  );
+  const scriptChapterIds = new Set(
+    todos.filter((todo) => todo.kind === 'script').map((todo) => todo.chapterId),
+  );
 
   const chapterRows = useMemo(
-    () => buildChapterQueue(chaptersQuery.data?.items ?? [], board.tasks, todos, {
-      workspaceId, seriesId, viewerId: currentUserId, role, now,
-    }),
+    () =>
+      buildChapterQueue(chaptersQuery.data?.items ?? [], board.tasks, todos, {
+        workspaceId,
+        seriesId,
+        viewerId: currentUserId,
+        role,
+        now,
+      }),
     [chaptersQuery.data, board.tasks, todos, workspaceId, seriesId, currentUserId, role, now],
   );
   const stageProgress = useMemo(() => buildStageProgress(board.tasks), [board.tasks]);
@@ -254,7 +268,9 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                           <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-studio-ink-subtle'>
                             <PhasePill chapterStatus={row.status} variant='short' />
                             {row.pageCount > 0 && (
-                              <span>{t('contributorSeries.chapters.pages', { n: row.pageCount })}</span>
+                              <span>
+                                {t('contributorSeries.chapters.pages', { n: row.pageCount })}
+                              </span>
                             )}
                             {row.myTotal > 0 && (
                               <span>
@@ -305,7 +321,9 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                               )}
                             </>
                           ) : (
-                            <span className='text-xs text-studio-ink-subtle'>{t('contributorSeries.chapters.noDue')}</span>
+                            <span className='text-xs text-studio-ink-subtle'>
+                              {t('contributorSeries.chapters.noDue')}
+                            </span>
                           )}
                         </td>
                         <td className='px-3 py-3'>
@@ -371,15 +389,16 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
             }
             designQueue={designQueueQuery.data}
             designQueueError={designQueueQuery.isError}
+            bibleTodos={bibleTodos}
             feedbackHref={`${buildSeriesPath(workspaceId, seriesId, 'my-work')}?view=feedback`}
           />
         )}
         {role === 'ARTIST' && (
           <ArtistBlock
-            items={designQueueQuery.data}
-            isLoading={designQueueQuery.isPending}
-            isError={designQueueQuery.isError}
-            onRetry={() => void designQueueQuery.refetch()}
+            items={bibleTodos}
+            isLoading={todosLoading}
+            isError={todosError}
+            onRetry={() => void myWorkQuery.refetch()}
             entryHref={(entryId) => buildBibleUrl(workspaceId, seriesId, { entry: entryId })}
           />
         )}
@@ -472,6 +491,7 @@ const WriterBlock: React.FC<{
   reworkCells: number;
   designQueue?: BibleDesignQueueItemDto[];
   designQueueError: boolean;
+  bibleTodos: MyTodo[];
   feedbackHref: string;
 }> = ({
   todos,
@@ -480,6 +500,7 @@ const WriterBlock: React.FC<{
   reworkCells,
   designQueue,
   designQueueError,
+  bibleTodos,
   feedbackHref,
 }) => {
   const { t } = useTranslation('workspace');
@@ -529,6 +550,26 @@ const WriterBlock: React.FC<{
               ))}
             </BlockList>
           )}
+          {bibleTodos.length > 0 && (
+            <BlockList>
+              {bibleTodos.map((todo) => (
+                <li key={todo.key} className='py-2'>
+                  <Link
+                    to={todo.href}
+                    className='focus-ring flex items-center gap-2 rounded'
+                    data-testid={`writer-bible-${todo.bibleCell?.entryId}`}
+                  >
+                    <span className='min-w-0 flex-1 truncate text-sm font-semibold text-studio-ink hover:underline dark:text-stone-100'>
+                      {todo.bibleCell?.entryName}
+                    </span>
+                    <Badge tone='ai' size='sm'>
+                      {t('myTodos.bible.kind.WriterComplete')}
+                    </Badge>
+                  </Link>
+                </li>
+              ))}
+            </BlockList>
+          )}
           {!designQueueError && (
             <Link
               to={feedbackHref}
@@ -551,14 +592,15 @@ const WriterBlock: React.FC<{
 };
 
 const ArtistBlock: React.FC<{
-  items?: BibleDesignQueueItemDto[];
+  items: MyTodo[];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
   entryHref: (entryId: string) => string;
 }> = ({ items, isLoading, isError, onRetry, entryHref }) => {
   const { t } = useTranslation('workspace');
-  const toDraw = (items ?? []).filter((i) => BIBLE_TO_DRAW.has(String(i.reviewStatus)));
+  // TASK-44.3: cùng nguồn ô việc Bible với Việc của tôi và sidebar (ArtistDesign, vẽ lại trước).
+  const toDraw = items.filter((todo) => todo.bibleCell?.kind === 'ArtistDesign');
 
   return (
     <Panel
@@ -580,34 +622,43 @@ const ArtistBlock: React.FC<{
         <EmptyState title={t('contributorSeries.artist.empty')} />
       ) : (
         <BlockList>
-          {toDraw.map((item) => (
-            <li key={item.entryId} className='py-2'>
-              <Link
-                to={entryHref(item.entryId)}
-                className='focus-ring flex items-center gap-2 rounded'
-                data-testid={`artist-bible-${item.entryId}`}
-              >
-                <span className='min-w-0 flex-1'>
-                  <span className='block truncate text-sm font-semibold text-studio-ink hover:underline dark:text-stone-100'>
-                    {item.name}
-                    {item.variantLabel ? ` · ${item.variantLabel}` : ''}
-                  </span>
-                  {(item.waitingChapterNumbers?.length ?? 0) > 0 && (
-                    <span className='block text-xs text-studio-ink-subtle dark:text-stone-400'>
-                      {t('contributorSeries.artist.waitingChapters', {
-                        chapters: (item.waitingChapterNumbers ?? []).join(', '),
-                      })}
+          {toDraw.map((todo) => {
+            const cell = todo.bibleCell!;
+            const rework = cell.status === 'ReworkRequired';
+            return (
+              <li key={todo.key} className='py-2'>
+                <Link
+                  to={entryHref(cell.entryId ?? '')}
+                  className='focus-ring flex items-center gap-2 rounded'
+                  data-testid={`artist-bible-${cell.entryId}`}
+                >
+                  <span className='min-w-0 flex-1'>
+                    <span className='block truncate text-sm font-semibold text-studio-ink hover:underline dark:text-stone-100'>
+                      {cell.entryName}
+                      {cell.stageName ? ` · ${cell.stageName}` : ''}
                     </span>
-                  )}
-                </span>
-                <Badge tone={item.reviewStatus === 'ReworkRequired' ? 'danger' : 'ai'} size='sm'>
-                  {item.reviewStatus === 'ReworkRequired'
-                    ? t('contributorSeries.artist.rework')
-                    : t('contributorSeries.artist.draft')}
-                </Badge>
-              </Link>
-            </li>
-          ))}
+                    {cell.waitingChapterNumbers.length > 0 && (
+                      <span className='block text-xs text-studio-ink-subtle dark:text-stone-400'>
+                        {t('contributorSeries.artist.waitingChapters', {
+                          chapters: cell.waitingChapterNumbers.join(', '),
+                        })}
+                      </span>
+                    )}
+                    {rework && cell.reworkFeedback && (
+                      <span className='block text-xs text-rose-700 dark:text-rose-300'>
+                        {t('myTodos.bible.reworkReason', { reason: cell.reworkFeedback })}
+                      </span>
+                    )}
+                  </span>
+                  <Badge tone={rework ? 'danger' : 'ai'} size='sm'>
+                    {rework
+                      ? t('contributorSeries.artist.rework')
+                      : t('contributorSeries.artist.draft')}
+                  </Badge>
+                </Link>
+              </li>
+            );
+          })}
         </BlockList>
       )}
     </Panel>

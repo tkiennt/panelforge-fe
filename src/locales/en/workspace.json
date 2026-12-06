@@ -1452,7 +1452,8 @@
     "state": {
       "rework": "Needs changes",
       "toReview": "To review",
-      "waitingReview": "Awaiting review"
+      "waitingReview": "Awaiting review",
+      "toLock": "To lock"
     },
     "action": {
       "start": "Start",
@@ -1460,7 +1461,8 @@
       "fix": "Fix",
       "review": "Review",
       "view": "View",
-      "openTranslation": "Open translation desk"
+      "openTranslation": "Open translation desk",
+      "openBible": "Open Bible"
     },
     "kpi": {
       "rework": "Needs fixes",
@@ -1468,7 +1470,18 @@
       "startable": "Ready to start",
       "overdue": "Overdue"
     },
-    "kpiFiltering": "Filtering · click again to clear"
+    "kpiFiltering": "Filtering · click again to clear",
+    "bible": {
+      "chip": "Bible",
+      "kind": {
+        "ArtistDesign": "Draw concept",
+        "EditorLock": "Waiting for Canon lock",
+        "WriterComplete": "Complete draft entry",
+        "GateBlock": "Bible blocks Gate 1"
+      },
+      "waitingChapters": "Waiting chapters: {chapters}",
+      "reworkReason": "Rework reason: {reason}"
+    }
   },
   "editorOverview": {
     "greeting": "Hello {name}",
@@ -2152,7 +2165,8 @@
       "other": "Other stages",
       "review": "Page review",
       "chapterReview": "Chapter review",
-      "overdue": "{count} overdue"
+      "overdue": "{count} overdue",
+      "bible": "Bible"
     },
     "status": {
       "Unassigned": "Unassigned",
@@ -2289,6 +2303,10 @@
       "fix": "Needs changes",
       "done": "Done",
       "todo": "Unassigned"
+    },
+    "bible": {
+      "gateBlock": "Blocks Gate 1 · {count} entries",
+      "rework": "Redraw concept"
     }
   },
   "contributorOverview": {

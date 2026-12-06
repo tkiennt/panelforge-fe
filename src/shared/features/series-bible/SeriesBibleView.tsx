@@ -713,6 +713,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     void queryClient.invalidateQueries({ queryKey: ['bible-design-queue', effectiveSeries.id] });
     void queryClient.invalidateQueries({ queryKey: ['bible-entry-history', effectiveSeries.id] });
   }, [refreshTrigger, workbenchOpen, effectiveSeries?.id, queryClient]);
+  // TASK-44.3/44.4: nộp concept, khoá, trả vẽ lại, tạo nháp đổi ô việc Bible ở Việc của tôi, Bảng việc, sidebar.
+  useEffect(() => {
+    if (!effectiveSeries?.id || refreshTrigger === 0) return;
+    void queryClient.invalidateQueries({ queryKey: ['me', 'work'] });
+    void queryClient.invalidateQueries({ queryKey: ['bible-work-cells', effectiveSeries.id] });
+  }, [refreshTrigger, effectiveSeries?.id, queryClient]);
   const [targetQueueRevisionId, setTargetQueueRevisionId] = useState<string | null>(null);
 
   const handleOpenAddRevision = async (

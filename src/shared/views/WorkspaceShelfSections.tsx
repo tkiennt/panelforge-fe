@@ -204,7 +204,8 @@ export const TodayTasks: React.FC<{
                       {a.stageName}
                       <span className='font-normal text-studio-ink-muted'>
                         {' '}
-                        · {a.seriesTitle} · Ch.{a.chapterNumber}
+                        · {a.seriesTitle}
+                        {a.chapterNumber ? ` · Ch.${a.chapterNumber}` : ''}
                         {a.scopeLabel ? ` · ${a.scopeLabel}` : ''}
                       </span>
                     </p>

@@ -110,6 +110,11 @@
         "Approved": "Approved",
         "Published": "Published"
       }
+    },
+    "editorBibleLock": {
+      "title": "Waiting for Canon lock",
+      "waitingChapters": "Waiting chapters: {chapters}",
+      "noChapter": "No chapter waiting yet"
     }
   },
   "card": {

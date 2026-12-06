@@ -1,6 +1,7 @@
 // src/services/bible.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import type { BibleWorkCellDto } from '@/types/pipeline';
 
 export type BibleCategory =
   'Character' | 'Location' | 'Prop' | 'Terminology' | 'StyleRule' | 'PlotFact' | number;
@@ -351,6 +352,21 @@ export const bibleService = {
       return response.data;
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.supersedeRevisionFailed'));
+    }
+  },
+
+  /**
+   * TASK-44.1: ô việc Bible của series (ArtistDesign, EditorLock, WriterComplete, GateBlock).
+   * `mine=true` chỉ trả ô vai Series của người gọi làm được, không có GateBlock.
+   */
+  async getBibleWorkCells(seriesId: string, mine = false): Promise<BibleWorkCellDto[]> {
+    try {
+      const response = await axiosClient.get(`/series/${seriesId}/bible/work-cells`, {
+        params: { mine },
+      });
+      return response.data ?? [];
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.getWorkCellsFailed'));
     }
   },
 
