@@ -262,6 +262,7 @@ describe('PhasePill & chapterStatusToPhase', () => {
     expect(chapterStatusToPhase('ChapterApproved')).toBe('postProduction');
     expect(chapterStatusToPhase('HandedOffAndPublished')).toBe('published');
     expect(chapterStatusToPhase({ status: 'InProduction' })).toBe('production');
+    expect(chapterStatusToPhase({ status: 'ChapterApproved', isHandedOff: true })).toBe('published');
   });
 
   it('renders PhasePill with full and short labels', () => {

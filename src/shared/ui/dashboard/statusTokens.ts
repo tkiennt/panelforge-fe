@@ -135,11 +135,11 @@ export const phaseTokens: Record<ProductionPhaseKey, PhaseToken> = {
     defaultFullLabel: 'Đã phát hành',
     defaultShortLabel: 'Đã phát hành',
     defaultLowerLabel: 'đã phát hành',
-    dot: 'bg-stone-400 dark:bg-stone-500',
-    chip: 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
-    text: 'text-stone-600 dark:text-stone-400',
-    fill: 'fill-stone-400 dark:fill-stone-500',
-    stroke: 'stroke-stone-400 dark:stroke-stone-500',
+    dot: 'bg-teal-500 dark:bg-teal-400',
+    chip: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60',
+    text: 'text-teal-600 dark:text-teal-400',
+    fill: 'fill-teal-500 dark:fill-teal-400',
+    stroke: 'stroke-teal-500 dark:stroke-teal-400',
   },
 };
 

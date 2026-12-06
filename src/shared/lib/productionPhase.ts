@@ -56,8 +56,11 @@ export type ChapterProductionPhase =
  * - 'HandedOffAndPublished' -> 'published'
  */
 export const chapterStatusToPhase = (
-  statusOrRow?: string | { status?: string | null } | null,
+  statusOrRow?: string | { status?: string | null; isHandedOff?: boolean | null } | null,
 ): ChapterProductionPhase => {
+  if (typeof statusOrRow === 'object' && statusOrRow !== null && statusOrRow.isHandedOff) {
+    return 'published';
+  }
   const status =
     typeof statusOrRow === 'object' && statusOrRow !== null ? statusOrRow.status : statusOrRow;
 

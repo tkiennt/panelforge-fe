@@ -31,7 +31,7 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
   hideStage,
   parallelStageIds,
   compact,
-  className = 'flex-wrap overflow-x-visible',
+  className = 'flex-nowrap overflow-x-auto',
 }) => {
   const gateStageId = useMemo(
     () =>
@@ -42,10 +42,19 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
   );
 
   const stages: StepperStage[] = useMemo(() => {
+    const pipelineById = new Map(pipelineStages.map((p) => [p.id, p]));
     const gridStages = taskGrid?.stages;
     const source =
       gridStages && gridStages.length > 0
-        ? gridStages.filter((s) => s.isEnabled !== false)
+        ? gridStages.filter((s) => {
+            if (s.isEnabled === false) return false;
+            const base = pipelineById.get(s.id);
+            if (base?.isTerminal) return false;
+            if (String(s.allowedRole ?? base?.allowedRole ?? '').toLowerCase() === 'writer') {
+              return false;
+            }
+            return true;
+          })
         : pipelineStages.filter(
             (s) =>
               s.isEnabled !== false &&
@@ -55,11 +64,21 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
     return [...source]
       .filter((s) => !hideStage?.(s))
       .sort((a, b) => a.stageOrder - b.stageOrder)
-      .map((s) => ({
-        id: s.id,
-        name: s.name,
-        isParallel: parallelStageIds?.includes(s.id) ?? false,
-      }));
+      .map((s) => {
+        const base = pipelineById.get(s.id);
+        const role = String(s.allowedRole ?? base?.allowedRole ?? '').toLowerCase();
+        const granularity =
+          'granularity' in s ? s.granularity : undefined;
+        const isChapterReview =
+          role === 'editor' &&
+          (granularity === 'Chapter' || base?.slug?.toLowerCase() === 'review');
+        return {
+          id: s.id,
+          name: s.name,
+          isParallel: parallelStageIds?.includes(s.id) ?? false,
+          isChapterReview,
+        };
+      });
   }, [taskGrid?.stages, pipelineStages, hideStage, parallelStageIds]);
 
   return (

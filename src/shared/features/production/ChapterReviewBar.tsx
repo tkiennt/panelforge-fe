@@ -39,6 +39,7 @@ interface ChapterReviewBarProps {
   taskGrid: TaskGridDto | undefined;
   pageIds: string[];
   canConfirm: boolean;
+  onOpenReadTab?: () => void;
   onConfirmed?: () => void;
 }
 
@@ -48,6 +49,7 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
   taskGrid,
   pageIds,
   canConfirm,
+  onOpenReadTab,
   onConfirmed,
 }) => {
   const { t } = useTranslation('production');
@@ -60,6 +62,8 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
     mutationFn: () => assignmentService.confirmChapterReview(chapterId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: taskGridQueryKey(chapterId) });
+      void queryClient.invalidateQueries({ queryKey: ['chapters'] });
+      void queryClient.invalidateQueries({ queryKey: ['chapter', chapterId] });
       onConfirmed?.();
     },
   });
@@ -72,16 +76,27 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
     <section
       data-testid='chapter-review-bar'
       className={cn(
-        'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3',
+        'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
         isConfirmed
           ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30'
-          : 'border-studio-line-soft bg-studio-paper-pure dark:border-stone-800 dark:bg-stone-900',
+          : allFinal
+            ? 'border-orange-300 bg-studio-accent-soft/80 shadow-xs dark:border-orange-800 dark:bg-orange-950/30'
+            : 'border-studio-line-soft bg-studio-paper-pure dark:border-stone-800 dark:bg-stone-900',
       )}
     >
-      <BookCheck
-        className='w-4 h-4 shrink-0 text-studio-ink-muted dark:text-stone-300'
+      <span
+        className={cn(
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+          isConfirmed
+            ? 'bg-emerald-600 text-white'
+            : allFinal
+              ? 'bg-orange-500 text-white'
+              : 'bg-studio-paper-warm text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
+        )}
         aria-hidden='true'
-      />
+      >
+        <BookCheck className='w-4 h-4' />
+      </span>
       <div className='min-w-0 flex-1'>
         <p className='text-sm font-semibold text-studio-ink dark:text-stone-100'>
           {t('production.readTab.chapterReview.title')}
@@ -90,7 +105,7 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
           </span>
         </p>
         {!isConfirmed && (
-          <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+          <p className='text-xs text-studio-ink-muted dark:text-stone-300'>
             {allFinal
               ? t('production.readTab.chapterReview.hint')
               : t('production.readTab.chapterReview.waitingPages')}
@@ -108,16 +123,25 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
           {t('production.readTab.chapterReview.confirmed')}
         </span>
       ) : (
-        canConfirm && (
-          <Button
-            size='sm'
-            disabled={!allFinal || confirm.isPending}
-            onClick={() => confirm.mutate()}
-            data-testid='confirm-chapter-review'
-          >
-            {t('production.readTab.chapterReview.confirm')}
-          </Button>
-        )
+        <div className='flex items-center gap-2'>
+          {onOpenReadTab && (
+            <Button size='sm' variant='secondary' onClick={onOpenReadTab}>
+              {t('production.tabs.read', 'Đọc chương')}
+            </Button>
+          )}
+          {canConfirm && (
+            <Button
+              size='sm'
+              variant='primary'
+              loading={confirm.isPending}
+              disabled={!allFinal || confirm.isPending}
+              onClick={() => confirm.mutate()}
+              data-testid='confirm-chapter-review'
+            >
+              {t('production.readTab.chapterReview.confirm')}
+            </Button>
+          )}
+        </div>
       )}
     </section>
   );

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SeriesCrewView } from './SeriesCrewView';
@@ -26,6 +26,7 @@ vi.mock('@/services/series.service', () => ({
     getSeriesById: vi.fn(),
     getSeriesMembers: vi.fn(),
     getSeriesProgress: vi.fn(),
+    removeSeriesMember: vi.fn(),
   },
 }));
 
@@ -217,67 +218,25 @@ describe('SeriesCrewView (P08)', () => {
     );
   };
 
-  it('renders chapter columns with PhasePill and crew members rows', async () => {
-    // Ch.1 (InProduction) lấy từ task grid cho u1
-    vi.mocked(assignmentService.getTaskGrid).mockImplementation(async (chapterId) => {
-      if (chapterId === 'c1') {
-        return {
-          chapterId: 'c1',
-          stages: [
-            {
-              id: 'stg-1',
-              name: 'Phác thảo',
-              stageOrder: 1,
-              isApprovalGate: false,
-              granularity: 'Page',
-              isEnabled: true,
-              prerequisiteStageIds: [],
-            },
-          ],
-          pages: [{ id: 'p1', pageNumber: 1 }],
-          tasks: [
-            {
-              id: 'task-1',
-              pipelineStageId: 'stg-1',
-              pageId: 'p1',
-              status: 'InProgress',
-              assigneeUserId: 'u1',
-              isInputOutdated: false,
-              isStartable: true,
-              rowVersion: 1,
-            },
-          ],
-          lots: [],
-        };
-      }
-      return { chapterId, stages: [], pages: [], tasks: [], lots: [] };
-    });
+  it('hiển thị danh sách nhân sự gồm Tên, Vai trò, Email, SĐT và nút Xóa (không hiển thị bảng phân công)', async () => {
+    vi.mocked(seriesService.removeSeriesMember).mockResolvedValue(undefined as never);
 
     renderComponent();
 
-    // Tiêu đề & các cột chương (chờ data load xong)
-    expect(await screen.findByText('Ch.1')).toBeInTheDocument();
-    expect(await screen.findByText('Ch.2')).toBeInTheDocument();
-
-    // Hàng thành viên trong bảng crew
-    const crewRows = screen.getByTestId('crew-table-body');
+    const crewRows = await screen.findByTestId('crew-table-body');
     expect(crewRows).toHaveTextContent('Minh Anh');
+    expect(crewRows).toHaveTextContent('minh@example.com');
     expect(crewRows).toHaveTextContent('Hà Vy');
+    expect(crewRows).toHaveTextContent('ha@example.com');
+    expect(screen.queryByText('+ Phân công')).not.toBeInTheDocument();
 
-    // Mô tả phân công của Minh Anh ở Ch.1
-    expect(screen.getByText('Phác thảo · Tr.1')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('remove-crew-member-u1'));
+    const modal = await screen.findByTestId('lucian-confirm-modal');
+    fireEvent.click(within(modal).getByTestId('confirm-accept-btn'));
 
-    // Ô chưa phân công hiển thị "—"
-    const dashes = screen.getAllByText('—');
-    expect(dashes.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('displays warning when chapters are missing required pipeline assignments', async () => {
-    // Ch.1 và Ch.2 đều chưa có phân công nào
-    renderComponent();
-
-    // Cảnh báo chưa phân công đủ
-    expect(await screen.findByText(/chưa phân công đủ Phác thảo \/ Đi nét/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(seriesService.removeSeriesMember).toHaveBeenCalledWith('ws-1', 'ser-1', 'u1');
+    });
   });
 
   it('renders workload table by person', async () => {
@@ -296,14 +255,5 @@ describe('SeriesCrewView (P08)', () => {
       expect(rows).toHaveTextContent('Hà Vy');
       expect(rows).toHaveTextContent('5'); // Open tasks of Minh Anh
     });
-  });
-
-  it('opens ChapterAssignmentsModal when clicking "+ Phân công"', async () => {
-    renderComponent();
-
-    const assignBtn = await screen.findByText('+ Phân công');
-    fireEvent.click(assignBtn);
-
-    expect(await screen.findByTestId('chapter-assignments-modal')).toBeInTheDocument();
   });
 });

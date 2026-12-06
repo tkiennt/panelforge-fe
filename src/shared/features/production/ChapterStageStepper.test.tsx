@@ -128,4 +128,24 @@ describe('ChapterStageStepper (L04)', () => {
       ),
     ).toBe('Phác thảo');
   });
+
+  it('không thêm bước Duyệt trang cuối khi pipeline đã có stage Duyệt cấp chương', () => {
+    const t = (_key: string, pOrF?: any, fallback?: string) =>
+      typeof pOrF === 'string' ? pOrF : fallback || _key;
+    const steps = buildChapterStageSteps(
+      {
+        phase: 'production',
+        isScriptFrozen: true,
+        stages: [
+          { id: 's-1', name: 'Phác thảo' },
+          { id: 's-review', name: 'Duyệt', isChapterReview: true },
+        ],
+        gateStageId: null,
+        tasks: [],
+      },
+      t,
+    );
+    expect(steps.some((s) => s.key === 's-review')).toBe(true);
+    expect(steps.some((s) => s.key === 'final-review')).toBe(false);
+  });
 });

@@ -1,11 +1,19 @@
 import { chapterStatusToPhase, type ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
 import type { ChapterProgressDto } from '@/services/series.service';
 
-export function resolveChapterPhase(status?: string | null): ProductionPhaseKey {
-  if (status === 'Published' || status === 'HandedOffAndPublished') return 'published';
-  if (status === 'ChapterApproved') return 'postProduction';
-  if (status === 'InProduction') return 'production';
-  return chapterStatusToPhase(status);
+export function resolveChapterPhase(
+  statusOrChapter?: string | { status?: string | null; isHandedOff?: boolean | null } | null,
+): ProductionPhaseKey {
+  if (typeof statusOrChapter === 'object' && statusOrChapter !== null) {
+    if (statusOrChapter.isHandedOff) return 'published';
+    return resolveChapterPhase(statusOrChapter.status);
+  }
+  if (statusOrChapter === 'Published' || statusOrChapter === 'HandedOffAndPublished') {
+    return 'published';
+  }
+  if (statusOrChapter === 'ChapterApproved') return 'postProduction';
+  if (statusOrChapter === 'InProduction') return 'production';
+  return chapterStatusToPhase(statusOrChapter);
 }
 
 export function computePhaseProgress(
