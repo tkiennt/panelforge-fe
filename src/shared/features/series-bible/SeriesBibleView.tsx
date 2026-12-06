@@ -557,6 +557,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         ),
       );
       setRefreshTrigger((prev) => prev + 1);
+      return updatedRev;
     } catch (err: any) {
       onShowToast(
         t('bible.view.lockCanonErrorTitle', 'Lỗi khoá phiên bản'),
@@ -1152,29 +1153,25 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     entity: BibleEntity,
     revision: BibleEntryRevisionDto | null,
     file: File,
-  ): Promise<boolean> => {
+  ): Promise<BibleEntryRevisionDto | false> => {
     if (!effectiveSeries?.id) return false;
     try {
       const uploaded = await bibleService.uploadReferenceImage(effectiveSeries.id, file);
-      const effectiveRevision = rawEntries[entity.id]?.effectiveRevision ?? revision;
-      const queueItem = designQueue.find((item) => item.entryId === entity.id);
-      await bibleService.submitConceptArt(effectiveSeries.id, entity.id, {
+      const targetRevision = revision ?? rawEntries[entity.id]?.effectiveRevision;
+      const submitted = await bibleService.submitConceptArt(effectiveSeries.id, entity.id, {
         referenceImageUrl: uploaded.url,
         assetSha256: uploaded.sha256,
-        variantLabel: effectiveRevision ? getRevisionVariantLabel(effectiveRevision) : '',
+        variantLabel: targetRevision ? getRevisionVariantLabel(targetRevision) : '',
         summary:
-          effectiveRevision?.reviewStatus === 'ReworkRequired'
+          targetRevision?.reviewStatus === 'ReworkRequired'
             ? t('bible.view.revisionSummaryRework', 'Nộp bản vẽ sửa đổi theo nhận xét')
             : t('bible.view.revisionSummarySubmit', 'Nộp bản vẽ Concept Art'),
         name: entity.name,
         subtitle: entity.subtitle,
         description: entity.description,
-        expectedVersionNumber: effectiveRevision?.versionNumber,
-        revisionId: queueItem?.revisionId ?? undefined,
+        expectedVersionNumber: targetRevision?.versionNumber,
+        revisionId: targetRevision?.id,
       });
-      setSelectedEntity((current) =>
-        current?.id === entity.id ? { ...current, imageUrl: uploaded.url } : current,
-      );
       setRefreshTrigger((current) => current + 1);
       onShowToast(
         t('bible.view.saveRevisionSuccessConcept', 'Đã nộp bản vẽ Concept Art'),
@@ -1184,7 +1181,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           `Đã gửi bản vẽ Concept Art cho ${entity.name}.`,
         ),
       );
-      return true;
+      return submitted;
     } catch (err: any) {
       onShowToast(
         t('bible.view.revisionImageUploadErrorTitle', 'Không thể nộp bản vẽ'),
@@ -2551,6 +2548,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onSelectEntity={setSelectedEntity}
           rawEntry={rawEntries[selectedEntity.id]}
           initialRevisionId={workbenchRevisionId}
+          historyRefreshKey={refreshTrigger}
           isProducer={isProducer}
           isArtist={isArtist}
           isWriter={isWriter}

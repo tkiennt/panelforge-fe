@@ -80,6 +80,19 @@ describe('BibleEntityDetailModal UX/UI', () => {
     vi.clearAllMocks();
   });
 
+  const expectArtworkStatus = (label: string) => {
+    for (const id of [
+      'bible-artwork-status',
+      'bible-handoff-artwork-status',
+      'bible-drawing-status',
+    ]) {
+      expect(screen.getByTestId(id)).toHaveTextContent(label);
+    }
+    expect(
+      screen.getByTestId('bible-status-strip').querySelector('[aria-current="step"]'),
+    ).toHaveTextContent(label);
+  };
+
   it('renders inline inside the App Shell content without locking body scroll', () => {
     const { container } = render(<BibleEntityDetailModal {...defaultProps} />);
 
@@ -192,7 +205,98 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
     expect(await screen.findByAltText('concept.jpg')).toBeInTheDocument();
     expect(screen.queryByText(/Chưa có ảnh Reference Sheet/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Sẵn sàng nộp');
+    expectArtworkStatus('Ảnh xem trước · Chưa nộp duyệt');
+    fireEvent.click(screen.getByRole('button', { name: /^(huỷ|hủy)$/i }));
+    expectArtworkStatus('Chờ bản vẽ');
+    expect(screen.queryByAltText('concept.jpg')).not.toBeInTheDocument();
+  });
+
+  it('clears the staged photo when switching to another era instead of previewing it as that revision', async () => {
+    const draft: BibleEntryRevisionDto = {
+      ...mockRawEntry.effectiveRevision!,
+      id: 'draft-child',
+      stageName: 'Lúc nhỏ',
+      reviewStatus: 'Draft',
+      isLocked: false,
+    };
+    const submitted: BibleEntryRevisionDto = {
+      ...draft,
+      id: 'submitted-adult',
+      stageName: 'Trưởng thành',
+      reviewStatus: 'ConceptSubmitted',
+      conceptImageUrl: 'https://example.com/adult.png',
+    };
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isArtist
+        canCreateDraft={false}
+        rawEntry={{ ...mockRawEntry, effectiveRevision: draft, pendingReviewRevision: submitted }}
+        onSubmitConceptFile={vi.fn()}
+      />,
+    );
+    const file = new File(['artwork'], 'child.jpg', { type: 'image/jpeg' });
+    fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, {
+      target: { files: [file] },
+    });
+    expect(await screen.findByAltText('child.jpg')).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByTestId('variant-selector')).getByRole('button', { name: /Trưởng thành/ }),
+    );
+    expectArtworkStatus('Đã nộp · Chờ duyệt');
+    expect(screen.queryByAltText('child.jpg')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('artwork-preview')).getByTestId('auth-image')).toHaveAttribute(
+      'src',
+      'https://example.com/adult.png',
+    );
+  });
+
+  it('shows the selected historical submission and restores the review status for the current submission', () => {
+    const baseEvent = {
+      type: 'ConceptSubmitted' as const,
+      eventHash: 'hash',
+      createdAt: '2026-10-15T10:00:00Z',
+      actorId: 'artist',
+      comment: null,
+    };
+    const currentUrl = 'https://example.com/submission-new.png';
+    const pastUrl = 'https://example.com/submission-old.png';
+    const submitted: BibleEntryRevisionDto = {
+      ...mockRawEntry.effectiveRevision!,
+      reviewStatus: 'ConceptSubmitted',
+      isLocked: false,
+      currentConceptEventId: 'current',
+      currentConceptVersionNumber: 2,
+      events: [
+        { ...baseEvent, id: 'current', imageUrl: currentUrl, conceptVersionNumber: 2 },
+        { ...baseEvent, id: 'past', imageUrl: pastUrl, conceptVersionNumber: 1 },
+      ],
+    };
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isEditor
+        canEndorse
+        rawEntry={{ ...mockRawEntry, effectiveRevision: submitted }}
+      />,
+    );
+    expectArtworkStatus('Đã nộp · Chờ duyệt');
+    expect(screen.getByTestId('concept-version-item-2')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByTestId('concept-version-item-1'));
+    expectArtworkStatus('Bản đã nộp trước đó');
+    expect(within(screen.getByTestId('artwork-preview')).getByTestId('auth-image')).toHaveAttribute(
+      'src',
+      pastUrl,
+    );
+    expect(screen.queryByTestId('detail-confirm-btn')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('concept-version-item-2'));
+    expectArtworkStatus('Đã nộp · Chờ duyệt');
+    expect(within(screen.getByTestId('artwork-preview')).getByTestId('auth-image')).toHaveAttribute(
+      'src',
+      currentUrl,
+    );
   });
 
   it('renders compact empty state without giant black box when no image exists', () => {
@@ -361,7 +465,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     render(<BibleEntityDetailModal {...defaultProps} latestSavedRevision={newRev} />);
 
     expect(screen.getByText('v3')).toBeInTheDocument();
-    expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Chờ thẩm định');
+    expectArtworkStatus('Đã nộp · Chờ duyệt');
   });
 
   it('does not close workbench when Escape is pressed while a child modal is open (Bug 2)', () => {
@@ -699,7 +803,10 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
       const handoff = screen.getByTestId('writer-artist-handoff-bar');
       expect(handoff.textContent).toContain('Họa sĩ · Bản vẽ');
-      expect(handoff.textContent).toContain('Đã nộp');
+      expectArtworkStatus('Ảnh tham chiếu · Chưa nộp duyệt');
+      expect(screen.getByTestId('artist-entry-next-step')).not.toHaveTextContent(
+        'Đang chờ biên kịch và Editor',
+      );
       expect(screen.getByTestId('bible-status-strip')).not.toHaveTextContent('Đang chờ');
       localStorage.removeItem('activeWorkspace');
     });
@@ -734,7 +841,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
         const deck = screen.getByTestId('bible-control-deck');
         expect(within(deck).getByText('Hồ sơ thiết kế')).toBeInTheDocument();
         expect(within(deck).getByText(/Chương 3/)).toBeInTheDocument();
-        expect(within(deck).getByTestId('bible-artwork-status')).toHaveTextContent('Chờ bản vẽ');
+        expectArtworkStatus('Ảnh tham chiếu · Chưa nộp duyệt');
         expect(screen.getByTestId('writer-artist-handoff-bar')).toBeInTheDocument();
         const specs = screen.getByTestId('bible-spec-column');
         expect(within(specs).getByText('Ghi chú của biên kịch')).toBeInTheDocument();
@@ -1062,6 +1169,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
       fireEvent.click(artworkBtn);
       expect(mockRework).toHaveBeenCalledWith(mockEntityWithImage, conceptRev);
+      expectArtworkStatus('Đã nộp · Chờ duyệt');
 
       // Verify info request button
       const infoBtn = screen.getByTestId('detail-request-info-btn');

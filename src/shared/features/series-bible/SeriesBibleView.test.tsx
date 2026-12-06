@@ -1253,12 +1253,17 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
     });
 
-    it('opens the Artist design queue revision through the dossier action', async () => {
+    it('opens and submits artwork for the exact Artist design queue revision', async () => {
       localStorage.setItem(
         'activeWorkspace',
         JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST', isOwner: false }),
       );
       (bibleService as any).getBibleDesignQueue = vi.fn().mockResolvedValue([
+        {
+          entryId: 'entry-chr-1',
+          revisionId: 'different-submission',
+          reviewStatus: 'ConceptSubmitted',
+        },
         {
           entryId: 'entry-chr-1',
           code: 'CHR-01',
@@ -1273,17 +1278,31 @@ describe('SeriesBibleView UX/UI improvements', () => {
           updatedAt: '2026-11-26T00:00:00Z',
         },
       ]);
-      vi.mocked(bibleService.getEntryHistory).mockResolvedValue([
-        {
-          ...mockEntries[0].effectiveRevision,
-          id: 'rev-rw-1',
-          versionNumber: 2,
-          reviewStatus: 'ReworkRequired',
-          snapshotJson: JSON.stringify({
-            DetailsJson: JSON.stringify({ ArtistNotes: 'Ghi chú đúng bản cần vẽ lại' }),
-          }),
-        },
-      ]);
+      const reworkRevision = {
+        ...mockEntries[0].effectiveRevision,
+        id: 'rev-rw-1',
+        versionNumber: 2,
+        reviewStatus: 'ReworkRequired' as const,
+        snapshotJson: JSON.stringify({
+          DetailsJson: JSON.stringify({ ArtistNotes: 'Ghi chú đúng bản cần vẽ lại' }),
+        }),
+      };
+      vi.mocked(bibleService.getEntryHistory).mockResolvedValue([reworkRevision]);
+      vi.mocked(bibleService.uploadReferenceImage).mockResolvedValue({
+        url: 'https://cdn.example.com/redraw.png',
+        sha256: 'sha',
+        contentType: 'image/png',
+        sizeBytes: 6,
+      });
+      vi.mocked(bibleService.submitConceptArt).mockImplementationOnce(async () => {
+        const submitted = {
+          ...reworkRevision,
+          reviewStatus: 'ConceptSubmitted' as const,
+          conceptImageUrl: 'https://cdn.example.com/redraw.png',
+        };
+        vi.mocked(bibleService.getEntryHistory).mockResolvedValue([submitted]);
+        return submitted;
+      });
       render(
         <SeriesBibleView
           activeProject={mockSeries as any}
@@ -1302,6 +1321,21 @@ describe('SeriesBibleView UX/UI improvements', () => {
         expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Cần vẽ lại'),
       );
       expect(screen.getByText('Ghi chú đúng bản cần vẽ lại')).toBeInTheDocument();
+      fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, {
+        target: { files: [new File(['redraw'], 'redraw.png', { type: 'image/png' })] },
+      });
+      expect(await screen.findByAltText('redraw.png')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Nộp bản vẽ$/ }));
+      await waitFor(() =>
+        expect(bibleService.submitConceptArt).toHaveBeenCalledWith(
+          'series-123',
+          'entry-chr-1',
+          expect.objectContaining({ revisionId: 'rev-rw-1', expectedVersionNumber: 2 }),
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Đã nộp · Chờ duyệt'),
+      );
     });
   });
 
