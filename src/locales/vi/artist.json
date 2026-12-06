@@ -524,6 +524,8 @@
     "pendingUploadFailedDesc": "Ảnh vẫn ở trên khung; nạp lại ảnh đó để thử tải lên.",
     "balloonCheckBanner": "Tranh vừa đổi: {count} khung cần kiểm tra lại vị trí bóng thoại.",
     "balloonCheckAck": "Đã kiểm tra",
+    "balloonCheckConfirmTitle": "Xác nhận đã kiểm tra bóng thoại?",
+    "balloonCheckConfirmDesc": "Tranh của {count} khung vừa được cập nhật. Xác nhận nếu bạn đã kiểm tra lại vị trí bóng thoại và SFX trên trang này.",
     "balloonCheckAckSuccess": "Đã xác nhận vị trí bóng thoại",
     "balloonCheckAckError": "Không xác nhận được, thử lại sau.",
     "rollbackPencilButton": "Quay lại sửa Pencil",

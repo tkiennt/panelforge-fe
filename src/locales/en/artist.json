@@ -524,6 +524,8 @@
     "pendingUploadFailedDesc": "The images stay on their panels; add them again to retry the upload.",
     "balloonCheckBanner": "Artwork changed: {count} panel(s) need a balloon position check.",
     "balloonCheckAck": "Checked",
+    "balloonCheckConfirmTitle": "Confirm balloon positions checked?",
+    "balloonCheckConfirmDesc": "Artwork in {count} panel(s) was updated. Confirm if you have reviewed all balloon and SFX positions on this page.",
     "balloonCheckAckSuccess": "Balloon positions confirmed",
     "balloonCheckAckError": "Could not confirm, try again later.",
     "rollbackPencilButton": "Back to Pencil",
