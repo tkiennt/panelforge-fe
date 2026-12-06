@@ -216,6 +216,7 @@
       "supersedeRevisionFailed": "Không thể thay thế bản đã khoá.",
       "getDesignQueueFailed": "Không thể tải hàng đợi thiết kế Series Bible.",
       "getWorkCellsFailed": "Không thể tải việc Series Bible.",
+      "assignDesignFailed": "Không thể giao người vẽ thiết kế.",
       "submitConceptArtFailed": "Không thể nộp bản vẽ Concept Art.",
       "confirmRevisionFailed": "Không thể xác nhận và khoá Canon.",
       "endorseRevisionFailed": "Không thể cập nhật xác nhận tạo hình.",

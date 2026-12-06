@@ -230,7 +230,8 @@
       "AiRunFailed": "AI workflow failed",
       "AiRunWaitingForHuman": "AI needs your decision",
       "WorkspaceInvitation": "Studio invitation",
-      "EditionSentBack": "Edition sent back"
+      "EditionSentBack": "Edition sent back",
+      "BibleDesignAssigned": "Bible design assigned"
     },
     "defaultLabel": "Notification",
     "bellAriaUnread": "Notifications, {count} unread",

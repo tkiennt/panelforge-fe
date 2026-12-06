@@ -41,7 +41,8 @@
     "BibleCanonLocked": "Canon Locked",
     "ReworkLoopWarning": "Rework Loop Warning",
     "BibleChangeAffectsChapters": "Bible Changed — Consistency Alert",
-    "AiImageQuotaWarning": "AI Image Quota Warning"
+    "AiImageQuotaWarning": "AI Image Quota Warning",
+    "BibleDesignAssigned": "Bible design assigned"
   },
   "bellAriaUnread": "Notifications, {count} unread",
   "bellAria": "Notifications",

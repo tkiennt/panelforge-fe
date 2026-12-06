@@ -216,6 +216,7 @@
       "supersedeRevisionFailed": "Failed to supersede locked revision.",
       "getDesignQueueFailed": "Failed to load Series Bible design queue.",
       "getWorkCellsFailed": "Failed to load Series Bible work.",
+      "assignDesignFailed": "Failed to assign the design artist.",
       "submitConceptArtFailed": "Failed to submit Concept Art.",
       "confirmRevisionFailed": "Failed to confirm and lock Canon.",
       "endorseRevisionFailed": "Failed to update design endorsement.",
