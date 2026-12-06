@@ -8,7 +8,7 @@ export type ButtonSize = 'sm' | 'md';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-studio-accent-hover text-studio-accent-ink shadow-soft-sm hover:bg-studio-accent-dark active:scale-[0.98] focus-visible:outline-studio-accent-hover',
+    'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)] shadow-soft-sm hover:bg-[var(--studio-action-hover)] active:scale-[0.98] focus-visible:outline-[var(--studio-focus-ring)]',
   secondary:
     'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
   ai: 'bg-violet-600 text-white shadow-soft-sm hover:bg-violet-700 focus-visible:outline-violet-600',

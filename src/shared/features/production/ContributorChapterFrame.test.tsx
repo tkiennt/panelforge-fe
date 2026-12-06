@@ -183,6 +183,24 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     expect(target.searchParams.get('from')).toBe('grid');
   });
 
+  it('cho Writer bắt đầu soạn khi chưa được giao việc và giữ dải công đoạn trong tab tiến độ', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [{ id: 'chap-1', chapterNumber: 1, status: 'PreProduction', pagesCount: 0 }],
+    } as Awaited<ReturnType<typeof chapterService.getChaptersBySeries>>);
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+
+    renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
+    expect(await screen.findByText(/Bạn có thể soạn kịch bản/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Mở trình soạn kịch bản/i })).toBeEnabled();
+    expect(screen.getByText(/Công đoạn hiện tại/)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Công đoạn của chương' })).not.toBeInTheDocument();
+
+    const progress = screen.getByRole('tab', { name: 'Tiến độ chương' });
+    await userEvent.click(progress);
+    expect(screen.getByRole('list', { name: 'Công đoạn của chương' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', progress.getAttribute('aria-controls'));
+  });
+
   it('mở bàn Artist từ ô của mình và giữ nguồn Lưới chương', async () => {
     renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid');
     const cell = await screen.findByRole('link', { name: /Trang 2.*Pencil|Trang 2.*Phác thảo/i });

@@ -4478,6 +4478,8 @@
       "read": "Đọc chương"
     },
     "openDeskAtPage": "Mở bàn vẽ trang {page}",
-    "openWriterDesk": "Mở bàn viết"
+    "openWriterDesk": "Mở bàn viết",
+    "currentStage": "Công đoạn hiện tại",
+    "writerCanDraft": "Bạn có thể soạn kịch bản cho chương này. Chưa có việc được giao."
   }
 }

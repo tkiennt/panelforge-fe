@@ -4478,6 +4478,8 @@
       "read": "Read chapter"
     },
     "openDeskAtPage": "Open desk at page {page}",
-    "openWriterDesk": "Open script editor"
+    "openWriterDesk": "Open script editor",
+    "currentStage": "Current stage",
+    "writerCanDraft": "You can draft this chapter's script. No work has been assigned yet."
   }
 }

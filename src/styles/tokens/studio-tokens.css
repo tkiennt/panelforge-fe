@@ -9,7 +9,7 @@
   /* --- INK (Mực than & văn bản) --- */
   --studio-ink: #1c1917;
   --studio-ink-muted: #57534e;
-  --studio-ink-subtle: #78716c;
+  --studio-ink-subtle: #6f6862;
   --studio-ink-faint: #a8a29e;
 
   /* --- PAPER (Bề mặt giấy vẽ & thẻ panel) --- */
@@ -36,6 +36,8 @@
   --studio-accent-border: #fdba74;
   /* Chữ màu cam trên nền giấy/accent-soft: #c2410c đạt 4.7:1 trên accent-soft; accent-dark dùng cho nền/viền */
   --studio-accent-text: #c2410c;
+  --studio-action: var(--studio-accent-dark);
+  --studio-action-hover: var(--studio-sienna);
 
   /* --- HEADER ACCENTS & KRAFT (UIQ-09) --- */
   --studio-head-wash: #fbf5ec;
@@ -53,7 +55,7 @@
   --studio-danger-soft: #fef2f2;
 
   /* --- FOCUS & TRANSITION --- */
-  --studio-focus-outline: #f97316;
+  --studio-focus-outline: var(--studio-accent-dark);
 
   /* --- SHARED UI SEMANTICS --- */
   --studio-surface-0: var(--studio-paper);
@@ -123,6 +125,8 @@
   --studio-accent-soft: rgba(251, 146, 60, 0.16);
   --studio-accent-border: rgba(251, 146, 60, 0.42);
   --studio-accent-text: #fdba74;
+  --studio-action: var(--studio-accent-hover);
+  --studio-action-hover: var(--studio-accent-dark);
   /* Chữ trên nền cam sáng của dark: trắng chỉ đạt 2.3–2.8:1, mực đậm đạt 4.9–7.7:1 */
   --studio-accent-ink: #1c1917;
   --studio-scrim: rgb(0 0 0 / 65%);

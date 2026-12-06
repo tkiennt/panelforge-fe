@@ -179,14 +179,28 @@ export function stageLabel(
 
 export interface ChapterStageStepperProps extends BuildStageStepsInput {
   className?: string;
+  compact?: boolean;
 }
 
 export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
   className,
+  compact = false,
   ...input
 }) => {
   const { t, lang } = useTranslation();
   const steps = buildChapterStageSteps(input, t, lang);
+
+  if (compact) {
+    const step = steps.find((item) => item.state === 'current');
+    if (!step) return null;
+    return (
+      <p className='text-sm text-studio-ink-muted'>
+        {t('production.contributorFrame.currentStage')} ·{' '}
+        <strong className='font-semibold text-studio-ink'>{step.label}</strong>
+        {step.note && <> · {step.note}</>}
+      </p>
+    );
+  }
 
   return (
     <ol
@@ -199,7 +213,7 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
           aria-current={step.state === 'current' ? 'step' : undefined}
           className={cn(
             'min-w-[7.5rem] shrink-0 rounded-lg border px-2.5 py-2',
-            step.state === 'current' && 'border-orange-500 bg-studio-accent-soft/70',
+            step.state === 'current' && 'border-studio-accent-text bg-studio-accent-soft/70',
             step.state === 'parallel' && 'border-blue-400 bg-studio-paper-pure',
             step.state === 'done' && 'border-studio-line-soft/80 bg-studio-paper-pure',
             step.state === 'todo' && 'border-studio-line-soft/80 bg-studio-paper-warm/60',

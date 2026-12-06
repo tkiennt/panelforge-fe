@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import type { ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -39,6 +39,8 @@ export interface ChapterFrameProps {
   onTabChange: (id: string) => void;
   /** `header` (mặc định): tab nằm cạnh nút Lịch sử. `below`: hàng riêng, cho vai có nhiều tab. */
   tabsPlacement?: 'header' | 'below';
+  /** Làm nổi bật chương hiện tại khi khung là nội dung chính của trang. */
+  appearance?: 'default' | 'chapter';
   /** Nội dung đầu khung bên trái tiêu đề (vd nút ẩn/hiện danh sách chương của Producer). */
   headerLeading?: React.ReactNode;
   /** Thay dòng "N trang · Hạn …" mặc định. */
@@ -76,6 +78,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
   activeTab,
   onTabChange,
   tabsPlacement = 'header',
+  appearance = 'default',
   headerLeading,
   meta,
   actions,
@@ -88,6 +91,9 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
   children,
 }) => {
   const { t, lang } = useTranslation();
+  const tabsId = useId();
+  const isChapterPage = appearance === 'chapter';
+  const Heading = isChapterPage ? 'h1' : 'h2';
   const [historyOpenState, setHistoryOpenState] = useState(false);
   const historyOpen = historyOpenProp ?? historyOpenState;
   const setHistoryOpen = (open: boolean) => {
@@ -101,7 +107,9 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
 
   const segTabs = (
     <SegTabs
-      sliding
+      sliding={!isChapterPage}
+      appearance={isChapterPage ? 'underline' : 'pill'}
+      idPrefix={tabsId}
       className={tabsPlacement === 'below' ? 'flex-wrap overflow-x-visible' : undefined}
       items={tabs}
       value={activeTab}
@@ -110,11 +118,16 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
     />
   );
 
+  const showPageCount = !isChapterPage || Boolean(chapter.pagesCount);
   const defaultMeta = (
     <>
-      {t('production.totalPages', { count: chapter.pagesCount ?? 0 })}
-      {chapter.targetReleaseDate &&
-        ` · ${t('production.dueDate', { date: formatWorkDeadline(chapter.targetReleaseDate, lang) })}`}
+      {showPageCount && t('production.totalPages', { count: chapter.pagesCount ?? 0 })}
+      {chapter.targetReleaseDate && (
+        <>
+          {showPageCount && ' · '}
+          {t('production.dueDate', { date: formatWorkDeadline(chapter.targetReleaseDate, lang) })}
+        </>
+      )}
     </>
   );
 
@@ -129,12 +142,20 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
           {headerLeading}
-          <h2 className='text-base font-bold text-studio-ink' data-testid='chapter-frame-title'>
+          <Heading
+            className={cn(
+              'min-w-0 break-words font-bold text-studio-ink',
+              isChapterPage ? 'basis-full font-heading text-2xl' : 'text-base',
+            )}
+            data-testid='chapter-frame-title'
+          >
             {defaultTitle}
             {chapter.title && chapter.title.trim() !== defaultTitle && <> · {chapter.title}</>}
-          </h2>
+          </Heading>
           {phase ? <PhasePill phase={phase} /> : <PhasePill chapterStatus={chapter.status} />}
-          <span className='text-xs text-studio-ink-subtle'>{meta ?? defaultMeta}</span>
+          {(meta != null || showPageCount || chapter.targetReleaseDate) && (
+            <span className='text-xs text-studio-ink-subtle'>{meta ?? defaultMeta}</span>
+          )}
         </div>
         <div className='flex flex-wrap items-center gap-3'>
           {actions}
@@ -152,10 +173,18 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
         </div>
       </div>
       {tabsPlacement === 'below' && (
-        <div className='border-b border-studio-line-soft pb-3'>{segTabs}</div>
+        <div className={isChapterPage ? undefined : 'border-b border-studio-line-soft pb-3'}>{segTabs}</div>
       )}
       {stepper}
-      <SegTabPanel value={activeTab} order={tabs.map((tab) => tab.id)} className='space-y-3 pt-1'>
+      <SegTabPanel
+        value={activeTab}
+        order={tabs.map((tab) => tab.id)}
+        role='tabpanel'
+        id={`${tabsId}-panel-${activeTab}`}
+        aria-labelledby={`${tabsId}-segtab-${activeTab}`}
+        tabIndex={0}
+        className='space-y-3 pt-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+      >
         {children}
       </SegTabPanel>
     </section>

@@ -15,6 +15,7 @@ export interface ChapterFrameStepperProps {
   hideStage?: (stage: { name: string; slug?: string; allowedRole?: string | null }) => boolean;
   /** Công đoạn chạy song song (Letter của Letterer). */
   parallelStageIds?: string[];
+  compact?: boolean;
   className?: string;
 }
 
@@ -29,6 +30,7 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
   taskGrid,
   hideStage,
   parallelStageIds,
+  compact,
   className = 'flex-wrap overflow-x-visible',
 }) => {
   const gateStageId = useMemo(
@@ -62,6 +64,7 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
 
   return (
     <ChapterStageStepper
+      compact={compact}
       className={className}
       phase={phase}
       isScriptFrozen={isScriptFrozen}

@@ -81,7 +81,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
       className={cn(
         'rounded-xl border border-studio-line-soft/90 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4 min-w-0 transition-colors',
         isClickable &&
-          'cursor-pointer hover:border-stone-400 dark:hover:border-stone-600 focus-visible:outline-2 focus-visible:outline-orange-500',
+          'cursor-pointer hover:border-stone-400 dark:hover:border-stone-600 focus-visible:outline-2 focus-visible:outline-[var(--studio-focus-ring)]',
         className,
       )}
       aria-busy={loading || undefined}

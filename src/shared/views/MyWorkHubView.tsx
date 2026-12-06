@@ -139,7 +139,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   // Trong một studio cột phải chỉ có hạn: không có hạn thì danh sách chiếm hết bề ngang.
   const hasAside = accountLevel || workQuery.isLoading || upcomingTodos(scoped).length > 0;
   const selectClass =
-    'h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink';
+    'h-8 rounded-lg border border-studio-ink-subtle bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
   return (
     <PageContainer className='max-w-[1440px] mx-auto space-y-5 py-6 md:py-8'>
