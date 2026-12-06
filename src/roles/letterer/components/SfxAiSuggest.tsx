@@ -12,7 +12,7 @@ interface SfxAiSuggestProps {
 
 /**
  * Plan 14 §3.5 (TASK-14.9): gợi ý AI cho một SFX gốc. Chỉ hiện kết quả; bóng dịch chỉ đổi khi bấm Dùng.
- * Mục kho khớp đứng trước chữ do mô hình sinh. Màu violet vì đây là đầu ra AI.
+ * Màu violet vì đây là đầu ra AI.
  */
 export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({
   request,

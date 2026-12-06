@@ -436,6 +436,24 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
             ))}
           </div>
           <SfxShapeControls style={text} disabled={readOnly} onChangeStyle={onChangeStyle} />
+          <label className='block space-y-1'>
+            <span className={FIELD_LABEL}>{t('production.lettererProps.type', 'Loại bóng')}</span>
+            <select
+              data-testid='lettering-sfx-balloon-shape'
+              disabled={readOnly}
+              value={appearance.shape}
+              onChange={(e) =>
+                onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
+              }
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+            >
+              {BALLOON_SHAPES.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
           {onApplySfxToPage && !readOnly && (
             <div className='space-y-1.5 border-t border-studio-line-soft/80 pt-2'>
               <p className={FIELD_LABEL}>{t('production.lettererProps.sfxBulkTitle')}</p>
