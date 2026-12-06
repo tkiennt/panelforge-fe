@@ -449,30 +449,49 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         'seriesChaptersModal.startProductionModal.title',
         'Gate 1: Duyệt kịch bản & Bắt đầu sản xuất',
       )}
+      description={t('seriesChaptersModal.startProductionModal.subtitle', {
+        number: chapterNumber ?? '',
+        title: chapterTitle || '',
+        defaultValue: `Chương ${chapterNumber ?? ''}${chapterTitle ? `: ${chapterTitle}` : ''}`,
+      })}
       closeLabel={t('seriesChaptersModal.startProductionModal.cancel', 'Đóng')}
+      footer={
+        <>
+          <button
+            type='button'
+            onClick={onClose}
+            disabled={submitting}
+            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 cursor-pointer'
+          >
+            {t('seriesChaptersModal.startProductionModal.cancel', 'Xem lại')}
+          </button>
+          <button
+            type='button'
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+            data-testid='gate1-submit-btn'
+            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-98'
+          >
+            {submitting ? (
+              <>
+                <Spinner size='xs' className='text-current' />
+                <span>
+                  {t('seriesChaptersModal.startProductionModal.submittingBtn', 'Đang bắt đầu...')}
+                </span>
+              </>
+            ) : (
+              <>
+                <Play className='w-3.5 h-3.5 text-orange-200' />
+                <span>
+                  {t('seriesChaptersModal.startProductionModal.submitBtn', 'Bắt đầu sản xuất')}
+                </span>
+              </>
+            )}
+          </button>
+        </>
+      }
     >
-      <div className='bg-studio-paper-card border border-studio-line-soft/90 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden'>
-        {/* Header summary */}
-        <div className='px-5 py-3.5 bg-studio-paper-warm border-b border-studio-line-soft flex items-center justify-between gap-3 shrink-0'>
-          <div>
-            <h3 className='text-sm font-bold text-studio-ink font-studio'>
-              {t(
-                'seriesChaptersModal.startProductionModal.title',
-                'Gate 1: Duyệt kịch bản & Bắt đầu sản xuất',
-              )}
-            </h3>
-            <p className='text-xs text-studio-ink-subtle font-sans'>
-              {t('seriesChaptersModal.startProductionModal.subtitle', {
-                number: chapterNumber ?? '',
-                title: chapterTitle || '',
-                defaultValue: `Chương ${chapterNumber ?? ''}${chapterTitle ? `: ${chapterTitle}` : ''}`,
-              })}
-            </p>
-          </div>
-        </div>
-
-        {/* Modal content */}
-        <div className='p-5 overflow-y-auto space-y-4 text-xs font-sans'>
+      <div className='space-y-4 text-xs font-sans'>
           {loading ? (
             <div className='py-12 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
               <Spinner size='md' tone='brand' />
@@ -739,42 +758,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               )}
             </>
           )}
-        </div>
-
-        {/* Footer */}
-        <div className='px-5 py-3.5 bg-studio-paper-warm border-t border-studio-line-soft flex items-center justify-end gap-2.5 shrink-0'>
-          <button
-            type='button'
-            onClick={onClose}
-            disabled={submitting}
-            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 cursor-pointer'
-          >
-            {t('seriesChaptersModal.startProductionModal.cancel', 'Xem lại')}
-          </button>
-          <button
-            type='button'
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-            data-testid='gate1-submit-btn'
-            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-98'
-          >
-            {submitting ? (
-              <>
-                <Spinner size='xs' className='text-current' />
-                <span>
-                  {t('seriesChaptersModal.startProductionModal.submittingBtn', 'Đang bắt đầu...')}
-                </span>
-              </>
-            ) : (
-              <>
-                <Play className='w-3.5 h-3.5 text-orange-200' />
-                <span>
-                  {t('seriesChaptersModal.startProductionModal.submitBtn', 'Bắt đầu sản xuất')}
-                </span>
-              </>
-            )}
-          </button>
-        </div>
       </div>
     </Modal>
   );

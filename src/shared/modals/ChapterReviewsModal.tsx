@@ -130,36 +130,21 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('common.modals.chapterReviews.title')}
+      description={t('common.modals.chapterReviews.chapterSubtitle', {
+        number: chapterNumber,
+        title: chapterTitle || t('common.modals.chapterReviews.untitled'),
+      })}
+      footer={
+        <button
+          type='button'
+          onClick={onClose}
+          className='px-4 py-1.5 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
+        >
+          {t('common.actions.close')}
+        </button>
+      }
     >
-      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]'>
-        {/* Header */}
-        <div className='p-4 bg-studio-paper-warm border-b border-studio-line-soft flex items-center justify-between'>
-          <div className='flex items-center gap-2.5'>
-            <div className='w-8 h-8 rounded-xl bg-studio-accent-soft text-orange-600 border border-orange-200 flex items-center justify-center'>
-              <History className='w-4 h-4' />
-            </div>
-            <div>
-              <h3 className='font-bold text-sm text-studio-ink'>
-                {t('common.modals.chapterReviews.title')}
-              </h3>
-              <p className='text-xs text-studio-ink-subtle'>
-                {t('common.modals.chapterReviews.chapterSubtitle', {
-                  number: chapterNumber,
-                  title: chapterTitle || t('common.modals.chapterReviews.untitled'),
-                })}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className='w-7 h-7 rounded-lg hover:bg-studio-paper-pure border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-all cursor-pointer'
-          >
-            <X className='w-4 h-4' />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className='p-6 overflow-y-auto flex-1 custom-scrollbar'>
+      <div>
           {loading && (
             <div className='py-12 flex flex-col items-center justify-center text-xs text-studio-ink-subtle gap-2'>
               <Clock className='w-5 h-5 animate-spin text-orange-500' />
@@ -234,17 +219,6 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
               })}
             </div>
           )}
-        </div>
-
-        {/* Footer */}
-        <div className='p-3 bg-studio-paper-warm border-t border-studio-line-soft flex justify-end'>
-          <button
-            onClick={onClose}
-            className='px-4 py-1.5 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
-          >
-            {t('common.actions.close')}
-          </button>
-        </div>
       </div>
     </Modal>
   );

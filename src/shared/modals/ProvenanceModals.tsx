@@ -9,25 +9,18 @@ interface ModalProps {
 }
 
 export const VersionHistoryModal: React.FC<ModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} closeLabel='Close' size='lg' title='Version History'>
-      <div className='w-full max-w-2xl bg-studio-paper-warm rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 duration-300'>
-        <div className='flex items-center justify-between p-5 border-b border-studio-line-soft bg-studio-paper-pure'>
-          <div className='flex items-center gap-3 text-studio-ink'>
-            <History className='w-5 h-5 text-studio-ink-subtle' />
-            <h2 className='text-lg font-bold'>Version History</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className='p-2 text-studio-ink-faint hover:text-studio-ink rounded-full hover:bg-[#F3F3F3] transition-colors'
-          >
-            <X className='w-5 h-5' />
-          </button>
-        </div>
-
-        <div className='p-6 max-h-[60vh] overflow-y-auto custom-scrollbar space-y-4'>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeLabel={t('common.actions.close')}
+      size='lg'
+      title='Version History'
+    >
+      <div className='space-y-4'>
           <div className='border-l-2 border-[#D4D4D4] ml-4 pl-6 relative space-y-6'>
             {/* V1.2 */}
             <div className='relative'>
@@ -78,7 +71,6 @@ export const VersionHistoryModal: React.FC<ModalProps> = ({ isOpen, onClose }) =
               </div>
             </div>
           </div>
-        </div>
       </div>
     </Modal>
   );
@@ -92,25 +84,11 @@ export const AIProvenanceModal: React.FC<ModalProps> = ({ isOpen, onClose }) => 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      closeLabel='Close'
+      closeLabel={t('common.actions.close')}
       size='lg'
       title='AI Provenance & Accountability'
     >
-      <div className='w-full max-w-2xl bg-studio-paper-warm rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 duration-300'>
-        <div className='flex items-center justify-between p-5 border-b border-studio-line-soft bg-studio-paper-pure'>
-          <div className='flex items-center gap-3 text-studio-ink'>
-            <Sparkles className='w-5 h-5 text-[#8B5CF6]' />
-            <h2 className='text-lg font-bold'>AI Provenance & Accountability</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className='p-2 text-studio-ink-faint hover:text-studio-ink rounded-full hover:bg-[#F3F3F3] transition-colors'
-          >
-            <X className='w-5 h-5' />
-          </button>
-        </div>
-
-        <div className='p-6 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-6'>
+      <div className='space-y-6'>
           <div className='bg-[#F5F3FF] border border-[#DDD6FE] rounded-xl p-4 flex gap-4'>
             <Cpu className='w-8 h-8 text-[#8B5CF6] shrink-0' />
             <div>
@@ -172,11 +150,6 @@ export const AIProvenanceModal: React.FC<ModalProps> = ({ isOpen, onClose }) => 
             </div>
           </div>
 
-          <div className='flex items-center gap-2 p-3 bg-studio-paper-warm rounded-lg text-studio-ink-subtle text-xs'>
-            <Lock className='w-4 h-4 shrink-0' />
-            <p>{t('common.modals.provenance.auditFootnote')}</p>
-          </div>
-        </div>
       </div>
     </Modal>
   );

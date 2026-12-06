@@ -22,10 +22,10 @@ export interface ModalProps extends Omit<React.DialogHTMLAttributes<HTMLDialogEl
 }
 
 const sizeClasses: Record<ModalSize, string> = {
-  sm: 'max-w-[400px]',
-  md: 'max-w-[560px]',
-  lg: 'max-w-[720px]',
-  xl: 'max-w-[960px]',
+  sm: 'max-w-[min(400px,calc(100vw-32px))]',
+  md: 'max-w-[min(560px,calc(100vw-32px))]',
+  lg: 'max-w-[min(720px,calc(100vw-32px))]',
+  xl: 'max-w-[min(960px,calc(100vw-32px))]',
   full: 'max-w-[calc(100vw-32px)]',
 };
 

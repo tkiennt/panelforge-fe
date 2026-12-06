@@ -2730,7 +2730,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           'Toàn bộ lịch sử chỉnh sửa thiết kế được lưu giữ đầy đủ, đảm bảo tính nhất quán và bảo toàn tiến trình sáng tác.',
         )}
       >
-        <div className='p-4 space-y-4 max-h-[70vh] overflow-y-auto text-xs'>
+        <div className='space-y-4 text-xs'>
           {loadingHistory ? (
             <div className='py-8 text-center text-studio-ink-subtle flex items-center justify-center gap-2'>
               <Spinner size='sm' tone='current' />

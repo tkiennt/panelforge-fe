@@ -35,25 +35,16 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='xl'
       title={t('workspace.auditModal.title')}
+      description={t('workspace.auditModal.heading', { name: activeWorkspace?.name || '' })}
     >
-      <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col p-6 space-y-4'>
-        <div className='flex items-center justify-between border-b border-studio-line-soft pb-3'>
-          <div>
-            <div className='flex items-center gap-2 mb-0.5'>
-              <span className='px-2 py-0.5 rounded bg-[#171717] text-white font-mono text-xs font-bold'>
-                PRODUCER // AUDIT TRAIL
-              </span>
-              <span className='text-xs text-studio-ink-subtle font-mono'>
-                BR-18 Provenance Guarantee
-              </span>
-            </div>
-            <h3 className='text-sm font-bold text-studio-ink'>
-              {t('workspace.auditModal.heading', { name: activeWorkspace?.name || '' })}
-            </h3>
-          </div>
-          <button onClick={onClose} className='text-studio-ink-subtle hover:text-studio-ink'>
-            <X className='w-4 h-4' />
-          </button>
+      <div className='space-y-4'>
+        <div className='flex items-center gap-2'>
+          <span className='px-2 py-0.5 rounded bg-[#171717] text-white font-mono text-xs font-bold'>
+            PRODUCER // AUDIT TRAIL
+          </span>
+          <span className='text-xs text-studio-ink-subtle font-mono'>
+            BR-18 Provenance Guarantee
+          </span>
         </div>
 
         {/* Filter */}

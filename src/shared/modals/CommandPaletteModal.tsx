@@ -276,10 +276,22 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('common.modals.commandPalette.title')}
+      footer={
+        <div className='flex w-full items-center justify-between text-xs text-studio-ink-subtle font-mono'>
+          <span>
+            {t('common.modals.commandPalette.footerUseKeys')}
+            <strong>↑↓</strong>
+            {t('common.modals.commandPalette.footerToBrowse')}
+            <strong>Enter</strong>
+            {t('common.modals.commandPalette.footerToSelect')}
+          </span>
+          <span className='text-studio-accent-text font-bold'>PanelForge Studio Global</span>
+        </div>
+      }
     >
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col'>
+      <div className='space-y-3'>
         {/* Search Input Bar */}
-        <div className='p-3.5 border-b border-studio-line bg-studio-paper-warm flex items-center gap-3'>
+        <div className='px-3.5 py-2.5 rounded-xl border border-studio-line bg-studio-paper-warm flex items-center gap-3'>
           <Search className='w-5 h-5 text-studio-ink-subtle shrink-0' />
           <input
             type='text'
@@ -304,7 +316,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* Results List */}
-        <div className='p-2.5 max-h-[460px] overflow-y-auto space-y-3 custom-scrollbar text-xs'>
+        <div className='space-y-3 text-xs'>
           {/* Quick Navigation Views */}
           {filteredNavItems.length > 0 && (
             <div>
@@ -465,17 +477,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           )}
         </div>
 
-        {/* Footer info */}
-        <div className='p-3 bg-studio-paper-warm border-t border-studio-line text-xs text-studio-ink-subtle font-mono flex items-center justify-between'>
-          <span>
-            {t('common.modals.commandPalette.footerUseKeys')}
-            <strong>↑↓</strong>
-            {t('common.modals.commandPalette.footerToBrowse')}
-            <strong>Enter</strong>
-            {t('common.modals.commandPalette.footerToSelect')}
-          </span>
-          <span className='text-studio-accent-text font-bold'>PanelForge Studio Global</span>
-        </div>
       </div>
     </Modal>
   );

@@ -1,11 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw, Sparkles } from 'lucide-react';
+import {
+  Sliders,
+  Share2,
+  Layers,
+  AlertCircle,
+  ArrowRight,
+  RotateCw,
+  Sparkles,
+  Globe,
+  HardDrive,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Badge, EmptyState, Alert, ProgressBar, Spinner } from '@/shared/ui';
+import { Badge, EmptyState, Alert, ProgressBar, Spinner, ConfirmDialog } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import { seriesService, type AiImageLevel, type AiReviewMode } from '@/services/series.service';
 import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
@@ -43,6 +53,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const [isPresetsModalOpen, setIsPresetsModalOpen] = useState(false);
   const [isPreviewLinksModalOpen, setIsPreviewLinksModalOpen] = useState(false);
   const [selectedPreviewChapterId, setSelectedPreviewChapterId] = useState<string>('');
+  const [confirmResetAiModelPin, setConfirmResetAiModelPin] = useState(false);
 
   // 1. Fetch series info
   const {
@@ -400,9 +411,10 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
             </button>
           </div>
         ) : (
-          <div className='space-y-4 max-w-4xl'>
+          <div className='space-y-5 max-w-5xl'>
             {/* Panel 1: Quy trình sản xuất */}
             <Panel
+              icon={Layers}
               title={t('producer.seriesSettings.pipelineTitle', 'Quy trình sản xuất')}
               note={t('producer.seriesSettings.pipelineNote', 'công đoạn của mỗi trang')}
               className='p-5 space-y-4'
@@ -483,6 +495,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
 
             {/* Panel 1b: Mức AI sinh ảnh (TASK-425.10) */}
             <Panel
+              icon={Sparkles}
               title={t('producer.seriesSettings.aiImageTitle', 'Mức AI sinh ảnh')}
               note={t(
                 'producer.seriesSettings.aiImageNote',
@@ -541,16 +554,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                         data-testid='series-reset-ai-model-pin-btn'
                         disabled={resetAiModelPinMutation.isPending}
                         title='Bỏ ghim sẽ khiến ảnh AI kế tiếp dùng model hiện tại của Studio; phong cách ảnh có thể đổi.'
-                        onClick={() => {
-                          if (
-                            typeof window === 'undefined' ||
-                            window.confirm(
-                              'Bỏ ghim model ảnh AI? Ảnh AI kế tiếp sẽ ghim theo model hiện tại của Studio và phong cách ảnh có thể thay đổi.',
-                            )
-                          ) {
-                            resetAiModelPinMutation.mutate();
-                          }
-                        }}
+                        onClick={() => setConfirmResetAiModelPin(true)}
                         className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50'
                       >
                         Bỏ ghim model
@@ -667,90 +671,98 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               </div>
             </Panel>
 
-            {/* Panel 2: Ngôn ngữ phát hành */}
-            <Panel
-              title={t('producer.seriesSettings.languagesTitle', 'Ngôn ngữ phát hành')}
-              note={t('producer.seriesSettings.languagesOriginalNote', {
-                lang: getLanguageToken(originalLang).label,
-              })}
-              className='p-5 space-y-4'
-            >
-              <div className='flex flex-wrap items-center gap-6 pt-1'>
-                {otherLanguages.map((code) => {
-                  const token = getLanguageToken(code);
-                  const isChecked = releaseLangs.includes(code);
-
-                  return (
-                    <label
-                      key={code}
-                      className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
-                    >
-                      <input
-                        type='checkbox'
-                        checked={isChecked}
-                        onChange={() => handleToggleLanguage(code)}
-                        disabled={updateLanguagesMutation.isPending}
-                        className='w-4 h-4 rounded-sm border-studio-line text-orange-600 focus:ring-orange-500/20 cursor-pointer'
-                      />
-                      <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                      <span>{token.label}</span>
-                    </label>
-                  );
+            <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch'>
+              {/* Panel 2: Ngôn ngữ phát hành */}
+              <Panel
+                icon={Globe}
+                title={t('producer.seriesSettings.languagesTitle', 'Ngôn ngữ phát hành')}
+                note={t('producer.seriesSettings.languagesOriginalNote', {
+                  lang: getLanguageToken(originalLang).label,
                 })}
-              </div>
+                className='p-5 space-y-4 flex flex-col justify-between'
+              >
+                <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
+                  {otherLanguages.map((code) => {
+                    const token = getLanguageToken(code);
+                    const isChecked = releaseLangs.includes(code);
 
-              <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-                {t(
-                  'producer.seriesSettings.languagesDisclaimer',
-                  'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
-                )}
-              </p>
-            </Panel>
-
-            {/* Panel 3: Lưu trữ ảnh */}
-            <Panel
-              title={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-              note={
-                isStudioStorage
-                  ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
-                  : series?.title
-              }
-              className='p-5 space-y-3'
-            >
-              <div className='flex items-baseline justify-between'>
-                <div className='flex items-baseline gap-1.5'>
-                  <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                    {usedGb !== null ? `${usedGb} GB` : '—'}
-                  </span>
-                  <span className='text-xs text-studio-ink-subtle font-mono'>
-                    {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
-                  </span>
+                    return (
+                      <label
+                        key={code}
+                        className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
+                      >
+                        <input
+                          type='checkbox'
+                          checked={isChecked}
+                          onChange={() => handleToggleLanguage(code)}
+                          disabled={updateLanguagesMutation.isPending}
+                          className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
+                        />
+                        <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
+                        <span>{token.label}</span>
+                      </label>
+                    );
+                  })}
                 </div>
-                {quotaGb !== null && (
-                  <Badge tone={isAlmostFull ? 'warning' : 'success'}>
-                    {isAlmostFull
-                      ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
-                      : t('producer.seriesSettings.storageNormal', 'Ổn')}
-                  </Badge>
-                )}
-              </div>
 
-              {quotaGb !== null && (
-                <ProgressBar
-                  value={storageRatioPct}
-                  max={100}
-                  tone={isAlmostFull ? 'warning' : 'info'}
-                  label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-                />
-              )}
+                <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
+                  {t(
+                    'producer.seriesSettings.languagesDisclaimer',
+                    'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
+                  )}
+                </p>
+              </Panel>
 
-              <p className='text-xs text-studio-ink-subtle pt-1'>
-                {t(
-                  'producer.seriesSettings.storageHint',
-                  'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
-                )}
-              </p>
-            </Panel>
+              {/* Panel 3: Lưu trữ ảnh */}
+              <Panel
+                icon={HardDrive}
+                title={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
+                note={
+                  isStudioStorage
+                    ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
+                    : series?.title
+                }
+                className='p-5 space-y-3 flex flex-col justify-between'
+              >
+                <div className='space-y-3'>
+                  <div className='flex items-baseline justify-between'>
+                    <div className='flex items-baseline gap-1.5'>
+                      <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
+                        {usedGb !== null ? `${usedGb} GB` : '—'}
+                      </span>
+                      <span className='text-xs text-studio-ink-subtle font-mono'>
+                        {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
+                      </span>
+                    </div>
+                    {quotaGb !== null && (
+                      <Badge tone={isAlmostFull ? 'warning' : 'success'}>
+                        {isAlmostFull
+                          ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
+                          : t('producer.seriesSettings.storageNormal', 'Ổn')}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {quotaGb !== null && (
+                    <ProgressBar
+                      value={storageRatioPct}
+                      max={100}
+                      tone={isAlmostFull ? 'warning' : 'info'}
+                      label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
+                    />
+                  )}
+                </div>
+
+                <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                  {t(
+                    'producer.seriesSettings.storageHint',
+                    'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
+                  )}
+                </p>
+              </Panel>
+            </div>
+
+            <SeriesTranslationSettingsPanel key={seriesId} seriesId={seriesId} />
 
             <div id={TRANSLATION_QUOTA_ANCHOR} className='scroll-mt-4'>
               <ProducerTranslationQuota workspaceId={workspaceId} />
@@ -760,8 +772,6 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
           </div>
         )}
       </div>
-
-      <SeriesTranslationSettingsPanel key={seriesId} seriesId={seriesId} />
 
       {/* Modals */}
       {isPipelineModalOpen && (
@@ -798,6 +808,21 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
           onShowToast={showToast}
         />
       )}
+      <ConfirmDialog
+        isOpen={confirmResetAiModelPin}
+        variant='danger'
+        title='Bỏ ghim model ảnh AI?'
+        description='Ảnh AI kế tiếp sẽ ghim theo model hiện tại của Studio và phong cách ảnh có thể thay đổi.'
+        confirmLabel='Bỏ ghim model'
+        cancelLabel={t('common.actions.cancel')}
+        closeLabel={t('common.actions.close')}
+        confirmDisabled={resetAiModelPinMutation.isPending}
+        onCancel={() => setConfirmResetAiModelPin(false)}
+        onConfirm={() => {
+          setConfirmResetAiModelPin(false);
+          resetAiModelPinMutation.mutate();
+        }}
+      />
     </div>
   );
 };

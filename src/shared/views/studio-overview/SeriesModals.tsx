@@ -370,9 +370,28 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('workspace.seriesModals.editTitle')}
+      footer={
+        <>
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-3 py-1.5 rounded-lg text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper'
+          >
+            {t('common.actions.cancel')}
+          </button>
+          <button
+            type='submit'
+            form='edit-series-form'
+            disabled={updating || !title.trim()}
+            className='px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-xs text-studio-accent-ink font-semibold disabled:opacity-50'
+          >
+            {updating ? t('common.actions.saving') : t('workspace.seriesModals.saveChangesBtn')}
+          </button>
+        </>
+      }
     >
       <div className='space-y-4'>
-        <form onSubmit={onSubmit} className='space-y-3.5 text-xs'>
+        <form id='edit-series-form' onSubmit={onSubmit} className='space-y-3.5 text-xs'>
           <div>
             <label className='block font-semibold text-studio-ink mb-1'>
               {t('workspace.seriesModals.editNameLabel')}
@@ -570,22 +589,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             </div>
           </div>
 
-          <div className='flex justify-end gap-2 pt-2 border-t border-studio-line-soft'>
-            <button
-              type='button'
-              onClick={onClose}
-              className='px-3 py-1.5 rounded-lg text-studio-ink-muted hover:bg-studio-paper'
-            >
-              {t('common.actions.cancel')}
-            </button>
-            <button
-              type='submit'
-              disabled={updating || !title.trim()}
-              className='px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink font-semibold disabled:opacity-50'
-            >
-              {updating ? t('common.actions.saving') : t('workspace.seriesModals.saveChangesBtn')}
-            </button>
-          </div>
         </form>
       </div>
     </Modal>

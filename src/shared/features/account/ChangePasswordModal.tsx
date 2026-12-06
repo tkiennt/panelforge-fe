@@ -150,21 +150,10 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       closeLabel={t('profile.changePasswordModal.close')}
       size='md'
       title={t('profile.changePasswordModal.title')}
+      description={t('profile.changePasswordModal.subtitle')}
     >
-      <div className='w-full bg-studio-surface-2'>
-        <div className='h-1.5 w-full bg-studio-accent'></div>
-
-        <div className='p-6 md:p-8'>
-          <div className='flex items-center gap-3 mb-5'>
-            <div className='w-10 h-10 rounded-xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center text-studio-accent-dark shadow-2xs shrink-0'>
-              <KeyRound className='w-5 h-5' />
-            </div>
-            <div>
-              <p className='text-xs text-studio-ink-muted mt-0.5'>
-                {t('profile.changePasswordModal.subtitle')}
-              </p>
-            </div>
-          </div>
+      <div>
+        <div>
 
           {isSuccess && (
             <Alert tone='success' className='mb-4 text-xs font-medium'>

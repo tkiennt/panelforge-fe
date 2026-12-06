@@ -3644,8 +3644,29 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         title={t('bible.detailModal.requestInfoModalTitle')}
         size='md'
         closeLabel={t('bible.view.closeBtn')}
+        footer={
+          <>
+            <button
+              type='button'
+              onClick={() => setIsRequestInfoOpen(false)}
+              className='px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
+            >
+              {t('bible.detailModal.cancel')}
+            </button>
+            <button
+              type='button'
+              disabled={!requestInfoNote.trim() || submittingInfoRequest}
+              onClick={handleSendRequestInfo}
+              className='px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-1.5 cursor-pointer'
+              data-testid='submit-request-info-btn'
+            >
+              <Send className='w-3.5 h-3.5' />
+              <span>{t('bible.detailModal.requestInfoSubmitBtn')}</span>
+            </button>
+          </>
+        }
       >
-        <div className='p-5 space-y-4 text-studio-ink'>
+        <div className='space-y-4 text-studio-ink'>
           <p className='text-xs text-studio-ink-muted leading-relaxed'>
             {t('bible.detailModal.requestInfoModalDescPrefix')}{' '}
             <strong className='font-bold text-studio-ink'>{entity.name}</strong>.
@@ -3683,25 +3704,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               placeholder={t('bible.detailModal.requestInfoNotePlaceholder')}
               className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus:border-amber-500'
             />
-          </div>
-          <div className='flex items-center justify-end gap-2 pt-2 border-t border-studio-line-soft'>
-            <button
-              type='button'
-              onClick={() => setIsRequestInfoOpen(false)}
-              className='px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
-            >
-              {t('bible.detailModal.cancel')}
-            </button>
-            <button
-              type='button'
-              disabled={!requestInfoNote.trim() || submittingInfoRequest}
-              onClick={handleSendRequestInfo}
-              className='px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-1.5 cursor-pointer'
-              data-testid='submit-request-info-btn'
-            >
-              <Send className='w-3.5 h-3.5' />
-              <span>{t('bible.detailModal.requestInfoSubmitBtn')}</span>
-            </button>
           </div>
         </div>
       </Modal>

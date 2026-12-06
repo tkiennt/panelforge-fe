@@ -282,22 +282,10 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
         size='sm'
         closeLabel={t('artist.common.close')}
         data-testid='panel-model-sheet-preview-modal'
-        title={
-          <div>
-            <h3 className='font-bold text-sm text-studio-ink'>{previewEntry?.name}</h3>
-          </div>
-        }
+        title={previewEntry?.name ?? ''}
       >
         {previewEntry && (
-          <div className='p-2 space-y-3 font-sans'>
-            <button
-              type='button'
-              data-testid='panel-model-sheet-modal-close-btn'
-              onClick={() => setPreviewEntry(null)}
-              className='hidden'
-            >
-              <X className='w-4 h-4' />
-            </button>
+          <div className='space-y-3 font-sans'>
 
             {/* Ảnh lớn */}
             <div className='w-full h-52 rounded-xl bg-studio-paper-warm border border-studio-line-soft overflow-hidden flex items-center justify-center'>

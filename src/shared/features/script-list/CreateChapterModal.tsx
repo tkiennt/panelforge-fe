@@ -71,8 +71,24 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
       size='md'
       closeLabel={t('close')}
       title={t('modalTitle')}
+      footer={
+        <>
+          <Button type='button' size='sm' variant='ghost' onClick={onClose}>
+            {t('cancel')}
+          </Button>
+          <Button
+            type='submit'
+            form='script-list-create-chapter-form'
+            size='sm'
+            variant='primary'
+            disabled={submitting}
+          >
+            {submitting ? t('submitting') : t('submit')}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={handleSubmit} className='space-y-4'>
+      <form id='script-list-create-chapter-form' onSubmit={handleSubmit} className='space-y-4'>
         <label className='block text-xs font-bold text-studio-ink'>
           <span className='mb-1 block'>
             {t('numberLabel')} <span className='text-rose-500'>*</span>
@@ -115,14 +131,6 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
             className={`${inputClass} font-mono`}
           />
         </label>
-        <div className='flex items-center justify-end gap-2 border-t border-studio-line-soft pt-3'>
-          <Button type='button' size='sm' variant='ghost' onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button type='submit' size='sm' variant='primary' disabled={submitting}>
-            {submitting ? t('submitting') : t('submit')}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

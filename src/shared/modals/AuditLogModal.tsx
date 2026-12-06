@@ -243,41 +243,27 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('common.modals.auditLog.title')}
-    >
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[88vh]'>
-        {/* Header */}
-        <div className='p-4 bg-studio-paper-warm border-b border-studio-line flex items-center justify-between shrink-0'>
-          <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft border border-studio-accent/30 flex items-center justify-center text-studio-accent'>
-              <ShieldCheck className='w-5 h-5' />
-            </div>
-            <div>
-              <div className='flex items-center gap-2'>
-                <h3 className='font-serif font-bold text-base text-studio-ink tracking-tight'>
-                  {t('common.modals.auditLog.title')}
-                </h3>
-                {effectiveWorkspaceName && (
-                  <span className='px-2 py-0.5 rounded-full bg-[#EAE5DC] text-[#57534E] text-xs font-mono font-medium'>
-                    {effectiveWorkspaceName}
-                  </span>
-                )}
-              </div>
-              <div className='text-xs font-mono text-studio-ink-subtle flex items-center gap-1.5'>
-                <span>BR-18 PROVENANCE GUARANTEE</span>
-                <span>•</span>
-                <span>SHA-256 IMMUTABLE LEDGER</span>
-              </div>
-            </div>
-          </div>
+      description={
+        effectiveWorkspaceName
+          ? `${effectiveWorkspaceName} · BR-18 PROVENANCE GUARANTEE · SHA-256 IMMUTABLE LEDGER`
+          : 'BR-18 PROVENANCE GUARANTEE · SHA-256 IMMUTABLE LEDGER'
+      }
+      footer={
+        <div className='flex w-full items-center justify-between text-xs text-studio-ink-subtle font-mono'>
+          <span>
+            {t('common.modals.auditLog.totalRecords')} <strong>{filteredLogs.length}</strong>
+          </span>
           <button
             type='button'
             onClick={onClose}
-            aria-label={t('common.actions.close')}
-            className='w-8 h-8 rounded-lg hover:bg-[#EFECE6] border border-transparent hover:border-studio-line flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-all cursor-pointer'
+            className='px-4 py-1.5 bg-studio-paper-card hover:bg-[#EFECE6] border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer'
           >
-            <X className='w-4 h-4' />
+            {t('common.actions.close')}
           </button>
         </div>
+      }
+    >
+      <div className='space-y-4'>
 
         {/* Toolbar: Search, Filters & Refresh */}
         <div className='p-3 bg-studio-paper-warm border-b border-studio-line flex flex-wrap items-center justify-between gap-2 text-xs'>
@@ -424,19 +410,6 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
           )}
         </div>
 
-        {/* Footer */}
-        <div className='p-3.5 bg-studio-paper-warm border-t border-studio-line flex items-center justify-between shrink-0 text-xs text-studio-ink-subtle font-mono'>
-          <span>
-            {t('common.modals.auditLog.totalRecords')} <strong>{filteredLogs.length}</strong>
-          </span>
-          <button
-            type='button'
-            onClick={onClose}
-            className='px-4 py-1.5 bg-studio-paper-card hover:bg-[#EFECE6] border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer'
-          >
-            {t('common.actions.close')}
-          </button>
-        </div>
       </div>
     </Modal>
   );
