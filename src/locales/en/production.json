@@ -4290,6 +4290,7 @@
     "reviewNoteTitle": "Editor requested changes",
     "terms": "Terms to keep:",
     "pendingSuggestions": "{count} suggestions pending",
+    "applyAiDirectly": "Apply directly to balloon",
     "useAll": "Use all",
     "dropAll": "Discard all",
     "searchPlaceholder": "Search translation / source text",

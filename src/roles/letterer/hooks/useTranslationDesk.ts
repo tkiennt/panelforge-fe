@@ -708,7 +708,16 @@ export function useTranslationDesk({
   /** Esc trong ô: bỏ nháp, trả về chữ đã lưu gần nhất. */
   const revertText = (cell: TranslationCell) => dropDraft(cell.key);
 
-  const requestSuggestion = async (cell: TranslationCell) => {
+  const applySuggestedText = (cell: TranslationCell, text: string, token: string) =>
+    guardEdit(() => {
+      if (suggestionScopeRef.current !== suggestionScope) return;
+      acceptedTokens.current[`${suggestionScope}/${cell.key}`] = token;
+      pushUndo({ key: cell.key, kind: 'text', before: snapshot(cell, 'text'), after: { text }, at: Date.now() });
+      applyPatch(cell.key, { text });
+      dropSuggestion(cell.key);
+    });
+
+  const requestSuggestion = async (cell: TranslationCell, options?: { applyDirectly?: boolean }) => {
     const sourceId = cell.element.sourceElementId;
     if (!chapterId || !page || !sourceId || readOnly || suggesting[cell.key]) return;
     const sourceText = page.sourceElements.find((source) => source.elementId === sourceId)?.text?.trim();
@@ -722,6 +731,10 @@ export function useTranslationDesk({
         toast.warning(t('production.lettererTranslate.sourceChanged'));
         return;
       }
+      if (options?.applyDirectly && result.text.trim()) {
+        applySuggestedText(cell, result.text, result.acceptanceToken);
+        return;
+      }
       suggestionTokens.current[cell.key] = result.acceptanceToken;
       suggestionMeta.current[cell.key] = { at: Date.now(), sourceText };
       setSuggestions((s) => ({ ...s, [cell.key]: result.text }));
@@ -732,32 +745,42 @@ export function useTranslationDesk({
         setSuggesting((s) => ({ ...s, [cell.key]: false }));
     }
   };
-  const requestBatchSuggestions = async (selected: TranslationCell[]) => {
+  const requestBatchSuggestions = async (
+    selected: TranslationCell[],
+    options?: { applyDirectly?: boolean },
+  ) => {
     if (!chapterId || !page || readOnly || ws?.strategy === 'Manual') return;
-    const keysById = new Map<string, string>();
+    const cellsById = new Map<string, TranslationCell>();
     for (const cell of selected) {
       const sourceId = cell.element.sourceElementId;
       if (sourceId && !suggesting[cell.key] && page.sourceElements.some((s) => s.elementId === sourceId && s.text?.trim()))
-        keysById.set(sourceId, cell.key);
+        cellsById.set(sourceId, cell);
     }
-    if (keysById.size === 0) return;
-    const keys = [...keysById.values()];
+    if (cellsById.size === 0) return;
+    const keys = [...cellsById.values()].map((c) => c.key);
     setSuggesting((s) => ({ ...s, ...Object.fromEntries(keys.map((key) => [key, true])) }));
     try {
-      const batch = await chapterEditionService.requestTranslationBatch(chapterId, lang, page.pageId, [...keysById.keys()]);
+      const batch = await chapterEditionService.requestTranslationBatch(chapterId, lang, page.pageId, [...cellsById.keys()]);
       if (suggestionScopeRef.current !== suggestionScope) return;
       const next: Record<string, string> = {};
       for (const item of batch.elements) {
-        const key = keysById.get(item.elementId);
-        if (!key || page.sourceElements.find((s) => s.elementId === item.elementId)?.text?.trim() !== item.sourceText) {
+        const cell = cellsById.get(item.elementId);
+        if (!cell || page.sourceElements.find((s) => s.elementId === item.elementId)?.text?.trim() !== item.sourceText) {
           void workspaceQuery.refetch();
           toast.warning(t('production.lettererTranslate.sourceChanged'));
           return;
         }
-        next[key] = item.text;
+        next[cell.key] = item.text;
+      }
+      if (options?.applyDirectly) {
+        for (const item of batch.elements) {
+          const cell = cellsById.get(item.elementId)!;
+          if (item.text.trim()) applySuggestedText(cell, item.text, item.acceptanceToken);
+        }
+        return;
       }
       for (const item of batch.elements) {
-        const key = keysById.get(item.elementId)!;
+        const key = cellsById.get(item.elementId)!.key;
         suggestionTokens.current[key] = item.acceptanceToken;
         suggestionMeta.current[key] = { at: Date.now(), sourceText: item.sourceText };
       }

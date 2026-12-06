@@ -63,7 +63,6 @@ const SUBMIT_BLOCK_KEY: Record<Exclude<SubmitBlock, 'untranslated'>, string> = {
   saving: 'production.lettererLoc.blockSaving',
   saveError: 'production.lettererLoc.blockSaveError',
   conflict: 'production.lettererLoc.blockConflict',
-  overflow: 'production.lettererLoc.blockOverflow',
 };
 import {
   LettererDeskShell,
@@ -137,6 +136,7 @@ export default function LettererTranslationMode({
   const [sideBySide, setSideBySide] = useState(false);
   const [showSourceText, setShowSourceText] = useState(false);
   const [sfxView, setSfxView] = useState<SfxViewMode>('translated');
+  const [applyAiDirectly, setApplyAiDirectly] = useState(true);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -428,7 +428,6 @@ export default function LettererTranslationMode({
     saveKind: saveState.kind,
     conflicts: conflictCount,
     untranslated: untranslatedCount,
-    overflow: overflowCount,
   });
   const submitBlockedReason = desk.pageStatus?.hasMissingDialogueBalloons
     ? t('production.lettererTranslate.missingDialogueBalloons')
@@ -449,9 +448,9 @@ export default function LettererTranslationMode({
       ? conflictCells[0]
       : submitBlock === 'untranslated'
         ? applicableCells.find((c) => !textOf(c).trim())
-        : submitBlock === 'overflow'
-          ? applicableCells.find((c) => fits.get(c.key)?.overflow)
-          : undefined;
+        : undefined;
+  const firstOverflowCell =
+    overflowCount > 0 ? applicableCells.find((c) => fits.get(c.key)?.overflow) : undefined;
 
   const runPageAction = async (action: 'submit' | 'recall') => {
     if (!page) return;
@@ -549,6 +548,17 @@ export default function LettererTranslationMode({
                 ) : (
                   <span className={toneTokens.warn.text}>{submitBlockedReason}</span>
                 ))}
+              {!submitBlockedReason && firstOverflowCell && (
+                <button
+                  type='button'
+                  data-testid='translation-overflow-warn'
+                  title={t('production.lettererTranslate.jumpToBlock')}
+                  className={cn('text-xs underline underline-offset-2', toneTokens.warn.text)}
+                  onClick={() => focusCell(firstOverflowCell.key)}
+                >
+                  {t('production.lettererLoc.blockOverflow')}
+                </button>
+              )}
               <Button
                 size='sm'
                 variant='primary'
@@ -711,23 +721,36 @@ export default function LettererTranslationMode({
       {!readOnly && (
         <>
           {cells.some((cell) => cell.source?.text?.trim()) && (
-            <Button
-              size='sm'
-              variant='secondary'
-              leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
-              data-testid='translation-translate-page'
-              disabled={!canSuggest || suggestionBusy}
-              title={canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')}
-              onClick={() =>
-                void desk.requestBatchSuggestions(
-                  cells.filter(
-                    (c) => c.element.disposition !== 'NotApplicable' && !textOf(c).trim(),
-                  ),
-                )
-              }
-            >
-              {t('production.lettererTranslate.translatePage')}
-            </Button>
+            <>
+              <Button
+                size='sm'
+                variant='secondary'
+                leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
+                data-testid='translation-translate-page'
+                disabled={!canSuggest || suggestionBusy}
+                title={canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')}
+                onClick={() =>
+                  void desk.requestBatchSuggestions(
+                    cells.filter(
+                      (c) => c.element.disposition !== 'NotApplicable' && !textOf(c).trim(),
+                    ),
+                    { applyDirectly: applyAiDirectly },
+                  )
+                }
+              >
+                {t('production.lettererTranslate.translatePage')}
+              </Button>
+              <label className='inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-studio-ink-muted hover:bg-studio-hover'>
+                <input
+                  type='checkbox'
+                  data-testid='translation-ai-apply-directly'
+                  checked={applyAiDirectly}
+                  onChange={(e) => setApplyAiDirectly(e.target.checked)}
+                  className='h-3.5 w-3.5 rounded border-studio-line accent-orange-600'
+                />
+                <span>{t('production.lettererTranslate.applyAiDirectly')}</span>
+              </label>
+            </>
           )}
           {overflowCount > 0 && (
             <Button
@@ -968,7 +991,7 @@ export default function LettererTranslationMode({
       setSelectedKey(null);
     },
     onCellKeyDown,
-    onSuggest: (cell) => void desk.requestSuggestion(cell),
+    onSuggest: (cell) => void desk.requestSuggestion(cell, { applyDirectly: applyAiDirectly }),
     onAcceptSuggestion: (cell, focusAfter) => {
       if (focusAfter) {
         desk.acceptSuggestion(cell, true);

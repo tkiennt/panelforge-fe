@@ -289,22 +289,20 @@ export function pageTerminology(entries: BibleEntryDto[], sourceTexts: string[])
   return entries.filter((e) => isTerminology(e) && e.name && haystack.includes(normalize(e.name)));
 }
 
-export type SubmitBlock = 'saving' | 'saveError' | 'conflict' | 'untranslated' | 'overflow';
+export type SubmitBlock = 'saving' | 'saveError' | 'conflict' | 'untranslated';
 
 /**
  * Lý do chặn nộp trang dịch, theo thứ tự ưu tiên hiển thị (chỉ báo lý do đầu tiên).
- * Câu gốc đổi không chặn nộp: bản dịch làm độc lập với chữ gốc.
+ * Câu gốc đổi và lố chữ chỉ cảnh báo, không chặn nộp.
  */
 export function submitBlockOf(state: {
   saveKind: 'idle' | 'saving' | 'saved' | 'error';
   conflicts: number;
   untranslated: number;
-  overflow: number;
 }): SubmitBlock | null {
   if (state.saveKind === 'saving') return 'saving';
   if (state.saveKind === 'error') return 'saveError';
   if (state.conflicts > 0) return 'conflict';
   if (state.untranslated > 0) return 'untranslated';
-  if (state.overflow > 0) return 'overflow';
   return null;
 }
