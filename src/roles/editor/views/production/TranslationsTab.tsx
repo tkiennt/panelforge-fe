@@ -33,6 +33,7 @@ import type { EditionBalloonRequestItem } from '@/services/chapter-edition.servi
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { drawTextLayer } from '@/shared/utils/compositePageRenderer';
 import { textStyleOf } from '@/roles/letterer/lib/translationCells';
+import { applySfxView, type TextBox, type SfxViewMode } from './translationSfxView';
 
 export interface TranslationsTabProps {
   chapter: ChapterDto;
@@ -46,21 +47,6 @@ export interface TranslationsTabProps {
 const errorText = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
 
-interface TextBox {
-  id: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  text: string;
-  elementType: string;
-  rotation: number;
-  zIndex: number;
-  style?: ElementSnapshotDto['style'];
-  /** Có khi Editor chọn được bóng này để yêu cầu sửa. */
-  pickKey?: string;
-  label?: string;
-}
 
 const boxStyle = (b: TextBox, w: number, h: number): React.CSSProperties => ({
   left: `${(b.x / w) * 100}%`,
@@ -85,12 +71,14 @@ const toSnapshot = (b: TextBox): ElementSnapshotDto => ({
 });
 
 /** Lớp chữ vẽ trên canvas cùng khổ trang, đặt chồng lên ảnh tranh. */
-const BalloonLayer: React.FC<{ boxes: TextBox[]; w: number; h: number; lang: string }> = ({
-  boxes,
-  w,
-  h,
-  lang,
-}) => {
+const BalloonLayer: React.FC<{
+  boxes: TextBox[];
+  w: number;
+  h: number;
+  lang: string;
+  opacity?: number;
+  testId?: string;
+}> = ({ boxes, w, h, lang, opacity, testId }) => {
   const ref = React.useRef<HTMLCanvasElement>(null);
   // Danh sách bóng dựng lại mỗi lần render: chỉ vẽ lại khi nội dung đổi.
   const signature = JSON.stringify(boxes);
@@ -122,7 +110,9 @@ const BalloonLayer: React.FC<{ boxes: TextBox[]; w: number; h: number; lang: str
       width={w}
       height={h}
       aria-hidden='true'
+      data-testid={testId}
       className='pointer-events-none absolute inset-0 h-full w-full'
+      style={opacity != null ? { opacity } : undefined}
     />
   );
 };
@@ -132,11 +122,14 @@ const PageWithText: React.FC<{
   chapterId: string;
   page: TranslationWorkspacePageDto;
   boxes: TextBox[];
+  /** SFX gốc vẽ mờ dưới lớp chữ (chế độ Song song). */
+  underlay?: TextBox[];
+  underlayLang?: string;
   caption: string;
   lang: string;
   picked?: BalloonPicks;
   onTogglePick?: (key: string) => void;
-}> = ({ chapterId, page, boxes, caption, lang, picked, onTogglePick }) => {
+}> = ({ chapterId, page, boxes, underlay, underlayLang, caption, lang, picked, onTogglePick }) => {
   const { t } = useTranslation();
   const artQuery = useQuery({
     queryKey: ['chapters', chapterId, 'pages', page.pageId, 'edition-art-blob'],
@@ -196,6 +189,16 @@ const PageWithText: React.FC<{
             {t('production.translationsTab.noArt', 'Chưa có ảnh tranh')}
           </div>
         )}
+        {url && underlay && underlay.length > 0 && (
+          <BalloonLayer
+            boxes={underlay}
+            w={w}
+            h={h}
+            lang={underlayLang ?? lang}
+            opacity={0.35}
+            testId='sfx-underlay'
+          />
+        )}
         {url && <BalloonLayer boxes={boxes} w={w} h={h} lang={lang} />}
         {onTogglePick &&
           boxes.map(
@@ -237,6 +240,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mode, setMode] = useState<'compare' | 'table'>('compare');
+  const [sfxView, setSfxView] = useState<SfxViewMode>('translated');
   const [pageIdx, setPageIdx] = useState(0);
   const [picks, setPicks] = useState<BalloonPicks>({});
   const [overallComment, setOverallComment] = useState('');
@@ -691,6 +695,27 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                 ))}
               </div>
 
+              {mode === 'compare' &&
+                page.sourceElements.some((el) => el.elementType.toUpperCase().includes('SOUND')) && (
+                  <div
+                    role='radiogroup'
+                    aria-label={t('production.lettererTranslate.sfxView.label')}
+                    className='flex items-center gap-1'
+                  >
+                    {(['original', 'translated', 'overlay'] as const).map((m) => (
+                      <Button
+                        key={m}
+                        size='sm'
+                        role='radio'
+                        aria-checked={sfxView === m}
+                        variant={sfxView === m ? 'primary' : 'ghost'}
+                        onClick={() => setSfxView(m)}
+                      >
+                        {t(`production.lettererTranslate.sfxView.${m}`)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               {mode === 'compare' ? (
                 <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                   <PageWithText
@@ -702,15 +727,22 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                     picked={picks}
                     onTogglePick={togglePick}
                   />
-                  <PageWithText
-                    chapterId={chapter.id}
-                    page={page}
-                    boxes={targetBoxes(page)}
-                    caption={targetName}
-                    lang={selected.languageCode}
-                    picked={picks}
-                    onTogglePick={togglePick}
-                  />
+                  {(() => {
+                    const view = applySfxView(sourceBoxes(page), targetBoxes(page), sfxView);
+                    return (
+                      <PageWithText
+                        chapterId={chapter.id}
+                        page={page}
+                        boxes={view.boxes}
+                        underlay={view.underlay}
+                        underlayLang={originalLanguage}
+                        caption={targetName}
+                        lang={selected.languageCode}
+                        picked={picks}
+                        onTogglePick={togglePick}
+                      />
+                    );
+                  })()}
                 </div>
               ) : (
                 <DataTable minWidth={480} density='compact'>
