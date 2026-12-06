@@ -363,7 +363,7 @@ describe('PageReviewChangeRequests', () => {
     });
   });
 
-  it('4. Còn phiếu Open/Resolved → Duyệt bị khoá đúng lý do', () => {
+  it('4. Còn phiếu Open → Duyệt bị khoá đúng lý do', () => {
     // Khi có approvalBlockReason với count = 1
     renderPanel({
       approvalBlockReason: { code: 'OPEN_CHANGE_REQUESTS', params: { count: 1 } },
@@ -608,5 +608,26 @@ describe('PageReviewChangeRequests', () => {
         'Ai nói câu này?',
       );
     });
+  });
+
+  it('hiện nút Duyệt bóng thoại riêng và mở chọn lớp Chữ kể cả khi đang duyệt bố cục (Gate 1)', () => {
+    const onApproveLettering = vi.fn();
+    const onLayerChange = vi.fn();
+    renderPanel({
+      isGate1Review: true,
+      canApproveLettering: true,
+      onApproveLettering,
+      onLayerChange,
+    });
+
+    const layerContainer = screen.getByTestId('layer-selection-container');
+    expect(within(layerContainer).getByText('Bố cục')).toBeInTheDocument();
+    const letterBtn = within(layerContainer).getByText('Chữ');
+    fireEvent.click(letterBtn);
+    expect(onLayerChange).toHaveBeenCalledWith('Lettering');
+
+    const approveLetteringBtn = screen.getByTestId('approve-lettering-btn');
+    fireEvent.click(approveLetteringBtn);
+    expect(onApproveLettering).toHaveBeenCalledTimes(1);
   });
 });

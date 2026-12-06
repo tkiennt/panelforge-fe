@@ -29,6 +29,11 @@ import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { PageNotesSection } from './PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
+import {
+  ChapterReviewBar,
+  countPagesPastFinal,
+  findChapterReviewTask,
+} from '@/shared/features/production/ChapterReviewBar';
 import { GridTab } from '@/shared/features/production/GridTab';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
@@ -168,7 +173,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     const act: ChapterDto[] = [];
     const rel: ChapterDto[] = [];
     for (const ch of sorted) {
-      if (resolveChapterPhase(ch.status) === 'published') {
+      if (resolveChapterPhase(ch) === 'published') {
         rel.push(ch);
       } else {
         act.push(ch);
@@ -196,7 +201,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   // Chương mặc định
   const defaultChapter = useMemo(() => {
-    const inProd = activeChapters.find((c) => resolveChapterPhase(c.status) === 'production');
+    const inProd = activeChapters.find((c) => resolveChapterPhase(c) === 'production');
     if (inProd) return inProd;
     if (activeChapters.length > 0) return activeChapters[0];
     if (publishedChapters.length > 0) return publishedChapters[publishedChapters.length - 1];
@@ -218,7 +223,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   // Giai đoạn chương đang chọn
   const currentChapterPhase = useMemo(() => {
     if (!selectedChapter) return 'preProduction';
-    return resolveChapterPhase(selectedChapter.status);
+    return resolveChapterPhase(selectedChapter);
   }, [selectedChapter]);
 
   const isCurrentChapterPublished = currentChapterPhase === 'published';
@@ -831,6 +836,23 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
           {activeTab === 'review' && (
             <div className='space-y-3'>
+              {realPages.length > 0 &&
+                countPagesPastFinal(
+                  taskGrid,
+                  realPages.map((p) => p.id),
+                ) === realPages.length &&
+                findChapterReviewTask(taskGrid) && (
+                  <ChapterReviewBar
+                    chapterId={selectedChapter.id}
+                    taskGrid={taskGrid}
+                    pageIds={realPages.map((p) => p.id)}
+                    canConfirm={isEditorRole}
+                    onOpenReadTab={() => handleTabChange('read')}
+                    onConfirmed={() => {
+                      void refetchTaskGrid();
+                    }}
+                  />
+                )}
               {/* Chế độ xem duyệt E10 */}
               <ChapterReviewTab
                 chapter={selectedChapter}

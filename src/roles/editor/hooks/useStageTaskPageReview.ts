@@ -3,6 +3,7 @@ import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { assignmentService, extractError } from '@/services/assignment.service';
 import { EDITOR_DASHBOARD_QUERY_KEY, getSeriesReviewStatsQueryKey } from './useEditorQueue';
 import {
+  getApprovableLetteringTask,
   getApprovablePageTasks,
   getTargetTaskForLayer,
   getApprovalBlockReason,
@@ -96,6 +97,7 @@ export interface UseStageTaskPageReviewParams {
   gate1StageId?: string | null;
   isGate1Review?: boolean;
   openCrCount?: number;
+  letteringOpenCrCount?: number;
   isCrLoading?: boolean;
   isCrError?: boolean;
   panels?: PanelDto[];
@@ -126,6 +128,7 @@ export function useStageTaskPageReview({
   gate1StageId,
   isGate1Review = false,
   openCrCount = 0,
+  letteringOpenCrCount = 0,
   isCrLoading = false,
   isCrError = false,
   panels,
@@ -638,6 +641,67 @@ export function useStageTaskPageReview({
     gate1StageId,
   ]);
 
+  // Duyệt riêng công đoạn Chữ / Bóng thoại (độc lập với Tranh)
+  const letteringApprovableTask = useMemo(() => {
+    if (!pageId) return null;
+    return getApprovableLetteringTask({
+      tasks: currentPageTasks,
+      pageId,
+      stages: taskGrid?.stages,
+      pipelineStages,
+      gate1StageId,
+    });
+  }, [currentPageTasks, pageId, taskGrid?.stages, pipelineStages, gate1StageId]);
+
+  const hasLetteringUnsubmittedDraft = useMemo(() => {
+    if (!letteringApprovableTask) return false;
+    const subId = pendingSubmissionsMap[letteringApprovableTask.id]?.submissionId;
+    if (!subId) return false;
+    const key = `${letteringApprovableTask.id}:${subId}:Lettering`;
+    const draft = draftsByTaskSubLayer[key] || loadPageDraft(letteringApprovableTask.id, subId);
+    if (!draft) return false;
+    const panelsCount =
+      panels && panels.length > 0
+        ? draft.selectedPanelIds.filter((pid) => panels.some((p) => p.id === pid)).length
+        : panels && panels.length === 0
+          ? 0
+          : draft.selectedPanelIds.length;
+    return panelsCount > 0 || Boolean(draft.comment && draft.comment.trim().length > 0);
+  }, [letteringApprovableTask, pendingSubmissionsMap, draftsByTaskSubLayer, panels]);
+
+  const letteringApprovalBlockReason = useMemo<BlockReason | null>(() => {
+    if (!letteringApprovableTask) return null;
+    return getApprovalBlockReason({
+      chapterPhase,
+      isDataLoading: isOverallDataLoading,
+      isDataError: isOverallDataError,
+      pageTasks: [letteringApprovableTask],
+      stages: taskGrid?.stages || [],
+      currentUserId,
+      openCrCount: letteringOpenCrCount,
+      hasUnsubmittedDraft: hasLetteringUnsubmittedDraft,
+      lots: taskGrid?.lots,
+      pendingSubmissionsMap,
+      reviewerNamesMap,
+      awaitingSiblingStageName: null,
+      isGate1Review: false,
+      gate1StageId,
+    });
+  }, [
+    letteringApprovableTask,
+    chapterPhase,
+    isOverallDataLoading,
+    isOverallDataError,
+    taskGrid?.stages,
+    taskGrid?.lots,
+    currentUserId,
+    letteringOpenCrCount,
+    hasLetteringUnsubmittedDraft,
+    pendingSubmissionsMap,
+    reviewerNamesMap,
+    gate1StageId,
+  ]);
+
   // Kiểm tra lý do chặn Yêu cầu sửa
   const requestChangesBlockReason = useMemo<BlockReason | null>(() => {
     return getRequestChangesBlockReason({
@@ -865,6 +929,88 @@ export function useStageTaskPageReview({
     pendingSubmissionsMap,
   ]);
 
+  // Duyệt riêng bóng thoại / chữ (không chờ công đoạn Tranh)
+  const approveLettering = useCallback(async () => {
+    if (
+      isSubmittingRef.current ||
+      isSubmitting ||
+      !letteringApprovableTask ||
+      letteringApprovalBlockReason
+    ) {
+      return;
+    }
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setBackendError(null);
+    setAiMarksConflict(null);
+
+    const submittingSession = sessionRef.current;
+    const initialPageNumber = currentPageRef.current;
+    const taskId = letteringApprovableTask.id;
+    const submissionId = pendingSubmissionsMap[taskId]?.submissionId ?? null;
+    submittingSession?.markDecisionInFlight([taskId]);
+
+    try {
+      await assignmentService.approveStageTask(chapterId, taskId, submissionId);
+      submittingSession?.untrackTask(taskId);
+      submittingSession?.unmarkDecisionInFlight([taskId]);
+
+      const isStillOnInitialPage = currentPageRef.current === initialPageNumber;
+      toast.success(
+        isStillOnInitialPage
+          ? t('production.review.approveLetteringSuccessTitle', 'Đã duyệt bóng thoại thành công')
+          : t(
+              'production.review.approveLetteringSuccessWithPage',
+              { page: initialPageNumber },
+              `Đã duyệt bóng thoại trang ${initialPageNumber}`,
+            ),
+      );
+
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ['task-grid', chapterId], exact: true }),
+        queryClient.refetchQueries({
+          queryKey: ['chapters', chapterId, 'changeRequests', 'strict'],
+          exact: true,
+        }),
+        seriesId
+          ? queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] })
+          : Promise.resolve(),
+        seriesId
+          ? queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) })
+          : Promise.resolve(),
+        workspaceId
+          ? queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] })
+          : Promise.resolve(),
+        queryClient.invalidateQueries({ queryKey: ['task-grid-review-queue'] }),
+        queryClient.invalidateQueries({ queryKey: ['stage-task-submissions', chapterId] }),
+      ]);
+    } catch (error: unknown) {
+      submittingSession?.unmarkDecisionInFlight([taskId]);
+      if (submittingSession?.isEnded) {
+        submittingSession.releaseTasks([taskId]);
+      }
+      const errorMsg = extractError(error, '');
+      if (currentPageRef.current === initialPageNumber) {
+        setBackendError(errorMsg || t('common.error', 'Lỗi'));
+      }
+      toast.danger(t('common.error', 'Lỗi'), errorMsg);
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }, [
+    isSubmitting,
+    letteringApprovableTask,
+    letteringApprovalBlockReason,
+    pendingSubmissionsMap,
+    chapterId,
+    t,
+    toast,
+    queryClient,
+    seriesId,
+    workspaceId,
+  ]);
+
   // Gửi yêu cầu sửa
   const requestChanges = useCallback(async () => {
     if (isSubmittingRef.current || isSubmitting || requestChangesBlockReason || !targetTask) {
@@ -1066,6 +1212,10 @@ export function useStageTaskPageReview({
     aiDeviates,
     setAiDeviates,
     approvePage,
+    canApproveLettering: Boolean(letteringApprovableTask),
+    letteringApprovalBlockReason,
+    letteringApprovalBlockText: formatBlockReason(letteringApprovalBlockReason, t),
+    approveLettering,
     requestChanges,
     onRetrySubmissions: () => {
       submissionQueries.forEach((q) => q.refetch());

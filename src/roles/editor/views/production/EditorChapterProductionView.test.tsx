@@ -1397,4 +1397,55 @@ describe('EditorChapterProductionView', () => {
 
     expect(await screen.findByText(/Họa sĩ A \(Artist\): Nộp lần 1/)).toBeInTheDocument();
   });
+
+  it('Pencil đã nộp lại kèm phiếu Resolved vẫn mở nút Duyệt bố cục · mở Đi nét', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [
+        {
+          id: 'stage-pencil',
+          name: 'Phác thảo',
+          stageOrder: 1,
+          isApprovalGate: true,
+          isEnabled: true,
+        },
+      ],
+      tasks: [
+        {
+          id: 'task-1',
+          pageId: 'p-1',
+          pipelineStageId: 'stage-pencil',
+          status: 'Submitted',
+          attemptCount: 2,
+          assigneeUserId: 'user-artist',
+        },
+      ],
+      lots: [],
+    } as any);
+
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
+      {
+        id: 'cr-resolved-1',
+        chapterId: 'ch-2',
+        pageId: 'p-1',
+        stageTaskId: 'task-1',
+        assignmentId: 'task-1',
+        responsibleUserId: 'user-artist',
+        createdByUserId: 'user-editor',
+        layer: 'Artwork',
+        description: 'Lệch',
+        resolutionNote: 'Đã sửa trong lần nộp lại.',
+        status: 'Resolved',
+        createdAt: '2026-12-06T00:00:00Z',
+      } as any,
+    ]);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    const approveBtn = await screen.findByRole('button', { name: 'Duyệt bố cục · mở Đi nét' });
+    expect(approveBtn).not.toBeDisabled();
+    expect(screen.queryByTestId('approval-block-reason')).not.toBeInTheDocument();
+  });
 });

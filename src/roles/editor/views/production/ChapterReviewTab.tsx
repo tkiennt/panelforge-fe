@@ -624,10 +624,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         t.status === 'ReworkRequired' &&
         !currentPageCrs.some((cr) => {
           const s = String(cr.status);
-          return (
-            (s === 'Open' || s === 'Resolved') &&
-            (cr.stageTaskId === t.id || cr.assignmentId === t.id)
-          );
+          return s === 'Open' && (cr.stageTaskId === t.id || cr.assignmentId === t.id);
         }),
     );
   }, [currentPageTasks, currentPageCrs]);
@@ -635,23 +632,40 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   const totalPageOpenCount = currentPageStatus.openCrCount;
   const isPublished = currentPhase === 'published';
 
-  // Nút duyệt bị khoá khi còn phiếu Open hoặc Resolved chưa xác minh trên trang
+  // Nút duyệt chỉ bị khoá khi còn phiếu Open (hoặc ô ReworkRequired chưa có phiếu Open) trên trang;
+  // phiếu Resolved (Đã nộp lại) được BE tự động xác minh (Verified) khi duyệt (REV-02).
   const approvalBlockingCrCount = useMemo(() => {
     const deferredArtworkTasks = new Set(
       currentPageTasks
         .filter((task) => laterArtworkStageIds.has(task.pipelineStageId) && !isReviewable(task))
         .map((task) => task.id),
     );
-    const unverifiedCrs = currentPageCrs.filter((cr) => {
+    const openCrs = currentPageCrs.filter((cr) => {
       if (deferredArtworkTasks.has(cr.stageTaskId ?? cr.assignmentId ?? '')) return false;
-      const s = String(cr.status);
-      return s === 'Open' || s === 'Resolved';
+      return String(cr.status) === 'Open';
     });
     return (
-      unverifiedCrs.length +
+      openCrs.length +
       currentPageV3ReworkTasks.filter((task) => !deferredArtworkTasks.has(task.id)).length
     );
   }, [currentPageCrs, currentPageTasks, currentPageV3ReworkTasks, laterArtworkStageIds]);
+
+  const letteringOpenCrCount = useMemo(() => {
+    const letteringTaskIds = new Set(
+      currentPageTasks
+        .filter((task) => letteringStageIds.has(task.pipelineStageId))
+        .map((task) => task.id),
+    );
+    const openLetteringCrs = currentPageCrs.filter((cr) => {
+      if (String(cr.status) !== 'Open') return false;
+      const crTaskId = cr.stageTaskId ?? cr.assignmentId ?? '';
+      return cr.layer === 'Lettering' || letteringTaskIds.has(crTaskId);
+    });
+    const reworkLetteringWithoutCr = currentPageV3ReworkTasks.filter((task) =>
+      letteringStageIds.has(task.pipelineStageId),
+    );
+    return openLetteringCrs.length + reworkLetteringWithoutCr.length;
+  }, [currentPageCrs, currentPageTasks, currentPageV3ReworkTasks, letteringStageIds]);
 
   // Cổng duyệt của trang đang mở: Pencil (bố cục) hoặc Final (Ink · Color · Letter).
   // Bản dịch duyệt ở tab riêng.
@@ -697,6 +711,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     gate1StageId,
     isGate1Review: currentPageStatus.isGate1Review,
     openCrCount: approvalBlockingCrCount,
+    letteringOpenCrCount,
     isCrLoading,
     isCrError,
     panels: pagePanels,
@@ -1589,8 +1604,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                       {currentPageScriptRows.map((r, i) => (
                         <div key={r.key || i} className='flex gap-2 items-baseline'>
                           {r.panel != null && r.panel > 0 && (
-                            <span className='text-studio-ink-faint dark:text-stone-500 font-mono text-xs shrink-0'>
-                              K{r.panel}
+                            <span className='inline-flex items-center rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 px-1.5 py-0.5 text-xs font-bold shrink-0'>
+                              {t('production.review.panelBadge', { n: r.panel }, `Khung ${r.panel}`)}
                             </span>
                           )}
                           <div className='min-w-0'>
@@ -1639,6 +1654,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           requestChangesBlockReason={stageReview.requestChangesBlockReason}
           approvableStagesText={stageReview.approvableStagesText}
           onApprove={stageReview.approvePage}
+          canApproveLettering={stageReview.canApproveLettering}
+          letteringApprovalBlockReason={stageReview.letteringApprovalBlockReason}
+          letteringApprovalBlockText={stageReview.letteringApprovalBlockText}
+          onApproveLettering={stageReview.approveLettering}
           onRequestChanges={stageReview.requestChanges}
           reworkDue={stageReview.reworkDue}
           onReworkDueChange={stageReview.setReworkDue}

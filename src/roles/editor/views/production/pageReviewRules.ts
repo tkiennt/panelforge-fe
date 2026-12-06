@@ -96,6 +96,36 @@ export function getApprovablePageTasks({
   return approvable;
 }
 
+/** Lấy ô công đoạn Chữ/Bóng thoại đang chờ duyệt trên trang (Submitted / UnderReview). */
+export function getApprovableLetteringTask({
+  tasks,
+  pageId,
+  stages,
+  pipelineStages,
+  gate1StageId,
+}: {
+  tasks: StageTaskDto[];
+  pageId: string;
+  stages?: TaskGridStageDto[] | null;
+  pipelineStages?: Array<{ id: string; slug?: string | null }>;
+  gate1StageId?: string | null;
+}): StageTaskDto | null {
+  const stageMap = new Map<string, TaskGridStageDto>();
+  if (stages) {
+    for (const s of stages) stageMap.set(s.id, s);
+  }
+  return (
+    tasks.find((t) => {
+      if (t.pageId !== pageId) return false;
+      if (t.pipelineStageId === gate1StageId) return false;
+      if (t.status !== 'Submitted' && t.status !== 'UnderReview') return false;
+      const st = stageMap.get(t.pipelineStageId);
+      if (st && st.isEnabled === false) return false;
+      return isLetteringStage(st, pipelineStages);
+    }) ?? null
+  );
+}
+
 export interface ResolveTargetTaskForLayerParams {
   pageTasks: StageTaskDto[];
   stages: TaskGridStageDto[];
@@ -145,8 +175,8 @@ export function getTargetTaskForLayer({
       return isLetteringStage(stageById.get(t.pipelineStageId), pipelineStages) === lettering;
     });
 
-  // Trang chờ bố cục (Gate 1)
-  if (isGate1Review || layer === 'Layout') {
+  // Trang chờ bố cục (Gate 1): chỉ ép về Layout khi người dùng không chủ động chọn lớp Chữ (Lettering)
+  if (layer === 'Layout' || (isGate1Review && layer !== 'Lettering')) {
     const gate1Task = activePageTasks.find((t) => {
       if (t.status !== 'Submitted' && t.status !== 'UnderReview') return false;
       const st = stageById.get(t.pipelineStageId);

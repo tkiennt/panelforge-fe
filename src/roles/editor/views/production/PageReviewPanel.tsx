@@ -41,6 +41,11 @@ export interface PageReviewPanelProps {
   requestChangesBlockReason: BlockReason | null;
   approvableStagesText: string;
   onApprove: () => void;
+  /** Duyệt riêng công đoạn Chữ / Bóng thoại (độc lập với Tranh). */
+  canApproveLettering?: boolean;
+  letteringApprovalBlockReason?: BlockReason | null;
+  letteringApprovalBlockText?: string | null;
+  onApproveLettering?: () => void;
   onRequestChanges: () => void;
   /** ASG-12: hạn sửa (yyyy-mm-dd) gửi kèm yêu cầu sửa; không truyền thì ẩn ô chọn hạn. */
   reworkDue?: string;
@@ -114,6 +119,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   requestChangesBlockReason,
   approvableStagesText = '',
   onApprove,
+  canApproveLettering = false,
+  letteringApprovalBlockReason = null,
+  letteringApprovalBlockText = null,
+  onApproveLettering,
   onRequestChanges,
   reworkDue,
   onReworkDueChange,
@@ -780,8 +789,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             )}
           </div>
 
-          {/* 3. Lớp: duyệt phác thảo chỉ có lớp Bố cục, banner phía trên đã nói rõ nên không hiện */}
-          {!isGate1Review && (
+          {/* 3. Lớp: duyệt phác thảo chỉ có lớp Bố cục, trừ khi đang có bóng thoại chờ duyệt độc lập */}
+          {(!isGate1Review || canApproveLettering) && (
             <div className='space-y-1.5' data-testid='layer-selection-container'>
               <label className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
                 {t('production.review.layer', 'Lớp')}:
@@ -790,16 +799,18 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                 <button
                   type='button'
                   disabled={isSubmitting}
-                  onClick={() => onLayerChange('Artwork')}
+                  onClick={() => onLayerChange(isGate1Review ? 'Layout' : 'Artwork')}
                   className={cn(
                     'flex-1 py-1 text-xs font-semibold rounded-md transition-all',
                     isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
-                    selectedLayer === 'Artwork'
+                    selectedLayer === (isGate1Review ? 'Layout' : 'Artwork')
                       ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
                       : 'text-studio-ink-subtle dark:text-stone-400 hover:text-studio-ink-muted dark:hover:text-stone-200',
                   )}
                 >
-                  {t('production.review.layerArtwork', 'Tranh')}
+                  {isGate1Review
+                    ? t('production.review.layerLayout', 'Bố cục')
+                    : t('production.review.layerArtwork', 'Tranh')}
                 </button>
                 <button
                   type='button'
@@ -1441,6 +1452,32 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                 `Công đoạn sẽ duyệt: ${approvableStagesText}`,
               )}
             </p>
+          )}
+          {canApproveLettering && onApproveLettering && (
+            <div className='space-y-1'>
+              <button
+                type='button'
+                data-testid='approve-lettering-btn'
+                disabled={Boolean(letteringApprovalBlockReason) || isSubmitting}
+                onClick={onApproveLettering}
+                className={cn(
+                  'w-full py-2 px-3 rounded-lg text-xs font-bold border transition-colors',
+                  Boolean(letteringApprovalBlockReason) || isSubmitting
+                    ? 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-900 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
+                    : 'border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer',
+                )}
+              >
+                {t('production.review.approveLettering', 'Duyệt bóng thoại riêng')}
+              </button>
+              {letteringApprovalBlockText && (
+                <p
+                  className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'
+                  data-testid='lettering-approval-block-reason'
+                >
+                  {letteringApprovalBlockText}
+                </p>
+              )}
+            </div>
           )}
           <button
             type='button'
