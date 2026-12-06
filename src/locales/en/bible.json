@@ -1136,5 +1136,31 @@
     "deleteErrorDesc": "Could not remove glossary term.",
     "conflictTitle": "Glossary updated by someone else",
     "conflictDesc": "Another teammate just saved this entry. Reloaded the latest glossary."
+  },
+  "assignDesign": {
+    "title": "Assign design artists",
+    "description": "Pick the entries or eras that need art, then assign them to an Artist of this series.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "submit": "Assign {{count}} items",
+    "empty": "Nothing is waiting for art.",
+    "current": "Assigned: {{name}} · due {{due}}",
+    "unassigned": "Not assigned",
+    "wholeEntry": "Assign the whole entry (every era) instead of single eras",
+    "artist": "Artist",
+    "pickArtist": "Pick an Artist",
+    "loadingArtists": "Loading Artists…",
+    "dueDate": "Due date",
+    "noAssignee": "Not assigned",
+    "save": "Save",
+    "clear": "Unassign",
+    "openBtn": "Assign artists",
+    "entryLabel": "Artist for the whole entry",
+    "eraLabel": "Artist for this era only",
+    "eraFallback": "Following the entry's artist: {{name}}",
+    "assigneeChip": "Art: {{name}}",
+    "dueChip": "Due {{due}}",
+    "notAssignee": "This era is assigned to {{name}}, so you can't submit a concept.",
+    "success": "Artist assigned."
   }
 }

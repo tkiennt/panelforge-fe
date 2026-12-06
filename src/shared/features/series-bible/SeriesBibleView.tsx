@@ -1894,6 +1894,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               rawEntries={rawEntries}
               designQueue={designQueue}
               stats={bibleStats}
+              seriesId={effectiveSeries?.id}
+              onDesignAssigned={() => {
+                onShowToast(t('bible.assignDesign.success'), '');
+                setRefreshTrigger((prev) => prev + 1);
+              }}
               onOpenEntity={(entity, revisionId) => {
                 setSelectedEntity(entity);
                 setWorkbenchRevisionId(revisionId);

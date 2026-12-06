@@ -29,6 +29,43 @@ describe('bibleService', () => {
     vi.resetAllMocks();
   });
 
+  describe('assignDesign (TASK-44.7)', () => {
+    it('một dòng cả mục → PUT entries/{id}/assignee', async () => {
+      put.mockResolvedValueOnce({ data: { entryId, assignedArtistUserId: 'a1' } });
+      const result = await bibleService.assignDesign(seriesId, [
+        { entryId, artistUserId: 'a1', dueDate: '2026-12-20' },
+      ]);
+      expect(put).toHaveBeenCalledWith(`/series/${seriesId}/bible/entries/${entryId}/assignee`, {
+        artistUserId: 'a1',
+        dueDate: '2026-12-20',
+      });
+      expect(result).toEqual([{ entryId, assignedArtistUserId: 'a1' }]);
+    });
+
+    it('một dòng thời kỳ, bỏ giao → PUT revisions/{rid}/assignee với artistUserId null', async () => {
+      put.mockResolvedValueOnce({ data: { entryId, revisionId } });
+      await bibleService.assignDesign(seriesId, [{ entryId, revisionId, artistUserId: null }]);
+      expect(put).toHaveBeenCalledWith(
+        `/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/assignee`,
+        { artistUserId: null, dueDate: null },
+      );
+    });
+
+    it('nhiều dòng → POST /bible/assignments', async () => {
+      post.mockResolvedValueOnce({ data: [] });
+      await bibleService.assignDesign(seriesId, [
+        { entryId, revisionId, artistUserId: 'a1', dueDate: '2026-12-20' },
+        { entryId: 'e2', artistUserId: 'a1' },
+      ]);
+      expect(post).toHaveBeenCalledWith(`/series/${seriesId}/bible/assignments`, {
+        items: [
+          { entryId, revisionId, artistUserId: 'a1', dueDate: '2026-12-20' },
+          { entryId: 'e2', revisionId: null, artistUserId: 'a1', dueDate: null },
+        ],
+      });
+    });
+  });
+
   describe('getSeriesBible', () => {
     it('gọi GET /series/{seriesId}/bible và trả về dữ liệu Bible', async () => {
       const mockData = { id: 'bible-1', seriesId, entries: [] };

@@ -91,6 +91,7 @@ import {
 } from './routePaths';
 import { studioSwitchPath } from './navSwitchTargets';
 import { SeriesSwitcher } from './SeriesSwitcher';
+import { isMyBibleTodoCell } from '@/shared/lib/myTodos';
 import {
   computeProducerChaptersList,
   getDefaultChapter,
@@ -417,9 +418,7 @@ export function AppShell({
     enabled: Boolean(!isProducer && isSeriesContext && seriesId),
     staleTime: 30 * 1000,
   });
-  const myBibleCount = myBibleCells
-    ? myBibleCells.filter((cell) => cell.isMine && cell.kind !== 'GateBlock').length
-    : undefined;
+  const myBibleCount = myBibleCells ? myBibleCells.filter(isMyBibleTodoCell).length : undefined;
 
   const { data: accountStudios = [] } = useQuery({
     queryKey: ['workspaces', 'mine'],

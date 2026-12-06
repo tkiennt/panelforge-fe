@@ -1136,5 +1136,31 @@
     "deleteErrorDesc": "Không thể xóa thuật ngữ dịch.",
     "conflictTitle": "Thuật ngữ vừa được cập nhật",
     "conflictDesc": "Người khác vừa lưu mục này. Đã tải lại bảng thuật ngữ mới nhất."
+  },
+  "assignDesign": {
+    "title": "Giao người vẽ thiết kế",
+    "description": "Chọn mục hoặc thời kỳ cần vẽ, rồi giao cho một Artist của Series.",
+    "close": "Đóng",
+    "cancel": "Huỷ",
+    "submit": "Giao {{count}} mục",
+    "empty": "Không có mục nào đang chờ vẽ.",
+    "current": "Đang giao: {{name}} · hạn {{due}}",
+    "unassigned": "Chưa giao ai",
+    "wholeEntry": "Giao cho cả mục (mọi thời kỳ) thay vì từng thời kỳ",
+    "artist": "Artist",
+    "pickArtist": "Chọn Artist",
+    "loadingArtists": "Đang tải Artist…",
+    "dueDate": "Hạn nộp",
+    "noAssignee": "Chưa giao",
+    "save": "Lưu",
+    "clear": "Bỏ giao",
+    "openBtn": "Giao người vẽ",
+    "entryLabel": "Người vẽ cho cả mục",
+    "eraLabel": "Người vẽ riêng thời kỳ này",
+    "eraFallback": "Đang theo người vẽ của cả mục: {{name}}",
+    "assigneeChip": "Vẽ: {{name}}",
+    "dueChip": "Hạn {{due}}",
+    "notAssignee": "Thời kỳ này đã giao cho {{name}}, bạn không nộp được concept.",
+    "success": "Đã giao người vẽ."
   }
 }

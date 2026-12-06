@@ -2,6 +2,7 @@ import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.ut
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 import type { BibleWorkCellDto, SeriesActiveTaskDto, StageTaskDto } from '@/types/pipeline';
 import { buildBibleUrl, buildChapterProductionUrl } from '@/app/routePaths';
+import { isMyBibleTodoCell } from '@/shared/lib/myTodos';
 
 export type BoardScope = 'studio' | 'series';
 /**
@@ -222,7 +223,7 @@ export function statusLaneOf(task: Pick<BoardTask, 'status' | 'openChangeRequest
 /** Việc "của tôi": tôi làm, hoặc tôi là người duyệt (Editor). */
 export function isMine(task: BoardTask, viewerId: string | null | undefined): boolean {
   // Thẻ Bible: backend đã tính "của tôi" theo vai Series (TASK-44.1), không theo người được giao.
-  if (task.bibleCell) return task.bibleCell.isMine;
+  if (task.bibleCell) return isMyBibleTodoCell(task.bibleCell);
   return (
     Boolean(viewerId) && (task.assigneeUserId === viewerId || task.reviewerUserId === viewerId)
   );

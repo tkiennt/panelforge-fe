@@ -319,6 +319,7 @@ export type NotificationType =
   | 'BibleConceptSubmitted'
   | 'BibleConceptReworkRequested'
   | 'BibleCanonLocked'
+  | 'BibleDesignAssigned'
   | 'ReworkLoopWarning'
   | 'BibleChangeAffectsChapters'
   | 'AiImageQuotaWarning'
