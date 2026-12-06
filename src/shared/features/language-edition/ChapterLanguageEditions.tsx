@@ -41,6 +41,7 @@ export interface ChapterLanguageEditionsProps {
   selectedLang: string | null;
   onSelectLang: (lang: string | null) => void;
   isProducer: boolean;
+  hideHandover?: boolean;
   onNavigateTab?: (tab: string) => void;
   onShowToast?: (title: string, desc: string) => void;
 }
@@ -57,6 +58,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   selectedLang,
   onSelectLang,
   isProducer,
+  hideHandover = false,
   onNavigateTab,
   onShowToast,
 }) => {
@@ -345,7 +347,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                   </Button>
                 )}
 
-                {canHandOver && edition && (
+                {!hideHandover && canHandOver && edition && (
                   <Button
                     variant='success'
                     size='sm'
@@ -358,6 +360,17 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                     {editionHandoverState(edition) === 'sentBack'
                       ? t('translationEdition.handover.handOverAgainBtn')
                       : t('translationEdition.handover.handOverBtn')}
+                  </Button>
+                )}
+
+                {hideHandover && canHandOver && onNavigateTab && (
+                  <Button
+                    variant='primary'
+                    size='sm'
+                    onClick={() => onNavigateTab('postproduction')}
+                    trailingIcon={<ArrowRight aria-hidden='true' />}
+                  >
+                    {t('production.productionTabs.postproduction', 'Bàn giao')}
                   </Button>
                 )}
 

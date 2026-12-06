@@ -149,6 +149,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
         selectedLang={selectedLang}
         onSelectLang={onSelectLang}
         isProducer={true}
+        hideHandover={true}
         onNavigateTab={onNavigateTab}
         onShowToast={onShowToast}
       />
