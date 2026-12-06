@@ -1350,7 +1350,6 @@
     "studiosLoadError": "Không tải được danh sách studio của bạn"
   },
   "contributorSeries": {
-    "subtitle": "Tổng quan series · bạn là {role}",
     "retry": "Thử lại",
     "chapterShort": "Ch.{n}",
     "myTodos": {
@@ -1360,24 +1359,40 @@
     },
     "chapters": {
       "title": "Các chương",
-      "note": "bấm dòng để mở chương",
       "error": "Không tải được danh sách chương",
       "empty": "Series chưa có chương đang làm.",
       "tasksError": "Không tải được việc trong các chương",
       "pages": "{n} trang",
-      "noMine": "Chưa có phần của bạn",
       "mineDone": "Xong {done}/{total}",
       "releaseDue": "ngày phát hành",
+      "workDue": "hạn việc của bạn",
+      "noDue": "Chưa có hạn",
+      "overdue": "Quá hạn",
+      "actionForChapter": "{action} · {chapter}",
+      "actions": {
+        "write": "Mở trình soạn kịch bản",
+        "draw": "Mở bàn vẽ",
+        "letter": "Mở bàn đặt chữ",
+        "translate": "Mở bàn dịch",
+        "viewScript": "Xem kịch bản",
+        "viewProgress": "Xem tiến độ",
+        "viewEditions": "Xem ấn bản",
+        "viewWork": "Xem việc của tôi",
+        "read": "Đọc chương",
+        "viewChapter": "Mở chương"
+      },
       "col": {
         "chapter": "Chương",
-        "phase": "Giai đoạn",
-        "mine": "Phần của tôi",
         "waiting": "Đang chờ",
-        "due": "Hạn"
+        "due": "Hạn",
+        "action": "Thao tác tiếp theo"
       }
     },
     "waiting": {
       "script": "Chờ kịch bản được duyệt",
+      "start": "Chờ Producer bắt đầu sản xuất",
+      "none": "Chưa có việc đang chờ",
+      "unavailable": "Chưa tải được trạng thái",
       "mine": "Tới lượt bạn",
       "review": "Đã nộp, chờ duyệt",
       "reviewBy": "Đã nộp, chờ {names} duyệt",

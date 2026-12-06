@@ -1,6 +1,7 @@
 import type { ChapterDto } from '@/services/chapter.service';
 import type { StageCounts } from '@/shared/ui/dashboard/StageStackBar';
 import { isMine, statusLaneOf, type BoardTask } from '@/shared/features/task-board/taskBoardModel';
+import { workDeadlineBucket } from '@/shared/lib/workDisplay';
 
 /**
  * CTR-04 (plan 17 §3.4): số liệu Tổng quan series của Writer, Artist, Letterer.
@@ -8,8 +9,6 @@ import { isMine, statusLaneOf, type BoardTask } from '@/shared/features/task-boa
  * và tiến độ khớp với bảng việc.
  */
 
-/** Chương đã phát hành hoặc lưu trữ không còn việc sản xuất. */
-const CLOSED_CHAPTERS = new Set(['HandedOffAndPublished', 'Archived']);
 /** Q6: Artist, Letterer chỉ đọc chương đã duyệt. */
 export const APPROVED_CHAPTER_STATUSES: ReadonlySet<string> = new Set([
   'ChapterApproved',
@@ -19,6 +18,7 @@ export const APPROVED_CHAPTER_STATUSES: ReadonlySet<string> = new Set([
 export type ChapterWaiting =
   /** Chương còn ở Tiền SX: chờ kịch bản được duyệt. */
   | { kind: 'script' }
+  | { kind: 'start' }
   /** Ô của tôi chờ công đoạn trước; `holders` là người đang giữ công đoạn đó. */
   | { kind: 'stage'; stage: string; holders: string[]; unassigned: boolean }
   /** Ô của tôi đã nộp, chờ duyệt. */
@@ -51,6 +51,7 @@ export interface StageProgressRow {
 
 const isTranslation = (task: BoardTask) => Boolean(task.languageCode);
 const isOpen = (task: BoardTask) => task.status !== 'Approved' && task.status !== 'Cancelled';
+const awaitsReview = (task: BoardTask) => task.status === 'Submitted' || task.status === 'UnderReview';
 
 const emptyCounts = (): Required<StageCounts> => ({
   done: 0,
@@ -69,7 +70,7 @@ const countLanes = (tasks: readonly BoardTask[]): Required<StageCounts> => {
 const unique = (values: Array<string | null | undefined>): string[] =>
   Array.from(new Set(values.filter((v): v is string => Boolean(v && v.trim()))));
 
-const earliest = (dates: Array<string | null | undefined>): string | null =>
+export const earliestChapterDue = (dates: Array<string | null | undefined>): string | null =>
   dates
     .filter((d): d is string => Boolean(d) && !Number.isNaN(new Date(d as string).getTime()))
     .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0] ?? null;
@@ -79,18 +80,22 @@ function waitingOf(
   chapterTasks: readonly BoardTask[],
   myTasks: readonly BoardTask[],
 ): ChapterWaiting {
-  if (!chapter.status || chapter.status === 'PreProduction') return { kind: 'script' };
+  if (!chapter.status || chapter.status === 'PreProduction') {
+    return { kind: chapter.isScriptFrozen || chapter.scriptStatus === 'Frozen' ? 'start' : 'script' };
+  }
   const myOpen = myTasks.filter(isOpen);
 
   const blocked = myOpen.filter((t) => t.awaitingStageName);
   const actionable = myOpen.filter(
-    (t) => !t.awaitingStageName && !['Submitted', 'UnderReview'].includes(String(t.status)),
+    (t) => !t.awaitingStageName && !awaitsReview(t),
   );
   if (actionable.length > 0) return { kind: 'mine' };
 
   if (blocked.length > 0) {
     const stage = blocked[0].awaitingStageName as string;
-    const pages = new Set(blocked.map((t) => t.pageId).filter(Boolean));
+    const pages = new Set(
+      blocked.filter((t) => t.awaitingStageName === stage).map((t) => t.pageId).filter(Boolean),
+    );
     const upstream = chapterTasks.filter(
       (t) =>
         t.stageName === stage &&
@@ -100,7 +105,7 @@ function waitingOf(
     return {
       kind: 'stage',
       stage,
-      holders: unique(upstream.map((t) => t.assigneeName)),
+      holders: unique(upstream.map((t) => awaitsReview(t) ? t.reviewerName : t.assigneeName)),
       unassigned: upstream.some((t) => !t.assigneeUserId),
     };
   }
@@ -113,10 +118,12 @@ function waitingOf(
   if (open.length === 0) return { kind: 'none' };
   const firstOrder = Math.min(...open.map((t) => t.stageOrder));
   const current = open.filter((t) => t.stageOrder === firstOrder);
+  if (current.every(awaitsReview))
+    return { kind: 'review', reviewers: unique(current.map((t) => t.reviewerName)) };
   return {
     kind: 'stage',
     stage: current[0].stageName,
-    holders: unique(current.map((t) => t.assigneeName)),
+    holders: unique(current.map((t) => awaitsReview(t) ? t.reviewerName : t.assigneeName)),
     unassigned: current.some((t) => !t.assigneeUserId),
   };
 }
@@ -127,15 +134,20 @@ export function buildChapterRows(
   tasks: readonly BoardTask[],
   viewerId: string | null | undefined,
   now = Date.now(),
+  openEditionChapters?: ReadonlySet<string>,
 ): ContributorChapterRow[] {
   return chapters
-    .filter((c) => !CLOSED_CHAPTERS.has(String(c.status ?? '')))
+    .filter(
+      (c) =>
+        c.status !== 'Archived' &&
+        (c.status !== 'HandedOffAndPublished' || openEditionChapters?.has(c.id)),
+    )
     .sort((a, b) => a.chapterNumber - b.chapterNumber)
     .map((chapter) => {
       const chapterTasks = tasks.filter((t) => t.chapterId === chapter.id);
       const myTasks = chapterTasks.filter((t) => isMine(t, viewerId));
-      const myDue = earliest(myTasks.filter(isOpen).map((t) => t.dueDate));
-      const dueDate = myDue ?? chapter.targetReleaseDate ?? null;
+      const myDue = earliestChapterDue(myTasks.filter(isOpen).map((t) => t.dueDate));
+      const dueDate = myDue ?? earliestChapterDue([chapter.targetReleaseDate]);
       return {
         chapterId: chapter.id,
         chapterNumber: chapter.chapterNumber,
@@ -147,7 +159,7 @@ export function buildChapterRows(
         waiting: waitingOf(chapter, chapterTasks, myTasks),
         dueDate,
         dueIsMine: Boolean(myDue),
-        isOverdue: dueDate != null && new Date(dueDate).getTime() < now,
+        isOverdue: workDeadlineBucket(dueDate, new Date(now)) === 'overdue',
       };
     });
 }

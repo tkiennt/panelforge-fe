@@ -181,7 +181,7 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     ]);
   });
 
-  it('shows my series todos first, the chapter table and opens the chapter frame on row click', async () => {
+  it('prioritizes the chapter queue and uses explicit links for the next action', async () => {
     renderOverview('WRITER');
     const mine = await screen.findByTestId('panel-my-todos');
     expect(await within(mine).findByText(/Ch\.4|Chương 4/)).toBeInTheDocument();
@@ -190,13 +190,18 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     await waitFor(() =>
       expect(screen.getByTestId('chapter-waiting-c3')).toHaveTextContent('Tới lượt bạn'),
     );
-    expect(screen.getByTestId('chapter-waiting-c4')).toHaveTextContent('Chờ kịch bản được duyệt');
+    expect(screen.getByTestId('chapter-waiting-c4')).toHaveTextContent('Tới lượt bạn');
+    expect(screen.getByTestId('chapter-action-c4')).toHaveAttribute(
+      'href', '/workspaces/ws1/series/s1/script/editor?chapterId=c4',
+    );
+    expect(screen.getByTestId('panel-chapters').compareDocumentPosition(mine))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByTestId('panel-series-progress')).toBeInTheDocument();
     expect(within(screen.getByTestId('panel-others')).getByText('Lan')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('chapter-row-c3'));
+    fireEvent.click(screen.getByTestId('chapter-action-c3'));
     expect(screen.getByTestId('location')).toHaveTextContent(
-      '/workspaces/ws1/series/s1/production?chapter=c3',
+      '/workspaces/ws1/series/s1/production?chapter=c3&tab=work',
     );
   });
 

@@ -17,7 +17,6 @@ import {
 import { buildTranslationDeskUrl } from '@/shared/features/language-edition/editionFlow';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { StageMiniBar } from '@/shared/features/production/StageMiniBar';
 import { TaskBoardList } from '@/shared/features/task-board/TaskBoardList';
 import { sortByDue } from '@/shared/features/task-board/taskBoardModel';
 import { useTaskBoardData } from '@/shared/features/task-board/useTaskBoardData';
@@ -37,12 +36,12 @@ import {
   StageStackBar,
 } from '@/shared/ui';
 import {
-  buildChapterRows,
   buildLettererPages,
   buildStageProgress,
   othersOpenTasks,
   type ChapterWaiting,
 } from './contributorSeriesModel';
+import { buildChapterQueue } from './contributorChapterQueue';
 
 export type ContributorRole = 'WRITER' | 'ARTIST' | 'LETTERER';
 
@@ -120,8 +119,10 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   const scriptChapterIds = new Set(todos.filter((todo) => todo.kind === 'script').map((todo) => todo.chapterId));
 
   const chapterRows = useMemo(
-    () => buildChapterRows(chaptersQuery.data?.items ?? [], board.tasks, currentUserId, now),
-    [chaptersQuery.data, board.tasks, currentUserId, now],
+    () => buildChapterQueue(chaptersQuery.data?.items ?? [], board.tasks, todos, {
+      workspaceId, seriesId, viewerId: currentUserId, role, now,
+    }),
+    [chaptersQuery.data, board.tasks, todos, workspaceId, seriesId, currentUserId, role, now],
   );
   const stageProgress = useMemo(() => buildStageProgress(board.tasks), [board.tasks]);
   const others = useMemo(
@@ -136,6 +137,8 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     switch (waiting.kind) {
       case 'script':
         return t('contributorSeries.waiting.script');
+      case 'start':
+        return t('contributorSeries.waiting.start');
       case 'mine':
         return t('contributorSeries.waiting.mine');
       case 'review':
@@ -154,12 +157,9 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           : t('contributorSeries.waiting.stage', { stage });
       }
       default:
-        return '—';
+        return t('contributorSeries.waiting.none');
     }
   };
-
-  const openChapter = (chapterId: string) =>
-    navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId }));
 
   const series = seriesQuery.data;
   const workBoardHref = buildSeriesWorkBoardUrl(workspaceId, seriesId);
@@ -172,13 +172,164 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     >
       <PageHeader
         title={series?.title ?? (seriesQuery.isPending ? '…' : '')}
-        description={t('contributorSeries.subtitle', { role: workRoleLabel(role, lang) })}
         actions={
           <Badge tone='brand' data-testid='my-series-role'>
             {workRoleLabel(role, lang)}
           </Badge>
         }
       />
+
+      <Panel
+        icon={BookOpen}
+        title={t('contributorSeries.chapters.title')}
+        data-testid='panel-chapters'
+      >
+        {chaptersQuery.isPending ? (
+          <Skeleton className='h-32 w-full' />
+        ) : chaptersQuery.isError ? (
+          <LoadError
+            title={t('contributorSeries.chapters.error')}
+            retryLabel={retry}
+            onRetry={() => void chaptersQuery.refetch()}
+          />
+        ) : chapterRows.length === 0 ? (
+          <EmptyState title={t('contributorSeries.chapters.empty')} />
+        ) : (
+          <>
+            {boardError && (
+              <Alert
+                tone='warning'
+                className='mb-3'
+                title={t('contributorSeries.chapters.tasksError')}
+                action={
+                  <Button size='sm' variant='secondary' onClick={boardError.retry}>
+                    {retry}
+                  </Button>
+                }
+              />
+            )}
+            <div
+              className='focus-ring overflow-x-auto rounded-sm'
+              role='region'
+              aria-label={t('contributorSeries.chapters.title')}
+              tabIndex={0}
+            >
+              <table className='w-full min-w-[520px] text-left text-sm'>
+                <caption className='sr-only'>{t('contributorSeries.chapters.title')}</caption>
+                <thead>
+                  <tr className='border-b border-studio-line-soft text-xs text-studio-ink-muted'>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
+                      {t('contributorSeries.chapters.col.chapter')}
+                    </th>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
+                      {t('contributorSeries.chapters.col.waiting')}
+                    </th>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
+                      {t('contributorSeries.chapters.col.due')}
+                    </th>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
+                      {t('contributorSeries.chapters.col.action')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-studio-line-soft'>
+                  {chapterRows.map((row) => {
+                    const label = chapterLabel(row.chapterNumber, row.title);
+                    const actionLabel = t(`contributorSeries.chapters.actions.${row.action.kind}`);
+                    return (
+                      <tr
+                        key={row.chapterId}
+                        className='align-top'
+                        data-testid={`chapter-row-${row.chapterId}`}
+                      >
+                        <th scope='row' className='space-y-1.5 px-3 py-3 text-left font-normal'>
+                          <Link
+                            to={buildChapterProductionUrl(workspaceId, seriesId, {
+                              chapterId: row.chapterId,
+                            })}
+                            className='focus-ring rounded-sm font-semibold text-studio-ink hover:underline'
+                          >
+                            {label}
+                          </Link>
+                          <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-studio-ink-subtle'>
+                            <PhasePill chapterStatus={row.status} variant='short' />
+                            {row.pageCount > 0 && (
+                              <span>{t('contributorSeries.chapters.pages', { n: row.pageCount })}</span>
+                            )}
+                            {row.myTotal > 0 && (
+                              <span>
+                                {t('contributorSeries.chapters.mineDone', {
+                                  done: row.mine.done ?? 0,
+                                  total: row.myTotal,
+                                })}
+                              </span>
+                            )}
+                            {row.myTotal === 0 && scriptChapterIds.has(row.chapterId) && (
+                              <span>{t('contributorSeries.writer.title')}</span>
+                            )}
+                          </div>
+                        </th>
+                        <td
+                          className={cn(
+                            'px-3 py-3 text-studio-ink-muted',
+                            row.waiting.kind === 'mine' && 'font-semibold text-studio-ink',
+                          )}
+                          data-testid={`chapter-waiting-${row.chapterId}`}
+                        >
+                          {row.waiting.kind === 'none' && board.isLoading
+                            ? '…'
+                            : row.waiting.kind === 'none' && boardError
+                              ? t('contributorSeries.waiting.unavailable')
+                              : waitingText(row.waiting)}
+                        </td>
+                        <td className='px-3 py-3' data-overdue={row.isOverdue || undefined}>
+                          {row.dueDate ? (
+                            <>
+                              <time
+                                dateTime={row.dueDate}
+                                className='whitespace-nowrap font-medium tabular-nums text-studio-ink'
+                              >
+                                {formatWorkDeadline(row.dueDate, lang)}
+                              </time>
+                              <p className='text-xs text-studio-ink-subtle'>
+                                {t(
+                                  row.dueIsMine
+                                    ? 'contributorSeries.chapters.workDue'
+                                    : 'contributorSeries.chapters.releaseDue',
+                                )}
+                              </p>
+                              {row.isOverdue && (
+                                <Badge tone='danger' size='sm'>
+                                  {t('contributorSeries.chapters.overdue')}
+                                </Badge>
+                              )}
+                            </>
+                          ) : (
+                            <span className='text-xs text-studio-ink-subtle'>{t('contributorSeries.chapters.noDue')}</span>
+                          )}
+                        </td>
+                        <td className='px-3 py-3'>
+                          <Link
+                            to={row.action.href}
+                            aria-label={t('contributorSeries.chapters.actionForChapter', {
+                              action: actionLabel,
+                              chapter: label,
+                            })}
+                            className='focus-ring rounded-sm font-semibold text-studio-accent-text underline underline-offset-2 hover:text-studio-ink'
+                            data-testid={`chapter-action-${row.chapterId}`}
+                          >
+                            {actionLabel}
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Panel>
 
       <div className='grid grid-cols-1 gap-4 xl:grid-cols-3'>
         <Panel
@@ -245,144 +396,6 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           />
         )}
       </div>
-
-      <Panel
-        icon={BookOpen}
-        title={t('contributorSeries.chapters.title')}
-        note={t('contributorSeries.chapters.note')}
-        data-testid='panel-chapters'
-      >
-        {chaptersQuery.isPending ? (
-          <Skeleton className='h-32 w-full' />
-        ) : chaptersQuery.isError ? (
-          <LoadError
-            title={t('contributorSeries.chapters.error')}
-            retryLabel={retry}
-            onRetry={() => void chaptersQuery.refetch()}
-          />
-        ) : chapterRows.length === 0 ? (
-          <EmptyState title={t('contributorSeries.chapters.empty')} />
-        ) : (
-          <>
-            {boardError && (
-              <Alert
-                tone='warning'
-                className='mb-3'
-                title={t('contributorSeries.chapters.tasksError')}
-                action={
-                  <Button size='sm' variant='secondary' onClick={boardError.retry}>
-                    {retry}
-                  </Button>
-                }
-              />
-            )}
-            <div className='overflow-x-auto'>
-              <table className='w-full min-w-[720px] text-left text-sm'>
-                <caption className='sr-only'>{t('contributorSeries.chapters.title')}</caption>
-                <thead>
-                  <tr className='border-b border-studio-line-soft text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
-                    <th scope='col' className='p-2 font-medium'>
-                      {t('contributorSeries.chapters.col.chapter')}
-                    </th>
-                    <th scope='col' className='p-2 font-medium'>
-                      {t('contributorSeries.chapters.col.phase')}
-                    </th>
-                    <th scope='col' className='w-[22%] p-2 font-medium'>
-                      {t('contributorSeries.chapters.col.mine')}
-                    </th>
-                    <th scope='col' className='p-2 font-medium'>
-                      {t('contributorSeries.chapters.col.waiting')}
-                    </th>
-                    <th scope='col' className='p-2 font-medium'>
-                      {t('contributorSeries.chapters.col.due')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {chapterRows.map((row) => (
-                    <tr
-                      key={row.chapterId}
-                      onClick={() => openChapter(row.chapterId)}
-                      className='cursor-pointer border-b border-studio-line-soft hover:bg-studio-paper-warm dark:border-stone-800/60 dark:hover:bg-stone-800/50'
-                      data-testid={`chapter-row-${row.chapterId}`}
-                    >
-                      <td className='p-2'>
-                        <Link
-                          to={buildChapterProductionUrl(workspaceId, seriesId, {
-                            chapterId: row.chapterId,
-                          })}
-                          onClick={(e) => e.stopPropagation()}
-                          className='font-semibold text-studio-ink hover:underline dark:text-stone-100'
-                        >
-                          {chapterLabel(row.chapterNumber, row.title)}
-                        </Link>
-                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                          {t('contributorSeries.chapters.pages', { n: row.pageCount })}
-                        </div>
-                      </td>
-                      <td className='p-2'>
-                        <PhasePill chapterStatus={row.status} variant='short' />
-                      </td>
-                      <td className='p-2'>
-                        {board.isLoading ? (
-                          <Skeleton className='h-2 w-full' />
-                        ) : scriptChapterIds.has(row.chapterId) && row.myTotal === 0 ? (
-                          <span className='text-xs text-studio-ink-subtle'>
-                            {t('contributorSeries.writer.title')}
-                          </span>
-                        ) : row.myTotal === 0 ? (
-                          <span className='text-xs text-studio-ink-faint dark:text-stone-500'>
-                            {t('contributorSeries.chapters.noMine')}
-                          </span>
-                        ) : (
-                          <div className='space-y-1'>
-                            <StageMiniBar stages={row.mine} />
-                            <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                              {t('contributorSeries.chapters.mineDone', {
-                                done: row.mine.done ?? 0,
-                                total: row.myTotal,
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </td>
-                      <td
-                        className={cn(
-                          'p-2 text-xs',
-                          row.waiting.kind === 'mine'
-                            ? 'font-semibold text-blue-700 dark:text-blue-300'
-                            : 'text-studio-ink-subtle dark:text-stone-400',
-                        )}
-                        data-testid={`chapter-waiting-${row.chapterId}`}
-                      >
-                        {board.isLoading && row.waiting.kind !== 'script'
-                          ? '…'
-                          : waitingText(row.waiting)}
-                      </td>
-                      <td
-                        className={cn(
-                          'p-2 text-xs',
-                          row.isOverdue
-                            ? 'font-semibold text-rose-700 dark:text-rose-300'
-                            : 'text-studio-ink-muted dark:text-stone-400',
-                        )}
-                        data-overdue={row.isOverdue || undefined}
-                      >
-                        {row.dueDate ? formatWorkDeadline(row.dueDate, lang) : '—'}
-                        {row.dueDate && !row.dueIsMine && (
-                          <div className='text-studio-ink-faint dark:text-stone-500'>
-                            {t('contributorSeries.chapters.releaseDue')}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </Panel>
 
       {stageProgress.length > 0 && (
         <Panel

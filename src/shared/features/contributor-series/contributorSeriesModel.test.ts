@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { BoardTask } from '@/shared/features/task-board/taskBoardModel';
+import { todosFromEditions, todosFromLots, todosFromScriptChapters } from '@/shared/lib/myTodos';
+import { buildChapterQueue } from './contributorChapterQueue';
 import {
   buildChapterRows,
   buildLettererPages,
@@ -46,6 +48,104 @@ const task = (over: Partial<BoardTask>): BoardTask => ({
 });
 
 const NOW = new Date('2026-12-05T00:00:00Z').getTime();
+const queueOptions = { workspaceId: 'ws', seriesId: 's1', viewerId: 'me', now: NOW };
+
+describe('chapter queue next action', () => {
+  it('opens the Writer desk with the script deadline, then switches to script preview on review', () => {
+    const todos = todosFromScriptChapters('ws', 'Studio', [
+      {
+        seriesId: 's1',
+        seriesTitle: 'S',
+        chapterId: 'c1',
+        chapterNumber: 1,
+        status: 'Draft',
+        dueDate: '2026-12-04',
+      },
+    ], new Date(NOW));
+    const getRow = (scriptStatus: ChapterDto['scriptStatus']) =>
+      buildChapterQueue([chapter({ status: 'PreProduction', scriptStatus })], [], todos, {
+        ...queueOptions, role: 'WRITER',
+      })[0];
+
+    expect(getRow('Draft')).toMatchObject({
+      waiting: { kind: 'mine' },
+      action: { kind: 'write', href: '/workspaces/ws/series/s1/script/editor?chapterId=c1' },
+      dueDate: '2026-12-04',
+      dueIsMine: true,
+      isOverdue: true,
+    });
+    expect(getRow('InReview')).toMatchObject({
+      waiting: { kind: 'review' },
+      action: { kind: 'viewScript', href: '/workspaces/ws/series/s1/production?chapter=c1&tab=script' },
+    });
+  });
+
+  it.each([
+    ['ARTIST', 'Pencil', 'draw', 'chapterId'],
+    ['LETTERER', 'Letter', 'letter', 'chapter'],
+  ] as const)('opens the next eligible page for %s', (role, stageName, action, chapterParam) => {
+    const todos = todosFromLots('ws', 'Studio', [{
+      id: 'lot',
+      seriesId: 's1',
+      seriesTitle: 'S',
+      chapterId: 'c1',
+      chapterNumber: 1,
+      pipelineStageId: 'stage',
+      stageName,
+      stageOrder: 2,
+      assignedRole: role,
+      status: 'Active',
+      isOverdue: false,
+      tasks: [
+        { id: 'p1', pageNumber: 1, status: 'ReworkRequired', isStartable: false, isInputOutdated: false },
+        { id: 'p2', pageNumber: 2, status: 'Assigned', isStartable: true, isInputOutdated: false },
+      ],
+    }]);
+    const [row] = buildChapterQueue([chapter({ isScriptFrozen: true })], [
+      task({ taskId: 'blocked', pipelineStageId: 'stage', awaitingStageName: 'Layout', assigneeUserId: 'me' }),
+    ], todos, { ...queueOptions, role });
+    expect(row.waiting).toEqual({ kind: 'mine' });
+    expect(row.action.kind).toBe(action);
+    const url = new URL(row.action.href, 'http://local.test');
+    expect(url.pathname).toBe(`/workspaces/ws/series/s1/${role.toLowerCase()}/desk`);
+    expect(url.searchParams.get(chapterParam)).toBe('c1');
+    expect(url.searchParams.get('page')).toBe('2');
+    if (role === 'ARTIST') expect(url.searchParams.get('stage')).toBe('stage');
+  });
+
+  it('keeps a published source chapter with an open edition and routes locked pages to edition status', () => {
+    const todos = todosFromEditions([{
+      editionId: 'ed',
+      chapterId: 'c1',
+      chapterNumber: 1,
+      seriesId: 's1',
+      seriesTitle: 'S',
+      workspaceId: 'ws',
+      languageCode: 'en',
+      originalLanguage: 'vi',
+      status: 'Draft',
+      pageCount: 1,
+      isSourceOutdated: false,
+      isLead: true,
+      myPageNumbers: [1],
+      dueDate: '2026-12-12',
+    }]);
+    const getRow = (awaitingStageName?: string) =>
+      buildChapterQueue([chapter({ status: 'HandedOffAndPublished' })], [
+        task({ assigneeUserId: 'me', languageCode: 'en', awaitingStageName }),
+      ], todos, { ...queueOptions, role: 'LETTERER' })[0];
+    expect(getRow('Pencil')).toMatchObject({
+      waiting: { kind: 'stage', stage: 'Pencil' },
+      action: { kind: 'viewEditions', href: '/workspaces/ws/series/s1/production?chapter=c1&tab=loc' },
+      dueDate: '2026-12-12',
+      dueIsMine: true,
+    });
+    expect(getRow().action).toEqual({
+      kind: 'translate',
+      href: '/workspaces/ws/series/s1/chapters/c1/translate/en',
+    });
+  });
+});
 
 describe('contributorSeriesModel (CTR-04)', () => {
   it('waits on the upstream stage and names who holds it for my blocked cells', () => {
@@ -108,6 +208,13 @@ describe('contributorSeriesModel (CTR-04)', () => {
     const [row] = buildChapterRows([chapter({})], tasks, 'me', NOW);
     expect(row.waiting).toEqual({ kind: 'stage', stage: 'Ink', holders: [], unassigned: true });
     expect(row.mine.done).toBe(1);
+  });
+
+  it('names the reviewer when the current stage is awaiting review', () => {
+    const [row] = buildChapterRows([chapter({})], [
+      task({ status: 'UnderReview', assigneeName: 'Lan', reviewerName: 'Mai' }),
+    ], 'me', NOW);
+    expect(row.waiting).toEqual({ kind: 'review', reviewers: ['Mai'] });
   });
 
   it('builds series progress per stage without translation work and lists others read-only', () => {

@@ -1350,7 +1350,6 @@
     "studiosLoadError": "Could not load your studios"
   },
   "contributorSeries": {
-    "subtitle": "Series overview · you are {role}",
     "retry": "Retry",
     "chapterShort": "Ch.{n}",
     "myTodos": {
@@ -1360,24 +1359,40 @@
     },
     "chapters": {
       "title": "Chapters",
-      "note": "click a row to open the chapter",
       "error": "Could not load chapters",
       "empty": "No chapters in progress.",
       "tasksError": "Could not load chapter tasks",
       "pages": "{n} pages",
-      "noMine": "No part for you yet",
       "mineDone": "{done}/{total} done",
       "releaseDue": "release date",
+      "workDue": "your work deadline",
+      "noDue": "No deadline",
+      "overdue": "Overdue",
+      "actionForChapter": "{action} · {chapter}",
+      "actions": {
+        "write": "Open script editor",
+        "draw": "Open drawing desk",
+        "letter": "Open lettering desk",
+        "translate": "Open translation desk",
+        "viewScript": "View script",
+        "viewProgress": "View progress",
+        "viewEditions": "View editions",
+        "viewWork": "View my work",
+        "read": "Read chapter",
+        "viewChapter": "Open chapter"
+      },
       "col": {
         "chapter": "Chapter",
-        "phase": "Phase",
-        "mine": "My part",
         "waiting": "Waiting on",
-        "due": "Due"
+        "due": "Due",
+        "action": "Next action"
       }
     },
     "waiting": {
       "script": "Waiting for script approval",
+      "start": "Waiting for the Producer to start production",
+      "none": "Nothing pending",
+      "unavailable": "Could not load status",
       "mine": "Your turn",
       "review": "Submitted, awaiting review",
       "reviewBy": "Submitted, awaiting review by {names}",
