@@ -4409,7 +4409,15 @@
     "mineBadge": "Của bạn",
     "done": "Xong",
     "translatePage": "Dịch cả trang",
-    "translatePageManual": "Series đang để dịch thủ công. Producer bật dịch máy trong cài đặt dịch của series để dùng nút này."
+    "translatePageManual": "Series đang để dịch thủ công. Producer bật dịch máy trong cài đặt dịch của series để dùng nút này.",
+    "cancel": "Huỷ",
+    "moreActions": "Thêm thao tác cho K{n}",
+    "moreActionsTitle": "Thêm thao tác",
+    "providerTitle": "Bản dịch máy: {provider}",
+    "viewMenu": "Hiển thị",
+    "chapterProgress": "Chương: {done}/{total} câu · {approved}/{pages} trang duyệt",
+    "jumpToBlock": "Bấm để tới ô cần xử lý",
+    "toolsPickBalloon": "Chọn một bóng để chỉnh"
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",
