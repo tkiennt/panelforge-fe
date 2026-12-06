@@ -1,13 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ImageIcon, Undo2 } from 'lucide-react';
+import { CheckCheck, CheckCircle2, ImageIcon, Undo2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
 import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Badge, Button, Field, Skeleton, Textarea, type SurfaceTone } from '@/shared/ui';
+import { Alert, Badge, Button, Field, Skeleton, Textarea, type SurfaceTone } from '@/shared/ui';
 import { panelService } from '@/services/panel.service';
+import { chapterService } from '@/services/chapter.service';
+import { aiSubmissionKey } from '@/roles/editor/views/ai-studio/aiStudioModel';
 import {
   aiImageDraftsService,
   type AiImageDraftDto,
@@ -78,6 +80,36 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
     })),
   });
 
+  const submissionQuery = useQuery({
+    queryKey: aiSubmissionKey(chapterId),
+    queryFn: () => aiImageDraftsService.getAiSubmission(chapterId),
+  });
+  const submitted = !!submissionQuery.data && submissionQuery.data.state !== 'Editing';
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: aiReviewKey(chapterId) });
+    void queryClient.invalidateQueries({ queryKey: aiSubmissionKey(chapterId) });
+    void queryClient.invalidateQueries({ queryKey: ['ai-progress', seriesId] });
+  };
+
+  // Quyết định 6: duyệt nốt các trang còn chờ rồi duyệt chương (Gate 3); bàn giao vẫn là bước riêng.
+  const approveAllMutation = useMutation({
+    mutationFn: async () => {
+      await aiImageDraftsService.approveAllAiPages(chapterId);
+      return chapterService.approveChapter(chapterId);
+    },
+    onSuccess: () => toast.success(t('features.aiStudio.review.approvedAllToast')),
+    onError: (e) =>
+      toast.error(
+        t('features.aiStudio.review.approveAllFailed'),
+        e instanceof Error ? e.message : undefined,
+      ),
+    onSettled: () => {
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: ['chapters'] });
+    },
+  });
+
   const reviewMutation = useMutation({
     mutationFn: (decision: AiPageReviewDecision) =>
       aiImageDraftsService.reviewAiPage(chapterId, page!.pageId, {
@@ -91,8 +123,7 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
           ? t('features.aiStudio.review.approvedToast', { page: updated.pageNumber })
           : t('features.aiStudio.review.returnedToast', { page: updated.pageNumber }),
       );
-      void queryClient.invalidateQueries({ queryKey: aiReviewKey(chapterId) });
-      void queryClient.invalidateQueries({ queryKey: ['ai-progress', seriesId] });
+      refresh();
     },
     onError: (e) =>
       toast.error(t('features.aiStudio.review.failed'), e instanceof Error ? e.message : undefined),
@@ -102,126 +133,163 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
   if (pages.length === 0)
     return <p className='text-xs text-studio-ink-muted'>{t('features.aiStudio.editor.noPages')}</p>;
 
+  const canApproveAll =
+    submissionQuery.data?.state === 'Submitted' &&
+    pages.every((p) => p.state === 'AwaitingReview' || p.state === 'Approved');
   const canDecide =
-    page?.state === 'AwaitingReview' ||
-    page?.state === 'ChangesRequested' ||
-    page?.state === 'Approved';
+    submitted &&
+    (page?.state === 'AwaitingReview' ||
+      page?.state === 'ChangesRequested' ||
+      page?.state === 'Approved');
 
   return (
-    <div className='grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]' data-testid='ai-page-review'>
-      <ul className='flex flex-col gap-1' aria-label={t('features.aiStudio.review.pagesLabel')}>
-        {pages.map((p) => (
-          <li key={p.pageId}>
-            <button
-              type='button'
-              onClick={() => setSelectedPageId(p.pageId)}
-              aria-current={p.pageId === page?.pageId ? 'true' : undefined}
-              data-testid={`ai-review-page-${p.pageNumber}`}
-              className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs',
-                p.pageId === page?.pageId
-                  ? 'border-violet-400 bg-violet-50 dark:border-violet-700 dark:bg-violet-950/40'
-                  : 'border-transparent hover:bg-studio-hover',
-              )}
-            >
-              <span className='font-semibold text-studio-ink'>
-                {t('features.aiStudio.editor.pageOption', { num: p.pageNumber })}
-                <span className='ml-1 font-normal text-studio-ink-muted'>
-                  {p.panelsChosen}/{p.panelsTotal}
-                </span>
-              </span>
-              <Badge tone={AI_PAGE_STATE_TONE[p.state]} size='sm'>
-                {t(`features.aiStudio.pageState.${p.state}`)}
-              </Badge>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {page && (
-        <div className='flex flex-col gap-3'>
-          <ul
-            className='grid grid-cols-2 gap-2 lg:grid-cols-3'
-            aria-label={t('features.aiStudio.review.imagesLabel')}
-          >
-            {panels.map((panel, i) => {
-              const main = currentMainImage(draftQueries[i]?.data);
-              return (
-                <li
-                  key={panel.id}
-                  className='flex flex-col gap-1 rounded-lg border border-studio-line-soft bg-studio-paper p-2'
-                >
-                  <span className='text-xs font-semibold text-studio-ink'>
-                    {t('features.aiStudio.panels.panelLabel', { num: panel.panelNumber })}
-                  </span>
-                  {main ? (
-                    <AuthenticatedImage
-                      src={aiImageDraftsService.getDraftImagePath(seriesId, main.id)}
-                      alt={t('features.aiStudio.viewer.imageAlt', { panel: panel.panelNumber })}
-                      width={240}
-                      height={240}
-                      loading='lazy'
-                      showLoader
-                      className='aspect-square w-full rounded object-contain'
-                    />
-                  ) : (
-                    <span className='flex aspect-square items-center justify-center gap-1 text-xs text-studio-ink-muted'>
-                      <ImageIcon className='h-3.5 w-3.5' aria-hidden='true' />
-                      {t('features.aiStudio.state.empty')}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-
-          {page.latestReview && (
-            <p className='text-xs text-studio-ink-muted' data-testid='ai-review-latest'>
-              {t(`features.aiStudio.review.latest.${page.latestReview.decision}`, {
-                at: formatDateTime(page.latestReview.createdAt),
-              })}
-              {page.latestReview.note ? ` · ${page.latestReview.note}` : ''}
-            </p>
-          )}
-
-          <Field
-            label={t('features.aiStudio.review.noteLabel')}
-            hint={t('features.aiStudio.review.noteHint')}
-          >
-            <Textarea
-              rows={2}
-              value={note}
-              maxLength={2000}
-              onChange={(e) => setNote(e.target.value)}
-              data-testid='ai-review-note'
-            />
-          </Field>
-          <div className='flex flex-wrap gap-2'>
+    <div className='flex flex-col gap-3'>
+      {submissionQuery.data && !submitted ? (
+        <Alert tone='info' data-testid='ai-review-not-submitted'>
+          {t('features.aiStudio.review.notSubmitted')}
+        </Alert>
+      ) : (
+        <Alert
+          tone={submissionQuery.data?.state === 'Returned' ? 'warning' : 'neutral'}
+          title={t('features.aiStudio.review.submittedTitle', {
+            at: submissionQuery.data?.submittedAt
+              ? formatDateTime(submissionQuery.data.submittedAt)
+              : '',
+          })}
+          action={
             <Button
               variant='success'
               size='sm'
-              leadingIcon={<CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />}
-              disabled={page.state !== 'AwaitingReview' || reviewMutation.isPending}
-              loading={reviewMutation.isPending && reviewMutation.variables === 'Approved'}
-              onClick={() => reviewMutation.mutate('Approved')}
-              data-testid='ai-review-approve'
+              leadingIcon={<CheckCheck className='h-3.5 w-3.5' aria-hidden='true' />}
+              disabled={!canApproveAll || reviewMutation.isPending}
+              loading={approveAllMutation.isPending}
+              onClick={() => approveAllMutation.mutate()}
+              data-testid='ai-review-approve-all'
             >
-              {t('features.aiStudio.review.approve')}
+              {t('features.aiStudio.review.approveAll')}
             </Button>
-            <Button
-              variant='danger'
-              size='sm'
-              leadingIcon={<Undo2 className='h-3.5 w-3.5' aria-hidden='true' />}
-              disabled={!canDecide || !note.trim() || reviewMutation.isPending}
-              loading={reviewMutation.isPending && reviewMutation.variables === 'ChangesRequested'}
-              onClick={() => reviewMutation.mutate('ChangesRequested')}
-              data-testid='ai-review-return'
-            >
-              {t('features.aiStudio.review.requestChanges')}
-            </Button>
-          </div>
-        </div>
+          }
+        >
+          {t('features.aiStudio.review.approveAllHint')}
+        </Alert>
       )}
+      <div className='grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]' data-testid='ai-page-review'>
+        <ul className='flex flex-col gap-1' aria-label={t('features.aiStudio.review.pagesLabel')}>
+          {pages.map((p) => (
+            <li key={p.pageId}>
+              <button
+                type='button'
+                onClick={() => setSelectedPageId(p.pageId)}
+                aria-current={p.pageId === page?.pageId ? 'true' : undefined}
+                data-testid={`ai-review-page-${p.pageNumber}`}
+                className={cn(
+                  'flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs',
+                  p.pageId === page?.pageId
+                    ? 'border-violet-400 bg-violet-50 dark:border-violet-700 dark:bg-violet-950/40'
+                    : 'border-transparent hover:bg-studio-hover',
+                )}
+              >
+                <span className='font-semibold text-studio-ink'>
+                  {t('features.aiStudio.editor.pageOption', { num: p.pageNumber })}
+                  <span className='ml-1 font-normal text-studio-ink-muted'>
+                    {p.panelsChosen}/{p.panelsTotal}
+                  </span>
+                </span>
+                <Badge tone={AI_PAGE_STATE_TONE[p.state]} size='sm'>
+                  {t(`features.aiStudio.pageState.${p.state}`)}
+                </Badge>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {page && (
+          <div className='flex flex-col gap-3'>
+            <ul
+              className='grid grid-cols-2 gap-2 lg:grid-cols-3'
+              aria-label={t('features.aiStudio.review.imagesLabel')}
+            >
+              {panels.map((panel, i) => {
+                const main = currentMainImage(draftQueries[i]?.data);
+                return (
+                  <li
+                    key={panel.id}
+                    className='flex flex-col gap-1 rounded-lg border border-studio-line-soft bg-studio-paper p-2'
+                  >
+                    <span className='text-xs font-semibold text-studio-ink'>
+                      {t('features.aiStudio.panels.panelLabel', { num: panel.panelNumber })}
+                    </span>
+                    {main ? (
+                      <AuthenticatedImage
+                        src={aiImageDraftsService.getDraftImagePath(seriesId, main.id)}
+                        alt={t('features.aiStudio.viewer.imageAlt', { panel: panel.panelNumber })}
+                        width={240}
+                        height={240}
+                        loading='lazy'
+                        showLoader
+                        className='aspect-square w-full rounded object-contain'
+                      />
+                    ) : (
+                      <span className='flex aspect-square items-center justify-center gap-1 text-xs text-studio-ink-muted'>
+                        <ImageIcon className='h-3.5 w-3.5' aria-hidden='true' />
+                        {t('features.aiStudio.state.empty')}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {page.latestReview && (
+              <p className='text-xs text-studio-ink-muted' data-testid='ai-review-latest'>
+                {t(`features.aiStudio.review.latest.${page.latestReview.decision}`, {
+                  at: formatDateTime(page.latestReview.createdAt),
+                })}
+                {page.latestReview.note ? ` · ${page.latestReview.note}` : ''}
+              </p>
+            )}
+
+            <Field
+              label={t('features.aiStudio.review.noteLabel')}
+              hint={t('features.aiStudio.review.noteHint')}
+            >
+              <Textarea
+                rows={2}
+                value={note}
+                maxLength={2000}
+                onChange={(e) => setNote(e.target.value)}
+                data-testid='ai-review-note'
+              />
+            </Field>
+            <div className='flex flex-wrap gap-2'>
+              <Button
+                variant='success'
+                size='sm'
+                leadingIcon={<CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                disabled={!submitted || page.state !== 'AwaitingReview' || reviewMutation.isPending}
+                loading={reviewMutation.isPending && reviewMutation.variables === 'Approved'}
+                onClick={() => reviewMutation.mutate('Approved')}
+                data-testid='ai-review-approve'
+              >
+                {t('features.aiStudio.review.approve')}
+              </Button>
+              <Button
+                variant='danger'
+                size='sm'
+                leadingIcon={<Undo2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                disabled={!canDecide || !note.trim() || reviewMutation.isPending}
+                loading={
+                  reviewMutation.isPending && reviewMutation.variables === 'ChangesRequested'
+                }
+                onClick={() => reviewMutation.mutate('ChangesRequested')}
+                data-testid='ai-review-return'
+              >
+                {t('features.aiStudio.review.requestChanges')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -949,7 +949,13 @@
       "latest": {
         "Approved": "Approved at {at}",
         "ChangesRequested": "Changes requested at {at}"
-      }
+      },
+      "notSubmitted": "The Editor has not submitted this chapter (or withdrew it for editing). You can review once it is submitted.",
+      "submittedTitle": "Editor submitted the chapter at {{at}}",
+      "approveAll": "Approve whole chapter",
+      "approveAllHint": "Approves every remaining page, then locks the chapter (chapter approval gate). Hand-off to the Publisher stays a separate step. Return problem pages one by one with a reason.",
+      "approvedAllToast": "Whole chapter approved",
+      "approveAllFailed": "Could not approve the whole chapter"
     },
     "tabs": {
       "panels": "Panel images",
@@ -978,7 +984,28 @@
       "toast": {
         "queued": "Model sheet queued.",
         "used": "Model sheet submitted as concept.",
-        "failed": "Action failed"
+        "failed": "Action failed",
+        "locked": "Canon locked"
+      },
+      "lockCanon": "Lock Canon",
+      "lockHint": "AI series: you lock Canon yourself from this model sheet; the Producer is notified."
+    },
+    "submission": {
+      "submit": "Submit chapter",
+      "reopen": "Edit",
+      "editingTitle": "{{ready}}/{{total}} pages have chosen images",
+      "readyHint": "Every page has chosen images. Submit the whole chapter for Producer review; images stay locked until you press \"Edit\".",
+      "notReadyHint": "Choose an image for every panel on every page (and fix returned pages) before submitting.",
+      "submittedTitle": "Submitted, waiting for Producer review",
+      "returnedTitle": "Producer returned {{count}} page(s)",
+      "lockedHint": "Submitted at {{at}}. Chapter images are locked; press \"Edit\" to withdraw, fix and resubmit.",
+      "submittedToast": "Chapter submitted to the Producer",
+      "reopenedToast": "Chapter withdrawn for editing",
+      "failed": "Action failed",
+      "state": {
+        "Editing": "In progress",
+        "Submitted": "Submitted",
+        "Returned": "Returned"
       }
     }
   }

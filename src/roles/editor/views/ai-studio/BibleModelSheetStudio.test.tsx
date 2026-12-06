@@ -11,7 +11,9 @@ vi.mock('@/shared/context/ToastContext', () => ({ useToast: () => toast }));
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
-vi.mock('@/services/bible.service', () => ({ bibleService: { getSeriesBible: vi.fn() } }));
+vi.mock('@/services/bible.service', () => ({
+  bibleService: { getSeriesBible: vi.fn(), confirmRevision: vi.fn() },
+}));
 vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/aiImageDrafts.service')>();
   return {
@@ -131,5 +133,40 @@ describe('BibleModelSheetStudio (AIIMG-02)', () => {
     renderStudio();
     expect(await screen.findByTestId('bible-sheet-locked')).toBeInTheDocument();
     expect(await screen.findByTestId('bible-sheet-use')).toBeDisabled();
+  });
+
+  it('Editor self-locks canon from the AI model sheet it submitted (Plan 19 §6)', async () => {
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({
+      id: 'b-1',
+      seriesId: 'ser-1',
+      workspaceId: 'ws-1',
+      name: 'Bible',
+      version: 1,
+      entries: [
+        entry({
+          id: 'e-mai',
+          category: 'Character',
+          name: 'Mai',
+          description: 'Tóc cam',
+          effectiveRevision: {
+            id: 'rev-1',
+            reviewStatus: 'ConceptSubmitted',
+            isLocked: false,
+            currentConceptEventId: 'evt-1',
+          },
+        }),
+      ],
+    } as never);
+    vi.mocked(aiImageDraftsService.listBibleDrafts).mockResolvedValue([
+      { ...readySheet, status: 'Used', usedBibleRevisionId: 'rev-1' },
+    ]);
+    vi.mocked(bibleService.confirmRevision).mockResolvedValue({} as never);
+    renderStudio();
+    fireEvent.click(await screen.findByTestId('bible-sheet-lock'));
+    await waitFor(() =>
+      expect(bibleService.confirmRevision).toHaveBeenCalledWith('ser-1', 'e-mai', 'rev-1', {
+        conceptEventId: 'evt-1',
+      }),
+    );
   });
 });

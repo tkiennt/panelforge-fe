@@ -30,9 +30,11 @@ import {
   type AiImageDraftDto,
 } from '@/services/aiImageDrafts.service';
 import { AiStudioPanelList } from './AiStudioPanelList';
+import { AiChapterSubmissionBar } from './AiChapterSubmissionBar';
 import { AiStudioInspector } from './AiStudioInspector';
 import { BibleModelSheetStudio } from './BibleModelSheetStudio';
 import {
+  aiSubmissionKey,
   chosenCount,
   panelStateOf,
   scriptRowsForPanel,
@@ -141,6 +143,12 @@ export const EditorAiStudioView: React.FC = () => {
     enabled: !!chapterId,
   });
   const pageReview = reviewQuery.data?.find((r) => r.pageId === page?.id) ?? null;
+  const submissionQuery = useQuery({
+    queryKey: aiSubmissionKey(chapterId ?? ''),
+    queryFn: () => aiImageDraftsService.getAiSubmission(chapterId!),
+    enabled: !!chapterId,
+  });
+  const chapterLocked = !!submissionQuery.data && submissionQuery.data.state !== 'Editing';
 
   const scriptQuery = useQuery({
     queryKey: ['ai-studio', 'script', chapterId],
@@ -195,6 +203,7 @@ export const EditorAiStudioView: React.FC = () => {
   const refreshPanel = useCallback(() => {
     if (panel) void queryClient.invalidateQueries({ queryKey: draftsKey(seriesId, panel.id) });
     void queryClient.invalidateQueries({ queryKey: ['ai-review', chapterId] });
+    if (chapterId) void queryClient.invalidateQueries({ queryKey: aiSubmissionKey(chapterId) });
   }, [queryClient, seriesId, panel, chapterId]);
 
   const errorText = (e: unknown, fallback: string) =>
@@ -332,6 +341,14 @@ export const EditorAiStudioView: React.FC = () => {
         />
       ) : (
         <>
+          {chapterId && (
+            <AiChapterSubmissionBar
+              seriesId={seriesId}
+              chapterId={chapterId}
+              submission={submissionQuery.data}
+              pages={reviewQuery.data ?? []}
+            />
+          )}
           {pageReview?.state === 'ChangesRequested' && pageReview.latestReview && (
             <Alert
               tone='warning'
@@ -521,6 +538,7 @@ export const EditorAiStudioView: React.FC = () => {
                       previewLoading={previewMutation.isPending}
                       busy={busy}
                       generating={generating}
+                      locked={chapterLocked}
                       onPreview={(instruction) => previewMutation.mutate(instruction)}
                       onGenerate={(input) => void handleGenerate(input)}
                       onUse={() => selectedDraft && void handleUse(selectedDraft)}

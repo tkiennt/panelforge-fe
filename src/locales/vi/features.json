@@ -949,7 +949,13 @@
       "latest": {
         "Approved": "Đã duyệt lúc {at}",
         "ChangesRequested": "Trả sửa lúc {at}"
-      }
+      },
+      "notSubmitted": "Editor chưa nộp chương này (hoặc đã rút về để chỉnh sửa). Bạn duyệt được khi Editor nộp.",
+      "submittedTitle": "Editor đã nộp chương lúc {{at}}",
+      "approveAll": "Duyệt cả chương",
+      "approveAllHint": "Duyệt mọi trang còn chờ rồi khoá chương (cổng duyệt chương). Bàn giao cho Publisher vẫn là bước riêng. Trang có vấn đề thì trả sửa từng trang kèm lý do.",
+      "approvedAllToast": "Đã duyệt cả chương",
+      "approveAllFailed": "Chưa duyệt được cả chương"
     },
     "tabs": {
       "panels": "Ảnh panel",
@@ -978,7 +984,28 @@
       "toast": {
         "queued": "Đã xếp hàng sinh Model Sheet.",
         "used": "Đã nộp Model Sheet làm Concept.",
-        "failed": "Không thực hiện được"
+        "failed": "Không thực hiện được",
+        "locked": "Đã khoá Canon"
+      },
+      "lockCanon": "Khoá Canon",
+      "lockHint": "Series dùng AI: bạn tự khoá Canon từ Model Sheet này; Producer nhận thông báo."
+    },
+    "submission": {
+      "submit": "Nộp chương",
+      "reopen": "Chỉnh sửa",
+      "editingTitle": "Chương đã đủ ảnh {{ready}}/{{total}} trang",
+      "readyHint": "Mọi trang đã có ảnh chốt. Nộp cả chương để Producer duyệt; sau khi nộp, ảnh bị khoá tới khi bạn bấm \"Chỉnh sửa\".",
+      "notReadyHint": "Chốt ảnh cho mọi panel của mọi trang (và sửa các trang bị trả) rồi mới nộp được.",
+      "submittedTitle": "Đã nộp, đang chờ Producer duyệt",
+      "returnedTitle": "Producer trả sửa {{count}} trang",
+      "lockedHint": "Nộp lúc {{at}}. Ảnh của chương đang khoá; bấm \"Chỉnh sửa\" để rút về sửa rồi nộp lại.",
+      "submittedToast": "Đã nộp chương cho Producer",
+      "reopenedToast": "Đã rút chương về để chỉnh sửa",
+      "failed": "Không thực hiện được",
+      "state": {
+        "Editing": "Đang làm",
+        "Submitted": "Đã nộp",
+        "Returned": "Bị trả sửa"
       }
     }
   }

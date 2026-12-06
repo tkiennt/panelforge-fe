@@ -206,7 +206,8 @@
       "progressFailed": "Không tải được tiến độ ảnh AI",
       "reviewListFailed": "Không tải được hàng chờ duyệt ảnh AI",
       "reviewFailed": "Không lưu được quyết định duyệt ảnh AI",
-      "bibleUseFailed": "Không thể nộp Model Sheet vào Bible."
+      "bibleUseFailed": "Không thể nộp Model Sheet vào Bible.",
+      "submissionFailed": "Không cập nhật được trạng thái nộp chương ảnh AI."
     },
     "bible": {
       "getFailed": "Không thể tải Series Bible.",

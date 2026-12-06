@@ -169,6 +169,15 @@ export const SeriesAiImagesView: React.FC = () => {
                             {t('features.aiStudio.editor.chapterOption', { num: c.chapterNumber })}
                             {c.title ? ` · ${c.title}` : ''}
                           </button>
+                          {c.submissionState && c.submissionState !== 'Editing' && (
+                            <Badge
+                              tone={c.submissionState === 'Returned' ? 'danger' : 'warning'}
+                              size='sm'
+                              className='ml-2'
+                            >
+                              {t(`features.aiStudio.submission.state.${c.submissionState}`)}
+                            </Badge>
+                          )}
                         </td>
                         <td className='py-2 text-studio-ink'>
                           {c.panelsChosen}/{c.panelsTotal}
