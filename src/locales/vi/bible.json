@@ -1012,6 +1012,15 @@
     "defineStubBtn": "Định nghĩa",
     "openWorkbench": "Chi tiết",
     "openDossier": "Mở hồ sơ",
+    "overviewStatuses": {
+      "title": "Trạng thái toàn series",
+      "countHint": "Một mục có thể có nhiều phiên bản ở các trạng thái khác nhau.",
+      "Undefined": "Chưa định nghĩa",
+      "Draft": "Bản nháp",
+      "ConceptSubmitted": "Chờ duyệt",
+      "ReworkRequired": "Cần vẽ lại",
+      "CanonLocked": "Đã khoá Canon"
+    },
     "quickFilters": {
       "label": "Lọc nhanh Series Bible",
       "all": "Tất cả",

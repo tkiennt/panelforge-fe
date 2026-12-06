@@ -212,6 +212,11 @@ describe('ProducerBibleLayout (P07)', () => {
   it('opens the selected era revision through one dossier button', () => {
     renderComponent('/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1');
     fireEvent.click(screen.getByRole('button', { name: /Thơ ấu \(Ch\.1 - Ch\.10\)/ }));
+    const row = screen.getByRole('button', { name: /Kaito/ });
+    expect(row).toHaveTextContent('Đã khoá Canon');
+    expect(row).toHaveTextContent('Chờ duyệt');
+    const summary = within(screen.getByRole('region', { name: 'Trạng thái toàn series' }));
+    expect(summary.getAllByRole('listitem')[2]).toHaveTextContent(/Chờ duyệt\s*1/);
     fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
     expect(mockOnOpenDetail).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'char-1' }),
@@ -321,7 +326,8 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(locTab).toHaveAttribute('aria-selected', 'true');
     // Danh sách + tiêu đề chi tiết đều hiện mục bối cảnh
     expect(screen.getByRole('heading', { level: 2, name: 'Đảo Phượng Hoàng' })).toBeInTheDocument();
-    expect(screen.getByText(/Canon đã kh(oá|óa)/)).toBeInTheDocument();
+    const preview = screen.getByRole('heading', { name: 'Đảo Phượng Hoàng' }).closest('header')!;
+    expect(within(preview).getByText('Đã khoá Canon')).toBeInTheDocument();
   });
 
   it('calls onAddEntity when clicking "+ Thêm mục"', () => {

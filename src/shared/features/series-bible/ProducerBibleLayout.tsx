@@ -1,3 +1,9 @@
+import {
+  BibleOverviewStatusBadge,
+  BibleOverviewStatusSummary,
+  getBibleEntryOverviewStatuses,
+  getBibleOverviewStatus,
+} from '@/shared/features/series-bible/BibleOverviewStatuses';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -8,7 +14,6 @@ import {
   FileText,
   Palette,
   Sparkles,
-  AlertTriangle,
   Image as ImageIcon,
   BookOpen,
 } from 'lucide-react';
@@ -145,41 +150,28 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     return map;
   }, [entities, rawEntries]);
 
-  // Check pending status for each category
-  const pendingCounts = useMemo(() => {
-    const counts: Record<ProducerBibleCategoryKey, number> = {
-      char: 0,
-      loc: 0,
-      prop: 0,
-      term: 0,
-      style: 0,
-      plot: 0,
-    };
-
-    // Characters: count characters with any pending era
-    categorized.char.forEach((ent) => {
-      const raw = rawEntries[ent.id];
-      const hasPending =
-        Boolean(raw?.pendingReviewRevision) ||
-        raw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted' ||
-        raw?.effectiveRevision?.reviewStatus === 'ReworkRequired';
-      if (hasPending) counts.char += 1;
-    });
-
-    // Other categories: count pending items
-    (['loc', 'prop', 'term', 'style', 'plot'] as const).forEach((catKey) => {
-      categorized[catKey].forEach((ent) => {
-        const raw = rawEntries[ent.id];
-        const isPending =
-          Boolean(raw?.pendingReviewRevision) ||
-          raw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted' ||
-          raw?.effectiveRevision?.reviewStatus === 'ReworkRequired';
-        if (isPending) counts[catKey] += 1;
-      });
-    });
-
-    return counts;
-  }, [categorized, rawEntries]);
+  const entryStatuses = useMemo(() => {
+    const queueByEntry = indexBibleDesignQueue(designQueue ?? []);
+    return new Map(
+      entities.map((entry) => [
+        entry.id,
+        getBibleEntryOverviewStatuses(rawEntries[entry.id], queueByEntry.get(entry.id)),
+      ]),
+    );
+  }, [entities, rawEntries, designQueue]);
+  const pendingCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(categorized).map(([category, entries]) => [
+          category,
+          entries.filter((entry) => {
+            const statuses = entryStatuses.get(entry.id);
+            return statuses?.includes('ConceptSubmitted') || statuses?.includes('ReworkRequired');
+          }).length,
+        ]),
+      ),
+    [categorized, entryStatuses],
+  );
 
   // Sync category change with URL
   const handleSelectCategory = (catKey: ProducerBibleCategoryKey) => {
@@ -294,7 +286,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     name: string;
     range: string;
     revision: BibleEntryRevisionDto | null;
-    status?: string;
     imageUrl?: string | null;
   }> = useMemo(() => {
     if (!selectedItem || activeCat !== 'char') return [];
@@ -304,7 +295,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       name: string;
       range: string;
       revision: BibleEntryRevisionDto | null;
-      status?: string;
       imageUrl?: string | null;
     }> = [];
 
@@ -319,7 +309,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           name: stage,
           range,
           revision: eff,
-          status: eff.reviewStatus,
           imageUrl: eff.conceptImageUrl || eff.referenceImageUrl || null,
         });
       }
@@ -336,7 +325,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           name: stage,
           range,
           revision: pnd,
-          status: pnd.reviewStatus,
           imageUrl: pnd.conceptImageUrl || pnd.referenceImageUrl || null,
         });
       }
@@ -361,7 +349,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
         name: getRevisionVariantLabel(revisionFromLink),
         range: getChapterDisplay(revisionFromLink.associatedChapterId),
         revision: revisionFromLink,
-        status: revisionFromLink.reviewStatus,
       });
     }
 
@@ -454,6 +441,8 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
         accentRule
       />
 
+      <BibleOverviewStatusSummary entries={entryStatuses.values()} />
+
       {/* SegTabs 6 loại kèm số và chip chờ */}
       <div
         className='flex items-center gap-1.5 p-1 bg-studio-hover dark:bg-stone-800 rounded-xl border border-studio-line-soft/80 dark:border-stone-700 overflow-x-auto select-none'
@@ -537,14 +526,8 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             <>
               <div className='space-y-1 max-h-[calc(100vh-250px)] overflow-y-auto pr-1'>
                 {currentItems.map((char) => {
-                  const raw = rawEntries[char.id];
                   const isSel = selectedItem?.id === char.id;
                   const erasCount = char.revisions?.length || 1;
-                  const hasPendingEra =
-                    Boolean(raw?.pendingReviewRevision) ||
-                    raw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted' ||
-                    raw?.effectiveRevision?.reviewStatus === 'ReworkRequired';
-
                   return (
                     <div
                       key={char.id}
@@ -589,14 +572,11 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           {t('producer.bible.eraCount', { count: erasCount }, '{count} era')}
                         </span>
                       </div>
-                      {hasPendingEra && (
-                        <div className='mt-1.5'>
-                          <Badge tone='warning' size='sm'>
-                            <AlertTriangle className='w-2.5 h-2.5' />
-                            <span>{t('producer.bible.hasPendingEra', 'Có era chờ duyệt')}</span>
-                          </Badge>
-                        </div>
-                      )}
+                      <div className='mt-1.5 flex flex-wrap gap-1'>
+                        {entryStatuses.get(char.id)?.map((status) => (
+                          <BibleOverviewStatusBadge key={status} status={status} />
+                        ))}
+                      </div>
                     </div>
                   );
                 })}
@@ -623,16 +603,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               </div>
               <div className='space-y-1 max-h-[calc(100vh-250px)] overflow-y-auto pr-1'>
                 {currentItems.map((item) => {
-                  const raw = rawEntries[item.id];
                   const isSel = selectedItem?.id === item.id;
-                  const isCanon =
-                    raw?.effectiveRevision?.reviewStatus === 'CanonLocked' ||
-                    raw?.effectiveRevision?.isLocked;
-                  const isPending =
-                    Boolean(raw?.pendingReviewRevision) ||
-                    raw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted' ||
-                    raw?.effectiveRevision?.reviewStatus === 'ReworkRequired';
-
                   return (
                     <div
                       key={item.id}
@@ -668,17 +639,11 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         <span className='min-w-0 flex-1 truncate text-sm font-semibold text-studio-ink dark:text-stone-100'>
                           {item.name}
                         </span>
-                        {isCanon ? (
-                          <Badge size='sm' tone='success'>
-                            Canon
-                          </Badge>
-                        ) : isPending ? (
-                          <Badge size='sm' tone='warning'>
-                            {t('producer.bible.statusPendingEditor')}
-                          </Badge>
-                        ) : (
-                          <Badge size='sm'>{t('bible.detailModal.stepDraft')}</Badge>
-                        )}
+                      </div>
+                      <div className='mt-1.5 flex flex-wrap gap-1'>
+                        {entryStatuses.get(item.id)?.map((status) => (
+                          <BibleOverviewStatusBadge key={status} status={status} />
+                        ))}
                       </div>
                     </div>
                   );
@@ -730,7 +695,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             ) : (
               <div className='space-y-4'>
                 {/* Header nhân vật */}
-                <div className='flex items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
+                <div className='flex flex-wrap items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
                   <div>
                     <h2 className='font-serif text-2xl font-bold text-studio-ink dark:text-stone-100'>
                       {selectedItem.name}
@@ -741,7 +706,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         .join(' · ')}
                     </p>
                   </div>
-                  <div className='flex items-center gap-2'>
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <BibleOverviewStatusBadge
+                      status={getBibleOverviewStatus(selectedRaw ?? undefined, selectedRevision)}
+                    />
                     {openDossier}
                     {onAddEra && (
                       <button
@@ -840,40 +808,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                               t('producer.bible.personalityEmpty', 'Chưa có đặc tả tính cách.')}
                           </td>
                         </tr>
-                        {currentEra?.status ? (
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                              {t('producer.bible.status', 'Trạng thái')}
-                            </td>
-                            <td className='py-2.5'>
-                              <div className='flex items-center gap-2'>
-                                <Badge
-                                  tone={
-                                    currentEra.status === 'CanonLocked'
-                                      ? 'success'
-                                      : currentEra.status === 'ReworkRequired'
-                                        ? 'danger'
-                                        : 'warning'
-                                  }
-                                >
-                                  {currentEra.status === 'CanonLocked'
-                                    ? t('producer.bible.statusCanonLocked', 'Canon đã khóa')
-                                    : currentEra.status === 'ReworkRequired'
-                                      ? t('producer.bible.statusReworkRequired', 'Yêu cầu vẽ lại')
-                                      : t(
-                                          'producer.bible.statusPendingEditor',
-                                          'Chờ Editor xác nhận',
-                                        )}
-                                </Badge>
-                                {currentEra.revision?.versionNumber && (
-                                  <span className='text-studio-ink-faint font-mono text-xs'>
-                                    v{currentEra.revision.versionNumber}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ) : null}
                       </tbody>
                     </table>
                   </div>
@@ -915,7 +849,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           ) : (
             <div className='space-y-4'>
               {/* Header mục */}
-              <div className='flex items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
+              <header className='flex flex-wrap items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
                 <div>
                   <h2 className='font-serif text-2xl font-bold text-studio-ink dark:text-stone-100'>
                     {selectedItem.name}
@@ -926,24 +860,11 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 </div>
                 <div className='flex items-center gap-2'>
                   {openDossier}
-                  {selectedRevision?.reviewStatus === 'CanonLocked' ||
-                  selectedRevision?.isLocked ? (
-                    <Badge tone='success'>
-                      {t('producer.bible.statusCanonLocked', 'Canon đã khoá')}
-                    </Badge>
-                  ) : selectedRevision?.reviewStatus === 'ReworkRequired' ? (
-                    <Badge tone='danger'>
-                      {t('producer.bible.statusRework', 'Đã trả Writer làm lại')}
-                    </Badge>
-                  ) : selectedRevision?.reviewStatus === 'ConceptSubmitted' ? (
-                    <Badge tone='warning'>
-                      {t('producer.bible.statusPendingEditor', 'Chờ Editor xác nhận')}
-                    </Badge>
-                  ) : (
-                    <Badge>{t('bible.detailModal.stepDraft')}</Badge>
-                  )}
+                  <BibleOverviewStatusBadge
+                    status={getBibleOverviewStatus(selectedRaw ?? undefined, selectedRevision)}
+                  />
                 </div>
-              </div>
+              </header>
 
               {/* Bối cảnh / Đạo cụ: 180px ảnh tham chiếu + bảng; loại khác chỉ bảng */}
               {activeCat === 'loc' || activeCat === 'prop' ? (

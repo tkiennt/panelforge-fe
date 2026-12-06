@@ -1012,6 +1012,15 @@
     "defineStubBtn": "Define",
     "openWorkbench": "Details",
     "openDossier": "Open dossier",
+    "overviewStatuses": {
+      "title": "Series-wide status",
+      "countHint": "An entry can have revisions in more than one status.",
+      "Undefined": "Undefined",
+      "Draft": "Draft",
+      "ConceptSubmitted": "Awaiting review",
+      "ReworkRequired": "Needs redraw",
+      "CanonLocked": "Canon locked"
+    },
     "quickFilters": {
       "label": "Series Bible quick filters",
       "all": "All",

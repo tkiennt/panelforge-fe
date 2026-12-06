@@ -1,3 +1,7 @@
+import {
+  BibleOverviewStatusBadge,
+  getBibleOverviewStatus,
+} from '@/shared/features/series-bible/BibleOverviewStatuses';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Image as ImageIcon } from 'lucide-react';
@@ -203,16 +207,19 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           </p>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
-          {showRevision && (
-            <span
-              className={cn(
-                'rounded-full border px-2 py-px text-xs font-medium',
-                statusChip.className,
-              )}
-            >
-              {statusChip.label}
-            </span>
-          )}
+          {showRevision &&
+            (overview ? (
+              <BibleOverviewStatusBadge status={getBibleOverviewStatus(entry, revision)} />
+            ) : (
+              <span
+                className={cn(
+                  'rounded-full border px-2 py-px text-xs font-medium',
+                  statusChip.className,
+                )}
+              >
+                {statusChip.label}
+              </span>
+            ))}
           {overview?.actions}
           {showOpenBibleLink &&
             (() => {

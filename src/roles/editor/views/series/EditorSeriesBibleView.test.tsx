@@ -142,6 +142,26 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(await screen.findByText(/1 mục chờ duyệt/)).toBeInTheDocument();
   });
 
+  it('counts each status once per entry across categories and keeps the counts while searching', async () => {
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
+      queueItem('kai', [13]),
+      { ...queueItem('minh', []), revisionId: 'older-review' },
+      { ...queueItem('minh', []), revisionId: 'another-review' },
+    ]);
+    renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh');
+    const summary = within(await screen.findByRole('region', { name: 'Trạng thái toàn series' }));
+    const counts = summary.getAllByRole('listitem');
+    expect(counts[1]).toHaveTextContent(/Bản nháp\s*1/);
+    expect(counts[2]).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(counts[4]).toHaveTextContent(/Đã khoá Canon\s*1/);
+    const row = screen.getByRole('button', { name: /Minh Anh/ });
+    expect(row).toHaveTextContent('Đã khoá Canon');
+    expect(row).toHaveTextContent('Chờ duyệt');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'không khớp' } });
+    expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
+    expect(counts[2]).toHaveTextContent(/Chờ duyệt\s*2/);
+  });
+
   it('mặc định chọn mục đang chờ, hiện chương bị chặn và hai nút quyết định', async () => {
     renderView();
     expect(await screen.findByRole('heading', { name: 'Kai' })).toBeInTheDocument();
@@ -336,7 +356,8 @@ describe('E05 · EditorSeriesBibleView', () => {
   it('mục canon không có khối quyết định và không có nút sửa / thêm', async () => {
     renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh');
     expect(await screen.findByRole('heading', { name: 'Minh Anh' })).toBeInTheDocument();
-    expect(screen.getByText('Canon đã khoá')).toBeInTheDocument();
+    const preview = screen.getByRole('heading', { name: 'Minh Anh' }).closest('section')!;
+    expect(within(preview).getByText('Đã khoá Canon')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xác nhận canon' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Thêm|\+ Era|Sửa/ })).not.toBeInTheDocument();
   });

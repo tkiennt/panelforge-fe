@@ -1203,7 +1203,6 @@ describe('SeriesBibleView UX/UI improvements', () => {
           {entries.map((e) => (
             <div key={e.id} data-testid={`row-${e.id}`}>
               <span data-testid={`actionable-${e.id}`}>{String(p.isEntryActionable(e))}</span>
-              {p.entryBadge(e)}
               {p.renderEntryActions(e)}
               <button
                 type='button'
@@ -1245,7 +1244,6 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.getByTestId('add-bible-entry-btn')).toBeDefined();
       expect(screen.getByTestId('actionable-stub-9').textContent).toBe('true');
       expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('false');
-      expect(screen.getByText('Cần định nghĩa')).toBeDefined();
       expect(await screen.findByTestId('define-stub-btn-stub-9')).toBeDefined();
       expect(screen.getByTestId('add-revision-btn-entry-chr-1')).toBeDefined();
 
@@ -1310,7 +1308,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
           renderContributorOverview={renderOverview(mockEntries)}
         />,
       );
-      expect(await screen.findByText('Cần vẽ lại')).toBeDefined();
+      await waitFor(() =>
+        expect(screen.getByTestId('actionable-entry-chr-1')).toHaveTextContent('true'),
+      );
       expect(screen.queryByTestId('add-bible-entry-btn')).toBeNull();
       expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('true');
       expect(screen.getByTestId('actionable-entry-loc-1').textContent).toBe('false');

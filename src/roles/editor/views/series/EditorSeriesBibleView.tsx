@@ -1,7 +1,12 @@
+import {
+  BibleOverviewStatusBadge,
+  BibleOverviewStatusSummary,
+  getBibleEntryOverviewStatuses,
+} from '@/shared/features/series-bible/BibleOverviewStatuses';
 import React, { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, ChevronRight, FileText, Image as ImageIcon, Lock } from 'lucide-react';
+import { BookOpen, ChevronRight, FileText, Image as ImageIcon } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { normalizeWorkspaceRole } from '@/types';
@@ -13,7 +18,6 @@ import {
 } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 import { Card, PageHeader } from '@/shared/ui/Surface';
-import { Badge } from '@/shared/ui/Badge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -75,8 +79,6 @@ export interface EditorSeriesBibleViewProps {
   headerActions?: React.ReactNode;
   /** Mục vai hiện tại cần làm: được chọn sẵn và đếm vào số trên tab loại. */
   isEntryActionable?: (entry: BibleEntryDto) => boolean;
-  /** Nhãn riêng của vai trên một mục trong danh sách; null dùng nhãn mặc định. */
-  entryBadge?: (entry: BibleEntryDto) => React.ReactNode;
   /** Thao tác của vai trên mục đang chọn, đặt ngay trên khung chi tiết. */
   renderEntryActions?: (entry: BibleEntryDto) => React.ReactNode;
   preferredRevisionId?: (entry: BibleEntryDto) => string | null | undefined;
@@ -90,7 +92,6 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   description,
   headerActions,
   isEntryActionable,
-  entryBadge,
   renderEntryActions,
   preferredRevisionId,
   className,
@@ -150,6 +151,17 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const queueByEntry = useMemo(
     () => indexBibleDesignQueue(queueQuery.data ?? []),
     [queueQuery.data],
+  );
+
+  const entryStatuses = useMemo(
+    () =>
+      new Map(
+        entries.map((entry) => [
+          entry.id,
+          getBibleEntryOverviewStatuses(entry, queueByEntry.get(entry.id)),
+        ]),
+      ),
+    [entries, queueByEntry],
   );
 
   const matchingQueueItem = (entry: BibleEntryDto, filter: BibleOverviewFilter) =>
@@ -336,6 +348,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
         />
       ) : (
         <>
+          <BibleOverviewStatusSummary entries={entryStatuses.values()} />
           <SegTabs
             aria-label={t('production.scriptBible.categories', 'Loại mục Bible')}
             value={category}
@@ -408,16 +421,6 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     <ul className='divide-y divide-studio-line-soft/70'>
                       {list.map((entry) => {
                         const active = entry.id === selected?.id;
-                        const pending = pendingByEntry.has(entry.id);
-                        const filterBadge =
-                          queueFilter === 'draw' || queueFilter === 'redraw' ? queueFilter : null;
-                        const roleBadge = filterBadge ? (
-                          <Badge size='sm' tone={filterBadge === 'redraw' ? 'danger' : 'brand'}>
-                            {t(`bible.view.quickFilters.${filterBadge}`)}
-                          </Badge>
-                        ) : (
-                          entryBadge?.(entry)
-                        );
                         const thumbnail =
                           entry.effectiveRevision?.conceptImageUrl ||
                           entry.effectiveRevision?.referenceImageUrl ||
@@ -466,34 +469,12 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                                     {entry.subtitle}
                                   </span>
                                 )}
-                              </span>
-                              {roleBadge ? (
-                                roleBadge
-                              ) : pending ? (
-                                <span className='shrink-0 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
-                                  {readOnly
-                                    ? t(
-                                        'production.seriesBible.waitingEditor',
-                                        'Chờ Editor xác nhận',
-                                      )
-                                    : t('production.seriesBible.waitingYou', 'Chờ bạn xác nhận')}
+                                <span className='mt-1 flex flex-wrap gap-1'>
+                                  {entryStatuses.get(entry.id)?.map((status) => (
+                                    <BibleOverviewStatusBadge key={status} status={status} />
+                                  ))}
                                 </span>
-                              ) : isCanonEntry(entry) ? (
-                                <Badge
-                                  tone='success'
-                                  size='sm'
-                                  icon={<Lock aria-hidden='true' />}
-                                  title={t('production.scriptBible.status.canon')}
-                                >
-                                  Canon
-                                </Badge>
-                              ) : entry.effectiveRevision?.reviewStatus === 'ReworkRequired' ? (
-                                <Badge tone='danger' size='sm'>
-                                  {t('bible.detailModal.stepRework')}
-                                </Badge>
-                              ) : (
-                                <Badge size='sm'>{t('bible.detailModal.stepDraft')}</Badge>
-                              )}
+                              </span>
                             </button>
                           </li>
                         );

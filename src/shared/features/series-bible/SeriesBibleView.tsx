@@ -91,7 +91,6 @@ export interface ContributorBibleOverviewProps {
   description?: React.ReactNode;
   headerActions?: React.ReactNode;
   isEntryActionable: (entry: BibleEntryDto) => boolean;
-  entryBadge: (entry: BibleEntryDto) => React.ReactNode;
   renderEntryActions: (entry: BibleEntryDto) => React.ReactNode;
   preferredRevisionId?: (entry: BibleEntryDto) => string | null | undefined;
 }
@@ -1422,24 +1421,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           ) : undefined,
           isEntryActionable: (entry) =>
             isArtist ? Boolean(artistTodoByEntry.get(entry.id)) : Boolean(entry.isStub),
-          entryBadge: (entry) => {
-            const todo = isArtist ? artistTodoByEntry.get(entry.id) : undefined;
-            if (todo?.reviewStatus === 'ReworkRequired')
-              return (
-                <span className='shrink-0 rounded-full bg-rose-50 px-1.5 text-xs font-semibold text-rose-700'>
-                  {t('bible.view.contributor.badgeRedraw', 'Cần vẽ lại')}
-                </span>
-              );
-            if (todo || (isWriter && entry.isStub))
-              return (
-                <span className='shrink-0 rounded-full bg-studio-accent-soft px-1.5 text-xs font-semibold text-orange-800'>
-                  {isArtist
-                    ? t('bible.view.contributor.badgeDraw', 'Cần vẽ')
-                    : t('bible.view.contributor.badgeDefine', 'Cần định nghĩa')}
-                </span>
-              );
-            return null;
-          },
           preferredRevisionId: isArtist
             ? (entry) => artistTodoByEntry.get(entry.id)?.revisionId
             : undefined,
