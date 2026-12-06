@@ -2,6 +2,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { AiChapterSubmissionBar } from './AiChapterSubmissionBar';
 import {
   aiImageDraftsService,
@@ -31,14 +32,16 @@ const page = (n: number, state: AiPageReviewStateDto['state']): AiPageReviewStat
 
 const renderBar = (submission: AiChapterSubmissionDto, pages: AiPageReviewStateDto[]) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AiChapterSubmissionBar
-        seriesId='ser-1'
-        chapterId='ch-1'
-        submission={submission}
-        pages={pages}
-      />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <AiChapterSubmissionBar
+          seriesId='ser-1'
+          chapterId='ch-1'
+          submission={submission}
+          pages={pages}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 
 describe('AiChapterSubmissionBar (Plan 19 §6)', () => {

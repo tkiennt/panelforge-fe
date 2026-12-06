@@ -4172,8 +4172,11 @@
       "locked": "This page is not open for lettering yet, waiting for the Editor to approve the layout",
       "notStarted": "Opening the lettering cell so you can drag and resize balloons…",
       "submitted": "Lettering cell submitted, awaiting review",
-      "done": "Lettering cell approved, no longer editable"
-    }
+      "done": "Lettering cell approved, no longer editable",
+      "aiSubmitted": "This AI chapter is submitted or not in production; press \"Edit\" in AI Studio to change its text layer"
+    },
+    "placeAll": "Auto text layer ({count} lines)",
+    "placedAllResult": "Placed {count}/{total} text lines"
   },
   "sfxInput": {
     "textLabel": "SFX text",

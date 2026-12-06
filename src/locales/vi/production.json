@@ -4172,8 +4172,11 @@
       "locked": "Trang chưa mở cho Chữ, đang chờ Editor duyệt bố cục",
       "notStarted": "Đang mở ô Chữ để kéo và đổi cỡ bóng…",
       "submitted": "Ô Chữ đã nộp, đang chờ duyệt",
-      "done": "Ô Chữ đã duyệt, không sửa được nữa"
-    }
+      "done": "Ô Chữ đã duyệt, không sửa được nữa",
+      "aiSubmitted": "Chương ảnh AI đã nộp hoặc chưa ở giai đoạn sản xuất; bấm \"Chỉnh sửa\" ở AI Studio để sửa lớp chữ"
+    },
+    "placeAll": "Tạo lớp chữ tự động ({count} dòng)",
+    "placedAllResult": "Đã đặt {count}/{total} dòng chữ"
   },
   "sfxInput": {
     "textLabel": "Chữ SFX",

@@ -994,8 +994,8 @@
       "submit": "Submit chapter",
       "reopen": "Edit",
       "editingTitle": "{{ready}}/{{total}} pages have chosen images",
-      "readyHint": "Every page has chosen images. Submit the whole chapter for Producer review; images stay locked until you press \"Edit\".",
-      "notReadyHint": "Choose an image for every panel on every page (and fix returned pages) before submitting.",
+      "readyHint": "Every page has chosen images. Check the text layer on the text desk, then submit the whole chapter for Producer review; images and text stay locked until you press \"Edit\".",
+      "notReadyHint": "Choose an image for every panel, make the text layer on the text desk (and fix returned pages) before submitting.",
       "submittedTitle": "Submitted, waiting for Producer review",
       "returnedTitle": "Producer returned {{count}} page(s)",
       "lockedHint": "Submitted at {{at}}. Chapter images are locked; press \"Edit\" to withdraw, fix and resubmit.",
@@ -1006,7 +1006,8 @@
         "Editing": "In progress",
         "Submitted": "Submitted",
         "Returned": "Returned"
-      }
+      },
+      "openTextDesk": "Open text desk"
     }
   }
 }

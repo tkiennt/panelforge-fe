@@ -1,10 +1,12 @@
 import React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PencilLine, Send } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { PencilLine, Send, Type } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format';
 import { useToast } from '@/shared/context/ToastContext';
 import { Alert, Button } from '@/shared/ui';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 import {
   aiImageDraftsService,
   type AiChapterSubmissionDto,
@@ -32,6 +34,8 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
+  const navigate = useNavigate();
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: aiSubmissionKey(chapterId) });
@@ -104,17 +108,28 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
       title={t('features.aiStudio.submission.editingTitle', { ready, total: pages.length })}
       data-testid='ai-submission-bar'
       action={
-        <Button
-          variant='primary'
-          size='sm'
-          leadingIcon={<Send className='h-3.5 w-3.5' aria-hidden='true' />}
-          disabled={!canSubmit}
-          loading={submitMutation.isPending}
-          onClick={() => submitMutation.mutate()}
-          data-testid='ai-submission-submit'
-        >
-          {t('features.aiStudio.submission.submit')}
-        </Button>
+        <div className='flex flex-wrap gap-2'>
+          <Button
+            variant='secondary'
+            size='sm'
+            leadingIcon={<Type className='h-3.5 w-3.5' aria-hidden='true' />}
+            onClick={() => navigate(buildLettererDeskUrl(workspaceId, seriesId, { chapterId }))}
+            data-testid='ai-submission-text-desk'
+          >
+            {t('features.aiStudio.submission.openTextDesk')}
+          </Button>
+          <Button
+            variant='primary'
+            size='sm'
+            leadingIcon={<Send className='h-3.5 w-3.5' aria-hidden='true' />}
+            disabled={!canSubmit}
+            loading={submitMutation.isPending}
+            onClick={() => submitMutation.mutate()}
+            data-testid='ai-submission-submit'
+          >
+            {t('features.aiStudio.submission.submit')}
+          </Button>
+        </div>
       }
     >
       {canSubmit

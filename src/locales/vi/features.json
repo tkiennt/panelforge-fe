@@ -994,8 +994,8 @@
       "submit": "Nộp chương",
       "reopen": "Chỉnh sửa",
       "editingTitle": "Chương đã đủ ảnh {{ready}}/{{total}} trang",
-      "readyHint": "Mọi trang đã có ảnh chốt. Nộp cả chương để Producer duyệt; sau khi nộp, ảnh bị khoá tới khi bạn bấm \"Chỉnh sửa\".",
-      "notReadyHint": "Chốt ảnh cho mọi panel của mọi trang (và sửa các trang bị trả) rồi mới nộp được.",
+      "readyHint": "Mọi trang đã có ảnh chốt. Kiểm tra lớp chữ trên bàn chữ rồi nộp cả chương để Producer duyệt; sau khi nộp, ảnh và chữ bị khoá tới khi bạn bấm \"Chỉnh sửa\".",
+      "notReadyHint": "Chốt ảnh cho mọi panel, tạo lớp chữ trên bàn chữ (và sửa các trang bị trả) rồi mới nộp được.",
       "submittedTitle": "Đã nộp, đang chờ Producer duyệt",
       "returnedTitle": "Producer trả sửa {{count}} trang",
       "lockedHint": "Nộp lúc {{at}}. Ảnh của chương đang khoá; bấm \"Chỉnh sửa\" để rút về sửa rồi nộp lại.",
@@ -1006,7 +1006,8 @@
         "Editing": "Đang làm",
         "Submitted": "Đã nộp",
         "Returned": "Bị trả sửa"
-      }
+      },
+      "openTextDesk": "Mở bàn chữ"
     }
   }
 }

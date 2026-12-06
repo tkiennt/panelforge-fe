@@ -119,6 +119,7 @@ function LettererLetterMode({
     chapterParam,
     pageNumber,
     searchParams.get('pageId'),
+    { isEditor: normalizeWorkspaceRole(workspaceRole) === 'EDITOR' },
   );
   const chapterId = data.chapter?.id ?? null;
   const page = data.selectedPage;
@@ -293,7 +294,10 @@ function LettererLetterMode({
   );
 
   const selectChapter = (id: string) =>
-    setSearchParams({ chapter: id, ...(returnTab !== 'letter' ? { from: returnTab } : {}) }, { replace: true });
+    setSearchParams(
+      { chapter: id, ...(returnTab !== 'letter' ? { from: returnTab } : {}) },
+      { replace: true },
+    );
 
   const collidingCount = desk.collidingElementIds.size;
 
