@@ -27,7 +27,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminTranslationProviders } from './AdminTranslationProviders';
-import { Card, CardBody, CardHeader } from '@/shared/ui';
+import { Card, CardBody, CardHeader, SegTabs } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import {
@@ -2254,33 +2254,12 @@ export const AIConfigurationView: React.FC = () => {
         }
       />
 
-      <div
-        role='tablist'
+      <SegTabs
         aria-label={t('admin.aiConfig.tabs.ariaLabel')}
-        className='inline-flex gap-1 p-1 rounded-xl border border-admin-line bg-admin-card'
-      >
-        {tabs.map((t) => {
-          const active = activeSubTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type='button'
-              role='tab'
-              aria-selected={active}
-              onClick={() => setActiveSubTab(t.id)}
-              className={cn(
-                'min-h-10 px-4 rounded-lg text-sm transition-colors cursor-pointer',
-                adminFocusRing,
-                active
-                  ? 'bg-admin-accent-soft text-admin-ink-strong font-semibold'
-                  : 'text-admin-muted hover:text-admin-ink hover:bg-admin-hover',
-              )}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+        value={activeSubTab}
+        onChange={(id) => setActiveSubTab(id as 'credentials' | 'reports')}
+        items={tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
+      />
 
       {activeSubTab === 'credentials' ? (
         <>

@@ -13,7 +13,7 @@ import {
 import { LanguageFilter, StatCards } from '../components/MonetizationWidgets';
 import { useMoney } from '../components/useMoney';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import { Card, CardBody, CardHeader, Spinner } from '@/shared/ui';
+import { Card, CardBody, CardHeader, DataTable, PageHeader, Spinner } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import { calculateRpm } from '../lib/rpm';
@@ -82,39 +82,39 @@ export const PublisherSeriesInsightsView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <div className='flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-studio-line-soft'>
-        <div>
+      <PageHeader
+        eyebrow={
           <Link
             to={publisherPaths.revenue(workspaceId)}
-            className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
+            className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink normal-case tracking-normal font-normal'
           >
             <ArrowLeft className='w-3.5 h-3.5' />
             {t('insights.back')}
           </Link>
-          <h1 className='text-xl font-bold text-studio-ink tracking-tight mt-1'>
-            {data?.title ?? '…'}
-          </h1>
-          {data && <p className='text-xs text-studio-ink-subtle'>{data.workspaceName}</p>}
-        </div>
-        <div className='flex flex-wrap items-center gap-2'>
-          <LanguageFilter value={language} onChange={handleLanguageChange} />
-          <Link
-            to={publisherPaths.series(workspaceId, seriesId)}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
-          >
-            <Grid3X3 className='w-3.5 h-3.5 text-studio-accent' />
-            {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
-          </Link>
-          {data && (
+        }
+        title={data?.title ?? '…'}
+        description={data?.workspaceName}
+        actions={
+          <div className='flex flex-wrap items-center gap-2'>
+            <LanguageFilter value={language} onChange={handleLanguageChange} />
             <Link
-              to={`${publisherPaths.payments(workspaceId)}?seriesId=${data.seriesId}`}
-              className='px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
+              to={publisherPaths.series(workspaceId, seriesId)}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
             >
-              {t('insights.transactions')}
+              <Grid3X3 className='w-3.5 h-3.5 text-studio-accent' />
+              {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
             </Link>
-          )}
-        </div>
-      </div>
+            {data && (
+              <Link
+                to={`${publisherPaths.payments(workspaceId)}?seriesId=${data.seriesId}`}
+                className='px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
+              >
+                {t('insights.transactions')}
+              </Link>
+            )}
+          </div>
+        }
+      />
 
       {error && (
         <div className='flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm'>
@@ -210,54 +210,56 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                 <h2 className='text-sm font-bold text-studio-ink mb-2'>
                   {t('insights.byLanguage')}
                 </h2>
-                <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
-                  <table className='w-full text-sm min-w-[560px]'>
-                    <thead className='bg-studio-paper-warm text-xs text-studio-ink-subtle'>
-                      <tr>
-                        <th className='text-left font-medium px-4 py-2'>
-                          {t('insights.filterLabel')}
-                        </th>
-                        <th className='text-left font-medium px-4 py-2'>
-                          {uiLang === 'en' ? 'Currency' : 'Tiền tệ'}
-                        </th>
-                        <th className='text-right font-medium px-4 py-2'>{t('insights.views')}</th>
-                        <th className='text-right font-medium px-4 py-2'>
-                          {t('insights.purchases')}
-                        </th>
-                        <th className='text-right font-medium px-4 py-2'>{t('insights.rating')}</th>
-                        <th className='text-right font-medium px-4 py-2'>
-                          {t('insights.revenue')}
-                        </th>
+                <DataTable
+                  minWidth={560}
+                  density='compact'
+                  wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
+                >
+                  <thead className='text-xs text-studio-ink-subtle'>
+                    <tr>
+                      <th className='text-left font-medium'>
+                        {t('insights.filterLabel')}
+                      </th>
+                      <th className='text-left font-medium'>
+                        {uiLang === 'en' ? 'Currency' : 'Tiền tệ'}
+                      </th>
+                      <th className='text-right font-medium'>{t('insights.views')}</th>
+                      <th className='text-right font-medium'>
+                        {t('insights.purchases')}
+                      </th>
+                      <th className='text-right font-medium'>{t('insights.rating')}</th>
+                      <th className='text-right font-medium'>
+                        {t('insights.revenue')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.byLanguage.map((l) => (
+                      <tr key={l.language}>
+                        <td className='font-medium'>
+                          {formatContentLanguageName(l.language, uiLang)}
+                        </td>
+                        <td className='text-xs font-mono text-studio-ink-subtle'>
+                          VND
+                        </td>
+                        <td className='text-right tabular-nums'>
+                          {num(l.stats.views)}
+                        </td>
+                        <td className='text-right tabular-nums'>
+                          {num(l.stats.purchases)}
+                        </td>
+                        <td className='text-right tabular-nums'>
+                          {l.stats.ratingCount
+                            ? `${l.stats.ratingAverage.toFixed(1)}★ (${l.stats.ratingCount})`
+                            : '—'}
+                        </td>
+                        <td className='text-right tabular-nums font-medium'>
+                          {vnd(l.stats.revenueVnd)}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {data.byLanguage.map((l) => (
-                        <tr key={l.language} className='border-t border-[#F0F0F0]'>
-                          <td className='px-4 py-2 font-medium'>
-                            {formatContentLanguageName(l.language, uiLang)}
-                          </td>
-                          <td className='px-4 py-2 text-xs font-mono text-studio-ink-subtle'>
-                            VND
-                          </td>
-                          <td className='px-4 py-2 text-right tabular-nums'>
-                            {num(l.stats.views)}
-                          </td>
-                          <td className='px-4 py-2 text-right tabular-nums'>
-                            {num(l.stats.purchases)}
-                          </td>
-                          <td className='px-4 py-2 text-right tabular-nums'>
-                            {l.stats.ratingCount
-                              ? `${l.stats.ratingAverage.toFixed(1)}★ (${l.stats.ratingCount})`
-                              : '—'}
-                          </td>
-                          <td className='px-4 py-2 text-right tabular-nums font-medium'>
-                            {vnd(l.stats.revenueVnd)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </DataTable>
               </section>
             )}
 
@@ -270,40 +272,43 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                   {t('insights.empty')}
                 </p>
               ) : (
-                <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
-                  <table className='w-full text-sm min-w-[820px]'>
-                    <thead className='bg-studio-paper-warm text-xs text-studio-ink-subtle'>
-                      <tr>
-                        <th className='text-left font-medium px-4 py-2'>{t('insights.chapter')}</th>
-                        <th className='text-left font-medium px-4 py-2'>
-                          {t('insights.languages')}
-                        </th>
-                        <th className='text-right font-medium px-4 py-2'>
-                          {t('insights.previewPages')}
-                        </th>
-                        <th className='text-right font-medium px-4 py-2'>{t('insights.views')}</th>
-                        <th className='text-right font-medium px-4 py-2'>
-                          {t('insights.purchases')}
-                        </th>
-                        <th className='text-right font-medium px-4 py-2'>
-                          {t('insights.revenue')}
-                        </th>
-                        <th className='px-4 py-2' />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.chapters.map((c) => (
-                        <tr
-                          key={c.chapterId}
-                          className='border-t border-[#F0F0F0] hover:bg-studio-paper-warm cursor-pointer'
-                          onClick={() =>
-                            navigate(
-                              `${publisherPaths.chapter(workspaceId, seriesId, c.chapterId)}${
-                                language ? `?section=editions&lang=${language}` : ''
-                              }`,
-                            )
-                          }
-                        >
+                <DataTable
+                  minWidth={820}
+                  density='compact'
+                  wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
+                >
+                  <thead className='text-xs text-studio-ink-subtle'>
+                    <tr>
+                      <th className='text-left font-medium'>{t('insights.chapter')}</th>
+                      <th className='text-left font-medium'>
+                        {t('insights.languages')}
+                      </th>
+                      <th className='text-right font-medium'>
+                        {t('insights.previewPages')}
+                      </th>
+                      <th className='text-right font-medium'>{t('insights.views')}</th>
+                      <th className='text-right font-medium'>
+                        {t('insights.purchases')}
+                      </th>
+                      <th className='text-right font-medium'>
+                        {t('insights.revenue')}
+                      </th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.chapters.map((c) => (
+                      <tr
+                        key={c.chapterId}
+                        className='cursor-pointer'
+                        onClick={() =>
+                          navigate(
+                            `${publisherPaths.chapter(workspaceId, seriesId, c.chapterId)}${
+                              language ? `?section=editions&lang=${language}` : ''
+                            }`,
+                          )
+                        }
+                      >
                           <td className='px-4 py-2.5'>
                             <div className='font-semibold text-studio-ink'>
                               {t('insights.chapterLabel', { number: c.chapterNumber })}
@@ -364,8 +369,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
-                </div>
+                </DataTable>
               )}
             </section>
           </>

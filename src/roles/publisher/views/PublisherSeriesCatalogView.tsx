@@ -20,7 +20,7 @@ import {
 import { publisherService, PublisherSeriesListItemDto } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { SearchInput, Spinner } from '@/shared/ui';
+import { Badge, Button, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
 
 interface PublisherSeriesCatalogViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -77,99 +77,67 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   return (
     <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
       {/* Top Banner */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
-        <div className='flex items-center gap-3.5'>
-          <div className='w-12 h-12 rounded-2xl bg-studio-accent-soft border border-studio-accent-border text-studio-accent-text flex items-center justify-center shadow-xs shrink-0'>
-            <BookMarked className='w-6 h-6' />
+      <PageHeader
+        variant='card'
+        icon={<BookMarked className='w-6 h-6' />}
+        title={
+          <span className='inline-flex items-center gap-2 flex-wrap'>
+            <span>{t('catalog.title')}</span>
+            <Badge tone='brand' size='sm' className='font-mono'>
+              PUBLISHER PORTAL
+            </Badge>
+          </span>
+        }
+        description={t('catalog.subtitle')}
+        actions={
+          <div className='flex items-center gap-2.5 flex-wrap'>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={fetchSeries}
+              loading={loading}
+              leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
+            >
+              {t('shared.refresh')}
+            </Button>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => navigate('/catalog')}
+              leadingIcon={<BookOpen className='w-3.5 h-3.5 text-studio-ink-subtle' />}
+            >
+              {t('catalog.publicCatalog')}
+            </Button>
           </div>
-          <div>
-            <div className='flex items-center gap-2 flex-wrap'>
-              <h1 className='text-xl sm:text-2xl font-serif font-bold text-studio-ink'>
-                {t('catalog.title')}
-              </h1>
-              <span className='px-2.5 py-0.5 rounded-full bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
-                PUBLISHER PORTAL
-              </span>
-            </div>
-            <p className='text-xs text-studio-ink-muted mt-1'>{t('catalog.subtitle')}</p>
-          </div>
-        </div>
-
-        <div className='flex items-center gap-2.5 flex-wrap'>
-          <button
-            type='button'
-            onClick={fetchSeries}
-            disabled={loading}
-            className='px-3.5 py-2 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-          >
-            {loading ? <Spinner size='sm' tone='current' /> : <RefreshCw className='w-3.5 h-3.5' />}
-            <span>{t('shared.refresh')}</span>
-          </button>
-          <button
-            type='button'
-            onClick={() => navigate('/catalog')}
-            className='px-3.5 py-2 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-          >
-            <BookOpen className='w-3.5 h-3.5 text-studio-ink-subtle' />
-            <span>{t('catalog.publicCatalog')}</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter Tabs and Search Bar */}
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs space-y-4'>
         {/* Tabs */}
-        <div className='flex items-center gap-2 border-b border-[#E7E2D7] pb-3 overflow-x-auto custom-scrollbar'>
-          <button
-            type='button'
-            onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              activeTab === 'all'
-                ? 'bg-[#1C1917] text-white shadow-xs'
-                : 'text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink'
-            }`}
-          >
-            <Layers className='w-3.5 h-3.5' />
-            <span>{t('catalog.tabAll')}</span>
-          </button>
-
-          <button
-            type='button'
-            onClick={() => setActiveTab('needs_review')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-              activeTab === 'needs_review'
-                ? 'bg-studio-accent-hover text-studio-accent-ink shadow-xs'
-                : 'text-studio-accent-text bg-studio-accent-soft hover:bg-[#FED7AA] border border-studio-accent-border'
-            }`}
-          >
-            <Flame className='w-3.5 h-3.5 text-amber-300' />
-            <span>{t('catalog.tabNeedsReview')}</span>
-            {totalApprovedChapters > 0 && (
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-xs font-mono font-bold ${
-                  activeTab === 'needs_review'
-                    ? 'bg-studio-paper-pure text-studio-accent-hover'
-                    : 'bg-studio-accent-hover text-studio-accent-ink'
-                }`}
-              >
-                {totalApprovedChapters}
-              </span>
-            )}
-          </button>
-
-          <button
-            type='button'
-            onClick={() => setActiveTab('scheduled')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              activeTab === 'scheduled'
-                ? 'bg-[#1C1917] text-white shadow-xs'
-                : 'text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink'
-            }`}
-          >
-            <Calendar className='w-3.5 h-3.5' />
-            <span>{t('catalog.tabScheduled')}</span>
-          </button>
-        </div>
+        <SegTabs
+          aria-label={t('catalog.title')}
+          value={activeTab}
+          onChange={(id) => setActiveTab(id as FilterTab)}
+          items={[
+            {
+              id: 'all',
+              label: t('catalog.tabAll'),
+              icon: <Layers className='w-3.5 h-3.5' />,
+            },
+            {
+              id: 'needs_review',
+              label: t('catalog.tabNeedsReview'),
+              icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
+              count: totalApprovedChapters > 0 ? totalApprovedChapters : undefined,
+            },
+            {
+              id: 'scheduled',
+              label: t('catalog.tabScheduled'),
+              icon: <Calendar className='w-3.5 h-3.5' />,
+            },
+          ]}
+        />
 
         {/* Search, Studio dropdown, Sort dropdown */}
         <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>

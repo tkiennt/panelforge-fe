@@ -5,7 +5,7 @@ import { CreditCard, AlertTriangle, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
-import { Badge, Card, CardBody, CardHeader, SearchInput, Spinner } from '@/shared/ui';
+import { Badge, Button, Card, CardBody, CardHeader, DataTable, PageHeader, SearchInput, Spinner } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import type { ReaderTimeseriesDto } from '@/services/workspace.service';
@@ -87,24 +87,16 @@ export const PublisherRevenueView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-studio-line-soft'>
-        <div className='flex items-center gap-2.5'>
-          <div className='p-2 rounded-xl bg-studio-accent/10 text-studio-accent'>
-            <CreditCard className='w-6 h-6' />
-          </div>
-          <div>
-            <h1 className='text-xl font-bold text-studio-ink tracking-tight'>
-              {t('revenue.title')}
-            </h1>
-            <p className='text-xs text-studio-ink-subtle mt-0.5'>{t('revenue.subtitle')}</p>
-          </div>
-        </div>
-        <div className='flex flex-wrap items-center gap-2'>
-          <span className='px-2.5 py-1 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-xs font-mono text-studio-ink-muted'>
+      <PageHeader
+        icon={<CreditCard className='w-6 h-6' />}
+        title={t('revenue.title')}
+        description={t('revenue.subtitle')}
+        actions={
+          <Badge tone='neutral' className='font-mono'>
             {lang === 'en' ? 'Currency: VND' : 'Đơn vị tiền tệ: VND'}
-          </span>
-        </div>
-      </div>
+          </Badge>
+        }
+      />
 
       <p className='text-xs text-studio-ink-subtle -mt-2'>
         {lang === 'en'
@@ -231,25 +223,25 @@ export const PublisherRevenueView: React.FC = () => {
         <p className='text-center text-sm text-studio-ink-subtle py-10'>{t('revenue.empty')}</p>
       ) : (
         data && (
-          <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
-            <table className='w-full text-sm min-w-[760px]'>
-              <thead className='bg-studio-paper-warm text-xs text-studio-ink-subtle'>
-                <tr>
-                  <th className='text-left font-medium px-4 py-2.5'>{t('revenue.series')}</th>
-                  <th className='text-right font-medium px-4 py-2.5'>{t('revenue.total')}</th>
-                  <th className='text-right font-medium px-4 py-2.5'>{t('revenue.unlocks')}</th>
-                  <th className='text-right font-medium px-4 py-2.5'>{t('revenue.pending')}</th>
-                  <th className='text-right font-medium px-4 py-2.5'>{t('revenue.views')}</th>
-                  <th className='text-right font-medium px-4 py-2.5'>{t('revenue.readers')}</th>
-                  <th className='px-4 py-2.5' />
-                </tr>
-              </thead>
-              <tbody>
-                {data.series.map((r) => (
-                  <tr
-                    key={r.seriesId}
-                    className='border-t border-[#F0F0F0] hover:bg-studio-paper-warm'
-                  >
+          <DataTable
+            minWidth={760}
+            density='compact'
+            wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
+          >
+            <thead className='text-xs text-studio-ink-subtle'>
+              <tr>
+                <th className='text-left font-medium'>{t('revenue.series')}</th>
+                <th className='text-right font-medium'>{t('revenue.total')}</th>
+                <th className='text-right font-medium'>{t('revenue.unlocks')}</th>
+                <th className='text-right font-medium'>{t('revenue.pending')}</th>
+                <th className='text-right font-medium'>{t('revenue.views')}</th>
+                <th className='text-right font-medium'>{t('revenue.readers')}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {data.series.map((r) => (
+                <tr key={r.seriesId}>
                     <td className='px-4 py-2.5 font-semibold text-studio-ink'>
                       <button
                         type='button'
@@ -284,22 +276,21 @@ export const PublisherRevenueView: React.FC = () => {
                     <td className='px-4 py-2.5 text-right tabular-nums'>{fmt(r.totalViews)}</td>
                     <td className='px-4 py-2.5 text-right tabular-nums'>{fmt(r.uniqueReaders)}</td>
                     <td className='px-4 py-2.5 text-right'>
-                      <button
-                        type='button'
+                      <Button
+                        variant='secondary'
+                        size='sm'
                         onClick={() =>
                           navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
                         }
-                        className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-pure cursor-pointer'
+                        trailingIcon={<ChevronRight className='w-3.5 h-3.5' />}
                       >
                         {t('revenue.manage')}
-                        <ChevronRight className='w-3.5 h-3.5' />
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </DataTable>
         )
       )}
     </div>

@@ -14,7 +14,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { adminFocusRing, type AdminToastState } from './adminUiStyles';
-import { Modal, Spinner, Toast } from '@/shared/ui';
+import { Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
 
 const BUTTON_VARIANTS = {
   primary:
@@ -106,15 +106,7 @@ export const AdminPageHeader: React.FC<{
   description?: string;
   actions?: React.ReactNode;
 }> = ({ title, description, actions }) => (
-  <div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
-    <div className='min-w-0'>
-      <h1 className='font-serif text-2xl font-bold text-admin-ink-strong tracking-tight'>
-        {title}
-      </h1>
-      {description && <p className='mt-1 text-sm text-admin-muted max-w-2xl'>{description}</p>}
-    </div>
-    {actions && <div className='flex flex-wrap items-center gap-2 shrink-0'>{actions}</div>}
-  </div>
+  <PageHeader title={title} description={description} actions={actions} accentRule={false} />
 );
 
 export const AdminCard: React.FC<{
