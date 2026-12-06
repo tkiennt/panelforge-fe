@@ -1346,6 +1346,32 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     if (!isHistoricalConcept) onRequestRework?.(entity, rev);
   };
 
+  // Q20 bước 2: Writer xác nhận mềm bản concept đang chờ, không chặn Editor khoá Canon.
+  const [isEndorsing, setIsEndorsing] = useState(false);
+  const handleToggleEndorse = async (rev: BibleEntryRevisionDto) => {
+    if (!seriesId || isHistoricalConcept) return;
+    const endorse = !rev.writerEndorsement?.endorsed;
+    setIsEndorsing(true);
+    try {
+      const updated = await bibleService.endorseRevision(seriesId, rev.id, endorse);
+      setAllRevisions((prev) => prev.map((r) => (r.id === rev.id ? { ...r, ...updated } : r)));
+      onShowToast(
+        endorse
+          ? t('review.bibleReview.toast.endorsed')
+          : t('review.bibleReview.toast.endorseRemoved'),
+        entity.name,
+      );
+      onRefreshBible?.();
+    } catch (error) {
+      onShowToast(
+        t('errors.services.bible.endorseRevisionFailed'),
+        error instanceof Error ? error.message : String(error),
+      );
+    } finally {
+      setIsEndorsing(false);
+    }
+  };
+
   const handleLock = async (rev: BibleEntryRevisionDto) => {
     if (!onConfirmCanon || isHistoricalConcept) return;
     setIsLocking(true);
@@ -2989,6 +3015,46 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               )}
                             </>
                           )}
+
+                          {/* Writer soft endorsement (Q20 bước 2) */}
+                          {isWriterUser &&
+                            !isProducerUser &&
+                            !isHistoricalConcept &&
+                            seriesId &&
+                            activeRevision?.reviewStatus === 'ConceptSubmitted' && (
+                              <button
+                                type='button'
+                                disabled={isEndorsing}
+                                aria-pressed={Boolean(activeRevision.writerEndorsement?.endorsed)}
+                                onClick={() => void handleToggleEndorse(activeRevision)}
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60 ${
+                                  activeRevision.writerEndorsement?.endorsed
+                                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                }`}
+                                data-testid='detail-writer-endorse-btn'
+                              >
+                                <Check className='w-3.5 h-3.5' />
+                                <span>
+                                  {activeRevision.writerEndorsement?.endorsed
+                                    ? t('review.bibleReview.endorsedToggleBtn', {
+                                        version: activeRevision.versionNumber,
+                                      })
+                                    : t('review.bibleReview.endorseBtn')}
+                                </span>
+                              </button>
+                            )}
+
+                          {/* Editor thấy Writer đã xác nhận tạo hình */}
+                          {!isWriterUser &&
+                            activeRevision?.reviewStatus === 'ConceptSubmitted' &&
+                            activeRevision.writerEndorsement?.endorsed && (
+                              <Badge tone='success' data-testid='detail-writer-endorsed-badge'>
+                                {t('review.bibleReview.writerEndorsedBadge', {
+                                  version: activeRevision.versionNumber,
+                                })}
+                              </Badge>
+                            )}
 
                           {/* Editor Confirm (= Lock Canon) Action per Q20/Q22 */}
                           {isEditorUser &&

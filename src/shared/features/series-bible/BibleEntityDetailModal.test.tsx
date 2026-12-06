@@ -1285,4 +1285,63 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.queryByTestId('add-new-variant-btn')).not.toBeInTheDocument();
     });
   });
+
+  it('Writer xác nhận tạo hình bản concept đang chờ (Q20) và Editor thấy dấu xác nhận', async () => {
+    const submitted: BibleEntryRevisionDto = {
+      id: 'rev-endorse',
+      bibleEntryId: mockEntityWithImage.id,
+      versionNumber: 2,
+      summary: 'Concept',
+      snapshotJson: '{}',
+      contentHash: 'hash-endorse',
+      stageName: 'Mặc định',
+      isInitialVersion: false,
+      createdAt: '2026-11-02T10:00:00Z',
+      isLocked: false,
+      reviewStatus: 'ConceptSubmitted',
+      conceptImageUrl: 'https://example.com/concept.png',
+    };
+    const entry: BibleEntryDto = { ...mockRawEntry, effectiveRevision: submitted };
+    vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([submitted]);
+    const endorse = vi.spyOn(bibleService, 'endorseRevision').mockResolvedValue({
+      ...submitted,
+      writerEndorsement: { endorsed: true, endorsedByName: 'Writer A' },
+    });
+
+    const { unmount } = render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isWriter
+        seriesId='ser-1'
+        rawEntry={entry}
+        latestSavedRevision={submitted}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('detail-writer-endorse-btn'));
+    await waitFor(() => expect(endorse).toHaveBeenCalledWith('ser-1', 'rev-endorse', true));
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-writer-endorse-btn')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    unmount();
+
+    const endorsed = { ...submitted, writerEndorsement: { endorsed: true } };
+    vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([endorsed]);
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isEditor
+        canEndorse
+        seriesId='ser-1'
+        rawEntry={{ ...entry, effectiveRevision: endorsed }}
+        latestSavedRevision={endorsed}
+      />,
+    );
+    expect(screen.queryByTestId('detail-writer-endorse-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('detail-writer-endorsed-badge')).toBeInTheDocument();
+  });
 });

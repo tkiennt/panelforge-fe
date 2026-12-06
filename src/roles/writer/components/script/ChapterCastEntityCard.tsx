@@ -14,6 +14,26 @@ import { NewEraForm, type NewEraFormValues } from './NewEraForm';
 
 const NEW_ERA_VALUE = '__new-era__';
 
+/**
+ * Bản chưa khoá đã có bản mới hơn cùng thời kỳ (vd "Mặc định v1 Draft" dưới v2 đã khoá) là bản cũ,
+ * không đưa vào ô chọn. Bản khoá Canon và bản đang gắn luôn giữ lại.
+ */
+export function visibleRevisionOptions(
+  revisions: ChapterCastAvailableRevisionDto[],
+  boundRevisionId?: string | null,
+): ChapterCastAvailableRevisionDto[] {
+  const newestByVariant = new Map<string, number>();
+  for (const rev of revisions) {
+    const key = (rev.variantLabel ?? '').trim().toLowerCase();
+    newestByVariant.set(key, Math.max(newestByVariant.get(key) ?? 0, rev.versionNumber));
+  }
+  return revisions.filter((rev) => {
+    if (rev.isCanonLocked || rev.revisionId === boundRevisionId) return true;
+    const key = (rev.variantLabel ?? '').trim().toLowerCase();
+    return rev.versionNumber >= (newestByVariant.get(key) ?? 0);
+  });
+}
+
 export interface ChapterCastEntityCardProps {
   entity: ChapterCastItemDto;
   canEdit: boolean;
@@ -102,9 +122,11 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
           defaultValue: `Các chương phía sau sẽ kế thừa: Ch. ${affected.join(', ')}`,
         })
       : null;
+  const revisionOptions = visibleRevisionOptions(entity.availableRevisions, bound?.revisionId);
+  // Chương đang kế thừa vẫn có bản gắn thật: ô chọn hiện đúng bản đó, không để "-- Chọn bản --".
   const selectValue = pending
     ? (pending.revisionId ?? '')
-    : entity.chosenByWriter && bound
+    : bound && revisionOptions.some((rev) => rev.revisionId === bound.revisionId)
       ? bound.revisionId
       : '';
 
@@ -158,7 +180,7 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
           <label htmlFor={selectId} className='block text-xs font-semibold text-studio-ink-muted'>
             {t('production.cast.changeChapterRevision', 'Đổi bản tạo hình chương:')}
           </label>
-          {entity.availableRevisions.length === 0 && !onCreateEra ? (
+          {revisionOptions.length === 0 && !onCreateEra ? (
             <p className='text-xs text-studio-ink-faint'>
               {t('production.cast.noRevisionsForEntity', 'Mục này chưa có bản tạo hình nào.')}
             </p>
@@ -170,7 +192,7 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
               onChange={(e) => {
                 if (e.target.value === NEW_ERA_VALUE) {
                   setShowNewEraForm(true);
-                } else if (e.target.value) {
+                } else if (e.target.value && e.target.value !== selectValue) {
                   void request(e.target.value);
                 }
               }}
@@ -178,7 +200,7 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
               <option value=''>
                 {t('production.cast.selectRevisionPlaceholder', '-- Chọn bản --')}
               </option>
-              {entity.availableRevisions.map((rev) => (
+              {revisionOptions.map((rev) => (
                 <option key={rev.revisionId} value={rev.revisionId}>
                   {optionText(rev)}
                 </option>
