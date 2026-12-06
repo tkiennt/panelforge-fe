@@ -128,6 +128,18 @@ describe('buildNav · cấp series', () => {
     }
   });
 
+  it('Q45: "AI sinh ảnh" chỉ hiện cho Producer/Editor khi Series bật AI', () => {
+    for (const role of ['PRODUCER', 'EDITOR'] as const) {
+      expect(item(series(role), 'aiImages')).toBeUndefined();
+      expect(item(series(role, { aiImage: true }), 'aiImages')?.href).toBe(
+        `/workspaces/${ws}/series/${sid}/ai-images`,
+      );
+    }
+    for (const role of ['WRITER', 'ARTIST', 'LETTERER', 'PUBLISHER'] as const) {
+      expect(item(series(role, { aiImage: true }), 'aiImages')).toBeUndefined();
+    }
+  });
+
   it('Editor: "Việc của tôi" mở màn Cần duyệt lọc theo series', () => {
     expect(item(series('EDITOR', { counts: { myWork: 3 } }), 'myWork')).toMatchObject({
       href: `/workspaces/${ws}/review-queue?series=${sid}`,

@@ -346,6 +346,14 @@ export function AppShell({
     staleTime: 60 * 1000,
   });
 
+  // Q45: mục "AI sinh ảnh" chỉ hiện khi Series đang bật AI (cùng khoá cache với màn Cài đặt Series)
+  const { data: currentSeriesDetail } = useQuery({
+    queryKey: ['series', seriesId],
+    queryFn: () => seriesService.getSeriesById(seriesId!),
+    enabled: Boolean(seriesId && (isProducer || isEditor)),
+    staleTime: 60 * 1000,
+  });
+
   const { data: allWorkspaceSeries = [] } = useQuery({
     queryKey: ['app-shell-series-list', workspaceId],
     queryFn: () => seriesService.getSeriesList(workspaceId!),
@@ -542,6 +550,9 @@ export function AppShell({
       },
       bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
+      aiImage: Boolean(
+        currentSeriesDetail?.aiImageLevel && currentSeriesDetail.aiImageLevel !== 'Off',
+      ),
     });
   };
 

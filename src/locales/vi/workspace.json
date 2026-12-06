@@ -945,7 +945,8 @@
     "releaseLangsLabel": "Các Ngôn Ngữ Phát Hành (Release Languages)",
     "originalTag": " (Gốc)",
     "saveChangesBtn": "Lưu Thay Đổi",
-    "coverTitleFor": "Chọn ảnh bìa cho “{title}”"
+    "coverTitleFor": "Chọn ảnh bìa cho “{title}”",
+    "sectionAiImage": "AI sinh ảnh"
   },
   "overviewView": {
     "serverConnectError": "Không thể kết nối máy chủ.",

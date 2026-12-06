@@ -1,21 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Sliders,
-  Share2,
-  Layers,
-  AlertCircle,
-  ArrowRight,
-  RotateCw,
-  Sparkles,
-} from 'lucide-react';
+import { Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { Badge, EmptyState, Alert, ProgressBar, Spinner } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import { seriesService, type AiImageLevel, type AiReviewMode } from '@/services/series.service';
+import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
 import { chapterService } from '@/services/chapter.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
@@ -221,11 +214,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
       );
       queryClient.invalidateQueries({ queryKey: ['series', seriesId] });
       const levelLabel =
-        resolvedLevel === 'DraftPerStep'
-          ? t('producer.seriesSettings.aiLevelDraftTitle', 'Nháp theo bước')
-          : resolvedLevel === 'SuggestOnly'
-            ? t('producer.seriesSettings.aiLevelSuggestTitle', 'Chỉ gợi ý')
-            : t('producer.seriesSettings.aiLevelOffTitle', 'Tắt (mặc định)');
+        resolvedLevel === 'Off'
+          ? t('features.aiStudio.switch.off')
+          : t('features.aiStudio.switch.on');
       showToast(t('producer.seriesSettings.aiLevelSavedToast', { level: levelLabel }), undefined, {
         tone: 'success',
       });
@@ -572,74 +563,21 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   )}
                 </div>
               </div>
-              <div
-                role='radiogroup'
-                aria-label={t('producer.seriesSettings.aiImageTitle', 'Mức AI sinh ảnh')}
-                data-testid='series-ai-image-level-group'
-                className='grid grid-cols-1 md:grid-cols-3 gap-3'
-              >
-                {(
-                  [
-                    {
-                      value: 'Off' as AiImageLevel,
-                      title: t('producer.seriesSettings.aiLevelOffTitle', 'Tắt (mặc định)'),
-                      desc: t(
-                        'producer.seriesSettings.aiLevelOffDesc',
-                        'AI sinh ảnh vắng mặt. Không hiện nút sinh ảnh và không gửi kịch bản/Bible ra ngoài.',
-                      ),
-                    },
-                    {
-                      value: 'SuggestOnly' as AiImageLevel,
-                      title: t('producer.seriesSettings.aiLevelSuggestTitle', 'Chỉ gợi ý'),
-                      desc: t(
-                        'producer.seriesSettings.aiLevelSuggestDesc',
-                        'AI chỉ hiển thị ảnh tham khảo bên cạnh (cỡ xem). Không gắn vào bản nộp, không gắn cờ AI khi phát hành.',
-                      ),
-                    },
-                    {
-                      value: 'DraftPerStep' as AiImageLevel,
-                      title: t('producer.seriesSettings.aiLevelDraftTitle', 'Nháp theo bước'),
-                      desc: t(
-                        'producer.seriesSettings.aiLevelDraftDesc',
-                        'AI tạo nháp đúng công cụ của bước đang làm (Tạo ảnh từ chữ / Lên nét / Tô phẳng). Bản nộp có AI luôn qua Editor duyệt và trang mang cờ AI nếu vào bản cuối.',
-                      ),
-                    },
-                  ] as const
-                ).map((opt) => {
-                  const selected = currentAiImageLevel === opt.value;
-                  return (
-                    <label
-                      key={opt.value}
-                      data-testid={`ai-image-level-${opt.value}`}
-                      className={`flex flex-col gap-1.5 rounded-xl border p-3.5 cursor-pointer transition-colors ${
-                        selected
-                          ? 'border-violet-500 bg-violet-50/70 dark:bg-violet-950/30 ring-1 ring-violet-400/50'
-                          : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700/50'
-                      }`}
-                    >
-                      <span className='flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100'>
-                        <input
-                          type='radio'
-                          name='series-ai-image-level'
-                          value={opt.value}
-                          checked={selected}
-                          disabled={updateAiLevelMutation.isPending}
-                          onChange={() => {
-                            if (opt.value !== currentAiImageLevel) {
-                              updateAiLevelMutation.mutate(opt.value);
-                            }
-                          }}
-                          className='w-4 h-4 accent-violet-600 cursor-pointer'
-                        />
-                        <span>{opt.title}</span>
-                      </span>
-                      <span className='text-xs leading-relaxed text-stone-600 dark:text-stone-400'>
-                        {opt.desc}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+              {/* Q45 (Plan 19): một công tắc ở cấp Series thay cho 3 mức của luồng Artist cũ */}
+              <AiImageSeriesSwitch
+                checked={currentAiImageLevel === 'DraftPerStep'}
+                studioAiEnabled={workspaceUsage?.aiEnabled}
+                disabled={updateAiLevelMutation.isPending}
+                onChange={(next) => updateAiLevelMutation.mutate(next ? 'DraftPerStep' : 'Off')}
+              />
+              {currentAiImageLevel === 'SuggestOnly' && (
+                <p
+                  data-testid='series-ai-legacy-suggest'
+                  className='text-xs text-amber-800 dark:text-amber-300'
+                >
+                  {t('features.aiStudio.switch.legacySuggest')}
+                </p>
+              )}
 
               {/* Công tắc chế độ duyệt ảnh AI ở bước không cổng (TASK-425.40) */}
               <div className='pt-4 border-t border-stone-100 dark:border-stone-800 space-y-2.5'>

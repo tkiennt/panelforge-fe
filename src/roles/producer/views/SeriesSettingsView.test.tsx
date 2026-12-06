@@ -182,8 +182,8 @@ describe('SeriesSettingsView (P10)', () => {
 
     renderComponent();
 
-    const draftOpt = await screen.findByTestId('ai-image-level-DraftPerStep');
-    fireEvent.click(draftOpt);
+    const aiSwitch = await screen.findByTestId('series-ai-image-switch');
+    fireEvent.click(aiSwitch);
 
     await waitFor(() => {
       expect(seriesService.updateSeries).toHaveBeenCalledWith(

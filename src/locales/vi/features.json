@@ -816,5 +816,110 @@
     "clearSearch": "Xóa",
     "errorTitle": "Không tải được danh sách chương",
     "retry": "Thử lại"
+  },
+  "aiStudio": {
+    "switch": {
+      "label": "Dùng AI sinh ảnh cho Series này",
+      "hint": "Bật thì Editor sinh ảnh panel thuần (không chữ) từ kịch bản và Bible, rồi chốt một ảnh làm ảnh chính. Producer duyệt chương như thường lệ.",
+      "studioOff": "Studio chưa bật AI. Bật AI ở phần Lưu trữ & AI của studio trước.",
+      "on": "Đang bật",
+      "off": "Đang tắt",
+      "legacySuggest": "Series đang ở chế độ cũ \"Chỉ gợi ý\". Bật công tắc để chuyển sang AI sinh ảnh, tắt để ngừng hẳn.",
+      "legacySuggestShort": "Chỉ gợi ý (chế độ cũ)"
+    },
+    "state": {
+      "empty": "Chưa có ảnh",
+      "running": "Đang sinh",
+      "ready": "Chờ chọn",
+      "chosen": "Đã chốt",
+      "failed": "Lỗi"
+    },
+    "draftStatus": {
+      "Queued": "Đang xếp hàng",
+      "Running": "Đang sinh",
+      "Ready": "Sẵn sàng",
+      "Failed": "Lỗi",
+      "Used": "Ảnh chính",
+      "Discarded": "Đã bỏ"
+    },
+    "panels": {
+      "empty": "Trang này chưa có panel.",
+      "listLabel": "Danh sách panel",
+      "panelLabel": "Panel {num}"
+    },
+    "editor": {
+      "title": "AI sinh ảnh",
+      "description": "Chọn panel, sinh ảnh theo kịch bản và chốt một ảnh làm ảnh chính. Ảnh không có chữ; Letterer đặt lời thoại sau.",
+      "offTitle": "Series này chưa bật AI sinh ảnh",
+      "offDescription": "Producer bật AI trong Cài đặt Series thì màn này mới dùng được.",
+      "noChapters": "Series chưa có chương nào.",
+      "noPages": "Chương này chưa có trang.",
+      "chapter": "Chương",
+      "page": "Trang",
+      "chapterOption": "Chương {num}",
+      "pageOption": "Trang {num}",
+      "pageProgress": "Đã chốt {done}/{total} panel"
+    },
+    "viewer": {
+      "noPanel": "Chọn một panel ở cột trái.",
+      "heading": "Trang {page} · Panel {panel}",
+      "imageAlt": "Ảnh AI của panel {panel}",
+      "queued": "Đang xếp hàng, vị trí {pos}",
+      "running": "Đang sinh ảnh…",
+      "empty": "Panel chưa có ảnh AI. Bấm Sinh ảnh ở cột phải.",
+      "filmstrip": "Các ảnh đã sinh của panel"
+    },
+    "inspector": {
+      "script": "Kịch bản panel",
+      "direction": "Chỉ dẫn hình",
+      "noScript": "Panel chưa có dòng kịch bản.",
+      "textFreeNote": "Ảnh sinh ra không có bóng thoại hay chữ.",
+      "prompt": "Prompt",
+      "previewPrompt": "Xem prompt",
+      "instruction": "Ghi chú thêm cho AI",
+      "instructionHint": "Ví dụ: góc máy thấp, ánh sáng chiều tà.",
+      "editablePrompt": "Phần prompt sửa được",
+      "lockedConstraints": "Ràng buộc cố định (không sửa được)",
+      "generate": "Sinh ảnh",
+      "generating": "Đang sinh ảnh…",
+      "decide": "Ảnh đang xem",
+      "pickDraft": "Chưa có ảnh để chọn.",
+      "outdated": "Kịch bản đã đổi sau khi sinh",
+      "use": "Chọn làm ảnh chính",
+      "discard": "Bỏ ảnh"
+    },
+    "provenance": {
+      "model": "Model",
+      "seed": "Seed",
+      "createdAt": "Sinh lúc",
+      "instruction": "Ghi chú"
+    },
+    "toast": {
+      "queued": "Đã gửi yêu cầu sinh ảnh",
+      "used": "Đã chốt ảnh chính cho panel",
+      "previewFailed": "Không xem được prompt",
+      "generateFailed": "Không sinh được ảnh",
+      "useFailed": "Không chốt được ảnh",
+      "discardFailed": "Không bỏ được ảnh"
+    },
+    "outdated": {
+      "title": "Ảnh dựa trên kịch bản cũ",
+      "description": "Mô tả hoặc nhân vật của panel đã đổi sau khi ảnh được sinh. Vẫn chọn ảnh này làm ảnh chính?",
+      "confirm": "Vẫn chọn"
+    },
+    "producer": {
+      "title": "AI sinh ảnh",
+      "description": "Theo dõi việc dùng AI sinh ảnh của Series. Editor sinh và chốt ảnh panel; bạn duyệt chương như thường lệ.",
+      "openSettings": "Bật/tắt trong Cài đặt Series",
+      "offTitle": "Series này đang tắt AI sinh ảnh",
+      "offDescription": "Bật trong Cài đặt Series để Editor sinh ảnh panel bằng AI.",
+      "status": "Trạng thái",
+      "model": "Model ảnh:",
+      "modelUnpinned": "chưa ghim (ghim ở lần sinh đầu)",
+      "flowTitle": "Ai làm gì",
+      "flowBody": "Editor sinh ảnh thuần cho từng panel và chốt một ảnh làm ảnh chính. Letterer đặt lời thoại lên ảnh. Chương đi qua cổng duyệt của bạn như mọi chương khác (BR-06).",
+      "chapters": "Chương",
+      "pagesCount": "{count} trang"
+    }
   }
 }

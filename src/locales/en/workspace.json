@@ -945,7 +945,8 @@
     "releaseLangsLabel": "Release Languages",
     "originalTag": " (Original)",
     "saveChangesBtn": "Save Changes",
-    "coverTitleFor": "Choose a cover for “{title}”"
+    "coverTitleFor": "Choose a cover for “{title}”",
+    "sectionAiImage": "AI image generation"
   },
   "overviewView": {
     "serverConnectError": "Unable to connect to the server.",

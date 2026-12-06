@@ -285,6 +285,23 @@ export const buildBibleUrl = (
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'bible'), query);
 };
 
+/**
+ * Q45 (Plan 19): màn "AI sinh ảnh" của Series. Editor mở AI Studio (sinh/chốt ảnh panel), Producer xem trạng thái và tiến độ.
+ * `chapter` / `page` (số trang) / `panel` (id) chỉ màn của Editor đọc.
+ */
+export const buildSeriesAiImagesUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: { chapter?: string | null; page?: number | string | null; panel?: string | null },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapter) query.set('chapter', params.chapter);
+  if (params?.chapter && params.page != null && params.page !== '')
+    query.set('page', String(params.page));
+  if (params?.chapter && params.panel) query.set('panel', params.panel);
+  return withQuery(buildSeriesPath(workspaceId, seriesId, 'ai-images'), query);
+};
+
 /*
  * Link không biết vai người mở (thông báo, link chia sẻ): trỏ vào đường dẫn điều phối, route chuyển
  * tiếp 1 bước theo vai đã xác nhận của series đích (xem legacyRedirectTargets.ts).
