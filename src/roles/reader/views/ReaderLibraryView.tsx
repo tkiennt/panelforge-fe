@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { Alert, EmptyState, Skeleton, Tabs } from '@/shared/ui';
+import { Alert, EmptyState, PageHeader, Skeleton, Tabs } from '@/shared/ui';
 import { catalogService, type PublicSeriesDto } from '@/services/catalog.service';
 import {
   readerLibraryService,
@@ -148,9 +148,7 @@ export const ReaderLibraryView: React.FC = () => {
 
   return (
     <main className='mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
-      <h1 className='font-serif text-2xl font-bold text-studio-ink'>
-        {t('workspace.reader.library.title')}
-      </h1>
+      <PageHeader title={t('workspace.reader.library.title')} />
       <Tabs
         items={tabs}
         value={tab}
