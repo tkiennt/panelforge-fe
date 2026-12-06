@@ -59,13 +59,18 @@ const Stage: React.FC<StageProps> = ({
   return (
     <figure className='m-0 flex shrink-0 flex-col gap-1'>
       {label && (
-        <figcaption className='text-xs font-semibold text-studio-ink-muted'>{label}</figcaption>
+        <figcaption className='flex items-center justify-between rounded-t-md border border-b-0 border-studio-line-soft bg-studio-paper-warm px-3 py-1.5 text-xs font-bold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'>
+          <span>{label}</span>
+        </figcaption>
       )}
       <div
         ref={frameRef}
         data-testid='translation-page-stage'
         onClick={onBackgroundClick}
-        className='pf-paper-light relative overflow-hidden rounded-sm border border-studio-line/80 bg-studio-paper-pure shadow-md'
+        className={cn(
+          'pf-paper-light relative overflow-hidden border border-studio-line/80 bg-studio-paper-pure shadow-md',
+          label ? 'rounded-b-sm' : 'rounded-sm',
+        )}
         style={{
           width: LETTERER_CANVAS_BASE_WIDTH * zoom,
           aspectRatio: `${W} / ${H}`,
@@ -127,12 +132,15 @@ interface BalloonProps {
   /** IMP-8.5: Editor yêu cầu sửa bóng này. */
   flagged?: boolean;
   readOnly: boolean;
+  activeLang?: string;
   W: number;
   H: number;
   onPointerDown: (e: React.PointerEvent, cell: TranslationCell, mode: DragMode) => void;
   onSelect: (key: string) => void;
   onTailMove: (key: string, tail: TailPoint) => void;
   onTailCommit: (cell: TranslationCell, tail: TailPoint) => void;
+  onFixOverflow?: (cell: TranslationCell) => void;
+  onDoubleClick?: (key: string) => void;
 }
 
 /** Một bóng dịch, vẽ cùng hình bóng / đuôi / bố cục chữ với bàn chữ gốc; chỉ render lại khi chính nó đổi. */
@@ -145,12 +153,15 @@ const TranslationBalloon = memo(function TranslationBalloon({
   hovered,
   flagged = false,
   readOnly,
+  activeLang,
   W,
   H,
   onPointerDown,
   onSelect,
   onTailMove,
   onTailCommit,
+  onFixOverflow,
+  onDoubleClick,
 }: BalloonProps) {
   const { t } = useTranslation();
   const el = cell.element;
@@ -166,6 +177,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
   // Chưa dịch: hiện chữ gốc trong bóng (viền đỏ đứt vẫn báo chưa dịch)
   const sourceText = cell.source?.text?.trim() ?? '';
   const overflowLines = fit && fit.overflow ? Math.max(1, fit.lines - fit.capacity) : 0;
+  const badgeAbove = box.y + box.height > H * 0.85;
   const shapeElement = {
     elementId: cell.key,
     elementType: el.elementType,
@@ -185,12 +197,16 @@ const TranslationBalloon = memo(function TranslationBalloon({
         e.stopPropagation();
         onSelect(cell.key);
       }}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onDoubleClick?.(cell.key);
+      }}
       className={cn(
         'absolute select-none',
-        // Bóng không có hình (SFX, chữ trơn) vẫn cần khung để thấy và kéo được
-        shape === 'none' && 'rounded-sm border border-dotted border-stone-500/70',
+        // Bóng không có hình (SFX, chữ trơn) vẫn cần khung để thấy và kéo được khi đang sửa
+        shape === 'none' && !readOnly && 'rounded-sm border border-dotted border-stone-500/70',
         isEmpty && 'ring-2 ring-dashed ring-rose-400',
-        overflowLines > 0 && 'ring-2 ring-rose-500',
+        overflowLines > 0 && 'ring-2 ring-amber-500',
         flagged && !hovered && !selected && 'ring-[3px] ring-rose-500 ring-offset-1',
         hovered && !selected && 'ring-2 ring-stone-900/60',
         selected && 'ring-[3px] ring-orange-500',
@@ -201,18 +217,25 @@ const TranslationBalloon = memo(function TranslationBalloon({
         zIndex: selected ? 1000 : el.zIndex + 1,
       }}
     >
-      <BalloonShape element={shapeElement} pageWidth={W} tailOverride={draft?.tail ?? null} />
+      <BalloonShape
+        element={shapeElement}
+        activeLang={activeLang}
+        pageWidth={W}
+        tailOverride={draft?.tail ?? null}
+      />
       {isEmpty && !sourceText && (
         <span className='pointer-events-none absolute inset-0 flex items-center justify-center text-xs italic text-rose-500'>
           {t('production.lettererTranslate.untranslatedMark')}
         </span>
       )}
-      <span
-        aria-hidden='true'
-        className='absolute -left-2 -top-2 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1 text-xs font-bold text-white'
-      >
-        {cell.order}
-      </span>
+      {(!readOnly || selected || hovered) && (
+        <span
+          aria-hidden='true'
+          className='absolute -left-2 -top-2 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1 text-xs font-bold text-white shadow-xs'
+        >
+          {cell.order}
+        </span>
+      )}
       {flagged && (
         <span
           aria-hidden='true'
@@ -222,11 +245,34 @@ const TranslationBalloon = memo(function TranslationBalloon({
           <MessageSquareWarning className='h-3.5 w-3.5' />
         </span>
       )}
-      {overflowLines > 0 && (
-        <span className='absolute left-1/2 top-full z-10 mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-rose-600 px-1 text-xs font-bold text-white'>
-          {t('production.lettererTranslate.overflowMark', { n: overflowLines })}
-        </span>
-      )}
+      {overflowLines > 0 &&
+        (!readOnly && onFixOverflow ? (
+          <button
+            type='button'
+            data-testid={`translation-overflow-badge-${cell.key}`}
+            title={t('production.lettererTranslate.fixOverflowOne')}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFixOverflow(cell);
+            }}
+            className={cn(
+              'absolute left-1/2 z-10 -translate-x-1/2 cursor-pointer whitespace-nowrap rounded bg-amber-600 px-1.5 py-0.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700',
+              badgeAbove ? 'bottom-full mb-0.5' : 'top-full mt-0.5',
+            )}
+          >
+            {t('production.lettererTranslate.overflowMark', { n: overflowLines })}
+          </button>
+        ) : (
+          <span
+            className={cn(
+              'absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-amber-600 px-1.5 py-0.5 text-xs font-bold text-white',
+              badgeAbove ? 'bottom-full mb-0.5' : 'top-full mt-0.5',
+            )}
+          >
+            {t('production.lettererTranslate.overflowMark', { n: overflowLines })}
+          </span>
+        ))}
       {!readOnly && selected && (
         <>
           {CORNERS.map((c) => (
@@ -284,6 +330,8 @@ export interface TranslationDeskCanvasProps {
   /** IMP-8.5: khoá ô các bóng Editor yêu cầu sửa (viền đỏ). */
   flaggedKeys?: ReadonlySet<string>;
   readOnly: boolean;
+  /** Mã ngôn ngữ đích để áp dụng quy tắc hoa/thường khi vẽ chữ. */
+  activeLang?: string;
   /** Phím `\`: hiện chữ gốc mờ ngay trên trang dịch. */
   showSourceText: boolean;
   sideBySide: boolean;
@@ -297,6 +345,8 @@ export interface TranslationDeskCanvasProps {
   onCommitTail: (cell: TranslationCell, tail: TailPoint) => void;
   /** Kéo chú thích SFX giữ gốc tới chỗ mới (px trang, tâm cạnh trên). */
   onCommitGloss?: (cell: TranslationCell, pos: { x: number; y: number }) => void;
+  onFixOverflow?: (cell: TranslationCell) => void;
+  onDoubleClickBalloon?: (key: string) => void;
 }
 
 /** Cỡ và điểm neo chú thích, khớp `SfxGloss` ở BE (ảnh xuất và kiểm vùng cấm dùng cùng công thức). */
@@ -318,6 +368,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
   hoveredKey,
   flaggedKeys,
   readOnly,
+  activeLang,
   showSourceText,
   sideBySide,
   sfxView = 'translated',
@@ -328,6 +379,8 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
   onCommitRotation,
   onCommitTail,
   onCommitGloss,
+  onFixOverflow,
+  onDoubleClickBalloon,
 }) => {
   const frameRef = useRef<HTMLDivElement>(null);
   const [glossDrag, setGlossDrag] = useState<{ key: string; x: number; y: number } | null>(null);
@@ -540,12 +593,15 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
             hovered={hoveredKey === cell.key}
             flagged={flaggedKeys?.has(cell.key) ?? false}
             readOnly={readOnly}
+            activeLang={activeLang}
             W={W}
             H={H}
             onPointerDown={onBalloonPointerDown}
             onSelect={onBalloonSelect}
             onTailMove={onTailMove}
             onTailCommit={onTailCommit}
+            onFixOverflow={onFixOverflow}
+            onDoubleClick={onDoubleClickBalloon}
           />
         ))}
     </Stage>
