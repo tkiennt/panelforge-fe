@@ -14,7 +14,6 @@ import { chapterService } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { ChapterEraTable } from './ChapterEraTable';
 import { buildChapterEraRows } from './chapterEraRows';
-import { ChapterAssignmentsModal } from '../../modals/ChapterAssignmentsModal';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
 import {
   evaluateChapterPreProductionConditions,
@@ -42,7 +41,6 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
   const isPastPreProduction = phase !== 'preProduction';
 
   // Modals
-  const [assignmentsOpen, setAssignmentsOpen] = useState(false);
   const [startModalOpen, setStartModalOpen] = useState(false);
 
   // Readiness query
@@ -116,8 +114,15 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
             </div>
           </div>
 
-          <div className='mt-3 pt-3 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
-            {startedText}
+          <div className='mt-3 pt-3 border-t border-studio-line-soft dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
+            <span>{startedText}</span>
+            <button
+              type='button'
+              onClick={() => onNavigateTab('script')}
+              className='px-2.5 py-1 rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 font-medium cursor-pointer transition-colors'
+            >
+              {t('production.preTab.viewLockedScriptBtn', 'Xem kịch bản')}
+            </button>
           </div>
         </Panel>
       </div>
@@ -195,7 +200,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       actionButton: (
         <button
           type='button'
-          onClick={() => setAssignmentsOpen(true)}
+          onClick={() => onNavigateTab('grid')}
           className='px-2.5 py-1 rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-medium cursor-pointer transition-colors shrink-0'
         >
           {t('production.preTab.viewGridBtn', 'Phân công')}
@@ -287,23 +292,6 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       </Panel>
 
       <ChapterEraTable data={buildChapterEraRows(cast)} />
-
-      {/* Modal phân công */}
-      {assignmentsOpen && (
-        <ChapterAssignmentsModal
-          isOpen={assignmentsOpen}
-          workspaceId={workspaceId}
-          seriesId={seriesId || chapter.seriesId}
-          chapterId={chapter.id}
-          chapterNumber={chapter.chapterNumber}
-          chapterTitle={chapter.title}
-          onClose={() => {
-            setAssignmentsOpen(false);
-            void refetchReadiness();
-          }}
-          onShowToast={onShowToast}
-        />
-      )}
 
       {/* Modal bắt đầu sản xuất */}
       {startModalOpen && (

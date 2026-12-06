@@ -215,6 +215,9 @@
     "reworkDueLabel": "Hạn sửa",
     "approvePage": "Duyệt trang",
     "approveLayout": "Duyệt bố cục · mở Đi nét",
+    "approveLettering": "Duyệt bóng thoại riêng",
+    "approveLetteringSuccessTitle": "Đã duyệt bóng thoại thành công",
+    "approveLetteringSuccessWithPage": "Đã duyệt bóng thoại trang {page}",
     "approvingStages": "Công đoạn sẽ duyệt: {stages}",
     "otherReviewer": "Người khác đang duyệt",
     "reviewerIsReviewing": "{name} đang duyệt",
@@ -3512,7 +3515,7 @@
     "pipeline": "Pipeline",
     "grid": "Phân công",
     "read": "Đọc chương",
-    "postproduction": "Hậu kỳ",
+    "postproduction": "Bàn giao",
     "languages": "Đa ngôn ngữ"
   },
   "productionStepper": {

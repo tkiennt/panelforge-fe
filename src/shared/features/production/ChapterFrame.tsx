@@ -139,43 +139,45 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
       )}
       data-testid={testId}
     >
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
-          {headerLeading}
-          <Heading
-            className={cn(
-              'min-w-0 break-words font-bold text-studio-ink',
-              isChapterPage ? 'basis-full font-heading text-2xl' : 'text-base',
-            )}
-            data-testid='chapter-frame-title'
-          >
-            {defaultTitle}
-            {chapter.title && chapter.title.trim() !== defaultTitle && <> · {chapter.title}</>}
-          </Heading>
-          {phase ? <PhasePill phase={phase} /> : <PhasePill chapterStatus={chapter.status} />}
-          {(meta != null || showPageCount || chapter.targetReleaseDate) && (
-            <span className='text-xs text-studio-ink-subtle'>{meta ?? defaultMeta}</span>
-          )}
-        </div>
-        <div className='flex flex-wrap items-center gap-3'>
-          {actions}
-          {renderHistory !== false && (
-            <Button
-              variant='secondary'
-              size='sm'
-              onClick={() => setHistoryOpen(true)}
-              data-testid='chapter-frame-history'
+      <div className='sticky top-0 z-20 -mx-4 -mt-4 space-y-3 rounded-t-2xl border-b border-studio-line-soft/80 bg-studio-paper-pure/95 px-4 pt-4 pb-3 shadow-2xs backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/95 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
+            {headerLeading}
+            <Heading
+              className={cn(
+                'min-w-0 break-words font-bold text-studio-ink',
+                isChapterPage ? 'basis-full font-heading text-2xl' : 'text-base',
+              )}
+              data-testid='chapter-frame-title'
             >
-              {t('production.historyButton')}
-            </Button>
-          )}
-          {tabsPlacement === 'header' && segTabs}
+              {defaultTitle}
+              {chapter.title && chapter.title.trim() !== defaultTitle && <> · {chapter.title}</>}
+            </Heading>
+            {phase ? <PhasePill phase={phase} /> : <PhasePill chapterStatus={chapter.status} />}
+            {(meta != null || showPageCount || chapter.targetReleaseDate) && (
+              <span className='text-xs text-studio-ink-subtle'>{meta ?? defaultMeta}</span>
+            )}
+          </div>
+          <div className='flex flex-wrap items-center gap-3'>
+            {actions}
+            {renderHistory !== false && (
+              <Button
+                variant='secondary'
+                size='sm'
+                onClick={() => setHistoryOpen(true)}
+                data-testid='chapter-frame-history'
+              >
+                {t('production.historyButton')}
+              </Button>
+            )}
+            {tabsPlacement === 'header' && segTabs}
+          </div>
         </div>
+        {tabsPlacement === 'below' && (
+          <div className={isChapterPage ? undefined : 'border-b border-studio-line-soft pb-3'}>{segTabs}</div>
+        )}
+        {stepper}
       </div>
-      {tabsPlacement === 'below' && (
-        <div className={isChapterPage ? undefined : 'border-b border-studio-line-soft pb-3'}>{segTabs}</div>
-      )}
-      {stepper}
       <SegTabPanel
         value={activeTab}
         order={tabs.map((tab) => tab.id)}

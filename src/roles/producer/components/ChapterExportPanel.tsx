@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, X } from 'lucide-react';
+import { Download, FileDown, X } from 'lucide-react';
 import { exportService, type ExportJobDto, type ExportPresetCode } from '@/services/export.service';
 import { Badge, Button } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -82,6 +82,7 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
 
   return (
     <Panel
+      icon={FileDown}
       title={t('production.postTab.exportTitle', 'Xuất file')}
       actions={
         <Button
@@ -101,10 +102,10 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
         {FORMATS.map((code) => (
           <label
             key={code}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs cursor-pointer transition-colors ${
               formats.includes(code)
-                ? 'border-stone-900 text-studio-ink font-semibold dark:border-stone-100 dark:text-stone-100'
-                : 'border-studio-line-soft text-studio-ink-subtle dark:border-stone-700'
+                ? 'border-orange-600 bg-orange-50 text-orange-900 font-semibold dark:border-orange-500 dark:bg-orange-950/50 dark:text-orange-100'
+                : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:border-stone-400 hover:text-studio-ink dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-500'
             }`}
           >
             <input
@@ -128,7 +129,7 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
               <Badge tone={STATUS_TONE[job.status]}>
                 {t(`producer.exportView.status.${job.status}`)}
               </Badge>
-              <span className='text-studio-ink-subtle dark:text-stone-400 tabular-nums'>
+              <span className='text-studio-ink-muted dark:text-stone-300 tabular-nums'>
                 {formatDateTime(job.createdAt)}
               </span>
               <span className='flex-1' />

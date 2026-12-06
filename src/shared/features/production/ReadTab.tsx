@@ -57,6 +57,7 @@ export interface ReadTabProps {
   renderPageNotes?: (ctx: ReadTabPageNotesContext) => React.ReactNode;
   seriesId?: string;
   currentPage?: number;
+  defaultViewMode?: 'page' | 'chapter';
   onSelectPage?: (page: number, options?: { replace?: boolean }) => void;
   onNavigateTab: (tab: string) => void;
   onOpenHistory?: (pageNumber?: number) => void;
@@ -75,9 +76,11 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   chapterInfo,
   seriesId,
   currentPage = 1,
+  defaultViewMode = 'page',
   role = 'producer',
   renderPageNotes,
   onSelectPage,
+  onNavigateTab,
   onOpenHistory,
   onShowToast,
 }) => {
@@ -90,7 +93,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   const effectiveSeriesId = chapter.seriesId || seriesId || '';
 
   // Đọc từng trang (kèm kịch bản, nhận xét) hoặc đọc liền cả chương trước khi xác nhận duyệt cấp chương
-  const [viewMode, setViewMode] = useState<'page' | 'chapter'>('page');
+  const [viewMode, setViewMode] = useState<'page' | 'chapter'>(defaultViewMode);
+  const chapterFigureRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   // Quản lý bản nháp ghi chú và lỗi gửi theo từng trang
   const [draftsByPage, setDraftsByPage] = useState<Record<string, string>>({});
@@ -439,8 +443,14 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   const handleSelectPage = useCallback(
     (pageNumber: number) => {
       onSelectPage?.(pageNumber);
+      if (viewMode === 'chapter') {
+        chapterFigureRefs.current[pageNumber]?.scrollIntoView?.({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }
     },
-    [onSelectPage],
+    [onSelectPage, viewMode],
   );
 
   // Vị trí index thực tế trong mảng sortedPages (hỗ trợ trang không liên tục ví dụ 1, 3, 5)
@@ -546,6 +556,19 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         <p className='text-xs text-studio-ink-subtle dark:text-stone-400 max-w-md mx-auto'>
           {t('production.readTab.noPagesDesc', 'Chương chưa có bản vẽ để đọc.')}
         </p>
+        {onNavigateTab && (
+          <div className='mt-4'>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => onNavigateTab(phase === 'preProduction' ? 'pre' : 'grid')}
+            >
+              {phase === 'preProduction'
+                ? t('production.readTab.viewPreBtn', 'Xem tiền sản xuất')
+                : t('production.readTab.viewBoardBtn', 'Xem bảng phân công')}
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -644,16 +667,23 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       {viewMode === 'chapter' ? (
         <div className='space-y-4' data-testid='read-whole-chapter'>
           {sortedPages.map((pg) => (
-            <LetteredPageFigure
+            <div
               key={pg.id}
-              chapterId={chapter.id}
-              seriesId={effectiveSeriesId}
-              page={pg}
-              onOpen={() => {
-                handleSelectPage(pg.pageNumber);
-                setViewMode('page');
+              ref={(el) => {
+                chapterFigureRefs.current[pg.pageNumber] = el;
               }}
-            />
+              className='scroll-mt-36'
+            >
+              <LetteredPageFigure
+                chapterId={chapter.id}
+                seriesId={effectiveSeriesId}
+                page={pg}
+                onOpen={() => {
+                  handleSelectPage(pg.pageNumber);
+                  setViewMode('page');
+                }}
+              />
+            </div>
           ))}
         </div>
       ) : (
