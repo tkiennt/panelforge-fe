@@ -1015,6 +1015,7 @@
     "backToOverview": "Quay về danh sách",
     "overviewStatuses": {
       "title": "Trạng thái toàn series",
+      "total": "Tổng số mục",
       "countHint": "Một mục có thể có nhiều phiên bản ở các trạng thái khác nhau.",
       "Undefined": "Chưa định nghĩa",
       "Draft": "Bản nháp",

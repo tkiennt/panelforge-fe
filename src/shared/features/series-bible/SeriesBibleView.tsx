@@ -1387,6 +1387,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             entities={localEntities}
             rawEntries={rawEntries}
             designQueue={designQueue}
+            loading={isLoading}
             chapters={chaptersList}
             // IMP-0.1: tạo mục/biến thể Bible chỉ dành cho Writer của Series; Producer chỉ xem
             onAddEntity={canCreateDraft ? () => setAddEntityOpen(true) : undefined}

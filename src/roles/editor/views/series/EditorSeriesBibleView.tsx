@@ -348,7 +348,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
         />
       ) : (
         <>
-          <BibleOverviewStatusSummary entries={entryStatuses.values()} />
+          <BibleOverviewStatusSummary entries={entryStatuses} />
           <SegTabs
             aria-label={t('production.scriptBible.categories', 'Loại mục Bible')}
             value={category}

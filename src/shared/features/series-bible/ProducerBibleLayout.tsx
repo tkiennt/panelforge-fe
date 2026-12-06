@@ -46,6 +46,7 @@ export interface ProducerBibleLayoutProps {
   rawEntries: Record<string, BibleEntryDto>;
   chapters?: ProducerBibleChapterRef[];
   designQueue?: readonly BibleDesignQueueItemDto[];
+  loading?: boolean;
   /** Chỉ truyền khi người xem được soạn Bible (Writer của Series); bỏ trống thì ẩn nút. */
   onAddEntity?: () => void;
   onAddEra?: (entity: BibleEntity) => void;
@@ -86,6 +87,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   rawEntries,
   chapters = [],
   designQueue,
+  loading = false,
   onAddEntity,
   onAddEra,
   onOpenDetail,
@@ -410,7 +412,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
         accentRule
       />
 
-      <BibleOverviewStatusSummary entries={entryStatuses.values()} />
+      <BibleOverviewStatusSummary
+        entries={entryStatuses}
+        loading={loading && entryStatuses.size === 0}
+      />
 
       {/* SegTabs 6 loại kèm số và chip chờ */}
       <div

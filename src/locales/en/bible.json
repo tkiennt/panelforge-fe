@@ -1015,6 +1015,7 @@
     "backToOverview": "Back to list",
     "overviewStatuses": {
       "title": "Series-wide status",
+      "total": "Total entries",
       "countHint": "An entry can have revisions in more than one status.",
       "Undefined": "Undefined",
       "Draft": "Draft",

@@ -163,16 +163,18 @@ describe('ProducerBibleLayout (P07)', () => {
 
   const renderComponent = (initialUrl = '/workspaces/ws-1/series/ser-1/bible') => {
     return render(
-      <MemoryRouter initialEntries={[initialUrl]}>
-        <ProducerBibleLayout
-          seriesTitle='Dragon Quest'
-          entities={mockEntities}
-          rawEntries={mockRawEntries}
-          onAddEntity={mockOnAddEntity}
-          onAddEra={mockOnAddEra}
-          onOpenDetail={mockOnOpenDetail}
-        />
-      </MemoryRouter>,
+      <React.StrictMode>
+        <MemoryRouter initialEntries={[initialUrl]}>
+          <ProducerBibleLayout
+            seriesTitle='Dragon Quest'
+            entities={mockEntities}
+            rawEntries={mockRawEntries}
+            onAddEntity={mockOnAddEntity}
+            onAddEra={mockOnAddEra}
+            onOpenDetail={mockOnOpenDetail}
+          />
+        </MemoryRouter>
+      </React.StrictMode>,
     );
   };
 
@@ -215,7 +217,8 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(row).toHaveTextContent('Đã khoá Canon');
     expect(row).toHaveTextContent('Chờ duyệt');
     const summary = within(screen.getByRole('region', { name: 'Trạng thái toàn series' }));
-    expect(summary.getAllByRole('listitem')[2]).toHaveTextContent(/Chờ duyệt\s*1/);
+    expect(summary.getAllByRole('listitem')[0]).toHaveTextContent(/Tổng số mục\s*6/);
+    expect(summary.getAllByRole('listitem')[3]).toHaveTextContent(/Chờ duyệt\s*1/);
     expect(screen.queryByRole('heading', { name: 'Kaito' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
     fireEvent.click(row);

@@ -1,3 +1,4 @@
+import { BookOpen, CircleHelp, Clock3, FilePenLine, LockKeyhole, RotateCcw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type {
   BibleDesignQueueItemDto,
@@ -5,8 +6,11 @@ import type {
   BibleEntryRevisionDto,
   BibleReviewStatus,
 } from '@/services/bible.service';
-import { Badge, Card } from '@/shared/ui';
+import { Badge } from '@/shared/ui';
 import type { SurfaceTone } from '@/shared/ui/Surface';
+import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
+import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
+import { surfaceToneTokens } from '@/shared/ui/dashboard/statusTokens';
 
 const statusTones = {
   Undefined: 'neutral',
@@ -18,6 +22,14 @@ const statusTones = {
 
 export type OverviewStatus = keyof typeof statusTones;
 const statuses = Object.keys(statusTones) as OverviewStatus[];
+const metricIcons = {
+  total: BookOpen,
+  Undefined: CircleHelp,
+  Draft: FilePenLine,
+  ConceptSubmitted: Clock3,
+  ReworkRequired: RotateCcw,
+  CanonLocked: LockKeyhole,
+};
 
 export function getBibleOverviewStatus(
   entry?: Pick<BibleEntryDto, 'isStub'>,
@@ -57,17 +69,26 @@ export function BibleOverviewStatusBadge({ status }: { status: OverviewStatus })
 
 export function BibleOverviewStatusSummary({
   entries,
+  loading = false,
 }: {
-  entries: Iterable<readonly OverviewStatus[]>;
+  entries: ReadonlyMap<string, readonly OverviewStatus[]>;
+  loading?: boolean;
 }) {
   const { t } = useTranslation();
-  const counts = { Undefined: 0, Draft: 0, ConceptSubmitted: 0, ReworkRequired: 0, CanonLocked: 0 };
-  for (const entry of entries) {
+  const counts = {
+    total: entries.size,
+    Undefined: 0,
+    Draft: 0,
+    ConceptSubmitted: 0,
+    ReworkRequired: 0,
+    CanonLocked: 0,
+  };
+  for (const entry of entries.values()) {
     for (const status of entry) counts[status]++;
   }
 
   return (
-    <Card as='section' aria-label={t('bible.view.overviewStatuses.title')} padding='sm'>
+    <section aria-label={t('bible.view.overviewStatuses.title')} className='space-y-2.5'>
       <div className='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
         <h2 className='text-sm font-semibold text-studio-ink'>
           {t('bible.view.overviewStatuses.title')}
@@ -76,16 +97,34 @@ export function BibleOverviewStatusSummary({
           {t('bible.view.overviewStatuses.countHint')}
         </p>
       </div>
-      <ul className='mt-2 flex flex-wrap gap-2'>
-        {statuses.map((status) => (
-          <li key={status}>
-            <Badge tone={counts[status] ? statusTones[status] : 'neutral'} className='gap-2'>
-              {t(`bible.view.overviewStatuses.${status}`)}
-              <span className='font-bold tabular-nums'>{counts[status]}</span>
-            </Badge>
-          </li>
-        ))}
-      </ul>
-    </Card>
+      <KpiRow role='list' className='grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3'>
+        {(['total', ...statuses] as const).map((status) => {
+          const Icon = metricIcons[status];
+          const tone = status === 'total' ? 'brand' : statusTones[status];
+          return (
+            <KpiCard
+              key={status}
+              role='listitem'
+              className={
+                status === 'total'
+                  ? 'border-studio-accent-border bg-studio-accent-soft/40'
+                  : undefined
+              }
+              label={t(`bible.view.overviewStatuses.${status}`)}
+              value={<span className='tabular-nums'>{counts[status]}</span>}
+              loading={loading}
+              visual={
+                <span
+                  className={`grid size-8 shrink-0 place-items-center rounded-lg border ${surfaceToneTokens[tone].soft}`}
+                  aria-hidden='true'
+                >
+                  <Icon className='size-4' />
+                </span>
+              }
+            />
+          );
+        })}
+      </KpiRow>
+    </section>
   );
 }

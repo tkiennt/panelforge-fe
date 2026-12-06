@@ -93,10 +93,15 @@ const queueItem = (entryId: string, waiting: number[]): BibleDesignQueueItemDto 
 });
 
 const renderView = (url = '/workspaces/ws-1/series/ser-ksg/bible') =>
-  renderWithProviders(<EditorSeriesBibleView workspaceRole='EDITOR' />, {
-    path: '/workspaces/:workspaceId/series/:seriesId/bible',
-    url,
-  });
+  renderWithProviders(
+    <React.StrictMode>
+      <EditorSeriesBibleView workspaceRole='EDITOR' />
+    </React.StrictMode>,
+    {
+      path: '/workspaces/:workspaceId/series/:seriesId/bible',
+      url,
+    },
+  );
 
 describe('E05 · EditorSeriesBibleView', () => {
   beforeEach(() => {
@@ -151,15 +156,16 @@ describe('E05 · EditorSeriesBibleView', () => {
     renderView();
     const summary = within(await screen.findByRole('region', { name: 'Trạng thái toàn series' }));
     const counts = summary.getAllByRole('listitem');
-    expect(counts[1]).toHaveTextContent(/Bản nháp\s*1/);
-    expect(counts[2]).toHaveTextContent(/Chờ duyệt\s*2/);
-    expect(counts[4]).toHaveTextContent(/Đã khoá Canon\s*1/);
+    expect(counts[0]).toHaveTextContent(/Tổng số mục\s*3/);
+    expect(counts[2]).toHaveTextContent(/Bản nháp\s*1/);
+    expect(counts[3]).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(counts[5]).toHaveTextContent(/Đã khoá Canon\s*1/);
     const row = screen.getByRole('button', { name: /Minh Anh/ });
     expect(row).toHaveTextContent('Đã khoá Canon');
     expect(row).toHaveTextContent('Chờ duyệt');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'không khớp' } });
     expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
-    expect(counts[2]).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(counts[3]).toHaveTextContent(/Chờ duyệt\s*2/);
   });
 
   it('shows status cards first and opens review details only after choosing an entry', async () => {
