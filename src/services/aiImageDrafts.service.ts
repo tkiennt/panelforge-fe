@@ -207,6 +207,18 @@ export interface AiChapterProgressDto {
   pagesAwaitingReview: number;
   pagesChangesRequested: number;
   pagesApproved: number;
+  submissionState?: AiChapterSubmissionState;
+  submittedAt?: string | null;
+}
+
+/** Plan 19 §6: Editing (Editor đang làm) | Submitted (chờ Producer, ảnh khoá) | Returned (Producer trả sửa ít nhất một trang). */
+export type AiChapterSubmissionState = 'Editing' | 'Submitted' | 'Returned';
+
+export interface AiChapterSubmissionDto {
+  chapterId: string;
+  state: AiChapterSubmissionState;
+  submittedByUserId?: string | null;
+  submittedAt?: string | null;
 }
 
 export class AiImageApiError extends Error {
@@ -751,6 +763,54 @@ export const aiImageDraftsService = {
         body,
       );
       return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.reviewFailed'));
+    }
+  },
+
+  /** GET /api/chapters/{chapterId}/ai-submission — trạng thái nộp chương ảnh AI (Plan 19 §6). */
+  async getAiSubmission(chapterId: string): Promise<AiChapterSubmissionDto> {
+    try {
+      const res = await axiosClient.get<AiChapterSubmissionDto>(
+        `/chapters/${chapterId}/ai-submission`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/ai-submission — Editor nộp cả chương (409 nếu còn trang chưa đủ ảnh / bị trả sửa). */
+  async submitAiChapter(chapterId: string): Promise<AiChapterSubmissionDto> {
+    try {
+      const res = await axiosClient.post<AiChapterSubmissionDto>(
+        `/chapters/${chapterId}/ai-submission`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/ai-submission/reopen — Editor bấm "Chỉnh sửa" để rút chương về sửa ảnh. */
+  async reopenAiChapter(chapterId: string): Promise<AiChapterSubmissionDto> {
+    try {
+      const res = await axiosClient.post<AiChapterSubmissionDto>(
+        `/chapters/${chapterId}/ai-submission/reopen`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/ai-review/approve-all — Producer duyệt mọi trang còn chờ của chương đã nộp (BR-06). */
+  async approveAllAiPages(chapterId: string): Promise<AiPageReviewStateDto[]> {
+    try {
+      const res = await axiosClient.post<AiPageReviewStateDto[]>(
+        `/chapters/${chapterId}/ai-review/approve-all`,
+      );
+      return res.data || [];
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.reviewFailed'));
     }

@@ -36,3 +36,6 @@ export const scriptRowsForPanel = (
 /** Tiến độ chốt ảnh của trang đang mở. */
 export const chosenCount = (states: AiPanelState[]): number =>
   states.filter((s) => s === 'chosen').length;
+
+/** Query key trạng thái nộp chương ảnh AI (Plan 19 §6), dùng chung Editor AI Studio và hàng duyệt của Producer. */
+export const aiSubmissionKey = (chapterId: string) => ['ai-submission', chapterId] as const;

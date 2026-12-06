@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImageIcon, Sparkles } from 'lucide-react';
+import { CheckCircle2, ImageIcon, Loader2, Sparkles, XCircle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
@@ -30,9 +30,11 @@ import {
   type AiImageDraftDto,
 } from '@/services/aiImageDrafts.service';
 import { AiStudioPanelList } from './AiStudioPanelList';
+import { AiChapterSubmissionBar } from './AiChapterSubmissionBar';
 import { AiStudioInspector } from './AiStudioInspector';
 import { BibleModelSheetStudio } from './BibleModelSheetStudio';
 import {
+  aiSubmissionKey,
   chosenCount,
   panelStateOf,
   scriptRowsForPanel,
@@ -141,6 +143,12 @@ export const EditorAiStudioView: React.FC = () => {
     enabled: !!chapterId,
   });
   const pageReview = reviewQuery.data?.find((r) => r.pageId === page?.id) ?? null;
+  const submissionQuery = useQuery({
+    queryKey: aiSubmissionKey(chapterId ?? ''),
+    queryFn: () => aiImageDraftsService.getAiSubmission(chapterId!),
+    enabled: !!chapterId,
+  });
+  const chapterLocked = !!submissionQuery.data && submissionQuery.data.state !== 'Editing';
 
   const scriptQuery = useQuery({
     queryKey: ['ai-studio', 'script', chapterId],
@@ -177,6 +185,11 @@ export const EditorAiStudioView: React.FC = () => {
     drafts[0] ??
     null;
   const generating = drafts.some((d) => isActiveDraftStatus(d.status));
+  // Dải phiên bản xếp cũ → mới (v1 là bản sinh đầu tiên), như dải phiên bản của bàn vẽ Artist.
+  const draftVersions = useMemo(
+    () => drafts.map((draft, i) => ({ draft, version: drafts.length - i })).reverse(),
+    [drafts],
+  );
 
   // Đổi panel: bỏ chọn nháp và prompt xem trước của panel cũ.
   useEffect(() => {
@@ -195,6 +208,7 @@ export const EditorAiStudioView: React.FC = () => {
   const refreshPanel = useCallback(() => {
     if (panel) void queryClient.invalidateQueries({ queryKey: draftsKey(seriesId, panel.id) });
     void queryClient.invalidateQueries({ queryKey: ['ai-review', chapterId] });
+    if (chapterId) void queryClient.invalidateQueries({ queryKey: aiSubmissionKey(chapterId) });
   }, [queryClient, seriesId, panel, chapterId]);
 
   const errorText = (e: unknown, fallback: string) =>
@@ -332,6 +346,14 @@ export const EditorAiStudioView: React.FC = () => {
         />
       ) : (
         <>
+          {chapterId && (
+            <AiChapterSubmissionBar
+              seriesId={seriesId}
+              chapterId={chapterId}
+              submission={submissionQuery.data}
+              pages={reviewQuery.data ?? []}
+            />
+          )}
           {pageReview?.state === 'ChangesRequested' && pageReview.latestReview && (
             <Alert
               tone='warning'
@@ -466,42 +488,49 @@ export const EditorAiStudioView: React.FC = () => {
                         )}
                       </div>
                       {drafts.length > 0 && (
-                        <ul
-                          className='flex gap-2 overflow-x-auto pb-1'
+                        // Lucian UX/UI Prompt #176 Version filmstrip: v1, v2… dưới ảnh lớn, giống dải phiên bản của bàn vẽ Artist.
+                        <div
+                          role='group'
                           aria-label={t('features.aiStudio.viewer.filmstrip')}
+                          className='flex flex-wrap gap-1'
                         >
-                          {drafts.map((d) => (
-                            <li key={d.id} className='shrink-0'>
-                              <button
-                                type='button'
-                                onClick={() => setSelectedDraftId(d.id)}
-                                aria-pressed={d.id === selectedDraft?.id}
-                                data-testid={`ai-studio-draft-${d.id}`}
-                                className={cn(
-                                  'flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border-2 bg-studio-paper',
-                                  d.id === selectedDraft?.id
-                                    ? 'border-violet-500'
-                                    : 'border-transparent hover:border-violet-200',
-                                )}
-                              >
-                                {d.status === 'Ready' || d.status === 'Used' ? (
-                                  <AuthenticatedImage
-                                    src={aiImageDraftsService.getDraftImagePath(seriesId, d.id)}
-                                    alt={t(`features.aiStudio.draftStatus.${d.status}`)}
-                                    width={80}
-                                    height={80}
-                                    loading='lazy'
-                                    className='h-full w-full object-cover'
-                                  />
-                                ) : (
-                                  <span className='px-1 text-center text-xs text-studio-ink-muted'>
-                                    {t(`features.aiStudio.draftStatus.${d.status}`)}
-                                  </span>
-                                )}
-                              </button>
-                            </li>
+                          {draftVersions.map(({ draft: d, version }) => (
+                            <button
+                              key={d.id}
+                              type='button'
+                              onClick={() => setSelectedDraftId(d.id)}
+                              aria-pressed={d.id === selectedDraft?.id}
+                              title={t(`features.aiStudio.draftStatus.${d.status}`)}
+                              data-testid={`ai-studio-draft-${d.id}`}
+                              className={cn(
+                                'focus-ring inline-flex min-h-8 items-center gap-1 rounded-md px-2.5 font-mono text-xs font-semibold transition-colors',
+                                d.id === selectedDraft?.id
+                                  ? 'bg-studio-track text-studio-ink'
+                                  : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink',
+                              )}
+                            >
+                              v{version}
+                              {d.status === 'Used' && (
+                                <CheckCircle2
+                                  className='h-3 w-3 text-emerald-600'
+                                  aria-label={t('features.aiStudio.draftStatus.Used')}
+                                />
+                              )}
+                              {d.status === 'Failed' && (
+                                <XCircle
+                                  className='h-3 w-3 text-rose-600'
+                                  aria-label={t('features.aiStudio.draftStatus.Failed')}
+                                />
+                              )}
+                              {isActiveDraftStatus(d.status) && (
+                                <Loader2
+                                  className='h-3 w-3 animate-spin text-violet-600'
+                                  aria-label={t(`features.aiStudio.draftStatus.${d.status}`)}
+                                />
+                              )}
+                            </button>
                           ))}
-                        </ul>
+                        </div>
                       )}
                     </>
                   )}
@@ -521,6 +550,7 @@ export const EditorAiStudioView: React.FC = () => {
                       previewLoading={previewMutation.isPending}
                       busy={busy}
                       generating={generating}
+                      locked={chapterLocked}
                       onPreview={(instruction) => previewMutation.mutate(instruction)}
                       onGenerate={(input) => void handleGenerate(input)}
                       onUse={() => selectedDraft && void handleUse(selectedDraft)}

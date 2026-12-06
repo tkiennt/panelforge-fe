@@ -1574,7 +1574,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['LETTERER', 'ARTIST']}
+                    allowedRoles={['LETTERER', 'ARTIST', 'EDITOR']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}

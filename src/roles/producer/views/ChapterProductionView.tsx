@@ -629,6 +629,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               seriesId={seriesId}
               originalLanguage={seriesDetail?.originalLanguage || 'vi'}
               releaseLanguages={seriesDetail?.releaseLanguages || []}
+              aiSeries={!!seriesDetail?.aiImageLevel && seriesDetail.aiImageLevel !== 'Off'}
               isSeriesLoading={isSeriesLoading}
               isSeriesError={isSeriesError}
               onRetrySeries={() => void refetchSeries()}

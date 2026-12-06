@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AiPageReviewPanel, currentMainImage } from './AiPageReviewPanel';
 import { panelService } from '@/services/panel.service';
+import { chapterService } from '@/services/chapter.service';
 import {
   aiImageDraftsService,
   type AiImageDraftDto,
@@ -16,6 +17,7 @@ vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 vi.mock('@/services/panel.service', () => ({ panelService: { getPanelsByPage: vi.fn() } }));
+vi.mock('@/services/chapter.service', () => ({ chapterService: { approveChapter: vi.fn() } }));
 vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/aiImageDrafts.service')>();
   return {
@@ -25,6 +27,8 @@ vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
       listPanelDrafts: vi.fn(),
       getChapterAiReview: vi.fn(),
       reviewAiPage: vi.fn(),
+      getAiSubmission: vi.fn(),
+      approveAllAiPages: vi.fn(),
     },
   };
 });
@@ -57,6 +61,11 @@ describe('AiPageReviewPanel (Q45)', () => {
     vi.mocked(aiImageDraftsService.listPanelDrafts).mockResolvedValue([
       { id: 'd-1', status: 'Used', decidedAt: '2026-12-06T07:00:00Z' } as AiImageDraftDto,
     ]);
+    vi.mocked(aiImageDraftsService.getAiSubmission).mockResolvedValue({
+      chapterId: 'ch-1',
+      state: 'Submitted',
+      submittedAt: '2026-12-06T08:00:00Z',
+    });
   });
 
   it('currentMainImage lấy nháp Used chốt gần nhất', () => {
@@ -75,7 +84,7 @@ describe('AiPageReviewPanel (Q45)', () => {
     renderPanel();
 
     expect(await screen.findByAltText(/panel 1/)).toBeInTheDocument();
-    expect(screen.getByTestId('ai-review-return')).toBeDisabled();
+    expect(screen.queryByTestId('ai-review-note')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('ai-review-approve'));
     await waitFor(() =>
       expect(aiImageDraftsService.reviewAiPage).toHaveBeenCalledWith('ch-1', 'pg-1', {
@@ -84,6 +93,8 @@ describe('AiPageReviewPanel (Q45)', () => {
       }),
     );
 
+    fireEvent.click(screen.getByTestId('ai-review-return-open'));
+    expect(screen.getByTestId('ai-review-return')).toBeDisabled();
     fireEvent.change(screen.getByTestId('ai-review-note'), { target: { value: 'Sai màu tóc' } });
     fireEvent.click(screen.getByTestId('ai-review-return'));
     await waitFor(() =>
@@ -92,6 +103,30 @@ describe('AiPageReviewPanel (Q45)', () => {
         note: 'Sai màu tóc',
       }),
     );
+  });
+
+  it('Editor chưa nộp: không duyệt, không trả được', async () => {
+    vi.mocked(aiImageDraftsService.getChapterAiReview).mockResolvedValue([page('AwaitingReview')]);
+    vi.mocked(aiImageDraftsService.getAiSubmission).mockResolvedValue({
+      chapterId: 'ch-1',
+      state: 'Editing',
+    });
+    renderPanel();
+    expect(await screen.findByTestId('ai-review-not-submitted')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-review-approve')).toBeDisabled();
+    expect(screen.queryByTestId('ai-review-approve-all')).not.toBeInTheDocument();
+  });
+
+  it('Duyệt cả chương: duyệt nốt các trang rồi duyệt chương', async () => {
+    vi.mocked(aiImageDraftsService.getChapterAiReview).mockResolvedValue([page('AwaitingReview')]);
+    vi.mocked(aiImageDraftsService.approveAllAiPages).mockResolvedValue([page('Approved')]);
+    vi.mocked(chapterService.approveChapter).mockResolvedValue({} as never);
+    renderPanel();
+    const button = await screen.findByTestId('ai-review-approve-all');
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(chapterService.approveChapter).toHaveBeenCalledWith('ch-1'));
+    expect(aiImageDraftsService.approveAllAiPages).toHaveBeenCalledWith('ch-1');
   });
 
   it('trang còn đang làm: không duyệt được', async () => {

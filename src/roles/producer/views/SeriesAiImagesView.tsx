@@ -5,24 +5,22 @@ import { Settings2, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildSeriesPath } from '@/app/routePaths';
 import {
-  Alert,
   Badge,
   Card,
   CardBody,
   CardHeader,
+  DataTable,
   EmptyState,
   PageHeader,
   Skeleton,
 } from '@/shared/ui';
-import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { seriesService } from '@/services/series.service';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 import { AiPageReviewPanel } from '@/roles/producer/components/AiPageReviewPanel';
-import { cn } from '@/lib/utils';
 
 /**
- * Q45 / Plan 19 – màn "AI sinh ảnh" của Producer: trạng thái AI của Series, model đang ghim, số liệu dùng ảnh
- * và danh sách chương. Bật/tắt AI vẫn ở Cài đặt Series; Producer không sinh ảnh (Editor sinh, Producer duyệt – BR-06).
+ * Q45 / Plan 19 – màn "AI sinh ảnh" của Producer: danh sách chương và hàng duyệt trang. Hạn mức & chi phí xem ở
+ * Cài đặt Series. Bật/tắt AI vẫn ở Cài đặt Series; Producer không sinh ảnh (Editor sinh, Producer duyệt – BR-06).
  */
 export const SeriesAiImagesView: React.FC = () => {
   const { t } = useTranslation();
@@ -52,6 +50,7 @@ export const SeriesAiImagesView: React.FC = () => {
     chapters.find((c) => c.pagesAwaitingReview > 0)?.chapterId ??
     chapters[0]?.chapterId ??
     null;
+  const reviewChapter = chapters.find((c) => c.chapterId === reviewChapterId);
   const settingsHref = buildSeriesPath(workspaceId, seriesId, 'settings');
 
   if (seriesQuery.isLoading) {
@@ -66,7 +65,7 @@ export const SeriesAiImagesView: React.FC = () => {
   const settingsLink = (
     <Link
       to={settingsHref}
-      className='inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:underline'
+      className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-accent-text hover:underline'
       data-testid='ai-images-settings-link'
     >
       <Settings2 className='h-3.5 w-3.5' aria-hidden='true' />
@@ -81,7 +80,19 @@ export const SeriesAiImagesView: React.FC = () => {
         eyebrow={series?.title}
         title={t('features.aiStudio.producer.title')}
         description={t('features.aiStudio.producer.description')}
-        actions={settingsLink}
+        actions={
+          <div className='flex flex-wrap items-center gap-3'>
+            {aiOn && (
+              <Badge tone='ai' size='sm' data-testid='ai-images-status'>
+                {series?.aiImageLevel === 'SuggestOnly'
+                  ? t('features.aiStudio.switch.legacySuggestShort')
+                  : t('features.aiStudio.switch.on')}
+                {series?.aiImageModel ? ` · ${series.aiImageModel}` : ''}
+              </Badge>
+            )}
+            {settingsLink}
+          </div>
+        }
       />
 
       {!aiOn ? (
@@ -95,29 +106,6 @@ export const SeriesAiImagesView: React.FC = () => {
       ) : (
         <>
           <Card>
-            <CardBody className='flex flex-wrap items-center gap-x-6 gap-y-2'>
-              <span className='flex items-center gap-2 text-xs text-studio-ink-muted'>
-                {t('features.aiStudio.producer.status')}
-                <Badge tone='ai' size='sm' data-testid='ai-images-status'>
-                  {series?.aiImageLevel === 'SuggestOnly'
-                    ? t('features.aiStudio.switch.legacySuggestShort')
-                    : t('features.aiStudio.switch.on')}
-                </Badge>
-              </span>
-              <span className='text-xs text-studio-ink-muted'>
-                {t('features.aiStudio.producer.model')}{' '}
-                <strong className='font-mono text-studio-ink'>
-                  {series?.aiImageModel ?? t('features.aiStudio.producer.modelUnpinned')}
-                </strong>
-              </span>
-            </CardBody>
-          </Card>
-
-          <Alert tone='info' title={t('features.aiStudio.producer.flowTitle')}>
-            {t('features.aiStudio.producer.flowBody')}
-          </Alert>
-
-          <Card>
             <CardHeader
               title={t('features.aiStudio.producer.chapters')}
               subtitle={t('features.aiStudio.producer.chaptersHint')}
@@ -130,35 +118,29 @@ export const SeriesAiImagesView: React.FC = () => {
                   {t('features.aiStudio.editor.noChapters')}
                 </p>
               ) : (
-                <table className='w-full text-left text-xs' data-testid='ai-images-chapters'>
+                <DataTable
+                  density='compact'
+                  data-testid='ai-images-chapters'
+                  className='[&_td]:align-middle'
+                >
                   <thead className='text-studio-ink-muted'>
                     <tr>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colChapter')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colPanels')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colAwaiting')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colReturned')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colApproved')}
-                      </th>
+                      <th>{t('features.aiStudio.producer.colChapter')}</th>
+                      <th>{t('features.aiStudio.producer.colPanels')}</th>
+                      <th>{t('features.aiStudio.producer.colAwaiting')}</th>
+                      <th>{t('features.aiStudio.producer.colReturned')}</th>
+                      <th>{t('features.aiStudio.producer.colApproved')}</th>
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-studio-line-soft'>
                     {chapters.map((c) => (
                       <tr
                         key={c.chapterId}
-                        className={cn(
-                          c.chapterId === reviewChapterId && 'bg-violet-50 dark:bg-violet-950/40',
-                        )}
+                        aria-current={c.chapterId === reviewChapterId ? 'true' : undefined}
+                        onClick={() => setPickedChapterId(c.chapterId)}
+                        className='cursor-pointer aria-[current=true]:bg-studio-accent-soft'
                       >
-                        <td className='py-2'>
+                        <td>
                           <button
                             type='button'
                             onClick={() => setPickedChapterId(c.chapterId)}
@@ -169,30 +151,43 @@ export const SeriesAiImagesView: React.FC = () => {
                             {t('features.aiStudio.editor.chapterOption', { num: c.chapterNumber })}
                             {c.title ? ` · ${c.title}` : ''}
                           </button>
+                          {c.submissionState && c.submissionState !== 'Editing' && (
+                            <Badge
+                              tone={c.submissionState === 'Returned' ? 'danger' : 'warning'}
+                              size='sm'
+                              className='ml-2'
+                            >
+                              {t(`features.aiStudio.submission.state.${c.submissionState}`)}
+                            </Badge>
+                          )}
                         </td>
-                        <td className='py-2 text-studio-ink'>
+                        <td className='font-mono'>
                           {c.panelsChosen}/{c.panelsTotal}
                         </td>
-                        <td className='py-2 text-amber-700 dark:text-amber-300'>
+                        <td className='font-mono text-amber-700 dark:text-amber-300'>
                           {c.pagesAwaitingReview}
                         </td>
-                        <td className='py-2 text-rose-700 dark:text-rose-300'>
+                        <td className='font-mono text-rose-700 dark:text-rose-300'>
                           {c.pagesChangesRequested}
                         </td>
-                        <td className='py-2 text-emerald-700 dark:text-emerald-300'>
+                        <td className='font-mono text-emerald-700 dark:text-emerald-300'>
                           {c.pagesApproved}/{c.pagesTotal}
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               )}
             </CardBody>
           </Card>
 
           {reviewChapterId && (
             <Card>
-              <CardHeader title={t('features.aiStudio.review.title')} />
+              <CardHeader
+                title={t('features.aiStudio.review.titleChapter', {
+                  num: reviewChapter?.chapterNumber ?? '',
+                })}
+              />
               <CardBody>
                 <AiPageReviewPanel
                   key={reviewChapterId}
@@ -202,8 +197,6 @@ export const SeriesAiImagesView: React.FC = () => {
               </CardBody>
             </Card>
           )}
-
-          <AiImageUsagePanel scope='series' seriesId={seriesId} />
         </>
       )}
     </div>

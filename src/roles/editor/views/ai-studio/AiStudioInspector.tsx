@@ -15,6 +15,8 @@ export interface AiStudioInspectorProps {
   busy: 'generate' | 'use' | 'discard' | 'preview' | null;
   /** Panel còn nháp đang chạy: chặn bấm sinh thêm. */
   generating: boolean;
+  /** Chương đã nộp cho Producer: khoá sinh / chốt / bỏ ảnh tới khi Editor bấm "Chỉnh sửa" (Plan 19 §6). */
+  locked?: boolean;
   onPreview: (instruction: string) => void;
   onGenerate: (input: { instruction: string; editedPrompt: string | null }) => void;
   onUse: () => void;
@@ -30,6 +32,7 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
   previewLoading,
   busy,
   generating,
+  locked = false,
   onPreview,
   onGenerate,
   onUse,
@@ -80,9 +83,6 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
             ))}
           </ul>
         )}
-        <p className='text-xs text-studio-ink-subtle'>
-          {t('features.aiStudio.inspector.textFreeNote')}
-        </p>
       </section>
 
       <section aria-labelledby='ai-studio-prompt-heading' className='flex flex-col gap-2'>
@@ -142,7 +142,7 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
           variant='ai'
           leadingIcon={<Sparkles className='h-4 w-4' aria-hidden='true' />}
           loading={busy === 'generate'}
-          disabled={busy !== null || generating}
+          disabled={locked || busy !== null || generating}
           onClick={() =>
             onGenerate({ instruction, editedPrompt: promptEdited ? promptText : null })
           }
@@ -189,30 +189,32 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
             {selectedDraft.status === 'Failed' && selectedDraft.errorMessage && (
               <p className='text-xs text-rose-700'>{selectedDraft.errorMessage}</p>
             )}
-            <div className='flex flex-wrap gap-2'>
-              <Button
-                variant='success'
-                size='sm'
-                leadingIcon={<CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />}
-                loading={busy === 'use'}
-                disabled={!canDecide || busy !== null}
-                onClick={onUse}
-                data-testid='ai-studio-use-btn'
-              >
-                {t('features.aiStudio.inspector.use')}
-              </Button>
-              <Button
-                variant='danger'
-                size='sm'
-                leadingIcon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
-                loading={busy === 'discard'}
-                disabled={!canDecide || busy !== null}
-                onClick={onDiscard}
-                data-testid='ai-studio-discard-btn'
-              >
-                {t('features.aiStudio.inspector.discard')}
-              </Button>
-            </div>
+            {canDecide && (
+              <div className='flex flex-wrap gap-2'>
+                <Button
+                  variant='success'
+                  size='sm'
+                  leadingIcon={<CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                  loading={busy === 'use'}
+                  disabled={locked || !canDecide || busy !== null}
+                  onClick={onUse}
+                  data-testid='ai-studio-use-btn'
+                >
+                  {t('features.aiStudio.inspector.use')}
+                </Button>
+                <Button
+                  variant='danger'
+                  size='sm'
+                  leadingIcon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                  loading={busy === 'discard'}
+                  disabled={locked || !canDecide || busy !== null}
+                  onClick={onDiscard}
+                  data-testid='ai-studio-discard-btn'
+                >
+                  {t('features.aiStudio.inspector.discard')}
+                </Button>
+              </div>
+            )}
             <dl
               className='grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs'
               data-testid='ai-studio-provenance'

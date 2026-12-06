@@ -1,7 +1,12 @@
 // src/shared/utils/compositePageRenderer.ts
 // Ghép ảnh các Panel (và element ảnh) thành một trang hoàn chỉnh khổ 1200×1800.
 // Dùng chung cho Artist (xem trước khi nộp) và Editor (ReviewView) để cả hai thấy cùng một kết quả.
-import { glyphMeasure, hasGlyphEffects, placeGlyphLine, sfxWarpRoom } from '@/shared/lib/lettering/sfxWarp';
+import {
+  glyphMeasure,
+  hasGlyphEffects,
+  placeGlyphLine,
+  sfxWarpRoom,
+} from '@/shared/lib/lettering/sfxWarp';
 import type { AssetReferenceDto, PanelDto } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { IMAGE_LAYER_TYPES } from '@/services/element.service';
@@ -277,7 +282,15 @@ export function drawTextElement(
     });
   const placed = glyphs
     ? lines.flatMap((line, i) =>
-        placeGlyphLine(line, x, align, layout.font, style, sfxWarpRoom(rect.h, layout.textHeight), measure).map((g) => ({ ...g, y: top + i * lineHeightPx })),
+        placeGlyphLine(
+          line,
+          x,
+          align,
+          layout.font,
+          style,
+          sfxWarpRoom(rect.h, layout.textHeight),
+          measure,
+        ).map((g) => ({ ...g, y: top + i * lineHeightPx })),
       )
     : [];
   for (const paint of passes) {
@@ -346,6 +359,8 @@ export interface RenderCompositeInput {
   elementSources?: ElementImageSources;
   /** Vẽ cả element chữ (bóng thoại, dẫn truyện) — dùng cho màn duyệt Letter. Mặc định chỉ vẽ ảnh. */
   drawText?: boolean;
+  /** Ngôn ngữ của lớp chữ (chọn font hợp chữ viết); null = ngôn ngữ gốc. */
+  textLang?: string | null;
   width?: number;
   height?: number;
   env?: Partial<CompositeEnv>;
@@ -435,7 +450,8 @@ export async function renderCompositePage(
       ctx.restore();
     }
 
-    if (input.drawText) await drawTextLayer(ctx, input.elements ?? [], width, height);
+    if (input.drawText)
+      await drawTextLayer(ctx, input.elements ?? [], width, height, input.textLang);
 
     dataUrl = canvas.toDataURL('image/png');
   } catch {
@@ -451,6 +467,7 @@ export interface BuildPageCompositeInput {
   elements?: ElementSnapshotDto[];
   /** Vẽ cả element chữ (màn duyệt Letter). */
   drawText?: boolean;
+  textLang?: string | null;
   bibleImageUrls?: Record<string, string>;
   /** Xin link tải của một AssetReference (vd artworkService.getArtworkAccessLink + resolveArtworkUrl). */
   getAccessUrl: (assetReferenceId: string) => Promise<string>;
@@ -504,6 +521,7 @@ export async function buildPageComposite(
       // Duyệt Letter: chữ vẫn phải chồng lên ảnh cả trang
       elements: input.drawText ? selectTextElements(input.elements ?? []) : undefined,
       drawText: input.drawText,
+      textLang: input.textLang,
     });
     return { ...result, failedImages: result.failedImages + (url ? 0 : 1), mode: 'page' };
   }
@@ -539,6 +557,7 @@ export async function buildPageComposite(
     elements: input.elements,
     elementSources: { assetUrls, bibleImageUrls: input.bibleImageUrls },
     drawText: input.drawText,
+    textLang: input.textLang,
     width,
     height,
     env: input.env,

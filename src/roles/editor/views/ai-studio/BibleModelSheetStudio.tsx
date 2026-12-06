@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ImageIcon, Sparkles, Trash2 } from 'lucide-react';
+import { CheckCircle2, ImageIcon, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
@@ -55,7 +55,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
   const queryClient = useQueryClient();
   const [instruction, setInstruction] = useState('');
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'generate' | 'use' | 'discard' | null>(null);
+  const [busy, setBusy] = useState<'generate' | 'use' | 'discard' | 'lock' | null>(null);
 
   const bibleQuery = useQuery({
     queryKey: ['series-bible', seriesId],
@@ -86,6 +86,15 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
     null;
   const generating = drafts.some((d) => isActiveDraftStatus(d.status));
   const locked = entry?.effectiveRevision?.isLocked === true;
+  // Plan 19 §6: Series AI — Editor tự khoá Canon từ Model Sheet AI vừa nộp (Producer chỉ nhận thông báo)
+  const conceptRevision = [entry?.pendingReviewRevision, entry?.effectiveRevision].find(
+    (r) =>
+      !!r &&
+      r.id === selected?.usedBibleRevisionId &&
+      r.reviewStatus === 'ConceptSubmitted' &&
+      !r.isLocked &&
+      !!r.currentConceptEventId,
+  );
 
   useEffect(() => {
     setSelectedDraftId(null);
@@ -96,7 +105,10 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
     if (entry) void queryClient.invalidateQueries({ queryKey: bibleDraftsKey(seriesId, entry.id) });
   };
   const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : '');
-  const run = async (kind: 'generate' | 'use' | 'discard', action: () => Promise<void>) => {
+  const run = async (
+    kind: 'generate' | 'use' | 'discard' | 'lock',
+    action: () => Promise<void>,
+  ) => {
     setBusy(kind);
     try {
       await action();
@@ -120,6 +132,16 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
     run('use', async () => {
       await aiImageDraftsService.useBibleDraft(seriesId, selected.id);
       toast.success(t('features.aiStudio.bible.toast.used'));
+      void queryClient.invalidateQueries({ queryKey: ['series-bible', seriesId] });
+    });
+  const handleLockCanon = () =>
+    entry &&
+    conceptRevision &&
+    run('lock', async () => {
+      await bibleService.confirmRevision(seriesId, entry.id, conceptRevision.id, {
+        conceptEventId: conceptRevision.currentConceptEventId!,
+      });
+      toast.success(t('features.aiStudio.bible.toast.locked'));
       void queryClient.invalidateQueries({ queryKey: ['series-bible', seriesId] });
     });
   const handleDiscard = () =>
@@ -212,8 +234,8 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                     className={cn(
                       'flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border-2 bg-studio-paper',
                       d.id === selected?.id
-                        ? 'border-violet-500'
-                        : 'border-transparent hover:border-violet-200',
+                        ? 'border-studio-accent'
+                        : 'border-transparent hover:border-studio-accent-border',
                     )}
                   >
                     {d.status === 'Ready' || d.status === 'Used' ? (
@@ -269,6 +291,24 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
             <Badge tone='success' size='sm'>
               {t('features.aiStudio.bible.usedBadge')}
             </Badge>
+          )}
+          {conceptRevision && (
+            <div className='flex flex-col gap-1'>
+              <Button
+                variant='success'
+                size='sm'
+                leadingIcon={<Lock className='h-3.5 w-3.5' aria-hidden='true' />}
+                loading={busy === 'lock'}
+                disabled={busy !== null}
+                onClick={() => void handleLockCanon()}
+                data-testid='bible-sheet-lock'
+              >
+                {t('features.aiStudio.bible.lockCanon')}
+              </Button>
+              <p className='text-xs text-studio-ink-muted'>
+                {t('features.aiStudio.bible.lockHint')}
+              </p>
+            </div>
           )}
           {selected?.status === 'Ready' && (
             <div className='flex flex-wrap gap-2'>

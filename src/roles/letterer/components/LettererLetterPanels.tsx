@@ -79,7 +79,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   const deskRef = useRef(desk);
   deskRef.current = desk;
   const stayOnTabRef = useRef(false);
-  const [placingSfx, setPlacingSfx] = useState(false);
+  const [placing, setPlacing] = useState<'sfx' | 'all' | null>(null);
   const [selectAfterPlaceLineId, setSelectAfterPlaceLineId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -113,18 +113,21 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
     balloons.setSelectedElementId(placed.elementId);
   }, [selectAfterPlaceLineId, balloons]);
 
-  const placeAllSfx = async () => {
-    const lines = unplacedSfx.map((x) => x.line);
-    if (lines.length === 0) return;
-    setPlacingSfx(true);
+  const unplacedLines = pageLines.filter((x) => !pageProgress.placedIds.has(x.line.id));
+
+  /**
+   * Đặt hàng loạt dòng kịch bản chưa có chữ (SFX, hoặc cả lớp chữ: thoại / suy nghĩ / dẫn truyện / SFX). Vị trí, cỡ bóng, đuôi bóng và
+   * kiểu SFX lấy theo luật đặt bóng sẵn có; người đặt chữ kéo chỉnh sau. Dừng ở lỗi đầu tiên (vd 409) và báo số đã đặt.
+   */
+  const placeLines = async (items: typeof pageLines, kind: 'sfx' | 'all') => {
+    if (items.length === 0) return;
+    setPlacing(kind);
     let successCount = 0;
     let stopReason = '';
     let firstLineId: string | null = null;
     try {
-      for (const line of lines) {
-        const res = await deskRef.current.balloons.addElement('SOUND_EFFECT', line, {
-          suppressToast: true,
-        });
+      for (const { line, type } of items) {
+        const res = await deskRef.current.balloons.addElement(type, line, { suppressToast: true });
         if (res && !res.ok) {
           stopReason = res.error || '';
           break;
@@ -133,12 +136,14 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
         successCount += 1;
       }
     } finally {
-      setPlacingSfx(false);
+      setPlacing(null);
     }
-    const resultMsg = t('production.lettererDesk.placedSfxResult', {
-      count: successCount,
-      total: lines.length,
-    });
+    const resultMsg = t(
+      kind === 'sfx'
+        ? 'production.lettererDesk.placedSfxResult'
+        : 'production.lettererDesk.placedAllResult',
+      { count: successCount, total: items.length },
+    );
     if (stopReason) {
       toast.warning(resultMsg, stopReason);
     } else {
@@ -194,15 +199,31 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
         {tab === 'script' && (
           <>
             {scriptAlerts && <div className='space-y-2 p-3 pb-0'>{scriptAlerts}</div>}
+            {!readOnly && unplacedLines.length > unplacedSfx.length && (
+              <div className='p-3 pb-0'>
+                <Button
+                  size='sm'
+                  variant='primary'
+                  className='w-full'
+                  loading={placing === 'all'}
+                  disabled={placing !== null}
+                  data-testid='letterer-place-all'
+                  onClick={() => void placeLines(unplacedLines, 'all')}
+                >
+                  {t('production.lettererDesk.placeAll', { count: unplacedLines.length })}
+                </Button>
+              </div>
+            )}
             {!readOnly && unplacedSfx.length > 0 && (
               <div className='p-3 pb-0'>
                 <Button
                   size='sm'
                   variant='secondary'
                   className='w-full'
-                  loading={placingSfx}
+                  loading={placing === 'sfx'}
+                  disabled={placing !== null}
                   data-testid='letterer-place-sfx'
-                  onClick={() => void placeAllSfx()}
+                  onClick={() => void placeLines(unplacedSfx, 'sfx')}
                 >
                   {t(
                     'production.lettererDesk.placeSfx',

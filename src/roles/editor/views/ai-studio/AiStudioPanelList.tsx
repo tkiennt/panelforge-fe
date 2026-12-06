@@ -50,7 +50,7 @@ export const AiStudioPanelList: React.FC<AiStudioPanelListProps> = ({
               className={cn(
                 'flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors',
                 selected
-                  ? 'border-violet-400 bg-violet-50 text-studio-ink dark:border-violet-700 dark:bg-violet-950/40'
+                  ? 'border-studio-accent-border bg-studio-accent-soft text-studio-ink'
                   : 'border-transparent text-studio-ink-muted hover:bg-studio-hover',
               )}
             >

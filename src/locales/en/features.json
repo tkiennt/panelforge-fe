@@ -849,7 +849,7 @@
     },
     "editor": {
       "title": "AI images",
-      "description": "Pick a panel, generate images from the script and choose one as the main image. Images have no text; the Letterer adds dialogue later.",
+      "description": "Choose an image for each panel, add the text layer from the script, then submit the whole chapter for Producer review.",
       "offTitle": "AI images are off for this series",
       "offDescription": "The Producer needs to turn AI on in Series settings first.",
       "noChapters": "This series has no chapters yet.",
@@ -874,7 +874,6 @@
       "script": "Panel script",
       "direction": "Art direction",
       "noScript": "This panel has no script lines.",
-      "textFreeNote": "Generated images contain no balloons or text.",
       "prompt": "Prompt",
       "previewPrompt": "Preview prompt",
       "instruction": "Extra note for the AI",
@@ -910,15 +909,10 @@
     },
     "producer": {
       "title": "AI images",
-      "description": "Track AI image generation for this series. Editors generate and choose panel images; you review chapters as usual.",
+      "description": "Editors generate images and submit each chapter. Review page by page or approve the whole chapter.",
       "openSettings": "Turn on/off in Series settings",
       "offTitle": "AI images are off for this series",
       "offDescription": "Turn it on in Series settings so Editors can generate panel images with AI.",
-      "status": "Status",
-      "model": "Image model:",
-      "modelUnpinned": "not pinned (pinned on first generation)",
-      "flowTitle": "Who does what",
-      "flowBody": "Editors generate text-free images for each panel and choose one as the main image. You approve or request changes page by page; whoever generated or chose the images can't approve them (BR-06). The chapter passes its review gate once every page is approved.",
       "chapters": "Chapters",
       "pagesCount": "{count} pages",
       "chaptersHint": "Click a chapter to open its review queue.",
@@ -940,7 +934,6 @@
       "pagesLabel": "Pages of this chapter",
       "imagesLabel": "Main image of each panel",
       "noteLabel": "Reason for changes",
-      "noteHint": "Required when requesting changes. The Editor sees this note on the AI images screen.",
       "approve": "Approve page",
       "requestChanges": "Request changes",
       "approvedToast": "Approved AI images of page {page}",
@@ -949,6 +942,28 @@
       "latest": {
         "Approved": "Approved at {at}",
         "ChangesRequested": "Changes requested at {at}"
+      },
+      "notSubmitted": "The Editor has not submitted this chapter yet. You will be notified when it is.",
+      "approveAll": "Approve whole chapter",
+      "approvedAllToast": "Whole chapter approved",
+      "approveAllFailed": "Could not approve the whole chapter",
+      "compositeLabel": "Full page (images + text layer)",
+      "compositeAlt": "Page {page}, full page",
+      "compositeEmpty": "Could not build the full page; see the panel images below.",
+      "titleChapter": "Review chapter {num}",
+      "submittedHint": "Submitted by the Editor at {at}. Review each page, or \"Approve whole chapter\" to approve all and lock the chapter.",
+      "showPanels": "Show {count} separate panel images",
+      "notePlaceholder": "For example: Mai's hair must be orange as on the model sheet",
+      "sendReturn": "Send back",
+      "langLabel": "View by language",
+      "langOriginal": "Original",
+      "compositeLabelLang": "Full page, {lang} edition",
+      "editionState": {
+        "Draft": "translating",
+        "InReview": "submitted",
+        "EditorApproved": "pages approved",
+        "Approved": "accepted",
+        "Published": "published"
       }
     },
     "tabs": {
@@ -965,7 +980,7 @@
       "generate": "Generate model sheet",
       "use": "Submit as concept",
       "discard": "Discard",
-      "note": "The image is submitted as the concept of the current Bible revision. Another Editor must confirm it to lock canon (BR-06).",
+      "note": "Press \"Submit as concept\" to put the image on the current Bible revision, then \"Lock Canon\".",
       "locked": "The current revision is canon-locked. The Writer must create a replacement revision before a new design can be submitted.",
       "empty": "No model sheets for this entry yet.",
       "imageAlt": "Model sheet for {name}",
@@ -978,7 +993,43 @@
       "toast": {
         "queued": "Model sheet queued.",
         "used": "Model sheet submitted as concept.",
-        "failed": "Action failed"
+        "failed": "Action failed",
+        "locked": "Canon locked"
+      },
+      "lockCanon": "Lock Canon",
+      "lockHint": "AI series: you lock Canon yourself from this model sheet; the Producer is notified."
+    },
+    "submission": {
+      "submit": "Submit chapter",
+      "reopen": "Edit",
+      "readyHint": "All images chosen. Open the text desk to add the text layer, then submit. Images and text lock after you submit.",
+      "notReadyHint": "Images chosen on {ready}/{total} pages. Choose an image for every panel to continue.",
+      "submittedToast": "Chapter submitted to the Producer",
+      "reopenedToast": "Chapter withdrawn for editing",
+      "failed": "Action failed",
+      "state": {
+        "Editing": "In progress",
+        "Submitted": "Submitted",
+        "Returned": "Returned"
+      },
+      "readyHintTranslate": "All images chosen. Build the text layer, translate {langs} in the translation desk, then submit. Translations are submitted with the chapter; after that images, text and translations are locked.",
+      "openTranslateDesk": "Translate {lang}",
+      "openTextDesk": "Open text desk",
+      "submittedHint": "Submitted at {at}, waiting for the Producer. Press \"Edit\" if you need more changes.",
+      "returnedHint": "The Producer sent back {count} pages. Press \"Edit\", fix those pages and submit again."
+    },
+    "steps": {
+      "label": "Chapter steps",
+      "images": "Choose images",
+      "text": "Text layer",
+      "translate": "Translate",
+      "submit": "Submit",
+      "review": "Producer review",
+      "status": {
+        "done": "done",
+        "current": "in progress",
+        "todo": "not yet",
+        "attention": "needs changes"
       }
     }
   }
