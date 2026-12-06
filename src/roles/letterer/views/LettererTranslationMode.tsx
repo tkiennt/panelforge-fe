@@ -54,6 +54,7 @@ import {
   planOverflowFix,
   sfxShapeOf,
   submitBlockOf,
+  toEditionStyle,
   type CellFit,
   type SubmitBlock,
   type TranslationCell,
@@ -137,6 +138,8 @@ export default function LettererTranslationMode({
   const [showSourceText, setShowSourceText] = useState(false);
   const [sfxView, setSfxView] = useState<SfxViewMode>('translated');
   const [applyAiDirectly, setApplyAiDirectly] = useState(true);
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  const batchCancelRef = useRef(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -166,6 +169,15 @@ export default function LettererTranslationMode({
   const { ws, page, cells, drafts } = desk;
   const readOnly = desk.readOnly;
   const langName = getLanguageName(lang, uiLang);
+
+  // Chế độ chỉ xem (Producer/Editor xem bản dịch): mặc định bật song song gốc ↔ dịch để đối chiếu.
+  const autoSideSetRef = useRef(false);
+  useEffect(() => {
+    if (!autoSideSetRef.current && ws && readOnly) {
+      autoSideSetRef.current = true;
+      setSideBySide(true);
+    }
+  }, [ws, readOnly]);
 
   const bibleQuery = useQuery({
     queryKey: ['series-bible', seriesId],
@@ -613,6 +625,97 @@ export default function LettererTranslationMode({
       toast.success(t('production.lettererTranslate.overflowFixed', { count: targets.length }));
   };
 
+  const translateCurrentPage = async () => {
+    const targets = cells.filter(
+      (c) => c.element.disposition !== 'NotApplicable' && !textOf(c).trim(),
+    );
+    const applied = await desk.requestBatchSuggestions(targets, {
+      applyDirectly: applyAiDirectly,
+    });
+    if (applied.length > 0) fixOverflow(applied);
+  };
+
+  const translateRemainingPages = async () => {
+    if (!chapterId || !canSuggest || batchProgress) return;
+    const candidates = desk.pages
+      .map((p) => {
+        const st = desk.statusByPageId.get(p.pageId)?.status;
+        if (!p.canEdit || st === 'Submitted' || st === 'Approved') return null;
+        const pageCells = buildCells(p).filter(
+          (c) =>
+            c.element.disposition !== 'NotApplicable' &&
+            !(p.pageId === page?.pageId ? textOf(c) : c.element.text)?.trim() &&
+            c.element.sourceElementId &&
+            p.sourceElements.some((s) => s.elementId === c.element.sourceElementId && s.text?.trim()),
+        );
+        return pageCells.length > 0 ? { p, pageCells } : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    if (candidates.length === 0) {
+      toast.info(t('production.lettererTranslate.allDone'));
+      return;
+    }
+
+    batchCancelRef.current = false;
+    setBatchProgress({ done: 0, total: candidates.length });
+    let completed = 0;
+    try {
+      for (const { p, pageCells } of candidates) {
+        if (batchCancelRef.current) break;
+        if (p.pageId === page?.pageId) {
+          const applied = await desk.requestBatchSuggestions(pageCells, { applyDirectly: true });
+          if (applied.length > 0) fixOverflow(applied);
+        } else {
+          const bySource = new Map(pageCells.map((c) => [c.element.sourceElementId!, c]));
+          const batch = await chapterEditionService.requestTranslationBatch(
+            chapterId,
+            lang,
+            p.pageId,
+            [...bySource.keys()],
+          );
+          for (const item of batch.elements) {
+            const cell = bySource.get(item.elementId);
+            if (!cell || !item.text.trim()) continue;
+            const el = cell.element;
+            const fix = planOverflowFix(item.text, el, cell.isSfx);
+            await chapterEditionService.saveTranslationElement(p.pageId, lang, el.elementId, {
+              elementType: el.elementType,
+              x: fix.box?.x ?? el.x,
+              y: fix.box?.y ?? el.y,
+              width: fix.box?.width ?? el.width,
+              height: fix.box?.height ?? el.height,
+              rotation: el.rotation,
+              zIndex: el.zIndex,
+              text: item.text,
+              style: toEditionStyle({ ...cellStyle(el), fontSize: clampFontSize(fix.fontSize) }),
+              overflowAckReason: null,
+              expectedVersion:
+                el.version === 0 && el.elementId === el.sourceElementId ? null : el.version,
+              acceptanceToken: item.acceptanceToken,
+            });
+          }
+        }
+        completed += 1;
+        setBatchProgress({ done: completed, total: candidates.length });
+      }
+      if (completed > 0) {
+        desk.reload();
+        toast.success(
+          t('production.lettererTranslate.translateRemainingDone', { count: completed }),
+        );
+      }
+    } catch (err) {
+      toast.danger(
+        t('production.lettererTranslate.mtUnavailable'),
+        err instanceof Error ? err.message : undefined,
+      );
+    } finally {
+      setBatchProgress(null);
+      batchCancelRef.current = false;
+    }
+  };
+
   const zoomIndex = ZOOM_STEPS.indexOf(zoom);
   const viewChanged = sideBySide || showSourceText || sfxView !== 'translated';
   const toolbar = page ? (
@@ -727,19 +830,37 @@ export default function LettererTranslationMode({
                 variant='secondary'
                 leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
                 data-testid='translation-translate-page'
-                disabled={!canSuggest || suggestionBusy}
+                disabled={!canSuggest || suggestionBusy || batchProgress !== null}
                 title={canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')}
-                onClick={() =>
-                  void desk.requestBatchSuggestions(
-                    cells.filter(
-                      (c) => c.element.disposition !== 'NotApplicable' && !textOf(c).trim(),
-                    ),
-                    { applyDirectly: applyAiDirectly },
-                  )
-                }
+                onClick={() => void translateCurrentPage()}
               >
                 {t('production.lettererTranslate.translatePage')}
               </Button>
+              {batchProgress ? (
+                <Button
+                  size='sm'
+                  variant='warning'
+                  data-testid='translation-translate-stop'
+                  onClick={() => {
+                    batchCancelRef.current = true;
+                  }}
+                >
+                  {t('production.lettererTranslate.translatingPages', batchProgress)} ·{' '}
+                  {t('production.lettererTranslate.stopTranslate')}
+                </Button>
+              ) : (
+                desk.pages.length > 1 && (
+                  <Button
+                    size='sm'
+                    variant='ghost'
+                    data-testid='translation-translate-chapter'
+                    disabled={!canSuggest || suggestionBusy}
+                    onClick={() => void translateRemainingPages()}
+                  >
+                    {t('production.lettererTranslate.translateRemaining')}
+                  </Button>
+                )
+              )}
               <label className='inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-studio-ink-muted hover:bg-studio-hover'>
                 <input
                   type='checkbox'
@@ -774,7 +895,7 @@ export default function LettererTranslationMode({
         </>
       )}
       {readOnly && (
-        <span className='text-xs text-studio-ink-subtle'>
+        <span className='inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'>
           {t('production.lettererDesk.viewOnly')}
         </span>
       )}
@@ -954,6 +1075,7 @@ export default function LettererTranslationMode({
         selectedKey={selectedKey}
         hoveredKey={hoveredKey}
         readOnly={readOnly}
+        activeLang={lang}
         showSourceText={showSourceText}
         sideBySide={sideBySide}
         sfxView={sfxView}
@@ -966,6 +1088,8 @@ export default function LettererTranslationMode({
         onCommitRotation={(cell, rotation) => desk.editCell(cell, 'rotation', { rotation })}
         onCommitTail={(cell, tail) => desk.editCell(cell, 'tail', { tail })}
         onCommitGloss={(cell, pos) => desk.editCell(cell, 'gloss', { glossPos: pos })}
+        onFixOverflow={(cell) => fixOverflow([{ cell, text: textOf(cell) }])}
+        onDoubleClickBalloon={focusCell}
       />
     </div>
   );
@@ -991,7 +1115,12 @@ export default function LettererTranslationMode({
       setSelectedKey(null);
     },
     onCellKeyDown,
-    onSuggest: (cell) => void desk.requestSuggestion(cell, { applyDirectly: applyAiDirectly }),
+    onSuggest: (cell) =>
+      void desk
+        .requestSuggestion(cell, { applyDirectly: applyAiDirectly })
+        .then((applied) => {
+          if (applied) fixOverflow([applied]);
+        }),
     onAcceptSuggestion: (cell, focusAfter) => {
       if (focusAfter) {
         desk.acceptSuggestion(cell, true);
