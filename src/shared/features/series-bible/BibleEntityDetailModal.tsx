@@ -29,7 +29,7 @@ import {
   bibleService,
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Modal, Spinner, Badge } from '@/shared/ui';
+import { Alert, Badge, Card, Modal, Spinner } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
@@ -882,6 +882,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const isCharacter = normalizedCategory === 'character';
   const isLocation = normalizedCategory === 'location';
   const isProp = normalizedCategory === 'prop';
+  const isVisualDesign = isCharacter || isLocation || isProp;
   const isTerminology = normalizedCategory === 'terminology';
   const isStyleRule = normalizedCategory === 'style';
 
@@ -1035,13 +1036,22 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
   const card1Title = useMemo(() => {
     const variant = activeVariant?.variantLabel || t('bible.detailModal.defaultVariant');
-    if (isArtistUser) return t('bible.detailModal.writerNotesTitle');
+    if (isVisualDesign || isArtistUser) return t('bible.detailModal.writerNotesTitle');
     if (isLocation) return t('bible.detailModal.card1TitleLocation', { variant });
     if (isProp) return t('bible.detailModal.card1TitleProp', { variant });
     if (isTerminology) return t('bible.detailModal.card1TitleTerminology', { variant });
     if (isStyleRule) return t('bible.detailModal.card1TitleStyle', { variant });
     return t('bible.detailModal.card1TitleCharacter', { variant });
-  }, [isArtistUser, isLocation, isProp, isTerminology, isStyleRule, activeVariant, t]);
+  }, [
+    isVisualDesign,
+    isArtistUser,
+    isLocation,
+    isProp,
+    isTerminology,
+    isStyleRule,
+    activeVariant,
+    t,
+  ]);
 
   const visualCardInfo = useMemo(() => {
     if (isLocation) {
@@ -1316,7 +1326,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   };
 
   // Spec V2.6 §5.2: vòng đời của giai đoạn đang chọn và "bóng đang ở chân ai"
-  const isVisualDesign = ['character', 'location', 'prop'].includes(normalizedCategory);
   const lifecycleStatus = ((): 'Draft' | 'ConceptSubmitted' | 'ReworkRequired' | 'CanonLocked' => {
     if (!activeRevision) return 'Draft';
     return activeRevision.reviewStatus || 'Draft';
@@ -1336,6 +1345,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const lifecycleDone = isVisualDesign
     ? lifecycleStatus === 'CanonLocked'
     : lifecycleStatus !== 'Draft';
+  const artworkStatuses = {
+    Draft: { tone: 'neutral', label: t('bible.detailModal.waitingArtistUpload') },
+    ConceptSubmitted: { tone: 'warning', label: t('bible.detailModal.pendingReview') },
+    ReworkRequired: { tone: 'danger', label: t('bible.detailModal.stepRework') },
+    CanonLocked: { tone: 'success', label: t('bible.detailModal.canonLockedBadge') },
+  } as const;
+  const artworkStatus = artworkStatuses[lifecycleStatus] ?? artworkStatuses.Draft;
+  const isViewer = !isProducerUser && !isWriterUser && !isEditorUser && !isArtistUser;
   const waitingFor = {
     Draft: isVisualDesign
       ? t('bible.detailModal.waitingDraftVisual')
@@ -1365,6 +1382,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     effectiveCanCreateDraft &&
     !!onSaveSpecFields &&
     activeRevision?.reviewStatus !== 'CanonLocked';
+  const showNotesSummary = isVisualDesign || isArtistUser;
   const [editingSpecKeys, setEditingSpecKeys] = useState<Set<string>>(new Set());
   const specDraftDirty = Object.entries(specDraft).some(
     ([k, v]) => v.trim() !== String(variantAttributes.raw[k] ?? '').trim(),
@@ -1396,6 +1414,44 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     }
   };
 
+  const entrySummary = showNotesSummary ? (
+    <div className='space-y-1.5' data-testid='bible-entry-summary'>
+      <p className='text-sm font-semibold text-studio-ink'>
+        {entity.name}
+        {entity.subtitle && (
+          <span className='font-normal text-studio-ink-subtle'> · {entity.subtitle}</span>
+        )}
+      </p>
+      {(entity.tags ?? []).filter((tag) => tag && tag !== entity.code).length > 0 && (
+        <ul className='flex flex-wrap gap-1.5'>
+          {(entity.tags ?? [])
+            .filter((tag) => tag && tag !== entity.code)
+            .map((tag) => (
+              <li
+                key={tag}
+                className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs text-studio-ink-muted'
+              >
+                {tag}
+              </li>
+            ))}
+        </ul>
+      )}
+      {(() => {
+        const desc = entity.description?.trim();
+        if (!desc) return null;
+        const notes = Object.values(variantAttributes.raw)
+          .map((v) => String(v ?? ''))
+          .join('\n');
+        // Mô tả trùng ghi chú biên kịch thì không lặp lại.
+        return notes.includes(desc) ? null : (
+          <p className='whitespace-pre-line break-words text-sm leading-relaxed text-studio-ink-muted'>
+            {desc}
+          </p>
+        );
+      })()}
+    </div>
+  ) : null;
+
   const modalContent = (
     <section
       ref={modalContainerRef}
@@ -1420,7 +1476,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           >
             <ArrowLeft className='w-4 h-4' />
           </button>
-          {!isArtistUser && (
+          {!isVisualDesign && !isArtistUser && (
             <div className='w-9 h-9 shrink-0 rounded-lg overflow-hidden border border-studio-line-soft bg-studio-hover flex items-center justify-center'>
               {entity.imageUrl ? (
                 <AuthenticatedImage
@@ -1446,14 +1502,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 onClick={onClose}
                 className='hover:text-studio-ink hover:underline cursor-pointer'
               >
-                {t('bible.detailModal.backToBible', 'Series Bible')}
+                {isVisualDesign
+                  ? t('bible.detailModal.designDossier')
+                  : t('bible.detailModal.backToBible', 'Series Bible')}
               </button>
               <span aria-hidden='true'>/</span>
               <span>{getCategoryLabel(entity.category)}</span>
             </nav>
             <div className='flex items-center gap-2 min-w-0 flex-wrap'>
               <div className='flex items-center gap-2 flex-wrap'>
-                {!isArtistUser && (
+                {!isVisualDesign && !isArtistUser && (
                   <span className='font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted border border-studio-line-soft'>
                     {entity.code}
                   </span>
@@ -1491,7 +1549,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   {t('bible.view.pendingDraftBadge', { n: entity.latestDraftVersionNumber })}
                 </span>
               )}
-              {isArtistUser && (
+              {(isVisualDesign || isArtistUser) && (
                 <span className='text-sm text-studio-ink-subtle truncate'>
                   {activeVariant?.variantLabel || t('bible.detailModal.defaultVariant')}
                   {Array.isArray(usages) && usages[0]
@@ -1499,49 +1557,30 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     : ''}
                 </span>
               )}
-              {!isArtistUser && entity.subtitle && (
+              {!isVisualDesign && !isArtistUser && entity.subtitle && (
                 <span className='text-sm text-studio-ink-subtle truncate'>· {entity.subtitle}</span>
               )}
             </div>
           </div>
           <div className='flex items-center gap-2 flex-wrap'>
-            {isArtistUser && (
-              <span
-                data-testid='artist-status-badge'
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                  // Cùng màu ngữ nghĩa với cả app: xong = emerald, chờ duyệt = amber, sửa = rose.
-                  activeRevision?.reviewStatus === 'CanonLocked'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : activeRevision?.reviewStatus === 'ConceptSubmitted'
-                      ? 'border-amber-200 bg-amber-50 text-amber-800'
-                      : activeRevision?.reviewStatus === 'ReworkRequired'
-                        ? 'border-rose-200 bg-rose-50 text-rose-800'
-                        : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted'
-                }`}
-              >
-                {activeRevision?.reviewStatus === 'ReworkRequired'
-                  ? t('bible.detailModal.stepRework')
-                  : activeRevision?.reviewStatus === 'ConceptSubmitted'
-                    ? t('bible.detailModal.pendingReview')
-                    : activeRevision?.reviewStatus === 'CanonLocked'
-                      ? t('bible.detailModal.canonLockedBadge')
-                      : t('bible.detailModal.waitingArtistUpload')}
-              </span>
+            {(isVisualDesign || isArtistUser) && (
+              <Badge tone={artworkStatus.tone} data-testid='bible-artwork-status'>
+                {artworkStatus.label}
+              </Badge>
             )}
             {!isArtistUser && (
               <>
-                <span className='px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 bg-studio-hover text-studio-ink-muted border-studio-line-soft'>
-                  <User className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                  {isProducerUser
-                    ? t('bible.detailModal.roleProducer')
-                    : isWriterUser
-                      ? t('bible.detailModal.roleWriter')
-                      : isArtistUser
-                        ? t('bible.detailModal.roleArtist')
+                {!isVisualDesign && (
+                  <Badge icon={<User aria-hidden='true' />}>
+                    {isProducerUser
+                      ? t('bible.detailModal.roleProducer')
+                      : isWriterUser
+                        ? t('bible.detailModal.roleWriter')
                         : isEditorUser
                           ? t('bible.detailModal.roleEditor')
                           : t('bible.detailModal.roleViewer')}
-                </span>
+                  </Badge>
+                )}
                 {onToggleCrowd && (
                   <button
                     type='button'
@@ -1564,14 +1603,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </span>
                   </button>
                 )}
-                <button
-                  type='button'
-                  onClick={() => onOpenHistory(entity)}
-                  className='whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-studio-paper-pure hover:bg-[#F5F5F4] text-studio-ink border border-studio-line-soft text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
-                >
-                  <History className='w-4 h-4 text-studio-ink-subtle' />
-                  <span>{t('bible.detailModal.historyBtn')}</span>
-                </button>
+                {!isVisualDesign && (
+                  <button
+                    type='button'
+                    onClick={() => onOpenHistory(entity)}
+                    className='whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink border border-studio-line-soft text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
+                  >
+                    <History className='w-4 h-4 text-studio-ink-subtle' />
+                    <span>{t('bible.detailModal.historyBtn')}</span>
+                  </button>
+                )}
                 {isStubEntity ? (
                   canDefineStub ? (
                     <button
@@ -1606,12 +1647,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </span>
                   </button>
                 ) : (
-                  <span className='px-3 py-1.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
-                    <Lock className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                    {isArtist
-                      ? t('bible.detailModal.artistVariantsNotice')
-                      : t('bible.detailModal.readOnlyNotice')}
-                  </span>
+                  !isVisualDesign && (
+                    <span className='px-3 py-1.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
+                      <Lock className='w-3.5 h-3.5 text-studio-ink-subtle' />
+                      {isArtist
+                        ? t('bible.detailModal.artistVariantsNotice')
+                        : t('bible.detailModal.readOnlyNotice')}
+                    </span>
+                  )
                 )}
               </>
             )}
@@ -2177,8 +2220,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 data-testid='bible-spec-column'
               >
                 {/* CARD 1: THÔNG TIN ĐẶC TẢ THU GỌN (METADATA SPECS) — Artist chỉ đọc ghi chú nên giữ thẻ gọn */}
-                <div
-                  className={`flex h-fit flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm ${
+                <Card
+                  className={`flex h-fit flex-col border-studio-line/80 shadow-sm ${
                     isVisualDesign || isArtistUser ? '' : 'xl:h-full xl:min-h-0'
                   }`}
                 >
@@ -2187,51 +2230,17 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       <FileText className='w-4 h-4 text-accent-dark' />
                       <span>{card1Title}</span>
                     </div>
+                    {isVisualDesign && isViewer && !isStubEntity && (
+                      <Badge size='sm' icon={<Lock aria-hidden='true' />}>
+                        {t('bible.detailModal.readOnlyNotice')}
+                      </Badge>
+                    )}
                   </div>
 
                   <div className='p-4 sm:p-5 xl:min-h-0 xl:flex-1 xl:overflow-y-auto custom-scrollbar'>
-                    {isArtistUser ? (
+                    {showNotesSummary && (!canInlineEditSpec || isArtistUser) ? (
                       <div className='space-y-4 rounded-lg bg-studio-paper-warm px-4 py-4'>
-                        {/* Một thẻ duy nhất: dòng đầu là tên · vai trò · tag, thân là ghi chú biên kịch. */}
-                        <div className='space-y-1.5' data-testid='artist-entry-summary'>
-                          <p className='text-sm font-semibold text-studio-ink'>
-                            {entity.name}
-                            {entity.subtitle && (
-                              <span className='font-normal text-studio-ink-subtle'>
-                                {' '}
-                                · {entity.subtitle}
-                              </span>
-                            )}
-                          </p>
-                          {(entity.tags ?? []).filter((tag) => tag && tag !== entity.code).length >
-                            0 && (
-                            <ul className='flex flex-wrap gap-1.5'>
-                              {(entity.tags ?? [])
-                                .filter((tag) => tag && tag !== entity.code)
-                                .map((tag) => (
-                                  <li
-                                    key={tag}
-                                    className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs text-studio-ink-muted'
-                                  >
-                                    {tag}
-                                  </li>
-                                ))}
-                            </ul>
-                          )}
-                          {(() => {
-                            const desc = entity.description?.trim();
-                            if (!desc) return null;
-                            const notes = Object.values(variantAttributes.raw)
-                              .map((v) => String(v ?? ''))
-                              .join('\n');
-                            // Mô tả trùng ghi chú biên kịch thì không lặp lại.
-                            return notes.includes(desc) ? null : (
-                              <p className='whitespace-pre-line break-words text-sm leading-relaxed text-studio-ink-muted'>
-                                {desc}
-                              </p>
-                            );
-                          })()}
-                        </div>
+                        {entrySummary}
                         {SPEC_SCHEMA[normalizedCategory]
                           .flatMap((group) => group.fields)
                           .map((field) => ({
@@ -2269,7 +2278,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           ))}
                       </div>
                     ) : (
-                      <div className='space-y-5'>
+                      <div
+                        className={
+                          showNotesSummary
+                            ? 'space-y-4 rounded-lg bg-studio-paper-warm p-4'
+                            : 'space-y-5'
+                        }
+                      >
+                        {entrySummary}
                         {SPEC_SCHEMA[normalizedCategory].map((group) => {
                           const rows = group.fields.map((field) => ({
                             field,
@@ -2469,7 +2485,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       </div>
                     )}
                   </div>
-                </div>
+                </Card>
                 {(isVisualDesign || isArtistUser) && (
                   <ArtistEntryContext
                     usages={usages}

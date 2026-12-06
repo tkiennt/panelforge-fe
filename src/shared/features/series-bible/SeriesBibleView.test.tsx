@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render as rtlRender, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SeriesBibleView } from './SeriesBibleView';
@@ -213,13 +213,11 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.getByTestId('bible-card-entry-loc-1')).toBeDefined();
     });
 
-    // Tàn Lão Thôn has no image, so the detail shows the compact placeholder, not an image frame
-    await waitFor(() => {
-      fireEvent.click(screen.getByTestId('bible-card-entry-loc-1'));
-      expect(screen.getAllByText('LOC-01').length).toBeGreaterThan(0);
-    });
-    expect(screen.getByText('Chưa có bản vẽ')).toBeDefined();
-    expect(screen.getAllByText('Bối cảnh & Địa điểm').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId('bible-card-entry-loc-1'));
+    const deck = await screen.findByTestId('bible-control-deck');
+    expect(within(deck).getByRole('heading', { name: 'Tàn Lão Thôn' })).toBeInTheDocument();
+    expect(within(deck).getByText('Bối cảnh & Địa điểm')).toBeInTheDocument();
+    expect(screen.getByText('Chưa có bản vẽ')).toBeInTheDocument();
   });
 
   it('filters by status and clears filter with reset button', async () => {

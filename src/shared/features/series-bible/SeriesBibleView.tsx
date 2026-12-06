@@ -1380,7 +1380,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   return (
     <PageContainer
-      className={`space-y-5 pb-12 font-sans ${isArtist || isWriter || isEditor ? 'min-h-full bg-studio-track/50 pt-4' : 'pt-2'}`}
+      className={`space-y-5 pb-12 font-sans ${workbenchOpen || isArtist || isWriter || isEditor ? 'min-h-full bg-studio-track/50 pt-4' : 'pt-2'}`}
     >
       {isProducer ? (
         !workbenchOpen && (

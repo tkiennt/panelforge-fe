@@ -89,18 +89,13 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(document.body.style.overflow).not.toBe('hidden');
   });
 
-  it('displays code, unique entity name in header, and category badge without duplicate name in body', () => {
+  it('displays a compact header with the entity name and category', () => {
     render(<BibleEntityDetailModal {...defaultProps} />);
 
-    expect(screen.getByText('CHR-001')).toBeInTheDocument();
-    // Header should contain entity name as h2
-    const heading = screen.getByRole('heading', { level: 2 });
-    expect(heading).toHaveTextContent('Tần Mục');
-    expect(screen.getByText('Nhân vật')).toBeInTheDocument();
-
-    // Verify there is no duplicate h3/heading in body with the name
-    const allHeadings = screen.getAllByRole('heading');
-    expect(allHeadings.length).toBe(1);
+    const deck = within(screen.getByTestId('bible-control-deck'));
+    expect(deck.getByRole('heading', { name: 'Tần Mục' })).toBeInTheDocument();
+    expect(deck.getByText('Nhân vật')).toBeInTheDocument();
+    expect(deck.queryByText('CHR-001')).not.toBeInTheDocument();
   });
 
   it('displays Canon locked banner with approval date and no chapter range', () => {
@@ -139,8 +134,9 @@ describe('BibleEntityDetailModal UX/UI', () => {
     );
 
     expect(screen.getByTestId('pending-draft-badge-detail')).toHaveTextContent('Có bản nháp v4');
-    // Mô tả tự do không còn hiển thị trong thẻ đặc tả (chỉ hiện các trường đặc tả).
-    expect(screen.getByTestId('auth-image')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('bible-artwork-column')).getByTestId('auth-image'),
+    ).toBeInTheDocument();
   });
 
   it('allows Writer/Artist to create drafts via canCreateDraft prop', () => {
@@ -365,7 +361,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     render(<BibleEntityDetailModal {...defaultProps} latestSavedRevision={newRev} />);
 
     expect(screen.getByText('v3')).toBeInTheDocument();
-    expect(screen.getByText('Chờ thẩm định')).toBeInTheDocument();
+    expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Chờ thẩm định');
   });
 
   it('does not close workbench when Escape is pressed while a child modal is open (Bug 2)', () => {
@@ -735,6 +731,14 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
         const chapters = await screen.findByTestId('artist-entry-chapters');
         expect(await within(chapters).findByText('Biến cố')).toBeInTheDocument();
+        const deck = screen.getByTestId('bible-control-deck');
+        expect(within(deck).getByText('Hồ sơ thiết kế')).toBeInTheDocument();
+        expect(within(deck).getByText(/Chương 3/)).toBeInTheDocument();
+        expect(within(deck).getByTestId('bible-artwork-status')).toHaveTextContent('Chờ bản vẽ');
+        expect(screen.getByTestId('writer-artist-handoff-bar')).toBeInTheDocument();
+        const specs = screen.getByTestId('bible-spec-column');
+        expect(within(specs).getByText('Ghi chú của biên kịch')).toBeInTheDocument();
+        expect(within(specs).getByTestId('bible-entry-summary')).toHaveTextContent(draftEntry.name);
         expect(screen.getByTestId('bible-artwork-column')).toBeInTheDocument();
         expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
         const comments = screen.getByTestId('bible-comments-column');
@@ -746,7 +750,6 @@ describe('BibleEntityDetailModal UX/UI', () => {
           expect(composer).toBeInTheDocument();
         }
         if (workspaceRole === 'ARTIST') {
-          expect(screen.getByTestId('artist-entry-summary')).toBeInTheDocument();
           expect(screen.queryByTestId('artist-entry-info')).not.toBeInTheDocument();
           expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
         }
