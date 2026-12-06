@@ -401,7 +401,7 @@ describe('TranslationDeskView (BR-34)', () => {
 
     const targetBalloon = await screen.findByTestId('translation-balloon-tr2');
     expect(targetBalloon).toHaveAttribute('data-glossary-warning', 'true');
-    expect(targetBalloon.className).toContain('ring-orange-400');
+    expect(targetBalloon.className).toContain('ring-orange-500');
     expect(screen.getByTestId('glossary-warning-tr2')).toHaveTextContent('Leaf Village');
   });
 

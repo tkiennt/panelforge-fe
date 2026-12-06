@@ -410,7 +410,7 @@ describe('UIQ-10 shared primitives', () => {
         <IconButton aria-label='Home' icon={<Home />} />
       </>,
     );
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('bg-studio-accent-hover');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('bg-[var(--studio-action)]');
     expect(screen.getByRole('button', { name: 'Saving' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Saving' })).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();

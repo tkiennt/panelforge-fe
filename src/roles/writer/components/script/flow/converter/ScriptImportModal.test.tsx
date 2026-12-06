@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ScriptImportModal } from './ScriptImportModal';
 
 describe('ScriptImportModal Component', () => {
@@ -134,7 +134,9 @@ describe('ScriptImportModal Component', () => {
 
     fireEvent.click(screen.getByText('Mẫu kịch bản'));
 
-    const textTabBtn = screen.getByTitle('Xem dưới dạng mã kịch bản chuẩn');
+    const textTabBtn = within(
+      screen.getByRole('tablist', { name: 'Chọn kiểu xem trước' }),
+    ).getByRole('tab', { name: 'Kịch bản' });
     fireEvent.click(textTabBtn);
 
     const preElement = screen.getByText((content, element) => {

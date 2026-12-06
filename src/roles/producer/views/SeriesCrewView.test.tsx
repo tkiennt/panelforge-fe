@@ -225,9 +225,9 @@ describe('SeriesCrewView (P08)', () => {
 
     const crewRows = await screen.findByTestId('crew-table-body');
     expect(crewRows).toHaveTextContent('Minh Anh');
-    expect(crewRows).toHaveTextContent('minh@example.com');
+    expect(crewRows).toHaveTextContent('minhanh@test.com');
     expect(crewRows).toHaveTextContent('Hà Vy');
-    expect(crewRows).toHaveTextContent('ha@example.com');
+    expect(crewRows).toHaveTextContent('havy@test.com');
     expect(screen.queryByText('+ Phân công')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('remove-crew-member-u1'));
@@ -235,7 +235,7 @@ describe('SeriesCrewView (P08)', () => {
     fireEvent.click(within(modal).getByTestId('confirm-accept-btn'));
 
     await waitFor(() => {
-      expect(seriesService.removeSeriesMember).toHaveBeenCalledWith('ws-1', 'ser-1', 'u1');
+      expect(seriesService.removeSeriesMember).toHaveBeenCalledWith('ws-1', 's1', 'u1');
     });
   });
 
