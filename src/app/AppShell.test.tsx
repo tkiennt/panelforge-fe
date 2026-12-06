@@ -219,10 +219,10 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
-    // K1: Editor có "Việc của tôi" như mọi vai, mở màn Cần duyệt của series.
+    // K1: Editor có "Việc của tôi" như mọi vai, mở màn Cần duyệt trong ngữ cảnh series.
     expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/workspaces/ws-1/review-queue?series=ser-1'),
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/review-queue'),
     );
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
 

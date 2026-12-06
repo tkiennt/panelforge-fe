@@ -267,7 +267,7 @@ describe('FocusWorkspaceLayout Component', () => {
     // Cùng menu series với khung studio (buildNav, plan 17 §3.7).
     expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/workspaces/ws-1/review-queue?series=ser-1'),
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/review-queue'),
     );
     expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();

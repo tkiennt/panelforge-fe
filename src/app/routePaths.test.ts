@@ -7,6 +7,7 @@ import {
   buildRoleChapterReaderUrl,
   buildScriptReviewUrl,
   buildSeriesOverviewUrl,
+  buildSeriesReviewQueueUrl,
   buildSeriesWorkBoardUrl,
   buildStudioBoardUrl,
   buildStudioOverviewUrl,
@@ -30,6 +31,9 @@ describe('canonical studio routes', () => {
     expect(buildEditorReviewQueueUrl('ws-1')).toBe('/workspaces/ws-1/review-queue');
     expect(buildEditorReviewQueueUrl('ws-1', 'ser-1')).toBe(
       '/workspaces/ws-1/review-queue?series=ser-1',
+    );
+    expect(buildSeriesReviewQueueUrl('ws-1', 'ser-1')).toBe(
+      '/workspaces/ws-1/series/ser-1/review-queue',
     );
     expect(buildStudioScheduleUrl('ws-1', { view: 'release' })).toBe(
       '/workspaces/ws-1/schedule?view=release',

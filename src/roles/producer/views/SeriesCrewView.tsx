@@ -8,6 +8,12 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+
+const isForbiddenStatus = (err: unknown): boolean => {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { status?: number; response?: { status?: number } };
+  return e.status === 403 || e.response?.status === 403;
+};
 import { workspaceService } from '@/services/workspace.service';
 import { extractError } from '@/services/assignment.service';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
@@ -15,7 +21,11 @@ import { buildSeriesWorkBoardUrl } from '@/app/routePaths';
 import { SeriesMembersModal } from '../modals/SeriesMembersModal';
 import { useToast } from '@/shared/context/ToastContext';
 
-export const SeriesCrewView: React.FC = () => {
+export interface SeriesCrewViewProps {
+  readOnly?: boolean;
+}
+
+export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false }) => {
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
     seriesId: string;
@@ -58,11 +68,13 @@ export const SeriesCrewView: React.FC = () => {
     return map;
   }, [workspaceMembers]);
 
-  const { data: progress } = useQuery({
+  const { data: progress, error: progressError } = useQuery({
     queryKey: ['series', seriesId, 'progress'],
     queryFn: () => seriesService.getSeriesProgress(seriesId),
     enabled: Boolean(seriesId),
+    retry: (failureCount, err) => !isForbiddenStatus(err) && failureCount < 3,
   });
+  const workloadForbidden = isForbiddenStatus(progressError);
 
   const numberFmt = useMemo(() => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'vi-VN'), [lang]);
 
@@ -100,23 +112,29 @@ export const SeriesCrewView: React.FC = () => {
         title={t('producer.crew.title', 'Nhân sự')}
         description={series?.title || t('producer.crew.subtitle', 'Nhân sự series')}
         actions={
-          <div className='flex items-center gap-2'>
-            <Link
-              to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
-              className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs'
-            >
-              <Kanban className='w-3.5 h-3.5' />
-              <span>{t('producer.crew.workBoard', 'Bảng việc')}</span>
-            </Link>
-            <button
-              type='button'
-              onClick={() => setIsMembersModalOpen(true)}
-              className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs cursor-pointer'
-            >
-              <Users className='w-3.5 h-3.5' />
-              <span>{t('producer.crew.manageMembers', 'Quản lý thành viên')}</span>
-            </button>
-          </div>
+          readOnly ? (
+            <span className='rounded-full border border-studio-line-soft bg-studio-hover px-2.5 py-1 text-xs text-studio-ink-muted dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'>
+              {t('seriesCrew.readOnly', 'Chỉ xem · Producer phân công')}
+            </span>
+          ) : (
+            <div className='flex items-center gap-2'>
+              <Link
+                to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
+                className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs'
+              >
+                <Kanban className='w-3.5 h-3.5' />
+                <span>{t('producer.crew.workBoard', 'Bảng việc')}</span>
+              </Link>
+              <button
+                type='button'
+                onClick={() => setIsMembersModalOpen(true)}
+                className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs cursor-pointer'
+              >
+                <Users className='w-3.5 h-3.5' />
+                <span>{t('producer.crew.manageMembers', 'Quản lý thành viên')}</span>
+              </button>
+            </div>
+          )
         }
         accentRule
       />
@@ -147,9 +165,11 @@ export const SeriesCrewView: React.FC = () => {
                 <th scope='col' className='py-2.5 px-4'>
                   {t('producer.crew.colPhone', 'SĐT')}
                 </th>
-                <th scope='col' className='py-2.5 px-4 text-right'>
-                  {t('producer.crew.colActions', 'Thao tác')}
-                </th>
+                {!readOnly && (
+                  <th scope='col' className='py-2.5 px-4 text-right'>
+                    {t('producer.crew.colActions', 'Thao tác')}
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody
@@ -158,7 +178,7 @@ export const SeriesCrewView: React.FC = () => {
             >
               {seriesMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className='py-8 text-center text-studio-ink-faint'>
+                  <td colSpan={readOnly ? 4 : 5} className='py-8 text-center text-studio-ink-faint'>
                     {t('producer.crew.empty', 'Chưa có nhân sự nào trong series')}
                   </td>
                 </tr>
@@ -190,19 +210,21 @@ export const SeriesCrewView: React.FC = () => {
                       <td className='py-2.5 px-4 font-mono text-xs text-studio-ink-muted dark:text-stone-300 tabular-nums'>
                         {phone}
                       </td>
-                      <td className='py-2.5 px-4 text-right'>
-                        {!isProducerMember && (
-                          <button
-                            type='button'
-                            data-testid={`remove-crew-member-${member.userId}`}
-                            onClick={() => setMemberToRemove(member)}
-                            className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer transition-colors'
-                          >
-                            <Trash2 className='w-3.5 h-3.5' aria-hidden='true' />
-                            <span>{t('common.delete', 'Xóa')}</span>
-                          </button>
-                        )}
-                      </td>
+                      {!readOnly && (
+                        <td className='py-2.5 px-4 text-right'>
+                          {!isProducerMember && (
+                            <button
+                              type='button'
+                              data-testid={`remove-crew-member-${member.userId}`}
+                              onClick={() => setMemberToRemove(member)}
+                              className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer transition-colors'
+                            >
+                              <Trash2 className='w-3.5 h-3.5' aria-hidden='true' />
+                              <span>{t('common.delete', 'Xóa')}</span>
+                            </button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -213,111 +235,117 @@ export const SeriesCrewView: React.FC = () => {
       </Panel>
 
       {/* Panel 2: Khối lượng theo người */}
-      <Panel
-        title={t('producer.crew.workload.title', 'Khối lượng theo người')}
-        className='p-0 overflow-x-auto'
-      >
-        <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
-          <thead className='text-xs font-semibold text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
-            <tr>
-              <th scope='col' className='px-4 py-2.5 font-semibold'>
-                {t('producer.crew.workload.colName', 'Thành viên')}
-              </th>
-              <th scope='col' className='px-4 py-2.5 font-semibold'>
-                {t('producer.crew.workload.colRole', 'Vai trò')}
-              </th>
-              <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('producer.crew.workload.colOpen', 'Việc mở')}
-              </th>
-              <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('producer.crew.workload.colOverdue', 'Trễ hạn')}
-              </th>
-              <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('producer.crew.workload.colWaitingReview', 'Chờ duyệt')}
-              </th>
-              <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('producer.crew.workload.colDone', 'Đã xong')}
-              </th>
-            </tr>
-          </thead>
-          <tbody
-            className='divide-y divide-studio-line-soft dark:divide-stone-800'
-            data-testid='workload-table-body'
-          >
-            {workloadList.length === 0 ? (
+      {!workloadForbidden && (
+        <Panel
+          title={t('producer.crew.workload.title', 'Khối lượng theo người')}
+          className='p-0 overflow-x-auto'
+        >
+          <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
+            <thead className='text-xs font-semibold text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
               <tr>
-                <td colSpan={6} className='py-8 text-center text-studio-ink-faint'>
-                  {t('common.empty', 'Không có dữ liệu')}
-                </td>
+                <th scope='col' className='px-4 py-2.5 font-semibold'>
+                  {t('producer.crew.workload.colName', 'Thành viên')}
+                </th>
+                <th scope='col' className='px-4 py-2.5 font-semibold'>
+                  {t('producer.crew.workload.colRole', 'Vai trò')}
+                </th>
+                <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
+                  {t('producer.crew.workload.colOpen', 'Việc mở')}
+                </th>
+                <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
+                  {t('producer.crew.workload.colOverdue', 'Trễ hạn')}
+                </th>
+                <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
+                  {t('producer.crew.workload.colWaitingReview', 'Chờ duyệt')}
+                </th>
+                <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
+                  {t('producer.crew.workload.colDone', 'Đã xong')}
+                </th>
               </tr>
-            ) : (
-              workloadList.map((w) => (
-                <tr
-                  key={w.userId}
-                  className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40'
-                >
-                  <td className='px-4 py-2.5 font-medium text-studio-ink dark:text-stone-100'>
-                    {w.fullName}
-                  </td>
-                  <td className='px-4 py-2.5 text-studio-ink-muted dark:text-stone-400'>
-                    {w.role}
-                  </td>
-                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
-                    {numberFmt.format(w.open)}
-                  </td>
-                  <td
-                    className={`px-4 py-2.5 text-right font-mono tabular-nums ${
-                      w.overdue > 0
-                        ? 'font-semibold text-rose-700 dark:text-rose-400'
-                        : 'text-studio-ink-faint'
-                    }`}
-                  >
-                    {numberFmt.format(w.overdue)}
-                  </td>
-                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
-                    {numberFmt.format(w.waitingReview)}
-                  </td>
-                  <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
-                    {numberFmt.format(w.done)}
+            </thead>
+            <tbody
+              className='divide-y divide-studio-line-soft dark:divide-stone-800'
+              data-testid='workload-table-body'
+            >
+              {workloadList.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className='py-8 text-center text-studio-ink-faint'>
+                    {t('common.empty', 'Không có dữ liệu')}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </Panel>
+              ) : (
+                workloadList.map((w) => (
+                  <tr
+                    key={w.userId}
+                    className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40'
+                  >
+                    <td className='px-4 py-2.5 font-medium text-studio-ink dark:text-stone-100'>
+                      {w.fullName}
+                    </td>
+                    <td className='px-4 py-2.5 text-studio-ink-muted dark:text-stone-400'>
+                      {w.role}
+                    </td>
+                    <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
+                      {numberFmt.format(w.open)}
+                    </td>
+                    <td
+                      className={`px-4 py-2.5 text-right font-mono tabular-nums ${
+                        w.overdue > 0
+                          ? 'font-semibold text-rose-700 dark:text-rose-400'
+                          : 'text-studio-ink-faint'
+                      }`}
+                    >
+                      {numberFmt.format(w.overdue)}
+                    </td>
+                    <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
+                      {numberFmt.format(w.waitingReview)}
+                    </td>
+                    <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
+                      {numberFmt.format(w.done)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </Panel>
+      )}
 
-      <ConfirmDialog
-        isOpen={Boolean(memberToRemove)}
-        variant='danger'
-        title={t('producer.crew.removeConfirmTitle', 'Xóa thành viên khỏi series?')}
-        description={
-          memberToRemove
-            ? t(
-                'producer.crew.removeConfirmDesc',
-                { name: memberToRemove.fullName },
-                `Bạn có chắc muốn xóa ${memberToRemove.fullName} khỏi series này?`,
-              )
-            : undefined
-        }
-        confirmLabel={t('common.delete', 'Xóa')}
-        cancelLabel={t('common.cancel', 'Hủy')}
-        closeLabel={t('common.close', 'Đóng')}
-        confirmDisabled={isRemoving}
-        onCancel={() => setMemberToRemove(null)}
-        onConfirm={() => void handleConfirmRemove()}
-      />
+      {!readOnly && (
+        <>
+          <ConfirmDialog
+            isOpen={Boolean(memberToRemove)}
+            variant='danger'
+            title={t('producer.crew.removeConfirmTitle', 'Xóa thành viên khỏi series?')}
+            description={
+              memberToRemove
+                ? t(
+                    'producer.crew.removeConfirmDesc',
+                    { name: memberToRemove.fullName },
+                    `Bạn có chắc muốn xóa ${memberToRemove.fullName} khỏi series này?`,
+                  )
+                : undefined
+            }
+            confirmLabel={t('common.delete', 'Xóa')}
+            cancelLabel={t('common.cancel', 'Hủy')}
+            closeLabel={t('common.close', 'Đóng')}
+            confirmDisabled={isRemoving}
+            onCancel={() => setMemberToRemove(null)}
+            onConfirm={() => void handleConfirmRemove()}
+          />
 
-      <SeriesMembersModal
-        isOpen={isMembersModalOpen}
-        workspaceId={workspaceId}
-        seriesId={seriesId}
-        seriesTitle={series?.title || ''}
-        onClose={() => setIsMembersModalOpen(false)}
-        onMembersChanged={() => {
-          refetchMembers();
-        }}
-      />
+          <SeriesMembersModal
+            isOpen={isMembersModalOpen}
+            workspaceId={workspaceId}
+            seriesId={seriesId}
+            seriesTitle={series?.title || ''}
+            onClose={() => setIsMembersModalOpen(false)}
+            onMembersChanged={() => {
+              refetchMembers();
+            }}
+          />
+        </>
+      )}
     </div>
   );
 };

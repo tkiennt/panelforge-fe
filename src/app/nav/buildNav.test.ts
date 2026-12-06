@@ -140,9 +140,11 @@ describe('buildNav · cấp series', () => {
     }
   });
 
-  it('Editor: "Việc của tôi" mở màn Cần duyệt lọc theo series', () => {
-    expect(item(series('EDITOR', { counts: { myWork: 3 } }), 'myWork')).toMatchObject({
-      href: `/workspaces/${ws}/review-queue?series=${sid}`,
+  it('Editor: "Việc của tôi" mở màn Cần duyệt trong ngữ cảnh series và sáng khi đang xem', () => {
+    const pathname = `/workspaces/${ws}/series/${sid}/review-queue`;
+    expect(item(series('EDITOR', { pathname, counts: { myWork: 3 } }), 'myWork')).toMatchObject({
+      href: pathname,
+      isActive: true,
       badge: { type: 'count', count: 3 },
     });
   });

@@ -347,4 +347,33 @@ describe('E02 · EditorReviewQueueView', () => {
 
     expect(await screen.findByTestId('redirected-review-queue')).toBeInTheDocument();
   });
+
+  it('khi mở ở route cấp series: khoá theo seriesId trên URL và ẩn bộ lọc Series', async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <MemoryRouter initialEntries={['/workspaces/ws-test-1/series/ser-ksg/review-queue']}>
+            <Routes>
+              <Route
+                path='workspaces/:workspaceId/series/:seriesId/review-queue'
+                element={
+                  <EditorReviewQueueView
+                    currentUserId='user-editor-1'
+                    workspaceRole='EDITOR'
+                  />
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId('queue-card-q-bible-1')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('queue-card-q-bible-1')).queryByText('Kiếm Sĩ Gió'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('queue-card-q-trans-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('review-queue-series-filter')).not.toBeInTheDocument();
+  });
 });

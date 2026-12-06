@@ -295,7 +295,7 @@ describe('WorkspaceListView Component', () => {
     });
     const card = within(screen.getByRole('article', { name: 'Mappa Japan Studio' }));
     expect(await card.findByText('4 bài chờ duyệt')).toBeInTheDocument();
-    expect(card.getByText('Chọn bộ truyện để duyệt')).toBeInTheDocument();
+    expect(card.getByText('Vào duyệt')).toBeInTheDocument();
 
     fireEvent.click(card.getByRole('button', { name: /Mappa Japan Studio/ }));
     expect(onSelectMock).toHaveBeenCalledWith(
