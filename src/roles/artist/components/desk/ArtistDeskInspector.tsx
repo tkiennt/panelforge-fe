@@ -319,19 +319,12 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
               seriesId={seriesId}
               chapterId={chapterId}
               panelId={aiPanel.id}
-              panelLabel={`Khung #${aiPanel.panelNumber || aiPanel.readingOrder || 1}`}
               sceneId={aiPanel.sceneId}
               chapterVersion={chapterVersion}
               readingDirection={readingDirection}
               nameById={aiNameById}
               aiImageLevel={aiImageLevel}
-              currentStageId={currentStageId}
-              currentStageName={currentStageName}
               currentStageTool={currentStageTool}
-              manualVersions={stageArtworks}
-              pagePanels={panels}
-              canRestoreArtwork={canEditArtwork}
-              onPreviewArtwork={onPreviewArtwork}
               onReload={onReloadArtworks}
             />
           ) : (
