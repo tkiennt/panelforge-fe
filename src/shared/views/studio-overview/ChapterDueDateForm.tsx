@@ -1,9 +1,8 @@
 import React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
-import { Alert } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
 
 export interface ChapterDueDateFormProps {
   seriesId: string;
@@ -66,7 +65,7 @@ export const ChapterDueDateForm: React.FC<ChapterDueDateFormProps> = ({ seriesId
         disabled={!date || mutation.isPending}
         className='focus-ring inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
       >
-        {mutation.isPending && <Loader2 className='size-3.5 animate-spin' aria-hidden='true' />}
+        {mutation.isPending && <Spinner size='xs' className='text-current' />}
         {t('producer.schedule.setDueSave')}
       </button>
       {errorText && (

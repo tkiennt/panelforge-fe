@@ -63,7 +63,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
   return (
     <div
       className={cn(
-        'u070-t !relative !inset-auto !left-auto !right-auto !top-auto !transform-none flex items-start gap-3.5 min-h-[60px] p-4 rounded-2xl bg-studio-paper-pure dark:bg-[#1C1917] text-studio-ink dark:text-[#FCFBF8]',
+        'u070-t !relative !inset-auto !left-auto !right-auto !top-auto !transform-none flex items-start gap-3.5 min-h-[60px] p-4 rounded-2xl bg-studio-paper-pure text-studio-ink',
         'shadow-[0_12px_36px_-6px_rgba(28,27,27,0.16)] border border-studio-line-soft/90 dark:border-stone-800 border-l-[5px] pointer-events-auto select-none overflow-hidden backdrop-blur-md transition-all',
         `u070-type-${toast.tone}`,
       )}

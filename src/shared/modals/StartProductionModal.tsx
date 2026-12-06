@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Play, ShieldAlert } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { AlertCircle, AlertTriangle, CheckCircle2, Play, ShieldAlert } from 'lucide-react';
+import { Modal, Spinner } from '@/shared/ui';
 import {
   chapterService,
   StartChapterProductionRequest,
@@ -464,7 +464,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         <div className='p-5 overflow-y-auto space-y-4 text-xs font-sans'>
           {loading ? (
             <div className='py-12 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
-              <Loader2 className='w-6 h-6 animate-spin text-studio-accent' />
+              <Spinner size='md' tone='brand' />
               <p className='text-xs font-medium'>
                 {t(
                   'seriesChaptersModal.startProductionModal.loading',
@@ -740,7 +740,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
           >
             {submitting ? (
               <>
-                <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                <Spinner size='xs' className='text-current' />
                 <span>
                   {t('seriesChaptersModal.startProductionModal.submittingBtn', 'Đang bắt đầu...')}
                 </span>

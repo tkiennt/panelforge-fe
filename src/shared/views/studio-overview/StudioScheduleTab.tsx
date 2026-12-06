@@ -5,6 +5,7 @@ import { SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
 import { buildChapterProductionUrl } from '@/app/routePaths';
+import { Skeleton } from '@/shared/ui';
 
 export interface StudioScheduleTabProps {
   seriesList: SeriesDto[];
@@ -328,7 +329,8 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
                 )}
               </span>
               {loading ? (
-                <span className='h-6 w-48 animate-pulse rounded-full bg-studio-hover'>
+                <span className='inline-flex items-center'>
+                  <Skeleton width={192} height={24} className='rounded-full' />
                   <span className='sr-only'>{t('members.schedule.loading')}</span>
                 </span>
               ) : isEmpty ? (

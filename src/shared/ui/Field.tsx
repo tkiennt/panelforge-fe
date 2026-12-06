@@ -89,19 +89,23 @@ export interface SearchInputProps extends Omit<
   onClear?: () => void;
   /** `sm` cho ô tìm gọn trên thanh công cụ (cao 32px, chữ 12px). */
   size?: 'sm' | 'md';
+  /** `sidebar` dùng biến `--sb-*` của Sidebar để không đè theme sidebar. */
+  tone?: 'default' | 'sidebar';
 }
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { className, clearLabel, onClear, value, size = 'md', ...props },
+  { className, clearLabel, onClear, value, size = 'md', tone = 'default', ...props },
   ref,
 ) {
   const hasValue = value !== undefined && String(value).length > 0;
   const compact = size === 'sm';
+  const isSidebar = tone === 'sidebar';
   return (
     <div className={cn('relative', className)}>
       <Search
         aria-hidden='true'
         className={cn(
-          'pointer-events-none absolute top-1/2 -translate-y-1/2 text-studio-ink-subtle',
+          'pointer-events-none absolute top-1/2 -translate-y-1/2',
+          isSidebar ? 'text-[var(--sb-muted)]' : 'text-studio-ink-subtle',
           compact ? 'left-2.5 size-3.5' : 'left-3 size-4',
         )}
       />
@@ -109,7 +113,11 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         ref={ref}
         type='search'
         value={value}
-        className={compact ? 'min-h-8 py-1.5 pl-8 pr-8 text-xs' : 'pl-9 pr-9'}
+        className={cn(
+          compact ? 'min-h-8 py-1.5 pl-8 pr-8 text-xs' : 'pl-9 pr-9',
+          isSidebar &&
+            'border-[var(--sb-border)] bg-[var(--sb-hover)] text-[var(--sb-text)] placeholder:text-[var(--sb-muted)] focus:border-[var(--sb-accent)]',
+        )}
         {...props}
       />
       {onClear && hasValue && (
@@ -117,7 +125,12 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           type='button'
           aria-label={clearLabel}
           onClick={onClear}
-          className='absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-studio-ink-subtle hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-orange-600'
+          className={cn(
+            'absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-orange-600',
+            isSidebar
+              ? 'text-[var(--sb-muted)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-text)]'
+              : 'text-studio-ink-subtle hover:bg-studio-hover',
+          )}
         >
           <X aria-hidden='true' className='size-4' />
         </button>

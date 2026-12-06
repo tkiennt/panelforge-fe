@@ -25,7 +25,7 @@ import {
 } from '@/services/series.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Modal, Spinner } from '@/shared/ui';
+import { Badge, EmptyState, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { isImeComposing } from '@/lib/keyboard';
 
@@ -830,9 +830,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   <span>{t('producer.seriesPresetsModal.loadingPresets')}</span>
                 </div>
               ) : presets.length === 0 ? (
-                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-studio-ink-subtle'>
-                  {t('producer.seriesPresetsModal.emptyPresets')}
-                </div>
+                <EmptyState size='sm' title={t('producer.seriesPresetsModal.emptyPresets')} />
               ) : (
                 <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
                   {presets.map((p) => (
@@ -844,9 +842,9 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         <div className='flex items-center gap-2'>
                           <span className='font-bold text-studio-ink'>{p.name}</span>
                           {p.isDefault && (
-                            <span className='px-1.5 py-0.5 rounded text-xs font-mono bg-emerald-50 text-emerald-700 border border-emerald-200'>
+                            <Badge tone='success' size='sm' className='font-mono'>
                               DEFAULT
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         <span className='text-xs font-mono bg-studio-paper-pure px-2 py-0.5 rounded border border-studio-line-soft text-studio-ink-muted'>
@@ -1294,9 +1292,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   <span>{t('producer.seriesPresetsModal.loadingRules')}</span>
                 </div>
               ) : rules.length === 0 ? (
-                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-studio-ink-subtle'>
-                  {t('producer.seriesPresetsModal.emptyRules')}
-                </div>
+                <EmptyState size='sm' title={t('producer.seriesPresetsModal.emptyRules')} />
               ) : (
                 <div className='space-y-2.5'>
                   {rules.map((r) => {

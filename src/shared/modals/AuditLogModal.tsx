@@ -11,7 +11,7 @@ import {
   User,
   Activity,
 } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { ProvenanceLogItem } from '@/types';
 import { workspaceService } from '@/services/workspace.service';
@@ -353,7 +353,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
 
           {loading ? (
             <div className='py-16 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-2'>
-              <RefreshCw className='w-6 h-6 animate-spin text-studio-accent' />
+              <Spinner size='md' tone='brand' />
               <span className='text-xs'>{t('common.modals.auditLog.loading')}</span>
             </div>
           ) : filteredLogs.length === 0 ? (

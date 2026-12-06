@@ -1,9 +1,9 @@
 import React from 'react';
-import { X, Sparkles, Edit2, Globe, BookOpen, Check, Loader2 } from 'lucide-react';
+import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
 import { PipelineTemplateDto } from '@/services/pipeline.service';
 import { SeriesDto } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface CoverPickerModalProps {
@@ -266,7 +266,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
             >
               {creating ? (
                 <>
-                  <Loader2 className='w-4 h-4 animate-spin' />
+                  <Spinner size='sm' className='text-current' />
                   <span>{t('workspace.seriesModals.creatingBtn')}</span>
                 </>
               ) : (

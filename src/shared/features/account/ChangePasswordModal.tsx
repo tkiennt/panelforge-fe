@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useId } from 'react';
 import { KeyRound, CheckCircle2, ShieldAlert, Mail, Send, RefreshCw } from 'lucide-react';
 import { authService } from '@/services/auth.service';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 interface ChangePasswordModalProps {
@@ -342,7 +342,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               >
                 {isLoading ? (
                   <>
-                    <span className='w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin'></span>
+                    <Spinner size='xs' className='text-current' />
                     {t('profile.changePasswordModal.saving')}
                   </>
                 ) : (

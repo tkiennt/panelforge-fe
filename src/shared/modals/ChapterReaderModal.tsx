@@ -7,7 +7,6 @@ import {
   Maximize2,
   Minimize2,
   BookOpen,
-  Loader2,
   AlertCircle,
   Columns,
   Rows,
@@ -23,7 +22,7 @@ import {
 } from '@/services/catalog.service';
 import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { readerLibraryService } from '@/services/readerLibrary.service';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { userService } from '@/services/user.service';
 import { useTranslation } from '@/lib/i18n';
@@ -428,7 +427,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
       <div className='flex-1 min-h-0 overflow-auto bg-black custom-scrollbar flex'>
         {loading && (
           <div className='m-auto flex flex-col items-center gap-3 text-neutral-400'>
-            <Loader2 className='w-8 h-8 animate-spin text-orange-500' />
+            <Spinner size='lg' tone='brand' />
             <span className='text-xs font-mono'>
               {t('common.modals.chapterReader.loadingChapter')}
             </span>

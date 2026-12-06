@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Download, RefreshCw, Search, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Skeleton } from '@/shared/ui';
 
 export interface StudioAuditTabProps {
   logs: any[];
@@ -348,9 +349,9 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
           <ul className='divide-y divide-studio-line-soft' aria-busy='true'>
             {Array.from({ length: 6 }).map((_, i) => (
               <li key={i} className='flex items-center gap-3 px-4 py-3.5'>
-                <span className='size-8 shrink-0 animate-pulse rounded-full bg-studio-hover' />
-                <span className='h-3 flex-1 animate-pulse rounded bg-studio-hover' />
-                <span className='h-3 w-12 animate-pulse rounded bg-studio-hover' />
+                <Skeleton width={32} height={32} className='shrink-0 rounded-full' />
+                <Skeleton height={12} className='flex-1' />
+                <Skeleton width={48} height={12} />
               </li>
             ))}
             <li className='sr-only'>{t('members.audit.loading')}</li>

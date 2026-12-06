@@ -1,6 +1,7 @@
-import React, { forwardRef, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { forwardRef, useId, useLayoutEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { CountChip } from '@/shared/ui/CountChip';
+import { useTabListKeyboard } from '@/shared/ui/useTabListKeyboard';
 import '@/styles/modules/lucian/lucian-416-tab-panel.css';
 
 export interface SegTabItem {
@@ -28,7 +29,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
   ref,
 ) {
   const generatedId = useId();
-  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const { buttons, setButtonRef, handleKeyDown } = useTabListKeyboard(items, onChange);
   const [thumb, setThumb] = useState<{ left: number; width: number; moved: boolean } | null>(null);
   const selectedIndex = items.findIndex((item) => item.id === value);
 
@@ -42,13 +43,6 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
       moved: prev !== null,
     }));
   }, [sliding, selectedIndex, items.length]);
-
-  const selectAt = (index: number) => {
-    const item = items[index];
-    if (!item) return;
-    onChange(item.id);
-    buttons.current[index]?.focus();
-  };
 
   return (
     <div
@@ -79,9 +73,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
         return (
           <button
             key={item.id}
-            ref={(node) => {
-              buttons.current[index] = node;
-            }}
+            ref={setButtonRef(index)}
             type='button'
             role='tab'
             id={`${generatedId}-segtab-${item.id}`}
@@ -90,16 +82,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
             aria-controls={`${generatedId}-panel-${item.id}`}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === 'ArrowRight') selectAt((index + 1) % items.length);
-              else if (event.key === 'ArrowLeft')
-                selectAt((index - 1 + items.length) % items.length);
-              else if (event.key === 'Home') selectAt(0);
-              else if (event.key === 'End') selectAt(items.length - 1);
-              else return;
-              event.preventDefault();
-            }}
+            onKeyDown={handleKeyDown(index)}
             className={cn(
               'relative inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[13px] rounded-[7px] transition-all whitespace-nowrap focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-[-1px]',
               selected
