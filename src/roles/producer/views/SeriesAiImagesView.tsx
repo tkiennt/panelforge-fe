@@ -4,11 +4,19 @@ import { useQuery } from '@tanstack/react-query';
 import { Settings2, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildSeriesPath } from '@/app/routePaths';
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, Skeleton } from '@/shared/ui';
+import {
+  Badge,
+  Card,
+  CardBody,
+  CardHeader,
+  DataTable,
+  EmptyState,
+  PageHeader,
+  Skeleton,
+} from '@/shared/ui';
 import { seriesService } from '@/services/series.service';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 import { AiPageReviewPanel } from '@/roles/producer/components/AiPageReviewPanel';
-import { cn } from '@/lib/utils';
 
 /**
  * Q45 / Plan 19 – màn "AI sinh ảnh" của Producer: danh sách chương và hàng duyệt trang. Hạn mức & chi phí xem ở
@@ -57,7 +65,7 @@ export const SeriesAiImagesView: React.FC = () => {
   const settingsLink = (
     <Link
       to={settingsHref}
-      className='inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:underline'
+      className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-accent-text hover:underline'
       data-testid='ai-images-settings-link'
     >
       <Settings2 className='h-3.5 w-3.5' aria-hidden='true' />
@@ -110,35 +118,29 @@ export const SeriesAiImagesView: React.FC = () => {
                   {t('features.aiStudio.editor.noChapters')}
                 </p>
               ) : (
-                <table className='w-full text-left text-xs' data-testid='ai-images-chapters'>
+                <DataTable
+                  density='compact'
+                  data-testid='ai-images-chapters'
+                  className='[&_td]:align-middle'
+                >
                   <thead className='text-studio-ink-muted'>
                     <tr>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colChapter')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colPanels')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colAwaiting')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colReturned')}
-                      </th>
-                      <th className='py-1.5 font-semibold'>
-                        {t('features.aiStudio.producer.colApproved')}
-                      </th>
+                      <th>{t('features.aiStudio.producer.colChapter')}</th>
+                      <th>{t('features.aiStudio.producer.colPanels')}</th>
+                      <th>{t('features.aiStudio.producer.colAwaiting')}</th>
+                      <th>{t('features.aiStudio.producer.colReturned')}</th>
+                      <th>{t('features.aiStudio.producer.colApproved')}</th>
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-studio-line-soft'>
                     {chapters.map((c) => (
                       <tr
                         key={c.chapterId}
-                        className={cn(
-                          c.chapterId === reviewChapterId && 'bg-violet-50 dark:bg-violet-950/40',
-                        )}
+                        aria-current={c.chapterId === reviewChapterId ? 'true' : undefined}
+                        onClick={() => setPickedChapterId(c.chapterId)}
+                        className='cursor-pointer aria-[current=true]:bg-studio-accent-soft'
                       >
-                        <td className='py-2'>
+                        <td>
                           <button
                             type='button'
                             onClick={() => setPickedChapterId(c.chapterId)}
@@ -159,22 +161,22 @@ export const SeriesAiImagesView: React.FC = () => {
                             </Badge>
                           )}
                         </td>
-                        <td className='py-2 text-studio-ink'>
+                        <td className='font-mono'>
                           {c.panelsChosen}/{c.panelsTotal}
                         </td>
-                        <td className='py-2 text-amber-700 dark:text-amber-300'>
+                        <td className='font-mono text-amber-700 dark:text-amber-300'>
                           {c.pagesAwaitingReview}
                         </td>
-                        <td className='py-2 text-rose-700 dark:text-rose-300'>
+                        <td className='font-mono text-rose-700 dark:text-rose-300'>
                           {c.pagesChangesRequested}
                         </td>
-                        <td className='py-2 text-emerald-700 dark:text-emerald-300'>
+                        <td className='font-mono text-emerald-700 dark:text-emerald-300'>
                           {c.pagesApproved}/{c.pagesTotal}
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               )}
             </CardBody>
           </Card>

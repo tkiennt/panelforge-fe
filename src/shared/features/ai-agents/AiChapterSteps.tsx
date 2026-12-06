@@ -1,7 +1,8 @@
+// Lucian UX/UI Prompt #444 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#444
 import React from 'react';
-import { Check } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import '@/styles/modules/lucian/lucian-444-ai-steps.css';
 import type {
   AiChapterSubmissionState,
   AiPageReviewStateDto,
@@ -42,12 +43,11 @@ export const aiChapterStepStatuses = (
   return { images: 'done', text: 'current', submit: 'current', review: 'todo' };
 };
 
-const DOT: Record<AiStepStatus, string> = {
-  done: 'border-emerald-600 bg-emerald-600 text-white',
-  current:
-    'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300',
-  attention: 'border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
-  todo: 'border-studio-line bg-studio-paper-pure text-studio-ink-muted',
+const STEP_CLASS: Record<AiStepStatus, string> = {
+  done: 'is-done',
+  current: 'is-cur',
+  attention: 'is-attn',
+  todo: '',
 };
 
 export interface AiChapterStepsProps {
@@ -69,38 +69,36 @@ export const AiChapterSteps: React.FC<AiChapterStepsProps> = ({
   const { t } = useTranslation();
   return (
     <section
-      className='flex flex-col gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure px-4 py-3'
+      className='flex flex-col gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure px-5 py-4'
       aria-label={t('features.aiStudio.steps.label')}
       data-testid={testId}
     >
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <ol className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+      <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
+        {/* Lucian UX/UI Prompt #444 Checkout steps (lucian-444-ai-steps.css) */}
+        <ol className='u444a-st'>
           {AI_CHAPTER_STEPS.map((step, i) => {
             const status = statuses[step];
+            const prevDone = i > 0 && statuses[AI_CHAPTER_STEPS[i - 1]] === 'done';
             return (
               <li
                 key={step}
-                className='flex items-center gap-2'
+                className={cn('u444a-s', STEP_CLASS[status])}
                 data-step={step}
                 data-status={status}
-                aria-current={status === 'current' ? 'step' : undefined}
+                aria-current={status === 'current' || status === 'attention' ? 'step' : undefined}
               >
-                {i > 0 && <span className='h-px w-5 bg-studio-line' aria-hidden='true' />}
-                <span
-                  className={cn(
-                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
-                    DOT[status],
-                  )}
-                  aria-hidden='true'
-                >
-                  {status === 'done' ? <Check className='h-3.5 w-3.5' /> : i + 1}
+                {i > 0 && (
+                  <span className={cn('u444a-ln', prevDone && 'is-on')} aria-hidden='true'>
+                    <i />
+                  </span>
+                )}
+                <span className='u444a-dot' aria-hidden='true'>
+                  <b>{i + 1}</b>
+                  <svg viewBox='0 0 24 24'>
+                    <path d='m5.5 12.5 4 4 9-9.5' />
+                  </svg>
                 </span>
-                <span
-                  className={cn(
-                    'text-xs',
-                    status === 'todo' ? 'text-studio-ink-muted' : 'font-semibold text-studio-ink',
-                  )}
-                >
+                <span>
                   {t(`features.aiStudio.steps.${step}`)}
                   <span className='sr-only'>
                     {' '}

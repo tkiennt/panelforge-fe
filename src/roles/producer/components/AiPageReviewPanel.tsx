@@ -256,7 +256,7 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
                 className={cn(
                   'flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs',
                   p.pageId === page?.pageId
-                    ? 'border-violet-400 bg-violet-50 dark:border-violet-700 dark:bg-violet-950/40'
+                    ? 'border-studio-accent-border bg-studio-accent-soft text-studio-ink'
                     : 'border-transparent hover:bg-studio-hover',
                 )}
               >

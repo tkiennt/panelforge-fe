@@ -234,8 +234,8 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                     className={cn(
                       'flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border-2 bg-studio-paper',
                       d.id === selected?.id
-                        ? 'border-violet-500'
-                        : 'border-transparent hover:border-violet-200',
+                        ? 'border-studio-accent'
+                        : 'border-transparent hover:border-studio-accent-border',
                     )}
                   >
                     {d.status === 'Ready' || d.status === 'Used' ? (
