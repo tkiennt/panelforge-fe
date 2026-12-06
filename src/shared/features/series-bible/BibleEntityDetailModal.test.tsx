@@ -1420,6 +1420,9 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.getByTestId('detail-design-assignee')).toHaveTextContent('Họa sĩ A'),
     );
     expect(screen.getByTestId('detail-assign-era')).toHaveTextContent('Họa sĩ A');
+    const assignment = screen.getByTestId('detail-design-assignment');
+    expect(screen.getByTestId('bible-comments-column')).toContainElement(assignment);
+    expect(screen.getByTestId('bible-artwork-column')).not.toContainElement(assignment);
     const eraSelect = screen.getByTestId('detail-assign-era-artist');
     expect(within(eraSelect).queryByText('Writer')).not.toBeInTheDocument();
     fireEvent.change(eraSelect, { target: { value: 'artist-b' } });

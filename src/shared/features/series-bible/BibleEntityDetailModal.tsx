@@ -1652,7 +1652,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const modalContent = (
     <section
       ref={modalContainerRef}
-      className='space-y-3 rounded-2xl bg-studio-track/60 p-3 animate-in fade-in duration-150'
+      className='@container/dossier space-y-3 rounded-2xl bg-studio-track/60 p-3 animate-in fade-in duration-150'
       aria-labelledby='bible-entity-title'
       data-testid='bible-entity-workbench'
     >
@@ -2412,7 +2412,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             <div
               className={`grid min-h-0 grid-cols-1 gap-3 items-start min-w-0 xl:h-full xl:items-stretch ${
                 isVisualDesign
-                  ? 'lg:grid-cols-2 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,1fr)]'
+                  ? '@min-[48rem]/dossier:grid-cols-2 @min-[70rem]/dossier:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,1fr)]'
                   : ''
               }`}
             >
@@ -3044,74 +3044,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         </div>
                       )}
 
-                      {/* TASK-44.7: người vẽ được giao + Editor giao việc */}
-                      {(designAssignee || canAssignDesign) && (
-                        <div
-                          className='space-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-warm/60 p-3'
-                          data-testid='detail-design-assignment'
-                        >
-                          {designAssignee && (
-                            <p
-                              className='text-xs font-semibold text-studio-ink'
-                              data-testid='detail-design-assignee'
-                            >
-                              {t('bible.assignDesign.assigneeChip', {
-                                name: designAssigneeName ?? '',
-                              })}
-                              {designAssignee.dueDate
-                                ? ` · ${t('bible.assignDesign.dueChip', { due: designAssignee.dueDate })}`
-                                : ''}
-                            </p>
-                          )}
-                          {canAssignDesign && (
-                            <>
-                              <BibleAssigneeRow
-                                label={t('bible.assignDesign.entryLabel')}
-                                artists={seriesArtists}
-                                initialUserId={entryAssignee.assignedArtistUserId}
-                                initialDueDate={entryAssignee.assignmentDueDate}
-                                testId='detail-assign-entry'
-                                onSave={(artistUserId, dueDate) =>
-                                  handleAssignDesign(null, artistUserId, dueDate)
-                                }
-                              />
-                              {activeRevision &&
-                                !isHistoricalConcept &&
-                                activeRevision.reviewStatus !== 'CanonLocked' && (
-                                  <BibleAssigneeRow
-                                    label={t('bible.assignDesign.eraLabel')}
-                                    hint={
-                                      !activeRevision.assignedArtistUserId &&
-                                      entryAssignee.assignedArtistUserId
-                                        ? t('bible.assignDesign.eraFallback', {
-                                            name:
-                                              artistNameOf(entryAssignee.assignedArtistUserId) ??
-                                              '',
-                                          })
-                                        : null
-                                    }
-                                    artists={seriesArtists}
-                                    initialUserId={activeRevision.assignedArtistUserId}
-                                    initialDueDate={activeRevision.assignmentDueDate}
-                                    testId='detail-assign-era'
-                                    onSave={(artistUserId, dueDate) =>
-                                      handleAssignDesign(activeRevision.id, artistUserId, dueDate)
-                                    }
-                                  />
-                                )}
-                            </>
-                          )}
-                          {artistBlockedReason && (
-                            <p
-                              className='text-xs font-semibold text-amber-800'
-                              data-testid='detail-artist-not-assignee'
-                            >
-                              {artistBlockedReason}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
                       {/* ROLE ACTIONS BAR (FOCUSED & MINIMAL) */}
                       <div className='pt-2 border-t border-studio-line-soft flex flex-wrap items-center justify-between gap-2'>
                         {/* Status indicator on the left of action bar */}
@@ -3376,7 +3308,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               {/* CONCEPT REVIEW: COMMENTS (BIB-10 FE) — cột phải, luôn hiện ô nhận xét */}
               {isVisualDesign && (
                 <section
-                  className='min-w-0 self-start space-y-3'
+                  className='min-w-0 self-start space-y-3 @min-[48rem]/dossier:col-span-2 @min-[70rem]/dossier:col-span-1'
                   data-testid='bible-comments-column'
                 >
                   {selectedImageUrl && (
@@ -3624,6 +3556,75 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         : undefined
                     }
                   />
+                  {/* TASK-44.7: người vẽ được giao + Editor giao việc */}
+                  {(designAssignee || canAssignDesign) && (
+                    <div
+                      className='space-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-3'
+                      data-testid='detail-design-assignment'
+                    >
+                      <h3 className='text-sm font-bold text-studio-ink'>
+                        {t('bible.assignDesign.title')}
+                      </h3>
+                      {designAssignee && (
+                        <p
+                          className='text-xs font-semibold text-studio-ink'
+                          data-testid='detail-design-assignee'
+                        >
+                          {t('bible.assignDesign.assigneeChip', {
+                            name: designAssigneeName ?? '',
+                          })}
+                          {designAssignee.dueDate
+                            ? ` · ${t('bible.assignDesign.dueChip', { due: designAssignee.dueDate })}`
+                            : ''}
+                        </p>
+                      )}
+                      {canAssignDesign && (
+                        <>
+                          <BibleAssigneeRow
+                            label={t('bible.assignDesign.entryLabel')}
+                            artists={seriesArtists}
+                            initialUserId={entryAssignee.assignedArtistUserId}
+                            initialDueDate={entryAssignee.assignmentDueDate}
+                            testId='detail-assign-entry'
+                            onSave={(artistUserId, dueDate) =>
+                              handleAssignDesign(null, artistUserId, dueDate)
+                            }
+                          />
+                          {activeRevision &&
+                            !isHistoricalConcept &&
+                            activeRevision.reviewStatus !== 'CanonLocked' && (
+                              <BibleAssigneeRow
+                                label={t('bible.assignDesign.eraLabel')}
+                                hint={
+                                  !activeRevision.assignedArtistUserId &&
+                                  entryAssignee.assignedArtistUserId
+                                    ? t('bible.assignDesign.eraFallback', {
+                                        name:
+                                          artistNameOf(entryAssignee.assignedArtistUserId) ?? '',
+                                      })
+                                    : null
+                                }
+                                artists={seriesArtists}
+                                initialUserId={activeRevision.assignedArtistUserId}
+                                initialDueDate={activeRevision.assignmentDueDate}
+                                testId='detail-assign-era'
+                                onSave={(artistUserId, dueDate) =>
+                                  handleAssignDesign(activeRevision.id, artistUserId, dueDate)
+                                }
+                              />
+                            )}
+                        </>
+                      )}
+                      {artistBlockedReason && (
+                        <p
+                          className='text-xs font-semibold text-amber-800'
+                          data-testid='detail-artist-not-assignee'
+                        >
+                          {artistBlockedReason}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
             </div>
