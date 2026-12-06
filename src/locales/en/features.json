@@ -951,11 +951,14 @@
         "ChangesRequested": "Changes requested at {at}"
       },
       "notSubmitted": "The Editor has not submitted this chapter (or withdrew it for editing). You can review once it is submitted.",
-      "submittedTitle": "Editor submitted the chapter at {{at}}",
+      "submittedTitle": "Editor submitted the chapter at {at}",
       "approveAll": "Approve whole chapter",
       "approveAllHint": "Approves every remaining page, then locks the chapter (chapter approval gate). Hand-off to the Publisher stays a separate step. Return problem pages one by one with a reason.",
       "approvedAllToast": "Whole chapter approved",
-      "approveAllFailed": "Could not approve the whole chapter"
+      "approveAllFailed": "Could not approve the whole chapter",
+      "compositeLabel": "Full page (images + text layer)",
+      "compositeAlt": "Page {page}, full page",
+      "compositeEmpty": "Could not build the full page; see the panel images below."
     },
     "tabs": {
       "panels": "Panel images",
@@ -993,12 +996,12 @@
     "submission": {
       "submit": "Submit chapter",
       "reopen": "Edit",
-      "editingTitle": "{{ready}}/{{total}} pages have chosen images",
+      "editingTitle": "{ready}/{total} pages have chosen images",
       "readyHint": "Every page has chosen images. Check the text layer on the text desk, then submit the whole chapter for Producer review; images and text stay locked until you press \"Edit\".",
       "notReadyHint": "Choose an image for every panel, make the text layer on the text desk (and fix returned pages) before submitting.",
       "submittedTitle": "Submitted, waiting for Producer review",
-      "returnedTitle": "Producer returned {{count}} page(s)",
-      "lockedHint": "Submitted at {{at}}. Chapter images are locked; press \"Edit\" to withdraw, fix and resubmit.",
+      "returnedTitle": "Producer returned {count} page(s)",
+      "lockedHint": "Submitted at {at}. Chapter images and text are locked; press \"Edit\" to withdraw, fix and resubmit.",
       "submittedToast": "Chapter submitted to the Producer",
       "reopenedToast": "Chapter withdrawn for editing",
       "failed": "Action failed",

@@ -9,6 +9,9 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Alert, Badge, Button, Field, Skeleton, Textarea, type SurfaceTone } from '@/shared/ui';
 import { panelService } from '@/services/panel.service';
 import { chapterService } from '@/services/chapter.service';
+import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
+import { elementService } from '@/services/element.service';
+import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { aiSubmissionKey } from '@/roles/editor/views/ai-studio/aiStudioModel';
 import {
   aiImageDraftsService,
@@ -73,6 +76,28 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
       ),
     [panelsQuery.data],
   );
+  // Plan 19 §6.4: Producer duyệt trang hoàn chỉnh (ảnh chốt + lớp chữ), không chỉ từng ảnh panel
+  const compositeQuery = useQuery({
+    queryKey: ['ai-review', 'composite', chapterId, page?.pageId, page?.lastChosenAt ?? null],
+    queryFn: async () => {
+      const [artworks, snapshot] = await Promise.all([
+        artworkService.getArtworks(chapterId, page!.pageId),
+        elementService.getPageSnapshot(page!.pageId),
+      ]);
+      return buildPageComposite({
+        panels,
+        artworks,
+        elements: snapshot.elements ?? [],
+        drawText: true,
+        getAccessUrl: async (assetReferenceId) =>
+          resolveArtworkUrl(
+            (await artworkService.getArtworkAccessLink(chapterId, assetReferenceId)).url,
+          ),
+      });
+    },
+    enabled: !!page && panels.length > 0,
+  });
+
   const draftQueries = useQueries({
     queries: panels.map((p) => ({
       queryKey: ['ai-studio', 'drafts', seriesId, p.id],
@@ -205,6 +230,26 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
 
         {page && (
           <div className='flex flex-col gap-3'>
+            <figure className='flex flex-col gap-1' data-testid='ai-review-composite'>
+              <figcaption className='text-xs font-semibold text-studio-ink'>
+                {t('features.aiStudio.review.compositeLabel')}
+              </figcaption>
+              {compositeQuery.isLoading ? (
+                <Skeleton className='aspect-[2/3] w-full max-w-md' />
+              ) : compositeQuery.data?.dataUrl ? (
+                <img
+                  src={compositeQuery.data.dataUrl}
+                  alt={t('features.aiStudio.review.compositeAlt', { page: page.pageNumber })}
+                  width={600}
+                  height={900}
+                  className='h-auto w-full max-w-md rounded-lg border border-studio-line-soft'
+                />
+              ) : (
+                <p className='text-xs text-studio-ink-muted'>
+                  {t('features.aiStudio.review.compositeEmpty')}
+                </p>
+              )}
+            </figure>
             <ul
               className='grid grid-cols-2 gap-2 lg:grid-cols-3'
               aria-label={t('features.aiStudio.review.imagesLabel')}
