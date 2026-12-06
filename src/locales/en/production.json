@@ -4416,7 +4416,8 @@
     "providerTitle": "Machine translation: {provider}",
     "viewMenu": "View",
     "chapterProgress": "Chapter: {done}/{total} lines · {approved}/{pages} pages approved",
-    "jumpToBlock": "Click to jump to the cell"
+    "jumpToBlock": "Click to jump to the cell",
+    "toolsPickBalloon": "Select a balloon to edit"
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",

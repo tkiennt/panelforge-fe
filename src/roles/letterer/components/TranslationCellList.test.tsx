@@ -679,7 +679,7 @@ describe('TranslationCellList (L12)', () => {
     expect(screen.queryByText('OpenAI')).toBeNull();
     expect(screen.queryByTestId('translation-disposition-reason')).toBeNull();
 
-    const menu = screen.getByTestId('translation-cell-more-c-1-menu');
+    const menu = screen.getByTestId('translation-balloon-more-menu');
     fireEvent.click(within(menu).getByText(/Áp cỡ này cho ô cùng loại/i));
     expect(onApplyFontToSameType).toHaveBeenCalledWith(cell);
     fireEvent.click(within(menu).getByText(/Đưa bóng lên trên/i));
@@ -693,5 +693,55 @@ describe('TranslationCellList (L12)', () => {
     fireEvent.change(reason, { target: { value: 'Chữ trang trí' } });
     fireEvent.click(within(reasonRow).getByRole('button', { name: /Áp dụng/i }));
     expect(onDisposition).toHaveBeenCalledWith(cell, 'NotApplicable', 'Chữ trang trí');
+  });
+
+  it('thẻ bóng chưa chọn thu gọn (không có ô nhập), thanh công cụ bóng chờ chọn bóng', () => {
+    const cells: TranslationCell[] = [1, 2].map((n) => ({
+      key: `c-${n}`,
+      order: n,
+      element: makeElement({ elementId: `el-${n}`, text: `Bản dịch ${n}` }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    }));
+    const props: TranslationCellListProps = {
+      page: mockPage,
+      cells,
+      drafts: {},
+      fits: new Map(),
+      conflicts: {},
+      selectedKey: null,
+      readOnly: false,
+      langName: 'Tiếng Anh',
+      speakerName: () => null,
+      memoryFor: () => null,
+      terminology: [],
+      canSuggest: false,
+      suggestions: {},
+      suggesting: {},
+      search: '',
+      onSearchChange: vi.fn(),
+      searchScope: 'page',
+      onSearchScopeChange: vi.fn(),
+      chapterHits: [],
+      onJump: vi.fn(),
+      onAcceptAllSuggestions: vi.fn(),
+      onDropAllSuggestions: vi.fn(),
+      handlers: createHandlers(),
+    };
+    const { rerender } = render(<TranslationCellList {...props} />);
+    expect(screen.queryAllByRole('textbox').filter((el) => el.tagName === 'TEXTAREA')).toHaveLength(
+      0,
+    );
+    expect(screen.getByTestId('translation-row-preview-c-1')).toHaveTextContent('Bản dịch 1');
+    const tools = screen.getByTestId('translation-balloon-tools');
+    expect(within(tools).getByRole('button', { name: /Giảm cỡ chữ/i })).toBeDisabled();
+
+    rerender(<TranslationCellList {...props} selectedKey='c-2' />);
+    const areas = screen.getAllByRole('textbox').filter((el) => el.tagName === 'TEXTAREA');
+    expect(areas).toHaveLength(1);
+    expect(areas[0]).toHaveValue('Bản dịch 2');
+    expect(screen.queryByTestId('translation-row-preview-c-2')).toBeNull();
   });
 });

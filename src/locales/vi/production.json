@@ -4416,7 +4416,8 @@
     "providerTitle": "Bản dịch máy: {provider}",
     "viewMenu": "Hiển thị",
     "chapterProgress": "Chương: {done}/{total} câu · {approved}/{pages} trang duyệt",
-    "jumpToBlock": "Bấm để tới ô cần xử lý"
+    "jumpToBlock": "Bấm để tới ô cần xử lý",
+    "toolsPickBalloon": "Chọn một bóng để chỉnh"
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",

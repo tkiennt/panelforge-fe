@@ -231,16 +231,35 @@ export default function LettererTranslationMode({
     const key = focusRequest.key ?? cells[0]?.key ?? null;
     setFocusRequest(null);
     if (!key) return;
-    setSelectedKey(key);
-    inputs.current.get(key)?.focus();
+    focusCell(key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest, page, cells]);
 
+  /** Thẻ bóng chỉ mở ô nhập khi được chọn: ô chưa có thì đợi nó gắn vào DOM rồi mới focus. */
+  const pendingFocus = useRef<string | null>(null);
+  const focusInput = (input: HTMLTextAreaElement) => {
+    input.scrollIntoView({ block: 'nearest' });
+    input.focus({ preventScroll: true });
+  };
   const focusCell = (key: string) => {
     setSelectedKey(key);
     const input = inputs.current.get(key);
-    input?.scrollIntoView({ block: 'nearest' });
-    input?.focus({ preventScroll: true });
+    if (input) {
+      pendingFocus.current = null;
+      focusInput(input);
+    } else {
+      pendingFocus.current = key;
+    }
   };
+
+  // Ô nhập của bóng vừa bỏ chọn bị gỡ khỏi DOM (không có blur): lưu bản nháp của nó.
+  const prevSelectedKey = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevSelectedKey.current;
+    prevSelectedKey.current = selectedKey;
+    if (prev && prev !== selectedKey) void desk.flushCell(prev);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey]);
   const showCellRef = useRef(focusCell);
   showCellRef.current = focusCell;
 
@@ -929,11 +948,17 @@ export default function LettererTranslationMode({
   );
 
   const cellHandlers = useStableHandlers<TranslationCellHandlers>({
-    onSelect: setSelectedKey,
+    // Bấm thẻ đang thu gọn: mở thẻ và đặt con trỏ vào ô nhập luôn.
+    onSelect: (key) => (key === selectedKey ? undefined : focusCell(key)),
     onHover: setHoveredKey,
     registerInput: (key, el) => {
-      if (el) inputs.current.set(key, el);
-      else inputs.current.delete(key);
+      if (el) {
+        inputs.current.set(key, el);
+        if (pendingFocus.current === key) {
+          pendingFocus.current = null;
+          focusInput(el);
+        }
+      } else inputs.current.delete(key);
     },
     onType: desk.typeText,
     onBlurCell: (cell) => void desk.flushCell(cell.key),
