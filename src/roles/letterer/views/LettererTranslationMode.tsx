@@ -48,6 +48,7 @@ import {
   cellStyle,
   fitCellFontSize,
   measureCell,
+  layerZIndex,
   measureCellCached,
   pageTerminology,
   planOverflowFix,
@@ -660,11 +661,10 @@ export default function LettererTranslationMode({
             variant='ghost'
             aria-label={t('production.lettererTranslate.bringToFront')}
             title={t('production.lettererTranslate.bringToFront')}
-            onClick={() =>
-              desk.editCell(selectedCell, 'zIndex', {
-                zIndex: Math.max(...cells.map((c) => c.element.zIndex)) + 1,
-              })
-            }
+            onClick={() => {
+              const zIndex = layerZIndex(cells, selectedCell.key, 'front');
+              if (zIndex !== null) desk.editCell(selectedCell, 'zIndex', { zIndex });
+            }}
           >
             <ArrowUpToLine className='h-4 w-4' aria-hidden='true' />
           </Button>
@@ -673,11 +673,10 @@ export default function LettererTranslationMode({
             variant='ghost'
             aria-label={t('production.lettererTranslate.sendToBack')}
             title={t('production.lettererTranslate.sendToBack')}
-            onClick={() =>
-              desk.editCell(selectedCell, 'zIndex', {
-                zIndex: Math.max(0, Math.min(...cells.map((c) => c.element.zIndex)) - 1),
-              })
-            }
+            onClick={() => {
+              const zIndex = layerZIndex(cells, selectedCell.key, 'back');
+              if (zIndex !== null) desk.editCell(selectedCell, 'zIndex', { zIndex });
+            }}
           >
             <ArrowDownToLine className='h-4 w-4' aria-hidden='true' />
           </Button>

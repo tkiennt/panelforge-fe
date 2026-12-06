@@ -107,6 +107,28 @@ export const findCellElement = (page: TranslationWorkspacePageDto | undefined, k
   page ? (buildCells(page).find((c) => c.key === key)?.element ?? null) : null;
 
 /** BE trả `TextStyle` (fontFamily, fontSize…) nhưng DTO ấn bản khai báo lỏng: chỉ nhận khi đủ hai trường bắt buộc. */
+/**
+ * TASK-14.1: zIndex mới khi đưa bóng lên trên cùng / xuống dưới cùng so với các bóng khác của trang.
+ * Trả null khi bóng đã ở vị trí đó, để không tạo version thừa.
+ */
+export function layerZIndex(
+  cells: Pick<TranslationCell, 'key' | 'element'>[],
+  key: string,
+  direction: 'front' | 'back',
+): number | null {
+  const self = cells.find((c) => c.key === key);
+  const others = cells.filter((c) => c.key !== key).map((c) => c.element.zIndex);
+  if (!self || others.length === 0) return null;
+  const z = self.element.zIndex;
+  if (direction === 'front') {
+    const top = Math.max(...others);
+    return z > top ? null : top + 1;
+  }
+  const bottom = Math.min(...others);
+  if (z < bottom) return null;
+  return bottom > 0 ? bottom - 1 : null;
+}
+
 export const textStyleOf = (style: EditionTextStyleDto | null | undefined): TextStyleDto | null =>
   style && typeof style.fontFamily === 'string' && typeof style.fontSize === 'number'
     ? { ...style, fontFamily: style.fontFamily, fontSize: style.fontSize }
