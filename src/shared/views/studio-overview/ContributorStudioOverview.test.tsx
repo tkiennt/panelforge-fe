@@ -6,6 +6,9 @@ import { ContributorStudioOverview } from './ContributorStudioOverview';
 import { assignmentService } from '@/services/assignment.service';
 import { seriesService, type MySeriesDto } from '@/services/series.service';
 
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: { getMyEditionTasks: vi.fn().mockResolvedValue([]) },
+}));
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
 vi.mock('@/services/series.service', () => ({ seriesService: { getMySeries: vi.fn() } }));
 vi.mock('@/shared/components/AuthenticatedImage', () => ({

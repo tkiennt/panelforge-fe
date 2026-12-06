@@ -41,6 +41,7 @@ import {
   safeHidePopover,
   safeShowPopover,
 } from '@/shared/views/studio-overview/popoverMenu';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { useSidebarTheme } from './useSidebarTheme';
 import { buildNav, isNavRole, markActiveNavItem } from './nav/buildNav';
 import { workStageLabel } from '@/shared/lib/workDisplay';
@@ -800,6 +801,13 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
   const activeChapterId = headerConfig?.currentChapterId ?? chapterId ?? undefined;
 
+  const contributor = ['WRITER', 'ARTIST', 'LETTERER'].includes(effectiveRole);
+  const { todos, isLoading: todosLoading, isError: todosError } =
+    useMyTodos(Boolean(contributor && workspaceId && seriesId));
+  const myWorkCount = !todosLoading && !todosError && contributor
+    ? todos.filter((todo) => todo.workspaceId === workspaceId && todo.seriesId === seriesId).length
+    : undefined;
+
   // Cùng hàm dựng sidebar với khung studio (plan 17 §3.7) để đi qua lại không đổi mục.
   const navSections = useMemo(() => {
     if (!workspaceId || !seriesId) return [];
@@ -811,6 +819,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
       chapterId: activeChapterId,
       pathname: location.pathname,
       search: location.search,
+      counts: { myWork: myWorkCount },
       t,
     });
     return markActiveNavItem(sections, location.pathname, location.search);
@@ -822,6 +831,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     location.pathname,
     location.search,
     activeChapterId,
+    myWorkCount,
   ]);
 
   const handleNavClick = useCallback(

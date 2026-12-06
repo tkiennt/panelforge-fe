@@ -4,9 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BookOpen, FileText, ListChecks, PenTool, Type } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { assignmentService } from '@/services/assignment.service';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import {
@@ -17,12 +15,13 @@ import {
   buildSeriesWorkBoardUrl,
 } from '@/app/routePaths';
 import { buildTranslationDeskUrl } from '@/shared/features/language-edition/editionFlow';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { StageMiniBar } from '@/shared/features/production/StageMiniBar';
 import { TaskBoardList } from '@/shared/features/task-board/TaskBoardList';
 import { sortByDue } from '@/shared/features/task-board/taskBoardModel';
 import { useTaskBoardData } from '@/shared/features/task-board/useTaskBoardData';
-import { filterTodos, todosFromEditions, todosFromMyWork, type MyTodo } from '@/shared/lib/myTodos';
+import { filterTodos, type MyTodo } from '@/shared/lib/myTodos';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import {
@@ -96,17 +95,13 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });
-  const myWorkQuery = useQuery({
-    queryKey: ['me', 'work'],
-    queryFn: () => assignmentService.getMyWork(),
-    staleTime: 30 * 1000,
-  });
-  const editionsQuery = useQuery({
-    queryKey: ['letterer-edition-tasks'],
-    queryFn: () => chapterEditionService.getMyEditionTasks(),
-    enabled: role === 'LETTERER',
-    staleTime: 30 * 1000,
-  });
+  const {
+    todos: allTodos,
+    workQuery: myWorkQuery,
+    editionQuery: editionsQuery,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos();
   const chaptersQuery = useQuery({
     queryKey: ['series-chapters', seriesId, 100],
     queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
@@ -121,15 +116,8 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   const board = useTaskBoardData(workspaceId, 'series', seriesId, { creator: true });
   const boardError = board.seriesErrors[0];
 
-  const todos = useMemo<MyTodo[]>(() => {
-    const all = [
-      ...todosFromMyWork(myWorkQuery.data ?? []),
-      ...(role === 'LETTERER' ? todosFromEditions(editionsQuery.data ?? []) : []),
-    ];
-    return filterTodos(all, { seriesId });
-  }, [myWorkQuery.data, editionsQuery.data, role, seriesId]);
-  const todosLoading = myWorkQuery.isPending || (role === 'LETTERER' && editionsQuery.isPending);
-  const todosError = myWorkQuery.isError || (role === 'LETTERER' && editionsQuery.isError);
+  const todos = useMemo(() => filterTodos(allTodos, { workspaceId, seriesId }), [allTodos, workspaceId, seriesId]);
+  const scriptChapterIds = new Set(todos.filter((todo) => todo.kind === 'script').map((todo) => todo.chapterId));
 
   const chapterRows = useMemo(
     () => buildChapterRows(chaptersQuery.data?.items ?? [], board.tasks, currentUserId, now),
@@ -208,7 +196,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
               retryLabel={retry}
               onRetry={() => {
                 void myWorkQuery.refetch();
-                if (role === 'LETTERER') void editionsQuery.refetch();
+                void editionsQuery.refetch();
               }}
             />
           ) : (
@@ -338,6 +326,10 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                       <td className='p-2'>
                         {board.isLoading ? (
                           <Skeleton className='h-2 w-full' />
+                        ) : scriptChapterIds.has(row.chapterId) && row.myTotal === 0 ? (
+                          <span className='text-xs text-studio-ink-subtle'>
+                            {t('contributorSeries.writer.title')}
+                          </span>
                         ) : row.myTotal === 0 ? (
                           <span className='text-xs text-studio-ink-faint dark:text-stone-500'>
                             {t('contributorSeries.chapters.noMine')}

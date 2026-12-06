@@ -252,7 +252,7 @@ describe('LettererDeskView', () => {
   });
 
   // Bố cục mới (lt-03): bàn chữ riêng thay cho bàn vẽ Artist; đọc ?page=N để chọn trang mở đầu.
-  it('render bàn chữ với chương có việc của mình và mở đúng trang theo ?page=', async () => {
+  it.each(['script', 'grid'] as const)('render bàn chữ với chương có việc của mình và mở đúng trang theo ?page= (%s)', async (tab) => {
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
       {
         id: 'page-1',
@@ -290,7 +290,7 @@ describe('LettererDeskView', () => {
           ]
         : [],
     );
-    renderDesk('LETTERER', `${DESK_URL}&page=2&from=script`);
+    renderDesk('LETTERER', `${DESK_URL}&page=2&from=${tab}`);
 
     expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
     expect(await screen.findByTestId('letterer-dialogue-tools')).toBeInTheDocument();
@@ -306,7 +306,7 @@ describe('LettererDeskView', () => {
     expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
     expect(await screen.findByTestId('production-target')).toHaveTextContent(
-      'chapter=chap-1&tab=script&page=2',
+      `chapter=chap-1&tab=${tab}&page=2`,
     );
   });
 

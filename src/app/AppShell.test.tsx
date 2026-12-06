@@ -525,6 +525,19 @@ describe('AppShell Component', () => {
     expect(chapterBreadcrumb).toHaveTextContent('Chapter 01');
   });
 
+  it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
+    'breadcrumb %s hiển thị tab Lưới chương cùng chương đang mở',
+    (role) => {
+      renderInRouter(
+        { name: role, role: 'USER', workspaceRole: role, activeRoles: [role], avatarInitials: 'PF' },
+        '/workspaces/ws-1/series/ser-1/production?chapter=2&tab=grid',
+      );
+      const crumb = screen.getByTestId('header-chapter-breadcrumb');
+      expect(crumb).toHaveTextContent(/Ch\.\s*2/i);
+      expect(crumb).toHaveTextContent('Lưới chương');
+    },
+  );
+
   it('sidebar mở rộng mặc định trên màn hình letterer thay vì tự động co lại thành rail', () => {
     localStorage.clear();
     const lettererUser: CurrentUser = {

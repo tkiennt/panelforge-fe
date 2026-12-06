@@ -274,11 +274,13 @@ describe('MyWorkHubView', () => {
 
     const task1 = await screen.findByTestId('my-translation-task-ed1');
     expect(task1).toHaveTextContent('GG');
+    expect(screen.getByText('6 việc cần bạn')).toBeInTheDocument();
     expect(screen.getByTestId('my-translation-task-ed2')).toHaveTextContent('Moonlight');
 
     fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
     expect(screen.queryByTestId('my-translation-task-ed1')).toBeNull();
     expect(screen.getByTestId('my-translation-task-ed2')).toBeInTheDocument();
+    expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
   });
 
   it('shows error banner with retry button when loading edition tasks fails', async () => {

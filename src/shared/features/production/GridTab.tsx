@@ -1,6 +1,7 @@
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { taskGridQueryKey as defaultTaskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { LayoutGrid, ArrowRight } from 'lucide-react';
@@ -9,7 +10,7 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { taskStatusTokens, type TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
-import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
+import type { StageTaskDto, TaskGridDto, TaskGridStageDto } from '@/types/pipeline';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import {
@@ -17,7 +18,7 @@ import {
   buildCellKey,
   mapGridTaskStatus,
 } from '@/shared/lib/taskGridSelection';
-import { Spinner } from '@/shared/ui';
+import { Button, Spinner } from '@/shared/ui';
 
 export interface GridTabChapterInfo {
   chapter: ChapterDto;
@@ -35,6 +36,8 @@ export interface GridTabProps {
   onOpenReviewPage?: (pageNumber: number) => void;
   /** CTR-05: viền cam ô của người này (vai sáng tác xem lưới chỉ đọc, ô của mình nổi lên). */
   highlightUserId?: string;
+  taskDeskHref?: (stage: TaskGridStageDto, pageNumber: number) => string | undefined;
+  onOpenScriptDesk?: () => void;
 }
 
 const LEGEND_STATUSES: TaskStatus[] = ['todo', 'doing', 'review', 'fix', 'done'];
@@ -59,6 +62,8 @@ export const GridTab: React.FC<GridTabProps> = ({
   taskGridQueryKey,
   onOpenReviewPage,
   highlightUserId,
+  taskDeskHref,
+  onOpenScriptDesk,
 }) => {
   const { t, lang } = useTranslation('production');
 
@@ -145,14 +150,15 @@ export const GridTab: React.FC<GridTabProps> = ({
             'Lưới công đoạn chỉ mở sau khi chương được bắt đầu sản xuất.',
           )}
         </p>
-        <button
-          type='button'
-          onClick={() => onNavigateTab('pre')}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
-        >
-          <span>{t('production.gridTab.viewPreBtn', 'Xem tiền sản xuất')}</span>
+        <Button variant='secondary' size='sm' onClick={() => onNavigateTab('pre')}>
+          {t('production.gridTab.viewPreBtn', 'Xem tiền sản xuất')}
           <ArrowRight className='w-3.5 h-3.5' />
-        </button>
+        </Button>
+        {onOpenScriptDesk && (
+          <Button size='sm' className='ms-2' onClick={onOpenScriptDesk}>
+            {t('production.author.openWriter')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -308,13 +314,26 @@ export const GridTab: React.FC<GridTabProps> = ({
                       const cellStyle = isBlocked
                         ? { background: layoutGateBackground(3, 7) }
                         : undefined;
+                      const deskHref =
+                        isMine && task && !isBlocked &&
+                        (task.isStartable || taskStatus === 'doing' || taskStatus === 'fix')
+                          ? taskDeskHref?.(stage, page.pageNumber)
+                          : undefined;
                       const canOpen = taskStatus === 'review' && Boolean(onOpenReviewPage);
                       return (
                         <td
                           key={stage.id}
                           className='p-1 border-b border-studio-line-soft dark:border-stone-800/60 text-center'
                         >
-                          {canOpen ? (
+                          {deskHref ? (
+                            <Link
+                              to={deskHref}
+                              aria-label={ariaLabel}
+                              title={detail}
+                              style={cellStyle}
+                              className={cn(cellClass, 'cursor-pointer hover:brightness-90 focus-visible:outline-2 focus-visible:outline-studio-accent')}
+                            />
+                          ) : canOpen ? (
                             <button
                               type='button'
                               aria-label={`${ariaLabel} · ${detail}`}

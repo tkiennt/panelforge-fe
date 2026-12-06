@@ -1574,24 +1574,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [pendingAiBgSubmit, isSubmittingAiBgAnswers, artistStages, currentStage, toast, t],
   );
 
+  const fromGrid = searchParams.get('from') === 'grid';
   const seriesPath = useMemo(() => {
     if (workspaceId && seriesId) {
       return normalizedDeskRole === 'ARTIST'
         ? buildChapterProductionUrl(workspaceId, seriesId, {
             chapterId: currentChapterId ?? undefined,
-            tab: 'work',
+            tab: fromGrid ? 'grid' : 'work',
+            page: fromGrid ? selectedPage?.pageNumber : undefined,
           })
         : `/workspaces/${workspaceId}/series/${seriesId}/artist`;
     }
     return workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces';
-  }, [workspaceId, seriesId, normalizedDeskRole, currentChapterId]);
+  }, [workspaceId, seriesId, normalizedDeskRole, currentChapterId, fromGrid, selectedPage?.pageNumber]);
 
   const chapterPath = useMemo(() => {
     if (workspaceId && seriesId && currentChapterId) {
       return buildChapterProductionUrl(workspaceId, seriesId, {
         chapterId: currentChapterId,
+        page: fromGrid ? selectedPage?.pageNumber : undefined,
         tab:
-          normalizedDeskRole === 'ARTIST'
+          fromGrid
+            ? 'grid'
+            : normalizedDeskRole === 'ARTIST'
             ? 'work'
             : normalizedDeskRole === 'LETTERER'
               ? 'letter'
@@ -1599,7 +1604,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       });
     }
     return seriesPath;
-  }, [workspaceId, seriesId, currentChapterId, seriesPath, normalizedDeskRole]);
+  }, [workspaceId, seriesId, currentChapterId, seriesPath, normalizedDeskRole, fromGrid, selectedPage?.pageNumber]);
 
   // Yêu cầu sửa của người đang làm: mình chịu trách nhiệm, hoặc gắn ô lưới mình đang giữ
   const myChangeRequests = useMemo(() => {

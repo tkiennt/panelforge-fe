@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render as renderUi, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ArtistDeskView } from './ArtistDeskView';
 import { chapterService } from '@/services/chapter.service';
@@ -19,8 +19,14 @@ import { FocusWorkspaceLayout } from '@/app/FocusWorkspaceLayout';
 import { ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { beforeEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const render = (ui: React.ReactElement) =>
+  renderUi(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 beforeEach(() => {
+  vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+  vi.spyOn(chapterEditionService, 'getMyEditionTasks').mockResolvedValue([]);
   vi.spyOn(assignmentService, 'getChangeRequests').mockResolvedValue([]);
   vi.spyOn(assignmentService, 'getVisualConsistencyReport').mockResolvedValue(null as any);
   vi.spyOn(chapterEditionService, 'getChapterEditions').mockResolvedValue([]);
@@ -574,7 +580,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     const pagesSpy = vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([]);
 
     render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/chapters/chap-1/artist']}>
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/chapters/chap-1/artist?from=grid']}>
         <Routes>
           <Route
             element={
@@ -617,7 +623,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     );
     expect(screen.getByTestId('focus-series-link')).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work',
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid'),
     );
 
     const chapterSelect = await screen.findByTestId('focus-chapter-select');

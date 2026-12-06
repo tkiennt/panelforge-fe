@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ClipboardCheck, ListTodo } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { assignmentService } from '@/services/assignment.service';
 import { seriesService, type MySeriesDto } from '@/services/series.service';
 import {
   buildEditorReviewQueueUrl,
@@ -14,7 +13,6 @@ import {
   filterTodos,
   matchesTodoKpi,
   sortTodosForList,
-  todosFromMyWork,
   upcomingTodos,
   type MyTodoKpi,
 } from '@/shared/lib/myTodos';
@@ -29,6 +27,7 @@ import {
   StageStackBar,
 } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
@@ -63,7 +62,7 @@ const SeriesCover: React.FC<{ row: MySeriesDto }> = ({ row }) => (
 
 /**
  * CTR-03 cấp 2 (plan 17 §3.3): một tổng quan studio cho mọi vai không phải Producer, gộp mọi vai của
- * tôi theo series (D10). Việc đếm từ `todosFromMyWork` như sidebar; series và vai từ `GET /api/me/series`.
+ * tôi theo series (D10). Việc dùng cùng dữ liệu với sidebar; series và vai từ `GET /api/me/series`.
  */
 export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps> = ({
   workspaceId,
@@ -73,11 +72,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
   const navigate = useNavigate();
   const [kpi, setKpi] = useState<MyTodoKpi | null>(null);
 
-  const workQuery = useQuery({
-    queryKey: ['me', 'work'],
-    queryFn: () => assignmentService.getMyWork(),
-    staleTime: 30 * 1000,
-  });
+  const { todos: allTodos, workQuery, editionQuery, isLoading, isError } = useMyTodos();
   const seriesQuery = useQuery({
     queryKey: ['me', 'series', workspaceId],
     queryFn: () => seriesService.getMySeries(workspaceId),
@@ -86,8 +81,8 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
   });
 
   const todos = useMemo(
-    () => filterTodos(todosFromMyWork(workQuery.data ?? []), { workspaceId }),
-    [workQuery.data, workspaceId],
+    () => filterTodos(allTodos, { workspaceId }),
+    [allTodos, workspaceId],
   );
   const shown = useMemo(
     () =>
@@ -108,7 +103,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     mySeries[0]?.workspaceName ||
     workQuery.data?.find((s) => s.workspaceId === workspaceId)?.workspaceName ||
     '';
-  const hasAside = workQuery.isLoading || isEditorSomewhere || upcomingTodos(todos).length > 0;
+  const hasAside = isLoading || isEditorSomewhere || upcomingTodos(todos).length > 0;
   const myWorkHref = (bucket?: MyTodoKpi | null) =>
     buildWorkspacePath(workspaceId, bucket ? `my-work?bucket=${bucket}` : 'my-work');
 
@@ -121,19 +116,19 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
         <PageHeader
           title={name || t('workspace.contributorOverview.title')}
           description={
-            workQuery.isLoading || workQuery.isError
+            isLoading || isError
               ? t('workspace.contributorOverview.description')
               : t('workspace.myWorkHub.needsYou', { count: todos.length })
           }
           actions={<RoleCountChips roles={roles} testId='studio-my-roles' />}
         />
 
-        {!workQuery.isError && (
+        {!isError && (
           <MyTodoKpiRow
             todos={todos}
             active={kpi}
             onChange={setKpi}
-            loading={workQuery.isLoading}
+            loading={isLoading}
           />
         )}
 
@@ -141,8 +136,8 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           <Panel
             title={t('workspace.myWorkHub.todoTitle')}
             icon={ListTodo}
-            count={workQuery.isLoading || workQuery.isError ? undefined : todos.length}
-            loading={workQuery.isLoading}
+            count={isLoading || isError ? undefined : todos.length}
+            loading={isLoading}
             actions={
               <Link
                 to={myWorkHref(kpi)}
@@ -154,10 +149,13 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
             }
             data-testid='studio-todos'
           >
-            {workQuery.isError ? (
+            {isError ? (
               <BlockError
-                message={(workQuery.error as Error)?.message || t('workspace.myWorkHub.loadError')}
-                onRetry={() => void workQuery.refetch()}
+                message={(workQuery.error ?? editionQuery.error)?.message || t('workspace.myWorkHub.loadError')}
+                onRetry={() => {
+                  void workQuery.refetch();
+                  void editionQuery.refetch();
+                }}
                 testId='studio-todos-error'
               />
             ) : (
@@ -200,7 +198,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                 todos={todos}
                 days={14}
                 limit={5}
-                loading={workQuery.isLoading}
+                loading={isLoading}
                 title={t('workspace.contributorOverview.upcoming')}
                 testId='studio-upcoming'
               />

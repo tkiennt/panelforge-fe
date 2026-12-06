@@ -5,7 +5,7 @@ import type {
   TaskGridReviewItemDto,
 } from '@/types/pipeline';
 import type { EditionTaskDto } from '@/services/chapter-edition.service';
-import { isOpenTaskLot, isOpenWorkCell } from '@/shared/lib/personalWork';
+import { isOpenEditionTask, isOpenTaskLot, isOpenWorkCell } from '@/shared/lib/personalWork';
 import { workDaysRemaining } from '@/shared/lib/workDisplay';
 import { buildTranslationDeskUrl } from '@/shared/features/language-edition/editionFlow';
 import {
@@ -280,7 +280,7 @@ export const todosFromEditions = (
   workspaceNames: Readonly<Record<string, string>> = {},
   now = new Date(),
 ): MyTodo[] =>
-  editions.map((ed) => {
+  editions.filter(isOpenEditionTask).map((ed) => {
     const dueGroup = todoDueGroup(ed.dueDate, now);
     const rework = ed.status === 'Draft' && Boolean(ed.lastReviewComment);
     return {

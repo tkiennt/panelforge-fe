@@ -129,6 +129,7 @@ export const buildArtistDeskUrl = (
     stageId?: string;
     page?: number | string;
     tab?: string;
+    from?: 'grid';
   },
 ): string => {
   const query = new URLSearchParams();
@@ -137,6 +138,7 @@ export const buildArtistDeskUrl = (
   if (params?.stageId) query.set('stage', params.stageId);
   if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
   if (params?.tab) query.set('tab', params.tab);
+  if (params?.from) query.set('from', params.from);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'artist/desk'), query);
 };
 
@@ -159,7 +161,7 @@ export const buildLettererDeskUrl = (
     page?: number | null;
     pageId?: string | null;
     lang?: string;
-    from?: 'script';
+    from?: 'script' | 'grid';
   },
 ): string => {
   const query = new URLSearchParams({ chapter: params.chapterId });
@@ -176,11 +178,13 @@ export const buildScriptEditorUrl = (
   params?: {
     chapterId?: string;
     assignmentId?: string;
+    from?: 'grid' | 'script';
   },
 ): string => {
   const query = new URLSearchParams();
   if (params?.chapterId) query.set('chapterId', params.chapterId);
   if (params?.assignmentId) query.set('assignmentId', params.assignmentId);
+  if (params?.from) query.set('from', params.from);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'script/editor'), query);
 };
 

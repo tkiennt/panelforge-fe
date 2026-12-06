@@ -191,11 +191,12 @@ function LettererLetterMode({
   const [isResubmitting, setIsResubmitting] = useState(false);
   const [pendingResubmitItem, setPendingResubmitItem] = useState<LettererCrItem | null>(null);
 
-  const fromScript = searchParams.get('from') === 'script';
+  const from = searchParams.get('from');
+  const returnTab = from === 'grid' || from === 'script' ? from : 'letter';
   const productionUrl = (id: string | null, pageNumber?: number) =>
     buildChapterProductionUrl(workspaceId, seriesId, {
       chapterId: id ?? undefined,
-      tab: fromScript ? 'script' : 'letter',
+      tab: returnTab,
       page: pageNumber,
     });
 
@@ -290,7 +291,7 @@ function LettererLetterMode({
   );
 
   const selectChapter = (id: string) =>
-    setSearchParams({ chapter: id, ...(fromScript ? { from: 'script' } : {}) }, { replace: true });
+    setSearchParams({ chapter: id, ...(returnTab !== 'letter' ? { from: returnTab } : {}) }, { replace: true });
 
   const collidingCount = desk.collidingElementIds.size;
 

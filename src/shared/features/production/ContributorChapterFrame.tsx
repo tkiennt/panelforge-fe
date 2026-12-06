@@ -4,21 +4,24 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import {
   buildArtistDeskUrl,
+  buildLettererDeskUrl,
   buildScriptEditorUrl,
   buildSeriesPath,
   buildWorkspacePath,
 } from '@/app/routePaths';
 import { authService } from '@/services/auth.service';
 import { assignmentService, type MyTaskLotDto } from '@/services/assignment.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { seriesService } from '@/services/series.service';
-import { todosFromEditions, todosFromLots } from '@/shared/lib/myTodos';
+import { filterTodos } from '@/shared/lib/myTodos';
+import { Select } from '@/shared/ui/Field';
 import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { PageHeader } from '@/shared/ui/Surface';
@@ -40,22 +43,14 @@ import { isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
 import {
   CONTRIBUTOR_ROLE_CONFIG,
   contributorTabs,
+  contributorTabLabelKey,
   isLetterStage,
   resolveContributorTab,
-  type ContributorChapterTab,
   type ContributorRole,
 } from './contributorChapterConfig';
 import { resolveApprovalGateStages } from './pipelineStages';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
-
-const TAB_LABEL_KEYS: Record<Exclude<ContributorChapterTab, 'work' | 'letter'>, string> = {
-  loc: 'production.lettererProduction.tabs.loc',
-  grid: 'production.contributorFrame.tabs.grid',
-  script: 'production.lettererProduction.tabs.script',
-  pipe: 'production.lettererProduction.tabs.pipe',
-  read: 'production.contributorFrame.tabs.read',
-};
 
 export interface ContributorChapterFrameProps {
   role: ContributorRole;
@@ -114,12 +109,8 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     enabled: Boolean(workspaceId && seriesId),
     staleTime: 30 * 1000,
   });
-  const editionsQuery = useQuery({
-    queryKey: ['letterer-edition-tasks'],
-    queryFn: () => chapterEditionService.getMyEditionTasks(),
-    enabled: config.hasTranslations,
-    staleTime: 30 * 1000,
-  });
+  const { todos: allTodos, editionQuery: editionsQuery, isLoading: todosLoading, isError: todosError } =
+    useMyTodos(Boolean(workspaceId && seriesId));
 
   const chapters: ChapterDto[] = useMemo(() => {
     const data = chaptersQuery.data;
@@ -140,17 +131,16 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     [config.hasTranslations, editionsQuery.data, seriesId],
   );
 
-  // CTR-02: đếm việc theo chương từ cùng mô hình "việc của tôi" với Cấp 1–3.
+  const seriesTodos = useMemo(
+    () => filterTodos(allTodos, { workspaceId, seriesId }),
+    [allTodos, workspaceId, seriesId],
+  );
   const todoCountsByChapter = useMemo(() => {
     const counts: Record<string, number> = {};
-    const todos = [
-      ...todosFromLots(workspaceId, '', myLots),
-      ...todosFromEditions(myEditions).filter((todo) => todo.edition?.status === 'Draft'),
-    ];
-    for (const todo of todos) counts[todo.chapterId] = (counts[todo.chapterId] ?? 0) + 1;
+    for (const todo of seriesTodos) counts[todo.chapterId] = (counts[todo.chapterId] ?? 0) + 1;
     return counts;
-  }, [workspaceId, myLots, myEditions]);
-  const hasWorkInSeries = myLots.length > 0 || myEditions.length > 0;
+  }, [seriesTodos]);
+  const hasWorkInSeries = seriesTodos.length > 0 || myLots.length > 0 || myEditions.length > 0;
 
   const { activeChapters, publishedChapters } = useMemo(() => {
     const sorted = [...chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
@@ -184,7 +174,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const rawTab = searchParams.get('tab');
   const activeTab = resolveContributorTab(config, rawTab) ?? defaultTab;
 
-  const isWorkLoading = lotsQuery.isLoading || (config.hasTranslations && editionsQuery.isLoading);
+  const isWorkLoading = lotsQuery.isLoading || todosLoading;
 
   useEffect(() => {
     if (!selectedChapter || isWorkLoading) return;
@@ -321,11 +311,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
 
   const tabItems: SegTabItem[] = contributorTabs(config).map((id) => ({
     id,
-    label: t(
-      id === config.mineTab
-        ? config.mineLabelKey
-        : TAB_LABEL_KEYS[id as keyof typeof TAB_LABEL_KEYS],
-    ),
+    label: t(contributorTabLabelKey(config, id)),
   }));
 
   const openHistory = (pageNumber?: number | null) => {
@@ -378,7 +364,28 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
         chapter={selectedChapter}
         data-testid={config.frameTestId}
         selector={
-          visibleChapters.length > 1 && (
+          visibleChapters.length > 4 ? (
+            <Select
+              aria-label={t('production.chapterCards.selectChapterAria')}
+              value={selectedChapter.id}
+              className='w-full max-w-md'
+              onChange={(event) => {
+                const chapter = visibleChapters.find((item) => item.id === event.target.value);
+                if (chapter) selectChapter(chapter);
+              }}
+            >
+              {visibleChapters.map((chapter) => {
+                const count = todoCountsByChapter[chapter.id] ?? 0;
+                const title = chapter.title || t('production.chapterCards.defaultChapterTitle', { number: chapter.chapterNumber });
+                return (
+                  <option key={chapter.id} value={chapter.id}>
+                    {t('production.chapterShort')}{chapter.chapterNumber} · {title}
+                    {count > 0 ? ' · ' + t('production.lettererProduction.myWorkCount', { count }) : ''}
+                  </option>
+                );
+              })}
+            </Select>
+          ) : visibleChapters.length > 1 && (
             <ChapterCardList
               activeChapters={activeChapters}
               publishedChapters={publishedChapters}
@@ -411,6 +418,13 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
               }}
             />
           )
+        }
+        actions={
+          !todosLoading && !todosError && (todoCountsByChapter[selectedChapter.id] ?? 0) > 0 ? (
+            <Badge tone='brand' data-testid='chapter-my-work-count'>
+              {t('production.lettererProduction.myWorkCount', { count: todoCountsByChapter[selectedChapter.id] })}
+            </Badge>
+          ) : undefined
         }
         tabs={tabItems}
         activeTab={activeTab}
@@ -543,6 +557,31 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             seriesId={seriesId}
             taskGridQueryKey={['task-grid', selectedChapter.id]}
             highlightUserId={meQuery.data?.id}
+            onOpenScriptDesk={
+              role === 'WRITER' && seriesTodos.some(
+                (todo) => todo.kind === 'script' && todo.chapterId === selectedChapter.id && !todo.waitingReview,
+              )
+                ? () => navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId: selectedChapter.id, from: 'grid' }))
+                : undefined
+            }
+            taskDeskHref={(stage, page) => {
+              if (phase !== 'production' || stage.isApprovalGate) return undefined;
+              if (isLetterStage({ ...stage, slug: stage.slug ?? undefined })) {
+                return role === 'WRITER' ? undefined : buildLettererDeskUrl(workspaceId, seriesId, {
+                  chapterId: selectedChapter.id,
+                  page,
+                  from: 'grid',
+                });
+              }
+              return role === 'ARTIST' && isScriptFrozen
+                ? buildArtistDeskUrl(workspaceId, seriesId, {
+                    chapterId: selectedChapter.id,
+                    stageId: stage.id,
+                    page,
+                    from: 'grid',
+                  })
+                : undefined;
+            }}
             onNavigateTab={(tab) => setParams({ tab: tab === 'pre' ? 'script' : tab })}
           />
         )}
@@ -558,6 +597,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
                     navigate(
                       buildScriptEditorUrl(workspaceId, seriesId, {
                         chapterId: selectedChapter.id,
+                        from: 'script',
                       }),
                     )
                   }

@@ -70,6 +70,7 @@ import {
   buildBibleUrl,
   buildChapterProductionUrl,
   buildRoleChapterReaderUrl,
+  buildSeriesPath,
 } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
@@ -323,6 +324,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const [chapterPages, setChapterPages] = useState<PageDto[]>([]);
   const [chapterPanels, setChapterPanels] = useState<PanelDto[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
+  const from = searchParams.get('from');
+  const returnTab = from === 'grid' || from === 'script' ? from : 'work';
   const chapterIdFromUrl = searchParams.get('chapterId');
   const sceneIdFromUrl = searchParams.get('sceneId');
 
@@ -2664,17 +2667,15 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout || !currentChapter) return;
+    const chapterPath = workspaceId && seriesId && isWriterRole
+      ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: currentChapter.id, tab: returnTab })
+      : undefined;
     focusHeader.setHeaderConfig({
       seriesTitle: seriesDetail?.title,
-      seriesPath:
-        workspaceId && seriesId
-          ? isWriterRole
-            ? buildChapterProductionUrl(workspaceId, seriesId, {
-                chapterId: currentChapter.id,
-                tab: 'work',
-              })
-            : `/workspaces/${workspaceId}/series/${seriesId}/script`
-          : undefined,
+      seriesPath: chapterPath ?? (
+        workspaceId && seriesId ? buildSeriesPath(workspaceId, seriesId, 'script') : undefined
+      ),
+      chapterPath,
       chapters: headerChapters,
       currentChapterId: currentChapter.id,
       chapterMeta,
@@ -2703,6 +2704,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   }, [
     focusHeader,
     currentChapter,
+    returnTab,
     seriesDetail?.title,
     workspaceId,
     seriesId,

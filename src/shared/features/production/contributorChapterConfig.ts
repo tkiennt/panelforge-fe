@@ -92,3 +92,14 @@ export const resolveContributorTab = (
   const tabs = contributorTabs(config);
   return raw && (tabs as string[]).includes(raw) ? (raw as ContributorChapterTab) : null;
 };
+
+const TAB_LABEL_KEYS: Record<Exclude<ContributorChapterTab, 'work' | 'letter'>, string> = {
+  loc: 'production.lettererProduction.tabs.loc',
+  grid: 'production.contributorFrame.tabs.grid',
+  script: 'production.lettererProduction.tabs.script',
+  pipe: 'production.lettererProduction.tabs.pipe',
+  read: 'production.contributorFrame.tabs.read',
+};
+
+export const contributorTabLabelKey = (config: ContributorRoleConfig, tab: ContributorChapterTab) =>
+  tab === 'work' || tab === 'letter' ? config.mineLabelKey : TAB_LABEL_KEYS[tab];

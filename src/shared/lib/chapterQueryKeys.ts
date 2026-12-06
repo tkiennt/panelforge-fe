@@ -16,6 +16,7 @@ export const chapterProductionQueryKeys = (chapterId: string): readonly unknown[
   ['chapter-readiness', chapterId],
   ['chapters', chapterId],
   ['task-grid', chapterId],
+  ['me', 'work'],
   ['chapter-editions', chapterId],
   ['letterer-edition-tasks'],
 ];
