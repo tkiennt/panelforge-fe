@@ -588,7 +588,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               </div>
             </div>
           </div>
-
         </form>
       </div>
     </Modal>

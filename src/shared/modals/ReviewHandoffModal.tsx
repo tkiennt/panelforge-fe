@@ -40,7 +40,6 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
       className='bg-[#18181B] border-neutral-800 text-neutral-100 [&>header]:bg-[#18181B] [&>header]:border-neutral-800 [&>header]:text-neutral-100 [&>header>button]:text-neutral-400 [&>header>button:hover]:bg-neutral-800 [&>header>button:hover]:text-white'
     >
       <div onClick={(e) => e.stopPropagation()}>
-
         <div className='bg-white rounded-xl p-3 w-fit mx-auto'>
           <QRCodeSVG value={inviteUrl} size={200} level='M' data-testid='review-handoff-qr' />
         </div>

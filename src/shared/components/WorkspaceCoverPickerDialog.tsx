@@ -192,90 +192,90 @@ export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProp
       }
     >
       <div className='text-studio-ink font-sans space-y-5'>
-          {/* Live Preview (2:1 aspect ratio) */}
-          <div>
-            <div className='flex items-center justify-between mb-2'>
-              <span className='text-xs font-semibold text-studio-ink-muted uppercase tracking-wider'>
-                {t('workspace.shelf.coverPreview') ||
-                  t('common.components.workspaceCoverPicker.previewFallback')}
+        {/* Live Preview (2:1 aspect ratio) */}
+        <div>
+          <div className='flex items-center justify-between mb-2'>
+            <span className='text-xs font-semibold text-studio-ink-muted uppercase tracking-wider'>
+              {t('workspace.shelf.coverPreview') ||
+                t('common.components.workspaceCoverPicker.previewFallback')}
+            </span>
+            {choice && (
+              <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent-text'>
+                <Check className='w-3.5 h-3.5' aria-hidden='true' />
+                <span>{t('common.components.workspaceCoverPicker.hasChanges')}</span>
               </span>
-              {choice && (
-                <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent-text'>
-                  <Check className='w-3.5 h-3.5' aria-hidden='true' />
-                  <span>{t('common.components.workspaceCoverPicker.hasChanges')}</span>
-                </span>
-              )}
-            </div>
-            <div className='relative aspect-[2/1] w-full rounded-xl overflow-hidden border border-studio-line bg-studio-paper shadow-inner'>
-              {renderPreview()}
-            </div>
+            )}
           </div>
+          <div className='relative aspect-[2/1] w-full rounded-xl overflow-hidden border border-studio-line bg-studio-paper shadow-inner'>
+            {renderPreview()}
+          </div>
+        </div>
 
-          {/* Upload Dropzone */}
-          <div>
-            <input
-              ref={fileInputRef}
-              type='file'
-              accept='image/png,image/jpeg,image/webp'
-              className='sr-only'
-              onChange={(e) => handleFileChange(e.target.files?.[0])}
-              disabled={saving}
-            />
+        {/* Upload Dropzone */}
+        <div>
+          <input
+            ref={fileInputRef}
+            type='file'
+            accept='image/png,image/jpeg,image/webp'
+            className='sr-only'
+            onChange={(e) => handleFileChange(e.target.files?.[0])}
+            disabled={saving}
+          />
 
-            <div
-              onDrop={handleDrop}
-              onDragOver={handleDragOver}
-              onClick={() => fileInputRef.current?.click()}
-              className='cursor-pointer border-2 border-dashed border-studio-line hover:border-studio-accent rounded-xl p-5 text-center bg-studio-paper-warm hover:bg-studio-accent-soft/40 transition-colors group'
+          <div
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onClick={() => fileInputRef.current?.click()}
+            className='cursor-pointer border-2 border-dashed border-studio-line hover:border-studio-accent rounded-xl p-5 text-center bg-studio-paper-warm hover:bg-studio-accent-soft/40 transition-colors group'
+          >
+            <div className='w-10 h-10 rounded-full bg-studio-paper group-hover:bg-studio-accent-soft text-studio-ink-subtle group-hover:text-studio-accent-text mx-auto flex items-center justify-center mb-2.5 transition-colors'>
+              <Upload className='w-5 h-5' aria-hidden='true' />
+            </div>
+            <p className='text-xs font-semibold text-studio-ink mb-1'>
+              {choice?.type === 'upload'
+                ? t('workspace.shelf.chooseDifferent')
+                : t('workspace.shelf.coverDropzone')}
+            </p>
+            <p className='text-xs text-studio-ink-subtle leading-normal'>
+              {t('workspace.shelf.coverHint', { max: coverLimit.maxMb })}
+            </p>
+          </div>
+        </div>
+
+        {/* Option to revert to default */}
+        {canRevert && (
+          <div className='flex items-center justify-between pt-1'>
+            <button
+              type='button'
+              onClick={() => {
+                setFileError(null);
+                setSaveError(null);
+                if (filePreview) {
+                  URL.revokeObjectURL(filePreview);
+                  setFilePreview(null);
+                }
+                setChoice({ type: 'remove' });
+              }}
+              disabled={saving || choice?.type === 'remove'}
+              className='ws-focus inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] hover:text-[#9A3412] hover:underline disabled:opacity-40 disabled:no-underline'
             >
-              <div className='w-10 h-10 rounded-full bg-studio-paper group-hover:bg-studio-accent-soft text-studio-ink-subtle group-hover:text-studio-accent-text mx-auto flex items-center justify-center mb-2.5 transition-colors'>
-                <Upload className='w-5 h-5' aria-hidden='true' />
-              </div>
-              <p className='text-xs font-semibold text-studio-ink mb-1'>
-                {choice?.type === 'upload'
-                  ? t('workspace.shelf.chooseDifferent')
-                  : t('workspace.shelf.coverDropzone')}
-              </p>
-              <p className='text-xs text-studio-ink-subtle leading-normal'>
-                {t('workspace.shelf.coverHint', { max: coverLimit.maxMb })}
-              </p>
-            </div>
+              <RotateCcw className='w-3.5 h-3.5' aria-hidden='true' />
+              <span>{t('workspace.shelf.removeCover')}</span>
+            </button>
           </div>
+        )}
 
-          {/* Option to revert to default */}
-          {canRevert && (
-            <div className='flex items-center justify-between pt-1'>
-              <button
-                type='button'
-                onClick={() => {
-                  setFileError(null);
-                  setSaveError(null);
-                  if (filePreview) {
-                    URL.revokeObjectURL(filePreview);
-                    setFilePreview(null);
-                  }
-                  setChoice({ type: 'remove' });
-                }}
-                disabled={saving || choice?.type === 'remove'}
-                className='ws-focus inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] hover:text-[#9A3412] hover:underline disabled:opacity-40 disabled:no-underline'
-              >
-                <RotateCcw className='w-3.5 h-3.5' aria-hidden='true' />
-                <span>{t('workspace.shelf.removeCover')}</span>
-              </button>
-            </div>
-          )}
-
-          {/* Error messages */}
-          {fileError && (
-            <Alert tone='danger' className='text-xs'>
-              {fileError}
-            </Alert>
-          )}
-          {saveError && (
-            <Alert tone='danger' className='text-xs'>
-              {saveError}
-            </Alert>
-          )}
+        {/* Error messages */}
+        {fileError && (
+          <Alert tone='danger' className='text-xs'>
+            {fileError}
+          </Alert>
+        )}
+        {saveError && (
+          <Alert tone='danger' className='text-xs'>
+            {saveError}
+          </Alert>
+        )}
       </div>
     </Modal>
   );

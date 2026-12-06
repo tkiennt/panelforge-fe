@@ -145,80 +145,80 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
       }
     >
       <div>
-          {loading && (
-            <div className='py-12 flex flex-col items-center justify-center text-xs text-studio-ink-subtle gap-2'>
-              <Clock className='w-5 h-5 animate-spin text-orange-500' />
-              <span>{t('common.modals.chapterReviews.loading')}</span>
-            </div>
-          )}
+        {loading && (
+          <div className='py-12 flex flex-col items-center justify-center text-xs text-studio-ink-subtle gap-2'>
+            <Clock className='w-5 h-5 animate-spin text-orange-500' />
+            <span>{t('common.modals.chapterReviews.loading')}</span>
+          </div>
+        )}
 
-          {error && (
-            <div className='p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl'>
-              {error}
-            </div>
-          )}
+        {error && (
+          <div className='p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl'>
+            {error}
+          </div>
+        )}
 
-          {!loading && !error && reviews.length === 0 && (
-            <div className='py-12 text-center text-xs text-studio-ink-subtle'>
-              {t('common.modals.chapterReviews.empty')}
-            </div>
-          )}
+        {!loading && !error && reviews.length === 0 && (
+          <div className='py-12 text-center text-xs text-studio-ink-subtle'>
+            {t('common.modals.chapterReviews.empty')}
+          </div>
+        )}
 
-          {!loading && !error && reviews.length > 0 && (
-            <div className='relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E7E7E7]'>
-              {reviews.map((rev) => {
-                const config = getActionConfig(rev.action);
-                return (
-                  <div key={rev.id} className='relative group'>
-                    {/* Bullet marker */}
-                    <div
-                      className={`absolute -left-[27px] top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-xs ${config.dotBg}`}
-                    />
+        {!loading && !error && reviews.length > 0 && (
+          <div className='relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E7E7E7]'>
+            {reviews.map((rev) => {
+              const config = getActionConfig(rev.action);
+              return (
+                <div key={rev.id} className='relative group'>
+                  {/* Bullet marker */}
+                  <div
+                    className={`absolute -left-[27px] top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-xs ${config.dotBg}`}
+                  />
 
-                    <div className='bg-studio-paper-warm border border-studio-line-soft rounded-xl p-3.5 space-y-2 group-hover:border-neutral-400 transition-colors'>
-                      <div className='flex items-center justify-between gap-2 flex-wrap'>
-                        <div className='flex items-center gap-2'>
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${config.color}`}
-                          >
-                            {config.icon}
-                            {config.label}
-                          </span>
-                          <span className='text-xs text-studio-ink-subtle font-mono'>
-                            v.{rev.chapterVersion}
-                          </span>
-                        </div>
+                  <div className='bg-studio-paper-warm border border-studio-line-soft rounded-xl p-3.5 space-y-2 group-hover:border-neutral-400 transition-colors'>
+                    <div className='flex items-center justify-between gap-2 flex-wrap'>
+                      <div className='flex items-center gap-2'>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${config.color}`}
+                        >
+                          {config.icon}
+                          {config.label}
+                        </span>
                         <span className='text-xs text-studio-ink-subtle font-mono'>
-                          {formatDate(rev.createdAt)}
+                          v.{rev.chapterVersion}
                         </span>
                       </div>
-
-                      <p className='text-xs text-studio-ink-muted'>{config.desc}</p>
-
-                      {rev.comment && (
-                        <div className='p-2.5 bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink mt-1 space-y-0.5'>
-                          <div className='text-xs font-bold text-studio-ink-subtle uppercase tracking-wider'>
-                            {t('common.modals.chapterReviews.commentLabel')}
-                          </div>
-                          <p className='whitespace-pre-wrap leading-relaxed'>{rev.comment}</p>
-                        </div>
-                      )}
-
-                      {rev.scheduledAt && (
-                        <div className='flex items-center gap-1.5 text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg p-2 font-medium'>
-                          <Calendar className='w-3.5 h-3.5 shrink-0' />
-                          <span>
-                            {t('common.modals.chapterReviews.scheduledAt')}{' '}
-                            <strong>{formatDate(rev.scheduledAt)}</strong>
-                          </span>
-                        </div>
-                      )}
+                      <span className='text-xs text-studio-ink-subtle font-mono'>
+                        {formatDate(rev.createdAt)}
+                      </span>
                     </div>
+
+                    <p className='text-xs text-studio-ink-muted'>{config.desc}</p>
+
+                    {rev.comment && (
+                      <div className='p-2.5 bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink mt-1 space-y-0.5'>
+                        <div className='text-xs font-bold text-studio-ink-subtle uppercase tracking-wider'>
+                          {t('common.modals.chapterReviews.commentLabel')}
+                        </div>
+                        <p className='whitespace-pre-wrap leading-relaxed'>{rev.comment}</p>
+                      </div>
+                    )}
+
+                    {rev.scheduledAt && (
+                      <div className='flex items-center gap-1.5 text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg p-2 font-medium'>
+                        <Calendar className='w-3.5 h-3.5 shrink-0' />
+                        <span>
+                          {t('common.modals.chapterReviews.scheduledAt')}{' '}
+                          <strong>{formatDate(rev.scheduledAt)}</strong>
+                        </span>
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </Modal>
   );

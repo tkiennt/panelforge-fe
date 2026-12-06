@@ -26,7 +26,17 @@ import {
   type PlatformBankAccountDto,
 } from '@/services/payment.service';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, DataTable, Modal, PageHeader, SearchInput, Spinner, Textarea } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  DataTable,
+  Modal,
+  PageHeader,
+  SearchInput,
+  Spinner,
+  Textarea,
+} from '@/shared/ui';
 import { getApiErrorMessage } from '@/lib/api-error';
 
 const SAMPLE_ORDER_CODE = 'PF123456';
@@ -667,131 +677,127 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
               </tr>
             </thead>
             <tbody>
-                {txLoading ? (
-                  <tr>
-                    <td colSpan={7} className='py-10 text-center text-studio-ink-subtle'>
-                      <Spinner
-                        size='md'
-                        tone='muted'
-                        label={t('common.loading')}
-                        className='mx-auto'
-                      />
-                    </td>
-                  </tr>
-                ) : transactions.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className='py-10 text-center text-studio-ink-subtle'>
-                      {t('table.emptyTitle')}
-                    </td>
-                  </tr>
-                ) : (
-                  transactions.map((tx) => {
-                    const busy = actionLoadingId === tx.id;
-                    const typeName = t(TYPE_LABEL_KEYS[tx.type] ?? 'type.chapterUnlock');
-                    return (
-                      <tr key={tx.id} className='hover:bg-studio-paper-warm'>
-                        <td className='px-4 py-3 font-mono font-bold text-studio-ink'>
+              {txLoading ? (
+                <tr>
+                  <td colSpan={7} className='py-10 text-center text-studio-ink-subtle'>
+                    <Spinner
+                      size='md'
+                      tone='muted'
+                      label={t('common.loading')}
+                      className='mx-auto'
+                    />
+                  </td>
+                </tr>
+              ) : transactions.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className='py-10 text-center text-studio-ink-subtle'>
+                    {t('table.emptyTitle')}
+                  </td>
+                </tr>
+              ) : (
+                transactions.map((tx) => {
+                  const busy = actionLoadingId === tx.id;
+                  const typeName = t(TYPE_LABEL_KEYS[tx.type] ?? 'type.chapterUnlock');
+                  return (
+                    <tr key={tx.id} className='hover:bg-studio-paper-warm'>
+                      <td className='px-4 py-3 font-mono font-bold text-studio-ink'>
+                        <div className='inline-flex items-center gap-1.5'>
+                          <span>{tx.orderCode}</span>
+                          {tx.qrImageUrl && (
+                            <button
+                              type='button'
+                              onClick={() => setPreviewQrTx(tx)}
+                              title={t('actions.viewQr')}
+                              aria-label={t('actions.viewQr')}
+                              className='p-1 rounded hover:bg-studio-accent/10 text-studio-ink-subtle hover:text-studio-accent cursor-pointer'
+                            >
+                              <QrCode className='w-3.5 h-3.5' />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td className='px-4 py-3'>
+                        <div className='font-semibold text-studio-ink'>
+                          {tx.readerName || t('table.unknownReader')}
+                        </div>
+                        <div className='text-xs text-studio-ink-subtle'>
+                          {tx.readerEmail || '—'}
+                        </div>
+                      </td>
+                      <td className='px-4 py-3'>
+                        <div className='font-medium text-studio-ink'>{typeName}</div>
+                        <div className='text-xs text-studio-ink-subtle'>
+                          {tx.seriesTitle
+                            ? `${tx.seriesTitle}${tx.chapterNumber != null ? ` · Ch. ${tx.chapterNumber}` : ''}`
+                            : DETAIL_LABEL_KEYS[tx.type]
+                              ? t(DETAIL_LABEL_KEYS[tx.type]!)
+                              : '—'}
+                        </div>
+                      </td>
+                      <td className='px-4 py-3 text-right font-mono font-bold text-studio-ink'>
+                        {formatVnd(tx.amountVnd)}
+                      </td>
+                      <td className='px-4 py-3 font-mono text-xs text-studio-ink-subtle'>
+                        {tx.createdAt
+                          ? new Date(tx.createdAt).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')
+                          : '—'}
+                      </td>
+                      <td className='px-4 py-3'>
+                        {tx.status === 'Pending' ? (
+                          <Badge tone='warning' size='sm' className='gap-1 font-semibold'>
+                            <Clock className='w-3 h-3' />
+                            {t('status.pending')}
+                          </Badge>
+                        ) : tx.status === 'Approved' ? (
+                          <Badge tone='success' size='sm' className='gap-1 font-semibold'>
+                            <CheckCircle2 className='w-3 h-3' />
+                            {t('status.approved')}
+                          </Badge>
+                        ) : (
+                          <Badge tone='danger' size='sm' className='gap-1 font-semibold'>
+                            <XCircle className='w-3 h-3' />
+                            {tx.status === 'Rejected' ? t('status.rejected') : t('status.expired')}
+                          </Badge>
+                        )}
+                      </td>
+                      <td className='px-4 py-3 text-right'>
+                        {tx.status === 'Pending' && !workspaceId ? (
                           <div className='inline-flex items-center gap-1.5'>
-                            <span>{tx.orderCode}</span>
-                            {tx.qrImageUrl && (
-                              <button
-                                type='button'
-                                onClick={() => setPreviewQrTx(tx)}
-                                title={t('actions.viewQr')}
-                                aria-label={t('actions.viewQr')}
-                                className='p-1 rounded hover:bg-studio-accent/10 text-studio-ink-subtle hover:text-studio-accent cursor-pointer'
-                              >
-                                <QrCode className='w-3.5 h-3.5' />
-                              </button>
-                            )}
+                            <button
+                              type='button'
+                              disabled={busy}
+                              onClick={() => void handleApproveTx(tx)}
+                              className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50'
+                            >
+                              {busy ? (
+                                <Spinner size='sm' tone='current' />
+                              ) : (
+                                <Check className='w-3.5 h-3.5' />
+                              )}
+                              <span>{t('actions.approve')}</span>
+                            </button>
+                            <button
+                              type='button'
+                              disabled={busy}
+                              onClick={() => {
+                                setRejectTx(tx);
+                                setRejectionReason(t('reject.defaultReason'));
+                              }}
+                              className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium cursor-pointer disabled:opacity-50'
+                            >
+                              <X className='w-3.5 h-3.5' />
+                              <span>{t('actions.reject')}</span>
+                            </button>
                           </div>
-                        </td>
-                        <td className='px-4 py-3'>
-                          <div className='font-semibold text-studio-ink'>
-                            {tx.readerName || t('table.unknownReader')}
-                          </div>
-                          <div className='text-xs text-studio-ink-subtle'>
-                            {tx.readerEmail || '—'}
-                          </div>
-                        </td>
-                        <td className='px-4 py-3'>
-                          <div className='font-medium text-studio-ink'>{typeName}</div>
-                          <div className='text-xs text-studio-ink-subtle'>
-                            {tx.seriesTitle
-                              ? `${tx.seriesTitle}${tx.chapterNumber != null ? ` · Ch. ${tx.chapterNumber}` : ''}`
-                              : DETAIL_LABEL_KEYS[tx.type]
-                                ? t(DETAIL_LABEL_KEYS[tx.type]!)
-                                : '—'}
-                          </div>
-                        </td>
-                        <td className='px-4 py-3 text-right font-mono font-bold text-studio-ink'>
-                          {formatVnd(tx.amountVnd)}
-                        </td>
-                        <td className='px-4 py-3 font-mono text-xs text-studio-ink-subtle'>
-                          {tx.createdAt
-                            ? new Date(tx.createdAt).toLocaleString(
-                                lang === 'en' ? 'en-US' : 'vi-VN',
-                              )
-                            : '—'}
-                        </td>
-                        <td className='px-4 py-3'>
-                          {tx.status === 'Pending' ? (
-                            <Badge tone='warning' size='sm' className='gap-1 font-semibold'>
-                              <Clock className='w-3 h-3' />
-                              {t('status.pending')}
-                            </Badge>
-                          ) : tx.status === 'Approved' ? (
-                            <Badge tone='success' size='sm' className='gap-1 font-semibold'>
-                              <CheckCircle2 className='w-3 h-3' />
-                              {t('status.approved')}
-                            </Badge>
-                          ) : (
-                            <Badge tone='danger' size='sm' className='gap-1 font-semibold'>
-                              <XCircle className='w-3 h-3' />
-                              {tx.status === 'Rejected'
-                                ? t('status.rejected')
-                                : t('status.expired')}
-                            </Badge>
-                          )}
-                        </td>
-                        <td className='px-4 py-3 text-right'>
-                          {tx.status === 'Pending' && !workspaceId ? (
-                            <div className='inline-flex items-center gap-1.5'>
-                              <button
-                                type='button'
-                                disabled={busy}
-                                onClick={() => void handleApproveTx(tx)}
-                                className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50'
-                              >
-                                {busy ? (
-                                  <Spinner size='sm' tone='current' />
-                                ) : (
-                                  <Check className='w-3.5 h-3.5' />
-                                )}
-                                <span>{t('actions.approve')}</span>
-                              </button>
-                              <button
-                                type='button'
-                                disabled={busy}
-                                onClick={() => {
-                                  setRejectTx(tx);
-                                  setRejectionReason(t('reject.defaultReason'));
-                                }}
-                                className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium cursor-pointer disabled:opacity-50'
-                              >
-                                <X className='w-3.5 h-3.5' />
-                                <span>{t('actions.reject')}</span>
-                              </button>
-                            </div>
-                          ) : (
-                            <span className='text-studio-ink-faint'>—</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
+                        ) : (
+                          <span className='text-studio-ink-faint'>—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
           </DataTable>
         </div>
       )}

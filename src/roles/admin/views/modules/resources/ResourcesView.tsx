@@ -159,7 +159,8 @@ export const ResourcesView: React.FC = () => {
         items={VIEWS.map((v) => ({
           id: v,
           label: t(`admin.resources.tabs.${v}`),
-          count: v === 'requests' && overview?.pendingRequests ? overview.pendingRequests : undefined,
+          count:
+            v === 'requests' && overview?.pendingRequests ? overview.pendingRequests : undefined,
         }))}
       />
 

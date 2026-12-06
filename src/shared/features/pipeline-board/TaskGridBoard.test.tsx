@@ -3061,11 +3061,15 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       // Bộ lọc trạng thái nhanh
       expect(view.getByTestId('task-grid-status-filters')).toBeInTheDocument();
       fireEvent.click(view.getByTestId('task-grid-filter-unassigned'));
-      expect(view.getByTestId(`task-cell-${mockGrid.stages[0].id}-${mockGrid.pages[0].id}`).className).not.toContain('opacity-35');
+      expect(
+        view.getByTestId(`task-cell-${mockGrid.stages[0].id}-${mockGrid.pages[0].id}`).className,
+      ).not.toContain('opacity-35');
 
       // Chọn nhanh cả hàng Trang 1
       fireEvent.click(view.getByTestId('select-row-page-1'));
-      const firstCell = view.getByTestId(`task-cell-${mockGrid.stages[0].id}-${mockGrid.pages[0].id}`);
+      const firstCell = view.getByTestId(
+        `task-cell-${mockGrid.stages[0].id}-${mockGrid.pages[0].id}`,
+      );
       expect(within(firstCell).getByRole('checkbox')).toBeChecked();
     });
   });

@@ -166,7 +166,9 @@ describe('LettererPropertyPanel (L10)', () => {
     fireEvent.change(screen.getByTestId('lettering-sfx-warp'), { target: { value: 'arc' } });
     expect(onChangeStyle).toHaveBeenCalledWith(expect.objectContaining({ warp: 'arc' }));
 
-    fireEvent.change(screen.getByTestId('lettering-sfx-color-picker'), { target: { value: '#1234ab' } });
+    fireEvent.change(screen.getByTestId('lettering-sfx-color-picker'), {
+      target: { value: '#1234ab' },
+    });
     expect(onChangeStyle).toHaveBeenCalledWith({ color: '#1234AB' });
   });
 

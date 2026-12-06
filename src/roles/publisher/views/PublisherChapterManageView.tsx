@@ -123,37 +123,37 @@ export const PublisherChapterManageView: React.FC = () => {
     <div className='p-6 max-w-7xl mx-auto space-y-5'>
       <PageHeader
         eyebrow={
-            <div className='flex flex-wrap items-center gap-3 normal-case tracking-normal font-normal'>
-              <Link
-                to={publisherPaths.seriesPricing(workspaceId, seriesId)}
-                className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
-              >
-                <ArrowLeft className='w-3.5 h-3.5' />
-                {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
-              </Link>
-              <span className='text-xs text-studio-ink-faint'>|</span>
-              <Link
-                to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
-                className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
-              >
-                {t('manage.backToSeries')}
-              </Link>
-            </div>
-          }
-          title={
-            <>
-              {manage ? t('insights.chapterLabel', { number: manage.chapterNumber }) : '…'}
-              {manage?.title && (
-                <span className='font-normal text-studio-ink-muted'> · {manage.title}</span>
-              )}
-            </>
-          }
-          description={
-            manage
-              ? `${t('manage.pagesCount', { count: manage.pages.length })}${!manage.isPublished ? ` · ${t('insights.unpublished')}` : ''}`
-              : undefined
-          }
-        />
+          <div className='flex flex-wrap items-center gap-3 normal-case tracking-normal font-normal'>
+            <Link
+              to={publisherPaths.seriesPricing(workspaceId, seriesId)}
+              className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
+            >
+              <ArrowLeft className='w-3.5 h-3.5' />
+              {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
+            </Link>
+            <span className='text-xs text-studio-ink-faint'>|</span>
+            <Link
+              to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
+              className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
+            >
+              {t('manage.backToSeries')}
+            </Link>
+          </div>
+        }
+        title={
+          <>
+            {manage ? t('insights.chapterLabel', { number: manage.chapterNumber }) : '…'}
+            {manage?.title && (
+              <span className='font-normal text-studio-ink-muted'> · {manage.title}</span>
+            )}
+          </>
+        }
+        description={
+          manage
+            ? `${t('manage.pagesCount', { count: manage.pages.length })}${!manage.isPublished ? ` · ${t('insights.unpublished')}` : ''}`
+            : undefined
+        }
+      />
 
       <div className='flex flex-col md:flex-row gap-5'>
         <nav aria-label={t('manage.sidebarManage')} className='md:w-56 shrink-0 space-y-4'>
@@ -439,7 +439,9 @@ const EditionsSection: React.FC<{
               <span className='inline-flex items-center gap-1.5'>
                 <span>{formatContentLanguageName(l, uiLang)}</span>
                 {l === originalLanguage && (
-                  <span className='text-xs opacity-75'>{uiLang === 'en' ? '(Source)' : '(Gốc)'}</span>
+                  <span className='text-xs opacity-75'>
+                    {uiLang === 'en' ? '(Source)' : '(Gốc)'}
+                  </span>
                 )}
                 {!ed?.isMonetizationConfigured && (
                   <span

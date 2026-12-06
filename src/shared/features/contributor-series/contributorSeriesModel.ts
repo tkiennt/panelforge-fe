@@ -51,7 +51,8 @@ export interface StageProgressRow {
 
 const isTranslation = (task: BoardTask) => Boolean(task.languageCode);
 const isOpen = (task: BoardTask) => task.status !== 'Approved' && task.status !== 'Cancelled';
-const awaitsReview = (task: BoardTask) => task.status === 'Submitted' || task.status === 'UnderReview';
+const awaitsReview = (task: BoardTask) =>
+  task.status === 'Submitted' || task.status === 'UnderReview';
 
 const emptyCounts = (): Required<StageCounts> => ({
   done: 0,
@@ -81,20 +82,23 @@ function waitingOf(
   myTasks: readonly BoardTask[],
 ): ChapterWaiting {
   if (!chapter.status || chapter.status === 'PreProduction') {
-    return { kind: chapter.isScriptFrozen || chapter.scriptStatus === 'Frozen' ? 'start' : 'script' };
+    return {
+      kind: chapter.isScriptFrozen || chapter.scriptStatus === 'Frozen' ? 'start' : 'script',
+    };
   }
   const myOpen = myTasks.filter(isOpen);
 
   const blocked = myOpen.filter((t) => t.awaitingStageName);
-  const actionable = myOpen.filter(
-    (t) => !t.awaitingStageName && !awaitsReview(t),
-  );
+  const actionable = myOpen.filter((t) => !t.awaitingStageName && !awaitsReview(t));
   if (actionable.length > 0) return { kind: 'mine' };
 
   if (blocked.length > 0) {
     const stage = blocked[0].awaitingStageName as string;
     const pages = new Set(
-      blocked.filter((t) => t.awaitingStageName === stage).map((t) => t.pageId).filter(Boolean),
+      blocked
+        .filter((t) => t.awaitingStageName === stage)
+        .map((t) => t.pageId)
+        .filter(Boolean),
     );
     const upstream = chapterTasks.filter(
       (t) =>
@@ -105,7 +109,7 @@ function waitingOf(
     return {
       kind: 'stage',
       stage,
-      holders: unique(upstream.map((t) => awaitsReview(t) ? t.reviewerName : t.assigneeName)),
+      holders: unique(upstream.map((t) => (awaitsReview(t) ? t.reviewerName : t.assigneeName))),
       unassigned: upstream.some((t) => !t.assigneeUserId),
     };
   }
@@ -123,7 +127,7 @@ function waitingOf(
   return {
     kind: 'stage',
     stage: current[0].stageName,
-    holders: unique(current.map((t) => awaitsReview(t) ? t.reviewerName : t.assigneeName)),
+    holders: unique(current.map((t) => (awaitsReview(t) ? t.reviewerName : t.assigneeName))),
     unassigned: current.some((t) => !t.assigneeUserId),
   };
 }

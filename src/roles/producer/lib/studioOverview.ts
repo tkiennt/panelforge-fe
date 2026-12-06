@@ -319,49 +319,64 @@ export function buildStudioSeriesRisks(sources: readonly StudioSeriesRiskSource[
   const stillOpen = (status?: string | null) =>
     status !== 'Archived' && status !== 'HandedOffAndPublished';
 
-  return sources.flatMap(({ seriesId, title, chapters, progress }) => {
-    const deadlines = new Map(
-      (progress?.chapters ?? [])
-        .filter((chapter) => stillOpen(chapter.status))
-        .map((chapter) => [chapter.chapterId, chapter.targetReleaseDate]),
-    );
-    for (const info of chapters ?? []) {
-      const { chapter, targetReleaseDate } = info;
-      if (!stillOpen(chapter.status)) deadlines.delete(chapter.id);
-      else deadlines.set(
-        chapter.id,
-        targetReleaseDate ?? chapter.targetReleaseDate ?? deadlines.get(chapter.id) ?? null,
+  return sources
+    .flatMap(({ seriesId, title, chapters, progress }) => {
+      const deadlines = new Map(
+        (progress?.chapters ?? [])
+          .filter((chapter) => stillOpen(chapter.status))
+          .map((chapter) => [chapter.chapterId, chapter.targetReleaseDate]),
       );
-    }
+      for (const info of chapters ?? []) {
+        const { chapter, targetReleaseDate } = info;
+        if (!stillOpen(chapter.status)) deadlines.delete(chapter.id);
+        else
+          deadlines.set(
+            chapter.id,
+            targetReleaseDate ?? chapter.targetReleaseDate ?? deadlines.get(chapter.id) ?? null,
+          );
+      }
 
-    let overdueTasks = 0;
-    let overdueChanges = 0;
-    for (const chapter of progress?.chapters ?? []) {
-      if (!deadlines.has(chapter.chapterId)) continue;
-      overdueTasks += chapter.overdueAssignments ?? 0;
-      overdueChanges += chapter.overdueChangeRequests ?? 0;
-    }
+      let overdueTasks = 0;
+      let overdueChanges = 0;
+      for (const chapter of progress?.chapters ?? []) {
+        if (!deadlines.has(chapter.chapterId)) continue;
+        overdueTasks += chapter.overdueAssignments ?? 0;
+        overdueChanges += chapter.overdueChangeRequests ?? 0;
+      }
 
-    let overdueChapters = 0;
-    let dueSoon = 0;
-    let earliest = Number.POSITIVE_INFINITY;
-    for (const value of deadlines.values()) {
-      const bucket = workDeadlineBucket(value, now);
-      if (bucket === 'overdue') overdueChapters++;
-      else if (bucket === 'soon') dueSoon++;
-      else continue;
-      earliest = Math.min(earliest, new Date(value!).getTime());
-    }
-    const overdueCount = overdueTasks + overdueChanges + overdueChapters;
-    return overdueCount || dueSoon
-      ? [{ seriesId, title, overdueTasks, overdueChanges, overdueChapters, dueSoon, overdueCount, earliest }]
-      : [];
-  }).sort((a, b) =>
-    Number(b.overdueCount > 0) - Number(a.overdueCount > 0) ||
-    a.earliest - b.earliest ||
-    b.overdueCount - a.overdueCount ||
-    b.dueSoon - a.dueSoon,
-  );
+      let overdueChapters = 0;
+      let dueSoon = 0;
+      let earliest = Number.POSITIVE_INFINITY;
+      for (const value of deadlines.values()) {
+        const bucket = workDeadlineBucket(value, now);
+        if (bucket === 'overdue') overdueChapters++;
+        else if (bucket === 'soon') dueSoon++;
+        else continue;
+        earliest = Math.min(earliest, new Date(value!).getTime());
+      }
+      const overdueCount = overdueTasks + overdueChanges + overdueChapters;
+      return overdueCount || dueSoon
+        ? [
+            {
+              seriesId,
+              title,
+              overdueTasks,
+              overdueChanges,
+              overdueChapters,
+              dueSoon,
+              overdueCount,
+              earliest,
+            },
+          ]
+        : [];
+    })
+    .sort(
+      (a, b) =>
+        Number(b.overdueCount > 0) - Number(a.overdueCount > 0) ||
+        a.earliest - b.earliest ||
+        b.overdueCount - a.overdueCount ||
+        b.dueSoon - a.dueSoon,
+    );
 }
 
 /**

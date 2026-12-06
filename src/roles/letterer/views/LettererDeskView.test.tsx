@@ -256,63 +256,66 @@ describe('LettererDeskView', () => {
   });
 
   // Bố cục mới (lt-03): bàn chữ riêng thay cho bàn vẽ Artist; đọc ?page=N để chọn trang mở đầu.
-  it.each(['script', 'grid'] as const)('render bàn chữ với chương có việc của mình và mở đúng trang theo ?page= (%s)', async (tab) => {
-    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
-      {
-        id: 'page-1',
-        chapterId: 'chap-1',
-        pageNumber: 1,
-        layoutFormat: 'StandardPage',
-        widthPx: 1200,
-        heightPx: 1800,
-        dpi: 600,
-        elementsCount: 0,
-      },
-      {
-        id: 'page-2',
-        chapterId: 'chap-1',
-        pageNumber: 2,
-        layoutFormat: 'StandardPage',
-        widthPx: 1200,
-        heightPx: 1800,
-        dpi: 600,
-        elementsCount: 0,
-      },
-    ]);
+  it.each(['script', 'grid'] as const)(
+    'render bàn chữ với chương có việc của mình và mở đúng trang theo ?page= (%s)',
+    async (tab) => {
+      vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+        {
+          id: 'page-1',
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          layoutFormat: 'StandardPage',
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 600,
+          elementsCount: 0,
+        },
+        {
+          id: 'page-2',
+          chapterId: 'chap-1',
+          pageNumber: 2,
+          layoutFormat: 'StandardPage',
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 600,
+          elementsCount: 0,
+        },
+      ]);
 
-    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pageId) =>
-      pageId === 'page-2'
-        ? [
-            {
-              id: 'panel-2',
-              pageId,
-              panelNumber: 1,
-              readingOrder: 1,
-              boundingBox: JSON.stringify({ normalized: { x: 0.15, y: 0.2, w: 0.7, h: 0.4 } }),
-              createdAt: '2026-12-01T00:00:00Z',
-            },
-          ]
-        : [],
-    );
-    renderDesk('LETTERER', `${DESK_URL}&page=2&from=${tab}`);
+      vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pageId) =>
+        pageId === 'page-2'
+          ? [
+              {
+                id: 'panel-2',
+                pageId,
+                panelNumber: 1,
+                readingOrder: 1,
+                boundingBox: JSON.stringify({ normalized: { x: 0.15, y: 0.2, w: 0.7, h: 0.4 } }),
+                createdAt: '2026-12-01T00:00:00Z',
+              },
+            ]
+          : [],
+      );
+      renderDesk('LETTERER', `${DESK_URL}&page=2&from=${tab}`);
 
-    expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
-    expect(await screen.findByTestId('letterer-dialogue-tools')).toBeInTheDocument();
-    expect(await screen.findByRole('option', { name: /Ch\.1 · Khởi đầu/i })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent('Trang 2');
-    });
-    const frame = await screen.findByTestId('canvas-panel-frame-1');
-    expect(frame).toHaveStyle({ left: '15%', top: '20%', width: '70%', height: '40%' });
-    const guidesToggle = screen.getByRole('button', { name: 'Khung truyện' });
-    fireEvent.click(guidesToggle);
-    expect(guidesToggle).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
-    expect(await screen.findByTestId('production-target')).toHaveTextContent(
-      `chapter=chap-1&tab=${tab}&page=2`,
-    );
-  });
+      expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
+      expect(await screen.findByTestId('letterer-dialogue-tools')).toBeInTheDocument();
+      expect(await screen.findByRole('option', { name: /Ch\.1 · Khởi đầu/i })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent('Trang 2');
+      });
+      const frame = await screen.findByTestId('canvas-panel-frame-1');
+      expect(frame).toHaveStyle({ left: '15%', top: '20%', width: '70%', height: '40%' });
+      const guidesToggle = screen.getByRole('button', { name: 'Khung truyện' });
+      fireEvent.click(guidesToggle);
+      expect(guidesToggle).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
+      expect(await screen.findByTestId('production-target')).toHaveTextContent(
+        `chapter=chap-1&tab=${tab}&page=2`,
+      );
+    },
+  );
 
   const mockMyLetterCell = (status: string) =>
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({

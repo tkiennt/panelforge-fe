@@ -286,7 +286,6 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
       >
         {previewEntry && (
           <div className='space-y-3 font-sans'>
-
             {/* Ảnh lớn */}
             <div className='w-full h-52 rounded-xl bg-studio-paper-warm border border-studio-line-soft overflow-hidden flex items-center justify-center'>
               {previewImage ? (

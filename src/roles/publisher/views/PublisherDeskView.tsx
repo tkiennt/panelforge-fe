@@ -218,8 +218,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         }
         description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
           studio:
-            workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ??
-            t('desk.thisStudio'),
+            workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ?? t('desk.thisStudio'),
         })}
         actions={
           <div className='flex items-center gap-2.5 flex-wrap'>

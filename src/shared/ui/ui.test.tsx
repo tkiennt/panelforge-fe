@@ -643,7 +643,11 @@ describe('UIQ-10 shared primitives', () => {
       />,
     );
     const input = screen.getByRole('searchbox', { name: 'Tìm panel' });
-    expect(input).toHaveClass('border-[var(--sb-border)]', 'bg-[var(--sb-hover)]', 'text-[var(--sb-text)]');
+    expect(input).toHaveClass(
+      'border-[var(--sb-border)]',
+      'bg-[var(--sb-hover)]',
+      'text-[var(--sb-text)]',
+    );
     expect(screen.getByRole('button', { name: 'Xóa' })).toHaveClass('text-[var(--sb-muted)]');
   });
 
@@ -653,7 +657,9 @@ describe('UIQ-10 shared primitives', () => {
       render(
         <>
           <Badge tone='brand'>Soft</Badge>
-          <Badge tone='brand' appearance='solid'>Solid</Badge>
+          <Badge tone='brand' appearance='solid'>
+            Solid
+          </Badge>
           <Card data-testid='dark-card'>
             <CardBody>Dark Card</CardBody>
           </Card>
@@ -664,9 +670,18 @@ describe('UIQ-10 shared primitives', () => {
       );
       expect(screen.getByText('Soft')).toHaveClass('dark:bg-orange-950/40', 'dark:text-orange-300');
       expect(screen.getByText('Solid')).toHaveClass('dark:bg-orange-500', 'dark:text-stone-950');
-      expect(screen.getByTestId('dark-card')).toHaveClass('bg-studio-paper-pure', 'border-studio-line-soft');
-      expect(screen.getByRole('button', { name: 'Secondary' })).toHaveClass('bg-studio-paper-pure', 'text-studio-ink');
-      expect(screen.getByRole('textbox', { name: 'Dark input' })).toHaveClass('bg-studio-paper-pure', 'text-studio-ink');
+      expect(screen.getByTestId('dark-card')).toHaveClass(
+        'bg-studio-paper-pure',
+        'border-studio-line-soft',
+      );
+      expect(screen.getByRole('button', { name: 'Secondary' })).toHaveClass(
+        'bg-studio-paper-pure',
+        'text-studio-ink',
+      );
+      expect(screen.getByRole('textbox', { name: 'Dark input' })).toHaveClass(
+        'bg-studio-paper-pure',
+        'text-studio-ink',
+      );
     } finally {
       delete document.documentElement.dataset.theme;
     }

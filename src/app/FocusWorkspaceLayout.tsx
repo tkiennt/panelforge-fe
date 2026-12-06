@@ -802,11 +802,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   const activeChapterId = headerConfig?.currentChapterId ?? chapterId ?? undefined;
 
   const contributor = ['WRITER', 'ARTIST', 'LETTERER'].includes(effectiveRole);
-  const { todos, isLoading: todosLoading, isError: todosError } =
-    useMyTodos(Boolean(contributor && workspaceId && seriesId));
-  const myWorkCount = !todosLoading && !todosError && contributor
-    ? todos.filter((todo) => todo.workspaceId === workspaceId && todo.seriesId === seriesId).length
-    : undefined;
+  const {
+    todos,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos(Boolean(contributor && workspaceId && seriesId));
+  const myWorkCount =
+    !todosLoading && !todosError && contributor
+      ? todos.filter((todo) => todo.workspaceId === workspaceId && todo.seriesId === seriesId)
+          .length
+      : undefined;
 
   // Cùng hàm dựng sidebar với khung studio (plan 17 §3.7) để đi qua lại không đổi mục.
   const navSections = useMemo(() => {

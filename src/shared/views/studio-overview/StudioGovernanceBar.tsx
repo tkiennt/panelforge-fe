@@ -199,7 +199,9 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                 <ProgressBar
                   value={storagePercent}
                   max={100}
-                  tone={storagePercent >= 90 ? 'danger' : storagePercent >= 75 ? 'warning' : 'brand'}
+                  tone={
+                    storagePercent >= 90 ? 'danger' : storagePercent >= 75 ? 'warning' : 'brand'
+                  }
                   label={t('workspace.governance.usedPercent', { percent: storagePercent })}
                 />
               )}
@@ -395,7 +397,9 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                   <ProgressBar
                     value={requestsPercent}
                     max={100}
-                    tone={requestsPercent >= 90 ? 'danger' : requestsPercent >= 75 ? 'warning' : 'info'}
+                    tone={
+                      requestsPercent >= 90 ? 'danger' : requestsPercent >= 75 ? 'warning' : 'info'
+                    }
                     label={t('workspace.governance.usedPercent', { percent: requestsPercent })}
                   />
                 )}

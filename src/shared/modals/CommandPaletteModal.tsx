@@ -476,7 +476,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             </div>
           )}
         </div>
-
       </div>
     </Modal>
   );

@@ -217,20 +217,14 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                 >
                   <thead className='text-xs text-studio-ink-subtle'>
                     <tr>
-                      <th className='text-left font-medium'>
-                        {t('insights.filterLabel')}
-                      </th>
+                      <th className='text-left font-medium'>{t('insights.filterLabel')}</th>
                       <th className='text-left font-medium'>
                         {uiLang === 'en' ? 'Currency' : 'Tiền tệ'}
                       </th>
                       <th className='text-right font-medium'>{t('insights.views')}</th>
-                      <th className='text-right font-medium'>
-                        {t('insights.purchases')}
-                      </th>
+                      <th className='text-right font-medium'>{t('insights.purchases')}</th>
                       <th className='text-right font-medium'>{t('insights.rating')}</th>
-                      <th className='text-right font-medium'>
-                        {t('insights.revenue')}
-                      </th>
+                      <th className='text-right font-medium'>{t('insights.revenue')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -239,15 +233,9 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                         <td className='font-medium'>
                           {formatContentLanguageName(l.language, uiLang)}
                         </td>
-                        <td className='text-xs font-mono text-studio-ink-subtle'>
-                          VND
-                        </td>
-                        <td className='text-right tabular-nums'>
-                          {num(l.stats.views)}
-                        </td>
-                        <td className='text-right tabular-nums'>
-                          {num(l.stats.purchases)}
-                        </td>
+                        <td className='text-xs font-mono text-studio-ink-subtle'>VND</td>
+                        <td className='text-right tabular-nums'>{num(l.stats.views)}</td>
+                        <td className='text-right tabular-nums'>{num(l.stats.purchases)}</td>
                         <td className='text-right tabular-nums'>
                           {l.stats.ratingCount
                             ? `${l.stats.ratingAverage.toFixed(1)}★ (${l.stats.ratingCount})`
@@ -280,19 +268,11 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                   <thead className='text-xs text-studio-ink-subtle'>
                     <tr>
                       <th className='text-left font-medium'>{t('insights.chapter')}</th>
-                      <th className='text-left font-medium'>
-                        {t('insights.languages')}
-                      </th>
-                      <th className='text-right font-medium'>
-                        {t('insights.previewPages')}
-                      </th>
+                      <th className='text-left font-medium'>{t('insights.languages')}</th>
+                      <th className='text-right font-medium'>{t('insights.previewPages')}</th>
                       <th className='text-right font-medium'>{t('insights.views')}</th>
-                      <th className='text-right font-medium'>
-                        {t('insights.purchases')}
-                      </th>
-                      <th className='text-right font-medium'>
-                        {t('insights.revenue')}
-                      </th>
+                      <th className='text-right font-medium'>{t('insights.purchases')}</th>
+                      <th className='text-right font-medium'>{t('insights.revenue')}</th>
                       <th />
                     </tr>
                   </thead>
@@ -309,66 +289,66 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                           )
                         }
                       >
-                          <td className='px-4 py-2.5'>
-                            <div className='font-semibold text-studio-ink'>
-                              {t('insights.chapterLabel', { number: c.chapterNumber })}
-                              {c.title && (
-                                <span className='font-normal text-studio-ink-muted'>
-                                  {' '}
-                                  · {c.title}
-                                </span>
-                              )}
-                            </div>
-                            <div className='flex gap-1.5 mt-0.5 text-xs'>
-                              <span
-                                className={`px-1.5 py-0.5 rounded ${
-                                  c.isLocked
-                                    ? 'bg-studio-accent-soft text-orange-700'
-                                    : 'bg-emerald-50 text-emerald-700'
-                                }`}
-                              >
-                                {c.isLocked
-                                  ? `${t('insights.paid')} · ${vnd(c.priceVnd)}`
-                                  : t('insights.free')}
+                        <td className='px-4 py-2.5'>
+                          <div className='font-semibold text-studio-ink'>
+                            {t('insights.chapterLabel', { number: c.chapterNumber })}
+                            {c.title && (
+                              <span className='font-normal text-studio-ink-muted'>
+                                {' '}
+                                · {c.title}
                               </span>
-                              {!c.isPublished && (
-                                <span className='px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-subtle'>
-                                  {t('insights.unpublished')}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className='px-4 py-2.5 text-xs uppercase tracking-wide text-studio-ink-muted'>
-                            {c.availableLanguages.join(' · ')}
-                          </td>
-                          <td className='px-4 py-2.5 text-right tabular-nums'>
-                            {c.isLocked ? (
-                              <span className='inline-flex items-center gap-1'>
-                                <Eye className='w-3 h-3 text-emerald-600' />
-                                {c.previewPages}/{c.pageCount}
-                              </span>
-                            ) : (
-                              '—'
                             )}
-                          </td>
-                          <td className='px-4 py-2.5 text-right tabular-nums'>
-                            {num(c.stats.views)}
-                          </td>
-                          <td className='px-4 py-2.5 text-right tabular-nums'>
-                            {num(c.stats.purchases)}
-                          </td>
-                          <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
-                            {vnd(c.stats.revenueVnd)}
-                          </td>
-                          <td className='px-4 py-2.5 text-right'>
-                            <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent'>
-                              {t('insights.manage')}
-                              <ChevronRight className='w-3.5 h-3.5' />
+                          </div>
+                          <div className='flex gap-1.5 mt-0.5 text-xs'>
+                            <span
+                              className={`px-1.5 py-0.5 rounded ${
+                                c.isLocked
+                                  ? 'bg-studio-accent-soft text-orange-700'
+                                  : 'bg-emerald-50 text-emerald-700'
+                              }`}
+                            >
+                              {c.isLocked
+                                ? `${t('insights.paid')} · ${vnd(c.priceVnd)}`
+                                : t('insights.free')}
                             </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
+                            {!c.isPublished && (
+                              <span className='px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-subtle'>
+                                {t('insights.unpublished')}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className='px-4 py-2.5 text-xs uppercase tracking-wide text-studio-ink-muted'>
+                          {c.availableLanguages.join(' · ')}
+                        </td>
+                        <td className='px-4 py-2.5 text-right tabular-nums'>
+                          {c.isLocked ? (
+                            <span className='inline-flex items-center gap-1'>
+                              <Eye className='w-3 h-3 text-emerald-600' />
+                              {c.previewPages}/{c.pageCount}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className='px-4 py-2.5 text-right tabular-nums'>
+                          {num(c.stats.views)}
+                        </td>
+                        <td className='px-4 py-2.5 text-right tabular-nums'>
+                          {num(c.stats.purchases)}
+                        </td>
+                        <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
+                          {vnd(c.stats.revenueVnd)}
+                        </td>
+                        <td className='px-4 py-2.5 text-right'>
+                          <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent'>
+                            {t('insights.manage')}
+                            <ChevronRight className='w-3.5 h-3.5' />
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
                 </DataTable>
               )}
             </section>

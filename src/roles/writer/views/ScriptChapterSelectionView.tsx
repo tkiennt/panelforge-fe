@@ -4,7 +4,6 @@ import { useParams, useNavigate, useSearchParams, Navigate } from 'react-router-
 import { chapterService, ChapterDto, CreateChapterRequest } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { ScriptChapterList } from '@/shared/features/script-list';
-// eslint-disable-next-line no-restricted-imports
 import { ScriptReviewView } from '@/roles/editor/views/ScriptReviewView';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { useTranslation } from '@/lib/i18n';

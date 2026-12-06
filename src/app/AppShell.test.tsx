@@ -529,7 +529,13 @@ describe('AppShell Component', () => {
     'breadcrumb %s hiển thị tab Lưới chương cùng chương đang mở',
     (role) => {
       renderInRouter(
-        { name: role, role: 'USER', workspaceRole: role, activeRoles: [role], avatarInitials: 'PF' },
+        {
+          name: role,
+          role: 'USER',
+          workspaceRole: role,
+          activeRoles: [role],
+          avatarInitials: 'PF',
+        },
         '/workspaces/ws-1/series/ser-1/production?chapter=2&tab=grid',
       );
       const crumb = screen.getByTestId('header-chapter-breadcrumb');

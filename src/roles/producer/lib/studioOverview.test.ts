@@ -61,33 +61,49 @@ describe('studioOverview.ts', () => {
       overdue: [],
       burndown: [],
     });
-    const risks = buildStudioSeriesRisks([
-      {
-        seriesId: 'soon',
-        title: 'Soon',
-        chapters: [createMockChapterInfo(1, 'production', { targetReleaseDate: '2026-12-06' })],
-      },
-      {
-        seriesId: 'late',
-        title: 'Late',
-        chapters: [
-          createMockChapterInfo(2, 'production', { targetReleaseDate: '2026-12-04' }),
-          closed,
-        ],
-        progress: progress([
-          { chapterId: 'chap-2', status: 'InProduction', overdueAssignments: 2, overdueChangeRequests: 1 },
-          { chapterId: 'chap-4', status: 'InProduction', overdueAssignments: 10 },
-        ]),
-      },
-      {
-        seriesId: 'quiet',
-        title: 'Quiet',
-        chapters: [closed, createMockChapterInfo(3, 'production', { targetReleaseDate: '2026-12-31' })],
-      },
-    ], new Date('2026-12-06T08:00:00Z'));
+    const risks = buildStudioSeriesRisks(
+      [
+        {
+          seriesId: 'soon',
+          title: 'Soon',
+          chapters: [createMockChapterInfo(1, 'production', { targetReleaseDate: '2026-12-06' })],
+        },
+        {
+          seriesId: 'late',
+          title: 'Late',
+          chapters: [
+            createMockChapterInfo(2, 'production', { targetReleaseDate: '2026-12-04' }),
+            closed,
+          ],
+          progress: progress([
+            {
+              chapterId: 'chap-2',
+              status: 'InProduction',
+              overdueAssignments: 2,
+              overdueChangeRequests: 1,
+            },
+            { chapterId: 'chap-4', status: 'InProduction', overdueAssignments: 10 },
+          ]),
+        },
+        {
+          seriesId: 'quiet',
+          title: 'Quiet',
+          chapters: [
+            closed,
+            createMockChapterInfo(3, 'production', { targetReleaseDate: '2026-12-31' }),
+          ],
+        },
+      ],
+      new Date('2026-12-06T08:00:00Z'),
+    );
 
     expect(risks.map((risk) => risk.seriesId)).toEqual(['late', 'soon']);
-    expect(risks[0]).toMatchObject({ overdueChapters: 1, overdueTasks: 2, overdueChanges: 1, dueSoon: 0 });
+    expect(risks[0]).toMatchObject({
+      overdueChapters: 1,
+      overdueTasks: 2,
+      overdueChanges: 1,
+      dueSoon: 0,
+    });
     expect(risks[1]).toMatchObject({ overdueCount: 0, dueSoon: 1 });
   });
 

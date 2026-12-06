@@ -101,5 +101,7 @@ const TAB_LABEL_KEYS: Record<Exclude<ContributorChapterTab, 'work' | 'letter'>, 
   read: 'production.contributorFrame.tabs.read',
 };
 
-export const contributorTabLabelKey = (config: ContributorRoleConfig, tab: ContributorChapterTab) =>
-  tab === 'work' || tab === 'letter' ? config.mineLabelKey : TAB_LABEL_KEYS[tab];
+export const contributorTabLabelKey = (
+  config: ContributorRoleConfig,
+  tab: ContributorChapterTab,
+) => (tab === 'work' || tab === 'letter' ? config.mineLabelKey : TAB_LABEL_KEYS[tab]);

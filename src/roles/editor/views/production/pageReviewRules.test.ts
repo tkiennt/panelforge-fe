@@ -488,7 +488,13 @@ describe('pageReviewRules', () => {
 
   describe('duyệt & trả sửa bóng thoại độc lập', () => {
     const stages = [
-      { id: 's-pencil', name: 'Pencil', stageOrder: 1, isApprovalGate: true, allowedRole: 'Artist' },
+      {
+        id: 's-pencil',
+        name: 'Pencil',
+        stageOrder: 1,
+        isApprovalGate: true,
+        allowedRole: 'Artist',
+      },
       { id: 's-letter', name: 'Lettering', stageOrder: 2, allowedRole: 'Letterer' },
     ] as any;
 

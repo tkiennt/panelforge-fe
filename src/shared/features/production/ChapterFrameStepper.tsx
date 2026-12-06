@@ -67,8 +67,7 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
       .map((s) => {
         const base = pipelineById.get(s.id);
         const role = String(s.allowedRole ?? base?.allowedRole ?? '').toLowerCase();
-        const granularity =
-          'granularity' in s ? s.granularity : undefined;
+        const granularity = 'granularity' in s ? s.granularity : undefined;
         const isChapterReview =
           role === 'editor' &&
           (granularity === 'Chapter' || base?.slug?.toLowerCase() === 'review');

@@ -40,9 +40,9 @@ export interface SplitGroup {
 export type Gate1StageRole = 'ARTIST' | 'LETTERER';
 
 /** Backend có thể trả vai trò dạng chuỗi hoặc số enum (Artist = 2, Letterer = 3). */
-export const gate1StageRole = (
-  stage: { allowedRole?: string | number | null },
-): Gate1StageRole | null => {
+export const gate1StageRole = (stage: {
+  allowedRole?: string | number | null;
+}): Gate1StageRole | null => {
   const raw = stage.allowedRole;
   const role =
     typeof raw === 'number' ? ['', '', 'ARTIST', 'LETTERER'][raw] : String(raw ?? '').toUpperCase();

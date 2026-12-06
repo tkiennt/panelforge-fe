@@ -114,7 +114,11 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { Drawer, Modal, Spinner } from '@/shared/ui';
 
 interface ScriptEditorViewProps {
-  onShowToast?: (title: string, desc: string, options?: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }) => void;
+  onShowToast?: (
+    title: string,
+    desc: string,
+    options?: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' },
+  ) => void;
   workspaceRole?: string | null;
   currentUserId?: string | null;
 }
@@ -2674,14 +2678,18 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout || !currentChapter) return;
-    const chapterPath = workspaceId && seriesId && isWriterRole
-      ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: currentChapter.id, tab: returnTab })
-      : undefined;
+    const chapterPath =
+      workspaceId && seriesId && isWriterRole
+        ? buildChapterProductionUrl(workspaceId, seriesId, {
+            chapterId: currentChapter.id,
+            tab: returnTab,
+          })
+        : undefined;
     focusHeader.setHeaderConfig({
       seriesTitle: seriesDetail?.title,
-      seriesPath: chapterPath ?? (
-        workspaceId && seriesId ? buildSeriesPath(workspaceId, seriesId, 'script') : undefined
-      ),
+      seriesPath:
+        chapterPath ??
+        (workspaceId && seriesId ? buildSeriesPath(workspaceId, seriesId, 'script') : undefined),
       chapterPath,
       chapters: headerChapters,
       currentChapterId: currentChapter.id,
@@ -3571,7 +3579,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                       className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 opacity-60 space-y-1'
                     >
                       <div className='flex items-center justify-between gap-2'>
-                        <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
+                        <span className='font-mono text-xs text-studio-ink-subtle'>
+                          {f.ruleCode}
+                        </span>
                         <span className='rounded-full border border-studio-line bg-studio-paper-pure px-2 py-0.5 text-xs text-studio-ink-muted'>
                           {statusStr === 'Stale'
                             ? t('scriptStudio.consistency.staleLabel')

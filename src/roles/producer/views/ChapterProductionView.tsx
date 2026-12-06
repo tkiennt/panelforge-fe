@@ -340,8 +340,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     };
   }, [chaptersList, renderTime]);
 
-  const hasMultipleLanguages =
-    !seriesDetail || (seriesDetail.releaseLanguages?.length ?? 0) > 1;
+  const hasMultipleLanguages = !seriesDetail || (seriesDetail.releaseLanguages?.length ?? 0) > 1;
 
   // Tab definitions
   const tabItems: SegTabItem[] = useMemo(

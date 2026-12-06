@@ -137,7 +137,6 @@ export const AiBackgroundQuestionsModal: React.FC<AiBackgroundQuestionsModalProp
             );
           })}
         </div>
-
       </div>
     </Modal>
   );

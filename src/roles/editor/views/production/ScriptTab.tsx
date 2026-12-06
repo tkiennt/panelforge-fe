@@ -563,7 +563,9 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
               ) : (
                 <div className='space-y-1.5'>
                   {(castQuery.data?.entities ?? []).map((char) => {
-                    const hasCanon = Boolean(char.isCanonLocked || char.boundRevision?.isCanonLocked);
+                    const hasCanon = Boolean(
+                      char.isCanonLocked || char.boundRevision?.isCanonLocked,
+                    );
                     return (
                       <button
                         key={char.bibleEntryId || char.name}

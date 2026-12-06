@@ -119,7 +119,12 @@ export interface TaskGridBoardProps {
   /** Bộ lọc người làm: 'all' (tất cả) hoặc 'mine' (của tôi) */
   assigneeFilter?: 'all' | 'mine';
   /** Pipeline stages của series để lọc stage kết thúc (isTerminal) đồng bộ với ChapterFrameStepper. */
-  pipelineStages?: Array<{ id: string; slug?: string | null; isTerminal?: boolean; allowedRole?: string | null }>;
+  pipelineStages?: Array<{
+    id: string;
+    slug?: string | null;
+    isTerminal?: boolean;
+    allowedRole?: string | null;
+  }>;
 }
 
 type GridStatusFilter = 'all' | 'unassigned' | 'review' | 'rework' | 'outdated';
@@ -3056,47 +3061,47 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   rowUnassigned.length > 0 &&
                   rowUnassigned.every((t) => selectedUnassignedIds.has(t.id));
                 return (
-                <tr key={page.id} className='hover:bg-studio-paper-warm/40'>
-                  <td className='sticky left-0 z-10 bg-studio-paper-pure px-2.5 py-1.5 font-semibold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px]'>
-                    <div className='flex items-center justify-between gap-1 min-w-0'>
-                      <span className='truncate'>
-                        {t('taskGridV3.pageRowLabel', { number: page.pageNumber })}
-                      </span>
-                      {canCoordinateAssign && rowUnassigned.length > 0 && (
-                        <button
-                          type='button'
-                          onClick={() => toggleSelectPageRow(page.id)}
-                          data-testid={`select-row-page-${page.pageNumber}`}
-                          aria-label={t('taskGridV3.selectRowBtn', {
-                            count: rowUnassigned.length,
-                          })}
-                          title={t('taskGridV3.selectRowBtn', { count: rowUnassigned.length })}
-                          className={`shrink-0 inline-flex items-center justify-center rounded p-0.5 transition-colors cursor-pointer ${
-                            allRowSelected
-                              ? 'bg-orange-100 text-[#C2410C]'
-                              : 'text-studio-ink-subtle hover:bg-studio-accent-soft hover:text-studio-accent-text'
-                          }`}
-                        >
-                          <CheckSquare className='h-3.5 w-3.5' aria-hidden='true' />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                  {visibleStages.map((stage) => (
-                    <td
-                      key={stage.id}
-                      className='p-1.5 border-r border-studio-line-soft align-middle w-[152px] min-w-[152px] max-w-[152px]'
-                    >
-                      {stage.granularity === 'Page' || taskMap.has(`${stage.id}:${page.id}`) ? (
-                        renderCell(stage, page.id)
-                      ) : (
-                        <div className='min-h-[38px] flex items-center justify-center text-xs text-studio-ink-faint'>
-                          {t('taskGridV3.chapterScopeCell')}
-                        </div>
-                      )}
+                  <tr key={page.id} className='hover:bg-studio-paper-warm/40'>
+                    <td className='sticky left-0 z-10 bg-studio-paper-pure px-2.5 py-1.5 font-semibold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px]'>
+                      <div className='flex items-center justify-between gap-1 min-w-0'>
+                        <span className='truncate'>
+                          {t('taskGridV3.pageRowLabel', { number: page.pageNumber })}
+                        </span>
+                        {canCoordinateAssign && rowUnassigned.length > 0 && (
+                          <button
+                            type='button'
+                            onClick={() => toggleSelectPageRow(page.id)}
+                            data-testid={`select-row-page-${page.pageNumber}`}
+                            aria-label={t('taskGridV3.selectRowBtn', {
+                              count: rowUnassigned.length,
+                            })}
+                            title={t('taskGridV3.selectRowBtn', { count: rowUnassigned.length })}
+                            className={`shrink-0 inline-flex items-center justify-center rounded p-0.5 transition-colors cursor-pointer ${
+                              allRowSelected
+                                ? 'bg-orange-100 text-[#C2410C]'
+                                : 'text-studio-ink-subtle hover:bg-studio-accent-soft hover:text-studio-accent-text'
+                            }`}
+                          >
+                            <CheckSquare className='h-3.5 w-3.5' aria-hidden='true' />
+                          </button>
+                        )}
+                      </div>
                     </td>
-                  ))}
-                </tr>
+                    {visibleStages.map((stage) => (
+                      <td
+                        key={stage.id}
+                        className='p-1.5 border-r border-studio-line-soft align-middle w-[152px] min-w-[152px] max-w-[152px]'
+                      >
+                        {stage.granularity === 'Page' || taskMap.has(`${stage.id}:${page.id}`) ? (
+                          renderCell(stage, page.id)
+                        ) : (
+                          <div className='min-h-[38px] flex items-center justify-center text-xs text-studio-ink-faint'>
+                            {t('taskGridV3.chapterScopeCell')}
+                          </div>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
                 );
               })}
             </tbody>

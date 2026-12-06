@@ -1824,9 +1824,19 @@ describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
     sessionStorage.setItem('ai-run:sc1:Artist:p1', 'r-p1');
     const getRun = vi
       .spyOn(aiAgentsService, 'getRun')
-      .mockResolvedValueOnce(run({ id: 'r-p1', workflowType: 'Artist', status: 'Running', steps: [], suggestions: [] }))
+      .mockResolvedValueOnce(
+        run({ id: 'r-p1', workflowType: 'Artist', status: 'Running', steps: [], suggestions: [] }),
+      )
       .mockRejectedValueOnce(new Error('network blip'))
-      .mockResolvedValueOnce(run({ id: 'r-p1', workflowType: 'Artist', status: 'Completed', steps: [], suggestions: [] }));
+      .mockResolvedValueOnce(
+        run({
+          id: 'r-p1',
+          workflowType: 'Artist',
+          status: 'Completed',
+          steps: [],
+          suggestions: [],
+        }),
+      );
 
     vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
       chapterId: 'c1',

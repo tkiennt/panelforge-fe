@@ -89,7 +89,11 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
       await seriesService.removeSeriesMember(workspaceId, seriesId, memberToRemove.userId);
       showToast(
         t('common.success', 'Thành công'),
-        t('producer.crew.removeSuccess', { name: memberToRemove.fullName }, `Đã xóa ${memberToRemove.fullName} khỏi series`),
+        t(
+          'producer.crew.removeSuccess',
+          { name: memberToRemove.fullName },
+          `Đã xóa ${memberToRemove.fullName} khỏi series`,
+        ),
       );
       setMemberToRemove(null);
       await refetchMembers();
@@ -142,7 +146,11 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
       {/* Panel 1: Danh sách thành viên series */}
       <Panel
         title={t('producer.crew.membersListTitle', 'Danh sách nhân sự')}
-        note={t('producer.crew.membersCount', { count: seriesMembers.length }, `${seriesMembers.length} thành viên`)}
+        note={t(
+          'producer.crew.membersCount',
+          { count: seriesMembers.length },
+          `${seriesMembers.length} thành viên`,
+        )}
         className='p-0 overflow-x-auto'
       >
         {isMembersLoading ? (

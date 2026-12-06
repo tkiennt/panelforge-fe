@@ -357,10 +357,7 @@ describe('E02 · EditorReviewQueueView', () => {
               <Route
                 path='workspaces/:workspaceId/series/:seriesId/review-queue'
                 element={
-                  <EditorReviewQueueView
-                    currentUserId='user-editor-1'
-                    workspaceRole='EDITOR'
-                  />
+                  <EditorReviewQueueView currentUserId='user-editor-1' workspaceRole='EDITOR' />
                 }
               />
             </Routes>

@@ -80,10 +80,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     staleTime: 60 * 1000,
   });
 
-  const todos = useMemo(
-    () => filterTodos(allTodos, { workspaceId }),
-    [allTodos, workspaceId],
-  );
+  const todos = useMemo(() => filterTodos(allTodos, { workspaceId }), [allTodos, workspaceId]);
   const matching = useMemo(
     () => (kpi ? todos.filter((todo) => matchesTodoKpi(todo, kpi)) : todos),
     [todos, kpi],
@@ -148,7 +145,10 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
             )}
             {isError ? (
               <BlockError
-                message={(workQuery.error ?? editionQuery.error)?.message || t('workspace.myWorkHub.loadError')}
+                message={
+                  (workQuery.error ?? editionQuery.error)?.message ||
+                  t('workspace.myWorkHub.loadError')
+                }
                 onRetry={() => {
                   void workQuery.refetch();
                   void editionQuery.refetch();

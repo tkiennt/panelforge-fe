@@ -5,7 +5,17 @@ import { CreditCard, AlertTriangle, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
-import { Badge, Button, Card, CardBody, CardHeader, DataTable, PageHeader, SearchInput, Spinner } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  DataTable,
+  PageHeader,
+  SearchInput,
+  Spinner,
+} from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import type { ReaderTimeseriesDto } from '@/services/workspace.service';
@@ -242,54 +252,49 @@ export const PublisherRevenueView: React.FC = () => {
             <tbody>
               {data.series.map((r) => (
                 <tr key={r.seriesId}>
-                    <td className='px-4 py-2.5 font-semibold text-studio-ink'>
-                      <button
-                        type='button'
-                        onClick={() =>
-                          navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
-                        }
-                        className='text-left hover:text-studio-accent hover:underline cursor-pointer'
-                      >
-                        {r.seriesTitle}
-                      </button>
-                    </td>
-                    <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
-                      {vnd(r.totalRevenueVnd)}
-                    </td>
-                    <td className='px-4 py-2.5 text-right text-xs text-studio-ink-muted'>
-                      {t('revenue.chapterUnlocksCount', { count: r.chapterUnlocks })}
-                    </td>
-                    <td className='px-4 py-2.5 text-right tabular-nums'>
-                      {r.pendingCount > 0 ? (
-                        <Badge
-                          tone='warning'
-                          appearance='solid'
-                          size='sm'
-                          className='font-semibold'
-                        >
-                          {r.pendingCount}
-                        </Badge>
-                      ) : (
-                        '0'
-                      )}
-                    </td>
-                    <td className='px-4 py-2.5 text-right tabular-nums'>{fmt(r.totalViews)}</td>
-                    <td className='px-4 py-2.5 text-right tabular-nums'>{fmt(r.uniqueReaders)}</td>
-                    <td className='px-4 py-2.5 text-right'>
-                      <Button
-                        variant='secondary'
-                        size='sm'
-                        onClick={() =>
-                          navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
-                        }
-                        trailingIcon={<ChevronRight className='w-3.5 h-3.5' />}
-                      >
-                        {t('revenue.manage')}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+                  <td className='px-4 py-2.5 font-semibold text-studio-ink'>
+                    <button
+                      type='button'
+                      onClick={() =>
+                        navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
+                      }
+                      className='text-left hover:text-studio-accent hover:underline cursor-pointer'
+                    >
+                      {r.seriesTitle}
+                    </button>
+                  </td>
+                  <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
+                    {vnd(r.totalRevenueVnd)}
+                  </td>
+                  <td className='px-4 py-2.5 text-right text-xs text-studio-ink-muted'>
+                    {t('revenue.chapterUnlocksCount', { count: r.chapterUnlocks })}
+                  </td>
+                  <td className='px-4 py-2.5 text-right tabular-nums'>
+                    {r.pendingCount > 0 ? (
+                      <Badge tone='warning' appearance='solid' size='sm' className='font-semibold'>
+                        {r.pendingCount}
+                      </Badge>
+                    ) : (
+                      '0'
+                    )}
+                  </td>
+                  <td className='px-4 py-2.5 text-right tabular-nums'>{fmt(r.totalViews)}</td>
+                  <td className='px-4 py-2.5 text-right tabular-nums'>{fmt(r.uniqueReaders)}</td>
+                  <td className='px-4 py-2.5 text-right'>
+                    <Button
+                      variant='secondary'
+                      size='sm'
+                      onClick={() =>
+                        navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
+                      }
+                      trailingIcon={<ChevronRight className='w-3.5 h-3.5' />}
+                    >
+                      {t('revenue.manage')}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
           </DataTable>
         )
       )}

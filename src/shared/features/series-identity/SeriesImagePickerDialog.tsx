@@ -462,7 +462,6 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
       }
     >
       <div className='space-y-4'>
-
         {/* Khung xem trước & Tùy chỉnh chế độ hiển thị */}
         <div className='space-y-3'>
           <div className='flex flex-col sm:flex-row sm:items-start gap-4'>
@@ -658,7 +657,6 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             </span>
           </Alert>
         )}
-
       </div>
     </Modal>
   );

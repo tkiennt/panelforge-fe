@@ -174,7 +174,9 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
           </div>
         </div>
         {tabsPlacement === 'below' && (
-          <div className={isChapterPage ? undefined : 'border-b border-studio-line-soft pb-3'}>{segTabs}</div>
+          <div className={isChapterPage ? undefined : 'border-b border-studio-line-soft pb-3'}>
+            {segTabs}
+          </div>
         )}
         {stepper}
       </div>

@@ -170,7 +170,13 @@ describe('ContributorChapterFrame (CTR-05)', () => {
         lots: [],
         reviewQueue: [],
         scriptChapters: [
-          { seriesId: 'ser-1', seriesTitle: 'S', chapterId: 'chap-1', chapterNumber: 1, status: 'Draft' },
+          {
+            seriesId: 'ser-1',
+            seriesTitle: 'S',
+            chapterId: 'chap-1',
+            chapterNumber: 1,
+            status: 'Draft',
+          },
         ],
       },
     ]);
@@ -198,7 +204,10 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     const progress = screen.getByRole('tab', { name: 'Tiến độ chương' });
     await userEvent.click(progress);
     expect(screen.getByRole('list', { name: 'Công đoạn của chương' })).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', progress.getAttribute('aria-controls'));
+    expect(screen.getByRole('tabpanel')).toHaveAttribute(
+      'id',
+      progress.getAttribute('aria-controls'),
+    );
   });
 
   it('mở bàn Artist từ ô của mình và giữ nguồn Lưới chương', async () => {

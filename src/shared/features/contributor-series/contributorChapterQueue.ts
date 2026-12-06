@@ -143,18 +143,24 @@ export function buildChapterQueue(
       waiting = { kind: 'mine' };
     } else if (
       scriptInReview ||
-      (['none', 'script'].includes(row.waiting.kind) && chapterTodos.some((todo) => todo.waitingReview))
+      (['none', 'script'].includes(row.waiting.kind) &&
+        chapterTodos.some((todo) => todo.waitingReview))
     ) {
       waiting = { kind: 'review', reviewers: [] };
     }
 
     let action = directAction;
     if (!action && draft) {
-      action = { kind: 'write', href: buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId }) };
+      action = {
+        kind: 'write',
+        href: buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId }),
+      };
     }
     if (!action) {
-      if (editionChapters.has(row.chapterId) && waiting.kind !== 'mine') action = openTab('viewEditions', 'loc');
-      else if (waiting.kind === 'script' || scriptInReview) action = openTab('viewScript', 'script');
+      if (editionChapters.has(row.chapterId) && waiting.kind !== 'mine')
+        action = openTab('viewEditions', 'loc');
+      else if (waiting.kind === 'script' || scriptInReview)
+        action = openTab('viewScript', 'script');
       else if (waiting.kind === 'stage' || waiting.kind === 'start' || waiting.kind === 'review') {
         action = openTab('viewProgress', 'pipe');
       } else if (waiting.kind === 'mine') {

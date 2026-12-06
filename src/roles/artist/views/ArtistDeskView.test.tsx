@@ -580,7 +580,9 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     const pagesSpy = vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([]);
 
     render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/chapters/chap-1/artist?from=grid']}>
+      <MemoryRouter
+        initialEntries={['/workspaces/ws-1/series/ser-1/chapters/chap-1/artist?from=grid']}
+      >
         <Routes>
           <Route
             element={

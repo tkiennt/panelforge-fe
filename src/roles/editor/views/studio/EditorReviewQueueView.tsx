@@ -294,10 +294,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   const localeStr = lang;
 
   const overdueCount = useMemo(
-    () =>
-      filteredQueue.filter(
-        (item) => waitTone(item.waitingSince, mountedAt) === 'bad',
-      ).length,
+    () => filteredQueue.filter((item) => waitTone(item.waitingSince, mountedAt) === 'bad').length,
     [filteredQueue, mountedAt],
   );
 

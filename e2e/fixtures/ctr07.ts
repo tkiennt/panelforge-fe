@@ -193,10 +193,7 @@ export async function expectedTodos(email: string): Promise<ExpectedTodo[]> {
   }
 }
 
-export async function getNotifications(
-  page: Page,
-  pageSize = 50,
-): Promise<Ctr07Notification[]> {
+export async function getNotifications(page: Page, pageSize = 50): Promise<Ctr07Notification[]> {
   const response = await page.request.get(`${API}/notifications`, {
     params: { unreadOnly: false, pageIndex: 1, pageSize },
   });

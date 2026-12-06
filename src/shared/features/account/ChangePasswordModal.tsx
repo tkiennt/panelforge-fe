@@ -154,7 +154,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
     >
       <div>
         <div>
-
           {isSuccess && (
             <Alert tone='success' className='mb-4 text-xs font-medium'>
               {t('profile.changePasswordModal.successMsg')}

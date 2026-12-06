@@ -307,7 +307,6 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
             </ul>
           </div>
         </div>
-
       </div>
     </Modal>
   );

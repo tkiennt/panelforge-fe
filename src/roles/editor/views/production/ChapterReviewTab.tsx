@@ -1607,7 +1607,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                         <div key={r.key || i} className='flex gap-2 items-baseline'>
                           {r.panel != null && r.panel > 0 && (
                             <span className='inline-flex items-center rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 px-1.5 py-0.5 text-xs font-bold shrink-0'>
-                              {t('production.review.panelBadge', { n: r.panel }, `Khung ${r.panel}`)}
+                              {t(
+                                'production.review.panelBadge',
+                                { n: r.panel },
+                                `Khung ${r.panel}`,
+                              )}
                             </span>
                           )}
                           <div className='min-w-0'>

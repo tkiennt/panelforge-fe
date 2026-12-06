@@ -520,48 +520,46 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                 </tr>
               </thead>
               <tbody className='tabular-nums'>
-                  {(
+                {(
+                  [
+                    ['comparePrice', (p: StudioPlanDto) => money.format(p.priceVnd)],
                     [
-                      ['comparePrice', (p: StudioPlanDto) => money.format(p.priceVnd)],
-                      [
-                        'compareStorage',
-                        (p: StudioPlanDto) =>
-                          p.storageBytes > 0 ? formatBytes(p.storageBytes, lang) : '—',
-                      ],
-                      [
-                        'compareTokens',
-                        (p: StudioPlanDto) => (p.aiTokens > 0 ? tokens.format(p.aiTokens) : '—'),
-                      ],
-                      [
-                        'comparePerGb',
-                        (p: StudioPlanDto) =>
-                          p.storageBytes > 0
-                            ? money.format(p.priceVnd / (p.storageBytes / GB))
-                            : '—',
-                      ],
-                    ] as const
-                  ).map(([key, cell]) => (
-                    <tr key={key}>
-                      <th
-                        scope='row'
-                        className='px-4 py-2 text-left text-xs font-medium text-studio-ink-subtle'
+                      'compareStorage',
+                      (p: StudioPlanDto) =>
+                        p.storageBytes > 0 ? formatBytes(p.storageBytes, lang) : '—',
+                    ],
+                    [
+                      'compareTokens',
+                      (p: StudioPlanDto) => (p.aiTokens > 0 ? tokens.format(p.aiTokens) : '—'),
+                    ],
+                    [
+                      'comparePerGb',
+                      (p: StudioPlanDto) =>
+                        p.storageBytes > 0 ? money.format(p.priceVnd / (p.storageBytes / GB)) : '—',
+                    ],
+                  ] as const
+                ).map(([key, cell]) => (
+                  <tr key={key}>
+                    <th
+                      scope='row'
+                      className='px-4 py-2 text-left text-xs font-medium text-studio-ink-subtle'
+                    >
+                      {t(`workspace.reader.pricing.${key}`)}
+                    </th>
+                    {plans.map((p) => (
+                      <td
+                        key={p.id}
+                        className={cn(
+                          'px-4 py-2 text-studio-ink',
+                          p.isHighlighted && 'bg-head-wash/60',
+                        )}
                       >
-                        {t(`workspace.reader.pricing.${key}`)}
-                      </th>
-                      {plans.map((p) => (
-                        <td
-                          key={p.id}
-                          className={cn(
-                            'px-4 py-2 text-studio-ink',
-                            p.isHighlighted && 'bg-head-wash/60',
-                          )}
-                        >
-                          {cell(p)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
+                        {cell(p)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
             </DataTable>
           )}
           <p className='mt-4 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>

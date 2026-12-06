@@ -67,24 +67,24 @@ export const SfxShapeControls: React.FC<{
         </select>
         {SLIDERS.map((s) => (
           <label
-              key={s.key}
-              className='grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2 text-xs text-studio-ink-muted'
-            >
-              {t(`letteringProperty.sfxShape.${s.key}`)}
-              <input
-                type='range'
-                data-testid={`lettering-sfx-${s.key}`}
-                min={s.min}
-                max={s.max}
-                step={s.step}
-                value={value(s.key)}
-                onChange={(e) => setDraft((d) => ({ ...d, [s.key]: Number(e.target.value) }))}
-                onPointerUp={() => commit(s.key)}
-                onKeyUp={() => commit(s.key)}
-                onBlur={() => commit(s.key)}
-                className='accent-orange-600 cursor-pointer'
-              />
-              <span className='text-right tabular-nums text-studio-ink-subtle'>{value(s.key)}</span>
+            key={s.key}
+            className='grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2 text-xs text-studio-ink-muted'
+          >
+            {t(`letteringProperty.sfxShape.${s.key}`)}
+            <input
+              type='range'
+              data-testid={`lettering-sfx-${s.key}`}
+              min={s.min}
+              max={s.max}
+              step={s.step}
+              value={value(s.key)}
+              onChange={(e) => setDraft((d) => ({ ...d, [s.key]: Number(e.target.value) }))}
+              onPointerUp={() => commit(s.key)}
+              onKeyUp={() => commit(s.key)}
+              onBlur={() => commit(s.key)}
+              className='accent-orange-600 cursor-pointer'
+            />
+            <span className='text-right tabular-nums text-studio-ink-subtle'>{value(s.key)}</span>
           </label>
         ))}
         <div className='flex items-center gap-2'>

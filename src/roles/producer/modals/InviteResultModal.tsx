@@ -182,7 +182,6 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
             </div>
           ))}
         </div>
-
       </div>
     </Modal>
   );

@@ -122,7 +122,6 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
             )}
           </div>
         </div>
-
       </div>
     </Modal>
   );

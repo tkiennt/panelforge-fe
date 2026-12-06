@@ -197,7 +197,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
 
       <div className={hasAside ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]' : 'grid gap-5'}>
         <div className='min-w-0 space-y-5'>
-          {(editionTodos.length > 0 || (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
+          {(editionTodos.length > 0 ||
+            (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
             <section className='space-y-2' data-testid='my-translation-tasks'>
               <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
                 <Languages className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />

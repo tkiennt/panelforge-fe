@@ -701,7 +701,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     now,
   );
   const riskLoading = hasAnySeriesPending || progressQueries.some((query) => query.isPending);
-  const riskError = isErrorSeriesList || hasOverdueError || chapterQueries.some((query) => query.isError);
+  const riskError =
+    isErrorSeriesList || hasOverdueError || chapterQueries.some((query) => query.isError);
   const riskIncomplete = seriesDataStatusList.some((series) => series.hasIncompleteData);
   const seriesRows: SeriesCompactRow[] = filteredAndSortedSeries.map((s) => {
     const sData = seriesDataMap.get(s.id);
@@ -839,12 +840,17 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           />
         )}
         {riskIncomplete && (
-          <p className='py-2 text-studio-ink-muted'>{t('producerStudioOverview.risks.incomplete')}</p>
+          <p className='py-2 text-studio-ink-muted'>
+            {t('producerStudioOverview.risks.incomplete')}
+          </p>
         )}
         {seriesRisks.length > 0 ? (
           <ul className='divide-y divide-studio-line-soft'>
             {seriesRisks.map((risk) => (
-              <li key={risk.seriesId} className='flex flex-wrap items-center justify-between gap-2 py-2.5'>
+              <li
+                key={risk.seriesId}
+                className='flex flex-wrap items-center justify-between gap-2 py-2.5'
+              >
                 <div className='min-w-0 space-y-1'>
                   <Link
                     to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
@@ -855,12 +861,16 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   <div className='flex flex-wrap items-center gap-1.5'>
                     {risk.overdueChapters > 0 && (
                       <Badge size='sm' tone='danger'>
-                        {t('producerStudioOverview.risks.overdueChapters', { count: risk.overdueChapters })}
+                        {t('producerStudioOverview.risks.overdueChapters', {
+                          count: risk.overdueChapters,
+                        })}
                       </Badge>
                     )}
                     {risk.overdueTasks > 0 && (
                       <Badge size='sm' tone='danger'>
-                        {t('producerStudioOverview.risks.overdueTasks', { count: risk.overdueTasks })}
+                        {t('producerStudioOverview.risks.overdueTasks', {
+                          count: risk.overdueTasks,
+                        })}
                       </Badge>
                     )}
                     {risk.overdueChanges > 0 && (
@@ -876,7 +886,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   </div>
                 </div>
                 {Number.isFinite(risk.earliest) && (
-                  <time dateTime={new Date(risk.earliest).toISOString()} className='tabular-nums text-studio-ink-muted'>
+                  <time
+                    dateTime={new Date(risk.earliest).toISOString()}
+                    className='tabular-nums text-studio-ink-muted'
+                  >
                     {formatWorkDeadline(new Date(risk.earliest), lang)}
                   </time>
                 )}

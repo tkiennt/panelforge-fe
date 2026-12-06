@@ -398,8 +398,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
     if (statusFilter === 'all') return true;
     if (statusFilter === 'untranslated')
       return (
-        c.element.disposition !== 'NotApplicable' &&
-        !(drafts[c.key] ?? c.element.text ?? '').trim()
+        c.element.disposition !== 'NotApplicable' && !(drafts[c.key] ?? c.element.text ?? '').trim()
       );
     if (statusFilter === 'overflow') return Boolean(fits.get(c.key)?.overflow);
     if (statusFilter === 'flagged') return Boolean(balloonRequests?.get(c.key)?.length);
@@ -426,7 +425,9 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         {!readOnly && (
           <SelectedBalloonTools
             cell={selectedCell}
-            value={selectedCell ? (drafts[selectedCell.key] ?? selectedCell.element.text ?? '') : ''}
+            value={
+              selectedCell ? (drafts[selectedCell.key] ?? selectedCell.element.text ?? '') : ''
+            }
             fit={selectedCell ? fits.get(selectedCell.key) : undefined}
             handlers={handlers}
             onDisposition={(kind) =>

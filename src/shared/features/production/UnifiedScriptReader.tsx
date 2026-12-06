@@ -56,7 +56,10 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
   const { t } = useTranslation('production');
 
   const pages = useMemo(() => {
-    const pageMap = new Map<number, Map<number, Array<{ row: ScriptVersionRow; kind: LineKind }>>>();
+    const pageMap = new Map<
+      number,
+      Map<number, Array<{ row: ScriptVersionRow; kind: LineKind }>>
+    >();
     for (const row of rows) {
       const kind = classifyRow(row);
       if (!kind) continue;
@@ -95,7 +98,9 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
       {pages.map(({ pageNumber, panels }, pageIdx) => (
         <section
           key={pageNumber}
-          className={cn(pageIdx > 0 && 'mt-10 pt-4 border-t-2 border-[#D4CBBF] dark:border-stone-700')}
+          className={cn(
+            pageIdx > 0 && 'mt-10 pt-4 border-t-2 border-[#D4CBBF] dark:border-stone-700',
+          )}
         >
           {showPageHeaders && (
             <div className='flex items-baseline justify-between gap-2 mb-3'>
@@ -117,12 +122,17 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
               <div
                 key={`${pageNumber}-${panelNumber}`}
                 className={cn(
-                  panelIdx > 0 && 'mt-5 pt-3.5 border-t border-dashed border-[#E7E5E4] dark:border-stone-800',
+                  panelIdx > 0 &&
+                    'mt-5 pt-3.5 border-t border-dashed border-[#E7E5E4] dark:border-stone-800',
                 )}
               >
                 {panelNumber > 0 && (
                   <h4 className='font-extrabold text-sm tracking-wide uppercase text-[#18181B] dark:text-stone-100'>
-                    {t('production.lettererScript.panel', { n: panelNumber }, `Khung ${panelNumber}`)}
+                    {t(
+                      'production.lettererScript.panel',
+                      { n: panelNumber },
+                      `Khung ${panelNumber}`,
+                    )}
                   </h4>
                 )}
 

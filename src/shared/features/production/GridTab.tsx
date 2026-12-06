@@ -315,7 +315,9 @@ export const GridTab: React.FC<GridTabProps> = ({
                         ? { background: layoutGateBackground(3, 7) }
                         : undefined;
                       const deskHref =
-                        isMine && task && !isBlocked &&
+                        isMine &&
+                        task &&
+                        !isBlocked &&
                         (task.isStartable || taskStatus === 'doing' || taskStatus === 'fix')
                           ? taskDeskHref?.(stage, page.pageNumber)
                           : undefined;
@@ -331,7 +333,10 @@ export const GridTab: React.FC<GridTabProps> = ({
                               aria-label={ariaLabel}
                               title={detail}
                               style={cellStyle}
-                              className={cn(cellClass, 'cursor-pointer hover:brightness-90 focus-visible:outline-2 focus-visible:outline-studio-accent')}
+                              className={cn(
+                                cellClass,
+                                'cursor-pointer hover:brightness-90 focus-visible:outline-2 focus-visible:outline-studio-accent',
+                              )}
                             />
                           ) : canOpen ? (
                             <button

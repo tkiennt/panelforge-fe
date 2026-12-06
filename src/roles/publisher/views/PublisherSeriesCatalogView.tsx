@@ -19,7 +19,16 @@ import {
 import { publisherService, PublisherSeriesListItemDto } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Button, EmptyState, PageHeader, Panel, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  PageHeader,
+  Panel,
+  SearchInput,
+  SegTabs,
+  Spinner,
+} from '@/shared/ui';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 
 interface PublisherSeriesCatalogViewProps {
@@ -44,12 +53,13 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   const [loading, setLoading] = useState(true);
   const releaseQueue = useQuery({
     queryKey: ['publisher', selectedWorkspaceId, 'pending-chapters'],
-    queryFn: () => publisherService.getChapters({
-      workspaceId: selectedWorkspaceId,
-      status: 'ChapterApproved',
-      pageIndex: 1,
-      pageSize: 8,
-    }),
+    queryFn: () =>
+      publisherService.getChapters({
+        workspaceId: selectedWorkspaceId,
+        status: 'ChapterApproved',
+        pageIndex: 1,
+        pageSize: 8,
+      }),
     enabled: Boolean(selectedWorkspaceId),
   });
 
@@ -142,7 +152,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           ) : releaseQueue.data?.items.length ? (
             <ul className='divide-y divide-studio-line-soft'>
               {releaseQueue.data.items.map((chapter) => (
-                <li key={chapter.id} className='flex flex-wrap items-center justify-between gap-2 py-2.5'>
+                <li
+                  key={chapter.id}
+                  className='flex flex-wrap items-center justify-between gap-2 py-2.5'
+                >
                   <div className='min-w-0'>
                     <p className='text-sm font-semibold text-studio-ink'>
                       {t('desk.chapterNumber', { number: chapter.chapterNumber })}
@@ -150,9 +163,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                     </p>
                     <p className='text-xs text-studio-ink-muted'>
                       {chapter.seriesTitle}
-                      {chapter.targetReleaseDate && ` · ${t('desk.targetReleaseDate', {
-                        date: formatWorkDeadline(chapter.targetReleaseDate, lang),
-                      })}`}
+                      {chapter.targetReleaseDate &&
+                        ` · ${t('desk.targetReleaseDate', {
+                          date: formatWorkDeadline(chapter.targetReleaseDate, lang),
+                        })}`}
                     </p>
                   </div>
                   <Link

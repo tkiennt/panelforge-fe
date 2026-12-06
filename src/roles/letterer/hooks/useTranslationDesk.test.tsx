@@ -332,9 +332,13 @@ describe('useTranslationDesk', () => {
   });
 
   it('applies AI suggestions directly into balloons when applyDirectly is enabled', async () => {
-    service.getTranslationWorkspace.mockResolvedValue({ ...workspace([element({})], ['s2']), strategy: 'Ai' });
+    service.getTranslationWorkspace.mockResolvedValue({
+      ...workspace([element({})], ['s2']),
+      strategy: 'Ai',
+    });
     service.requestTranslationBatch.mockResolvedValueOnce({
-      provider: 'Gemini', isFallbackUsed: false,
+      provider: 'Gemini',
+      isFallbackUsed: false,
       elements: [
         { elementId: 's1', text: 'Hello', sourceText: 'src s1', acceptanceToken: 'first' },
         { elementId: 's2', text: 'Goodbye', sourceText: 'src s2', acceptanceToken: 'second' },
@@ -342,18 +346,25 @@ describe('useTranslationDesk', () => {
     });
     service.saveTranslationElement
       .mockResolvedValueOnce(element({ text: 'Hello', version: 4 }))
-      .mockResolvedValueOnce(element({ elementId: 'tr-2', sourceElementId: 's2', text: 'Goodbye', version: 4 }));
+      .mockResolvedValueOnce(
+        element({ elementId: 'tr-2', sourceElementId: 's2', text: 'Goodbye', version: 4 }),
+      );
     const { result } = setup();
     await waitFor(() => expect(result.current.cells).toHaveLength(2));
 
-    await act(() => result.current.requestBatchSuggestions(result.current.cells, { applyDirectly: true }));
+    await act(() =>
+      result.current.requestBatchSuggestions(result.current.cells, { applyDirectly: true }),
+    );
 
     expect(result.current.suggestions).toEqual({});
     await waitFor(() => expect(service.saveTranslationElement).toHaveBeenCalledTimes(2));
     expect(cellOf(result.current.cells, 's1').element.text).toBe('Hello');
     expect(cellOf(result.current.cells, 's2').element.text).toBe('Goodbye');
     expect(service.saveTranslationElement).toHaveBeenCalledWith(
-      'p1', 'en', expect.any(String), expect.objectContaining({ text: 'Hello', acceptanceToken: 'first' }),
+      'p1',
+      'en',
+      expect.any(String),
+      expect.objectContaining({ text: 'Hello', acceptanceToken: 'first' }),
     );
   });
 

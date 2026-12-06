@@ -758,6 +758,7 @@ export function useTranslationDesk({
         return { cell, text: result.text };
       }
       suggestionTokens.current[cell.key] = result.acceptanceToken;
+      // eslint-disable-next-line react-hooks/purity -- handler async, không chạy lúc render
       suggestionMeta.current[cell.key] = { at: Date.now(), sourceText };
       setSuggestions((s) => ({ ...s, [cell.key]: result.text }));
       return null;
@@ -823,6 +824,7 @@ export function useTranslationDesk({
       for (const item of batch.elements) {
         const key = cellsById.get(item.elementId)!.key;
         suggestionTokens.current[key] = item.acceptanceToken;
+        // eslint-disable-next-line react-hooks/purity -- handler async, không chạy lúc render
         suggestionMeta.current[key] = { at: Date.now(), sourceText: item.sourceText };
       }
       setSuggestions((s) => ({ ...s, ...next }));

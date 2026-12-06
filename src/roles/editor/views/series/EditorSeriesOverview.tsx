@@ -704,75 +704,73 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 <th className='font-medium'>
                   {t('production.seriesOverview.col.waiting', 'Chờ bạn')}
                 </th>
-                <th className='font-medium'>
-                  {t('production.seriesOverview.col.due', 'Hạn')}
-                </th>
+                <th className='font-medium'>{t('production.seriesOverview.col.due', 'Hạn')}</th>
               </tr>
             </thead>
             <tbody>
-                {sortedChapters.map((c) => {
-                  const waiting = editorQueue.countsByChapter[c.chapterId] ?? 0;
-                  return (
-                    <tr
-                      key={c.chapterId}
-                      onClick={() => openChapter(c)}
-                      className='cursor-pointer border-b border-studio-line-soft dark:border-stone-800/60 hover:bg-studio-paper-warm dark:hover:bg-stone-800/50'
-                    >
-                      <td className='p-2'>
-                        <Link
-                          to={buildChapterProductionUrl(workspaceId, seriesId, {
-                            chapterId: c.chapterId,
-                          })}
-                          className='font-semibold text-studio-ink dark:text-stone-100 hover:underline'
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
-                        </Link>
-                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                          {t(
-                            'production.seriesOverview.pages',
-                            { n: c.pageCount },
-                            `${c.pageCount} trang`,
-                          )}
-                        </div>
-                      </td>
-                      <td className='p-2'>
-                        <PhasePill chapterStatus={c.status} variant='short' />
-                      </td>
-                      <td className='p-2'>
-                        {c.progress ? (
-                          <PhaseBar phases={phasePercents(c.progress)} />
-                        ) : (
-                          <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
-                        )}
-                      </td>
-                      <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
-                        {statusText(c)}
-                      </td>
-                      <td className='p-2'>
-                        {waiting > 0 ? (
-                          <span className='rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-2 py-px text-xs font-semibold text-amber-800 dark:text-amber-300'>
-                            {waiting}
-                          </span>
-                        ) : (
-                          <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
-                        )}
-                      </td>
-                      <td
-                        className={cn(
-                          'p-2 text-xs',
-                          isOverdue(c)
-                            ? 'font-semibold text-rose-700 dark:text-rose-300'
-                            : 'text-studio-ink-muted dark:text-stone-400',
-                        )}
-                        data-overdue={isOverdue(c) || undefined}
+              {sortedChapters.map((c) => {
+                const waiting = editorQueue.countsByChapter[c.chapterId] ?? 0;
+                return (
+                  <tr
+                    key={c.chapterId}
+                    onClick={() => openChapter(c)}
+                    className='cursor-pointer border-b border-studio-line-soft dark:border-stone-800/60 hover:bg-studio-paper-warm dark:hover:bg-stone-800/50'
+                  >
+                    <td className='p-2'>
+                      <Link
+                        to={buildChapterProductionUrl(workspaceId, seriesId, {
+                          chapterId: c.chapterId,
+                        })}
+                        className='font-semibold text-studio-ink dark:text-stone-100 hover:underline'
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        {c.targetReleaseDate ? formatDate(c.targetReleaseDate) : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+                        {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
+                      </Link>
+                      <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                        {t(
+                          'production.seriesOverview.pages',
+                          { n: c.pageCount },
+                          `${c.pageCount} trang`,
+                        )}
+                      </div>
+                    </td>
+                    <td className='p-2'>
+                      <PhasePill chapterStatus={c.status} variant='short' />
+                    </td>
+                    <td className='p-2'>
+                      {c.progress ? (
+                        <PhaseBar phases={phasePercents(c.progress)} />
+                      ) : (
+                        <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                      )}
+                    </td>
+                    <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
+                      {statusText(c)}
+                    </td>
+                    <td className='p-2'>
+                      {waiting > 0 ? (
+                        <span className='rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-2 py-px text-xs font-semibold text-amber-800 dark:text-amber-300'>
+                          {waiting}
+                        </span>
+                      ) : (
+                        <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                      )}
+                    </td>
+                    <td
+                      className={cn(
+                        'p-2 text-xs',
+                        isOverdue(c)
+                          ? 'font-semibold text-rose-700 dark:text-rose-300'
+                          : 'text-studio-ink-muted dark:text-stone-400',
+                      )}
+                      data-overdue={isOverdue(c) || undefined}
+                    >
+                      {c.targetReleaseDate ? formatDate(c.targetReleaseDate) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
           </DataTable>
         )}
       </Panel>

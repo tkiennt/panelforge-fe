@@ -437,10 +437,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 {isEn ? 'Source Chapter' : 'Chương gốc'}
               </th>
               {visibleLanguages.map((langCode) => (
-                <th
-                  key={langCode}
-                  className='text-left font-bold text-studio-ink min-w-[230px]'
-                >
+                <th key={langCode} className='text-left font-bold text-studio-ink min-w-[230px]'>
                   <div className='flex items-center gap-1.5'>
                     <span>{formatContentLanguageName(langCode, uiLang)}</span>
                     {langCode === originalLanguage && (
@@ -451,46 +448,46 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                   </div>
                 </th>
               ))}
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-[#F0ECE3]'>
-              {sortedChapters.map((chap) => {
-                const manage = manageByChapterId[chap.chapterId];
-                const totalPages = manage?.pages?.length ?? chap.pageCount ?? 0;
-                return (
-                  <tr key={chap.chapterId} className='hover:bg-studio-paper-card/80'>
-                    <td className='px-4 py-3 sticky left-0 bg-studio-paper-pure z-10 border-r border-[#E7E2D7] align-top'>
-                      <div className='font-bold text-studio-ink'>
-                        {isEn ? `Chapter ${chap.chapterNumber}` : `Chương ${chap.chapterNumber}`}
+            </tr>
+          </thead>
+          <tbody className='divide-y divide-[#F0ECE3]'>
+            {sortedChapters.map((chap) => {
+              const manage = manageByChapterId[chap.chapterId];
+              const totalPages = manage?.pages?.length ?? chap.pageCount ?? 0;
+              return (
+                <tr key={chap.chapterId} className='hover:bg-studio-paper-card/80'>
+                  <td className='px-4 py-3 sticky left-0 bg-studio-paper-pure z-10 border-r border-[#E7E2D7] align-top'>
+                    <div className='font-bold text-studio-ink'>
+                      {isEn ? `Chapter ${chap.chapterNumber}` : `Chương ${chap.chapterNumber}`}
+                    </div>
+                    {chap.title && (
+                      <div className='text-xs text-studio-ink-subtle truncate max-w-[200px] mt-0.5'>
+                        {chap.title}
                       </div>
-                      {chap.title && (
-                        <div className='text-xs text-studio-ink-subtle truncate max-w-[200px] mt-0.5'>
-                          {chap.title}
-                        </div>
+                    )}
+                    <div className='text-xs text-studio-ink-faint mt-1 flex items-center gap-1.5'>
+                      {chap.status === 'HandedOffAndPublished' ? (
+                        <CheckCircle2 className='w-3 h-3 text-emerald-600' />
+                      ) : (
+                        <Clock className='w-3 h-3 text-amber-600' />
                       )}
-                      <div className='text-xs text-studio-ink-faint mt-1 flex items-center gap-1.5'>
-                        {chap.status === 'HandedOffAndPublished' ? (
-                          <CheckCircle2 className='w-3 h-3 text-emerald-600' />
-                        ) : (
-                          <Clock className='w-3 h-3 text-amber-600' />
-                        )}
-                        <span>
-                          {totalPages} {isEn ? 'pages' : 'trang'}
-                        </span>
-                      </div>
-                    </td>
-                    {visibleLanguages.map((langCode) => {
-                      const ed = manage?.languages?.find((l) => l.language === langCode);
-                      return (
-                        <td key={langCode} className='px-3 py-2.5 align-top'>
-                          {renderCell(chap, langCode, ed, totalPages)}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
+                      <span>
+                        {totalPages} {isEn ? 'pages' : 'trang'}
+                      </span>
+                    </div>
+                  </td>
+                  {visibleLanguages.map((langCode) => {
+                    const ed = manage?.languages?.find((l) => l.language === langCode);
+                    return (
+                      <td key={langCode} className='px-3 py-2.5 align-top'>
+                        {renderCell(chap, langCode, ed, totalPages)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
         </DataTable>
       )}
     </div>

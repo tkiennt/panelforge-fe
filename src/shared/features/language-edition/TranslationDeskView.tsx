@@ -852,9 +852,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                               </span>
                               <span
                                 className={`font-bold uppercase tracking-wide ${
-                                  isSfx
-                                    ? 'text-[#EA580C]'
-                                    : 'text-stone-700 dark:text-stone-300'
+                                  isSfx ? 'text-[#EA580C]' : 'text-stone-700 dark:text-stone-300'
                                 }`}
                               >
                                 {kindLabel}

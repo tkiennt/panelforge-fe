@@ -646,7 +646,9 @@ export default function LettererTranslationMode({
             c.element.disposition !== 'NotApplicable' &&
             !(p.pageId === page?.pageId ? textOf(c) : c.element.text)?.trim() &&
             c.element.sourceElementId &&
-            p.sourceElements.some((s) => s.elementId === c.element.sourceElementId && s.text?.trim()),
+            p.sourceElements.some(
+              (s) => s.elementId === c.element.sourceElementId && s.text?.trim(),
+            ),
         );
         return pageCells.length > 0 ? { p, pageCells } : null;
       })
@@ -831,7 +833,9 @@ export default function LettererTranslationMode({
                 leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
                 data-testid='translation-translate-page'
                 disabled={!canSuggest || suggestionBusy || batchProgress !== null}
-                title={canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')}
+                title={
+                  canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')
+                }
                 onClick={() => void translateCurrentPage()}
               >
                 {t('production.lettererTranslate.translatePage')}
@@ -1116,11 +1120,9 @@ export default function LettererTranslationMode({
     },
     onCellKeyDown,
     onSuggest: (cell) =>
-      void desk
-        .requestSuggestion(cell, { applyDirectly: applyAiDirectly })
-        .then((applied) => {
-          if (applied) fixOverflow([applied]);
-        }),
+      void desk.requestSuggestion(cell, { applyDirectly: applyAiDirectly }).then((applied) => {
+        if (applied) fixOverflow([applied]);
+      }),
     onAcceptSuggestion: (cell, focusAfter) => {
       if (focusAfter) {
         desk.acceptSuggestion(cell, true);

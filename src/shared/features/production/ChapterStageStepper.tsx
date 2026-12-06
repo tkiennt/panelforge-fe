@@ -96,7 +96,9 @@ export function buildChapterStageSteps(
       state = 'current';
       hasCurrent = true;
     }
-    const hasPageTasks = tasks.some((item) => item.pipelineStageId === stage.id && Boolean(item.pageId));
+    const hasPageTasks = tasks.some(
+      (item) => item.pipelineStageId === stage.id && Boolean(item.pageId),
+    );
     steps.push({
       key: stage.id,
       label: stage.isParallel

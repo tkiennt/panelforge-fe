@@ -492,272 +492,272 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       }
     >
       <div className='space-y-4 text-xs font-sans'>
-          {loading ? (
-            <div className='py-12 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
-              <Spinner size='md' tone='brand' />
-              <p className='text-xs font-medium'>
-                {t(
-                  'seriesChaptersModal.startProductionModal.loading',
-                  'Đang tải dữ liệu kiểm tra Gate 1...',
-                )}
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* 1. Bible Gate Check */}
-              {isBibleBlocked ? (
-                <div
-                  role='alert'
-                  data-testid='gate1-bible-blockers'
-                  className='rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-900'
-                >
-                  <div className='flex items-start gap-2.5'>
-                    <ShieldAlert className='w-4 h-4 text-rose-600 mt-0.5 shrink-0' />
-                    <div className='space-y-1 flex-1'>
-                      <h4 className='font-bold text-xs text-rose-800'>
-                        {t(
-                          'seriesChaptersModal.startProductionModal.bibleGateBlocked',
-                          'Series Bible chưa sẵn sàng (Chặn Gate 1)',
-                        )}
-                      </h4>
-                      <p className='text-xs text-rose-700 leading-relaxed'>
-                        {t(
-                          'seriesChaptersModal.startProductionModal.bibleGateBlockedDesc',
-                          'Cần khóa Canon cho các nhân vật/thực thể trước khi bắt đầu sản xuất tranh.',
-                        )}
-                      </p>
-                      {cast?.gate?.blockers && cast.gate.blockers.length > 0 && (
-                        <ul className='mt-2 space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
-                          {cast.gate.blockers.map((b, idx) => (
-                            <li
-                              key={b.bibleEntryId || idx}
-                              className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
-                            >
-                              <span className='font-mono'>
-                                <span className='font-bold'>{b.entryName}</span>: {b.reason}
-                                {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
-                              </span>
-                              {b.bibleEntryId && (
-                                <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
-                                  {t(
-                                    'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
-                                    'Writer gắn Bible hoặc đặt Quần chúng',
-                                  )}
-                                </span>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
+        {loading ? (
+          <div className='py-12 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
+            <Spinner size='md' tone='brand' />
+            <p className='text-xs font-medium'>
+              {t(
+                'seriesChaptersModal.startProductionModal.loading',
+                'Đang tải dữ liệu kiểm tra Gate 1...',
+              )}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* 1. Bible Gate Check */}
+            {isBibleBlocked ? (
+              <div
+                role='alert'
+                data-testid='gate1-bible-blockers'
+                className='rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-900'
+              >
+                <div className='flex items-start gap-2.5'>
+                  <ShieldAlert className='w-4 h-4 text-rose-600 mt-0.5 shrink-0' />
+                  <div className='space-y-1 flex-1'>
+                    <h4 className='font-bold text-xs text-rose-800'>
+                      {t(
+                        'seriesChaptersModal.startProductionModal.bibleGateBlocked',
+                        'Series Bible chưa sẵn sàng (Chặn Gate 1)',
                       )}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  data-testid='gate1-bible-ready'
-                  className='rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center gap-2 text-emerald-800'
-                >
-                  <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0' />
-                  <span className='font-semibold text-xs'>
-                    {t(
-                      'seriesChaptersModal.startProductionModal.bibleGateReady',
-                      'Series Bible sẵn sàng (Canon đã khóa)',
-                    )}
-                  </span>
-                </div>
-              )}
-
-              {/* 2. Soft Open Comments Warning */}
-              {openCommentsCount > 0 && (
-                <div
-                  role='alert'
-                  data-testid='gate1-open-comments-warning'
-                  className='rounded-xl border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2 text-amber-900'
-                >
-                  <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
-                  <span className='text-xs leading-relaxed'>
-                    {t('seriesChaptersModal.startProductionModal.openCommentsWarning', {
-                      count: openCommentsCount,
-                      defaultValue: `Còn ${openCommentsCount} góp ý kịch bản chưa giải quyết (góp ý không chặn tiến độ).`,
-                    })}
-                  </span>
-                </div>
-              )}
-
-              {/* Check if chapter has pages */}
-              {pages.length === 0 && (
-                <div
-                  role='alert'
-                  className='rounded-xl border border-rose-200 bg-rose-50 p-3 flex items-center gap-2 text-rose-800'
-                >
-                  <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
-                  <span className='font-medium text-xs'>
-                    {t(
-                      'seriesChaptersModal.startProductionModal.noPagesWarning',
-                      'Chương chưa có trang nào để phân công.',
-                    )}
-                  </span>
-                </div>
-              )}
-
-              {/* 3. ASG-09: chia việc theo mode */}
-              {pages.length > 0 && (
-                <Gate1SplitPlanner
-                  plan={plan}
-                  stages={stages}
-                  pageNumbers={pageNumbers}
-                  members={members}
-                  workload={workload}
-                />
-              )}
-
-              {/* 5a. Q26: kịch bản đã có bản nộp mới hơn bản đang xem */}
-              {outdated && (
-                <div
-                  role='alert'
-                  data-testid='gate1-version-outdated'
-                  className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-900 space-y-3'
-                >
-                  <div className='flex items-start gap-2'>
-                    <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
-                    <div className='space-y-1'>
-                      <p className='font-semibold text-xs leading-relaxed'>
-                        {t('seriesChaptersModal.startProductionModal.versionOutdatedTitle', {
-                          version: outdated.versionNumber ?? '?',
-                          defaultValue: `Writer đã nộp kịch bản mới (v${outdated.versionNumber ?? '?'}).`,
-                        })}
-                      </p>
-                      <p className='text-xs leading-relaxed'>
-                        {t('seriesChaptersModal.startProductionModal.versionOutdatedDesc', {
-                          defaultValue:
-                            'Bản bạn đang xem đã cũ. Xem thay đổi bên dưới rồi xác nhận bắt đầu sản xuất lại.',
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                  <ScriptVersionDiff
-                    chapterId={chapterId}
-                    defaultFromId={outdated.fromVersionId}
-                    defaultToId={null}
-                  />
-                </div>
-              )}
-
-              {/* 5b. D2: Series Bible của chương đổi sau khi Writer gửi duyệt (409 SCRIPT_MANIFEST_OUTDATED) */}
-              {manifestOutdated && (
-                <div
-                  role='alert'
-                  data-testid='gate1-manifest-outdated'
-                  className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 space-y-2.5'
-                >
-                  <div className='flex items-start gap-2'>
-                    <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
-                    <div className='space-y-1 flex-1'>
-                      <p className='font-bold text-xs text-amber-900 leading-relaxed'>
-                        {t(
-                          'seriesChaptersModal.startProductionModal.manifestOutdatedTitle',
-                          'Series Bible của chương đã đổi sau khi Writer gửi duyệt.',
-                        )}
-                      </p>
-                      <p className='text-xs text-amber-800 leading-relaxed'>
-                        {t(
-                          'seriesChaptersModal.startProductionModal.manifestOutdatedDesc',
-                          'Writer cần gửi duyệt lại kịch bản để Editor đọc và duyệt đúng bản thiết kế đang dùng trước khi bắt đầu sản xuất.',
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  {manifestOutdated.changes.length > 0 && (
-                    <ul
-                      data-testid='gate1-manifest-outdated-list'
-                      className='space-y-1.5 text-xs bg-studio-paper-pure/85 rounded-lg p-2.5 border border-amber-200'
-                    >
-                      {manifestOutdated.changes.map((change, idx) => (
-                        <li
-                          key={`${change.bibleEntryId}-${change.panelId ?? 'chapter'}-${idx}`}
-                          className='flex items-center justify-between gap-2 flex-wrap text-studio-ink'
-                        >
-                          <div className='flex items-center gap-1.5 flex-wrap min-w-0'>
-                            <span className='font-semibold text-studio-ink'>
-                              {change.entryName ||
-                                t(
-                                  'seriesChaptersModal.startProductionModal.manifestOutdatedUnknownEntry',
-                                  'Mục Series Bible',
-                                )}
+                    </h4>
+                    <p className='text-xs text-rose-700 leading-relaxed'>
+                      {t(
+                        'seriesChaptersModal.startProductionModal.bibleGateBlockedDesc',
+                        'Cần khóa Canon cho các nhân vật/thực thể trước khi bắt đầu sản xuất tranh.',
+                      )}
+                    </p>
+                    {cast?.gate?.blockers && cast.gate.blockers.length > 0 && (
+                      <ul className='mt-2 space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
+                        {cast.gate.blockers.map((b, idx) => (
+                          <li
+                            key={b.bibleEntryId || idx}
+                            className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
+                          >
+                            <span className='font-mono'>
+                              <span className='font-bold'>{b.entryName}</span>: {b.reason}
+                              {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
                             </span>
-                            {change.panelId ? (
-                              <span
-                                data-testid='gate1-manifest-change-panel'
-                                className='px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-medium text-xs'
-                              >
-                                {formatManifestPanelScope(change.panelId)}
-                              </span>
-                            ) : (
-                              <span className='text-xs text-studio-ink-subtle'>
+                            {b.bibleEntryId && (
+                              <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
                                 {t(
-                                  'seriesChaptersModal.startProductionModal.manifestOutdatedChapterScope',
-                                  'Cấp chương',
+                                  'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
+                                  'Writer gắn Bible hoặc đặt Quần chúng',
                                 )}
                               </span>
                             )}
-                          </div>
-                          <span className='font-mono text-xs text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 shrink-0'>
-                            {formatManifestChangeVersion(change)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-
-              {aiSeries && (
-                <p
-                  data-testid='gate1-ai-series-note'
-                  className='rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200'
-                >
-                  {t('common.modals.startProduction.aiSeriesNote')}
-                </p>
-              )}
-
-              {/* 5. Inline 409 / Submit error display */}
-              {submitError && (
-                <div
-                  role='alert'
-                  data-testid='gate1-submit-error'
-                  className='rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-900 space-y-2'
-                >
-                  <div className='flex items-start gap-2'>
-                    <AlertCircle className='w-4 h-4 text-rose-600 mt-0.5 shrink-0' />
-                    <span className='font-semibold text-xs leading-relaxed'>{submitError}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                  {submitBlockers.length > 0 && (
-                    <ul className='space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
-                      {submitBlockers.map((b, idx) => (
-                        <li
-                          key={b.bibleEntryId || idx}
-                          className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
-                        >
-                          <span className='font-mono'>
-                            <span className='font-bold'>{b.entryName}</span>: {b.reason}
-                            {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
+                </div>
+              </div>
+            ) : (
+              <div
+                data-testid='gate1-bible-ready'
+                className='rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center gap-2 text-emerald-800'
+              >
+                <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0' />
+                <span className='font-semibold text-xs'>
+                  {t(
+                    'seriesChaptersModal.startProductionModal.bibleGateReady',
+                    'Series Bible sẵn sàng (Canon đã khóa)',
+                  )}
+                </span>
+              </div>
+            )}
+
+            {/* 2. Soft Open Comments Warning */}
+            {openCommentsCount > 0 && (
+              <div
+                role='alert'
+                data-testid='gate1-open-comments-warning'
+                className='rounded-xl border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2 text-amber-900'
+              >
+                <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                <span className='text-xs leading-relaxed'>
+                  {t('seriesChaptersModal.startProductionModal.openCommentsWarning', {
+                    count: openCommentsCount,
+                    defaultValue: `Còn ${openCommentsCount} góp ý kịch bản chưa giải quyết (góp ý không chặn tiến độ).`,
+                  })}
+                </span>
+              </div>
+            )}
+
+            {/* Check if chapter has pages */}
+            {pages.length === 0 && (
+              <div
+                role='alert'
+                className='rounded-xl border border-rose-200 bg-rose-50 p-3 flex items-center gap-2 text-rose-800'
+              >
+                <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
+                <span className='font-medium text-xs'>
+                  {t(
+                    'seriesChaptersModal.startProductionModal.noPagesWarning',
+                    'Chương chưa có trang nào để phân công.',
+                  )}
+                </span>
+              </div>
+            )}
+
+            {/* 3. ASG-09: chia việc theo mode */}
+            {pages.length > 0 && (
+              <Gate1SplitPlanner
+                plan={plan}
+                stages={stages}
+                pageNumbers={pageNumbers}
+                members={members}
+                workload={workload}
+              />
+            )}
+
+            {/* 5a. Q26: kịch bản đã có bản nộp mới hơn bản đang xem */}
+            {outdated && (
+              <div
+                role='alert'
+                data-testid='gate1-version-outdated'
+                className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-900 space-y-3'
+              >
+                <div className='flex items-start gap-2'>
+                  <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                  <div className='space-y-1'>
+                    <p className='font-semibold text-xs leading-relaxed'>
+                      {t('seriesChaptersModal.startProductionModal.versionOutdatedTitle', {
+                        version: outdated.versionNumber ?? '?',
+                        defaultValue: `Writer đã nộp kịch bản mới (v${outdated.versionNumber ?? '?'}).`,
+                      })}
+                    </p>
+                    <p className='text-xs leading-relaxed'>
+                      {t('seriesChaptersModal.startProductionModal.versionOutdatedDesc', {
+                        defaultValue:
+                          'Bản bạn đang xem đã cũ. Xem thay đổi bên dưới rồi xác nhận bắt đầu sản xuất lại.',
+                      })}
+                    </p>
+                  </div>
+                </div>
+                <ScriptVersionDiff
+                  chapterId={chapterId}
+                  defaultFromId={outdated.fromVersionId}
+                  defaultToId={null}
+                />
+              </div>
+            )}
+
+            {/* 5b. D2: Series Bible của chương đổi sau khi Writer gửi duyệt (409 SCRIPT_MANIFEST_OUTDATED) */}
+            {manifestOutdated && (
+              <div
+                role='alert'
+                data-testid='gate1-manifest-outdated'
+                className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 space-y-2.5'
+              >
+                <div className='flex items-start gap-2'>
+                  <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                  <div className='space-y-1 flex-1'>
+                    <p className='font-bold text-xs text-amber-900 leading-relaxed'>
+                      {t(
+                        'seriesChaptersModal.startProductionModal.manifestOutdatedTitle',
+                        'Series Bible của chương đã đổi sau khi Writer gửi duyệt.',
+                      )}
+                    </p>
+                    <p className='text-xs text-amber-800 leading-relaxed'>
+                      {t(
+                        'seriesChaptersModal.startProductionModal.manifestOutdatedDesc',
+                        'Writer cần gửi duyệt lại kịch bản để Editor đọc và duyệt đúng bản thiết kế đang dùng trước khi bắt đầu sản xuất.',
+                      )}
+                    </p>
+                  </div>
+                </div>
+                {manifestOutdated.changes.length > 0 && (
+                  <ul
+                    data-testid='gate1-manifest-outdated-list'
+                    className='space-y-1.5 text-xs bg-studio-paper-pure/85 rounded-lg p-2.5 border border-amber-200'
+                  >
+                    {manifestOutdated.changes.map((change, idx) => (
+                      <li
+                        key={`${change.bibleEntryId}-${change.panelId ?? 'chapter'}-${idx}`}
+                        className='flex items-center justify-between gap-2 flex-wrap text-studio-ink'
+                      >
+                        <div className='flex items-center gap-1.5 flex-wrap min-w-0'>
+                          <span className='font-semibold text-studio-ink'>
+                            {change.entryName ||
+                              t(
+                                'seriesChaptersModal.startProductionModal.manifestOutdatedUnknownEntry',
+                                'Mục Series Bible',
+                              )}
                           </span>
-                          {b.bibleEntryId && (
-                            <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
+                          {change.panelId ? (
+                            <span
+                              data-testid='gate1-manifest-change-panel'
+                              className='px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-medium text-xs'
+                            >
+                              {formatManifestPanelScope(change.panelId)}
+                            </span>
+                          ) : (
+                            <span className='text-xs text-studio-ink-subtle'>
                               {t(
-                                'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
-                                'Writer gắn Bible hoặc đặt Quần chúng',
+                                'seriesChaptersModal.startProductionModal.manifestOutdatedChapterScope',
+                                'Cấp chương',
                               )}
                             </span>
                           )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                        </div>
+                        <span className='font-mono text-xs text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 shrink-0'>
+                          {formatManifestChangeVersion(change)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {aiSeries && (
+              <p
+                data-testid='gate1-ai-series-note'
+                className='rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200'
+              >
+                {t('common.modals.startProduction.aiSeriesNote')}
+              </p>
+            )}
+
+            {/* 5. Inline 409 / Submit error display */}
+            {submitError && (
+              <div
+                role='alert'
+                data-testid='gate1-submit-error'
+                className='rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-900 space-y-2'
+              >
+                <div className='flex items-start gap-2'>
+                  <AlertCircle className='w-4 h-4 text-rose-600 mt-0.5 shrink-0' />
+                  <span className='font-semibold text-xs leading-relaxed'>{submitError}</span>
                 </div>
-              )}
-            </>
-          )}
+                {submitBlockers.length > 0 && (
+                  <ul className='space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
+                    {submitBlockers.map((b, idx) => (
+                      <li
+                        key={b.bibleEntryId || idx}
+                        className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
+                      >
+                        <span className='font-mono'>
+                          <span className='font-bold'>{b.entryName}</span>: {b.reason}
+                          {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
+                        </span>
+                        {b.bibleEntryId && (
+                          <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
+                            {t(
+                              'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
+                              'Writer gắn Bible hoặc đặt Quần chúng',
+                            )}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
     </Modal>
   );

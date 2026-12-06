@@ -264,7 +264,6 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
       }
     >
       <div className='space-y-4'>
-
         {/* Toolbar: Search, Filters & Refresh */}
         <div className='p-3 bg-studio-paper-warm border-b border-studio-line flex flex-wrap items-center justify-between gap-2 text-xs'>
           <div className='flex items-center gap-2 flex-1 min-w-[240px]'>
@@ -409,7 +408,6 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
             </div>
           )}
         </div>
-
       </div>
     </Modal>
   );

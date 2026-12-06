@@ -110,8 +110,12 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     enabled: Boolean(workspaceId && seriesId),
     staleTime: 30 * 1000,
   });
-  const { todos: allTodos, editionQuery: editionsQuery, isLoading: todosLoading, isError: todosError } =
-    useMyTodos(Boolean(workspaceId && seriesId));
+  const {
+    todos: allTodos,
+    editionQuery: editionsQuery,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos(Boolean(workspaceId && seriesId));
 
   const chapters: ChapterDto[] = useMemo(() => {
     const data = chaptersQuery.data;
@@ -353,53 +357,64 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             >
               {visibleChapters.map((chapter) => {
                 const count = todoCountsByChapter[chapter.id] ?? 0;
-                const title = chapter.title || t('production.chapterCards.defaultChapterTitle', { number: chapter.chapterNumber });
+                const title =
+                  chapter.title ||
+                  t('production.chapterCards.defaultChapterTitle', {
+                    number: chapter.chapterNumber,
+                  });
                 return (
                   <option key={chapter.id} value={chapter.id}>
-                    {t('production.chapterShort')}{chapter.chapterNumber} · {title}
-                    {count > 0 ? ' · ' + t('production.lettererProduction.myWorkCount', { count }) : ''}
+                    {t('production.chapterShort')}
+                    {chapter.chapterNumber} · {title}
+                    {count > 0
+                      ? ' · ' + t('production.lettererProduction.myWorkCount', { count })
+                      : ''}
                   </option>
                 );
               })}
             </Select>
-          ) : visibleChapters.length > 1 && (
-            <ChapterCardList
-              activeChapters={activeChapters}
-              publishedChapters={publishedChapters}
-              selectedChapter={selectedChapter}
-              seriesProgressChapters={progressQuery.data?.chapters}
-              countsByChapter={todoCountsByChapter}
-              onSelectChapter={selectChapter}
-              onSelectPublishedChapter={(id) => {
-                const ch = publishedChapters.find((c) => c.id === id);
-                if (ch) selectChapter(ch);
-              }}
-              formatPendingLabel={(count) =>
-                t('production.lettererProduction.myWorkCount', { count })
-              }
-              renderCardDetail={(ch) => {
-                const chPhase = resolveChapterPhase(ch.status);
-                if (progressQuery.isLoading) return <Skeleton className='h-3 w-24 rounded' />;
-                if (progressQuery.isError && chPhase === 'production') return null;
-                const stages = progressByChapter
-                  .get(ch.id)
-                  ?.stages?.filter((stage) => !config.hidesLetterStages || !isLetterStage(stage));
-                return (
-                  <div className='truncate text-xs text-studio-ink-subtle'>
-                    {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
-                    <strong className='font-semibold text-studio-ink'>
-                      {stageLabel(chPhase, stages, t, true, lang)}
-                    </strong>
-                  </div>
-                );
-              }}
-            />
+          ) : (
+            visibleChapters.length > 1 && (
+              <ChapterCardList
+                activeChapters={activeChapters}
+                publishedChapters={publishedChapters}
+                selectedChapter={selectedChapter}
+                seriesProgressChapters={progressQuery.data?.chapters}
+                countsByChapter={todoCountsByChapter}
+                onSelectChapter={selectChapter}
+                onSelectPublishedChapter={(id) => {
+                  const ch = publishedChapters.find((c) => c.id === id);
+                  if (ch) selectChapter(ch);
+                }}
+                formatPendingLabel={(count) =>
+                  t('production.lettererProduction.myWorkCount', { count })
+                }
+                renderCardDetail={(ch) => {
+                  const chPhase = resolveChapterPhase(ch.status);
+                  if (progressQuery.isLoading) return <Skeleton className='h-3 w-24 rounded' />;
+                  if (progressQuery.isError && chPhase === 'production') return null;
+                  const stages = progressByChapter
+                    .get(ch.id)
+                    ?.stages?.filter((stage) => !config.hidesLetterStages || !isLetterStage(stage));
+                  return (
+                    <div className='truncate text-xs text-studio-ink-subtle'>
+                      {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
+                      <strong className='font-semibold text-studio-ink'>
+                        {stageLabel(chPhase, stages, t, true, lang)}
+                      </strong>
+                    </div>
+                  );
+                }}
+              />
+            )
           )
         }
         actions={
           !todosLoading && !todosError && (todoCountsByChapter[selectedChapter.id] ?? 0) > 0 ? (
             <Badge tone='brand' data-testid='chapter-my-work-count'>
-              {t('production.lettererProduction.myWorkCount', { count: todoCountsByChapter[selectedChapter.id] })}
+              {t('production.lettererProduction.myWorkCount', {
+                count: todoCountsByChapter[selectedChapter.id],
+              })}
             </Badge>
           ) : undefined
         }
@@ -561,10 +576,20 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             taskGridQueryKey={['task-grid', selectedChapter.id]}
             highlightUserId={meQuery.data?.id}
             onOpenScriptDesk={
-              role === 'WRITER' && seriesTodos.some(
-                (todo) => todo.kind === 'script' && todo.chapterId === selectedChapter.id && !todo.waitingReview,
+              role === 'WRITER' &&
+              seriesTodos.some(
+                (todo) =>
+                  todo.kind === 'script' &&
+                  todo.chapterId === selectedChapter.id &&
+                  !todo.waitingReview,
               )
-                ? () => navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId: selectedChapter.id, from: 'grid' }))
+                ? () =>
+                    navigate(
+                      buildScriptEditorUrl(workspaceId, seriesId, {
+                        chapterId: selectedChapter.id,
+                        from: 'grid',
+                      }),
+                    )
                 : undefined
             }
             taskDeskHref={(stage, page) => {
@@ -573,11 +598,13 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
                 return undefined;
               }
               if (isLetterStage({ ...stage, slug: stage.slug ?? undefined })) {
-                return role === 'WRITER' ? undefined : buildLettererDeskUrl(workspaceId, seriesId, {
-                  chapterId: selectedChapter.id,
-                  page,
-                  from: 'grid',
-                });
+                return role === 'WRITER'
+                  ? undefined
+                  : buildLettererDeskUrl(workspaceId, seriesId, {
+                      chapterId: selectedChapter.id,
+                      page,
+                      from: 'grid',
+                    });
               }
               return role === 'ARTIST' && isScriptFrozen
                 ? buildArtistDeskUrl(workspaceId, seriesId, {
@@ -726,7 +753,9 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
   if (canDraft && items.length === 0 && showEmpty) {
     return (
       <div className='space-y-3' data-testid='author-work-tab'>
-        <p className='text-sm text-studio-ink-muted'>{t('production.contributorFrame.writerCanDraft')}</p>
+        <p className='text-sm text-studio-ink-muted'>
+          {t('production.contributorFrame.writerCanDraft')}
+        </p>
         {openDeskButton}
       </div>
     );

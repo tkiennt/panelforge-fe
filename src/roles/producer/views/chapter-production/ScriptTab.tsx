@@ -145,9 +145,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
               {t('production.scriptTab.statusFrozen', 'Đã khoá')}
             </Badge>
           ) : isInReview ? (
-            <Badge tone='info'>
-              {t('production.scriptTab.statusInReview', 'Đã nộp')}
-            </Badge>
+            <Badge tone='info'>{t('production.scriptTab.statusInReview', 'Đã nộp')}</Badge>
           ) : isDraft ? (
             <Badge tone='neutral'>
               {t('production.scriptTab.statusDraft', 'Writer đang viết')}
