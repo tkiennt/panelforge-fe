@@ -324,6 +324,7 @@
     },
     "items": {
       "overview": "Overview",
+      "studioOverview": "Studio overview",
       "myWork": "My Work",
       "revisionRequests": "Revision requests",
       "taskBoard": "Task board",

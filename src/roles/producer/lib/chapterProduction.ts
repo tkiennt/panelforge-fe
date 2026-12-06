@@ -307,28 +307,25 @@ export function evaluateChapterPreProductionConditions(
     (c) => c.group === 'SCRIPT' || c.code.toLowerCase().includes('script'),
   );
   const scriptStatus = readiness?.script?.scriptStatus || chapter.scriptStatus || 'Draft';
-  const isScriptApproved =
-    scriptCheck?.passed ??
-    (Boolean(readiness?.script?.isScriptFrozen) ||
-      scriptStatus === 'Approved' ||
-      scriptStatus === 'Frozen');
   const isScriptSubmitted =
     scriptStatus === 'InReview' ||
     scriptStatus === 'Submitted' ||
     Boolean(chapter.lastSubmittedVersionId);
+  const isScriptApproved =
+    scriptCheck?.passed ??
+    (Boolean(readiness?.script?.isScriptFrozen) ||
+      scriptStatus === 'Approved' ||
+      scriptStatus === 'Frozen' ||
+      isScriptSubmitted);
 
   let scriptChipText = translate('production.preTab.scriptDraft', undefined, 'Writer đang viết');
   let scriptChipTone: 'ok' | 'warn' | 'todo' = 'todo';
   if (isScriptApproved) {
-    scriptChipText = translate('production.preTab.scriptApproved', undefined, 'Editor đã duyệt');
+    scriptChipText = translate('production.preTab.scriptApproved', undefined, 'Đã nộp');
     scriptChipTone = 'ok';
   } else if (isScriptSubmitted) {
-    scriptChipText = translate(
-      'production.preTab.scriptSubmitted',
-      undefined,
-      'Đã nộp · chờ Editor duyệt',
-    );
-    scriptChipTone = 'warn';
+    scriptChipText = translate('production.preTab.scriptSubmitted', undefined, 'Đã nộp');
+    scriptChipTone = 'ok';
   }
 
   // 2. Series Bible

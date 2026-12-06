@@ -114,7 +114,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { Drawer, Modal, Spinner } from '@/shared/ui';
 
 interface ScriptEditorViewProps {
-  onShowToast?: (title: string, desc: string) => void;
+  onShowToast?: (title: string, desc: string, options?: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }) => void;
   workspaceRole?: string | null;
   currentUserId?: string | null;
 }
@@ -806,9 +806,14 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   }, [currentChapter?.id, loadChapterCast, loadConsistencyFindings]);
 
   const notify = useCallback(
-    (title: string, desc: string) => {
+    (
+      title: string,
+      desc: string,
+      options?: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' },
+    ) => {
       if (onShowToast) {
-        onShowToast(title, desc);
+        if (options) onShowToast(title, desc, options);
+        else onShowToast(title, desc);
       }
     },
     [onShowToast],
@@ -2053,7 +2058,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         setCurrentChapter(updated);
       }
     } catch (err: any) {
-      notify(t('scriptStudio.recall.errorTitle', 'Không thể rút kịch bản'), err?.message ?? '');
+      notify(t('scriptStudio.recall.errorTitle', 'Không thể rút kịch bản'), err?.message ?? '', {
+        tone: 'danger',
+      });
     } finally {
       setIsRecalling(false);
     }

@@ -40,7 +40,7 @@ const normalizeTone = (type?: ToastType): AlertTone =>
 
 const inferType = (title: string, description: string): ToastType => {
   const content = `${title} ${description}`.toLowerCase();
-  if (/lỗi|error|thất bại|failed/.test(content)) return 'error';
+  if (/lỗi|error|thất bại|failed|không thể|cannot|unable to/.test(content)) return 'error';
   if (/cảnh báo|warning|hết hạn/.test(content)) return 'warning';
   if (/đăng xuất|logout/.test(content)) return 'logout';
   if (/thông tin|info/.test(content)) return 'info';

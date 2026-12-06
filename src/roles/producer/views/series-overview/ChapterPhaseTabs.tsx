@@ -19,21 +19,13 @@ import {
   getAcceptanceState,
   getBibleRemaining,
   getProductionPageProgress,
-  getScriptState,
   isChapterScheduledRelease,
   isDueDatePassed,
   type AcceptanceState,
   type OverviewPhaseTab,
-  type ScriptState,
 } from '../../lib/seriesOverview';
 
 const TAB_ORDER: readonly OverviewPhaseTab[] = ['preprod', 'production', 'acceptance'];
-
-const SCRIPT_TONE: Record<ScriptState, SurfaceTone> = {
-  draft: 'info',
-  inReview: 'warning',
-  frozen: 'success',
-};
 
 const ACCEPTANCE_TONE: Record<AcceptanceState, SurfaceTone> = {
   waitingProducer: 'warning',
@@ -142,14 +134,9 @@ export const ChapterPhaseTabs: React.FC<ChapterPhaseTabsProps> = ({
       return (
         <ReadinessCell readiness={ready} failed={failed} onRetry={onRetryReadiness}>
           {(r) => {
-            const script = getScriptState(r);
             const bibleRemaining = getBibleRemaining(r);
             return (
               <div className='flex flex-wrap items-center gap-1.5'>
-                <Badge size='sm' tone={SCRIPT_TONE[script]} dot>
-                  {t('producerOverview.phaseTabs.scriptLabel')}:{' '}
-                  {t(`producerOverview.phaseTabs.scriptState.${script}`)}
-                </Badge>
                 <Badge size='sm' tone={bibleRemaining > 0 ? 'warning' : 'success'} dot>
                   {t('producerOverview.phaseTabs.bibleLabel')}:{' '}
                   {bibleRemaining > 0

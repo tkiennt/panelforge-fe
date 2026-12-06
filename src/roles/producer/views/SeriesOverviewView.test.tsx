@@ -402,7 +402,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByTestId('overview-row-chap-4')).toHaveTextContent(/Hẹn phát hành/);
   });
 
-  it('tab Tiền kỳ hiện trạng thái kịch bản và số mục Bible còn phải chốt', async () => {
+  it('tab Tiền kỳ hiện số mục Bible còn phải chốt và không hiện badge trạng thái kịch bản', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([
       ...mockChapters,
       {
@@ -424,8 +424,8 @@ describe('SeriesOverviewView.test.tsx', () => {
 
     fireEvent.click(await screen.findByTestId('overview-tab-preprod'));
     const row = await screen.findByTestId('overview-row-chap-5');
-    await waitFor(() => expect(row).toHaveTextContent('Đã nộp, chờ duyệt'));
-    expect(row).toHaveTextContent('Còn 2 cần chốt');
+    await waitFor(() => expect(row).toHaveTextContent('Còn 2 cần chốt'));
+    expect(row).not.toHaveTextContent('Đã nộp, chờ duyệt');
   });
 
   it('KPI quá hạn và sắp đến hạn mở trang đã lọc theo series', async () => {

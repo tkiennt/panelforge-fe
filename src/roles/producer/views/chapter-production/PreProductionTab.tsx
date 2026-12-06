@@ -147,9 +147,11 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       name: scriptCond.name,
       mandatory: scriptCond.mandatory,
       passed: scriptCond.passed,
-      chipText: scriptCond.chipText,
-      chipTone: scriptCond.chipTone,
-      description: t('production.preTab.conditionScriptDesc', 'Writer nộp, Editor duyệt rồi khóa'),
+      chip: undefined as { text: string; tone: typeof scriptCond.chipTone } | undefined,
+      description: t(
+        'production.preTab.conditionScriptDesc',
+        'Writer nộp rồi khóa khi bắt đầu sản xuất',
+      ),
       actionButton: (
         <button
           type='button'
@@ -165,8 +167,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       name: bibleCond.name,
       mandatory: bibleCond.mandatory,
       passed: bibleCond.passed,
-      chipText: bibleCond.chipText,
-      chipTone: bibleCond.chipTone,
+      chip: { text: bibleCond.chipText, tone: bibleCond.chipTone },
       description: t(
         'production.preTab.conditionBibleDesc',
         'Nhân vật xuất hiện trong chương phải được Editor xác nhận',
@@ -186,8 +187,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       name: assignCond.name,
       mandatory: assignCond.mandatory,
       passed: assignCond.passed,
-      chipText: assignCond.chipText,
-      chipTone: assignCond.chipTone,
+      chip: { text: assignCond.chipText, tone: assignCond.chipTone },
       description:
         chapter.status === 'PreProduction'
           ? t('production.preTab.conditionAssignmentDescGate1')
@@ -207,8 +207,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       name: t('production.preTab.conditionDueDate', 'Hạn chương'),
       mandatory: false,
       passed: true,
-      chipText: dueDateFormatted,
-      chipTone: 'todo' as const,
+      chip: { text: dueDateFormatted, tone: 'todo' as const },
       description: t('production.preTab.conditionDueDateDesc', 'Có thể chỉnh sau'),
       actionButton: null,
     },
@@ -239,7 +238,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
               passed={cond.passed}
               mandatory={cond.mandatory}
               title={cond.name}
-              chip={{ text: cond.chipText, tone: cond.chipTone }}
+              chip={cond.chip}
               description={cond.description}
               action={cond.actionButton}
             />
