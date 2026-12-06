@@ -63,7 +63,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
 
   return (
     <nav
-      className='flex items-center text-xs font-semibold text-studio-ink min-w-0'
+      className='flex min-w-0 max-w-full items-center text-xs font-semibold text-studio-ink'
       aria-label={t('navigation.nav.items.chapterProduction')}
       data-testid='contributor-breadcrumb'
     >
@@ -73,14 +73,16 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
         className={
           isStudioHome
             ? '[&_[data-testid=studio-switcher-trigger]]:max-w-[180px] sm:[&_[data-testid=studio-switcher-trigger]]:max-w-[260px] lg:[&_[data-testid=studio-switcher-trigger]]:max-w-[320px]'
-            : ''
+            : isProduction
+              ? 'min-w-0 max-w-full [&_[data-testid=studio-switcher-trigger]]:max-w-full'
+              : ''
         }
         onSelectStudio={onSelectStudio}
         onCreateNewStudio={onCreateNewStudio}
       />
 
       {isSeriesContext ? (
-        <>
+        <div className={isProduction ? 'hidden min-w-0 items-center lg:flex' : 'contents'}>
           <span
             className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
             aria-hidden='true'
@@ -112,10 +114,11 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
                 ›
               </span>
               <div
-                className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
+                className='flex min-w-0 items-center gap-1.5 rounded border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-studio-accent-text'
                 data-testid='header-chapter-breadcrumb'
+                aria-current='page'
               >
-                <FileText className='w-3.5 h-3.5 text-orange-600' />
+                <FileText className='size-3.5 shrink-0' aria-hidden='true' />
                 <span className='truncate'>
                   {chapterDisplay
                     ? `${chapterDisplay} · ${tabLabel}`
@@ -147,7 +150,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
               </span>
             </>
           ) : null}
-        </>
+        </div>
       ) : (
         <>
           <span
