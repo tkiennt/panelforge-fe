@@ -13,10 +13,15 @@ export type AiImageDraftStatus = 'Queued' | 'Running' | 'Ready' | 'Failed' | 'Us
 export interface AiImageDraftDto {
   id: string;
   seriesId: string;
-  chapterId: string;
-  pageId: string;
-  panelId: string;
+  /** null với nháp Model Sheet Bible (xem bibleEntryId). */
+  chapterId: string | null;
+  pageId: string | null;
+  panelId: string | null;
   pipelineStageId?: string | null;
+  /** Plan 19 AIIMG-02: mục Bible mà nháp Model Sheet sinh ảnh cho; null = nháp panel. */
+  bibleEntryId?: string | null;
+  /** Bản Bible nhận ảnh làm Concept khi Editor bấm Dùng. */
+  usedBibleRevisionId?: string | null;
   tool: AiImageTool;
   purpose: AiImageDraftPurpose;
   backgroundOnly: boolean;
@@ -632,6 +637,50 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.discardFailed'));
+    }
+  },
+
+  /** GET /api/series/{seriesId}/bible/entries/{entryId}/ai-image-drafts — nháp Model Sheet của mục Bible (AIIMG-02). */
+  async listBibleDrafts(seriesId: string, entryId: string): Promise<AiImageDraftDto[]> {
+    try {
+      const res = await axiosClient.get<AiImageDraftDto[]>(
+        `/series/${seriesId}/bible/entries/${entryId}/ai-image-drafts`,
+      );
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.listFailed'));
+    }
+  },
+
+  /** POST /api/series/{seriesId}/bible/entries/{entryId}/ai-image-drafts → 202 AiImageDraftDto (chỉ Editor). */
+  async createBibleDraft(
+    seriesId: string,
+    entryId: string,
+    instruction?: string | null,
+  ): Promise<AiImageDraftDto> {
+    try {
+      const res = await axiosClient.post<AiImageDraftDto>(
+        `/series/${seriesId}/bible/entries/${entryId}/ai-image-drafts`,
+        instruction?.trim() ? { instruction: instruction.trim() } : {},
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.createFailed'));
+    }
+  },
+
+  /**
+   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/use-in-bible — nộp Model Sheet làm Concept cho bản hiện hành của mục;
+   * một Editor khác khoá Canon (BR-06).
+   */
+  async useBibleDraft(seriesId: string, draftId: string, note?: string | null): Promise<void> {
+    try {
+      await axiosClient.post(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/use-in-bible`,
+        note?.trim() ? { note: note.trim() } : {},
+      );
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.bibleUseFailed'));
     }
   },
 

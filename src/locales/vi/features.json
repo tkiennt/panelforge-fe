@@ -950,6 +950,36 @@
         "Approved": "Đã duyệt lúc {at}",
         "ChangesRequested": "Trả sửa lúc {at}"
       }
+    },
+    "tabs": {
+      "panels": "Ảnh panel",
+      "bible": "Model Sheet Bible",
+      "label": "Chế độ AI Studio"
+    },
+    "bible": {
+      "entry": "Mục Bible",
+      "noEntries": "Bible chưa có mục Nhân vật, Địa điểm hay Đạo cụ nào đã được Writer định nghĩa.",
+      "description": "Mô tả của Writer",
+      "instruction": "Yêu cầu thêm (tuỳ chọn)",
+      "instructionPlaceholder": "Ví dụ: thêm áo khoác mùa đông, góc nhìn từ dưới lên",
+      "generate": "Sinh Model Sheet",
+      "use": "Nộp làm Concept",
+      "discard": "Bỏ",
+      "note": "Ảnh được nộp làm Concept cho bản Bible hiện hành. Một Editor khác xác nhận mới khoá Canon (BR-06).",
+      "locked": "Bản hiện hành đã khoá Canon. Writer cần tạo bản Thay thế trước khi nộp thiết kế mới.",
+      "empty": "Chưa có Model Sheet nào cho mục này.",
+      "imageAlt": "Model Sheet của {name}",
+      "usedBadge": "Đã nộp",
+      "category": {
+        "Character": "Nhân vật",
+        "Location": "Địa điểm",
+        "Prop": "Đạo cụ"
+      },
+      "toast": {
+        "queued": "Đã xếp hàng sinh Model Sheet.",
+        "used": "Đã nộp Model Sheet làm Concept.",
+        "failed": "Không thực hiện được"
+      }
     }
   }
 }

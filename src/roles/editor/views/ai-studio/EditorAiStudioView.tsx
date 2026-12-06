@@ -17,6 +17,7 @@ import {
   PageHeader,
   Select,
   Skeleton,
+  Tabs,
 } from '@/shared/ui';
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
@@ -30,6 +31,7 @@ import {
 } from '@/services/aiImageDrafts.service';
 import { AiStudioPanelList } from './AiStudioPanelList';
 import { AiStudioInspector } from './AiStudioInspector';
+import { BibleModelSheetStudio } from './BibleModelSheetStudio';
 import {
   chosenCount,
   panelStateOf,
@@ -56,6 +58,7 @@ export const EditorAiStudioView: React.FC = () => {
   const chapterParam = searchParams.get('chapter');
   const pageParam = searchParams.get('page');
   const panelParam = searchParams.get('panel');
+  const tab = searchParams.get('tab') === 'bible' ? 'bible' : 'panels';
 
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
   const [preview, setPreview] = useState<AiImageDraftDto | null>(null);
@@ -63,7 +66,13 @@ export const EditorAiStudioView: React.FC = () => {
   const [outdatedDraft, setOutdatedDraft] = useState<AiImageDraftDto | null>(null);
 
   const updateParams = useCallback(
-    (next: { chapter?: string | null; page?: string | null; panel?: string | null }) => {
+    (next: {
+      chapter?: string | null;
+      page?: string | null;
+      panel?: string | null;
+      tab?: string | null;
+      entry?: string | null;
+    }) => {
       setSearchParams(
         (prev) => {
           const params = new URLSearchParams(prev);
@@ -301,203 +310,232 @@ export const EditorAiStudioView: React.FC = () => {
     <div className='flex flex-col gap-4 p-6' data-testid='editor-ai-studio'>
       {header}
 
-      {pageReview?.state === 'ChangesRequested' && pageReview.latestReview && (
-        <Alert
-          tone='warning'
-          title={t('features.aiStudio.editor.returnedTitle', { page: pageReview.pageNumber })}
-          data-testid='ai-studio-returned'
-        >
-          {pageReview.latestReview.note}
-        </Alert>
-      )}
+      <Tabs
+        aria-label={t('features.aiStudio.tabs.label')}
+        value={tab}
+        onChange={(id) => updateParams({ tab: id === 'bible' ? 'bible' : null })}
+        items={[
+          {
+            id: 'panels',
+            label: t('features.aiStudio.tabs.panels'),
+            testId: 'ai-studio-tab-panels',
+          },
+          { id: 'bible', label: t('features.aiStudio.tabs.bible'), testId: 'ai-studio-tab-bible' },
+        ]}
+      />
 
-      {chaptersQuery.isSuccess && chapters.length === 0 ? (
-        <EmptyState title={t('features.aiStudio.editor.noChapters')} />
+      {tab === 'bible' ? (
+        <BibleModelSheetStudio
+          seriesId={seriesId}
+          entryId={searchParams.get('entry')}
+          onSelectEntry={(entry) => updateParams({ entry })}
+        />
       ) : (
-        <div className='grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_22rem]'>
-          {/* Cột trái: chương, trang, panel */}
-          <Card>
-            <CardBody className='flex flex-col gap-3'>
-              <Field label={t('features.aiStudio.editor.chapter')}>
-                <Select
-                  value={chapterId ?? ''}
-                  onChange={(e) =>
-                    updateParams({ chapter: e.target.value, page: null, panel: null })
-                  }
-                  data-testid='ai-studio-chapter-select'
-                >
-                  {chapters.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {t('features.aiStudio.editor.chapterOption', { num: c.chapterNumber })}
-                      {c.title ? ` · ${c.title}` : ''}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t('features.aiStudio.editor.page')}>
-                <Select
-                  value={page ? String(page.pageNumber) : ''}
-                  onChange={(e) =>
-                    updateParams({ chapter: chapterId, page: e.target.value, panel: null })
-                  }
-                  disabled={pages.length === 0}
-                  data-testid='ai-studio-page-select'
-                >
-                  {pages.map((p) => (
-                    <option key={p.id} value={String(p.pageNumber)}>
-                      {t('features.aiStudio.editor.pageOption', { num: p.pageNumber })}
-                      {pageStateSuffix(p.id)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              {panels.length > 0 && (
-                <p className='text-xs text-studio-ink-muted' data-testid='ai-studio-page-progress'>
-                  {t('features.aiStudio.editor.pageProgress', {
-                    done: chosenCount(pageStates),
-                    total: panels.length,
-                  })}
-                </p>
-              )}
-              {pagesQuery.isSuccess && pages.length === 0 ? (
-                <p className='text-xs text-studio-ink-muted'>
-                  {t('features.aiStudio.editor.noPages')}
-                </p>
-              ) : panelsQuery.isLoading ? (
-                <Skeleton className='h-32 w-full' />
-              ) : (
-                <AiStudioPanelList
-                  panels={panels}
-                  states={panelStates}
-                  selectedPanelId={panel?.id ?? null}
-                  onSelect={(id) =>
-                    updateParams({
-                      chapter: chapterId,
-                      page: page ? String(page.pageNumber) : null,
-                      panel: id,
-                    })
-                  }
-                />
-              )}
-            </CardBody>
-          </Card>
+        <>
+          {pageReview?.state === 'ChangesRequested' && pageReview.latestReview && (
+            <Alert
+              tone='warning'
+              title={t('features.aiStudio.editor.returnedTitle', { page: pageReview.pageNumber })}
+              data-testid='ai-studio-returned'
+            >
+              {pageReview.latestReview.note}
+            </Alert>
+          )}
 
-          {/* Cột giữa: ảnh lớn + dải nháp */}
-          <Card>
-            <CardBody className='flex flex-col gap-3'>
-              {!panel ? (
-                <EmptyState size='sm' title={t('features.aiStudio.viewer.noPanel')} />
-              ) : (
-                <>
-                  <div className='flex items-center justify-between gap-2'>
-                    <h2 className='text-sm font-semibold text-studio-ink'>
-                      {t('features.aiStudio.viewer.heading', {
-                        page: page?.pageNumber ?? '',
-                        panel: panel.panelNumber,
-                      })}
-                    </h2>
-                    {selectedDraft?.status === 'Used' && (
-                      <Badge tone='success' size='sm'>
-                        {t('features.aiStudio.draftStatus.Used')}
-                      </Badge>
-                    )}
-                  </div>
-                  <div
-                    className='flex min-h-80 items-center justify-center rounded-xl border border-studio-line-soft bg-studio-paper p-3'
-                    data-testid='ai-studio-viewer'
-                  >
-                    {selectedDraft &&
-                    (selectedDraft.status === 'Ready' || selectedDraft.status === 'Used') ? (
-                      <AuthenticatedImage
-                        src={aiImageDraftsService.getDraftImagePath(seriesId, selectedDraft.id)}
-                        alt={t('features.aiStudio.viewer.imageAlt', { panel: panel.panelNumber })}
-                        showLoader
-                        className='max-h-[60vh] w-auto max-w-full rounded-lg object-contain'
-                      />
-                    ) : selectedDraft && isActiveDraftStatus(selectedDraft.status) ? (
-                      <p className='text-xs text-studio-ink-muted' role='status'>
-                        {selectedDraft.queuePosition
-                          ? t('features.aiStudio.viewer.queued', {
-                              pos: selectedDraft.queuePosition,
-                            })
-                          : t('features.aiStudio.viewer.running')}
-                      </p>
-                    ) : (
-                      <span className='flex flex-col items-center gap-2 text-xs text-studio-ink-muted'>
-                        <ImageIcon className='h-6 w-6' aria-hidden='true' />
-                        {t('features.aiStudio.viewer.empty')}
-                      </span>
-                    )}
-                  </div>
-                  {drafts.length > 0 && (
-                    <ul
-                      className='flex gap-2 overflow-x-auto pb-1'
-                      aria-label={t('features.aiStudio.viewer.filmstrip')}
+          {chaptersQuery.isSuccess && chapters.length === 0 ? (
+            <EmptyState title={t('features.aiStudio.editor.noChapters')} />
+          ) : (
+            <div className='grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_22rem]'>
+              {/* Cột trái: chương, trang, panel */}
+              <Card>
+                <CardBody className='flex flex-col gap-3'>
+                  <Field label={t('features.aiStudio.editor.chapter')}>
+                    <Select
+                      value={chapterId ?? ''}
+                      onChange={(e) =>
+                        updateParams({ chapter: e.target.value, page: null, panel: null })
+                      }
+                      data-testid='ai-studio-chapter-select'
                     >
-                      {drafts.map((d) => (
-                        <li key={d.id} className='shrink-0'>
-                          <button
-                            type='button'
-                            onClick={() => setSelectedDraftId(d.id)}
-                            aria-pressed={d.id === selectedDraft?.id}
-                            data-testid={`ai-studio-draft-${d.id}`}
-                            className={cn(
-                              'flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border-2 bg-studio-paper',
-                              d.id === selectedDraft?.id
-                                ? 'border-violet-500'
-                                : 'border-transparent hover:border-violet-200',
-                            )}
-                          >
-                            {d.status === 'Ready' || d.status === 'Used' ? (
-                              <AuthenticatedImage
-                                src={aiImageDraftsService.getDraftImagePath(seriesId, d.id)}
-                                alt={t(`features.aiStudio.draftStatus.${d.status}`)}
-                                width={80}
-                                height={80}
-                                loading='lazy'
-                                className='h-full w-full object-cover'
-                              />
-                            ) : (
-                              <span className='px-1 text-center text-xs text-studio-ink-muted'>
-                                {t(`features.aiStudio.draftStatus.${d.status}`)}
-                              </span>
-                            )}
-                          </button>
-                        </li>
+                      {chapters.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {t('features.aiStudio.editor.chapterOption', { num: c.chapterNumber })}
+                          {c.title ? ` · ${c.title}` : ''}
+                        </option>
                       ))}
-                    </ul>
+                    </Select>
+                  </Field>
+                  <Field label={t('features.aiStudio.editor.page')}>
+                    <Select
+                      value={page ? String(page.pageNumber) : ''}
+                      onChange={(e) =>
+                        updateParams({ chapter: chapterId, page: e.target.value, panel: null })
+                      }
+                      disabled={pages.length === 0}
+                      data-testid='ai-studio-page-select'
+                    >
+                      {pages.map((p) => (
+                        <option key={p.id} value={String(p.pageNumber)}>
+                          {t('features.aiStudio.editor.pageOption', { num: p.pageNumber })}
+                          {pageStateSuffix(p.id)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  {panels.length > 0 && (
+                    <p
+                      className='text-xs text-studio-ink-muted'
+                      data-testid='ai-studio-page-progress'
+                    >
+                      {t('features.aiStudio.editor.pageProgress', {
+                        done: chosenCount(pageStates),
+                        total: panels.length,
+                      })}
+                    </p>
                   )}
-                </>
-              )}
-            </CardBody>
-          </Card>
+                  {pagesQuery.isSuccess && pages.length === 0 ? (
+                    <p className='text-xs text-studio-ink-muted'>
+                      {t('features.aiStudio.editor.noPages')}
+                    </p>
+                  ) : panelsQuery.isLoading ? (
+                    <Skeleton className='h-32 w-full' />
+                  ) : (
+                    <AiStudioPanelList
+                      panels={panels}
+                      states={panelStates}
+                      selectedPanelId={panel?.id ?? null}
+                      onSelect={(id) =>
+                        updateParams({
+                          chapter: chapterId,
+                          page: page ? String(page.pageNumber) : null,
+                          panel: id,
+                        })
+                      }
+                    />
+                  )}
+                </CardBody>
+              </Card>
 
-          {/* Cột phải: kịch bản, prompt, quyết định */}
-          <Card>
-            <CardBody>
-              {panel ? (
-                <AiStudioInspector
-                  key={panel.id}
-                  direction={panel.direction}
-                  scriptRows={scriptRows}
-                  selectedDraft={selectedDraft}
-                  preview={preview}
-                  previewLoading={previewMutation.isPending}
-                  busy={busy}
-                  generating={generating}
-                  onPreview={(instruction) => previewMutation.mutate(instruction)}
-                  onGenerate={(input) => void handleGenerate(input)}
-                  onUse={() => selectedDraft && void handleUse(selectedDraft)}
-                  onDiscard={() => selectedDraft && void handleDiscard(selectedDraft)}
-                />
-              ) : (
-                <p className='text-xs text-studio-ink-muted'>
-                  {t('features.aiStudio.viewer.noPanel')}
-                </p>
-              )}
-            </CardBody>
-          </Card>
-        </div>
+              {/* Cột giữa: ảnh lớn + dải nháp */}
+              <Card>
+                <CardBody className='flex flex-col gap-3'>
+                  {!panel ? (
+                    <EmptyState size='sm' title={t('features.aiStudio.viewer.noPanel')} />
+                  ) : (
+                    <>
+                      <div className='flex items-center justify-between gap-2'>
+                        <h2 className='text-sm font-semibold text-studio-ink'>
+                          {t('features.aiStudio.viewer.heading', {
+                            page: page?.pageNumber ?? '',
+                            panel: panel.panelNumber,
+                          })}
+                        </h2>
+                        {selectedDraft?.status === 'Used' && (
+                          <Badge tone='success' size='sm'>
+                            {t('features.aiStudio.draftStatus.Used')}
+                          </Badge>
+                        )}
+                      </div>
+                      <div
+                        className='flex min-h-80 items-center justify-center rounded-xl border border-studio-line-soft bg-studio-paper p-3'
+                        data-testid='ai-studio-viewer'
+                      >
+                        {selectedDraft &&
+                        (selectedDraft.status === 'Ready' || selectedDraft.status === 'Used') ? (
+                          <AuthenticatedImage
+                            src={aiImageDraftsService.getDraftImagePath(seriesId, selectedDraft.id)}
+                            alt={t('features.aiStudio.viewer.imageAlt', {
+                              panel: panel.panelNumber,
+                            })}
+                            showLoader
+                            className='max-h-[60vh] w-auto max-w-full rounded-lg object-contain'
+                          />
+                        ) : selectedDraft && isActiveDraftStatus(selectedDraft.status) ? (
+                          <p className='text-xs text-studio-ink-muted' role='status'>
+                            {selectedDraft.queuePosition
+                              ? t('features.aiStudio.viewer.queued', {
+                                  pos: selectedDraft.queuePosition,
+                                })
+                              : t('features.aiStudio.viewer.running')}
+                          </p>
+                        ) : (
+                          <span className='flex flex-col items-center gap-2 text-xs text-studio-ink-muted'>
+                            <ImageIcon className='h-6 w-6' aria-hidden='true' />
+                            {t('features.aiStudio.viewer.empty')}
+                          </span>
+                        )}
+                      </div>
+                      {drafts.length > 0 && (
+                        <ul
+                          className='flex gap-2 overflow-x-auto pb-1'
+                          aria-label={t('features.aiStudio.viewer.filmstrip')}
+                        >
+                          {drafts.map((d) => (
+                            <li key={d.id} className='shrink-0'>
+                              <button
+                                type='button'
+                                onClick={() => setSelectedDraftId(d.id)}
+                                aria-pressed={d.id === selectedDraft?.id}
+                                data-testid={`ai-studio-draft-${d.id}`}
+                                className={cn(
+                                  'flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border-2 bg-studio-paper',
+                                  d.id === selectedDraft?.id
+                                    ? 'border-violet-500'
+                                    : 'border-transparent hover:border-violet-200',
+                                )}
+                              >
+                                {d.status === 'Ready' || d.status === 'Used' ? (
+                                  <AuthenticatedImage
+                                    src={aiImageDraftsService.getDraftImagePath(seriesId, d.id)}
+                                    alt={t(`features.aiStudio.draftStatus.${d.status}`)}
+                                    width={80}
+                                    height={80}
+                                    loading='lazy'
+                                    className='h-full w-full object-cover'
+                                  />
+                                ) : (
+                                  <span className='px-1 text-center text-xs text-studio-ink-muted'>
+                                    {t(`features.aiStudio.draftStatus.${d.status}`)}
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                </CardBody>
+              </Card>
+
+              {/* Cột phải: kịch bản, prompt, quyết định */}
+              <Card>
+                <CardBody>
+                  {panel ? (
+                    <AiStudioInspector
+                      key={panel.id}
+                      direction={panel.direction}
+                      scriptRows={scriptRows}
+                      selectedDraft={selectedDraft}
+                      preview={preview}
+                      previewLoading={previewMutation.isPending}
+                      busy={busy}
+                      generating={generating}
+                      onPreview={(instruction) => previewMutation.mutate(instruction)}
+                      onGenerate={(input) => void handleGenerate(input)}
+                      onUse={() => selectedDraft && void handleUse(selectedDraft)}
+                      onDiscard={() => selectedDraft && void handleDiscard(selectedDraft)}
+                    />
+                  ) : (
+                    <p className='text-xs text-studio-ink-muted'>
+                      {t('features.aiStudio.viewer.noPanel')}
+                    </p>
+                  )}
+                </CardBody>
+              </Card>
+            </div>
+          )}
+        </>
       )}
 
       <ConfirmDialog

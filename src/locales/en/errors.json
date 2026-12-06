@@ -205,7 +205,8 @@
       "usageFailed": "Failed to load AI image usage and cost report.",
       "progressFailed": "Couldn't load AI image progress",
       "reviewListFailed": "Couldn't load the AI image review queue",
-      "reviewFailed": "Couldn't save the AI image review"
+      "reviewFailed": "Couldn't save the AI image review",
+      "bibleUseFailed": "Failed to submit the model sheet to the Bible."
     },
     "bible": {
       "getFailed": "Failed to load Series Bible.",

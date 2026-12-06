@@ -950,6 +950,36 @@
         "Approved": "Approved at {at}",
         "ChangesRequested": "Changes requested at {at}"
       }
+    },
+    "tabs": {
+      "panels": "Panel images",
+      "bible": "Bible model sheets",
+      "label": "AI Studio mode"
+    },
+    "bible": {
+      "entry": "Bible entry",
+      "noEntries": "The Bible has no Character, Location or Prop entries defined by the Writer yet.",
+      "description": "Writer's description",
+      "instruction": "Extra request (optional)",
+      "instructionPlaceholder": "e.g. add a winter coat, low-angle view",
+      "generate": "Generate model sheet",
+      "use": "Submit as concept",
+      "discard": "Discard",
+      "note": "The image is submitted as the concept of the current Bible revision. Another Editor must confirm it to lock canon (BR-06).",
+      "locked": "The current revision is canon-locked. The Writer must create a replacement revision before a new design can be submitted.",
+      "empty": "No model sheets for this entry yet.",
+      "imageAlt": "Model sheet for {name}",
+      "usedBadge": "Submitted",
+      "category": {
+        "Character": "Character",
+        "Location": "Location",
+        "Prop": "Prop"
+      },
+      "toast": {
+        "queued": "Model sheet queued.",
+        "used": "Model sheet submitted as concept.",
+        "failed": "Action failed"
+      }
     }
   }
 }
