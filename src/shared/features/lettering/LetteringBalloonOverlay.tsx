@@ -6,7 +6,6 @@ import {
   ZoomIn,
   ZoomOut,
   AlertTriangle,
-  MessageCircle,
   MoreVertical,
   ShieldAlert,
 } from 'lucide-react';
@@ -42,17 +41,15 @@ const MENU_ITEM =
 const hasNativePopoverTarget = () =>
   typeof HTMLButtonElement !== 'undefined' && 'popoverTargetElement' in HTMLButtonElement.prototype;
 
-/** Nhãn "Thoại N" phía trên bóng đang chọn + nút ⋮ mở menu thao tác (phóng/thu, sao chép, xóa). */
+/** Nút ⋮ mở menu thao tác (phóng/thu, sao chép, xóa) cho bóng đang chọn. */
 const SelectedChrome: React.FC<{
   element: ElementSnapshotDto;
-  label: string;
-  /** Bóng sát mép trên / mép phải trang: lật nhãn xuống dưới, nút ⋮ sang trái để không bị cắt. */
-  nearTop?: boolean;
+  /** Bóng sát mép phải trang: lật nút ⋮ sang trái để không bị cắt. */
   nearRight?: boolean;
   onScale: (id: string, factor: number) => void;
   onCopy: (el: ElementSnapshotDto) => void;
   onDelete: (id: string) => void;
-}> = ({ element, label, nearTop, nearRight, onScale, onCopy, onDelete }) => {
+}> = ({ element, nearRight, onScale, onCopy, onDelete }) => {
   const { t } = useTranslation('artist');
   const [isExpanded, setIsExpanded] = React.useState(false);
   const id = element.elementId;
@@ -110,13 +107,6 @@ const SelectedChrome: React.FC<{
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <>
-      <span
-        data-testid={`lettering-label-${id}`}
-        className={`absolute ${nearTop ? '-bottom-8' : '-top-8'} left-0 z-50 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-500 text-white text-xs font-semibold shadow-sm whitespace-nowrap pointer-events-none`}
-      >
-        <MessageCircle className='w-3 h-3' aria-hidden='true' />
-        {label}
-      </span>
       <div
         className={`absolute -top-1 ${nearRight ? '-left-10' : '-right-10'} z-50 pointer-events-auto`}
         onClick={stop}
@@ -237,14 +227,14 @@ const outlineClass = (
   state: { selected: boolean; collision: boolean; stale: boolean },
 ) => {
   if (outline === 'desk') {
-    if (state.selected) return 'ring-[3px] ring-orange-500 z-30';
+    if (state.selected) return 'ring-[3px] ring-black/50 z-30';
     if (state.collision) return 'ring-2 ring-rose-500 z-30';
     if (state.stale) return 'ring-2 ring-amber-500 z-20';
     return 'ring-1 ring-stone-900/60 z-20';
   }
   if (state.collision) return 'ring-2 ring-red-500 z-30';
-  if (state.selected) return 'ring-2 ring-orange-500 z-30';
-  return 'z-20 hover:ring-1 hover:ring-orange-400';
+  if (state.selected) return 'ring-2 ring-black/50 z-30';
+  return 'z-20 hover:ring-1 hover:ring-black/30';
 };
 
 /** Vẽ lại khi font web tải xong: ngắt dòng đo bằng canvas, đo trước khi có font sẽ lệch. */
@@ -441,7 +431,7 @@ export const TailHandle: React.FC<{
       aria-label={title}
       aria-valuetext={`${tail.x}, ${tail.y}`}
       title={title}
-      className='absolute z-40 w-4 h-4 -ml-2 -mt-2 rounded-full bg-orange-500 border-2 border-white shadow cursor-crosshair pointer-events-auto touch-none'
+      className='absolute z-40 w-4 h-4 -ml-2 -mt-2 rounded-full bg-black/60 border-2 border-white shadow cursor-crosshair pointer-events-auto touch-none'
       style={{ left: `${(tail.x / b.width) * 100}%`, top: `${(tail.y / b.height) * 100}%` }}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
@@ -571,8 +561,6 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
             {isSelected && !readOnly && (
               <SelectedChrome
                 element={b}
-                label={t('balloonOverlay.labelPrefix', { order: b.readingOrder ?? idx + 1 })}
-                nearTop={b.y / pageHeight < 0.07}
                 nearRight={(b.x + b.width) / pageWidth > 0.9}
                 onScale={onScale}
                 onCopy={onCopy}
@@ -589,7 +577,7 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
                   onPointerDown={(e) => onResizeStart(e, b.elementId, h.id)}
                   onPointerMove={onResizeMove}
                   onPointerUp={onResizeEnd}
-                  className={`absolute ${h.position} ${h.cursor} w-4 h-4 bg-white border-2 border-orange-500 rounded-full z-40 pointer-events-auto touch-none`}
+                  className={`absolute ${h.position} ${h.cursor} w-4 h-4 bg-white border-2 border-black/50 rounded-full z-40 pointer-events-auto touch-none`}
                   title={t('balloonOverlay.resizeTitle')}
                 />
               ))}

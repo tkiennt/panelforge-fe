@@ -420,7 +420,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
           <div
             role='group'
             aria-label={t('production.lettererProps.sfxColor', 'Màu SFX')}
-            className='flex flex-wrap gap-1.5'
+            className='flex flex-wrap items-center gap-1.5'
           >
             {(Object.keys(SFX_COLORS) as SfxColorKey[]).map((key) => (
               <button
@@ -434,6 +434,16 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
                 {t(`production.lettererProps.sfxColors.${key}`)}
               </button>
             ))}
+            <input
+              type='color'
+              data-testid='lettering-sfx-color-picker'
+              aria-label={t('production.lettererProps.sfxColor', 'Màu SFX')}
+              title={t('production.lettererProps.sfxColor', 'Màu SFX')}
+              disabled={readOnly}
+              value={text.color ?? SFX_COLORS.ink}
+              onChange={(e) => onChangeStyle({ color: e.target.value.toUpperCase() })}
+              className='h-8 w-8 p-0.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+            />
           </div>
           <SfxShapeControls style={text} disabled={readOnly} onChangeStyle={onChangeStyle} />
           <label className='block space-y-1'>

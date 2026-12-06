@@ -322,7 +322,7 @@ export async function drawTextLayer(
     ),
   );
   for (const el of texts) {
-    drawTextElement(ctx, el, resolveElementRect(el, pageW, pageH), undefined, lang);
+    drawTextElement(ctx, el, { x: el.x, y: el.y, w: el.width, h: el.height }, undefined, lang);
   }
 }
 

@@ -28,7 +28,12 @@ export const SfxShapeControls: React.FC<{
   const value = (k: NumKey) => draft[k] ?? style[k] ?? 0;
   const commit = (k: NumKey) => {
     if (draft[k] === undefined) return;
-    onChangeStyle({ [k]: draft[k] || null });
+    const next = draft[k] || null;
+    if (k === 'warpAmount' && next && (!style.warp || style.warp === 'none')) {
+      onChangeStyle({ warp: 'arc', warpAmount: next });
+    } else {
+      onChangeStyle({ [k]: next });
+    }
     setDraft((d) => ({ ...d, [k]: undefined }));
   };
   const hollow = style.textOpacity === 0;
@@ -60,9 +65,8 @@ export const SfxShapeControls: React.FC<{
             </option>
           ))}
         </select>
-        {SLIDERS.filter((s) => s.key !== 'warpAmount' || (style.warp && style.warp !== 'none')).map(
-          (s) => (
-            <label
+        {SLIDERS.map((s) => (
+          <label
               key={s.key}
               className='grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2 text-xs text-studio-ink-muted'
             >
@@ -81,9 +85,8 @@ export const SfxShapeControls: React.FC<{
                 className='accent-orange-600 cursor-pointer'
               />
               <span className='text-right tabular-nums text-studio-ink-subtle'>{value(s.key)}</span>
-            </label>
-          ),
-        )}
+          </label>
+        ))}
         <div className='flex items-center gap-2'>
           <label className='flex flex-1 items-center justify-between gap-1 rounded-lg border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'>
             {t('letteringProperty.sfxShape.outerStrokeColor')}

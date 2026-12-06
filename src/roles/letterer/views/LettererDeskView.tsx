@@ -7,6 +7,7 @@ import { buildChapterProductionUrl, buildSeriesPath } from '@/app/routePaths';
 import { useToast } from '@/shared/context/ToastContext';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
@@ -109,6 +110,7 @@ function LettererLetterMode({
   const [showKeepOut, setShowKeepOut] = useState(true);
   const [showPanelFrames, setShowPanelFrames] = useState(true);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isBalloonCheckModalOpen, setIsBalloonCheckModalOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
 
   const data = useLettererDeskData(
@@ -559,7 +561,7 @@ function LettererLetterMode({
               size='sm'
               variant='secondary'
               disabled={desk.isAckingBalloonCheck}
-              onClick={desk.acknowledgeBalloonCheck}
+              onClick={() => setIsBalloonCheckModalOpen(true)}
             >
               {t('artist.deskView.balloonCheckAck')}
             </Button>
@@ -755,6 +757,22 @@ function LettererLetterMode({
             </>
           ) : undefined
         }
+      />
+      <ConfirmDialog
+        isOpen={isBalloonCheckModalOpen && desk.balloonCheckCount > 0}
+        title={t('artist.deskView.balloonCheckConfirmTitle', 'Xác nhận đã kiểm tra bóng thoại?')}
+        description={t('artist.deskView.balloonCheckConfirmDesc', {
+          count: desk.balloonCheckCount,
+        })}
+        confirmLabel={t('artist.deskView.balloonCheckAck')}
+        cancelLabel={t('common.cancel', 'Hủy')}
+        closeLabel={t('common.close', 'Đóng')}
+        confirmDisabled={desk.isAckingBalloonCheck}
+        onCancel={() => setIsBalloonCheckModalOpen(false)}
+        onConfirm={async () => {
+          await desk.acknowledgeBalloonCheck();
+          setIsBalloonCheckModalOpen(false);
+        }}
       />
       {data.chapter && (
         <ChapterHistoryDrawer

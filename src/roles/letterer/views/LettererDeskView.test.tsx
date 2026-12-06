@@ -237,6 +237,10 @@ describe('LettererDeskView', () => {
     const banner = await screen.findByTestId('balloon-check-banner');
     fireEvent.click(within(banner).getByRole('button'));
 
+    const modal = await screen.findByTestId('lucian-confirm-modal');
+    expect(assignmentService.acknowledgeBalloonCheck).not.toHaveBeenCalled();
+    fireEvent.click(within(modal).getByTestId('confirm-accept-btn'));
+
     await waitFor(() =>
       expect(assignmentService.acknowledgeBalloonCheck).toHaveBeenCalledWith('chap-1', 'page-1'),
     );
