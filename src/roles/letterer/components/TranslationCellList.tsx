@@ -89,7 +89,7 @@ const SelectedBalloonTools: React.FC<{
   return (
     <div
       data-testid='translation-balloon-tools'
-      className='sticky top-0 z-10 -mx-3 -mt-3 flex flex-wrap items-center gap-1 border-b border-studio-line-soft/80 bg-studio-paper-pure/95 px-3 py-1.5 text-xs'
+      className='flex flex-wrap items-center gap-1 border-b border-studio-line-soft/60 pb-1.5 text-xs'
     >
       <span
         className={cn(
@@ -377,17 +377,43 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
     key: string;
     kind: DispositionDraft;
   } | null>(null);
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'untranslated' | 'overflow' | 'flagged' | 'stale'
+  >('all');
   const needle = search.trim().toLocaleLowerCase();
   const selectedCell = cells.find((c) => c.key === selectedKey) ?? null;
   const closeDisposition = useCallback(() => setDispositionDraft(null), []);
-  const visible =
-    needle && searchScope === 'page'
-      ? cells.filter((c) =>
-          [drafts[c.key] ?? c.element.text, c.element.sourceText].some((s) =>
-            (s ?? '').toLocaleLowerCase().includes(needle),
-          ),
-        )
-      : cells;
+  const filterCounts = {
+    all: cells.length,
+    untranslated: cells.filter(
+      (c) =>
+        c.element.disposition !== 'NotApplicable' &&
+        !(drafts[c.key] ?? c.element.text ?? '').trim(),
+    ).length,
+    overflow: cells.filter((c) => Boolean(fits.get(c.key)?.overflow)).length,
+    flagged: cells.filter((c) => Boolean(balloonRequests?.get(c.key)?.length)).length,
+    stale: cells.filter((c) => Boolean(c.element.isSourceChanged)).length,
+  };
+  const matchesStatus = (c: TranslationCell) => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'untranslated')
+      return (
+        c.element.disposition !== 'NotApplicable' &&
+        !(drafts[c.key] ?? c.element.text ?? '').trim()
+      );
+    if (statusFilter === 'overflow') return Boolean(fits.get(c.key)?.overflow);
+    if (statusFilter === 'flagged') return Boolean(balloonRequests?.get(c.key)?.length);
+    return Boolean(c.element.isSourceChanged);
+  };
+  const visible = cells.filter(
+    (c) =>
+      matchesStatus(c) &&
+      (!needle ||
+        searchScope !== 'page' ||
+        [drafts[c.key] ?? c.element.text, c.element.sourceText].some((s) =>
+          (s ?? '').toLocaleLowerCase().includes(needle),
+        )),
+  );
   const pendingSuggestions = cells.filter((c) => suggestions[c.key] !== undefined).length;
   const flaggedCells = cells.flatMap((cell) => {
     const requests = balloonRequests?.get(cell.key);
@@ -396,17 +422,79 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
 
   return (
     <div className='flex flex-col gap-3 p-3' data-testid='translation-sheet'>
-      {!readOnly && (
-        <SelectedBalloonTools
-          cell={selectedCell}
-          value={selectedCell ? (drafts[selectedCell.key] ?? selectedCell.element.text ?? '') : ''}
-          fit={selectedCell ? fits.get(selectedCell.key) : undefined}
-          handlers={handlers}
-          onDisposition={(kind) =>
-            selectedCell && setDispositionDraft({ key: selectedCell.key, kind })
-          }
-        />
-      )}
+      <div className='sticky top-0 z-10 -mx-3 -mt-3 space-y-2 border-b border-studio-line-soft/80 bg-studio-paper-pure/95 px-3 py-2 backdrop-blur-xs'>
+        {!readOnly && (
+          <SelectedBalloonTools
+            cell={selectedCell}
+            value={selectedCell ? (drafts[selectedCell.key] ?? selectedCell.element.text ?? '') : ''}
+            fit={selectedCell ? fits.get(selectedCell.key) : undefined}
+            handlers={handlers}
+            onDisposition={(kind) =>
+              selectedCell && setDispositionDraft({ key: selectedCell.key, kind })
+            }
+          />
+        )}
+
+        <div className='flex items-center gap-1.5'>
+          <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
+            <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
+            <input
+              type='search'
+              value={search}
+              onChange={(e) => props.onSearchChange(e.target.value)}
+              placeholder={t('production.lettererTranslate.searchPlaceholder')}
+              aria-label={t('production.lettererTranslate.searchPlaceholder')}
+              className='min-w-0 flex-1 bg-transparent text-xs outline-none'
+            />
+          </label>
+          <SegTabs
+            items={[
+              { id: 'page', label: t('production.lettererTranslate.scopePage') },
+              { id: 'chapter', label: t('production.lettererTranslate.scopeChapter') },
+            ]}
+            value={searchScope}
+            onChange={(id) => props.onSearchScopeChange(id === 'chapter' ? 'chapter' : 'page')}
+            aria-label={t('production.lettererTranslate.scopeAria')}
+            className='shrink-0'
+          />
+        </div>
+
+        {(!needle || searchScope === 'page') && (
+          <div
+            className='flex flex-wrap items-center gap-1'
+            role='group'
+            aria-label={t('production.lettererTranslate.filter.aria')}
+          >
+            {(
+              [
+                ['all', filterCounts.all],
+                ['untranslated', filterCounts.untranslated],
+                ['overflow', filterCounts.overflow],
+                ['flagged', filterCounts.flagged],
+                ['stale', filterCounts.stale],
+              ] as const
+            )
+              .filter(([id, count]) => id === 'all' || count > 0 || statusFilter === id)
+              .map(([id, count]) => (
+                <button
+                  key={id}
+                  type='button'
+                  data-testid={`translation-filter-${id}`}
+                  aria-pressed={statusFilter === id}
+                  onClick={() => setStatusFilter(id)}
+                  className={cn(
+                    'rounded-full border px-2 py-0.5 text-xs font-medium transition-colors',
+                    statusFilter === id
+                      ? 'border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-950/50 dark:text-orange-200'
+                      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
+                  )}
+                >
+                  {t(`production.lettererTranslate.filter.${id}`)} ({count})
+                </button>
+              ))}
+          </div>
+        )}
+      </div>
       {reviewNote && (
         <div className='border-l-4 border-rose-400 bg-rose-50/70 px-3 py-2 text-xs text-stone-800'>
           <p className={cn('font-semibold', toneTokens.bad.text)}>
@@ -484,30 +572,6 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         </div>
       )}
 
-      <div className='flex items-center gap-1.5'>
-        <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
-          <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
-          <input
-            type='search'
-            value={search}
-            onChange={(e) => props.onSearchChange(e.target.value)}
-            placeholder={t('production.lettererTranslate.searchPlaceholder')}
-            aria-label={t('production.lettererTranslate.searchPlaceholder')}
-            className='min-w-0 flex-1 bg-transparent text-xs outline-none'
-          />
-        </label>
-        <SegTabs
-          items={[
-            { id: 'page', label: t('production.lettererTranslate.scopePage') },
-            { id: 'chapter', label: t('production.lettererTranslate.scopeChapter') },
-          ]}
-          value={searchScope}
-          onChange={(id) => props.onSearchScopeChange(id === 'chapter' ? 'chapter' : 'page')}
-          aria-label={t('production.lettererTranslate.scopeAria')}
-          className='shrink-0'
-        />
-      </div>
-
       {needle && searchScope === 'chapter' ? (
         <ul className='space-y-1' aria-label={t('production.lettererTranslate.resultsAria')}>
           {chapterHits.length === 0 && (
@@ -553,7 +617,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
               {t('production.lettererTranslate.emptyPage')}
             </p>
           )}
-          {needle && visible.length === 0 && cells.length > 0 && (
+          {(needle || statusFilter !== 'all') && visible.length === 0 && cells.length > 0 && (
             <p className='text-xs text-studio-ink-subtle'>
               {t('production.lettererTranslate.noResults')}
             </p>
@@ -672,7 +736,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
             lines: fit.lines,
             capacity: fit.capacity,
           }),
-          tone: 'bad' as const,
+          tone: 'warn' as const,
         }
       : cell.isSfx
         ? { text: t('production.lettererTranslate.meterSfx'), tone: 'ok' as const }
@@ -699,7 +763,9 @@ const TranslationCellItem = memo(function TranslationCellItem({
             ? 'border-l-4 border-amber-500'
             : requests
               ? 'border-l-4 border-rose-400'
-              : 'border-studio-line-soft/80',
+              : fit?.overflow
+                ? 'border-l-4 border-amber-400'
+                : 'border-studio-line-soft/80',
       )}
     >
       <div
@@ -884,19 +950,32 @@ const TranslationCellItem = memo(function TranslationCellItem({
 
       {selected ? (
         <>
-          <textarea
-            ref={(node) => registerInput(cell.key, node)}
-            aria-label={label}
-            placeholder={t('production.lettererTranslate.placeholder')}
-            value={value}
-            readOnly={readOnly}
-            rows={2}
-            onFocus={() => onSelect(cell.key)}
-            onChange={(e) => onType(cell, e.target.value)}
-            onBlur={() => onBlurCell(cell)}
-            onKeyDown={(e) => onCellKeyDown(cell, e)}
-            className='w-full rounded-md border border-studio-line-soft/80 p-2 text-sm'
-          />
+          {readOnly ? (
+            <div
+              data-testid={`translation-readonly-text-${cell.key}`}
+              className='w-full rounded-md border border-studio-line-soft bg-studio-paper-warm/70 px-3 py-2 text-sm text-studio-ink whitespace-pre-wrap dark:border-stone-700 dark:bg-stone-800/60 dark:text-stone-100'
+            >
+              {value || (
+                <span className='italic text-studio-ink-subtle'>
+                  {t('production.lettererTranslate.untranslatedMark')}
+                </span>
+              )}
+            </div>
+          ) : (
+            <textarea
+              ref={(node) => registerInput(cell.key, node)}
+              aria-label={label}
+              placeholder={t('production.lettererTranslate.placeholder')}
+              value={value}
+              readOnly={readOnly}
+              rows={2}
+              onFocus={() => onSelect(cell.key)}
+              onChange={(e) => onType(cell, e.target.value)}
+              onBlur={() => onBlurCell(cell)}
+              onKeyDown={(e) => onCellKeyDown(cell, e)}
+              className='w-full rounded-md border border-studio-line-soft/80 p-2 text-sm'
+            />
+          )}
 
           <p className='flex flex-wrap items-center justify-between gap-2 text-xs'>
             <span className={toneTokens[meter.tone].text}>{meter.text}</span>
@@ -915,17 +994,36 @@ const TranslationCellItem = memo(function TranslationCellItem({
           {!isEmpty && (
             <p
               data-testid={`translation-row-preview-${cell.key}`}
-              className='line-clamp-2 whitespace-pre-wrap text-sm text-studio-ink'
+              className={cn(
+                'whitespace-pre-wrap text-sm text-studio-ink dark:text-stone-100',
+                !readOnly && 'line-clamp-2',
+              )}
             >
               {value}
             </p>
           )}
-          <p className='flex flex-wrap items-center gap-1.5 text-xs'>
-            <span className={toneTokens[meter.tone].text}>{meter.text}</span>
-            {suggestion !== undefined && !readOnly && (
-              <span className={cn('rounded-full border px-1.5', toneTokens.ai.chip)}>
-                {t('production.lettererTranslate.mtChip')}
-              </span>
+          <p className='flex flex-wrap items-center justify-between gap-1.5 text-xs'>
+            <span className='flex flex-wrap items-center gap-1.5'>
+              <span className={toneTokens[meter.tone].text}>{meter.text}</span>
+              {suggestion !== undefined && !readOnly && (
+                <span className={cn('rounded-full border px-1.5', toneTokens.ai.chip)}>
+                  {t('production.lettererTranslate.mtChip')}
+                </span>
+              )}
+            </span>
+            {!readOnly && fit?.overflow && !cell.isSfx && (
+              <button
+                type='button'
+                data-testid={`translation-row-fit-${cell.key}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlers.onFit(cell);
+                }}
+                className='inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
+              >
+                <Wand2 className='h-3 w-3' aria-hidden='true' />
+                {t('production.lettererTranslate.fit')}
+              </button>
             )}
           </p>
         </>

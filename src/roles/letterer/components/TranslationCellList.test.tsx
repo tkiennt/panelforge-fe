@@ -282,7 +282,7 @@ describe('TranslationCellList (L12)', () => {
     // c-2: Lố chữ
     expect(screen.getByText(/Lố chữ · 6\/3 dòng/i)).toBeInTheDocument();
     // c-3: Chưa dịch
-    expect(screen.getByText(/Chưa dịch/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Chưa dịch$/i)).toBeInTheDocument();
   });
 
   it('bấm phím Enter gọi onCellKeyDown', () => {
