@@ -1,13 +1,21 @@
 import React, { memo, useState } from 'react';
 import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Ban,
   Check,
   Languages,
+  Lock,
+  Maximize2,
+  Minimize2,
   Minus,
+  MoreHorizontal,
   Plus,
   RotateCcw,
   Search,
   Trash2,
   TriangleAlert,
+  Type,
   Wand2,
   Waves,
 } from 'lucide-react';
@@ -15,7 +23,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
-import { Input, Select } from '@/shared/ui/Field';
+import { Input } from '@/shared/ui/Field';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type {
@@ -33,6 +41,7 @@ import {
   type SfxApplyPatch,
 } from '@/roles/letterer/components/SfxTranslationTools';
 import { SfxAiSuggest } from '@/roles/letterer/components/SfxAiSuggest';
+import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/roles/letterer/components/DeskMenu';
 import {
   cellStyle,
   measureCell,
@@ -118,6 +127,8 @@ export type TranslationCellHandlers = {
   onApplyFontToSameType: (cell: TranslationCell) => void;
   onScaleBox: (cell: TranslationCell, factor: number | null) => void;
   onRemove: (cell: TranslationCell) => void;
+  /** Đổi lớp: đưa bóng lên trên cùng hoặc xuống dưới cùng. */
+  onLayer?: (cell: TranslationCell, direction: 'front' | 'back') => void;
   onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
   /** Ô SFX: dùng mục kho, đổi font SFX hoặc bậc cỡ. */
   onSfx?: (cell: TranslationCell, patch: SfxApplyPatch) => void;
@@ -284,8 +295,8 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         </div>
       )}
 
-      <div className='space-y-1.5'>
-        <label className='flex items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
+      <div className='flex items-center gap-1.5'>
+        <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
           <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
           <input
             type='search'
@@ -304,6 +315,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
           value={searchScope}
           onChange={(id) => props.onSearchScopeChange(id === 'chapter' ? 'chapter' : 'page')}
           aria-label={t('production.lettererTranslate.scopeAria')}
+          className='shrink-0'
         />
       </div>
 
@@ -341,11 +353,11 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                 lang: langName,
               })}
             </h2>
-            <span className='text-xs text-studio-ink-subtle'>
-              {readOnly
-                ? t('production.lettererDesk.viewOnly')
-                : t('production.lettererTranslate.enterHint')}
-            </span>
+            {readOnly && (
+              <span className='text-xs text-studio-ink-subtle'>
+                {t('production.lettererDesk.viewOnly')}
+              </span>
+            )}
           </div>
           {cells.length === 0 && (
             <p className='text-xs text-studio-ink-subtle'>
@@ -505,7 +517,14 @@ const TranslationCellItem = memo(function TranslationCellItem({
               : 'border-studio-line-soft/80',
       )}
     >
-      <div className='flex flex-wrap items-center gap-1.5 text-xs'>
+      <div
+        className='flex flex-wrap items-center gap-1.5 text-xs'
+        title={
+          el.providerUsed
+            ? t('production.lettererTranslate.providerTitle', { provider: el.providerUsed })
+            : undefined
+        }
+      >
         <span className='rounded bg-violet-600 px-1.5 font-bold text-white'>
           {t('production.lettererTranslate.kCode', { n: cell.order })}
         </span>
@@ -518,11 +537,6 @@ const TranslationCellItem = memo(function TranslationCellItem({
         {reshaped && (
           <span className={cn('rounded-full border px-1.5', toneTokens.doing.chip)}>
             {t('production.lettererTranslate.reshaped')}
-          </span>
-        )}
-        {el.providerUsed && (
-          <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>
-            {el.providerUsed}
           </span>
         )}
         {el.isFallbackUsed && <span>{t('production.lettererTranslate.fallbackUsed')}</span>}
@@ -558,48 +572,45 @@ const TranslationCellItem = memo(function TranslationCellItem({
           <p>{t('production.lettererTranslate.staleNew', { text: source?.text ?? '—' })}</p>
         </div>
       )}
-      {selected && !readOnly && handlers.onDisposition && (
-        <div className='flex flex-wrap items-center gap-2'>
-          <Select
-            className='w-auto text-xs'
-            aria-label={t('production.lettererTranslate.disposition.label')}
-            value={disposition}
-            onChange={(event) => setDisposition(event.currentTarget.value as typeof disposition)}
+      {selected && !readOnly && disposition && (
+        <div
+          className='flex flex-wrap items-center gap-2 text-xs'
+          data-testid='translation-disposition-reason'
+        >
+          <span className='font-semibold text-studio-ink-muted'>
+            {t(`production.lettererTranslate.disposition.${disposition}`)}
+          </span>
+          <Input
+            className='min-w-24 flex-1 text-xs'
+            maxLength={500}
+            value={reason}
+            autoFocus
+            aria-label={t('production.lettererTranslate.disposition.reason')}
+            placeholder={t('production.lettererTranslate.disposition.reason')}
+            onChange={(event) => setReason(event.currentTarget.value)}
+          />
+          <Button
+            size='sm'
+            variant='secondary'
+            disabled={!reason.trim()}
+            onClick={() => {
+              handlers.onDisposition?.(cell, disposition, reason.trim());
+              setDisposition('');
+              setReason('');
+            }}
           >
-            <option value=''>{t('production.lettererTranslate.disposition.label')}</option>
-            {!!el.sourceText?.trim() && (
-              <option value='KeepOriginal'>
-                {t('production.lettererTranslate.disposition.KeepOriginal')}
-              </option>
-            )}
-            <option value='NotApplicable'>
-              {t('production.lettererTranslate.disposition.NotApplicable')}
-            </option>
-          </Select>
-          {disposition && (
-            <>
-              <Input
-                className='min-w-24 flex-1 text-xs'
-                maxLength={500}
-                value={reason}
-                aria-label={t('production.lettererTranslate.disposition.reason')}
-                placeholder={t('production.lettererTranslate.disposition.reason')}
-                onChange={(event) => setReason(event.currentTarget.value)}
-              />
-              <Button
-                size='sm'
-                variant='secondary'
-                disabled={!reason.trim()}
-                onClick={() => {
-                  handlers.onDisposition?.(cell, disposition, reason.trim());
-                  setDisposition('');
-                  setReason('');
-                }}
-              >
-                {t('production.lettererTranslate.disposition.apply')}
-              </Button>
-            </>
-          )}
+            {t('production.lettererTranslate.disposition.apply')}
+          </Button>
+          <Button
+            size='sm'
+            variant='ghost'
+            onClick={() => {
+              setDisposition('');
+              setReason('');
+            }}
+          >
+            {t('production.lettererTranslate.cancel')}
+          </Button>
         </div>
       )}
 
@@ -695,7 +706,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
 
       <p className='flex flex-wrap items-center justify-between gap-2 text-xs'>
         <span className={toneTokens[meter.tone].text}>{meter.text}</span>
-        {!isEmpty && (
+        {!isEmpty && selected && (
           <span className='text-studio-ink-subtle'>
             {t('production.lettererTranslate.meterDetail', {
               chars: fit?.chars ?? 0,
@@ -765,37 +776,11 @@ const TranslationCellItem = memo(function TranslationCellItem({
       )}
 
       {selected && !readOnly && (
-        <div className='flex flex-wrap items-center gap-1.5 border-t border-studio-line-soft/80 pt-2 text-xs'>
-          {handlers.onDone && (
-            <Button
-              size='sm'
-              variant='primary'
-              className='order-last ml-auto'
-              leadingIcon={<Check className='h-3.5 w-3.5' aria-hidden='true' />}
-              data-testid={`translation-cell-done-${cell.key}`}
-              onClick={(e) => {
-                // Không để click nổi lên thẻ ô (thẻ ô sẽ chọn lại bóng)
-                e.stopPropagation();
-                handlers.onDone?.(cell);
-              }}
-            >
-              {t('production.lettererTranslate.done')}
-            </Button>
-          )}
-          {canSuggest && el.sourceElementId && el.sourceText && (
-            <Button
-              size='sm'
-              variant='ghost'
-              disabled={isSuggesting}
-              leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
-              onClick={() => onSuggest(cell)}
-            >
-              {isEmpty
-                ? t('production.lettererTranslate.machine')
-                : t('production.lettererTranslate.machineAgain')}
-            </Button>
-          )}
-          <span className='flex items-center gap-1'>
+        <div className='space-y-1.5 border-t border-studio-line-soft/80 pt-2 text-xs'>
+          <div
+            className='flex flex-wrap items-center gap-1'
+            data-testid={`translation-cell-format-${cell.key}`}
+          >
             <span className='text-studio-ink-muted'>
               {t('production.lettererTranslate.fontSize')}
             </span>
@@ -820,49 +805,141 @@ const TranslationCellItem = memo(function TranslationCellItem({
             >
               <Plus className='h-3.5 w-3.5' aria-hidden='true' />
             </Button>
-          </span>
-          {!isEmpty && !cell.isSfx && (
-            <Button
-              size='sm'
-              variant='ghost'
-              leadingIcon={<Wand2 className='h-3.5 w-3.5' aria-hidden='true' />}
-              onClick={() => onFit(cell)}
-            >
-              {t('production.lettererTranslate.fit')}
-            </Button>
-          )}
-          <Button size='sm' variant='ghost' onClick={() => onApplyFontToSameType(cell)}>
-            {t('production.lettererTranslate.applyFontAll')}
-          </Button>
-          <span className='flex items-center gap-1'>
-            <span className='text-studio-ink-muted'>{t('production.lettererTranslate.box')}</span>
-            <Button size='sm' variant='ghost' onClick={() => onScaleBox(cell, 1 - BOX_STEP)}>
-              {t('production.lettererTranslate.boxSmaller')}
-            </Button>
-            <Button size='sm' variant='ghost' onClick={() => onScaleBox(cell, 1 + BOX_STEP)}>
-              {t('production.lettererTranslate.boxLarger')}
-            </Button>
-            {source && reshaped && (
+            {!isEmpty && !cell.isSfx && (
+              <Button
+                size='sm'
+                variant={fit?.overflow ? 'secondary' : 'ghost'}
+                leadingIcon={<Wand2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                onClick={() => onFit(cell)}
+              >
+                {t('production.lettererTranslate.fit')}
+              </Button>
+            )}
+            <span className='ml-auto flex items-center gap-0.5'>
+              <span className='text-studio-ink-muted'>{t('production.lettererTranslate.box')}</span>
               <Button
                 size='sm'
                 variant='ghost'
-                leadingIcon={<RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />}
-                onClick={() => onScaleBox(cell, null)}
+                aria-label={t('production.lettererTranslate.boxSmaller')}
+                title={t('production.lettererTranslate.boxSmaller')}
+                onClick={() => onScaleBox(cell, 1 - BOX_STEP)}
               >
-                {t('production.lettererTranslate.boxReset')}
+                <Minimize2 className='h-3.5 w-3.5' aria-hidden='true' />
+              </Button>
+              <Button
+                size='sm'
+                variant='ghost'
+                aria-label={t('production.lettererTranslate.boxLarger')}
+                title={t('production.lettererTranslate.boxLarger')}
+                onClick={() => onScaleBox(cell, 1 + BOX_STEP)}
+              >
+                <Maximize2 className='h-3.5 w-3.5' aria-hidden='true' />
+              </Button>
+              {source && reshaped && (
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  aria-label={t('production.lettererTranslate.boxReset')}
+                  title={t('production.lettererTranslate.boxReset')}
+                  onClick={() => onScaleBox(cell, null)}
+                >
+                  <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
+                </Button>
+              )}
+            </span>
+          </div>
+          <div className='flex items-center gap-1'>
+            {canSuggest && el.sourceElementId && el.sourceText && (
+              <Button
+                size='sm'
+                variant='ghost'
+                disabled={isSuggesting}
+                leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
+                onClick={() => onSuggest(cell)}
+              >
+                {isEmpty
+                  ? t('production.lettererTranslate.machine')
+                  : t('production.lettererTranslate.machineAgain')}
               </Button>
             )}
-          </span>
-          {!el.sourceElementId && (
-            <Button
-              size='sm'
-              variant='ghost'
-              className='ml-auto'
-              aria-label={t('production.lettererTranslate.remove')}
-              leadingIcon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
-              onClick={() => onRemove(cell)}
-            />
-          )}
+            <span className='ml-auto flex items-center gap-1'>
+              <DeskMenu
+                label={<MoreHorizontal className='h-4 w-4' aria-hidden='true' />}
+                ariaLabel={t('production.lettererTranslate.moreActions', { n: cell.order })}
+                title={t('production.lettererTranslate.moreActionsTitle')}
+                placement='bottom-end'
+                testId={`translation-cell-more-${cell.key}`}
+              >
+                <DeskMenuItem
+                  icon={<Type className='h-3.5 w-3.5' aria-hidden='true' />}
+                  onSelect={() => onApplyFontToSameType(cell)}
+                >
+                  {t('production.lettererTranslate.applyFontAll')}
+                </DeskMenuItem>
+                {handlers.onLayer && (
+                  <>
+                    <DeskMenuItem
+                      icon={<ArrowUpToLine className='h-3.5 w-3.5' aria-hidden='true' />}
+                      onSelect={() => handlers.onLayer?.(cell, 'front')}
+                    >
+                      {t('production.lettererTranslate.bringToFront')}
+                    </DeskMenuItem>
+                    <DeskMenuItem
+                      icon={<ArrowDownToLine className='h-3.5 w-3.5' aria-hidden='true' />}
+                      onSelect={() => handlers.onLayer?.(cell, 'back')}
+                    >
+                      {t('production.lettererTranslate.sendToBack')}
+                    </DeskMenuItem>
+                  </>
+                )}
+                {handlers.onDisposition && (
+                  <>
+                    <DeskMenuLabel>
+                      {t('production.lettererTranslate.disposition.label')}
+                    </DeskMenuLabel>
+                    {!!el.sourceText?.trim() && (
+                      <DeskMenuItem
+                        icon={<Lock className='h-3.5 w-3.5' aria-hidden='true' />}
+                        onSelect={() => setDisposition('KeepOriginal')}
+                      >
+                        {t('production.lettererTranslate.disposition.KeepOriginal')}
+                      </DeskMenuItem>
+                    )}
+                    <DeskMenuItem
+                      icon={<Ban className='h-3.5 w-3.5' aria-hidden='true' />}
+                      onSelect={() => setDisposition('NotApplicable')}
+                    >
+                      {t('production.lettererTranslate.disposition.NotApplicable')}
+                    </DeskMenuItem>
+                  </>
+                )}
+                {!el.sourceElementId && (
+                  <DeskMenuItem
+                    tone='danger'
+                    icon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                    onSelect={() => onRemove(cell)}
+                  >
+                    {t('production.lettererTranslate.remove')}
+                  </DeskMenuItem>
+                )}
+              </DeskMenu>
+              {handlers.onDone && (
+                <Button
+                  size='sm'
+                  variant='primary'
+                  leadingIcon={<Check className='h-3.5 w-3.5' aria-hidden='true' />}
+                  data-testid={`translation-cell-done-${cell.key}`}
+                  onClick={(e) => {
+                    // Không để click nổi lên thẻ ô (thẻ ô sẽ chọn lại bóng)
+                    e.stopPropagation();
+                    handlers.onDone?.(cell);
+                  }}
+                >
+                  {t('production.lettererTranslate.done')}
+                </Button>
+              )}
+            </span>
+          </div>
         </div>
       )}
     </li>

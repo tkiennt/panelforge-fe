@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import {
   TranslationCellList,
   type TranslationCellListProps,
@@ -147,7 +147,9 @@ describe('TranslationCellList (L12)', () => {
     expect(screen.getByText('Editor yêu cầu sửa 1 bóng')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tới bóng K2' }));
     expect(onJump).toHaveBeenCalledWith(1, 'src-2');
-    expect(screen.getByTestId('translation-row-request-src-2')).toHaveTextContent('Câu này chưa dịch');
+    expect(screen.getByTestId('translation-row-request-src-2')).toHaveTextContent(
+      'Câu này chưa dịch',
+    );
     expect(screen.queryByTestId('translation-row-request-src-1')).not.toBeInTheDocument();
   });
 
@@ -526,7 +528,12 @@ describe('TranslationCellList (L12)', () => {
     const cell: TranslationCell = {
       key: 'c-sfx',
       order: 1,
-      element: makeElement({ elementType: 'SOUND_EFFECT', disposition: 'KeepOriginal', text: 'ドン', gloss: null }),
+      element: makeElement({
+        elementType: 'SOUND_EFFECT',
+        disposition: 'KeepOriginal',
+        text: 'ドン',
+        gloss: null,
+      }),
       source: null,
       speakerId: null,
       isSfx: true,
@@ -613,9 +620,78 @@ describe('TranslationCellList (L12)', () => {
 
     const copied = {
       ...cell,
-      element: makeElement({ elementType: 'SOUND_EFFECT', text: 'BOOM', rotation: -12, style: source.style }),
+      element: makeElement({
+        elementType: 'SOUND_EFFECT',
+        text: 'BOOM',
+        rotation: -12,
+        style: source.style,
+      }),
     };
     rerender(<TranslationCellList {...props} cells={[copied]} />);
     expect(screen.queryByTestId('sfx-copy-shape')).toBeNull();
+  });
+
+  it('ô đang chọn: cách xử lý, đổi lớp, áp cỡ cùng loại nằm trong menu ⋯; chọn "Không cần dịch" mới hiện ô lý do', () => {
+    const onDisposition = vi.fn();
+    const onLayer = vi.fn();
+    const onApplyFontToSameType = vi.fn();
+    const onSelect = vi.fn();
+    const handlers = createHandlers({ onDisposition, onLayer, onApplyFontToSameType, onSelect });
+    const cell: TranslationCell = {
+      key: 'c-1',
+      order: 1,
+      element: makeElement({ elementId: 'el-1', text: 'Text', providerUsed: 'OpenAI' }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell]}
+        drafts={{ 'c-1': 'Text' }}
+        fits={new Map()}
+        conflicts={{}}
+        selectedKey='c-1'
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={false}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={handlers}
+      />,
+    );
+
+    // Không còn ô chọn "Cách xử lý" và chip nhà cung cấp hiện sẵn trên thẻ
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByText('OpenAI')).toBeNull();
+    expect(screen.queryByTestId('translation-disposition-reason')).toBeNull();
+
+    const menu = screen.getByTestId('translation-cell-more-c-1-menu');
+    fireEvent.click(within(menu).getByText(/Áp cỡ này cho ô cùng loại/i));
+    expect(onApplyFontToSameType).toHaveBeenCalledWith(cell);
+    fireEvent.click(within(menu).getByText(/Đưa bóng lên trên/i));
+    expect(onLayer).toHaveBeenCalledWith(cell, 'front');
+    // Bấm trong menu không nổi lên thẻ ô
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.click(within(menu).getByText(/Không cần dịch/i));
+    const reasonRow = screen.getByTestId('translation-disposition-reason');
+    const reason = within(reasonRow).getByRole('textbox');
+    fireEvent.change(reason, { target: { value: 'Chữ trang trí' } });
+    fireEvent.click(within(reasonRow).getByRole('button', { name: /Áp dụng/i }));
+    expect(onDisposition).toHaveBeenCalledWith(cell, 'NotApplicable', 'Chữ trang trí');
   });
 });

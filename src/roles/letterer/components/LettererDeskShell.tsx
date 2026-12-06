@@ -35,6 +35,8 @@ export interface LettererDeskShellProps {
   onSelectMode: (mode: string) => void;
   /** Trạng thái ô / nút nộp của trang đang mở (lt-04, lt-05). */
   headerActions?: React.ReactNode;
+  /** Ẩn nhãn "Trang N" ở thanh trên khi headerActions đã ghi số trang. */
+  hidePageHeading?: boolean;
   onOpenHistory: () => void;
   pages: LettererDeskPageItem[];
   selectedPageId: string | null;
@@ -60,6 +62,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
   mode,
   onSelectMode,
   headerActions,
+  hidePageHeading = false,
   onOpenHistory,
   pages,
   selectedPageId,
@@ -126,7 +129,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
           />
         )}
         <div className='ml-auto flex flex-wrap items-center gap-2'>
-          {selected && (
+          {selected && !hidePageHeading && (
             <span className='text-xs font-semibold text-studio-ink-muted'>
               {t(
                 'production.lettererDesk.pageHeading',
