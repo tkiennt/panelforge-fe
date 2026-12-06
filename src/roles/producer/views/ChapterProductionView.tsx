@@ -350,10 +350,10 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       { id: 'script', label: t('production.productionTabs.script', 'Kịch bản') },
       { id: 'grid', label: t('production.productionTabs.grid', 'Phân công') },
       { id: 'read', label: t('production.productionTabs.read', 'Đọc chương') },
-      { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Bàn giao') },
       ...(hasMultipleLanguages
         ? [{ id: 'translations', label: t('production.productionTabs.translations', 'Bản dịch') }]
         : []),
+      { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Bàn giao') },
     ],
     [t, hasMultipleLanguages],
   );

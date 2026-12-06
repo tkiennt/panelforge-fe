@@ -303,11 +303,22 @@ export const SeriesOverviewView: React.FC = () => {
     return overviewChapters.filter((c) => c.phase === 'preProduction');
   }, [overviewChapters]);
 
+  const [pickedStageChapterId, setPickedStageChapterId] = useState<string | null>(null);
+  const stageProgressChapters = useMemo(() => {
+    return inProgressChapters.filter(
+      (c) => c.phase === 'production' || c.phase === 'postProduction',
+    );
+  }, [inProgressChapters]);
+
   // Target chapter for "Trang xong" KPI and "Tiến độ công đoạn" panel
   // When chapters or reviewStats are pending or in error, do not select target chapter
   const targetChapter = useMemo(() => {
     if (isPendingChapters || isErrorChapters || isPendingReviewStats || isErrorReviewStats) {
       return null;
+    }
+    if (pickedStageChapterId) {
+      const picked = stageProgressChapters.find((c) => c.chapter.id === pickedStageChapterId);
+      if (picked) return picked;
     }
     return selectPagesDoneChapter(overviewChapters);
   }, [
@@ -315,6 +326,8 @@ export const SeriesOverviewView: React.FC = () => {
     isErrorChapters,
     isPendingReviewStats,
     isErrorReviewStats,
+    pickedStageChapterId,
+    stageProgressChapters,
     overviewChapters,
   ]);
 
@@ -622,10 +635,10 @@ export const SeriesOverviewView: React.FC = () => {
                   width={56}
                   height={75}
                   className='h-full w-full object-cover'
-                  fallback={<ScreentoneCover id={series.id} title={series.title} />}
+                  fallback={<ScreentoneCover id={series.id} title={series.title} compact />}
                 />
               ) : (
-                <ScreentoneCover id={series.id} title={series.title} />
+                <ScreentoneCover id={series.id} title={series.title} compact />
               )}
             </div>
           ) : undefined
@@ -905,6 +918,26 @@ export const SeriesOverviewView: React.FC = () => {
                         { number: targetChapter.chapter.chapterNumber },
                         `Ch.${targetChapter.chapter.chapterNumber} · —`,
                       )
+                }
+                actions={
+                  stageProgressChapters.length > 1 ? (
+                    <select
+                      aria-label={t(
+                        'producerOverview.panels.selectStageChapter',
+                        'Chọn chương xem tiến độ',
+                      )}
+                      value={targetChapter.chapter.id}
+                      onChange={(e) => setPickedStageChapterId(e.target.value)}
+                      data-testid='stage-progress-chapter-select'
+                      className='rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 cursor-pointer'
+                    >
+                      {stageProgressChapters.map((c) => (
+                        <option key={c.chapter.id} value={c.chapter.id}>
+                          Ch.{c.chapter.chapterNumber}
+                        </option>
+                      ))}
+                    </select>
+                  ) : undefined
                 }
               >
                 {isErrorTaskGrid ? (

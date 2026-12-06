@@ -321,6 +321,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         chapterInfo: createChapterInfo({ phase: 'postProduction', locked: true }),
       });
 
+      fireEvent.click(await screen.findByTestId('post-edition-tab-en'));
       expect(await screen.findByTestId('edition-sendback-reason-en')).toHaveTextContent(
         'Sai tên riêng',
       );
