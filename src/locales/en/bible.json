@@ -1012,6 +1012,7 @@
     "defineStubBtn": "Define",
     "openWorkbench": "Details",
     "openDossier": "Open dossier",
+    "backToOverview": "Back to list",
     "overviewStatuses": {
       "title": "Series-wide status",
       "countHint": "An entry can have revisions in more than one status.",

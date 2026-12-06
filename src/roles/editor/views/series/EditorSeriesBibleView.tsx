@@ -1,12 +1,11 @@
 import {
-  BibleOverviewStatusBadge,
   BibleOverviewStatusSummary,
   getBibleEntryOverviewStatuses,
 } from '@/shared/features/series-bible/BibleOverviewStatuses';
 import React, { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, ChevronRight, FileText, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { normalizeWorkspaceRole } from '@/types';
@@ -17,8 +16,8 @@ import {
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
-import { Card, PageHeader } from '@/shared/ui/Surface';
-import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { PageHeader } from '@/shared/ui/Surface';
+import { BibleOverviewEntryCard } from '@/shared/features/series-bible/BibleOverviewEntryCard';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
@@ -197,7 +196,13 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   }, [entries]);
 
   const rawCat = searchParams.get('cat');
-  const category: CategoryKey = isCategoryKey(rawCat) ? rawCat : 'char';
+  const entryParam = searchParams.get('entry');
+  const linkedEntry = entries.find((entry) => entry.id === entryParam);
+  const category = isCategoryKey(rawCat)
+    ? rawCat
+    : linkedEntry
+      ? toCategoryKey(linkedEntry.category)
+      : 'char';
   const categoryList = byCategory.get(category) ?? [];
   const needle = search.trim().toLocaleLowerCase();
   const searchedList = needle
@@ -208,12 +213,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
       )
     : categoryList;
   const list = searchedList.filter((entry) => matchesFilter(entry, queueFilter));
-  const entryParam = searchParams.get('entry');
-  const selected =
-    list.find((e) => e.id === entryParam) ??
-    (isEntryActionable ? list.find(isEntryActionable) : undefined) ??
-    list.find((e) => pendingByEntry.has(e.id)) ??
-    list[0];
+  const selected = list.find((entry) => entry.id === entryParam);
   const selectedId = selected?.id ?? '';
 
   const historyQuery = useQuery({
@@ -399,93 +399,52 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
           {categoryList.length === 0 ? (
             <EmptyState title={t('production.seriesBible.emptyCategory', 'Chưa có mục nào')} />
           ) : (
-            <div className='grid grid-cols-1 items-start gap-4 md:grid-cols-[280px_1fr]'>
-              <div className='space-y-2'>
+            <div className='space-y-3'>
+              {!selected && (
                 <SearchInput
+                  className='w-full sm:max-w-sm'
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(event) => setSearch(event.target.value)}
                   onClear={() => setSearch('')}
-                  clearLabel={t('production.seriesBible.clearSearch', 'Xoá tìm kiếm')}
-                  placeholder={t(
-                    'production.seriesBible.searchPlaceholder',
-                    'Tìm theo tên hoặc mã',
-                  )}
-                  aria-label={t('production.seriesBible.searchPlaceholder', 'Tìm theo tên hoặc mã')}
+                  clearLabel={t('production.seriesBible.clearSearch')}
+                  placeholder={t('production.seriesBible.searchPlaceholder')}
+                  aria-label={t('production.seriesBible.searchPlaceholder')}
                 />
-                {list.length === 0 ? (
-                  <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 text-center text-xs text-studio-ink-subtle dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400'>
-                    {t('production.seriesBible.noMatch', 'Không có mục khớp')}
-                  </p>
+              )}
+              {!selected ? (
+                list.length ? (
+                  <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'>
+                    {list.map((entry) => (
+                      <li key={entry.id}>
+                        <BibleOverviewEntryCard
+                          name={entry.name}
+                          subtitle={entry.subtitle}
+                          imageUrl={
+                            entry.effectiveRevision?.conceptImageUrl ||
+                            entry.effectiveRevision?.referenceImageUrl ||
+                            entry.referenceImageUrl ||
+                            entry.pendingReviewRevision?.conceptImageUrl ||
+                            entry.pendingReviewRevision?.referenceImageUrl
+                          }
+                          statuses={entryStatuses.get(entry.id)}
+                          onSelect={() => setParams({ entry: entry.id, rev: null, era: null })}
+                        />
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
-                  <Card className='p-1.5'>
-                    <ul className='divide-y divide-studio-line-soft/70'>
-                      {list.map((entry) => {
-                        const active = entry.id === selected?.id;
-                        const thumbnail =
-                          entry.effectiveRevision?.conceptImageUrl ||
-                          entry.effectiveRevision?.referenceImageUrl ||
-                          entry.referenceImageUrl ||
-                          entry.pendingReviewRevision?.conceptImageUrl ||
-                          entry.pendingReviewRevision?.referenceImageUrl;
-                        const Icon = ['char', 'loc', 'prop'].includes(category)
-                          ? ImageIcon
-                          : FileText;
-                        return (
-                          <li key={entry.id}>
-                            <button
-                              type='button'
-                              aria-pressed={active}
-                              onClick={() => setParams({ entry: entry.id, rev: null, era: null })}
-                              className={cn(
-                                'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent',
-                                active
-                                  ? 'bg-studio-accent-soft text-studio-ink dark:bg-orange-950/30 dark:text-stone-100'
-                                  : 'text-studio-ink-muted hover:bg-studio-paper-warm dark:text-stone-300 dark:hover:bg-stone-800',
-                              )}
-                            >
-                              <span
-                                className='grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle'
-                                aria-hidden='true'
-                              >
-                                {thumbnail ? (
-                                  <AuthenticatedImage
-                                    src={thumbnail}
-                                    alt=''
-                                    className='size-full object-cover'
-                                  />
-                                ) : (
-                                  <Icon className='size-4' />
-                                )}
-                              </span>
-                              <span className='min-w-0 flex-1'>
-                                <span
-                                  className='block truncate text-sm font-semibold'
-                                  title={entry.name}
-                                >
-                                  {entry.name}
-                                </span>
-                                {entry.subtitle && (
-                                  <span className='block truncate text-xs text-studio-ink-subtle'>
-                                    {entry.subtitle}
-                                  </span>
-                                )}
-                                <span className='mt-1 flex flex-wrap gap-1'>
-                                  {entryStatuses.get(entry.id)?.map((status) => (
-                                    <BibleOverviewStatusBadge key={status} status={status} />
-                                  ))}
-                                </span>
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </Card>
-                )}
-              </div>
-
-              {selected && (
+                  <EmptyState title={t('production.seriesBible.noMatch')} />
+                )
+              ) : (
                 <div className='min-w-0 space-y-3'>
+                  <Button
+                    size='sm'
+                    variant='ghost'
+                    leadingIcon={<ArrowLeft className='size-4' />}
+                    onClick={() => setParams({ cat: category, entry: null, era: null, rev: null })}
+                  >
+                    {t('bible.view.backToOverview')}
+                  </Button>
                   <BibleEntryReviewPanel
                     key={`${selected.id}:${currentRevision?.id ?? ''}`}
                     entry={selected}

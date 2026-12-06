@@ -16,7 +16,7 @@ const statusTones = {
   CanonLocked: 'success',
 } satisfies Record<BibleReviewStatus | 'Undefined', SurfaceTone>;
 
-type OverviewStatus = keyof typeof statusTones;
+export type OverviewStatus = keyof typeof statusTones;
 const statuses = Object.keys(statusTones) as OverviewStatus[];
 
 export function getBibleOverviewStatus(
