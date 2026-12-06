@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { publisherPaths } from '../lib/publisherPaths';
 import {
   BookMarked,
@@ -8,19 +9,18 @@ import {
   RefreshCw,
   Clock,
   CheckCircle2,
-  AlertCircle,
   ChevronRight,
   Flame,
   Calendar,
   Layers,
   ArrowUpDown,
   X,
-  Send,
 } from 'lucide-react';
 import { publisherService, PublisherSeriesListItemDto } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import { Alert, Button, EmptyState, PageHeader, Panel, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 
 interface PublisherSeriesCatalogViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -42,6 +42,16 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [seriesList, setSeriesList] = useState<PublisherSeriesListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const releaseQueue = useQuery({
+    queryKey: ['publisher', selectedWorkspaceId, 'pending-chapters'],
+    queryFn: () => publisherService.getChapters({
+      workspaceId: selectedWorkspaceId,
+      status: 'ChapterApproved',
+      pageIndex: 1,
+      pageSize: 8,
+    }),
+    enabled: Boolean(selectedWorkspaceId),
+  });
 
   // Fetch Series
   const fetchSeries = useCallback(async () => {
@@ -65,11 +75,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
     fetchSeries();
   }, [fetchSeries]);
 
-  // Total review counts for badges
-  const pendingReviewCount = useMemo(() => {
-    return seriesList.filter((s) => s.approvedChaptersCount > 0).length;
-  }, [seriesList]);
-
   const totalApprovedChapters = useMemo(() => {
     return seriesList.reduce((acc, s) => acc + (s.approvedChaptersCount || 0), 0);
   }, [seriesList]);
@@ -80,22 +85,18 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       <PageHeader
         variant='card'
         icon={<BookMarked className='w-6 h-6' />}
-        title={
-          <span className='inline-flex items-center gap-2 flex-wrap'>
-            <span>{t('catalog.title')}</span>
-            <Badge tone='brand' size='sm' className='font-mono'>
-              PUBLISHER PORTAL
-            </Badge>
-          </span>
-        }
+        title={t('catalog.title')}
         description={t('catalog.subtitle')}
         actions={
           <div className='flex items-center gap-2.5 flex-wrap'>
             <Button
               variant='secondary'
               size='sm'
-              onClick={fetchSeries}
-              loading={loading}
+              onClick={() => {
+                void fetchSeries();
+                if (selectedWorkspaceId) void releaseQueue.refetch();
+              }}
+              loading={loading || releaseQueue.isFetching}
               leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
             >
               {t('shared.refresh')}
@@ -111,6 +112,63 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           </div>
         }
       />
+
+      {selectedWorkspaceId && (
+        <Panel
+          title={t('desk.title')}
+          count={releaseQueue.data?.totalCount}
+          loading={releaseQueue.isPending}
+          emphasis={releaseQueue.data?.items.length ? 'attention' : 'default'}
+          actions={
+            <Link
+              to={publisherPaths.queue(selectedWorkspaceId)}
+              className='focus-ring rounded-sm font-semibold text-studio-accent-text hover:underline'
+            >
+              {t('catalog.openReleaseQueue')}
+            </Link>
+          }
+          data-testid='publisher-studio-release-queue'
+        >
+          {releaseQueue.isError ? (
+            <Alert
+              tone='danger'
+              title={t('desk.loadErrorTitle')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void releaseQueue.refetch()}>
+                  {t('shared.refresh')}
+                </Button>
+              }
+            />
+          ) : releaseQueue.data?.items.length ? (
+            <ul className='divide-y divide-studio-line-soft'>
+              {releaseQueue.data.items.map((chapter) => (
+                <li key={chapter.id} className='flex flex-wrap items-center justify-between gap-2 py-2.5'>
+                  <div className='min-w-0'>
+                    <p className='text-sm font-semibold text-studio-ink'>
+                      {t('desk.chapterNumber', { number: chapter.chapterNumber })}
+                      {chapter.title && ` · ${chapter.title}`}
+                    </p>
+                    <p className='text-xs text-studio-ink-muted'>
+                      {chapter.seriesTitle}
+                      {chapter.targetReleaseDate && ` · ${t('desk.targetReleaseDate', {
+                        date: formatWorkDeadline(chapter.targetReleaseDate, lang),
+                      })}`}
+                    </p>
+                  </div>
+                  <Link
+                    to={`${publisherPaths.chapter(selectedWorkspaceId, chapter.seriesId, chapter.id)}?section=editions`}
+                    className='focus-ring rounded-sm text-xs font-semibold text-studio-accent-text hover:underline'
+                  >
+                    {t('catalog.openEditionPricing')}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : releaseQueue.isSuccess ? (
+            <EmptyState title={t('desk.emptyApprovedTitle')} />
+          ) : null}
+        </Panel>
+      )}
 
       {/* Filter Tabs and Search Bar */}
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs space-y-4'>
@@ -129,7 +187,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               id: 'needs_review',
               label: t('catalog.tabNeedsReview'),
               icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
-              count: totalApprovedChapters > 0 ? totalApprovedChapters : undefined,
+              count: selectedWorkspaceId
+                ? releaseQueue.data?.totalCount
+                : totalApprovedChapters || undefined,
             },
             {
               id: 'scheduled',

@@ -1566,6 +1566,15 @@
     "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
+    "risks": {
+      "title": "Series at risk",
+      "overdueChapters": "{count} overdue chapters",
+      "overdueTasks": "{count} overdue tasks",
+      "dueSoon": "{count} chapters due within 7 days",
+      "empty": "No series are overdue or due soon.",
+      "loadError": "Some risk data could not be loaded.",
+      "incomplete": "Some series lack chapter data for a complete assessment."
+    },
     "header": {
       "greeting": "Hello {name}",
       "defaultTitle": "Studio Overview",

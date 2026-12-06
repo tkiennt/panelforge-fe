@@ -344,23 +344,26 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         }
       />
 
-      {/* 2. Lỗi nguồn hàng đợi nếu có */}
-      {editorQueue.isError && (
-        <Alert
-          tone='danger'
-          title={t('editorOverview.loadQueueErrorTitle', 'Lỗi tải hàng đợi')}
-          action={
-            <Button size='sm' variant='secondary' onClick={() => editorQueue.refetch()}>
-              {t('common.retry', 'Thử lại')}
-            </Button>
-          }
-        >
-          {t(
-            'editorOverview.loadQueueErrorDesc',
-            'Không thể nạp dữ liệu duyệt bài. Vui lòng thử lại.',
-          )}
-        </Alert>
-      )}
+      <NeedsYouPanel
+        items={doNowItems}
+        isLoading={editorQueue.isLoading}
+        error={editorQueue.isError ? { onRetry: () => void editorQueue.refetch() } : null}
+        labels={{
+          title: t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt'),
+          note: t('editorOverview.doNowSubtitle', 'chờ lâu nhất trước'),
+          empty: t('editorOverview.emptyQueue', 'Không còn mục nào cần duyệt.'),
+          showAll: t('editorOverview.viewAll', { count: editorQueue.queue.length }),
+          showLess: t('editorOverview.showLess', 'Thu gọn'),
+          loadError: t('editorOverview.loadQueueErrorTitle', 'Lỗi tải hàng đợi'),
+          retry: t('common.retry', 'Thử lại'),
+        }}
+        emphasis
+        testIds={{
+          panel: 'panel-do-now',
+          item: (id) => `do-now-item-${id}`,
+          toggle: 'do-now-toggle-all',
+        }}
+      />
 
       {/* 3. KPI có hình; ô thiếu số liệu (chưa có nguồn hoặc lỗi) thì ẩn, không hiện "—" */}
       {editorQueue.isLoading ? (
@@ -494,33 +497,10 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         </Alert>
       )}
 
-      {/* 4. Làm ngay (8/12) & Tình trạng việc theo series (4/12) */}
-      <div className='grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'>
-        <NeedsYouPanel
-          className={progressForbidden ? 'lg:col-span-12' : 'lg:col-span-8'}
-          items={doNowItems}
-          isLoading={editorQueue.isLoading}
-          error={editorQueue.isError ? { onRetry: () => void editorQueue.refetch() } : null}
-          labels={{
-            title: t('editorOverview.doNow', 'Làm ngay'),
-            note: t('editorOverview.doNowSubtitle', 'chờ lâu nhất trước'),
-            empty: t('editorOverview.emptyQueue', 'Không còn mục nào cần duyệt.'),
-            showAll: t('editorOverview.viewAll', { count: editorQueue.queue.length }),
-            showLess: t('editorOverview.showLess', 'Thu gọn'),
-            loadError: t('editorOverview.loadQueueErrorTitle', 'Lỗi tải hàng đợi'),
-            retry: t('common.retry', 'Thử lại'),
-          }}
-          emphasis
-          testIds={{
-            panel: 'panel-do-now',
-            item: (id) => `do-now-item-${id}`,
-            toggle: 'do-now-toggle-all',
-          }}
-        />
-
+      {/* Tình trạng việc theo series */}
+      <div>
         {!progressForbidden && (
           <Panel
-            className='lg:col-span-4'
             title={t('editorOverview.seriesStatus', 'Tình trạng việc theo series')}
             note={t('editorOverview.seriesStatusSubtitle', 'trang × công đoạn đang mở')}
             data-testid='panel-series-status'

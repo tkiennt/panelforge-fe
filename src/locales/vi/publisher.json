@@ -183,6 +183,8 @@
     "publishPartialTitle": "Đã phát hành chương, còn ấn bản lỗi"
   },
   "catalog": {
+    "openReleaseQueue": "Mở hàng chờ phát hành",
+    "openEditionPricing": "Mở ấn bản và giá",
     "loadErrorTitle": "Không thể tải danh mục bộ truyện",
     "title": "Quản Lý Bộ Truyện Xuất Bản",
     "subtitle": "Giám sát tiến độ xuất bản toàn hệ thống: duyệt chương hoàn chỉnh từ các Studio, kiểm soát lịch phát hành và xem Series Bible.",

@@ -84,14 +84,14 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     () => filterTodos(allTodos, { workspaceId }),
     [allTodos, workspaceId],
   );
-  const shown = useMemo(
-    () =>
-      sortTodosForList(kpi ? todos.filter((i) => matchesTodoKpi(i, kpi)) : todos).slice(
-        0,
-        TODO_LIMIT,
-      ),
+  const matching = useMemo(
+    () => (kpi ? todos.filter((todo) => matchesTodoKpi(todo, kpi)) : todos),
     [todos, kpi],
   );
+  const shown = useMemo(() => sortTodosForList(matching).slice(0, TODO_LIMIT), [matching]);
+  const previewKeys = new Set(shown.map((todo) => todo.key));
+  const moreTodos = todos.filter((todo) => !previewKeys.has(todo.key));
+  const hasUpcoming = !isError && !isLoading && upcomingTodos(moreTodos).length > 0;
   const mySeries = useMemo(() => seriesQuery.data ?? [], [seriesQuery.data]);
   const roles = useMemo(() => summarizeRoles(mySeries), [mySeries]);
   const reviewCount = todos.filter((i) => i.kind === 'review').length;
@@ -103,7 +103,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     mySeries[0]?.workspaceName ||
     workQuery.data?.find((s) => s.workspaceId === workspaceId)?.workspaceName ||
     '';
-  const hasAside = isLoading || isEditorSomewhere || upcomingTodos(todos).length > 0;
+  const hasAside = isEditorSomewhere || hasUpcoming;
   const myWorkHref = (bucket?: MyTodoKpi | null) =>
     buildWorkspacePath(workspaceId, bucket ? `my-work?bucket=${bucket}` : 'my-work');
 
@@ -123,25 +123,17 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           actions={<RoleCountChips roles={roles} testId='studio-my-roles' />}
         />
 
-        {!isError && (
-          <MyTodoKpiRow
-            todos={todos}
-            active={kpi}
-            onChange={setKpi}
-            loading={isLoading}
-          />
-        )}
-
         <div className={hasAside ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]' : 'grid gap-5'}>
           <Panel
             title={t('workspace.myWorkHub.todoTitle')}
             icon={ListTodo}
-            count={isLoading || isError ? undefined : todos.length}
+            count={isLoading || isError ? undefined : matching.length}
+            emphasis={matching.length > 0 ? 'attention' : 'default'}
             loading={isLoading}
             actions={
               <Link
                 to={myWorkHref(kpi)}
-                className='focus-ring rounded text-xs font-semibold text-orange-700 hover:underline'
+                className='focus-ring rounded text-xs font-semibold text-studio-accent-text hover:underline'
                 data-testid='studio-todos-see-all'
               >
                 {t('workspace.myWorkHub.seeAll')}
@@ -149,6 +141,11 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
             }
             data-testid='studio-todos'
           >
+            {!isError && (
+              <div className='mb-4'>
+                <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
+              </div>
+            )}
             {isError ? (
               <BlockError
                 message={(workQuery.error ?? editionQuery.error)?.message || t('workspace.myWorkHub.loadError')}
@@ -194,14 +191,15 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                   </Button>
                 </Panel>
               )}
-              <UpcomingDeadlines
-                todos={todos}
-                days={14}
-                limit={5}
-                loading={isLoading}
-                title={t('workspace.contributorOverview.upcoming')}
-                testId='studio-upcoming'
-              />
+              {hasUpcoming && (
+                <UpcomingDeadlines
+                  todos={moreTodos}
+                  days={14}
+                  limit={5}
+                  title={t('workspace.contributorOverview.upcoming')}
+                  testId='studio-upcoming'
+                />
+              )}
             </aside>
           )}
         </div>

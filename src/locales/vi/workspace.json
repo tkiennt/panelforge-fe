@@ -1566,6 +1566,15 @@
     "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
+    "risks": {
+      "title": "Series có rủi ro",
+      "overdueChapters": "{count} chương quá hạn",
+      "overdueTasks": "{count} việc quá hạn",
+      "dueSoon": "{count} chương đến hạn trong 7 ngày",
+      "empty": "Không có series nào quá hạn hoặc sắp đến hạn.",
+      "loadError": "Chưa tải được một phần dữ liệu rủi ro.",
+      "incomplete": "Một số series chưa có đủ dữ liệu chương để đánh giá."
+    },
     "header": {
       "greeting": "Chào {name}",
       "defaultTitle": "Tổng quan studio",
