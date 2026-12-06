@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
-import { isAssignable, selectedVisibleTasks, type BoardTask } from './taskBoardModel';
+import {
+  boardTaskFromBibleCell,
+  isAssignable,
+  selectedVisibleTasks,
+  type BoardTask,
+} from './taskBoardModel';
+import { bibleCell } from '@/test/bibleCells';
 import { initialDueDate } from '@/shared/lib/taskGridSelection';
 
 const gridTask = (over: Partial<StageTaskDto> = {}): StageTaskDto => ({
@@ -63,5 +69,13 @@ describe('selectedVisibleTasks', () => {
     const selected = new Set(['shown', 'filtered-out']);
 
     expect(selectedVisibleTasks([shown], selected).map((t) => t.taskId)).toEqual(['shown']);
+  });
+});
+
+describe('TASK-44.4 thẻ Bible không bao giờ giao được', () => {
+  it('isAssignable và selectedVisibleTasks bỏ thẻ Bible', () => {
+    const card = boardTaskFromBibleCell(bibleCell(), { id: 's1', title: 'S', colorClass: '' });
+    expect(isAssignable(card)).toBe(false);
+    expect(selectedVisibleTasks([card], new Set([card.taskId]))).toEqual([]);
   });
 });

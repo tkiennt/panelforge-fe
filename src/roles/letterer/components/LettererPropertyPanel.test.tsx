@@ -165,6 +165,9 @@ describe('LettererPropertyPanel (L10)', () => {
     expect(screen.getByTestId('lettering-sfx-shape')).toBeInTheDocument();
     fireEvent.change(screen.getByTestId('lettering-sfx-warp'), { target: { value: 'arc' } });
     expect(onChangeStyle).toHaveBeenCalledWith(expect.objectContaining({ warp: 'arc' }));
+
+    fireEvent.change(screen.getByTestId('lettering-sfx-color-picker'), { target: { value: '#1234ab' } });
+    expect(onChangeStyle).toHaveBeenCalledWith({ color: '#1234AB' });
   });
 
   it('SFX: chỉnh góc nghiêng trong khoảng -45 đến 45 với bước 5 và commit gọi onRotate(deg)', () => {

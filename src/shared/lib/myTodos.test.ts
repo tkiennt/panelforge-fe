@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { bibleCell } from '@/test/bibleCells';
 import type { MyTaskLotDto, MyWorkStudioDto } from '@/types/pipeline';
 import type { EditionTaskDto } from '@/services/chapter-edition.service';
 import {
+  todosFromBibleCells,
   countTodoKpis,
   filterTodos,
   groupTodosByDue,
@@ -198,5 +200,62 @@ describe('myTodos KPI (CTR-03)', () => {
     const todos = todosFromMyWork(studios, now);
     expect(upcomingTodos(todos, 14, now).map((t) => t.key)).toEqual(['lot-lot-b', 'script-c3']);
     expect(upcomingTodos(todos, 3, now).map((t) => t.key)).toEqual(['lot-lot-b']);
+  });
+
+  it('TASK-44.3: ô việc Bible thành việc của 3 vai, không có GateBlock và mở đúng mục/thời kỳ', () => {
+    const now = new Date('2026-12-05T08:00:00Z');
+    const todos = todosFromBibleCells(
+      'Studio',
+      [
+        bibleCell({ status: 'ReworkRequired', reworkFeedback: 'Tóc sai', stageName: 'Thiếu niên' }),
+        bibleCell({
+          kind: 'EditorLock',
+          entryId: 'e2',
+          revisionId: 'r2',
+          status: 'ConceptSubmitted',
+        }),
+        bibleCell({ kind: 'WriterComplete', entryId: 'e3', revisionId: null, status: null }),
+        bibleCell({ kind: 'GateBlock', entryId: null, revisionId: null, isMine: false }),
+        bibleCell({ entryId: 'e4', isMine: false }),
+      ],
+      now,
+    );
+    expect(todos.map((t) => [t.role, t.bucket, t.kind])).toEqual([
+      ['ARTIST', 'rework', 'bible'],
+      ['EDITOR', 'toReview', 'bible'],
+      ['WRITER', 'inProgress', 'bible'],
+    ]);
+    expect(todos[0].note).toBe('Tóc sai');
+    expect(todos[0].chapterId).toBe('');
+    expect(todos[0].href).toBe('/workspaces/ws1/series/s1/bible?entityId=b1&revisionId=r1');
+    expect(todos[2].href).toBe('/workspaces/ws1/series/s1/bible?entityId=e3');
+  });
+
+  it('TASK-44.3: hạn của ô Bible lấy hạn Editor giao trước, rồi ngày phát hành chương chờ', () => {
+    const now = new Date('2026-12-01T08:00:00Z');
+    const [assigned, waiting] = todosFromBibleCells(
+      'Studio',
+      [
+        bibleCell({ assignmentDueDate: '2026-12-03', earliestWaitingDueDate: '2026-12-20' }),
+        bibleCell({ entryId: 'e2', earliestWaitingDueDate: '2026-12-20' }),
+      ],
+      now,
+    );
+    expect(assigned.dueDate).toBe('2026-12-03');
+    expect(waiting.dueDate).toBe('2026-12-20');
+  });
+
+  it('TASK-44.2: todosFromMyWork gộp bibleCells của từng studio', () => {
+    const todos = todosFromMyWork([
+      {
+        workspaceId: 'ws1',
+        workspaceName: 'Studio',
+        lots: [],
+        reviewQueue: [],
+        bibleCells: [bibleCell()],
+      },
+    ]);
+    expect(todos).toHaveLength(1);
+    expect(todos[0].workspaceName).toBe('Studio');
   });
 });

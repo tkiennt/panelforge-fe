@@ -134,6 +134,8 @@ export interface CreateSeriesRequest {
   genre?: string;
   storyArc?: string;
   pipelineTemplateId?: string;
+  /** Q45: bật AI sinh ảnh ngay khi tạo (BE từ chối AI_DISABLED nếu Studio chưa bật AI). */
+  aiImageLevel?: AiImageLevel;
 }
 
 export interface UpdateSeriesRequest {

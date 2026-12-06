@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore 
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Plus, PanelLeftClose, PanelLeftOpen, Grid3x3 } from 'lucide-react';
+import { Plus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -22,16 +22,14 @@ import {
 } from '../lib/chapterProduction';
 import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
-import { ChapterAssignmentsModal } from '../modals/ChapterAssignmentsModal';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
-import { AssignTranslationButton } from '@/shared/features/language-edition/AssignTranslationButton';
+import { TaskGridBoard } from '@/shared/features/pipeline-board/TaskGridBoard';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
-import { GridTab } from './chapter-production/GridTab';
 import { ReadTab } from './chapter-production/ReadTab';
 import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
 import { PostProductionTab } from './chapter-production/PostProductionTab';
@@ -81,7 +79,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   const [gridRailOpen, setGridRailOpen] = useState(false);
   const midScreen = useSyncExternalStore(subscribeMidScreen, isMidScreen);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
-  const [taskGridOpen, setTaskGridOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [historyDrawerPage, setHistoryDrawerPage] = useState<number | null>(null);
   const [renderTime] = useState(() => Date.now());
@@ -343,6 +340,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     };
   }, [chaptersList, renderTime]);
 
+  const hasMultipleLanguages =
+    !seriesDetail || (seriesDetail.releaseLanguages?.length ?? 0) > 1;
+
   // Tab definitions
   const tabItems: SegTabItem[] = useMemo(
     () => [
@@ -350,9 +350,12 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       { id: 'script', label: t('production.productionTabs.script', 'Kịch bản') },
       { id: 'grid', label: t('production.productionTabs.grid', 'Phân công') },
       { id: 'read', label: t('production.productionTabs.read', 'Đọc chương') },
-      { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Hậu kỳ') },
+      ...(hasMultipleLanguages
+        ? [{ id: 'translations', label: t('production.productionTabs.translations', 'Bản dịch') }]
+        : []),
+      { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Bàn giao') },
     ],
-    [t],
+    [t, hasMultipleLanguages],
   );
 
   const seriesTitle =
@@ -562,40 +565,37 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           )}
           {activeTab === 'grid' &&
             (selectedChapter.phase === 'preProduction' ? (
-              <GridTab
-                chapterInfo={selectedChapter}
+              <TaskGridBoard
+                chapterId={selectedChapter.chapter.id}
+                seriesId={seriesId || selectedChapter.chapter.seriesId}
                 workspaceId={workspaceId}
-                seriesId={seriesId}
-                onNavigateTab={handleTabChange}
+                currentUserId={currentUserId}
+                currentUserRole={currentUserRole ?? null}
+                isProducer={currentUserRole === 'PRODUCER'}
+                isEditor={currentUserRole === 'EDITOR'}
+                onShowToast={onShowToast}
               />
             ) : (
               <TaskBoard
                 scope='series'
                 viewerRole={currentUserRole}
                 lockedChapter={selectedChapter.chapter}
-                headerActions={
-                  <button
-                    type='button'
-                    onClick={() => setTaskGridOpen(true)}
-                    data-testid='open-task-grid'
-                    className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
-                  >
-                    <Grid3x3 className='w-4 h-4' />
-                    {t('production.gridTab.openTaskGrid')}
-                  </button>
+                columnActions={
+                  hasMultipleLanguages
+                    ? {
+                        translate: (
+                          <button
+                            type='button'
+                            onClick={() => handleTabChange('translations')}
+                            data-testid='open-translations-tab'
+                            className='inline-flex h-7 items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                          >
+                            {t('production.productionTabs.translations', 'Bản dịch')}
+                          </button>
+                        ),
+                      }
+                    : undefined
                 }
-                columnActions={{
-                  translate: (
-                    <AssignTranslationButton
-                      workspaceId={workspaceId}
-                      seriesId={seriesId}
-                      chapter={selectedChapter.chapter}
-                      originalLanguage={seriesDetail?.originalLanguage || 'vi'}
-                      releaseLanguages={seriesDetail?.releaseLanguages || []}
-                      onShowToast={onShowToast}
-                    />
-                  ),
-                }}
               />
             ))}
           {activeTab === 'read' && (
@@ -603,6 +603,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               chapterInfo={selectedChapter}
               seriesId={seriesId}
               currentPage={parsedUrlPage}
+              defaultViewMode={!urlPage && selectedChapter.pageCount > 1 ? 'chapter' : 'page'}
               onSelectPage={handlePageChange}
               onNavigateTab={handleTabChange}
               onOpenHistory={(pageNum) => {
@@ -621,31 +622,29 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               onShowToast={onShowToast}
             />
           )}
-          {activeTab === 'postproduction' && (
-            <div className='mt-4'>
-              <LanguagesTab
-                embedded
-                chapterInfo={selectedChapter}
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                originalLanguage={seriesDetail?.originalLanguage || 'vi'}
-                releaseLanguages={seriesDetail?.releaseLanguages || []}
-                isSeriesLoading={isSeriesLoading}
-                isSeriesError={isSeriesError}
-                onRetrySeries={() => void refetchSeries()}
-                selectedLang={urlLang}
-                onSelectLang={(lang) => {
-                  const url = buildChapterProductionUrl(workspaceId, seriesId, {
-                    chapterId: selectedChapter.chapter.id,
-                    tab: 'postproduction',
-                    lang: lang || undefined,
-                  });
-                  navigate(url);
-                }}
-                onNavigateTab={handleTabChange}
-                onShowToast={onShowToast}
-              />
-            </div>
+          {activeTab === 'translations' && (
+            <LanguagesTab
+              chapterInfo={selectedChapter}
+              workspaceId={workspaceId}
+              seriesId={seriesId}
+              originalLanguage={seriesDetail?.originalLanguage || 'vi'}
+              releaseLanguages={seriesDetail?.releaseLanguages || []}
+              aiSeries={!!seriesDetail?.aiImageLevel && seriesDetail.aiImageLevel !== 'Off'}
+              isSeriesLoading={isSeriesLoading}
+              isSeriesError={isSeriesError}
+              onRetrySeries={() => void refetchSeries()}
+              selectedLang={urlLang}
+              onSelectLang={(lang) => {
+                const url = buildChapterProductionUrl(workspaceId, seriesId, {
+                  chapterId: selectedChapter.chapter.id,
+                  tab: 'translations',
+                  lang: lang || undefined,
+                });
+                navigate(url);
+              }}
+              onNavigateTab={handleTabChange}
+              onShowToast={onShowToast}
+            />
           )}
         </ChapterFrame>
       ) : (
@@ -663,18 +662,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       />
 
       {/* Provenance Modal */}
-      {taskGridOpen && selectedChapter && (
-        <ChapterAssignmentsModal
-          isOpen={taskGridOpen}
-          workspaceId={workspaceId}
-          seriesId={seriesId}
-          chapterId={selectedChapter.chapter.id}
-          chapterNumber={selectedChapter.chapter.chapterNumber}
-          chapterTitle={selectedChapter.chapter.title}
-          onClose={() => setTaskGridOpen(false)}
-          onShowToast={onShowToast}
-        />
-      )}
       {provenanceOpen && selectedChapter && (
         <ChapterProvenanceModal
           seriesId={seriesId}

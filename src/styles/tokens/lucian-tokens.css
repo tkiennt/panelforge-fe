@@ -58,7 +58,7 @@
 }
 
 .ux :focus-visible {
-  outline: 2px solid var(--ux-accent);
+  outline: 2px solid var(--studio-focus-ring);
   outline-offset: 3px;
 }
 

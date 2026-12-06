@@ -1,35 +1,44 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import type { Location } from 'react-router-dom';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { FileText } from 'lucide-react';
 import { SeriesSwitcher } from './SeriesSwitcher';
 import { buildStudioOverviewUrl } from './routePaths';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useTranslation } from '@/lib/i18n';
 import type { WorkspaceDto } from '@/services/workspace.service';
-import { chapterService } from '@/services/chapter.service';
+import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import {
+  CONTRIBUTOR_ROLE_CONFIG,
+  contributorTabLabelKey,
+  resolveContributorTab,
+  type ContributorRole,
+} from '@/shared/features/production/contributorChapterConfig';
 
-export interface LettererBreadcrumbProps {
+export interface ContributorBreadcrumbProps {
   workspaceId?: string;
   activeWorkspace?: { id?: string; name: string } | WorkspaceDto | null;
   activeSeries?: { title?: string; subtitle?: string } | null;
   seriesId?: string;
   chapterId?: string;
   chapterNumberLabel?: string | null;
+  chapterPhase?: ChapterProductionPhase | null;
+  role: ContributorRole;
   location: Location;
   isStudioHome?: boolean;
   onSelectStudio?: (ws: { id: string }) => void;
   onCreateNewStudio?: () => void;
 }
 
-export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
+export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
   workspaceId,
   activeWorkspace,
   activeSeries,
   seriesId,
   chapterId,
   chapterNumberLabel,
+  chapterPhase,
+  role,
   location,
   isStudioHome = false,
   onSelectStudio,
@@ -42,49 +51,21 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
   const isBible = location.pathname.includes('/bible');
   const isSchedule = location.pathname.includes('/schedule');
 
+  const config = CONTRIBUTOR_ROLE_CONFIG[role];
   const searchParams = new URLSearchParams(location.search);
-  const tabParam = searchParams.get('tab') || 'letter';
-  const chapterParam = searchParams.get('chapter') || chapterId;
-
-  const { data: chaptersData } = useQuery({
-    queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId!, 1, 100),
-    enabled: Boolean(isProduction && seriesId && chapterParam),
-  });
-
-  const resolvedChapterNumber = useMemo(() => {
-    if (chapterNumberLabel) return chapterNumberLabel;
-    if (!chapterParam) return null;
-    const raw = chapterParam.replace(/^chapter-?/i, '').replace(/^chap-?/i, '');
-    if (/^\d+$/.test(raw)) return raw;
-
-    if (chaptersData) {
-      const list: Array<{ id: string; chapterNumber: number }> = Array.isArray(chaptersData)
-        ? (chaptersData as Array<{ id: string; chapterNumber: number }>)
-        : (chaptersData as { items?: Array<{ id: string; chapterNumber: number }> })?.items || [];
-      const match = list.find((c) => c.id === chapterParam);
-      if (match?.chapterNumber != null) {
-        return String(match.chapterNumber);
-      }
-    }
-    return null;
-  }, [chapterNumberLabel, chapterParam, chaptersData]);
-
-  const chapterDisplay = resolvedChapterNumber ? `Ch.${resolvedChapterNumber}` : '';
-
-  const tabLabels: Record<string, string> = {
-    letter: t('navigation.letterer.tabLetter', 'Đặt chữ'),
-    loc: t('navigation.letterer.tabLoc', 'Bản dịch'),
-    script: t('navigation.letterer.tabScript', 'Kịch bản'),
-    pipe: t('navigation.letterer.tabPipe', 'Tiến độ chương'),
-  };
-  const tabLabel = tabLabels[tabParam] || tabLabels.letter;
+  const activeTab =
+    resolveContributorTab(config, searchParams.get('tab')) ??
+    config.defaultTab(chapterPhase ?? 'preProduction');
+  const tabLabel = t(contributorTabLabelKey(config, activeTab));
+  const chapterDisplay = chapterNumberLabel
+    ? `${t('production.chapterShort', 'Ch.')}${chapterNumberLabel}`
+    : '';
 
   return (
     <nav
-      className='flex items-center text-xs font-semibold text-studio-ink min-w-0'
-      aria-label={t('navigation.breadcrumbs.letterer', 'Letterer breadcrumb')}
-      data-testid='letterer-breadcrumb'
+      className='flex min-w-0 max-w-full items-center text-xs font-semibold text-studio-ink'
+      aria-label={t('navigation.nav.items.chapterProduction')}
+      data-testid='contributor-breadcrumb'
     >
       <StudioSwitcher
         activeWorkspaceId={activeWorkspace?.id || workspaceId}
@@ -92,14 +73,16 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
         className={
           isStudioHome
             ? '[&_[data-testid=studio-switcher-trigger]]:max-w-[180px] sm:[&_[data-testid=studio-switcher-trigger]]:max-w-[260px] lg:[&_[data-testid=studio-switcher-trigger]]:max-w-[320px]'
-            : ''
+            : isProduction
+              ? 'min-w-0 max-w-full [&_[data-testid=studio-switcher-trigger]]:max-w-full'
+              : ''
         }
         onSelectStudio={onSelectStudio}
         onCreateNewStudio={onCreateNewStudio}
       />
 
       {isSeriesContext ? (
-        <>
+        <div className={isProduction ? 'hidden min-w-0 items-center lg:flex' : 'contents'}>
           <span
             className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
             aria-hidden='true'
@@ -131,14 +114,17 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
                 ›
               </span>
               <div
-                className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
+                className='flex min-w-0 items-center gap-1.5 rounded border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-studio-accent-text'
                 data-testid='header-chapter-breadcrumb'
+                aria-current='page'
               >
-                <FileText className='w-3.5 h-3.5 text-orange-600' />
+                <FileText className='size-3.5 shrink-0' aria-hidden='true' />
                 <span className='truncate'>
                   {chapterDisplay
                     ? `${chapterDisplay} · ${tabLabel}`
-                    : t('navigation.letterer.noChapters', 'Chưa có chương')}
+                    : chapterId
+                      ? tabLabel
+                      : t('navigation.letterer.noChapters', 'Chưa có chương')}
                 </span>
               </div>
             </>
@@ -164,7 +150,7 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
               </span>
             </>
           ) : null}
-        </>
+        </div>
       ) : (
         <>
           <span
@@ -199,7 +185,11 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
               className='truncate px-2 py-1 text-studio-ink font-bold'
               data-testid='letterer-overview-crumb'
             >
-              {t('navigation.letterer.myWork', 'Việc của tôi')}
+              {t(
+                isStudioHome
+                  ? 'navigation.nav.items.studioOverview'
+                  : 'navigation.nav.items.myWork',
+              )}
             </span>
           )}
         </>

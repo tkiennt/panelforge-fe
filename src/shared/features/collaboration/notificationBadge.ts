@@ -34,6 +34,7 @@ const BIBLE_NOTIFICATION_TYPES = new Set<string>([
   'BibleConceptSubmitted',
   'BibleConceptReworkRequested',
   'BibleCanonLocked',
+  'BibleDesignAssigned',
   'ReworkLoopWarning',
 ]);
 
@@ -135,6 +136,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 
     // 5. ThÃ´ng bÃ¡o há»‡ thá»‘ng / tin nháº¯n / viá»‡c má»›i
     case 'AssignmentAssigned':
+    case 'BibleDesignAssigned':
       return {
         icon: Bell,
         bg: 'bg-indigo-50',

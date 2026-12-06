@@ -13,7 +13,6 @@ import {
   Clock,
   GitBranch,
   Info,
-  Loader2,
   Lock,
   RefreshCw,
   RotateCcw,
@@ -37,7 +36,9 @@ import {
   CardBody,
   CardHeader,
   CountChip,
+  EmptyState,
   PageHeader,
+  Spinner,
 } from '@/shared/ui';
 import { formatPageRangeLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { formatRelativeTime } from '@/lib/format';
@@ -779,7 +780,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
             {loading && !loadError ? (
               <Card>
                 <CardBody className='py-12 text-center text-xs text-studio-ink-subtle'>
-                  <Loader2 className='w-5 h-5 animate-spin text-orange-600 mx-auto mb-2' />
+                  <Spinner size='md' tone='brand' className='mx-auto mb-2' />
                   <span>{t('workspace.automationTab.loading')}</span>
                 </CardBody>
               </Card>
@@ -1417,7 +1418,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                   </Alert>
                 ) : activityLoading && !activity ? (
                   <div className='py-8 text-center text-xs text-studio-ink-subtle'>
-                    <Loader2 className='w-4 h-4 animate-spin text-orange-600 mx-auto mb-1.5' />
+                    <Spinner size='sm' tone='brand' className='mx-auto mb-1.5' />
                     <span>{t('workspace.automationTab.activityLoading')}</span>
                   </div>
                 ) : activityItems.length === 0 && compact ? (
@@ -1425,32 +1426,29 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                     {t('workspace.automationTab.activityEmpty')}
                   </p>
                 ) : activityItems.length === 0 ? (
-                  <div className='rounded-lg border border-dashed border-head-line bg-studio-paper-warm/70 px-4 py-7 text-center space-y-1.5'>
-                    <div className='mx-auto grid size-9 place-items-center rounded-xl bg-head-wash text-sienna'>
-                      <Activity className='w-4 h-4' aria-hidden='true' />
-                    </div>
-                    <p className='text-xs font-semibold text-studio-ink'>
-                      {t('workspace.automationTab.activityEmpty')}
-                    </p>
-                    <p className='mx-auto max-w-xs text-xs text-studio-ink-subtle leading-relaxed'>
-                      {t('workspace.automationTab.activityEmptyHint')}
-                    </p>
-                  </div>
+                  <EmptyState
+                    size='sm'
+                    icon={<Activity className='w-4 h-4' aria-hidden='true' />}
+                    title={t('workspace.automationTab.activityEmpty')}
+                    description={t('workspace.automationTab.activityEmptyHint')}
+                  />
                 ) : filteredActivityItems.length === 0 ? (
-                  <div className='rounded-lg border border-dashed border-head-line bg-studio-paper-warm/70 px-4 py-6 text-center space-y-2'>
-                    <p className='text-xs font-semibold text-studio-ink-muted'>
-                      {t('workspace.automationTab.activityFilterEmpty')}
-                    </p>
-                    <button
-                      type='button'
-                      onClick={() => setActivityFilter('ALL')}
-                      className='focus-ring inline-flex items-center rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
-                    >
-                      {t('workspace.automationTab.activityShowAll', {
-                        count: activityItems.length,
-                      })}
-                    </button>
-                  </div>
+                  <EmptyState
+                    size='sm'
+                    title={t('workspace.automationTab.activityFilterEmpty')}
+                    action={
+                      <Button
+                        type='button'
+                        variant='secondary'
+                        size='sm'
+                        onClick={() => setActivityFilter('ALL')}
+                      >
+                        {t('workspace.automationTab.activityShowAll', {
+                          count: activityItems.length,
+                        })}
+                      </Button>
+                    }
+                  />
                 ) : (
                   <div className='divide-y divide-studio-line-soft max-h-[520px] overflow-y-auto -mx-2'>
                     {filteredActivityItems.map((item, idx) => {

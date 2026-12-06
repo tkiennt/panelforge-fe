@@ -31,7 +31,7 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
-import { Badge, Button, Spinner } from '@/shared/ui';
+import { Badge, Button, PageHeader, SegTabs, Spinner } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 
@@ -121,36 +121,39 @@ export const PublisherChapterManageView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-5'>
-      <div className='pb-4 border-b border-studio-line-soft'>
-        <div className='flex flex-wrap items-center gap-3'>
-          <Link
-            to={publisherPaths.seriesPricing(workspaceId, seriesId)}
-            className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
-          >
-            <ArrowLeft className='w-3.5 h-3.5' />
-            {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
-          </Link>
-          <span className='text-xs text-studio-ink-faint'>|</span>
-          <Link
-            to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
-            className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
-          >
-            {t('manage.backToSeries')}
-          </Link>
-        </div>
-        <h1 className='text-xl font-bold text-studio-ink tracking-tight mt-1'>
-          {manage ? t('insights.chapterLabel', { number: manage.chapterNumber }) : '…'}
-          {manage?.title && (
-            <span className='font-normal text-studio-ink-muted'> · {manage.title}</span>
-          )}
-        </h1>
-        {manage && (
-          <p className='text-xs text-studio-ink-subtle'>
-            {t('manage.pagesCount', { count: manage.pages.length })}
-            {!manage.isPublished && ` · ${t('insights.unpublished')}`}
-          </p>
-        )}
-      </div>
+      <PageHeader
+        eyebrow={
+            <div className='flex flex-wrap items-center gap-3 normal-case tracking-normal font-normal'>
+              <Link
+                to={publisherPaths.seriesPricing(workspaceId, seriesId)}
+                className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
+              >
+                <ArrowLeft className='w-3.5 h-3.5' />
+                {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
+              </Link>
+              <span className='text-xs text-studio-ink-faint'>|</span>
+              <Link
+                to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
+                className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
+              >
+                {t('manage.backToSeries')}
+              </Link>
+            </div>
+          }
+          title={
+            <>
+              {manage ? t('insights.chapterLabel', { number: manage.chapterNumber }) : '…'}
+              {manage?.title && (
+                <span className='font-normal text-studio-ink-muted'> · {manage.title}</span>
+              )}
+            </>
+          }
+          description={
+            manage
+              ? `${t('manage.pagesCount', { count: manage.pages.length })}${!manage.isPublished ? ` · ${t('insights.unpublished')}` : ''}`
+              : undefined
+          }
+        />
 
       <div className='flex flex-col md:flex-row gap-5'>
         <nav aria-label={t('manage.sidebarManage')} className='md:w-56 shrink-0 space-y-4'>
@@ -424,40 +427,31 @@ const EditionsSection: React.FC<{
     <div className='space-y-4'>
       <p className='text-xs text-studio-ink-subtle'>{t('edition.hint')}</p>
 
-      <div
-        role='tablist'
+      <SegTabs
         aria-label={t('edition.languageTabs')}
-        className='inline-flex rounded-xl border border-studio-line-soft bg-studio-paper-pure p-0.5'
-      >
-        {CONTENT_LANGUAGES.map((l) => {
+        value={language}
+        onChange={(id) => onLanguageChange(id as ContentLanguage)}
+        items={CONTENT_LANGUAGES.map((l) => {
           const ed = manage.languages.find((x) => x.language === l);
-          return (
-            <button
-              key={l}
-              type='button'
-              role='tab'
-              aria-selected={language === l}
-              onClick={() => onLanguageChange(l)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
-                language === l
-                  ? 'bg-[#171717] text-white'
-                  : 'text-studio-ink-muted hover:bg-studio-paper-warm'
-              }`}
-            >
-              {formatContentLanguageName(l, uiLang)}
-              {l === originalLanguage && (
-                <span className='text-xs opacity-75'>{uiLang === 'en' ? '(Source)' : '(Gốc)'}</span>
-              )}
-              {!ed?.isMonetizationConfigured && (
-                <span
-                  className='w-1.5 h-1.5 rounded-full bg-amber-500'
-                  aria-label={t('edition.notConfigured')}
-                />
-              )}
-            </button>
-          );
+          return {
+            id: l,
+            label: (
+              <span className='inline-flex items-center gap-1.5'>
+                <span>{formatContentLanguageName(l, uiLang)}</span>
+                {l === originalLanguage && (
+                  <span className='text-xs opacity-75'>{uiLang === 'en' ? '(Source)' : '(Gốc)'}</span>
+                )}
+                {!ed?.isMonetizationConfigured && (
+                  <span
+                    className='w-1.5 h-1.5 rounded-full bg-amber-500'
+                    aria-label={t('edition.notConfigured')}
+                  />
+                )}
+              </span>
+            ),
+          };
         })}
-      </div>
+      />
 
       {/* Active Edition Context Banner — prevents editing the wrong language/currency */}
       {(() => {

@@ -123,5 +123,54 @@ module.exports = {
         ],
       },
     },
+
+    // 5. SUI-08: Chặn import bộ primitive cũ shared/components/ui (đã xoá ở SUI-01)
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['@/shared/components/ui', '@/shared/components/ui/**', '**/shared/components/ui', '**/shared/components/ui/**'],
+                message: 'shared/components/ui đã bị gỡ (SUI-01). Hãy dùng @/shared/ui.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+
+    // 6. SUI-08: Cảnh báo markup tự dựng & màu cứng trong roles/ và shared/ (không chặn build)
+    {
+      files: ['src/roles/**/*.tsx', 'src/shared/**/*.tsx'],
+      excludedFiles: ['**/*.test.tsx', 'src/shared/ui/**', 'src/roles/guest/**'],
+      rules: {
+        'no-restricted-syntax': [
+          'warn',
+          {
+            selector: 'JSXOpeningElement[name.name="table"]',
+            message: 'Dùng DataTable từ @/shared/ui thay cho <table> thô (SUI-08).',
+          },
+          {
+            selector: 'JSXOpeningElement[name.name="h1"]',
+            message: 'Dùng PageHeader từ @/shared/ui thay cho <h1> thô trong roles/ (SUI-08).',
+          },
+          {
+            selector: 'JSXOpeningElement[name.name="Loader2"][attributes.0.value.value=/animate-spin/]',
+            message: 'Dùng Spinner hoặc Button loading từ @/shared/ui thay cho Loader2 animate-spin (SUI-08).',
+          },
+          {
+            selector: 'Literal[value=/\\bbg-white\\b/]',
+            message: 'Tránh bg-white cứng; dùng bg-studio-paper-pure hoặc token --studio-* (trừ vùng canvas trang truyện) (SUI-08).',
+          },
+          {
+            selector: 'Literal[value=/(bg|text|border)-\\[#[0-9a-fA-F]{3,8}\\]/]',
+            message: 'Tránh class màu hex cứng; dùng token --studio-* để hỗ trợ light/dark mode (SUI-08).',
+          },
+        ],
+      },
+    },
   ],
 };

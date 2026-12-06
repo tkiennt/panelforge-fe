@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import type { SurfaceTone } from '@/shared/ui';
-import type { SeriesActiveTaskDto } from '@/types/pipeline';
+import type { BibleWorkCellDto, SeriesActiveTaskDto } from '@/types/pipeline';
 
 export const STATUS_TONES: Record<string, SurfaceTone> = {
   Unassigned: 'neutral',
@@ -26,10 +26,16 @@ export function useBoardFormat() {
   );
 
   const cellLabel = useCallback(
-    (task: Pick<SeriesActiveTaskDto, 'chapterNumber' | 'pageNumber'>) =>
-      task.pageNumber != null
-        ? t('taskBoard.cell.chapterPage', { chapter: task.chapterNumber, page: task.pageNumber })
-        : t('taskBoard.cell.chapter', { chapter: task.chapterNumber }),
+    (
+      task: Pick<SeriesActiveTaskDto, 'chapterNumber' | 'pageNumber'> & {
+        bibleCell?: BibleWorkCellDto;
+      },
+    ) =>
+      task.bibleCell && task.bibleCell.kind !== 'GateBlock'
+        ? `${task.bibleCell.entryName ?? ''}${task.bibleCell.stageName ? ` · ${task.bibleCell.stageName}` : ''}`
+        : task.pageNumber != null
+          ? t('taskBoard.cell.chapterPage', { chapter: task.chapterNumber, page: task.pageNumber })
+          : t('taskBoard.cell.chapter', { chapter: task.chapterNumber }),
     [t],
   );
 

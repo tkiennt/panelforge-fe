@@ -37,27 +37,9 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
       size='sm'
       onClose={onClose}
       data-testid='review-handoff-modal'
+      className='bg-[#18181B] border-neutral-800 text-neutral-100 [&>header]:bg-[#18181B] [&>header]:border-neutral-800 [&>header]:text-neutral-100 [&>header>button]:text-neutral-400 [&>header>button:hover]:bg-neutral-800 [&>header>button:hover]:text-white'
     >
-      <div
-        className='w-full max-w-sm bg-[#18181B] border border-neutral-800 rounded-2xl p-5 shadow-2xl text-neutral-100'
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className='flex items-center justify-between mb-4'>
-          <div className='flex items-center gap-2'>
-            <Smartphone className='w-4 h-4 text-studio-accent' />
-            <h2 id='review-handoff-title' className='text-sm font-bold'>
-              {t('common.modals.reviewHandoff.title')}
-            </h2>
-          </div>
-          <button
-            type='button'
-            onClick={onClose}
-            aria-label={t('common.actions.close')}
-            className='w-7 h-7 rounded-lg hover:bg-neutral-800 flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer'
-          >
-            <X className='w-4 h-4' />
-          </button>
-        </div>
+      <div onClick={(e) => e.stopPropagation()}>
 
         <div className='bg-white rounded-xl p-3 w-fit mx-auto'>
           <QRCodeSVG value={inviteUrl} size={200} level='M' data-testid='review-handoff-qr' />

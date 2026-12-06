@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Play, ShieldAlert } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { AlertCircle, AlertTriangle, CheckCircle2, Play, ShieldAlert } from 'lucide-react';
+import { Modal, Spinner } from '@/shared/ui';
 import {
   chapterService,
   StartChapterProductionRequest,
@@ -74,6 +74,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const pageNumbers = useMemo(() => pages.map((p) => p.pageNumber), [pages]);
   // ASG-09: chia việc theo mode Theo trang / Theo công đoạn / Kết hợp
   const [seriesDefaultMode, setSeriesDefaultMode] = useState<SplitMode | undefined>();
+  // Q45: Series bật AI sinh ảnh được bắt đầu mà không giao Artist/Letterer (Editor làm ảnh trên màn AI sinh ảnh)
+  const [aiSeries, setAiSeries] = useState(false);
   const plan = useGate1SplitPlan(stages, pageNumbers, members, releaseDate, seriesDefaultMode);
 
   // Inline submit error (409)
@@ -212,6 +214,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
           setStages(gate1Stages(Array.isArray(stagesData) ? stagesData : []));
           setReleaseDate(chapterData?.targetReleaseDate ?? null);
           setSeriesDefaultMode(fromApiSplitMode(seriesData?.defaultSplitMode));
+          setAiSeries(seriesData?.aiImageLevel === 'DraftPerStep');
           setWorkload(
             new Map(
               (progress?.workload ?? []).map((w) => [
@@ -238,7 +241,10 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
 
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
-  const canSubmit = !loading && !submitting && !isBibleBlocked && plan.isValid && pages.length > 0;
+  const aiOnlyStart = aiSeries && plan.assignments.length === 0;
+
+  const canSubmit =
+    !loading && !submitting && !isBibleBlocked && (plan.isValid || aiOnlyStart) && pages.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -249,13 +255,18 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setManifestOutdated(null);
 
     try {
-      const body: StartChapterProductionRequest = {
-        stageAssignments: plan.assignments,
-        splitMode: toApiSplitMode(plan.mode),
-        ...(plan.saveAsSeriesDefault ? { saveSplitModeAsSeriesDefault: true } : {}),
-        ...(plan.firstStageOnly ? { firstStageOnly: true } : {}),
-        ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
-      };
+      const body: StartChapterProductionRequest = aiOnlyStart
+        ? {
+            pageAssignments: [],
+            ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
+          }
+        : {
+            stageAssignments: plan.assignments,
+            splitMode: toApiSplitMode(plan.mode),
+            ...(plan.saveAsSeriesDefault ? { saveSplitModeAsSeriesDefault: true } : {}),
+            ...(plan.firstStageOnly ? { firstStageOnly: true } : {}),
+            ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
+          };
 
       const result = await chapterService.startProduction(chapterId, body);
 
@@ -438,33 +449,52 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         'seriesChaptersModal.startProductionModal.title',
         'Gate 1: Duyệt kịch bản & Bắt đầu sản xuất',
       )}
+      description={t('seriesChaptersModal.startProductionModal.subtitle', {
+        number: chapterNumber ?? '',
+        title: chapterTitle || '',
+        defaultValue: `Chương ${chapterNumber ?? ''}${chapterTitle ? `: ${chapterTitle}` : ''}`,
+      })}
       closeLabel={t('seriesChaptersModal.startProductionModal.cancel', 'Đóng')}
+      footer={
+        <>
+          <button
+            type='button'
+            onClick={onClose}
+            disabled={submitting}
+            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 cursor-pointer'
+          >
+            {t('seriesChaptersModal.startProductionModal.cancel', 'Xem lại')}
+          </button>
+          <button
+            type='button'
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+            data-testid='gate1-submit-btn'
+            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-98'
+          >
+            {submitting ? (
+              <>
+                <Spinner size='xs' className='text-current' />
+                <span>
+                  {t('seriesChaptersModal.startProductionModal.submittingBtn', 'Đang bắt đầu...')}
+                </span>
+              </>
+            ) : (
+              <>
+                <Play className='w-3.5 h-3.5 text-orange-200' />
+                <span>
+                  {t('seriesChaptersModal.startProductionModal.submitBtn', 'Bắt đầu sản xuất')}
+                </span>
+              </>
+            )}
+          </button>
+        </>
+      }
     >
-      <div className='bg-studio-paper-card border border-studio-line-soft/90 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden'>
-        {/* Header summary */}
-        <div className='px-5 py-3.5 bg-studio-paper-warm border-b border-studio-line-soft flex items-center justify-between gap-3 shrink-0'>
-          <div>
-            <h3 className='text-sm font-bold text-studio-ink font-studio'>
-              {t(
-                'seriesChaptersModal.startProductionModal.title',
-                'Gate 1: Duyệt kịch bản & Bắt đầu sản xuất',
-              )}
-            </h3>
-            <p className='text-xs text-studio-ink-subtle font-sans'>
-              {t('seriesChaptersModal.startProductionModal.subtitle', {
-                number: chapterNumber ?? '',
-                title: chapterTitle || '',
-                defaultValue: `Chương ${chapterNumber ?? ''}${chapterTitle ? `: ${chapterTitle}` : ''}`,
-              })}
-            </p>
-          </div>
-        </div>
-
-        {/* Modal content */}
-        <div className='p-5 overflow-y-auto space-y-4 text-xs font-sans'>
+      <div className='space-y-4 text-xs font-sans'>
           {loading ? (
             <div className='py-12 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
-              <Loader2 className='w-6 h-6 animate-spin text-studio-accent' />
+              <Spinner size='md' tone='brand' />
               <p className='text-xs font-medium'>
                 {t(
                   'seriesChaptersModal.startProductionModal.loading',
@@ -681,6 +711,15 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                 </div>
               )}
 
+              {aiSeries && (
+                <p
+                  data-testid='gate1-ai-series-note'
+                  className='rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200'
+                >
+                  {t('common.modals.startProduction.aiSeriesNote')}
+                </p>
+              )}
+
               {/* 5. Inline 409 / Submit error display */}
               {submitError && (
                 <div
@@ -719,42 +758,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               )}
             </>
           )}
-        </div>
-
-        {/* Footer */}
-        <div className='px-5 py-3.5 bg-studio-paper-warm border-t border-studio-line-soft flex items-center justify-end gap-2.5 shrink-0'>
-          <button
-            type='button'
-            onClick={onClose}
-            disabled={submitting}
-            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 cursor-pointer'
-          >
-            {t('seriesChaptersModal.startProductionModal.cancel', 'Xem lại')}
-          </button>
-          <button
-            type='button'
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-            data-testid='gate1-submit-btn'
-            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-98'
-          >
-            {submitting ? (
-              <>
-                <Loader2 className='w-3.5 h-3.5 animate-spin' />
-                <span>
-                  {t('seriesChaptersModal.startProductionModal.submittingBtn', 'Đang bắt đầu...')}
-                </span>
-              </>
-            ) : (
-              <>
-                <Play className='w-3.5 h-3.5 text-orange-200' />
-                <span>
-                  {t('seriesChaptersModal.startProductionModal.submitBtn', 'Bắt đầu sản xuất')}
-                </span>
-              </>
-            )}
-          </button>
-        </div>
       </div>
     </Modal>
   );

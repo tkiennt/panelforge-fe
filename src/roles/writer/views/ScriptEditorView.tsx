@@ -70,6 +70,7 @@ import {
   buildBibleUrl,
   buildChapterProductionUrl,
   buildRoleChapterReaderUrl,
+  buildSeriesPath,
 } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
@@ -113,7 +114,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { Drawer, Modal, Spinner } from '@/shared/ui';
 
 interface ScriptEditorViewProps {
-  onShowToast?: (title: string, desc: string) => void;
+  onShowToast?: (title: string, desc: string, options?: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }) => void;
   workspaceRole?: string | null;
   currentUserId?: string | null;
 }
@@ -323,6 +324,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const [chapterPages, setChapterPages] = useState<PageDto[]>([]);
   const [chapterPanels, setChapterPanels] = useState<PanelDto[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
+  const from = searchParams.get('from');
+  const returnTab = from === 'grid' || from === 'script' ? from : 'work';
   const chapterIdFromUrl = searchParams.get('chapterId');
   const sceneIdFromUrl = searchParams.get('sceneId');
 
@@ -803,9 +806,14 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   }, [currentChapter?.id, loadChapterCast, loadConsistencyFindings]);
 
   const notify = useCallback(
-    (title: string, desc: string) => {
+    (
+      title: string,
+      desc: string,
+      options?: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' },
+    ) => {
       if (onShowToast) {
-        onShowToast(title, desc);
+        if (options) onShowToast(title, desc, options);
+        else onShowToast(title, desc);
       }
     },
     [onShowToast],
@@ -2050,7 +2058,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         setCurrentChapter(updated);
       }
     } catch (err: any) {
-      notify(t('scriptStudio.recall.errorTitle', 'Không thể rút kịch bản'), err?.message ?? '');
+      notify(t('scriptStudio.recall.errorTitle', 'Không thể rút kịch bản'), err?.message ?? '', {
+        tone: 'danger',
+      });
     } finally {
       setIsRecalling(false);
     }
@@ -2664,17 +2674,15 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout || !currentChapter) return;
+    const chapterPath = workspaceId && seriesId && isWriterRole
+      ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: currentChapter.id, tab: returnTab })
+      : undefined;
     focusHeader.setHeaderConfig({
       seriesTitle: seriesDetail?.title,
-      seriesPath:
-        workspaceId && seriesId
-          ? isWriterRole
-            ? buildChapterProductionUrl(workspaceId, seriesId, {
-                chapterId: currentChapter.id,
-                tab: 'work',
-              })
-            : `/workspaces/${workspaceId}/series/${seriesId}/script`
-          : undefined,
+      seriesPath: chapterPath ?? (
+        workspaceId && seriesId ? buildSeriesPath(workspaceId, seriesId, 'script') : undefined
+      ),
+      chapterPath,
       chapters: headerChapters,
       currentChapterId: currentChapter.id,
       chapterMeta,
@@ -2703,6 +2711,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   }, [
     focusHeader,
     currentChapter,
+    returnTab,
     seriesDetail?.title,
     workspaceId,
     seriesId,
@@ -3483,38 +3492,38 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                     key={f.id}
                     data-testid={`consistency-finding-item-${f.id}`}
                     data-severity={severity}
-                    className={`rounded-xl border border-l-4 bg-white p-3 space-y-1.5 transition-colors ${
+                    className={`rounded-xl border border-l-4 bg-studio-paper-pure p-3 space-y-1.5 transition-colors ${
                       isBlocking
-                        ? 'border-rose-200 border-l-rose-500'
+                        ? 'border-rose-200 border-l-rose-500 dark:border-rose-800/60'
                         : isWarning
-                          ? 'border-amber-200 border-l-amber-500'
-                          : 'border-stone-200 border-l-stone-400'
+                          ? 'border-amber-200 border-l-amber-500 dark:border-amber-800/60'
+                          : 'border-studio-line-soft border-l-stone-400'
                     }`}
                   >
                     <div className='flex items-center justify-between gap-2'>
-                      <span className='font-mono text-[11px] text-stone-500'>{f.ruleCode}</span>
+                      <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
                           isBlocking
-                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
                             : isWarning
-                              ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : 'bg-stone-100 text-stone-600 border-stone-200'
+                              ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'
+                              : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
                         }`}
                       >
                         {tReview(`scriptReview.severity.${severity}`, severity)}
                       </span>
                     </div>
-                    <p className='text-xs font-medium leading-relaxed text-stone-900'>
+                    <p className='text-xs font-medium leading-relaxed text-studio-ink'>
                       {f.message}
                     </p>
                     {f.evidence && (
-                      <p className='border-l-2 border-stone-200 pl-2 text-xs italic text-stone-600'>
+                      <p className='border-l-2 border-studio-line-soft pl-2 text-xs italic text-studio-ink-muted'>
                         {f.evidence}
                       </p>
                     )}
                     {String(f.status) !== 'Open' && (
-                      <p className='text-[11px] text-stone-500'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {tReview(
                           `scriptReview.findingStatus.${String(f.status)}`,
                           String(f.status),
@@ -3527,12 +3536,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                         type='button'
                         data-testid={`consistency-finding-jump-${f.id}`}
                         onClick={() => handleJumpToFinding(f)}
-                        className='inline-flex items-center gap-1 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer'
+                        className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline cursor-pointer'
                       >
                         <span>{t('scriptStudio.consistency.jumpToLine')} →</span>
                       </button>
                     ) : (
-                      <p className='text-[11px] text-stone-400'>
+                      <p className='text-xs text-studio-ink-faint'>
                         {t('scriptStudio.consistency.noLineAttached')}
                       </p>
                     )}
@@ -3544,10 +3553,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
           {mutedConsistencyFindings.length > 0 && (
             <div
-              className='pt-3 border-t border-stone-200 space-y-2'
+              className='pt-3 border-t border-studio-line-soft space-y-2'
               data-testid='consistency-muted-findings-section'
             >
-              <h3 className='text-xs font-semibold text-stone-500'>
+              <h3 className='text-xs font-semibold text-studio-ink-subtle'>
                 {t('scriptStudio.consistency.mutedSectionTitle', {
                   count: mutedConsistencyFindings.length,
                 })}
@@ -3559,19 +3568,19 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                     <li
                       key={f.id}
                       data-testid={`consistency-muted-item-${f.id}`}
-                      className='rounded-lg border border-stone-200 bg-stone-50 p-2.5 opacity-60 space-y-1'
+                      className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 opacity-60 space-y-1'
                     >
                       <div className='flex items-center justify-between gap-2'>
-                        <span className='font-mono text-[11px] text-stone-500'>{f.ruleCode}</span>
-                        <span className='rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[11px] text-stone-600'>
+                        <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
+                        <span className='rounded-full border border-studio-line bg-studio-paper-pure px-2 py-0.5 text-xs text-studio-ink-muted'>
                           {statusStr === 'Stale'
                             ? t('scriptStudio.consistency.staleLabel')
                             : tReview(`scriptReview.findingStatus.${statusStr}`, statusStr)}
                         </span>
                       </div>
-                      <p className='text-xs text-stone-700'>{f.message}</p>
+                      <p className='text-xs text-studio-ink-muted'>{f.message}</p>
                       {f.evidence && (
-                        <p className='border-l-2 border-stone-300 pl-2 text-[11px] italic text-stone-500'>
+                        <p className='border-l-2 border-studio-line pl-2 text-xs italic text-studio-ink-subtle'>
                           {f.evidence}
                         </p>
                       )}

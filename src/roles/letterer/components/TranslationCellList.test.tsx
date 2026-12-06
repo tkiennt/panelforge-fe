@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import {
   TranslationCellList,
   type TranslationCellListProps,
@@ -282,7 +282,7 @@ describe('TranslationCellList (L12)', () => {
     // c-2: Lố chữ
     expect(screen.getByText(/Lố chữ · 6\/3 dòng/i)).toBeInTheDocument();
     // c-3: Chưa dịch
-    expect(screen.getByText(/Chưa dịch/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Chưa dịch$/i)).toBeInTheDocument();
   });
 
   it('bấm phím Enter gọi onCellKeyDown', () => {
@@ -629,5 +629,119 @@ describe('TranslationCellList (L12)', () => {
     };
     rerender(<TranslationCellList {...props} cells={[copied]} />);
     expect(screen.queryByTestId('sfx-copy-shape')).toBeNull();
+  });
+
+  it('ô đang chọn: cách xử lý, đổi lớp, áp cỡ cùng loại nằm trong menu ⋯; chọn "Không cần dịch" mới hiện ô lý do', () => {
+    const onDisposition = vi.fn();
+    const onLayer = vi.fn();
+    const onApplyFontToSameType = vi.fn();
+    const onSelect = vi.fn();
+    const handlers = createHandlers({ onDisposition, onLayer, onApplyFontToSameType, onSelect });
+    const cell: TranslationCell = {
+      key: 'c-1',
+      order: 1,
+      element: makeElement({ elementId: 'el-1', text: 'Text', providerUsed: 'OpenAI' }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell]}
+        drafts={{ 'c-1': 'Text' }}
+        fits={new Map()}
+        conflicts={{}}
+        selectedKey='c-1'
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={false}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={handlers}
+      />,
+    );
+
+    // Không còn ô chọn "Cách xử lý" và chip nhà cung cấp hiện sẵn trên thẻ
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByText('OpenAI')).toBeNull();
+    expect(screen.queryByTestId('translation-disposition-reason')).toBeNull();
+
+    const menu = screen.getByTestId('translation-balloon-more-menu');
+    fireEvent.click(within(menu).getByText(/Áp cỡ này cho ô cùng loại/i));
+    expect(onApplyFontToSameType).toHaveBeenCalledWith(cell);
+    fireEvent.click(within(menu).getByText(/Đưa bóng lên trên/i));
+    expect(onLayer).toHaveBeenCalledWith(cell, 'front');
+    // Bấm trong menu không nổi lên thẻ ô
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.click(within(menu).getByText(/Không cần dịch/i));
+    const reasonRow = screen.getByTestId('translation-disposition-reason');
+    const reason = within(reasonRow).getByRole('textbox');
+    fireEvent.change(reason, { target: { value: 'Chữ trang trí' } });
+    fireEvent.click(within(reasonRow).getByRole('button', { name: /Áp dụng/i }));
+    expect(onDisposition).toHaveBeenCalledWith(cell, 'NotApplicable', 'Chữ trang trí');
+  });
+
+  it('thẻ bóng chưa chọn thu gọn (không có ô nhập), thanh công cụ bóng chờ chọn bóng', () => {
+    const cells: TranslationCell[] = [1, 2].map((n) => ({
+      key: `c-${n}`,
+      order: n,
+      element: makeElement({ elementId: `el-${n}`, text: `Bản dịch ${n}` }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    }));
+    const props: TranslationCellListProps = {
+      page: mockPage,
+      cells,
+      drafts: {},
+      fits: new Map(),
+      conflicts: {},
+      selectedKey: null,
+      readOnly: false,
+      langName: 'Tiếng Anh',
+      speakerName: () => null,
+      memoryFor: () => null,
+      terminology: [],
+      canSuggest: false,
+      suggestions: {},
+      suggesting: {},
+      search: '',
+      onSearchChange: vi.fn(),
+      searchScope: 'page',
+      onSearchScopeChange: vi.fn(),
+      chapterHits: [],
+      onJump: vi.fn(),
+      onAcceptAllSuggestions: vi.fn(),
+      onDropAllSuggestions: vi.fn(),
+      handlers: createHandlers(),
+    };
+    const { rerender } = render(<TranslationCellList {...props} />);
+    expect(screen.queryAllByRole('textbox').filter((el) => el.tagName === 'TEXTAREA')).toHaveLength(
+      0,
+    );
+    expect(screen.getByTestId('translation-row-preview-c-1')).toHaveTextContent('Bản dịch 1');
+    const tools = screen.getByTestId('translation-balloon-tools');
+    expect(within(tools).getByRole('button', { name: /Giảm cỡ chữ/i })).toBeDisabled();
+
+    rerender(<TranslationCellList {...props} selectedKey='c-2' />);
+    const areas = screen.getAllByRole('textbox').filter((el) => el.tagName === 'TEXTAREA');
+    expect(areas).toHaveLength(1);
+    expect(areas[0]).toHaveValue('Bản dịch 2');
+    expect(screen.queryByTestId('translation-row-preview-c-2')).toBeNull();
   });
 });

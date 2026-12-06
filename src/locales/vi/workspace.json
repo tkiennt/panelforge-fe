@@ -41,7 +41,7 @@
     },
     "pendingReviews": "{count} bài chờ duyệt",
     "noPendingReviews": "Chưa có bài chờ duyệt",
-    "enterReview": "Chọn bộ truyện để duyệt",
+    "enterReview": "Vào duyệt",
     "hubBadge": "Studio Hub",
     "count": "{count} studio",
     "hint": "Mỗi studio là một Workspace độc lập: series, thành viên và vai trò của bạn được tách riêng.",
@@ -945,7 +945,8 @@
     "releaseLangsLabel": "Các Ngôn Ngữ Phát Hành (Release Languages)",
     "originalTag": " (Gốc)",
     "saveChangesBtn": "Lưu Thay Đổi",
-    "coverTitleFor": "Chọn ảnh bìa cho “{title}”"
+    "coverTitleFor": "Chọn ảnh bìa cho “{title}”",
+    "sectionAiImage": "AI sinh ảnh"
   },
   "overviewView": {
     "serverConnectError": "Không thể kết nối máy chủ.",
@@ -1350,7 +1351,6 @@
     "studiosLoadError": "Không tải được danh sách studio của bạn"
   },
   "contributorSeries": {
-    "subtitle": "Tổng quan series · bạn là {role}",
     "retry": "Thử lại",
     "chapterShort": "Ch.{n}",
     "myTodos": {
@@ -1360,24 +1360,40 @@
     },
     "chapters": {
       "title": "Các chương",
-      "note": "bấm dòng để mở chương",
       "error": "Không tải được danh sách chương",
       "empty": "Series chưa có chương đang làm.",
       "tasksError": "Không tải được việc trong các chương",
       "pages": "{n} trang",
-      "noMine": "Chưa có phần của bạn",
       "mineDone": "Xong {done}/{total}",
       "releaseDue": "ngày phát hành",
+      "workDue": "hạn việc của bạn",
+      "noDue": "Chưa có hạn",
+      "overdue": "Quá hạn",
+      "actionForChapter": "{action} · {chapter}",
+      "actions": {
+        "write": "Mở trình soạn kịch bản",
+        "draw": "Mở bàn vẽ",
+        "letter": "Mở bàn đặt chữ",
+        "translate": "Mở bàn dịch",
+        "viewScript": "Xem kịch bản",
+        "viewProgress": "Xem tiến độ",
+        "viewEditions": "Xem ấn bản",
+        "viewWork": "Xem việc của tôi",
+        "read": "Đọc chương",
+        "viewChapter": "Mở chương"
+      },
       "col": {
         "chapter": "Chương",
-        "phase": "Giai đoạn",
-        "mine": "Phần của tôi",
         "waiting": "Đang chờ",
-        "due": "Hạn"
+        "due": "Hạn",
+        "action": "Thao tác tiếp theo"
       }
     },
     "waiting": {
       "script": "Chờ kịch bản được duyệt",
+      "start": "Chờ Producer bắt đầu sản xuất",
+      "none": "Chưa có việc đang chờ",
+      "unavailable": "Chưa tải được trạng thái",
       "mine": "Tới lượt bạn",
       "review": "Đã nộp, chờ duyệt",
       "reviewBy": "Đã nộp, chờ {names} duyệt",
@@ -1437,7 +1453,8 @@
     "state": {
       "rework": "Cần sửa",
       "toReview": "Cần duyệt",
-      "waitingReview": "Chờ duyệt"
+      "waitingReview": "Chờ duyệt",
+      "toLock": "Chờ khoá"
     },
     "action": {
       "start": "Bắt đầu",
@@ -1445,7 +1462,8 @@
       "fix": "Sửa",
       "review": "Duyệt",
       "view": "Xem",
-      "openTranslation": "Mở bàn dịch"
+      "openTranslation": "Mở bàn dịch",
+      "openBible": "Mở Bible"
     },
     "kpi": {
       "rework": "Cần sửa",
@@ -1453,7 +1471,18 @@
       "startable": "Có thể bắt đầu",
       "overdue": "Quá hạn"
     },
-    "kpiFiltering": "Đang lọc · bấm lại để bỏ"
+    "kpiFiltering": "Đang lọc · bấm lại để bỏ",
+    "bible": {
+      "chip": "Bible",
+      "kind": {
+        "ArtistDesign": "Cần vẽ concept",
+        "EditorLock": "Chờ khoá Canon",
+        "WriterComplete": "Hoàn thiện mục nháp",
+        "GateBlock": "Bible chặn Gate 1"
+      },
+      "waitingChapters": "Chương chờ: {chapters}",
+      "reworkReason": "Lý do vẽ lại: {reason}"
+    }
   },
   "editorOverview": {
     "greeting": "Chào {name}",
@@ -1551,6 +1580,15 @@
     "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
+    "risks": {
+      "title": "Series có rủi ro",
+      "overdueChapters": "{count} chương quá hạn",
+      "overdueTasks": "{count} việc quá hạn",
+      "dueSoon": "{count} chương đến hạn trong 7 ngày",
+      "empty": "Không có series nào quá hạn hoặc sắp đến hạn.",
+      "loadError": "Chưa tải được một phần dữ liệu rủi ro.",
+      "incomplete": "Một số series chưa có đủ dữ liệu chương để đánh giá."
+    },
     "header": {
       "greeting": "Chào {name}",
       "defaultTitle": "Tổng quan studio",
@@ -2128,7 +2166,8 @@
       "other": "Công đoạn khác",
       "review": "Duyệt trang",
       "chapterReview": "Duyệt cả chương",
-      "overdue": "{count} quá hạn"
+      "overdue": "{count} quá hạn",
+      "bible": "Bible"
     },
     "status": {
       "Unassigned": "Chưa giao",
@@ -2265,6 +2304,10 @@
       "fix": "Cần sửa",
       "done": "Hoàn thành",
       "todo": "Chưa giao"
+    },
+    "bible": {
+      "gateBlock": "Chặn Gate 1 · {count} mục",
+      "rework": "Vẽ lại concept"
     }
   },
   "contributorOverview": {

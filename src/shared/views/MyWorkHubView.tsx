@@ -4,17 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { ClipboardList, Languages } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
-import { assignmentService } from '@/services/assignment.service';
 import { panelService } from '@/services/panel.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
 import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
 import {
   filterTodos,
   matchesTodoKpi,
   MY_TODO_KPIS,
-  todosFromEditions,
-  todosFromMyWork,
   upcomingTodos,
   type MyTodo,
   type MyTodoKpi,
@@ -23,6 +19,7 @@ import { workRoleLabel } from '@/shared/lib/workDisplay';
 import { Badge, Card, EmptyState, PageHeader } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { PageContainer } from '@/shared/components/PageContainer';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
@@ -40,8 +37,7 @@ const isKpi = (value: string | null): value is MyTodoKpi =>
   MY_TODO_KPIS.includes(value as MyTodoKpi);
 
 /**
- * CTR-03 cấp 1 (plan 17 §3.2): Bàn việc xuyên mọi studio. Số việc đếm từ `todosFromMyWork`
- * trên cùng truy vấn `['me','work']` với sidebar, nên hai nơi luôn khớp.
+ * CTR-03 cấp 1 (plan 17 §3.2): Bàn việc xuyên mọi studio, dùng cùng dữ liệu việc với sidebar.
  * Trong một studio (`workspaceId`) chỉ còn KPI, danh sách và hạn.
  */
 export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => {
@@ -66,17 +62,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       { replace: true },
     );
 
-  const workQuery = useQuery({
-    queryKey: ['me', 'work'],
-    queryFn: () => assignmentService.getMyWork(),
-    staleTime: 30 * 1000,
-  });
-  // BR-34: việc dịch ấn bản không nằm trên lưới, nên lấy riêng
-  const editionQuery = useQuery({
-    queryKey: ['me', 'edition-tasks'],
-    queryFn: () => chapterEditionService.getMyEditionTasks(),
-    staleTime: 30 * 1000,
-  });
+  const { todos: allTodos, workQuery, editionQuery, isLoading: loading, isError } = useMyTodos();
   const seriesQuery = useQuery({
     queryKey: ['me', 'series', null],
     queryFn: () => seriesService.getMySeries(),
@@ -85,7 +71,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   });
 
   const studios = useMemo(() => workQuery.data ?? [], [workQuery.data]);
-  const allTodos = useMemo(() => todosFromMyWork(studios), [studios]);
   const scoped = useMemo(
     () => filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter }),
     [allTodos, studioFilter, roleFilter],
@@ -99,17 +84,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     () => filterTodos(allTodos, { role: roleFilter }),
     [allTodos, roleFilter],
   );
-  const editionTodos = useMemo(
-    () =>
-      filterTodos(
-        todosFromEditions(
-          editionQuery.data ?? [],
-          Object.fromEntries(studios.map((s) => [s.workspaceId, s.workspaceName])),
-        ),
-        { workspaceId: studioFilter || undefined },
-      ),
-    [editionQuery.data, studios, studioFilter],
-  );
+  const editionTodos = shown.filter((todo) => todo.kind === 'edition');
+  const standardTodos = shown.filter((todo) => todo.kind !== 'edition');
   const studioSummaries = useMemo(
     () => summarizeStudios(seriesQuery.data ?? [], allTodos),
     [seriesQuery.data, allTodos],
@@ -163,8 +139,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   // Trong một studio cột phải chỉ có hạn: không có hạn thì danh sách chiếm hết bề ngang.
   const hasAside = accountLevel || workQuery.isLoading || upcomingTodos(scoped).length > 0;
   const selectClass =
-    'h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink';
-  const loading = workQuery.isLoading;
+    'h-8 rounded-lg border border-studio-ink-subtle bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
   return (
     <PageContainer className='max-w-[1440px] mx-auto space-y-5 py-6 md:py-8'>
@@ -172,7 +147,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
         icon={<ClipboardList className='h-5 w-5' aria-hidden='true' />}
         title={t('workspace.myWorkHub.title')}
         description={
-          loading || workQuery.isError
+          loading || isError
             ? t('workspace.myWorkHub.description')
             : t('workspace.myWorkHub.needsYou', { count: scoped.length })
         }
@@ -211,7 +186,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
         )}
       </div>
 
-      {!workQuery.isError && (
+      {!isError && (
         <MyTodoKpiRow
           todos={scoped}
           active={kpi}
@@ -222,7 +197,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
 
       <div className={hasAside ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]' : 'grid gap-5'}>
         <div className='min-w-0 space-y-5'>
-          {(editionTodos.length > 0 || editionQuery.isError) && (
+          {(editionTodos.length > 0 || (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
             <section className='space-y-2' data-testid='my-translation-tasks'>
               <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
                 <Languages className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
@@ -311,16 +286,16 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               <p className='text-xs text-studio-ink-subtle' role='status'>
                 {t('workspace.myWorkHub.loading')}
               </p>
-            ) : (
+            ) : standardTodos.length > 0 || editionTodos.length === 0 ? (
               <MyTodoList
-                todos={shown}
+                todos={standardTodos}
                 showStudio={multiStudio}
                 renderExtra={flaggedBadge}
                 emptyTitle={
                   kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
                 }
               />
-            )}
+            ) : null}
           </section>
         </div>
 

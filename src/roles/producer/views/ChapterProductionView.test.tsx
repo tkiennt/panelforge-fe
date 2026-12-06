@@ -351,7 +351,8 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(screen.queryByRole('tab', { name: 'Pipeline' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Phân công' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Đọc chương' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Hậu kỳ' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Bàn giao' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Bản dịch' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Đa ngôn ngữ' })).not.toBeInTheDocument();
 
     // 3. Mặc định chọn chương Sản xuất (Ch.12) và tab mặc định theo giai đoạn (Phân công)
@@ -374,20 +375,12 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(screen.getByRole('tab', { name: 'Phân công' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('tab Phân công ở chương Ch.12 (Sản xuất) chỉ hiển thị bảng việc của chương', async () => {
+  it('tab Phân công ở chương Ch.12 (Sản xuất) chỉ hiển thị bảng việc của chương và không có nút mở lưới ô việc', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
 
     expect(await screen.findByTestId('mock-task-board')).toHaveAttribute('data-chapter', 'chap-12');
     expect(screen.queryByTestId('mock-task-grid')).not.toBeInTheDocument();
-  });
-
-  it('tab Phân công lúc sản xuất có nút mở lưới ô việc của chương', async () => {
-    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
-
-    fireEvent.click(await screen.findByTestId('open-task-grid'));
-
-    const modal = await screen.findByTestId('mock-assignments-modal');
-    expect(modal).toHaveAttribute('data-chapter', 'chap-12');
+    expect(screen.queryByTestId('open-task-grid')).not.toBeInTheDocument();
   });
 
   it('nút "Lịch sử" mở drawer cả chương, và "Truy vết đầy đủ" mở modal Provenance', async () => {

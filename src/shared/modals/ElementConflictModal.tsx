@@ -39,8 +39,17 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
       size='md'
       title={title || t('common.modals.elementConflict.title')}
       description={subtitle || 'Optimistic Concurrency Control — ELEMENT_VERSION_CONFLICT'}
+      footer={
+        <button
+          type='button'
+          onClick={onClose}
+          className='px-4 py-1.5 bg-studio-hover hover:bg-studio-track text-studio-ink-muted text-xs font-semibold rounded-xl transition-colors cursor-pointer'
+        >
+          {t('common.actions.close')}
+        </button>
+      }
     >
-      <div className='bg-studio-paper-pure rounded-2xl border border-red-200 shadow-2xl max-w-lg w-full p-6 space-y-4'>
+      <div className='space-y-4'>
         {/* Content */}
         <div className='space-y-3 text-xs'>
           <div className='p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-amber-900 space-y-1.5'>
@@ -114,15 +123,6 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className='flex justify-end pt-2 border-t border-studio-line-soft'>
-          <button
-            onClick={onClose}
-            className='px-4 py-1.5 bg-studio-hover hover:bg-studio-track text-studio-ink-muted text-xs font-semibold rounded-xl transition-colors cursor-pointer'
-          >
-            {t('common.actions.close')}
-          </button>
-        </div>
       </div>
     </Modal>
   );

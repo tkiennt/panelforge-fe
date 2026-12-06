@@ -4,9 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BookOpen, FileText, ListChecks, PenTool, Type } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { assignmentService } from '@/services/assignment.service';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import {
@@ -17,12 +15,12 @@ import {
   buildSeriesWorkBoardUrl,
 } from '@/app/routePaths';
 import { buildTranslationDeskUrl } from '@/shared/features/language-edition/editionFlow';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { StageMiniBar } from '@/shared/features/production/StageMiniBar';
 import { TaskBoardList } from '@/shared/features/task-board/TaskBoardList';
 import { sortByDue } from '@/shared/features/task-board/taskBoardModel';
 import { useTaskBoardData } from '@/shared/features/task-board/useTaskBoardData';
-import { filterTodos, todosFromEditions, todosFromMyWork, type MyTodo } from '@/shared/lib/myTodos';
+import { filterTodos, type MyTodo } from '@/shared/lib/myTodos';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import {
@@ -38,12 +36,12 @@ import {
   StageStackBar,
 } from '@/shared/ui';
 import {
-  buildChapterRows,
   buildLettererPages,
   buildStageProgress,
   othersOpenTasks,
   type ChapterWaiting,
 } from './contributorSeriesModel';
+import { buildChapterQueue } from './contributorChapterQueue';
 
 export type ContributorRole = 'WRITER' | 'ARTIST' | 'LETTERER';
 
@@ -54,8 +52,6 @@ export interface ContributorSeriesOverviewProps {
 
 /** Việc người khác hiện tối đa bấy nhiêu dòng; còn lại mở Bảng việc. */
 const OTHERS_LIMIT = 8;
-/** Bible: mục còn Nháp hoặc bị trả vẽ lại là "cần vẽ" (cùng điều kiện với badge sidebar). */
-const BIBLE_TO_DRAW = new Set(['Draft', 'ReworkRequired']);
 
 const LoadError: React.FC<{ title: string; onRetry: () => void; retryLabel: string }> = ({
   title,
@@ -96,17 +92,13 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });
-  const myWorkQuery = useQuery({
-    queryKey: ['me', 'work'],
-    queryFn: () => assignmentService.getMyWork(),
-    staleTime: 30 * 1000,
-  });
-  const editionsQuery = useQuery({
-    queryKey: ['letterer-edition-tasks'],
-    queryFn: () => chapterEditionService.getMyEditionTasks(),
-    enabled: role === 'LETTERER',
-    staleTime: 30 * 1000,
-  });
+  const {
+    todos: allTodos,
+    workQuery: myWorkQuery,
+    editionQuery: editionsQuery,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos();
   const chaptersQuery = useQuery({
     queryKey: ['series-chapters', seriesId, 100],
     queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
@@ -115,25 +107,36 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   const designQueueQuery = useQuery({
     queryKey: ['bible-design-queue', seriesId],
     queryFn: () => bibleService.getBibleDesignQueue(seriesId),
-    enabled: Boolean(seriesId) && role !== 'LETTERER',
+    enabled: Boolean(seriesId) && role === 'WRITER',
     staleTime: 30 * 1000,
   });
   const board = useTaskBoardData(workspaceId, 'series', seriesId, { creator: true });
   const boardError = board.seriesErrors[0];
 
-  const todos = useMemo<MyTodo[]>(() => {
-    const all = [
-      ...todosFromMyWork(myWorkQuery.data ?? []),
-      ...(role === 'LETTERER' ? todosFromEditions(editionsQuery.data ?? []) : []),
-    ];
-    return filterTodos(all, { seriesId });
-  }, [myWorkQuery.data, editionsQuery.data, role, seriesId]);
-  const todosLoading = myWorkQuery.isPending || (role === 'LETTERER' && editionsQuery.isPending);
-  const todosError = myWorkQuery.isError || (role === 'LETTERER' && editionsQuery.isError);
+  const seriesTodos = useMemo(
+    () => filterTodos(allTodos, { workspaceId, seriesId }),
+    [allTodos, workspaceId, seriesId],
+  );
+  // TASK-44.3: ô việc Bible (từ /me/work) hiện ở khối của vai, không lặp trong danh sách theo chương.
+  const todos = useMemo(() => seriesTodos.filter((todo) => todo.kind !== 'bible'), [seriesTodos]);
+  const bibleTodos = useMemo(
+    () => filterTodos(seriesTodos, { kind: 'bible', role }),
+    [seriesTodos, role],
+  );
+  const scriptChapterIds = new Set(
+    todos.filter((todo) => todo.kind === 'script').map((todo) => todo.chapterId),
+  );
 
   const chapterRows = useMemo(
-    () => buildChapterRows(chaptersQuery.data?.items ?? [], board.tasks, currentUserId, now),
-    [chaptersQuery.data, board.tasks, currentUserId, now],
+    () =>
+      buildChapterQueue(chaptersQuery.data?.items ?? [], board.tasks, todos, {
+        workspaceId,
+        seriesId,
+        viewerId: currentUserId,
+        role,
+        now,
+      }),
+    [chaptersQuery.data, board.tasks, todos, workspaceId, seriesId, currentUserId, role, now],
   );
   const stageProgress = useMemo(() => buildStageProgress(board.tasks), [board.tasks]);
   const others = useMemo(
@@ -148,6 +151,8 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     switch (waiting.kind) {
       case 'script':
         return t('contributorSeries.waiting.script');
+      case 'start':
+        return t('contributorSeries.waiting.start');
       case 'mine':
         return t('contributorSeries.waiting.mine');
       case 'review':
@@ -166,12 +171,9 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           : t('contributorSeries.waiting.stage', { stage });
       }
       default:
-        return '—';
+        return t('contributorSeries.waiting.none');
     }
   };
-
-  const openChapter = (chapterId: string) =>
-    navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId }));
 
   const series = seriesQuery.data;
   const workBoardHref = buildSeriesWorkBoardUrl(workspaceId, seriesId);
@@ -184,7 +186,6 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     >
       <PageHeader
         title={series?.title ?? (seriesQuery.isPending ? '…' : '')}
-        description={t('contributorSeries.subtitle', { role: workRoleLabel(role, lang) })}
         actions={
           <Badge tone='brand' data-testid='my-series-role'>
             {workRoleLabel(role, lang)}
@@ -192,76 +193,9 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
         }
       />
 
-      <div className='grid grid-cols-1 gap-4 xl:grid-cols-3'>
-        <Panel
-          className='xl:col-span-2'
-          icon={ListChecks}
-          title={t('contributorSeries.myTodos.title')}
-          count={todosLoading || todosError ? undefined : todos.length}
-          data-testid='panel-my-todos'
-        >
-          {todosLoading ? (
-            <Skeleton className='h-24 w-full' />
-          ) : todosError ? (
-            <LoadError
-              title={t('contributorSeries.myTodos.error')}
-              retryLabel={retry}
-              onRetry={() => {
-                void myWorkQuery.refetch();
-                if (role === 'LETTERER') void editionsQuery.refetch();
-              }}
-            />
-          ) : (
-            <MyTodoList
-              todos={todos}
-              showRole={false}
-              emptyTitle={t('contributorSeries.myTodos.empty')}
-            />
-          )}
-        </Panel>
-
-        {role === 'WRITER' && (
-          <WriterBlock
-            todos={todos}
-            todosLoading={todosLoading}
-            todosError={todosError}
-            reworkCells={
-              board.tasks.filter(
-                (task) => task.assigneeUserId === currentUserId && task.status === 'ReworkRequired',
-              ).length
-            }
-            designQueue={designQueueQuery.data}
-            designQueueError={designQueueQuery.isError}
-            feedbackHref={`${buildSeriesPath(workspaceId, seriesId, 'my-work')}?view=feedback`}
-          />
-        )}
-        {role === 'ARTIST' && (
-          <ArtistBlock
-            items={designQueueQuery.data}
-            isLoading={designQueueQuery.isPending}
-            isError={designQueueQuery.isError}
-            onRetry={() => void designQueueQuery.refetch()}
-            entryHref={(entryId) => buildBibleUrl(workspaceId, seriesId, { entry: entryId })}
-          />
-        )}
-        {role === 'LETTERER' && (
-          <LettererBlock
-            groups={buildLettererPages(board.tasks, currentUserId)}
-            isLoading={board.isLoading}
-            error={boardError ? { message: boardError.message, retry: boardError.retry } : null}
-            hrefOf={(chapterId, page, languageCode) =>
-              languageCode
-                ? buildTranslationDeskUrl(workspaceId, seriesId, chapterId, languageCode)
-                : buildLettererDeskUrl(workspaceId, seriesId, { chapterId, page })
-            }
-          />
-        )}
-      </div>
-
       <Panel
         icon={BookOpen}
         title={t('contributorSeries.chapters.title')}
-        note={t('contributorSeries.chapters.note')}
         data-testid='panel-chapters'
       >
         {chaptersQuery.isPending ? (
@@ -288,109 +222,199 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                 }
               />
             )}
-            <div className='overflow-x-auto'>
-              <table className='w-full min-w-[720px] text-left text-sm'>
+            <div
+              className='focus-ring overflow-x-auto rounded-sm'
+              role='region'
+              aria-label={t('contributorSeries.chapters.title')}
+              tabIndex={0}
+            >
+              <table className='w-full min-w-[520px] text-left text-sm'>
                 <caption className='sr-only'>{t('contributorSeries.chapters.title')}</caption>
                 <thead>
-                  <tr className='border-b border-studio-line-soft text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
-                    <th scope='col' className='p-2 font-medium'>
+                  <tr className='border-b border-studio-line-soft text-xs text-studio-ink-muted'>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
                       {t('contributorSeries.chapters.col.chapter')}
                     </th>
-                    <th scope='col' className='p-2 font-medium'>
-                      {t('contributorSeries.chapters.col.phase')}
-                    </th>
-                    <th scope='col' className='w-[22%] p-2 font-medium'>
-                      {t('contributorSeries.chapters.col.mine')}
-                    </th>
-                    <th scope='col' className='p-2 font-medium'>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
                       {t('contributorSeries.chapters.col.waiting')}
                     </th>
-                    <th scope='col' className='p-2 font-medium'>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
                       {t('contributorSeries.chapters.col.due')}
+                    </th>
+                    <th scope='col' className='px-3 py-2 font-semibold'>
+                      {t('contributorSeries.chapters.col.action')}
                     </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {chapterRows.map((row) => (
-                    <tr
-                      key={row.chapterId}
-                      onClick={() => openChapter(row.chapterId)}
-                      className='cursor-pointer border-b border-studio-line-soft hover:bg-studio-paper-warm dark:border-stone-800/60 dark:hover:bg-stone-800/50'
-                      data-testid={`chapter-row-${row.chapterId}`}
-                    >
-                      <td className='p-2'>
-                        <Link
-                          to={buildChapterProductionUrl(workspaceId, seriesId, {
-                            chapterId: row.chapterId,
-                          })}
-                          onClick={(e) => e.stopPropagation()}
-                          className='font-semibold text-studio-ink hover:underline dark:text-stone-100'
+                <tbody className='divide-y divide-studio-line-soft'>
+                  {chapterRows.map((row) => {
+                    const label = chapterLabel(row.chapterNumber, row.title);
+                    const actionLabel = t(`contributorSeries.chapters.actions.${row.action.kind}`);
+                    return (
+                      <tr
+                        key={row.chapterId}
+                        className='align-top'
+                        data-testid={`chapter-row-${row.chapterId}`}
+                      >
+                        <th scope='row' className='space-y-1.5 px-3 py-3 text-left font-normal'>
+                          <Link
+                            to={buildChapterProductionUrl(workspaceId, seriesId, {
+                              chapterId: row.chapterId,
+                            })}
+                            className='focus-ring rounded-sm font-semibold text-studio-ink hover:underline'
+                          >
+                            {label}
+                          </Link>
+                          <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-studio-ink-subtle'>
+                            <PhasePill chapterStatus={row.status} variant='short' />
+                            {row.pageCount > 0 && (
+                              <span>
+                                {t('contributorSeries.chapters.pages', { n: row.pageCount })}
+                              </span>
+                            )}
+                            {row.myTotal > 0 && (
+                              <span>
+                                {t('contributorSeries.chapters.mineDone', {
+                                  done: row.mine.done ?? 0,
+                                  total: row.myTotal,
+                                })}
+                              </span>
+                            )}
+                            {row.myTotal === 0 && scriptChapterIds.has(row.chapterId) && (
+                              <span>{t('contributorSeries.writer.title')}</span>
+                            )}
+                          </div>
+                        </th>
+                        <td
+                          className={cn(
+                            'px-3 py-3 text-studio-ink-muted',
+                            row.waiting.kind === 'mine' && 'font-semibold text-studio-ink',
+                          )}
+                          data-testid={`chapter-waiting-${row.chapterId}`}
                         >
-                          {chapterLabel(row.chapterNumber, row.title)}
-                        </Link>
-                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                          {t('contributorSeries.chapters.pages', { n: row.pageCount })}
-                        </div>
-                      </td>
-                      <td className='p-2'>
-                        <PhasePill chapterStatus={row.status} variant='short' />
-                      </td>
-                      <td className='p-2'>
-                        {board.isLoading ? (
-                          <Skeleton className='h-2 w-full' />
-                        ) : row.myTotal === 0 ? (
-                          <span className='text-xs text-studio-ink-faint dark:text-stone-500'>
-                            {t('contributorSeries.chapters.noMine')}
-                          </span>
-                        ) : (
-                          <div className='space-y-1'>
-                            <StageMiniBar stages={row.mine} />
-                            <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                              {t('contributorSeries.chapters.mineDone', {
-                                done: row.mine.done ?? 0,
-                                total: row.myTotal,
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </td>
-                      <td
-                        className={cn(
-                          'p-2 text-xs',
-                          row.waiting.kind === 'mine'
-                            ? 'font-semibold text-blue-700 dark:text-blue-300'
-                            : 'text-studio-ink-subtle dark:text-stone-400',
-                        )}
-                        data-testid={`chapter-waiting-${row.chapterId}`}
-                      >
-                        {board.isLoading && row.waiting.kind !== 'script'
-                          ? '…'
-                          : waitingText(row.waiting)}
-                      </td>
-                      <td
-                        className={cn(
-                          'p-2 text-xs',
-                          row.isOverdue
-                            ? 'font-semibold text-rose-700 dark:text-rose-300'
-                            : 'text-studio-ink-muted dark:text-stone-400',
-                        )}
-                        data-overdue={row.isOverdue || undefined}
-                      >
-                        {row.dueDate ? formatWorkDeadline(row.dueDate, lang) : '—'}
-                        {row.dueDate && !row.dueIsMine && (
-                          <div className='text-studio-ink-faint dark:text-stone-500'>
-                            {t('contributorSeries.chapters.releaseDue')}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                          {row.waiting.kind === 'none' && board.isLoading
+                            ? '…'
+                            : row.waiting.kind === 'none' && boardError
+                              ? t('contributorSeries.waiting.unavailable')
+                              : waitingText(row.waiting)}
+                        </td>
+                        <td className='px-3 py-3' data-overdue={row.isOverdue || undefined}>
+                          {row.dueDate ? (
+                            <>
+                              <time
+                                dateTime={row.dueDate}
+                                className='whitespace-nowrap font-medium tabular-nums text-studio-ink'
+                              >
+                                {formatWorkDeadline(row.dueDate, lang)}
+                              </time>
+                              <p className='text-xs text-studio-ink-subtle'>
+                                {t(
+                                  row.dueIsMine
+                                    ? 'contributorSeries.chapters.workDue'
+                                    : 'contributorSeries.chapters.releaseDue',
+                                )}
+                              </p>
+                              {row.isOverdue && (
+                                <Badge tone='danger' size='sm'>
+                                  {t('contributorSeries.chapters.overdue')}
+                                </Badge>
+                              )}
+                            </>
+                          ) : (
+                            <span className='text-xs text-studio-ink-subtle'>
+                              {t('contributorSeries.chapters.noDue')}
+                            </span>
+                          )}
+                        </td>
+                        <td className='px-3 py-3'>
+                          <Link
+                            to={row.action.href}
+                            aria-label={t('contributorSeries.chapters.actionForChapter', {
+                              action: actionLabel,
+                              chapter: label,
+                            })}
+                            className='focus-ring rounded-sm font-semibold text-studio-accent-text underline underline-offset-2 hover:text-studio-ink'
+                            data-testid={`chapter-action-${row.chapterId}`}
+                          >
+                            {actionLabel}
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </>
         )}
       </Panel>
+
+      <div className='grid grid-cols-1 gap-4 xl:grid-cols-3'>
+        <Panel
+          className='xl:col-span-2'
+          icon={ListChecks}
+          title={t('contributorSeries.myTodos.title')}
+          count={todosLoading || todosError ? undefined : todos.length}
+          data-testid='panel-my-todos'
+        >
+          {todosLoading ? (
+            <Skeleton className='h-24 w-full' />
+          ) : todosError ? (
+            <LoadError
+              title={t('contributorSeries.myTodos.error')}
+              retryLabel={retry}
+              onRetry={() => {
+                void myWorkQuery.refetch();
+                void editionsQuery.refetch();
+              }}
+            />
+          ) : (
+            <MyTodoList
+              todos={todos}
+              showRole={false}
+              emptyTitle={t('contributorSeries.myTodos.empty')}
+            />
+          )}
+        </Panel>
+
+        {role === 'WRITER' && (
+          <WriterBlock
+            todos={todos}
+            todosLoading={todosLoading}
+            todosError={todosError}
+            reworkCells={
+              board.tasks.filter(
+                (task) => task.assigneeUserId === currentUserId && task.status === 'ReworkRequired',
+              ).length
+            }
+            designQueue={designQueueQuery.data}
+            designQueueError={designQueueQuery.isError}
+            bibleTodos={bibleTodos}
+            feedbackHref={`${buildSeriesPath(workspaceId, seriesId, 'my-work')}?view=feedback`}
+          />
+        )}
+        {role === 'ARTIST' && (
+          <ArtistBlock
+            items={bibleTodos}
+            isLoading={todosLoading}
+            isError={todosError}
+            onRetry={() => void myWorkQuery.refetch()}
+            entryHref={(entryId) => buildBibleUrl(workspaceId, seriesId, { entry: entryId })}
+          />
+        )}
+        {role === 'LETTERER' && (
+          <LettererBlock
+            groups={buildLettererPages(board.tasks, currentUserId)}
+            isLoading={board.isLoading}
+            error={boardError ? { message: boardError.message, retry: boardError.retry } : null}
+            hrefOf={(chapterId, page, languageCode) =>
+              languageCode
+                ? buildTranslationDeskUrl(workspaceId, seriesId, chapterId, languageCode)
+                : buildLettererDeskUrl(workspaceId, seriesId, { chapterId, page })
+            }
+          />
+        )}
+      </div>
 
       {stageProgress.length > 0 && (
         <Panel
@@ -467,6 +491,7 @@ const WriterBlock: React.FC<{
   reworkCells: number;
   designQueue?: BibleDesignQueueItemDto[];
   designQueueError: boolean;
+  bibleTodos: MyTodo[];
   feedbackHref: string;
 }> = ({
   todos,
@@ -475,6 +500,7 @@ const WriterBlock: React.FC<{
   reworkCells,
   designQueue,
   designQueueError,
+  bibleTodos,
   feedbackHref,
 }) => {
   const { t } = useTranslation('workspace');
@@ -524,6 +550,26 @@ const WriterBlock: React.FC<{
               ))}
             </BlockList>
           )}
+          {bibleTodos.length > 0 && (
+            <BlockList>
+              {bibleTodos.map((todo) => (
+                <li key={todo.key} className='py-2'>
+                  <Link
+                    to={todo.href}
+                    className='focus-ring flex items-center gap-2 rounded'
+                    data-testid={`writer-bible-${todo.bibleCell?.entryId}`}
+                  >
+                    <span className='min-w-0 flex-1 truncate text-sm font-semibold text-studio-ink hover:underline dark:text-stone-100'>
+                      {todo.bibleCell?.entryName}
+                    </span>
+                    <Badge tone='ai' size='sm'>
+                      {t('myTodos.bible.kind.WriterComplete')}
+                    </Badge>
+                  </Link>
+                </li>
+              ))}
+            </BlockList>
+          )}
           {!designQueueError && (
             <Link
               to={feedbackHref}
@@ -546,14 +592,15 @@ const WriterBlock: React.FC<{
 };
 
 const ArtistBlock: React.FC<{
-  items?: BibleDesignQueueItemDto[];
+  items: MyTodo[];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
   entryHref: (entryId: string) => string;
 }> = ({ items, isLoading, isError, onRetry, entryHref }) => {
   const { t } = useTranslation('workspace');
-  const toDraw = (items ?? []).filter((i) => BIBLE_TO_DRAW.has(String(i.reviewStatus)));
+  // TASK-44.3: cùng nguồn ô việc Bible với Việc của tôi và sidebar (ArtistDesign, vẽ lại trước).
+  const toDraw = items.filter((todo) => todo.bibleCell?.kind === 'ArtistDesign');
 
   return (
     <Panel
@@ -575,34 +622,43 @@ const ArtistBlock: React.FC<{
         <EmptyState title={t('contributorSeries.artist.empty')} />
       ) : (
         <BlockList>
-          {toDraw.map((item) => (
-            <li key={item.entryId} className='py-2'>
-              <Link
-                to={entryHref(item.entryId)}
-                className='focus-ring flex items-center gap-2 rounded'
-                data-testid={`artist-bible-${item.entryId}`}
-              >
-                <span className='min-w-0 flex-1'>
-                  <span className='block truncate text-sm font-semibold text-studio-ink hover:underline dark:text-stone-100'>
-                    {item.name}
-                    {item.variantLabel ? ` · ${item.variantLabel}` : ''}
-                  </span>
-                  {(item.waitingChapterNumbers?.length ?? 0) > 0 && (
-                    <span className='block text-xs text-studio-ink-subtle dark:text-stone-400'>
-                      {t('contributorSeries.artist.waitingChapters', {
-                        chapters: (item.waitingChapterNumbers ?? []).join(', '),
-                      })}
+          {toDraw.map((todo) => {
+            const cell = todo.bibleCell!;
+            const rework = cell.status === 'ReworkRequired';
+            return (
+              <li key={todo.key} className='py-2'>
+                <Link
+                  to={entryHref(cell.entryId ?? '')}
+                  className='focus-ring flex items-center gap-2 rounded'
+                  data-testid={`artist-bible-${cell.entryId}`}
+                >
+                  <span className='min-w-0 flex-1'>
+                    <span className='block truncate text-sm font-semibold text-studio-ink hover:underline dark:text-stone-100'>
+                      {cell.entryName}
+                      {cell.stageName ? ` · ${cell.stageName}` : ''}
                     </span>
-                  )}
-                </span>
-                <Badge tone={item.reviewStatus === 'ReworkRequired' ? 'danger' : 'ai'} size='sm'>
-                  {item.reviewStatus === 'ReworkRequired'
-                    ? t('contributorSeries.artist.rework')
-                    : t('contributorSeries.artist.draft')}
-                </Badge>
-              </Link>
-            </li>
-          ))}
+                    {cell.waitingChapterNumbers.length > 0 && (
+                      <span className='block text-xs text-studio-ink-subtle dark:text-stone-400'>
+                        {t('contributorSeries.artist.waitingChapters', {
+                          chapters: cell.waitingChapterNumbers.join(', '),
+                        })}
+                      </span>
+                    )}
+                    {rework && cell.reworkFeedback && (
+                      <span className='block text-xs text-rose-700 dark:text-rose-300'>
+                        {t('myTodos.bible.reworkReason', { reason: cell.reworkFeedback })}
+                      </span>
+                    )}
+                  </span>
+                  <Badge tone={rework ? 'danger' : 'ai'} size='sm'>
+                    {rework
+                      ? t('contributorSeries.artist.rework')
+                      : t('contributorSeries.artist.draft')}
+                  </Badge>
+                </Link>
+              </li>
+            );
+          })}
         </BlockList>
       )}
     </Panel>

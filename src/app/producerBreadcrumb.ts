@@ -33,7 +33,7 @@ const TAB_NAME_MAP: Record<string, string> = {
   pipeline: 'Pipeline',
   grid: 'Lưới công đoạn',
   read: 'Đọc chương',
-  postproduction: 'Hậu kỳ',
+  postproduction: 'Bàn giao',
   languages: 'Đa ngôn ngữ',
 };
 

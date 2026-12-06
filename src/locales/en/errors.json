@@ -202,7 +202,12 @@
       "discardFailed": "Failed to discard AI image draft.",
       "regenerateFailed": "Failed to regenerate AI image draft.",
       "versionGraphFailed": "Failed to load AI version graph.",
-      "usageFailed": "Failed to load AI image usage and cost report."
+      "usageFailed": "Failed to load AI image usage and cost report.",
+      "progressFailed": "Couldn't load AI image progress",
+      "reviewListFailed": "Couldn't load the AI image review queue",
+      "reviewFailed": "Couldn't save the AI image review",
+      "bibleUseFailed": "Failed to submit the model sheet to the Bible.",
+      "submissionFailed": "Could not update the AI chapter submission."
     },
     "bible": {
       "getFailed": "Failed to load Series Bible.",
@@ -215,6 +220,8 @@
       "getEntryHistoryFailed": "Failed to load entry revision history.",
       "supersedeRevisionFailed": "Failed to supersede locked revision.",
       "getDesignQueueFailed": "Failed to load Series Bible design queue.",
+      "getWorkCellsFailed": "Failed to load Series Bible work.",
+      "assignDesignFailed": "Failed to assign the design artist.",
       "submitConceptArtFailed": "Failed to submit Concept Art.",
       "confirmRevisionFailed": "Failed to confirm and lock Canon.",
       "endorseRevisionFailed": "Failed to update design endorsement.",

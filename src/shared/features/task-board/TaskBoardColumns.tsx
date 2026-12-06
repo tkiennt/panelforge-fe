@@ -6,6 +6,7 @@ import { taskStatusTokens, type TaskStatus } from '@/shared/ui/dashboard/statusT
 import { STAGE_KIND_DOTS } from './StageBadge';
 import { TaskCard } from './TaskCard';
 import {
+  BIBLE_COLUMN,
   BOARD_COLUMNS,
   EXTRA_COLUMN,
   type BoardColumnId,
@@ -44,9 +45,11 @@ export interface TaskBoardColumnsProps {
  * bề rộng tối thiểu 11rem.
  */
 const gridClass = (columnCount: number) =>
-  columnCount > BOARD_COLUMNS.length
-    ? 'grid grid-cols-[repeat(8,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(8,minmax(8rem,1fr))]'
-    : 'grid grid-cols-[repeat(7,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(7,minmax(8rem,1fr))]';
+  columnCount >= 9
+    ? 'grid grid-cols-[repeat(9,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(9,minmax(8rem,1fr))]'
+    : columnCount > BOARD_COLUMNS.length
+      ? 'grid grid-cols-[repeat(8,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(8,minmax(8rem,1fr))]'
+      : 'grid grid-cols-[repeat(7,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(7,minmax(8rem,1fr))]';
 
 const columnDot = (id: BoardColumnId) =>
   id === 'review'
@@ -120,9 +123,12 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
 
   const byColumn = (list: BoardTask[], id: BoardColumnId) =>
     list.filter((task) => task.columnId === id);
-  const columns: readonly BoardColumnId[] = tasks.some((task) => task.columnId === EXTRA_COLUMN)
+  const baseColumns: readonly BoardColumnId[] = tasks.some((task) => task.columnId === EXTRA_COLUMN)
     ? [...BOARD_COLUMNS.slice(0, -2), EXTRA_COLUMN, 'review', 'chapterReview']
     : BOARD_COLUMNS;
+  const columns: readonly BoardColumnId[] = tasks.some((task) => task.columnId === BIBLE_COLUMN)
+    ? [BIBLE_COLUMN, ...baseColumns]
+    : baseColumns;
 
   const renderCells = (list: BoardTask[], skeletonCount: number) => (
     <div className={gridClass(columns.length)}>

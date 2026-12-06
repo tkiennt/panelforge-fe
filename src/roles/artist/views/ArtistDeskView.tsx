@@ -1574,24 +1574,51 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [pendingAiBgSubmit, isSubmittingAiBgAnswers, artistStages, currentStage, toast, t],
   );
 
+  const fromGrid = searchParams.get('from') === 'grid';
   const seriesPath = useMemo(() => {
     if (workspaceId && seriesId) {
       return normalizedDeskRole === 'ARTIST'
         ? buildChapterProductionUrl(workspaceId, seriesId, {
             chapterId: currentChapterId ?? undefined,
-            tab: 'work',
+            tab: fromGrid ? 'grid' : 'work',
+            page: fromGrid ? selectedPage?.pageNumber : undefined,
           })
         : `/workspaces/${workspaceId}/series/${seriesId}/artist`;
     }
     return workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces';
-  }, [workspaceId, seriesId, normalizedDeskRole, currentChapterId]);
+  }, [
+    workspaceId,
+    seriesId,
+    normalizedDeskRole,
+    currentChapterId,
+    fromGrid,
+    selectedPage?.pageNumber,
+  ]);
 
   const chapterPath = useMemo(() => {
     if (workspaceId && seriesId && currentChapterId) {
-      return `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(currentChapterId)}`;
+      return buildChapterProductionUrl(workspaceId, seriesId, {
+        chapterId: currentChapterId,
+        page: fromGrid ? selectedPage?.pageNumber : undefined,
+        tab: fromGrid
+          ? 'grid'
+          : normalizedDeskRole === 'ARTIST'
+            ? 'work'
+            : normalizedDeskRole === 'LETTERER'
+              ? 'letter'
+              : undefined,
+      });
     }
     return seriesPath;
-  }, [workspaceId, seriesId, currentChapterId, seriesPath]);
+  }, [
+    workspaceId,
+    seriesId,
+    currentChapterId,
+    seriesPath,
+    normalizedDeskRole,
+    fromGrid,
+    selectedPage?.pageNumber,
+  ]);
 
   // Yêu cầu sửa của người đang làm: mình chịu trách nhiệm, hoặc gắn ô lưới mình đang giữ
   const myChangeRequests = useMemo(() => {
@@ -4176,20 +4203,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                             : 'RightToLeft'
                       }
                       nameById={aiNameById}
-                      panelLabel={t('artist.inspector.panelLabel', {
-                        panel: aiPanel.panelNumber || aiPanel.readingOrder || 1,
-                      })}
                       aiImageLevel={seriesAiImageLevel}
-                      currentStageId={currentStageId}
-                      currentStageName={currentStage?.label}
                       currentStageTool={
                         pipelineStagesMeta.find((s) => s.id === currentStageId)?.aiImageTool ??
                         'None'
                       }
-                      manualVersions={currentPageStageArtworks}
-                      pagePanels={currentPagePanels}
-                      canRestoreArtwork={canUploadCurrentPageArtwork}
-                      onPreviewArtwork={setPreviewArtwork}
                       layout='inspector'
                       embedded
                       onReload={() =>

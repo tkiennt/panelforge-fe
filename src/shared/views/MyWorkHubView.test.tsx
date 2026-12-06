@@ -9,6 +9,7 @@ import { panelService } from '@/services/panel.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
 import { notificationService } from '@/services/notification.service';
+import { bibleCell } from '@/test/bibleCells';
 
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
 vi.mock('@/services/panel.service', () => ({
@@ -274,11 +275,13 @@ describe('MyWorkHubView', () => {
 
     const task1 = await screen.findByTestId('my-translation-task-ed1');
     expect(task1).toHaveTextContent('GG');
+    expect(screen.getByText('6 việc cần bạn')).toBeInTheDocument();
     expect(screen.getByTestId('my-translation-task-ed2')).toHaveTextContent('Moonlight');
 
     fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
     expect(screen.queryByTestId('my-translation-task-ed1')).toBeNull();
     expect(screen.getByTestId('my-translation-task-ed2')).toBeInTheDocument();
+    expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
   });
 
   it('shows error banner with retry button when loading edition tasks fails', async () => {
@@ -349,5 +352,65 @@ describe('MyWorkHubView', () => {
         'Panel 2, 4',
       );
     });
+  });
+
+  it('TASK-44.3: hiện ô việc Bible của Artist, Editor, Writer xuyên studio, có chip Bible và mở đúng mục', async () => {
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        lots: [],
+        reviewQueue: [],
+        bibleCells: [
+          bibleCell({
+            workspaceId: 'w1',
+            status: 'ReworkRequired',
+            reworkFeedback: 'Tóc sai màu',
+          }),
+          bibleCell({
+            workspaceId: 'w1',
+            kind: 'EditorLock',
+            entryId: 'e2',
+            revisionId: 'r2',
+            entryName: 'Vegeta',
+            status: 'ConceptSubmitted',
+          }),
+        ],
+      },
+      {
+        workspaceId: 'w2',
+        workspaceName: 'Moonlight',
+        lots: [],
+        reviewQueue: [],
+        bibleCells: [
+          bibleCell({
+            workspaceId: 'w2',
+            kind: 'WriterComplete',
+            entryId: 'e3',
+            revisionId: null,
+            entryName: 'NARUTO',
+            status: null,
+          }),
+        ],
+      },
+    ] as any);
+    renderHub();
+    const artist = await screen.findByTestId('my-todo-bible-ArtistDesign-b1-r1');
+    expect(artist).toHaveTextContent('Cần vẽ concept');
+    expect(screen.getByTestId('my-todo-note-bible-ArtistDesign-b1-r1')).toHaveTextContent(
+      'Tóc sai màu',
+    );
+    expect(screen.getByTestId('my-todo-bible-chip-bible-ArtistDesign-b1-r1')).toHaveTextContent(
+      'Bible',
+    );
+    expect(screen.getByTestId('my-todo-bible-EditorLock-e2-r2')).toHaveTextContent(
+      'Chờ khoá Canon',
+    );
+    expect(screen.getByTestId('my-todo-bible-WriterComplete-e3-stub')).toHaveTextContent(
+      'Hoàn thiện mục nháp',
+    );
+    expect(await screen.findByText('3 việc cần bạn')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('my-todo-open-bible-EditorLock-e2-r2'));
   });
 });

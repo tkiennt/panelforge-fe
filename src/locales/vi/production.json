@@ -215,6 +215,9 @@
     "reworkDueLabel": "Hạn sửa",
     "approvePage": "Duyệt trang",
     "approveLayout": "Duyệt bố cục · mở Đi nét",
+    "approveLettering": "Duyệt bóng thoại riêng",
+    "approveLetteringSuccessTitle": "Đã duyệt bóng thoại thành công",
+    "approveLetteringSuccessWithPage": "Đã duyệt bóng thoại trang {page}",
     "approvingStages": "Công đoạn sẽ duyệt: {stages}",
     "otherReviewer": "Người khác đang duyệt",
     "reviewerIsReviewing": "{name} đang duyệt",
@@ -3147,13 +3150,13 @@
     "lockedBadge": "Đã khóa",
     "draftBadge": "Bản thảo",
     "untitled": "Chương {number}",
-    "lockedDesc": "Kịch bản đã được Editor duyệt và khóa để phục vụ sản xuất.",
+    "lockedDesc": "Kịch bản đã được khóa để phục vụ sản xuất.",
     "editingDesc": "Writer đang biên soạn và hoàn thiện kịch bản.",
     "subTabScript": "Kịch bản",
     "subTabBible": "Series Bible",
     "previewTabsAria": "Xem trước kịch bản",
     "statusFrozen": "Đã khoá",
-    "statusInReview": "Chờ Editor duyệt",
+    "statusInReview": "Đã nộp",
     "statusDraft": "Writer đang viết",
     "writerPrefix": "Writer",
     "readOnlyNotice": "chỉ xem",
@@ -3512,7 +3515,7 @@
     "pipeline": "Pipeline",
     "grid": "Phân công",
     "read": "Đọc chương",
-    "postproduction": "Hậu kỳ",
+    "postproduction": "Bàn giao",
     "languages": "Đa ngôn ngữ"
   },
   "productionStepper": {
@@ -3537,10 +3540,10 @@
     "conditionsNote": "Các điều kiện cần đạt trước khi vào sản xuất",
     "conditionsCountNote": "{passed}/{total} đạt",
     "conditionScript": "Kịch bản",
-    "conditionScriptDesc": "Writer nộp, Editor duyệt rồi khóa",
+    "conditionScriptDesc": "Writer nộp rồi khóa khi bắt đầu sản xuất",
     "scriptDraft": "Writer đang viết",
-    "scriptApproved": "Editor đã duyệt",
-    "scriptSubmitted": "Đã nộp · chờ Editor duyệt",
+    "scriptApproved": "Đã nộp",
+    "scriptSubmitted": "Đã nộp",
     "viewScriptBtn": "Xem kịch bản",
     "conditionBible": "Series Bible",
     "conditionBibleDesc": "Nhân vật xuất hiện trong chương phải được Editor xác nhận",
@@ -4169,8 +4172,11 @@
       "locked": "Trang chưa mở cho Chữ, đang chờ Editor duyệt bố cục",
       "notStarted": "Đang mở ô Chữ để kéo và đổi cỡ bóng…",
       "submitted": "Ô Chữ đã nộp, đang chờ duyệt",
-      "done": "Ô Chữ đã duyệt, không sửa được nữa"
-    }
+      "done": "Ô Chữ đã duyệt, không sửa được nữa",
+      "aiSubmitted": "Chương ảnh AI đã nộp hoặc chưa ở giai đoạn sản xuất; bấm \"Chỉnh sửa\" ở AI Studio để sửa lớp chữ"
+    },
+    "placeAll": "Tạo lớp chữ tự động ({count} dòng)",
+    "placedAllResult": "Đã đặt {count}/{total} dòng chữ"
   },
   "sfxInput": {
     "textLabel": "Chữ SFX",
@@ -4287,6 +4293,20 @@
     "reviewNoteTitle": "Editor yêu cầu sửa",
     "terms": "Thuật ngữ cần giữ:",
     "pendingSuggestions": "{count} gợi ý đang chờ",
+    "applyAiDirectly": "Áp thẳng vào bóng",
+    "translateRemaining": "Dịch cả chương",
+    "translatingPages": "Đang dịch {done}/{total}...",
+    "stopTranslate": "Dừng",
+    "translateRemainingDone": "Đã dịch {count} trang",
+    "fixOverflowOne": "Bấm để tự co chữ vừa bóng",
+    "filter": {
+      "aria": "Lọc ô dịch theo trạng thái",
+      "all": "Tất cả",
+      "untranslated": "Chưa dịch",
+      "overflow": "Lố chữ",
+      "flagged": "Cần sửa",
+      "stale": "Gốc đổi"
+    },
     "useAll": "Dùng tất cả",
     "dropAll": "Bỏ tất cả",
     "searchPlaceholder": "Tìm trong bản dịch / câu gốc",
@@ -4406,10 +4426,19 @@
     "notMyPage": "Trang này do {name} dịch",
     "waitingForPencil": "Chờ Editor duyệt Pencil",
     "waitingForOriginalLetter": "Chờ Letterer bản gốc nộp trang",
+    "aiSubmitted": "Chương ảnh AI đã nộp. Bấm \"Chỉnh sửa\" ở AI Studio để dịch tiếp",
     "mineBadge": "Của bạn",
     "done": "Xong",
     "translatePage": "Dịch cả trang",
-    "translatePageManual": "Series đang để dịch thủ công. Producer bật dịch máy trong cài đặt dịch của series để dùng nút này."
+    "translatePageManual": "Series đang để dịch thủ công. Producer bật dịch máy trong cài đặt dịch của series để dùng nút này.",
+    "cancel": "Huỷ",
+    "moreActions": "Thêm thao tác cho K{n}",
+    "moreActionsTitle": "Thêm thao tác",
+    "providerTitle": "Bản dịch máy: {provider}",
+    "viewMenu": "Hiển thị",
+    "chapterProgress": "Chương: {done}/{total} câu · {approved}/{pages} trang duyệt",
+    "jumpToBlock": "Bấm để tới ô cần xử lý",
+    "toolsPickBalloon": "Chọn một bóng để chỉnh"
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",
@@ -4478,6 +4507,8 @@
       "read": "Đọc chương"
     },
     "openDeskAtPage": "Mở bàn vẽ trang {page}",
-    "openWriterDesk": "Mở bàn viết"
+    "openWriterDesk": "Mở bàn viết",
+    "currentStage": "Công đoạn hiện tại",
+    "writerCanDraft": "Bạn có thể soạn kịch bản cho chương này. Chưa có việc được giao."
   }
 }

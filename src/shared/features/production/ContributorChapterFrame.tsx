@@ -4,21 +4,24 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import {
   buildArtistDeskUrl,
+  buildLettererDeskUrl,
   buildScriptEditorUrl,
   buildSeriesPath,
   buildWorkspacePath,
 } from '@/app/routePaths';
 import { authService } from '@/services/auth.service';
 import { assignmentService, type MyTaskLotDto } from '@/services/assignment.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { seriesService } from '@/services/series.service';
-import { todosFromEditions, todosFromLots } from '@/shared/lib/myTodos';
+import { filterTodos } from '@/shared/lib/myTodos';
+import { Select } from '@/shared/ui/Field';
 import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { PageHeader } from '@/shared/ui/Surface';
@@ -40,22 +43,15 @@ import { isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
 import {
   CONTRIBUTOR_ROLE_CONFIG,
   contributorTabs,
+  contributorTabLabelKey,
   isLetterStage,
   resolveContributorTab,
-  type ContributorChapterTab,
   type ContributorRole,
 } from './contributorChapterConfig';
 import { resolveApprovalGateStages } from './pipelineStages';
+import { gate1StageRole } from '@/shared/lib/gate1SplitPlan';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
-
-const TAB_LABEL_KEYS: Record<Exclude<ContributorChapterTab, 'work' | 'letter'>, string> = {
-  loc: 'production.lettererProduction.tabs.loc',
-  grid: 'production.contributorFrame.tabs.grid',
-  script: 'production.lettererProduction.tabs.script',
-  pipe: 'production.lettererProduction.tabs.pipe',
-  read: 'production.contributorFrame.tabs.read',
-};
 
 export interface ContributorChapterFrameProps {
   role: ContributorRole;
@@ -114,12 +110,8 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     enabled: Boolean(workspaceId && seriesId),
     staleTime: 30 * 1000,
   });
-  const editionsQuery = useQuery({
-    queryKey: ['letterer-edition-tasks'],
-    queryFn: () => chapterEditionService.getMyEditionTasks(),
-    enabled: config.hasTranslations,
-    staleTime: 30 * 1000,
-  });
+  const { todos: allTodos, editionQuery: editionsQuery, isLoading: todosLoading, isError: todosError } =
+    useMyTodos(Boolean(workspaceId && seriesId));
 
   const chapters: ChapterDto[] = useMemo(() => {
     const data = chaptersQuery.data;
@@ -140,17 +132,16 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     [config.hasTranslations, editionsQuery.data, seriesId],
   );
 
-  // CTR-02: đếm việc theo chương từ cùng mô hình "việc của tôi" với Cấp 1–3.
+  const seriesTodos = useMemo(
+    () => filterTodos(allTodos, { workspaceId, seriesId }),
+    [allTodos, workspaceId, seriesId],
+  );
   const todoCountsByChapter = useMemo(() => {
     const counts: Record<string, number> = {};
-    const todos = [
-      ...todosFromLots(workspaceId, '', myLots),
-      ...todosFromEditions(myEditions).filter((todo) => todo.edition?.status === 'Draft'),
-    ];
-    for (const todo of todos) counts[todo.chapterId] = (counts[todo.chapterId] ?? 0) + 1;
+    for (const todo of seriesTodos) counts[todo.chapterId] = (counts[todo.chapterId] ?? 0) + 1;
     return counts;
-  }, [workspaceId, myLots, myEditions]);
-  const hasWorkInSeries = myLots.length > 0 || myEditions.length > 0;
+  }, [seriesTodos]);
+  const hasWorkInSeries = seriesTodos.length > 0 || myLots.length > 0 || myEditions.length > 0;
 
   const { activeChapters, publishedChapters } = useMemo(() => {
     const sorted = [...chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
@@ -184,7 +175,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const rawTab = searchParams.get('tab');
   const activeTab = resolveContributorTab(config, rawTab) ?? defaultTab;
 
-  const isWorkLoading = lotsQuery.isLoading || (config.hasTranslations && editionsQuery.isLoading);
+  const isWorkLoading = lotsQuery.isLoading || todosLoading;
 
   useEffect(() => {
     if (!selectedChapter || isWorkLoading) return;
@@ -251,7 +242,6 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
 
   const seriesTitle = seriesQuery.data?.title ?? '';
   const overviewUrl = buildWorkspacePath(workspaceId, 'overview');
-  const bibleUrl = buildSeriesPath(workspaceId, seriesId, 'bible');
 
   const retryButton = (onRetry: () => unknown) => (
     <Button size='sm' variant='secondary' onClick={() => void onRetry()}>
@@ -313,72 +303,66 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     );
   }
 
-  const inProductionChapter = activeChapters.find(
-    (c) => resolveChapterPhase(c.status) === 'production',
-  );
   const isScriptFrozen =
     Boolean(selectedChapter.isScriptFrozen) || selectedChapter.scriptStatus === 'Frozen';
 
   const tabItems: SegTabItem[] = contributorTabs(config).map((id) => ({
     id,
-    label: t(
-      id === config.mineTab
-        ? config.mineLabelKey
-        : TAB_LABEL_KEYS[id as keyof typeof TAB_LABEL_KEYS],
-    ),
+    label: t(contributorTabLabelKey(config, id)),
   }));
 
   const openHistory = (pageNumber?: number | null) => {
     setHistoryPage(pageNumber ?? null);
     setHistoryOpen(true);
   };
+  const showLettererEmpty =
+    role === 'LETTERER' &&
+    activeTab === config.mineTab &&
+    !isWorkLoading &&
+    !todosError &&
+    !lotsQuery.isError &&
+    !editionsQuery.isError &&
+    !hasWorkInSeries;
+  const replacesLettererEmptyState =
+    showLettererEmpty &&
+    (phase === 'preProduction' ||
+      (phase === 'production' &&
+        !taskGridQuery.isLoading &&
+        !taskGridQuery.isError &&
+        !meQuery.isLoading &&
+        !meQuery.isError &&
+        !taskGrid?.pages.length));
 
   return (
     <div className={shellClass} data-testid={config.testId}>
-      {header}
-
-      {!isWorkLoading && !lotsQuery.isError && !editionsQuery.isError && !hasWorkInSeries && (
-        <div
-          role='status'
-          className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-l-4 border-studio-line-soft/80 border-l-stone-400 bg-studio-paper-pure p-4'
-        >
-          <div className='min-w-0 space-y-1 text-xs text-studio-ink-muted'>
-            <p className='text-sm font-bold text-studio-ink'>
-              {t('production.lettererProduction.l14Title', { series: seriesTitle })}
-            </p>
-            <p>
-              {inProductionChapter
-                ? t('production.lettererProduction.l14ChapterAt', {
-                    n: inProductionChapter.chapterNumber,
-                    stage: stageLabel(
-                      'production',
-                      progressByChapter.get(inProductionChapter.id)?.stages,
-                      t,
-                      false,
-                      lang,
-                    ),
-                  })
-                : t('production.lettererProduction.l14NoActive')}
-            </p>
-            <p>{t('production.lettererProduction.l14Hint')}</p>
-          </div>
-          <div className='flex shrink-0 gap-2'>
-            <Button size='sm' variant='secondary' onClick={() => navigate(bibleUrl)}>
-              {t('production.lettererProduction.openBible', 'Series Bible')}
-            </Button>
-            <Button size='sm' variant='primary' onClick={() => navigate(overviewUrl)}>
-              {t('production.lettererProduction.backToMyWork', 'Về Việc của tôi')}
-            </Button>
-          </div>
-        </div>
-      )}
-
       <ChapterFrame
         seriesId={seriesId}
         chapter={selectedChapter}
+        appearance='chapter'
         data-testid={config.frameTestId}
         selector={
-          visibleChapters.length > 1 && (
+          visibleChapters.length > 4 ? (
+            <Select
+              aria-label={t('production.chapterCards.selectChapterAria')}
+              value={selectedChapter.id}
+              className='w-full max-w-md border-studio-ink-subtle focus:border-studio-accent-text focus:ring-[color:var(--studio-focus-ring)]'
+              onChange={(event) => {
+                const chapter = visibleChapters.find((item) => item.id === event.target.value);
+                if (chapter) selectChapter(chapter);
+              }}
+            >
+              {visibleChapters.map((chapter) => {
+                const count = todoCountsByChapter[chapter.id] ?? 0;
+                const title = chapter.title || t('production.chapterCards.defaultChapterTitle', { number: chapter.chapterNumber });
+                return (
+                  <option key={chapter.id} value={chapter.id}>
+                    {t('production.chapterShort')}{chapter.chapterNumber} · {title}
+                    {count > 0 ? ' · ' + t('production.lettererProduction.myWorkCount', { count }) : ''}
+                  </option>
+                );
+              })}
+            </Select>
+          ) : visibleChapters.length > 1 && (
             <ChapterCardList
               activeChapters={activeChapters}
               publishedChapters={publishedChapters}
@@ -411,6 +395,13 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
               }}
             />
           )
+        }
+        actions={
+          !todosLoading && !todosError && (todoCountsByChapter[selectedChapter.id] ?? 0) > 0 ? (
+            <Badge tone='brand' data-testid='chapter-my-work-count'>
+              {t('production.lettererProduction.myWorkCount', { count: todoCountsByChapter[selectedChapter.id] })}
+            </Badge>
+          ) : undefined
         }
         tabs={tabItems}
         activeTab={activeTab}
@@ -449,6 +440,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             />
           ) : (
             <ChapterFrameStepper
+              compact={activeTab !== 'pipe'}
               phase={phase}
               isScriptFrozen={isScriptFrozen}
               pipelineStages={pipelineStages}
@@ -459,6 +451,25 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           )
         }
       >
+        {showLettererEmpty && (
+          <Alert
+            tone='neutral'
+            title={t('production.lettererProduction.l14Title', { series: seriesTitle })}
+            action={
+              <Button size='sm' variant='secondary' onClick={() => navigate(overviewUrl)}>
+                {t('production.lettererProduction.backToMyWork')}
+              </Button>
+            }
+          >
+            <Button
+              size='sm'
+              variant='ghost'
+              onClick={() => navigate(buildSeriesPath(workspaceId, seriesId, 'bible'))}
+            >
+              {t('production.lettererProduction.openBible')}
+            </Button>
+          </Alert>
+        )}
         {activeTab === config.mineTab && lotsQuery.isError && (
           <Alert
             tone='danger'
@@ -490,6 +501,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
 
         {activeTab === config.mineTab &&
           !lotsQuery.isLoading &&
+          !replacesLettererEmptyState &&
           (role === 'LETTERER' ? (
             <LettererLetterTab
               lastOpenedPage={Number(searchParams.get('page')) || undefined}
@@ -523,7 +535,12 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
                     ? 'artist.chapterSelection.blockNotFrozen'
                     : null
               }
-              showEmpty={!lotsQuery.isError}
+              showEmpty={
+                !lotsQuery.isError &&
+                !isWorkLoading &&
+                !todosError &&
+                !todoCountsByChapter[selectedChapter.id]
+              }
             />
           ))}
 
@@ -543,6 +560,34 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             seriesId={seriesId}
             taskGridQueryKey={['task-grid', selectedChapter.id]}
             highlightUserId={meQuery.data?.id}
+            onOpenScriptDesk={
+              role === 'WRITER' && seriesTodos.some(
+                (todo) => todo.kind === 'script' && todo.chapterId === selectedChapter.id && !todo.waitingReview,
+              )
+                ? () => navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId: selectedChapter.id, from: 'grid' }))
+                : undefined
+            }
+            taskDeskHref={(stage, page) => {
+              // Creative stages such as Pencil can also require approval.
+              if (phase !== 'production' || (stage.isApprovalGate && !gate1StageRole(stage))) {
+                return undefined;
+              }
+              if (isLetterStage({ ...stage, slug: stage.slug ?? undefined })) {
+                return role === 'WRITER' ? undefined : buildLettererDeskUrl(workspaceId, seriesId, {
+                  chapterId: selectedChapter.id,
+                  page,
+                  from: 'grid',
+                });
+              }
+              return role === 'ARTIST' && isScriptFrozen
+                ? buildArtistDeskUrl(workspaceId, seriesId, {
+                    chapterId: selectedChapter.id,
+                    stageId: stage.id,
+                    page,
+                    from: 'grid',
+                  })
+                : undefined;
+            }}
             onNavigateTab={(tab) => setParams({ tab: tab === 'pre' ? 'script' : tab })}
           />
         )}
@@ -558,6 +603,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
                     navigate(
                       buildScriptEditorUrl(workspaceId, seriesId, {
                         chapterId: selectedChapter.id,
+                        from: 'script',
                       }),
                     )
                   }
@@ -666,19 +712,34 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
       .filter(({ status }) => status !== 'Cancelled')
       .map((task) => ({ lot, task, phaseStatus: mapGridTaskStatus(task.status) })),
   );
+  const canDraft =
+    !isArtist &&
+    resolveChapterPhase(chapter.status) === 'preProduction' &&
+    !chapter.isScriptFrozen &&
+    chapter.scriptStatus !== 'Frozen';
+  const openDeskButton = !blockReason && (
+    <Button size='sm' variant='primary' onClick={() => navigate(deskUrl())}>
+      {openLabel}
+    </Button>
+  );
+
+  if (canDraft && items.length === 0 && showEmpty) {
+    return (
+      <div className='space-y-3' data-testid='author-work-tab'>
+        <p className='text-sm text-studio-ink-muted'>{t('production.contributorFrame.writerCanDraft')}</p>
+        {openDeskButton}
+      </div>
+    );
+  }
 
   return (
     <div className='space-y-3' data-testid='author-work-tab'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
-        {!blockReason && (
-          <Button size='sm' variant='primary' onClick={() => navigate(deskUrl())}>
-            {openLabel}
-          </Button>
-        )}
+        {openDeskButton}
       </div>
       {blockReason && <Alert tone='warning' title={t(blockReason)} />}
-      {items.length === 0 && showEmpty && (
+      {items.length === 0 && showEmpty && !blockReason && (
         <p className='text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
       )}
       {items.length > 0 && (

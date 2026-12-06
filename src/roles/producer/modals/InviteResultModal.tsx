@@ -57,10 +57,36 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
       title={t('members.inviteResult.title')}
       description={workspaceName}
       closeLabel={t('members.inviteResult.close')}
+      footer={
+        <div className='flex w-full items-center justify-between'>
+          <button
+            type='button'
+            onClick={handleCopyList}
+            className='px-3 py-1.5 bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer'
+          >
+            {copied ? (
+              <Check className='w-3.5 h-3.5 text-emerald-600' />
+            ) : (
+              <Copy className='w-3.5 h-3.5 text-studio-ink-subtle' />
+            )}
+            <span>
+              {copied ? t('members.inviteResult.copied') : t('members.inviteResult.copy')}
+            </span>
+          </button>
+
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-4 py-1.5 bg-[#171717] hover:bg-black text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer'
+          >
+            {t('members.inviteResult.close')}
+          </button>
+        </div>
+      }
     >
-      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]'>
+      <div className='space-y-4'>
         {/* Summary Badges */}
-        <div className='p-4 border-b border-studio-line-soft bg-studio-paper-pure grid grid-cols-2 gap-3'>
+        <div className='grid grid-cols-2 gap-3'>
           <div className='p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center gap-3'>
             <div className='w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0'>
               {successCount}
@@ -157,31 +183,6 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
           ))}
         </div>
 
-        {/* Footer */}
-        <div className='p-3.5 bg-studio-paper-warm border-t border-studio-line-soft flex items-center justify-between'>
-          <button
-            type='button'
-            onClick={handleCopyList}
-            className='px-3 py-1.5 bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer'
-          >
-            {copied ? (
-              <Check className='w-3.5 h-3.5 text-emerald-600' />
-            ) : (
-              <Copy className='w-3.5 h-3.5 text-studio-ink-subtle' />
-            )}
-            <span>
-              {copied ? t('members.inviteResult.copied') : t('members.inviteResult.copy')}
-            </span>
-          </button>
-
-          <button
-            type='button'
-            onClick={onClose}
-            className='px-4 py-1.5 bg-[#171717] hover:bg-black text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer'
-          >
-            {t('members.inviteResult.close')}
-          </button>
-        </div>
       </div>
     </Modal>
   );

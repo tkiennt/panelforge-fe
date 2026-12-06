@@ -475,14 +475,14 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                     <td className='px-3 py-2.5 font-semibold text-stone-900'>
                       <div>{row.entryName}</div>
                       {row.term === null && catKey === 'character' && (
-                        <div className='text-[11px] font-normal text-stone-400'>
+                        <div className='text-xs font-normal text-studio-ink-faint'>
                           {t('bible.glossary.characterFallback', { name: row.entryName })}
                         </div>
                       )}
                     </td>
                     <td className='px-3 py-2.5'>
                       <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${getCategoryBadgeStyle(row.category)}`}
+                        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${getCategoryBadgeStyle(row.category)}`}
                       >
                         {categoryLabel(row.category)}
                       </span>

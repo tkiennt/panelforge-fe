@@ -947,7 +947,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                   : activeRightDrawer === 'consistency'
                     ? 'bg-[#EA580C] text-white border-[#EA580C]'
-                    : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-100'
+                    : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
               }`}
             >
               {(openFindingsCount ?? 0) > 0 && blockingFindingsCount > 0 ? (
@@ -959,7 +959,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               {(openFindingsCount ?? 0) > 0 && (
                 <span
                   data-testid='toolbar-consistency-count'
-                  className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold font-mono ${
+                  className={`px-1.5 py-0.2 rounded-full text-xs font-bold font-mono ${
                     blockingFindingsCount > 0 ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
                   }`}
                 >

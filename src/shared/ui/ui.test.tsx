@@ -630,4 +630,45 @@ describe('UIQ-10 shared primitives', () => {
     const lowProgress = screen.getByTestId('progress-low');
     expect(lowProgress.firstElementChild).toHaveStyle({ width: '0.21%', minWidth: '6px' });
   });
+
+  it('supports sidebar tone on SearchInput without overriding --sb-* theme vars', () => {
+    render(
+      <SearchInput
+        aria-label='Tìm panel'
+        clearLabel='Xóa'
+        tone='sidebar'
+        value='chương'
+        onChange={() => {}}
+        onClear={() => {}}
+      />,
+    );
+    const input = screen.getByRole('searchbox', { name: 'Tìm panel' });
+    expect(input).toHaveClass('border-[var(--sb-border)]', 'bg-[var(--sb-hover)]', 'text-[var(--sb-text)]');
+    expect(screen.getByRole('button', { name: 'Xóa' })).toHaveClass('text-[var(--sb-muted)]');
+  });
+
+  it('uses --studio-* and dark mode tokens on Badge and core primitives under data-theme=dark', () => {
+    document.documentElement.dataset.theme = 'dark';
+    try {
+      render(
+        <>
+          <Badge tone='brand'>Soft</Badge>
+          <Badge tone='brand' appearance='solid'>Solid</Badge>
+          <Card data-testid='dark-card'>
+            <CardBody>Dark Card</CardBody>
+          </Card>
+          <Alert tone='info'>Dark Alert</Alert>
+          <Button variant='secondary'>Secondary</Button>
+          <Input aria-label='Dark input' />
+        </>,
+      );
+      expect(screen.getByText('Soft')).toHaveClass('dark:bg-orange-950/40', 'dark:text-orange-300');
+      expect(screen.getByText('Solid')).toHaveClass('dark:bg-orange-500', 'dark:text-stone-950');
+      expect(screen.getByTestId('dark-card')).toHaveClass('bg-studio-paper-pure', 'border-studio-line-soft');
+      expect(screen.getByRole('button', { name: 'Secondary' })).toHaveClass('bg-studio-paper-pure', 'text-studio-ink');
+      expect(screen.getByRole('textbox', { name: 'Dark input' })).toHaveClass('bg-studio-paper-pure', 'text-studio-ink');
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
 });

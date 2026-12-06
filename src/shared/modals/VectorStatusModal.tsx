@@ -1,7 +1,5 @@
 import React from 'react';
 import {
-  X,
-  Sparkles,
   Cpu,
   Sliders,
   ShieldCheck,
@@ -9,6 +7,7 @@ import {
   RefreshCw,
   Layers,
 } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import { Modal } from '@/shared/ui';
 
 interface VectorStatusModalProps {
@@ -22,37 +21,40 @@ export const VectorStatusModal: React.FC<VectorStatusModalProps> = ({
   onClose,
   onShowToast,
 }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      closeLabel='Close'
+      closeLabel={t('common.actions.close')}
       size='lg'
       title='Manga LoRA Engine v4.2 Status'
-    >
-      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150'>
-        {/* Header */}
-        <div className='p-4 bg-studio-paper-warm border-b border-studio-line-soft flex items-center justify-between'>
-          <div className='flex items-center gap-2'>
-            <div className='w-6 h-6 rounded-md bg-[#F3E8FF] text-[#6D28D9] flex items-center justify-center'>
-              <Sparkles className='w-3.5 h-3.5' />
-            </div>
-            <h3 className='font-display font-bold text-base text-studio-ink'>
-              Manga LoRA Engine v4.2 Status
-            </h3>
-          </div>
+      footer={
+        <div className='flex w-full items-center justify-between'>
           <button
-            onClick={onClose}
-            className='w-7 h-7 rounded-lg hover:bg-studio-paper-pure border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-all cursor-pointer'
+            type='button'
+            onClick={() => {
+              onShowToast('Vector Re-indexed', 'Refreshed 1,248 LoRA embeddings across Chapter 5.');
+              onClose();
+            }}
+            className='px-4 py-2 bg-[#171717] hover:bg-black text-white text-xs font-semibold rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer'
           >
-            <X className='w-4 h-4' />
+            <RefreshCw className='w-3.5 h-3.5' />
+            <span>Re-calibrate Model Anchors</span>
+          </button>
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-3 py-2 bg-studio-paper-pure hover:bg-studio-paper border border-studio-line-soft text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer'
+          >
+            {t('common.actions.close')}
           </button>
         </div>
-
-        {/* Content */}
-        <div className='p-6 space-y-4'>
+      }
+    >
+      <div className='space-y-4'>
           <div className='p-3.5 bg-[#F3E8FF]/40 rounded-xl border border-[#8B5CF6]/30 flex items-center justify-between'>
             <div>
               <div className='text-xs font-bold text-[#6D28D9] font-mono uppercase'>
@@ -124,27 +126,6 @@ export const VectorStatusModal: React.FC<VectorStatusModalProps> = ({
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className='p-4 bg-studio-paper-warm border-t border-studio-line-soft flex items-center justify-between'>
-          <button
-            onClick={() => {
-              onShowToast('Vector Re-indexed', 'Refreshed 1,248 LoRA embeddings across Chapter 5.');
-              onClose();
-            }}
-            className='px-4 py-2 bg-[#171717] hover:bg-black text-white text-xs font-semibold rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer'
-          >
-            <RefreshCw className='w-3.5 h-3.5' />
-            <span>Re-calibrate Model Anchors</span>
-          </button>
-          <button
-            onClick={onClose}
-            className='px-3 py-2 bg-studio-paper-pure hover:bg-studio-paper border border-studio-line-soft text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer'
-          >
-            Close
-          </button>
-        </div>
       </div>
     </Modal>
   );

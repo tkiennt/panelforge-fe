@@ -13,7 +13,7 @@ import {
   UserPlus,
   Wallet,
 } from 'lucide-react';
-import { Alert, Badge, Button, Modal, Skeleton } from '@/shared/ui';
+import { Alert, Badge, Button, DataTable, Modal, Skeleton } from '@/shared/ui';
 import {
   PurchaseStudioPlanResponseDto,
   StudioPlanDto,
@@ -491,31 +491,35 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             </ul>
           )}
           {comparing && plans && (
-            <div className='mt-8 overflow-x-auto rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'>
-              <table className='w-full min-w-[32rem] text-sm' data-testid='pricing-compare'>
-                <caption className='px-4 pt-3 text-left font-serif text-lg font-bold text-studio-ink'>
-                  {t('workspace.reader.pricing.compareTitle')}
-                </caption>
-                <thead>
-                  <tr className='border-b border-studio-line-soft/80 text-left text-xs text-studio-ink-subtle'>
-                    <th scope='col' className='px-4 py-2 font-medium'>
-                      <span className='sr-only'>{t('workspace.reader.pricing.plansTitle')}</span>
+            <DataTable
+              minWidth={512}
+              density='compact'
+              wrapperClassName='mt-8 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'
+              data-testid='pricing-compare'
+            >
+              <caption className='px-4 pt-3 text-left font-serif text-lg font-bold text-studio-ink'>
+                {t('workspace.reader.pricing.compareTitle')}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope='col' className='font-medium'>
+                    <span className='sr-only'>{t('workspace.reader.pricing.plansTitle')}</span>
+                  </th>
+                  {plans.map((p) => (
+                    <th
+                      key={p.id}
+                      scope='col'
+                      className={cn(
+                        'font-semibold text-studio-ink',
+                        p.isHighlighted && 'bg-head-wash/60',
+                      )}
+                    >
+                      {p.name}
                     </th>
-                    {plans.map((p) => (
-                      <th
-                        key={p.id}
-                        scope='col'
-                        className={cn(
-                          'px-4 py-2 font-semibold text-studio-ink',
-                          p.isHighlighted && 'bg-head-wash/60',
-                        )}
-                      >
-                        {p.name}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className='divide-y divide-studio-line-soft tabular-nums'>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className='tabular-nums'>
                   {(
                     [
                       ['comparePrice', (p: StudioPlanDto) => money.format(p.priceVnd)],
@@ -558,8 +562,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
           <p className='mt-4 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
             <ShieldCheck className='w-4 h-4 shrink-0 text-emerald-600' aria-hidden='true' />

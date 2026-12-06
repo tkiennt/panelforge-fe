@@ -54,6 +54,9 @@ export const buildEditorReviewQueueUrl = (workspaceId: string, seriesId?: string
   return withQuery(buildWorkspacePath(workspaceId, 'review-queue'), query);
 };
 
+export const buildSeriesReviewQueueUrl = (workspaceId: string, seriesId: string): string =>
+  buildSeriesPath(workspaceId, seriesId, 'review-queue');
+
 export const buildStudioScheduleUrl = (
   workspaceId: string,
   params?: { view?: 'production' | 'release'; seriesId?: string },
@@ -129,6 +132,7 @@ export const buildArtistDeskUrl = (
     stageId?: string;
     page?: number | string;
     tab?: string;
+    from?: 'grid';
   },
 ): string => {
   const query = new URLSearchParams();
@@ -137,19 +141,16 @@ export const buildArtistDeskUrl = (
   if (params?.stageId) query.set('stage', params.stageId);
   if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
   if (params?.tab) query.set('tab', params.tab);
+  if (params?.from) query.set('from', params.from);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'artist/desk'), query);
 };
 
-/** Lưới việc của Artist (WorkspaceView); Producer/Editor mở đường này được chuyển sang tab Lưới công đoạn. */
+/** Lưới công đoạn của chương: tab `grid` của khung chương (route V2 `workspace` chỉ còn chuyển hướng). */
 export const buildArtistTaskGridUrl = (
   workspaceId: string,
   seriesId: string,
   chapterId?: string,
-): string => {
-  const query = new URLSearchParams();
-  if (chapterId) query.set('chapterId', chapterId);
-  return withQuery(buildSeriesPath(workspaceId, seriesId, 'workspace'), query);
-};
+): string => buildChapterProductionUrl(workspaceId, seriesId, { chapterId, tab: 'grid' });
 
 /** Mẫu route của bàn chữ Letterer (L09), dùng với `matchPath`. */
 export const LETTERER_DESK_ROUTE = '/workspaces/:workspaceId/series/:seriesId/letterer/desk';
@@ -163,7 +164,7 @@ export const buildLettererDeskUrl = (
     page?: number | null;
     pageId?: string | null;
     lang?: string;
-    from?: 'script';
+    from?: 'script' | 'grid';
   },
 ): string => {
   const query = new URLSearchParams({ chapter: params.chapterId });
@@ -180,11 +181,13 @@ export const buildScriptEditorUrl = (
   params?: {
     chapterId?: string;
     assignmentId?: string;
+    from?: 'grid' | 'script';
   },
 ): string => {
   const query = new URLSearchParams();
   if (params?.chapterId) query.set('chapterId', params.chapterId);
   if (params?.assignmentId) query.set('assignmentId', params.assignmentId);
+  if (params?.from) query.set('from', params.from);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'script/editor'), query);
 };
 
@@ -269,12 +272,37 @@ export const buildTaskReviewUrl = (
 export const buildBibleUrl = (
   workspaceId: string,
   seriesId: string,
-  params?: { entry?: string | null; search?: string | null },
+  params?: {
+    entry?: string | null;
+    search?: string | null;
+    /** Mở thẳng khung Chi tiết của mục (mọi vai), kèm `revisionId` để chọn đúng thời kỳ. */
+    entityId?: string | null;
+    revisionId?: string | null;
+  },
 ): string => {
   const query = new URLSearchParams();
   if (params?.entry) query.set('entry', params.entry);
+  if (params?.entityId) query.set('entityId', params.entityId);
+  if (params?.entityId && params.revisionId) query.set('revisionId', params.revisionId);
   if (params?.search) query.set('search', params.search);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'bible'), query);
+};
+
+/**
+ * Q45 (Plan 19): màn "AI sinh ảnh" của Series. Editor mở AI Studio (sinh/chốt ảnh panel), Producer xem trạng thái và tiến độ.
+ * `chapter` / `page` (số trang) / `panel` (id) chỉ màn của Editor đọc.
+ */
+export const buildSeriesAiImagesUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: { chapter?: string | null; page?: number | string | null; panel?: string | null },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapter) query.set('chapter', params.chapter);
+  if (params?.chapter && params.page != null && params.page !== '')
+    query.set('page', String(params.page));
+  if (params?.chapter && params.panel) query.set('panel', params.panel);
+  return withQuery(buildSeriesPath(workspaceId, seriesId, 'ai-images'), query);
 };
 
 /*

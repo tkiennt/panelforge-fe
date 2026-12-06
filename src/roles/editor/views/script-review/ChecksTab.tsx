@@ -193,7 +193,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                 type='button'
                 data-testid='checks-triage-reload-btn'
                 onClick={onReloadFindings}
-                className='shrink-0 rounded-full border border-amber-400 bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100'
+                className='shrink-0 rounded-full border border-amber-400 bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60'
               >
                 {t('scriptReview.common.retry')}
               </button>

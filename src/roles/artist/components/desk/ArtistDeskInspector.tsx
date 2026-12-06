@@ -217,12 +217,12 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
   });
 
   const inspectorBody = (
-    <div className='flex h-full min-h-0 flex-col bg-white'>
+    <div className='flex h-full min-h-0 flex-col bg-studio-paper-pure'>
       {isPanelMode && (
         <div className='shrink-0 flex items-center justify-between gap-2 border-b border-head-line bg-head-wash px-3 py-2.5'>
           <span
             data-testid='inspector-panel-breadcrumb'
-            className='truncate text-xs font-bold text-stone-900'
+            className='truncate text-xs font-bold text-studio-ink'
           >
             {breadcrumbText}
           </span>
@@ -230,7 +230,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
             type='button'
             data-testid='inspector-back-to-page-btn'
             onClick={() => onSelectPanel(null)}
-            className='focus-ring inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-800 hover:bg-stone-50'
+            className='focus-ring inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover'
           >
             <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
             <span>{t('inspector.backToPage')}</span>
@@ -238,7 +238,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
         </div>
       )}
 
-      <div className='shrink-0 bg-white px-2'>
+      <div className='shrink-0 bg-studio-paper-pure px-2'>
         {isPanelMode ? (
           <Tabs
             aria-label={t('inspector.ariaLabel')}
@@ -319,19 +319,12 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
               seriesId={seriesId}
               chapterId={chapterId}
               panelId={aiPanel.id}
-              panelLabel={`Khung #${aiPanel.panelNumber || aiPanel.readingOrder || 1}`}
               sceneId={aiPanel.sceneId}
               chapterVersion={chapterVersion}
               readingDirection={readingDirection}
               nameById={aiNameById}
               aiImageLevel={aiImageLevel}
-              currentStageId={currentStageId}
-              currentStageName={currentStageName}
               currentStageTool={currentStageTool}
-              manualVersions={stageArtworks}
-              pagePanels={panels}
-              canRestoreArtwork={canEditArtwork}
-              onPreviewArtwork={onPreviewArtwork}
               onReload={onReloadArtworks}
             />
           ) : (
@@ -362,7 +355,7 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
       <aside
         data-testid='artist-desk-inspector'
         aria-label={t('inspector.ariaLabel')}
-        className='flex h-full w-96 shrink-0 flex-col overflow-hidden border-l border-stone-200 bg-white'
+        className='flex h-full w-96 shrink-0 flex-col overflow-hidden border-l border-studio-line-soft bg-studio-paper-pure'
       >
         {inspectorBody}
       </aside>

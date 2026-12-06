@@ -6,7 +6,7 @@ import { useTranslation } from '@/lib/i18n';
 import { Plus, Users, ChevronRight, X, CheckCircle2 } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
-import { Card, Skeleton } from '@/shared/ui';
+import { Badge, Card, Skeleton } from '@/shared/ui';
 import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { CountChip } from '@/shared/ui/CountChip';
@@ -35,6 +35,7 @@ import {
 } from '../lib/seriesOverview';
 import {
   buildStudioTodos,
+  buildStudioSeriesRisks,
   calculateStudioTotals,
   countTaskGridStages,
   computeAttentionKpis,
@@ -60,6 +61,7 @@ import {
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { parseScheduleDate } from '@/shared/lib/schedule';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import {
   SeriesCompactList,
@@ -635,10 +637,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   };
 
   const numberFmt = useMemo(() => new Intl.NumberFormat(lang), [lang]);
-  const [today] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  });
+  const [now] = useState(() => new Date());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
   const retryLabel = t('producerStudioOverview.kpi.retry');
 
@@ -691,6 +691,18 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   }).split('\u0000');
 
   const seriesById = new Map(seriesList.map((s) => [s.id, s]));
+  const seriesRisks = buildStudioSeriesRisks(
+    seriesList.map((series, index) => ({
+      seriesId: series.id,
+      title: series.title,
+      chapters: seriesDataMap.get(series.id)?.chapters,
+      progress: progressQueries[index]?.data,
+    })),
+    now,
+  );
+  const riskLoading = hasAnySeriesPending || progressQueries.some((query) => query.isPending);
+  const riskError = isErrorSeriesList || hasOverdueError || chapterQueries.some((query) => query.isError);
+  const riskIncomplete = seriesDataStatusList.some((series) => series.hasIncompleteData);
   const seriesRows: SeriesCompactRow[] = filteredAndSortedSeries.map((s) => {
     const sData = seriesDataMap.get(s.id);
     const chapters = sData?.chapters || [];
@@ -810,6 +822,71 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           ) : undefined
         }
       />
+
+      <Panel
+        title={t('producerStudioOverview.risks.title')}
+        count={riskLoading || riskError || riskIncomplete ? undefined : seriesRisks.length}
+        emphasis={seriesRisks.length > 0 ? 'attention' : 'default'}
+        loading={riskLoading && seriesRisks.length === 0}
+        data-testid='studio-series-risks'
+      >
+        {riskError && (
+          <InlineRetry
+            message={t('producerStudioOverview.risks.loadError')}
+            retryLabel={retryLabel}
+            onRetry={refetchAllErrored}
+            block
+          />
+        )}
+        {riskIncomplete && (
+          <p className='py-2 text-studio-ink-muted'>{t('producerStudioOverview.risks.incomplete')}</p>
+        )}
+        {seriesRisks.length > 0 ? (
+          <ul className='divide-y divide-studio-line-soft'>
+            {seriesRisks.map((risk) => (
+              <li key={risk.seriesId} className='flex flex-wrap items-center justify-between gap-2 py-2.5'>
+                <div className='min-w-0 space-y-1'>
+                  <Link
+                    to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
+                    className='focus-ring rounded-sm text-sm font-semibold text-studio-ink hover:underline'
+                  >
+                    {risk.title}
+                  </Link>
+                  <div className='flex flex-wrap items-center gap-1.5'>
+                    {risk.overdueChapters > 0 && (
+                      <Badge size='sm' tone='danger'>
+                        {t('producerStudioOverview.risks.overdueChapters', { count: risk.overdueChapters })}
+                      </Badge>
+                    )}
+                    {risk.overdueTasks > 0 && (
+                      <Badge size='sm' tone='danger'>
+                        {t('producerStudioOverview.risks.overdueTasks', { count: risk.overdueTasks })}
+                      </Badge>
+                    )}
+                    {risk.overdueChanges > 0 && (
+                      <Badge size='sm' tone='danger'>
+                        {t('producerStudioOverview.kpi.overdueCr', { count: risk.overdueChanges })}
+                      </Badge>
+                    )}
+                    {risk.dueSoon > 0 && (
+                      <Badge size='sm' tone='warning'>
+                        {t('producerStudioOverview.risks.dueSoon', { count: risk.dueSoon })}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                {Number.isFinite(risk.earliest) && (
+                  <time dateTime={new Date(risk.earliest).toISOString()} className='tabular-nums text-studio-ink-muted'>
+                    {formatWorkDeadline(new Date(risk.earliest), lang)}
+                  </time>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : !riskLoading && !riskError && !riskIncomplete ? (
+          <p className='py-2 text-studio-ink-muted'>{t('producerStudioOverview.risks.empty')}</p>
+        ) : null}
+      </Panel>
 
       <KpiRow>
         <KpiCard

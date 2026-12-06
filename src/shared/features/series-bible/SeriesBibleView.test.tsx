@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render as rtlRender, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, useSearchParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SeriesBibleView } from './SeriesBibleView';
 import { bibleService } from '@/services/bible.service';
@@ -213,13 +213,11 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.getByTestId('bible-card-entry-loc-1')).toBeDefined();
     });
 
-    // Tàn Lão Thôn has no image, so the detail shows the compact placeholder, not an image frame
-    await waitFor(() => {
-      fireEvent.click(screen.getByTestId('bible-card-entry-loc-1'));
-      expect(screen.getAllByText('LOC-01').length).toBeGreaterThan(0);
-    });
-    expect(screen.getByText('Chưa có bản vẽ')).toBeDefined();
-    expect(screen.getAllByText('Bối cảnh & Địa điểm').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId('bible-card-entry-loc-1'));
+    const deck = await screen.findByTestId('bible-control-deck');
+    expect(within(deck).getByRole('heading', { name: 'Tàn Lão Thôn' })).toBeInTheDocument();
+    expect(within(deck).getByText('Bối cảnh & Địa điểm')).toBeInTheDocument();
+    expect(screen.getByText('Chưa có bản vẽ')).toBeInTheDocument();
   });
 
   it('filters by status and clears filter with reset button', async () => {
@@ -1197,17 +1195,32 @@ describe('SeriesBibleView UX/UI improvements', () => {
       isStub: true,
       effectiveRevision: null,
     };
-    const renderOverview = (entries: any[]) => (p: any) => (
-      <div data-testid='contributor-overview'>
-        {p.headerActions}
-        {entries.map((e) => (
-          <div key={e.id} data-testid={`row-${e.id}`}>
-            <span data-testid={`actionable-${e.id}`}>{String(p.isEntryActionable(e))}</span>
-            {p.entryBadge(e)}
-            {p.renderEntryActions(e, e.effectiveRevision?.id)}
-          </div>
-        ))}
-      </div>
+    function TestOverview({ entries, overview: p }: { entries: any[]; overview: any }) {
+      const [, setParams] = useSearchParams();
+      return (
+        <div data-testid='contributor-overview'>
+          {p.headerActions}
+          {entries.map((e) => (
+            <div key={e.id} data-testid={`row-${e.id}`}>
+              <span data-testid={`actionable-${e.id}`}>{String(p.isEntryActionable(e))}</span>
+              {p.renderEntryActions(e)}
+              <button
+                type='button'
+                data-testid={`open-dossier-${e.id}`}
+                onClick={() => {
+                  const revisionId = p.preferredRevisionId?.(e) ?? e.effectiveRevision?.id;
+                  setParams({ workbench: e.id, ...(revisionId ? { revisionId } : {}) });
+                }}
+              >
+                Mở hồ sơ
+              </button>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    const renderOverview = (entries: any[]) => (overview: any) => (
+      <TestOverview entries={entries} overview={overview} />
     );
 
     it('keeps Writer create, define-stub, add-revision and workbench actions', async () => {
@@ -1231,20 +1244,24 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.getByTestId('add-bible-entry-btn')).toBeDefined();
       expect(screen.getByTestId('actionable-stub-9').textContent).toBe('true');
       expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('false');
-      expect(screen.getByText('Cần định nghĩa')).toBeDefined();
       expect(await screen.findByTestId('define-stub-btn-stub-9')).toBeDefined();
       expect(screen.getByTestId('add-revision-btn-entry-chr-1')).toBeDefined();
 
-      fireEvent.click(await screen.findByTestId('open-entry-workbench-entry-chr-1'));
+      fireEvent.click(await screen.findByTestId('open-dossier-entry-chr-1'));
       expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
     });
 
-    it('gives Artist submit/redraw concept actions from the design queue without create', async () => {
+    it('opens and submits artwork for the exact Artist design queue revision', async () => {
       localStorage.setItem(
         'activeWorkspace',
         JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST', isOwner: false }),
       );
       (bibleService as any).getBibleDesignQueue = vi.fn().mockResolvedValue([
+        {
+          entryId: 'entry-chr-1',
+          revisionId: 'different-submission',
+          reviewStatus: 'ConceptSubmitted',
+        },
         {
           entryId: 'entry-chr-1',
           code: 'CHR-01',
@@ -1259,6 +1276,31 @@ describe('SeriesBibleView UX/UI improvements', () => {
           updatedAt: '2026-11-26T00:00:00Z',
         },
       ]);
+      const reworkRevision = {
+        ...mockEntries[0].effectiveRevision,
+        id: 'rev-rw-1',
+        versionNumber: 2,
+        reviewStatus: 'ReworkRequired' as const,
+        snapshotJson: JSON.stringify({
+          DetailsJson: JSON.stringify({ ArtistNotes: 'Ghi chú đúng bản cần vẽ lại' }),
+        }),
+      };
+      vi.mocked(bibleService.getEntryHistory).mockResolvedValue([reworkRevision]);
+      vi.mocked(bibleService.uploadReferenceImage).mockResolvedValue({
+        url: 'https://cdn.example.com/redraw.png',
+        sha256: 'sha',
+        contentType: 'image/png',
+        sizeBytes: 6,
+      });
+      vi.mocked(bibleService.submitConceptArt).mockImplementationOnce(async () => {
+        const submitted = {
+          ...reworkRevision,
+          reviewStatus: 'ConceptSubmitted' as const,
+          conceptImageUrl: 'https://cdn.example.com/redraw.png',
+        };
+        vi.mocked(bibleService.getEntryHistory).mockResolvedValue([submitted]);
+        return submitted;
+      });
       render(
         <SeriesBibleView
           activeProject={mockSeries as any}
@@ -1266,14 +1308,34 @@ describe('SeriesBibleView UX/UI improvements', () => {
           renderContributorOverview={renderOverview(mockEntries)}
         />,
       );
-      expect(await screen.findByText('Cần vẽ lại')).toBeDefined();
+      await waitFor(() =>
+        expect(screen.getByTestId('actionable-entry-chr-1')).toHaveTextContent('true'),
+      );
       expect(screen.queryByTestId('add-bible-entry-btn')).toBeNull();
       expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('true');
       expect(screen.getByTestId('actionable-entry-loc-1').textContent).toBe('false');
       expect(screen.queryByTestId(/define-stub-btn-|add-revision-btn-/)).toBeNull();
 
-      fireEvent.click(await screen.findByTestId('open-concept-entry-chr-1'));
-      expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
+      fireEvent.click(await screen.findByTestId('open-dossier-entry-chr-1'));
+      await waitFor(() =>
+        expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Cần vẽ lại'),
+      );
+      expect(screen.getByText('Ghi chú đúng bản cần vẽ lại')).toBeInTheDocument();
+      fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, {
+        target: { files: [new File(['redraw'], 'redraw.png', { type: 'image/png' })] },
+      });
+      expect(await screen.findByAltText('redraw.png')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Nộp bản vẽ$/ }));
+      await waitFor(() =>
+        expect(bibleService.submitConceptArt).toHaveBeenCalledWith(
+          'series-123',
+          'entry-chr-1',
+          expect.objectContaining({ revisionId: 'rev-rw-1', expectedVersionNumber: 2 }),
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Đã nộp · Chờ duyệt'),
+      );
     });
   });
 

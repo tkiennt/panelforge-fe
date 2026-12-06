@@ -26,7 +26,7 @@ import {
   type PlatformBankAccountDto,
 } from '@/services/payment.service';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Modal, SearchInput, Spinner, Textarea } from '@/shared/ui';
+import { Alert, Badge, Button, DataTable, Modal, PageHeader, SearchInput, Spinner, Textarea } from '@/shared/ui';
 import { getApiErrorMessage } from '@/lib/api-error';
 
 const SAMPLE_ORDER_CODE = 'PF123456';
@@ -265,44 +265,34 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
   return (
     <div className='p-6 max-w-4xl mx-auto space-y-6'>
       {/* ─── Header ─── */}
-      <div className='pb-4 border-b border-studio-line-soft space-y-2'>
-        <Link
-          to={workspaceId ? publisherPaths.revenue(workspaceId) : '/admin'}
-          className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle hover:text-studio-ink font-medium transition-colors'
-        >
-          <ArrowLeft className='w-3.5 h-3.5' />
-          {t('revenue.back')}
-        </Link>
-        <div className='flex items-center gap-3'>
-          <div className='p-2 rounded-xl bg-studio-accent/10 text-studio-accent'>
-            <Building2 className='w-6 h-6' />
-          </div>
-          <div>
-            <h1 className='text-xl font-bold text-studio-ink tracking-tight'>
-              {t('bank.modalTitle')}
-            </h1>
-            <p className='text-xs text-studio-ink-subtle mt-0.5'>{t('bank.modalSubtitle')}</p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        icon={<Building2 className='w-6 h-6' />}
+        eyebrow={
+          <Link
+            to={workspaceId ? publisherPaths.revenue(workspaceId) : '/admin'}
+            className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle hover:text-studio-ink font-medium transition-colors normal-case tracking-normal'
+          >
+            <ArrowLeft className='w-3.5 h-3.5' />
+            {t('revenue.back')}
+          </Link>
+        }
+        title={t('bank.modalTitle')}
+        description={t('bank.modalSubtitle')}
+      />
 
       {error && (
-        <div className='flex items-center gap-2 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm'>
-          <AlertTriangle className='w-4 h-4 shrink-0' />
-          <span>{error}</span>
-        </div>
+        <Alert tone='danger' icon={<AlertTriangle className='w-4 h-4' />}>
+          {error}
+        </Alert>
       )}
 
       {savedSuccess && (
-        <div className='flex items-center gap-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm'>
-          <Check className='w-4 h-4 text-emerald-600 shrink-0' />
-          <span>
-            {t('toast.bankSavedDesc', {
-              accountNo: bankForm.bankAccountNo,
-              bankName: bankForm.bankName,
-            })}
-          </span>
-        </div>
+        <Alert tone='success' icon={<Check className='w-4 h-4' />}>
+          {t('toast.bankSavedDesc', {
+            accountNo: bankForm.bankAccountNo,
+            bankName: bankForm.bankName,
+          })}
+        </Alert>
       )}
 
       {!loading && !bankConfigured && (
@@ -660,20 +650,23 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
             />
           </div>
 
-          <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
-            <table className='w-full text-left text-xs min-w-[760px]'>
-              <thead className='bg-studio-paper-warm text-studio-ink-subtle border-b border-studio-line-soft'>
-                <tr>
-                  <th className='px-4 py-2.5 font-medium'>{t('table.orderCode')}</th>
-                  <th className='px-4 py-2.5 font-medium'>{t('table.reader')}</th>
-                  <th className='px-4 py-2.5 font-medium'>{t('table.content')}</th>
-                  <th className='px-4 py-2.5 font-medium text-right'>{t('table.amount')}</th>
-                  <th className='px-4 py-2.5 font-medium'>{t('table.createdAt')}</th>
-                  <th className='px-4 py-2.5 font-medium'>{t('table.status')}</th>
-                  <th className='px-4 py-2.5 font-medium text-right'>{t('table.actions')}</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-[#F0F0F0]'>
+          <DataTable
+            minWidth={760}
+            density='compact'
+            wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
+          >
+            <thead>
+              <tr>
+                <th>{t('table.orderCode')}</th>
+                <th>{t('table.reader')}</th>
+                <th>{t('table.content')}</th>
+                <th className='text-right'>{t('table.amount')}</th>
+                <th>{t('table.createdAt')}</th>
+                <th>{t('table.status')}</th>
+                <th className='text-right'>{t('table.actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
                 {txLoading ? (
                   <tr>
                     <td colSpan={7} className='py-10 text-center text-studio-ink-subtle'>
@@ -799,8 +792,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                   })
                 )}
               </tbody>
-            </table>
-          </div>
+          </DataTable>
         </div>
       )}
 

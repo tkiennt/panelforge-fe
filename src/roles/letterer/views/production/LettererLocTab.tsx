@@ -133,7 +133,6 @@ const EditionCard: React.FC<EditionCardProps> = ({
         { n: p.totalBalloons - p.translatedBalloons },
         `Còn ${p.totalBalloons - p.translatedBalloons} câu chưa dịch`,
       );
-    if (p.hasHardOverflow) return t('production.lettererLoc.blockOverflow', 'Còn bóng lố chữ');
     return null;
   };
 
@@ -295,6 +294,11 @@ const EditionCard: React.FC<EditionCardProps> = ({
                     </span>
                     {canSubmit && block && (
                       <span className='block text-studio-ink-muted'>{block}</span>
+                    )}
+                    {canSubmit && !block && p.hasHardOverflow && (
+                      <span className={cn('block', toneTokens.warn.text)}>
+                        {t('production.lettererLoc.blockOverflow', 'Còn bóng lố chữ')}
+                      </span>
                     )}
                     {p.status === 'ReworkRequired' && p.reviewNote && (
                       <span

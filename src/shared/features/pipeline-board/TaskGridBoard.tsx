@@ -118,7 +118,11 @@ export interface TaskGridBoardProps {
   isChapterLocked?: boolean;
   /** Bộ lọc người làm: 'all' (tất cả) hoặc 'mine' (của tôi) */
   assigneeFilter?: 'all' | 'mine';
+  /** Pipeline stages của series để lọc stage kết thúc (isTerminal) đồng bộ với ChapterFrameStepper. */
+  pipelineStages?: Array<{ id: string; slug?: string | null; isTerminal?: boolean; allowedRole?: string | null }>;
 }
+
+type GridStatusFilter = 'all' | 'unassigned' | 'review' | 'rework' | 'outdated';
 
 const STATUS_STYLE: Record<StageTaskStatus, { labelKey: string; cls: string }> = {
   Unassigned: {
@@ -185,8 +189,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   onShowToast,
   isChapterLocked = false,
   assigneeFilter: initialAssigneeFilter,
+  pipelineStages = [],
 }) => {
   const { t, lang } = useTranslation('pipeline');
+  const [statusFilter, setStatusFilter] = useState<GridStatusFilter>('all');
   const [assigneeFilter, setAssigneeFilter] = useState<'all' | 'mine'>(() => {
     if (initialAssigneeFilter) return initialAssigneeFilter;
     try {
@@ -510,10 +516,20 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
   const visibleStages = useMemo(() => {
     if (!grid) return [];
+    const pipeById = new Map(pipelineStages.map((p) => [p.id, p]));
     return [...grid.stages]
-      .filter((s) => s.isEnabled !== false)
+      .filter((s) => {
+        if (s.isEnabled === false) return false;
+        const base = pipeById.get(s.id);
+        if (base?.isTerminal) return false;
+        const slug = String(base?.slug ?? '').toLowerCase();
+        if (slug === 'approved') return false;
+        const role = String(s.allowedRole ?? base?.allowedRole ?? '').toLowerCase();
+        if (role === 'writer') return false;
+        return true;
+      })
       .sort((a, b) => a.stageOrder - b.stageOrder);
-  }, [grid]);
+  }, [grid, pipelineStages]);
 
   const enabledStageIds = useMemo(() => new Set(visibleStages.map((s) => s.id)), [visibleStages]);
 
@@ -634,6 +650,31 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         columnUnassigned.forEach((id) => next.delete(id));
       } else {
         columnUnassigned.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectPageRow = (pageId: string | null) => {
+    if (!grid) return;
+    setDryRunPreview(null);
+    const rowUnassigned = grid.tasks
+      .filter(
+        (t) =>
+          (pageId === null ? !t.pageId : t.pageId === pageId) &&
+          enabledStageIds.has(t.pipelineStageId) &&
+          t.status === 'Unassigned',
+      )
+      .map((t) => t.id);
+    if (rowUnassigned.length === 0) return;
+
+    setSelectedUnassignedIds((prev) => {
+      const next = new Set(prev);
+      const allSelected = rowUnassigned.every((id) => next.has(id));
+      if (allSelected) {
+        rowUnassigned.forEach((id) => next.delete(id));
+      } else {
+        rowUnassigned.forEach((id) => next.add(id));
       }
       return next;
     });
@@ -1661,6 +1702,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         );
         effectiveSeriesId = chap?.seriesId || '';
       }
+      if (!effectiveSeriesId) {
+        throw new Error(t('taskGridV3.impactAiDecideErrorFallback'));
+      }
       const res = await aiAgentsService.review(
         effectiveSeriesId,
         suggestion.id,
@@ -1883,12 +1927,28 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       effectiveDue(task, task.lotId ? lotById.get(task.lotId)?.dueDate : null),
       new Date(),
     );
-    const dimmed = onlyNotStarted && handover.group !== 'free';
+    const matchesStatusFilter =
+      statusFilter === 'all' ||
+      (statusFilter === 'unassigned' && task.status === 'Unassigned') ||
+      (statusFilter === 'review' &&
+        (task.status === 'Submitted' || task.status === 'UnderReview')) ||
+      (statusFilter === 'rework' && task.status === 'ReworkRequired') ||
+      (statusFilter === 'outdated' && Boolean(task.isInputOutdated));
+    const isPrerequisiteLocked =
+      (task.status === 'Unassigned' || task.status === 'Assigned') &&
+      !arePrerequisitesApproved(task, stage);
+    const dimmed = (onlyNotStarted && handover.group !== 'free') || !matchesStatusFilter;
 
     return (
       <div
         data-testid={`task-cell-${stage.id}-${pageId ?? 'chapter'}`}
-        title={cellTooltip}
+        title={
+          isPrerequisiteLocked && !cellTooltip.includes('chờ')
+            ? [cellTooltip, t('taskGridV3.waitingPrerequisiteLock', 'Chờ công đoạn trước duyệt')]
+                .filter(Boolean)
+                .join(' · ')
+            : cellTooltip
+        }
         onClick={() => openTaskDetail(task)}
         data-handover-group={handover.group}
         className={`w-full min-w-0 min-h-[38px] box-border px-2 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
@@ -1898,7 +1958,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             ? 'ring-2 ring-accent border-accent bg-accent-soft/50'
             : isActiveDrawer
               ? 'ring-2 ring-stone-800 border-stone-800 bg-studio-paper-warm'
-              : 'bg-studio-paper-pure border-studio-line-soft hover:border-stone-400 hover:bg-studio-paper-warm/70'
+              : isPrerequisiteLocked
+                ? 'border-dashed bg-studio-paper-warm/50 border-studio-line hover:border-stone-400'
+                : 'bg-studio-paper-pure border-studio-line-soft hover:border-stone-400 hover:bg-studio-paper-warm/70'
         }`}
       >
         <button
@@ -1974,6 +2036,15 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               className='px-1 py-px rounded bg-amber-100 text-amber-800 border border-amber-300 text-xs font-mono font-bold shrink-0'
             >
               V{task.reworkRound}
+            </span>
+          )}
+          {isPrerequisiteLocked && !perms.isLockedByOtherReviewer && (
+            <span
+              title={t('taskGridV3.waitingPrerequisiteLock', 'Chờ công đoạn trước duyệt')}
+              aria-label={t('taskGridV3.waitingPrerequisiteLock', 'Chờ công đoạn trước duyệt')}
+              className='inline-flex items-center text-studio-ink-faint shrink-0'
+            >
+              <Lock className='h-3 w-3' aria-hidden='true' />
             </span>
           )}
           {perms.isLockedByOtherReviewer && task.reviewerUserId && (
@@ -2182,6 +2253,38 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               </button>
             </div>
           )}
+          {grid && (
+            <div
+              role='group'
+              aria-label={t('taskGridV3.statusFilterAria', 'Lọc theo trạng thái ô')}
+              data-testid='task-grid-status-filters'
+              className='inline-flex flex-wrap rounded-lg border border-studio-line-soft bg-studio-paper-pure p-0.5 text-xs font-medium'
+            >
+              {(
+                [
+                  ['all', t('taskGridV3.filterAll', 'Tất cả')],
+                  ['unassigned', t('taskGridV3.status.Unassigned', 'Chưa giao')],
+                  ['review', t('taskGridV3.filterReview', 'Chờ duyệt')],
+                  ['rework', t('taskGridV3.filterRework', 'Cần sửa')],
+                  ['outdated', t('taskGridV3.filterOutdated', 'Lỗi thời')],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type='button'
+                  data-testid={`task-grid-filter-${key}`}
+                  onClick={() => setStatusFilter(key)}
+                  className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
+                    statusFilter === key
+                      ? 'bg-studio-accent-soft font-semibold text-orange-700'
+                      : 'text-studio-ink-muted hover:text-studio-ink'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {canCoordinateAssign && (
             <label className='inline-flex items-center gap-1.5 text-xs font-medium text-studio-ink-muted'>
               <input
@@ -2327,7 +2430,6 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               <span>{t('taskGridV3.submitBatchBtn', { count: selectedSubmitIds.size })}</span>
             </button>
           )}
-
           {canCoordinateAssign && (
             <button
               type='button'
@@ -2792,7 +2894,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           tabIndex={0}
           role='region'
           aria-label={t('taskGridV3.boardTitle')}
-          className='w-fit max-w-full overflow-auto max-h-[72vh] rounded-xl border border-studio-line-soft bg-studio-paper-pure shadow-2xs min-w-0'
+          className='w-full max-w-full overflow-auto max-h-[72vh] rounded-xl border border-studio-line-soft bg-studio-paper-pure shadow-2xs min-w-0'
         >
           <table className='w-max table-fixed border-collapse text-left text-xs'>
             <thead className='sticky top-0 z-20'>
@@ -2814,11 +2916,18 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       className='px-2 py-2 border-r border-head-line w-[152px] min-w-[152px] max-w-[152px] align-top bg-head-wash'
                     >
                       <div className='flex items-center justify-between gap-1 min-w-0'>
-                        <div className='flex items-center gap-1 min-w-0'>
-                          <span
-                            className='font-bold text-studio-ink truncate'
-                            title={`${stage.stageOrder}. ${displayStageName(stage.name, t)}`}
-                          >
+                        <button
+                          type='button'
+                          disabled={!canCoordinateAssign || unassignedCount === 0}
+                          onClick={() => canCoordinateAssign && toggleSelectStageColumn(stage.id)}
+                          className={`flex items-center gap-1 min-w-0 text-left ${
+                            canCoordinateAssign && unassignedCount > 0
+                              ? 'cursor-pointer hover:text-orange-700'
+                              : 'cursor-default'
+                          }`}
+                          title={`${stage.stageOrder}. ${displayStageName(stage.name, t)}`}
+                        >
+                          <span className='font-bold text-studio-ink truncate'>
                             {stage.stageOrder}. {displayStageName(stage.name, t)}
                           </span>
                           {stage.allowedRole && (
@@ -2826,7 +2935,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                               {workRoleLabel(stage.allowedRole, lang)}
                             </span>
                           )}
-                        </div>
+                        </button>
                         {canCoordinateAssign && unassignedCount > 0 && (
                           <button
                             type='button'
@@ -2883,8 +2992,41 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             <tbody className='divide-y divide-studio-line-soft'>
               {hasChapterRow && (
                 <tr className='bg-studio-paper-warm/60'>
-                  <td className='sticky left-0 z-10 bg-studio-hover px-2.5 py-1.5 font-bold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px] truncate'>
-                    {t('taskGridV3.wholeChapter')}
+                  <td className='sticky left-0 z-10 bg-studio-hover px-2.5 py-1.5 font-bold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px]'>
+                    {(() => {
+                      const rowUnassigned = (grid?.tasks ?? []).filter(
+                        (t) =>
+                          !t.pageId &&
+                          enabledStageIds.has(t.pipelineStageId) &&
+                          t.status === 'Unassigned',
+                      );
+                      const allRowSelected =
+                        rowUnassigned.length > 0 &&
+                        rowUnassigned.every((t) => selectedUnassignedIds.has(t.id));
+                      return (
+                        <div className='flex items-center justify-between gap-1 min-w-0'>
+                          <span className='truncate'>{t('taskGridV3.wholeChapter')}</span>
+                          {canCoordinateAssign && rowUnassigned.length > 0 && (
+                            <button
+                              type='button'
+                              onClick={() => toggleSelectPageRow(null)}
+                              data-testid='select-row-chapter'
+                              aria-label={t('taskGridV3.selectRowBtn', {
+                                count: rowUnassigned.length,
+                              })}
+                              title={t('taskGridV3.selectRowBtn', { count: rowUnassigned.length })}
+                              className={`shrink-0 inline-flex items-center justify-center rounded p-0.5 transition-colors cursor-pointer ${
+                                allRowSelected
+                                  ? 'bg-orange-100 text-[#C2410C]'
+                                  : 'text-studio-ink-subtle hover:bg-studio-accent-soft hover:text-studio-accent-text'
+                              }`}
+                            >
+                              <CheckSquare className='h-3.5 w-3.5' aria-hidden='true' />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
                   {visibleStages.map((stage) => (
                     <td
@@ -2903,10 +3045,42 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 </tr>
               )}
 
-              {sortedPages.map((page) => (
+              {sortedPages.map((page) => {
+                const rowUnassigned = (grid?.tasks ?? []).filter(
+                  (t) =>
+                    t.pageId === page.id &&
+                    enabledStageIds.has(t.pipelineStageId) &&
+                    t.status === 'Unassigned',
+                );
+                const allRowSelected =
+                  rowUnassigned.length > 0 &&
+                  rowUnassigned.every((t) => selectedUnassignedIds.has(t.id));
+                return (
                 <tr key={page.id} className='hover:bg-studio-paper-warm/40'>
-                  <td className='sticky left-0 z-10 bg-studio-paper-pure px-2.5 py-1.5 font-semibold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px] truncate'>
-                    {t('taskGridV3.pageRowLabel', { number: page.pageNumber })}
+                  <td className='sticky left-0 z-10 bg-studio-paper-pure px-2.5 py-1.5 font-semibold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px]'>
+                    <div className='flex items-center justify-between gap-1 min-w-0'>
+                      <span className='truncate'>
+                        {t('taskGridV3.pageRowLabel', { number: page.pageNumber })}
+                      </span>
+                      {canCoordinateAssign && rowUnassigned.length > 0 && (
+                        <button
+                          type='button'
+                          onClick={() => toggleSelectPageRow(page.id)}
+                          data-testid={`select-row-page-${page.pageNumber}`}
+                          aria-label={t('taskGridV3.selectRowBtn', {
+                            count: rowUnassigned.length,
+                          })}
+                          title={t('taskGridV3.selectRowBtn', { count: rowUnassigned.length })}
+                          className={`shrink-0 inline-flex items-center justify-center rounded p-0.5 transition-colors cursor-pointer ${
+                            allRowSelected
+                              ? 'bg-orange-100 text-[#C2410C]'
+                              : 'text-studio-ink-subtle hover:bg-studio-accent-soft hover:text-studio-accent-text'
+                          }`}
+                        >
+                          <CheckSquare className='h-3.5 w-3.5' aria-hidden='true' />
+                        </button>
+                      )}
+                    </div>
                   </td>
                   {visibleStages.map((stage) => (
                     <td
@@ -2923,7 +3097,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     </td>
                   ))}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

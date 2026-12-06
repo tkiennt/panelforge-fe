@@ -41,7 +41,7 @@
     },
     "pendingReviews": "{count} awaiting review",
     "noPendingReviews": "Nothing to review",
-    "enterReview": "Choose a series to review",
+    "enterReview": "Open review",
     "hubBadge": "Studio Hub",
     "count": "{count} studios",
     "hint": "Each studio is a separate Workspace: its series, members and your role stay isolated.",
@@ -945,7 +945,8 @@
     "releaseLangsLabel": "Release Languages",
     "originalTag": " (Original)",
     "saveChangesBtn": "Save Changes",
-    "coverTitleFor": "Choose a cover for “{title}”"
+    "coverTitleFor": "Choose a cover for “{title}”",
+    "sectionAiImage": "AI image generation"
   },
   "overviewView": {
     "serverConnectError": "Unable to connect to the server.",
@@ -1350,7 +1351,6 @@
     "studiosLoadError": "Could not load your studios"
   },
   "contributorSeries": {
-    "subtitle": "Series overview · you are {role}",
     "retry": "Retry",
     "chapterShort": "Ch.{n}",
     "myTodos": {
@@ -1360,24 +1360,40 @@
     },
     "chapters": {
       "title": "Chapters",
-      "note": "click a row to open the chapter",
       "error": "Could not load chapters",
       "empty": "No chapters in progress.",
       "tasksError": "Could not load chapter tasks",
       "pages": "{n} pages",
-      "noMine": "No part for you yet",
       "mineDone": "{done}/{total} done",
       "releaseDue": "release date",
+      "workDue": "your work deadline",
+      "noDue": "No deadline",
+      "overdue": "Overdue",
+      "actionForChapter": "{action} · {chapter}",
+      "actions": {
+        "write": "Open script editor",
+        "draw": "Open drawing desk",
+        "letter": "Open lettering desk",
+        "translate": "Open translation desk",
+        "viewScript": "View script",
+        "viewProgress": "View progress",
+        "viewEditions": "View editions",
+        "viewWork": "View my work",
+        "read": "Read chapter",
+        "viewChapter": "Open chapter"
+      },
       "col": {
         "chapter": "Chapter",
-        "phase": "Phase",
-        "mine": "My part",
         "waiting": "Waiting on",
-        "due": "Due"
+        "due": "Due",
+        "action": "Next action"
       }
     },
     "waiting": {
       "script": "Waiting for script approval",
+      "start": "Waiting for the Producer to start production",
+      "none": "Nothing pending",
+      "unavailable": "Could not load status",
       "mine": "Your turn",
       "review": "Submitted, awaiting review",
       "reviewBy": "Submitted, awaiting review by {names}",
@@ -1437,7 +1453,8 @@
     "state": {
       "rework": "Needs changes",
       "toReview": "To review",
-      "waitingReview": "Awaiting review"
+      "waitingReview": "Awaiting review",
+      "toLock": "To lock"
     },
     "action": {
       "start": "Start",
@@ -1445,7 +1462,8 @@
       "fix": "Fix",
       "review": "Review",
       "view": "View",
-      "openTranslation": "Open translation desk"
+      "openTranslation": "Open translation desk",
+      "openBible": "Open Bible"
     },
     "kpi": {
       "rework": "Needs fixes",
@@ -1453,7 +1471,18 @@
       "startable": "Ready to start",
       "overdue": "Overdue"
     },
-    "kpiFiltering": "Filtering · click again to clear"
+    "kpiFiltering": "Filtering · click again to clear",
+    "bible": {
+      "chip": "Bible",
+      "kind": {
+        "ArtistDesign": "Draw concept",
+        "EditorLock": "Waiting for Canon lock",
+        "WriterComplete": "Complete draft entry",
+        "GateBlock": "Bible blocks Gate 1"
+      },
+      "waitingChapters": "Waiting chapters: {chapters}",
+      "reworkReason": "Rework reason: {reason}"
+    }
   },
   "editorOverview": {
     "greeting": "Hello {name}",
@@ -1551,6 +1580,15 @@
     "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
+    "risks": {
+      "title": "Series at risk",
+      "overdueChapters": "{count} overdue chapters",
+      "overdueTasks": "{count} overdue tasks",
+      "dueSoon": "{count} chapters due within 7 days",
+      "empty": "No series are overdue or due soon.",
+      "loadError": "Some risk data could not be loaded.",
+      "incomplete": "Some series lack chapter data for a complete assessment."
+    },
     "header": {
       "greeting": "Hello {name}",
       "defaultTitle": "Studio Overview",
@@ -2128,7 +2166,8 @@
       "other": "Other stages",
       "review": "Page review",
       "chapterReview": "Chapter review",
-      "overdue": "{count} overdue"
+      "overdue": "{count} overdue",
+      "bible": "Bible"
     },
     "status": {
       "Unassigned": "Unassigned",
@@ -2265,6 +2304,10 @@
       "fix": "Needs changes",
       "done": "Done",
       "todo": "Unassigned"
+    },
+    "bible": {
+      "gateBlock": "Blocks Gate 1 · {count} entries",
+      "rework": "Redraw concept"
     }
   },
   "contributorOverview": {

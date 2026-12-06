@@ -13,6 +13,8 @@ export interface LanguagesTabProps {
   seriesId: string;
   originalLanguage?: string;
   releaseLanguages?: string[];
+  /** Series bật ảnh AI: Editor cũng được giao dịch. */
+  aiSeries?: boolean;
   isSeriesLoading?: boolean;
   isSeriesError?: boolean;
   onRetrySeries?: () => void;
@@ -30,6 +32,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   seriesId,
   originalLanguage = 'vi',
   releaseLanguages = [],
+  aiSeries = false,
   isSeriesLoading = false,
   isSeriesError = false,
   onRetrySeries,
@@ -149,6 +152,9 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
         selectedLang={selectedLang}
         onSelectLang={onSelectLang}
         isProducer={true}
+        hideHandover={true}
+        aiSeries={aiSeries}
+        onNavigateTab={onNavigateTab}
         onShowToast={onShowToast}
       />
     </div>

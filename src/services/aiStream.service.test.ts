@@ -76,4 +76,52 @@ describe('aiStreamService', () => {
     await expect(aiStreamService.joinRun('run-test-456')).resolves.toBeUndefined();
     await expect(aiStreamService.leaveRun('run-test-456')).resolves.toBeUndefined();
   });
+
+  it('đọc token mới nhất khi reconnect và gom nhiều joinRun cùng lúc vào một connectPromise', async () => {
+    localStorage.setItem('jwt_token', 'tok-1');
+    let capturedFactory: (() => string | Promise<string>) | undefined;
+    let resolveStart!: () => void;
+    const start = vi.fn(
+      () =>
+        new Promise<void>((res) => {
+          resolveStart = res;
+        }),
+    );
+    const invoke = vi.fn().mockResolvedValue(undefined);
+    const fakeConnection = {
+      state: HubConnectionState.Disconnected,
+      on: vi.fn(),
+      onreconnected: vi.fn(),
+      start: vi.fn(async () => {
+        await start();
+        fakeConnection.state = HubConnectionState.Connected;
+      }),
+      stop: vi.fn().mockResolvedValue(undefined),
+      invoke,
+    };
+    const origWithUrl = HubConnectionBuilder.prototype.withUrl;
+    vi.spyOn(HubConnectionBuilder.prototype, 'withUrl').mockImplementation(function (
+      this: HubConnectionBuilder,
+      url: string,
+      opts?: any,
+    ) {
+      capturedFactory = opts?.accessTokenFactory;
+      return origWithUrl.call(this, url, opts);
+    });
+    vi.spyOn(HubConnectionBuilder.prototype, 'build').mockReturnValue(fakeConnection as never);
+
+    const p1 = aiStreamService.joinRun('r-1');
+    const p2 = aiStreamService.joinRun('r-2');
+    resolveStart();
+    await Promise.all([p1, p2]);
+
+    expect(fakeConnection.start).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith('JoinRun', 'r-1');
+    expect(invoke).toHaveBeenCalledWith('JoinRun', 'r-2');
+
+    expect(capturedFactory?.()).toBe('tok-1');
+    localStorage.setItem('jwt_token', 'tok-2');
+    expect(capturedFactory?.()).toBe('tok-2');
+    localStorage.removeItem('jwt_token');
+  });
 });

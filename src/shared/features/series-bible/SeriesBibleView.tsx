@@ -87,11 +87,12 @@ import { ProducerBibleLayout } from './ProducerBibleLayout';
 
 /** Phần riêng của Writer/Artist gắn vào màn tổng quan Bible dạng danh sách + chi tiết (như Letterer). */
 export interface ContributorBibleOverviewProps {
+  workspaceRole?: string | null;
   description?: React.ReactNode;
   headerActions?: React.ReactNode;
   isEntryActionable: (entry: BibleEntryDto) => boolean;
-  entryBadge: (entry: BibleEntryDto) => React.ReactNode;
-  renderEntryActions: (entry: BibleEntryDto, revisionId?: string) => React.ReactNode;
+  renderEntryActions: (entry: BibleEntryDto) => React.ReactNode;
+  preferredRevisionId?: (entry: BibleEntryDto) => string | null | undefined;
 }
 
 interface SeriesBibleViewProps {
@@ -416,7 +417,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       searchParams.get('workbench') ||
       searchParams.get('entityId') ||
       searchParams.get('bibleEntryId') ||
-      searchParams.get('entry');
+      (!renderContributorOverview ? searchParams.get('entry') : null);
     if (entityId && localEntities.length > 0) {
       const found = localEntities.find((e) => e.id === entityId);
       if (found) {
@@ -425,7 +426,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         setWorkbenchOpen(true);
       }
     }
-  }, [searchParams, localEntities]);
+  }, [searchParams, localEntities, renderContributorOverview]);
 
   const effectiveSeries = useMemo(() => {
     if (routeSeriesId) {
@@ -555,6 +556,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         ),
       );
       setRefreshTrigger((prev) => prev + 1);
+      return updatedRev;
     } catch (err: any) {
       onShowToast(
         t('bible.view.lockCanonErrorTitle', 'Lỗi khoá phiên bản'),
@@ -710,6 +712,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     void queryClient.invalidateQueries({ queryKey: ['bible-design-queue', effectiveSeries.id] });
     void queryClient.invalidateQueries({ queryKey: ['bible-entry-history', effectiveSeries.id] });
   }, [refreshTrigger, workbenchOpen, effectiveSeries?.id, queryClient]);
+  // TASK-44.3/44.4: nộp concept, khoá, trả vẽ lại, tạo nháp đổi ô việc Bible ở Việc của tôi, Bảng việc, sidebar.
+  useEffect(() => {
+    if (!effectiveSeries?.id || refreshTrigger === 0) return;
+    void queryClient.invalidateQueries({ queryKey: ['me', 'work'] });
+    void queryClient.invalidateQueries({ queryKey: ['bible-work-cells', effectiveSeries.id] });
+  }, [refreshTrigger, effectiveSeries?.id, queryClient]);
   const [targetQueueRevisionId, setTargetQueueRevisionId] = useState<string | null>(null);
 
   const handleOpenAddRevision = async (
@@ -1150,29 +1158,25 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     entity: BibleEntity,
     revision: BibleEntryRevisionDto | null,
     file: File,
-  ): Promise<boolean> => {
+  ): Promise<BibleEntryRevisionDto | false> => {
     if (!effectiveSeries?.id) return false;
     try {
       const uploaded = await bibleService.uploadReferenceImage(effectiveSeries.id, file);
-      const effectiveRevision = rawEntries[entity.id]?.effectiveRevision ?? revision;
-      const queueItem = designQueue.find((item) => item.entryId === entity.id);
-      await bibleService.submitConceptArt(effectiveSeries.id, entity.id, {
+      const targetRevision = revision ?? rawEntries[entity.id]?.effectiveRevision;
+      const submitted = await bibleService.submitConceptArt(effectiveSeries.id, entity.id, {
         referenceImageUrl: uploaded.url,
         assetSha256: uploaded.sha256,
-        variantLabel: effectiveRevision ? getRevisionVariantLabel(effectiveRevision) : '',
+        variantLabel: targetRevision ? getRevisionVariantLabel(targetRevision) : '',
         summary:
-          effectiveRevision?.reviewStatus === 'ReworkRequired'
+          targetRevision?.reviewStatus === 'ReworkRequired'
             ? t('bible.view.revisionSummaryRework', 'Nộp bản vẽ sửa đổi theo nhận xét')
             : t('bible.view.revisionSummarySubmit', 'Nộp bản vẽ Concept Art'),
         name: entity.name,
         subtitle: entity.subtitle,
         description: entity.description,
-        expectedVersionNumber: effectiveRevision?.versionNumber,
-        revisionId: queueItem?.revisionId ?? undefined,
+        expectedVersionNumber: targetRevision?.versionNumber,
+        revisionId: targetRevision?.id,
       });
-      setSelectedEntity((current) =>
-        current?.id === entity.id ? { ...current, imageUrl: uploaded.url } : current,
-      );
       setRefreshTrigger((current) => current + 1);
       onShowToast(
         t('bible.view.saveRevisionSuccessConcept', 'Đã nộp bản vẽ Concept Art'),
@@ -1182,7 +1186,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           `Đã gửi bản vẽ Concept Art cho ${entity.name}.`,
         ),
       );
-      return true;
+      return submitted;
     } catch (err: any) {
       onShowToast(
         t('bible.view.revisionImageUploadErrorTitle', 'Không thể nộp bản vẽ'),
@@ -1380,7 +1384,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   return (
     <PageContainer
-      className={`space-y-5 pb-12 font-sans ${isArtist || isWriter || isEditor ? 'min-h-full bg-studio-track/50 pt-4' : 'pt-2'}`}
+      className={`space-y-5 pb-12 font-sans ${workbenchOpen || isArtist || isWriter || isEditor ? 'min-h-full bg-studio-track/50 pt-4' : 'pt-2'}`}
     >
       {isProducer ? (
         !workbenchOpen && (
@@ -1388,6 +1392,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             seriesTitle={effectiveSeries?.title}
             entities={localEntities}
             rawEntries={rawEntries}
+            designQueue={designQueue}
+            loading={isLoading}
             chapters={chaptersList}
             // IMP-0.1: tạo mục/biến thể Bible chỉ dành cho Writer của Series; Producer chỉ xem
             onAddEntity={canCreateDraft ? () => setAddEntityOpen(true) : undefined}
@@ -1398,14 +1404,16 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   }
                 : undefined
             }
-            onOpenDetail={(ent) => {
+            onOpenDetail={(ent, revisionId) => {
               setSelectedEntity(ent);
+              setWorkbenchRevisionId(revisionId);
               setWorkbenchOpen(true);
             }}
           />
         )
       ) : !workbenchOpen && (isArtist || isWriter) && renderContributorOverview ? (
         renderContributorOverview({
+          workspaceRole: currentUserRole,
           description: effectiveSeries?.title,
           headerActions: canCreateDraft ? (
             <Button
@@ -1420,50 +1428,17 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           ) : undefined,
           isEntryActionable: (entry) =>
             isArtist ? Boolean(artistTodoByEntry.get(entry.id)) : Boolean(entry.isStub),
-          entryBadge: (entry) => {
-            const todo = isArtist ? artistTodoByEntry.get(entry.id) : undefined;
-            if (todo?.reviewStatus === 'ReworkRequired')
-              return (
-                <span className='shrink-0 rounded-full bg-rose-50 px-1.5 text-xs font-semibold text-rose-700'>
-                  {t('bible.view.contributor.badgeRedraw', 'Cần vẽ lại')}
-                </span>
-              );
-            if (todo || (isWriter && entry.isStub))
-              return (
-                <span className='shrink-0 rounded-full bg-studio-accent-soft px-1.5 text-xs font-semibold text-orange-800'>
-                  {isArtist
-                    ? t('bible.view.contributor.badgeDraw', 'Cần vẽ')
-                    : t('bible.view.contributor.badgeDefine', 'Cần định nghĩa')}
-                </span>
-              );
-            return null;
-          },
-          renderEntryActions: (entry, revisionId) => {
+          preferredRevisionId: isArtist
+            ? (entry) => artistTodoByEntry.get(entry.id)?.revisionId
+            : undefined,
+          renderEntryActions: (entry) => {
             const entity = localEntities.find((e) => e.id === entry.id);
-            if (!entity) return null;
-            const todo = isArtist ? artistTodoByEntry.get(entry.id) : undefined;
-            const openWorkbench = (revId?: string) => {
-              setSelectedEntity(entity);
-              setWorkbenchRevisionId(revId);
-              setWorkbenchOpen(true);
-            };
+            if (!entity || !canCreateDraft) return null;
             return (
               <div
                 className='flex flex-wrap items-center justify-end gap-2'
                 data-testid='bible-entry-role-actions'
               >
-                {todo && (
-                  <Button
-                    size='sm'
-                    variant='primary'
-                    onClick={() => openWorkbench(todo.revisionId ?? undefined)}
-                    data-testid={`open-concept-${entry.id}`}
-                  >
-                    {todo.reviewStatus === 'ReworkRequired'
-                      ? t('bible.view.contributor.redrawConcept', 'Vẽ lại concept')
-                      : t('bible.view.contributor.submitConcept', 'Nộp concept')}
-                  </Button>
-                )}
                 {canCreateDraft && entity.isStub && (
                   <Button
                     size='sm'
@@ -1484,14 +1459,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     {t('bible.view.contributor.addRevision', 'Thêm phiên bản')}
                   </Button>
                 )}
-                <Button
-                  size='sm'
-                  variant='ghost'
-                  onClick={() => openWorkbench(revisionId)}
-                  data-testid={`open-entry-workbench-${entry.id}`}
-                >
-                  {t('bible.view.contributor.openFull', 'Mở hồ sơ đầy đủ')}
-                </Button>
               </div>
             );
           },
@@ -1909,6 +1876,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               rawEntries={rawEntries}
               designQueue={designQueue}
               stats={bibleStats}
+              seriesId={effectiveSeries?.id}
+              onDesignAssigned={() => {
+                onShowToast(t('bible.assignDesign.success'), '');
+                setRefreshTrigger((prev) => prev + 1);
+              }}
               onOpenEntity={(entity, revisionId) => {
                 setSelectedEntity(entity);
                 setWorkbenchRevisionId(revisionId);
@@ -2569,6 +2541,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onSelectEntity={setSelectedEntity}
           rawEntry={rawEntries[selectedEntity.id]}
           initialRevisionId={workbenchRevisionId}
+          historyRefreshKey={refreshTrigger}
           isProducer={isProducer}
           isArtist={isArtist}
           isWriter={isWriter}
@@ -2757,7 +2730,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           'Toàn bộ lịch sử chỉnh sửa thiết kế được lưu giữ đầy đủ, đảm bảo tính nhất quán và bảo toàn tiến trình sáng tác.',
         )}
       >
-        <div className='p-4 space-y-4 max-h-[70vh] overflow-y-auto text-xs'>
+        <div className='space-y-4 text-xs'>
           {loadingHistory ? (
             <div className='py-8 text-center text-studio-ink-subtle flex items-center justify-center gap-2'>
               <Spinner size='sm' tone='current' />

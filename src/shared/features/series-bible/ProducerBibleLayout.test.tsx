@@ -1,11 +1,15 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import type { BibleEntity } from '@/types';
-import type { BibleEntryDto, BibleEntryRevisionDto } from '@/services/bible.service';
+import {
+  bibleService,
+  type BibleEntryDto,
+  type BibleEntryRevisionDto,
+} from '@/services/bible.service';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt, className }: { alt?: string; className?: string }) => (
@@ -159,16 +163,18 @@ describe('ProducerBibleLayout (P07)', () => {
 
   const renderComponent = (initialUrl = '/workspaces/ws-1/series/ser-1/bible') => {
     return render(
-      <MemoryRouter initialEntries={[initialUrl]}>
-        <ProducerBibleLayout
-          seriesTitle='Dragon Quest'
-          entities={mockEntities}
-          rawEntries={mockRawEntries}
-          onAddEntity={mockOnAddEntity}
-          onAddEra={mockOnAddEra}
-          onOpenDetail={mockOnOpenDetail}
-        />
-      </MemoryRouter>,
+      <React.StrictMode>
+        <MemoryRouter initialEntries={[initialUrl]}>
+          <ProducerBibleLayout
+            seriesTitle='Dragon Quest'
+            entities={mockEntities}
+            rawEntries={mockRawEntries}
+            onAddEntity={mockOnAddEntity}
+            onAddEra={mockOnAddEra}
+            onOpenDetail={mockOnOpenDetail}
+          />
+        </MemoryRouter>
+      </React.StrictMode>,
     );
   };
 
@@ -205,10 +211,117 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.queryByRole('button', { name: /Duyệt concept/i })).not.toBeInTheDocument();
   });
 
-  it('opens the entry detail when clicking "Chi tiết"', () => {
-    renderComponent('/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1');
-    fireEvent.click(screen.getAllByRole('button', { name: /Chi tiết/ })[0]);
-    expect(mockOnOpenDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'char-1' }));
+  it('opens the selected era revision through one dossier button', () => {
+    renderComponent();
+    const row = screen.getByRole('button', { name: /Kaito/ });
+    expect(row).toHaveTextContent('Đã khoá Canon');
+    expect(row).toHaveTextContent('Chờ duyệt');
+    const summary = within(screen.getByRole('region', { name: 'Trạng thái toàn series' }));
+    expect(summary.getAllByRole('listitem')[0]).toHaveTextContent(/Tổng số mục\s*6/);
+    expect(summary.getAllByRole('listitem')[3]).toHaveTextContent(/Chờ duyệt\s*1/);
+    expect(screen.queryByRole('heading', { name: 'Kaito' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
+    fireEvent.click(row);
+    fireEvent.click(screen.getByRole('button', { name: /Thơ ấu \(Ch\.1 - Ch\.10\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(mockOnOpenDetail).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'char-1' }),
+      'rev-1',
+    );
+  });
+
+  it('filters items by waiting chapters and opens the queued version unless an era is pinned', () => {
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=char']}>
+        <ProducerBibleLayout
+          entities={mockEntities}
+          rawEntries={mockRawEntries}
+          designQueue={[
+            {
+              entryId: 'char-1',
+              code: 'CH-01',
+              name: 'Kaito',
+              category: 'Character',
+              revisionId: 'rev-1',
+              reviewStatus: 'Draft',
+              waitingChapterNumbers: [3, 9],
+              updatedAt: '',
+            },
+            {
+              entryId: 'loc-1',
+              code: 'LOC-01',
+              name: 'Đảo Phượng Hoàng',
+              category: 'Location',
+              revisionId: 'rev-loc',
+              reviewStatus: 'ConceptSubmitted',
+              waitingChapterNumbers: [],
+              updatedAt: '',
+            },
+          ]}
+          onOpenDetail={mockOnOpenDetail}
+        />
+      </MemoryRouter>,
+    );
+    const filters = within(screen.getByRole('group', { name: 'Lọc nhanh Series Bible' }));
+    fireEvent.click(filters.getByRole('button', { name: /^Có chương đang chờ\s*\(1\)$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Kaito/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(mockOnOpenDetail).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'char-1' }),
+      'rev-1',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Trưởng thành \(Ch\.11\+\)/ }));
+    fireEvent.click(filters.getByRole('button', { name: /^Tất cả\s*\(1\)$/ }));
+    expect(screen.getAllByRole('button', { name: 'Mở hồ sơ' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(mockOnOpenDetail).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'char-1' }),
+      'rev-2',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Bối cảnh/ }));
+    fireEvent.click(filters.getByRole('button', { name: /^Có chương đang chờ\s*\(0\)$/ }));
+    expect(screen.getByText('Không có mục khớp')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
+  });
+
+  it('opens an older revision from a direct producer overview link', async () => {
+    const history = vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([
+      {
+        ...mockRawEntries['char-1'].effectiveRevision!,
+        id: 'rev-old',
+        stageName: 'Thời niên thiếu',
+      },
+    ]);
+    try {
+      render(
+        <MemoryRouter
+          initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1&rev=rev-old']}
+        >
+          <Routes>
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/bible'
+              element={
+                <ProducerBibleLayout
+                  entities={mockEntities}
+                  rawEntries={mockRawEntries}
+                  onOpenDetail={mockOnOpenDetail}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(await screen.findByRole('button', { name: /Thời niên thiếu/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+      expect(mockOnOpenDetail).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'char-1' }),
+        'rev-old',
+      );
+    } finally {
+      history.mockRestore();
+    }
   });
 
   it('switches category when clicking another category tab', () => {
@@ -218,9 +331,13 @@ describe('ProducerBibleLayout (P07)', () => {
     fireEvent.click(locTab);
 
     expect(locTab).toHaveAttribute('aria-selected', 'true');
-    // Danh sách + tiêu đề chi tiết đều hiện mục bối cảnh
+    fireEvent.click(screen.getByRole('button', { name: /Đảo Phượng Hoàng/ }));
     expect(screen.getByRole('heading', { level: 2, name: 'Đảo Phượng Hoàng' })).toBeInTheDocument();
-    expect(screen.getByText(/Canon đã kh(oá|óa)/)).toBeInTheDocument();
+    const preview = screen.getByRole('heading', { name: 'Đảo Phượng Hoàng' }).closest('header')!;
+    expect(within(preview).getByText('Đã khoá Canon')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Quay về danh sách' }));
+    expect(screen.getByRole('button', { name: /Đảo Phượng Hoàng/ })).toBeInTheDocument();
+    expect(locTab).toHaveAttribute('aria-selected', 'true');
   });
 
   it('calls onAddEntity when clicking "+ Thêm mục"', () => {

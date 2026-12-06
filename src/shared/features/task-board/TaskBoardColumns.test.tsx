@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { I18nProvider } from '@/lib/i18n';
 import { TaskBoardColumns } from './TaskBoardColumns';
-import { columnOf, groupTasks, type BoardTask } from './taskBoardModel';
+import { boardTaskFromBibleCell, columnOf, groupTasks, type BoardTask } from './taskBoardModel';
+import { bibleCell } from '@/test/bibleCells';
 
 const makeTask = (over: Partial<BoardTask>): BoardTask => {
   const status = over.status ?? 'InProgress';
@@ -235,5 +236,37 @@ describe('TaskBoardColumns', () => {
     expect(screen.queryByTestId('task-card-select-s-1')).not.toBeInTheDocument();
     screen.getByTestId('task-card-select-a-1').click();
     expect(onToggleSelect).toHaveBeenCalledWith(expect.objectContaining({ taskId: 'a-1' }));
+  });
+});
+
+describe('TaskBoardColumns · cột Bible (TASK-44.4)', () => {
+  it('hiện cột Bible đầu bảng khi có thẻ Bible, thẻ ghi loại việc và không có ô chọn giao', () => {
+    const card = boardTaskFromBibleCell(bibleCell({ stageName: 'Thiếu niên' }), {
+      id: 'ser-1',
+      title: 'Dragonball',
+      colorClass: 'bg-orange-500',
+    });
+    render(
+      <I18nProvider>
+        <TaskBoardColumns
+          tasks={[card, makeTask({ taskId: 't-1' })]}
+          lanes={null}
+          laneLabel={() => ''}
+          collapsedLanes={new Set()}
+          onToggleLane={vi.fn()}
+          isLoading={false}
+          now={Date.now()}
+          showSeries={false}
+          onOpen={vi.fn()}
+          onToggleSelect={vi.fn()}
+          selectedIds={new Set()}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('task-board-count-bible')).toHaveTextContent('1');
+    const bible = screen.getByTestId(`task-card-${card.taskId}`);
+    expect(bible).toHaveTextContent('Goku · Thiếu niên');
+    expect(bible).toHaveTextContent('Cần vẽ concept');
+    expect(screen.queryByTestId(`task-card-select-${card.taskId}`)).not.toBeInTheDocument();
   });
 });

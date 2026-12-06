@@ -25,6 +25,7 @@ import {
   fromSeriesReview,
   isSystemAdmin,
   needsStudioHomeRedirect,
+  toContributorChapter,
   toProductionTab,
   toSeriesBoard,
   fromEditorStudioBoard,
@@ -131,18 +132,6 @@ const StudioHome: React.FC<
   return <StudioOverviewView />;
 };
 
-/** Letterer: `letterer?chapter=&page=` cũ → `production?tab=letter` (giữ chương, trang). */
-const LettererProductionRedirect: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  const next = new URLSearchParams();
-  next.set('tab', 'letter');
-  const chapter = searchParams.get('chapter') ?? searchParams.get('chapterId');
-  const page = searchParams.get('page');
-  if (chapter) next.set('chapter', chapter);
-  if (page) next.set('page', page);
-  return <Navigate to={`../production?${next.toString()}`} replace />;
-};
-
 /** Letterer mở `artist/desk?chapterId=&page=` cũ → bàn chữ riêng `letterer/desk?chapter=&page=`. */
 const LettererDeskRedirect: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -163,11 +152,6 @@ const ChapterProductionView = lazy(() =>
 );
 
 import { seriesService } from '@/services/series.service';
-const WorkspaceView = lazy(() =>
-  import('@/shared/features/production-workspace/WorkspaceView').then((m) => ({
-    default: m.WorkspaceView,
-  })),
-);
 const StudioOverviewView = lazy(() =>
   import('@/shared/views/StudioOverviewView').then((m) => ({ default: m.StudioOverviewView })),
 );
@@ -178,6 +162,8 @@ const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
 const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
+const EditorAiStudioView = lazy(() => import('@/roles/editor/views/ai-studio/EditorAiStudioView'));
+const SeriesAiImagesView = lazy(() => import('@/roles/producer/views/SeriesAiImagesView'));
 
 function LettererTranslationRedirect() {
   const { workspaceId = '', seriesId = '', chapterId = '', lang } = useParams();
@@ -474,15 +460,9 @@ const LettererChapterSelectionView = lazy(() =>
     default: m.LettererChapterSelectionView,
   })),
 );
-const AuthorChapterProductionView = lazy(() =>
-  import('@/shared/features/production/AuthorChapterProductionView').then((m) => ({
-    default: m.AuthorChapterProductionView,
-  })),
-);
-
-const LettererChapterProductionView = lazy(() =>
-  import('@/roles/letterer/views/production/LettererChapterProductionView').then((m) => ({
-    default: m.LettererChapterProductionView,
+const ContributorChapterFrame = lazy(() =>
+  import('@/shared/features/production/ContributorChapterFrame').then((m) => ({
+    default: m.ContributorChapterFrame,
   })),
 );
 import {
@@ -1132,9 +1112,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                             />
                           ),
                           EDITOR: <EditorChapterProductionView workspaceRole='EDITOR' />,
-                          LETTERER: <LettererChapterProductionView />,
-                          WRITER: <AuthorChapterProductionView role='WRITER' />,
-                          ARTIST: <AuthorChapterProductionView role='ARTIST' />,
+                          WRITER: <ContributorChapterFrame role='WRITER' />,
+                          ARTIST: <ContributorChapterFrame role='ARTIST' />,
+                          LETTERER: <ContributorChapterFrame role='LETTERER' />,
                         }}
                         fallback={<LegacyRedirect {...rp} resolve={fromChapterManagement} />}
                       />
@@ -1146,25 +1126,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='workspace'
-                    element={
-                      <ByRole
-                        {...rp}
-                        cases={{
-                          PRODUCER: <LegacyRedirect {...rp} resolve={fromProductionWorkspace} />,
-                          EDITOR: <LegacyRedirect {...rp} resolve={fromProductionWorkspace} />,
-                        }}
-                        fallback={guard(
-                          ['ARTIST', 'LETTERER'],
-                          <WorkspaceView
-                            currentUserRole={currentWorkspaceRole}
-                            systemRole={currentRole}
-                            userRoles={activeProjectRoles}
-                            currentUserId={currentUserInfo?.id}
-                            onShowToast={showToast}
-                          />,
-                        )}
-                      />
-                    }
+                    element={guard(
+                      ['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER'],
+                      <LegacyRedirect {...rp} resolve={fromProductionWorkspace} />,
+                    )}
                   />
                   <Route
                     path='bible'
@@ -1198,6 +1163,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         fallback={guard(['PRODUCER'], <SeriesCrewView />)}
                       />
                     }
+                  />
+                  <Route
+                    path='review-queue'
+                    element={guard(
+                      ['EDITOR'],
+                      <EditorReviewQueueView
+                        currentUserId={currentUserInfo?.id}
+                        workspaceRole={currentWorkspaceRole}
+                      />,
+                    )}
                   />
                   <Route
                     path='my-work'
@@ -1271,15 +1246,28 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     element={guard(['PRODUCER'], <SeriesSettingsView onShowToast={showToast} />)}
                   />
                   <Route
+                    path='ai-images'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{ EDITOR: <EditorAiStudioView /> }}
+                        fallback={guard(['PRODUCER'], <SeriesAiImagesView />)}
+                      />
+                    }
+                  />
+                  <Route
                     path='artist'
                     element={
                       <ByRole
                         {...rp}
                         cases={{
                           PRODUCER: <LegacyRedirect {...rp} resolve={toProductionTab()} />,
+                          WRITER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          ARTIST: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          LETTERER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
                         }}
                         fallback={guard(
-                          ['ARTIST', 'LETTERER', 'EDITOR'],
+                          ['EDITOR'],
                           <ArtistChapterSelectionView onShowToast={showToast} />,
                         )}
                       />
@@ -1292,9 +1280,18 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           PRODUCER: <LegacyRedirect {...rp} resolve={toProductionTab('script')} />,
+                          WRITER: (
+                            <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
+                          ),
+                          ARTIST: (
+                            <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
+                          ),
+                          LETTERER: (
+                            <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
+                          ),
                         }}
                         fallback={guard(
-                          ['WRITER', 'EDITOR', 'ARTIST', 'LETTERER'],
+                          ['EDITOR'],
                           <ScriptChapterSelectionView
                             onShowToast={showToast}
                             workspaceRole={currentWorkspaceRole}
@@ -1310,10 +1307,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           PRODUCER: <LegacyRedirect {...rp} resolve={toProductionTab()} />,
-                          LETTERER: <LettererProductionRedirect />,
+                          WRITER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          ARTIST: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          LETTERER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
                         }}
                         fallback={guard(
-                          ['ARTIST', 'EDITOR'],
+                          ['EDITOR'],
                           <LettererChapterSelectionView onShowToast={showToast} />,
                         )}
                       />
@@ -1575,7 +1574,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['LETTERER', 'ARTIST']}
+                    allowedRoles={['LETTERER', 'ARTIST', 'EDITOR']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}

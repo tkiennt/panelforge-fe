@@ -1,7 +1,7 @@
 import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { TaskGridBoard } from './TaskGridBoard';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -2462,8 +2462,10 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           'task-p2-ink',
         ]);
       });
-      expect(onShowToast).toHaveBeenCalledWith('Đã duyệt ô việc', 'Đã duyệt 2 ô công việc.');
-      expect(screen.queryByTestId('approve-batch-btn')).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(onShowToast).toHaveBeenCalledWith('Đã duyệt ô việc', 'Đã duyệt 2 ô công việc.');
+        expect(screen.queryByTestId('approve-batch-btn')).not.toBeInTheDocument();
+      });
     });
 
     it('TASK-360: khi approveStageTasks trả lỗi nhiều dòng (409), hiển thị từng dòng lỗi và tự nạp lại lưới', async () => {
@@ -3039,6 +3041,32 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       await screen.findByText('1. Phác thảo');
       const badge = await screen.findByTestId(`task-rework-round-badge-${mockGrid.tasks[0].id}`);
       expect(badge).toHaveTextContent('V3');
+    });
+
+    it('hỗ trợ lọc trạng thái nhanh và chọn nhanh cả hàng Trang', async () => {
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(mockGrid as any);
+      const { container } = render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          seriesId='se-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+        />,
+      );
+
+      const view = within(container);
+      await view.findByText('1. Phác thảo');
+      // Bộ lọc trạng thái nhanh
+      expect(view.getByTestId('task-grid-status-filters')).toBeInTheDocument();
+      fireEvent.click(view.getByTestId('task-grid-filter-unassigned'));
+      expect(view.getByTestId(`task-cell-${mockGrid.stages[0].id}-${mockGrid.pages[0].id}`).className).not.toContain('opacity-35');
+
+      // Chọn nhanh cả hàng Trang 1
+      fireEvent.click(view.getByTestId('select-row-page-1'));
+      const firstCell = view.getByTestId(`task-cell-${mockGrid.stages[0].id}-${mockGrid.pages[0].id}`);
+      expect(within(firstCell).getByRole('checkbox')).toBeChecked();
     });
   });
 });

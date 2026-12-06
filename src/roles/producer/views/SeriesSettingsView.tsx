@@ -1,13 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw, Sparkles } from 'lucide-react';
+import {
+  Sliders,
+  Share2,
+  Layers,
+  AlertCircle,
+  ArrowRight,
+  RotateCw,
+  Sparkles,
+  Globe,
+  HardDrive,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Badge, EmptyState, Alert, ProgressBar, Spinner } from '@/shared/ui';
+import { Badge, EmptyState, Alert, ProgressBar, Spinner, ConfirmDialog } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import { seriesService, type AiImageLevel, type AiReviewMode } from '@/services/series.service';
+import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
 import { chapterService } from '@/services/chapter.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
@@ -42,6 +53,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const [isPresetsModalOpen, setIsPresetsModalOpen] = useState(false);
   const [isPreviewLinksModalOpen, setIsPreviewLinksModalOpen] = useState(false);
   const [selectedPreviewChapterId, setSelectedPreviewChapterId] = useState<string>('');
+  const [confirmResetAiModelPin, setConfirmResetAiModelPin] = useState(false);
 
   // 1. Fetch series info
   const {
@@ -213,11 +225,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
       );
       queryClient.invalidateQueries({ queryKey: ['series', seriesId] });
       const levelLabel =
-        resolvedLevel === 'DraftPerStep'
-          ? t('producer.seriesSettings.aiLevelDraftTitle', 'Nháp theo bước')
-          : resolvedLevel === 'SuggestOnly'
-            ? t('producer.seriesSettings.aiLevelSuggestTitle', 'Chỉ gợi ý')
-            : t('producer.seriesSettings.aiLevelOffTitle', 'Tắt (mặc định)');
+        resolvedLevel === 'Off'
+          ? t('features.aiStudio.switch.off')
+          : t('features.aiStudio.switch.on');
       showToast(t('producer.seriesSettings.aiLevelSavedToast', { level: levelLabel }), undefined, {
         tone: 'success',
       });
@@ -401,9 +411,10 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
             </button>
           </div>
         ) : (
-          <div className='space-y-4 max-w-4xl'>
+          <div className='space-y-5 max-w-5xl'>
             {/* Panel 1: Quy trình sản xuất */}
             <Panel
+              icon={Layers}
               title={t('producer.seriesSettings.pipelineTitle', 'Quy trình sản xuất')}
               note={t('producer.seriesSettings.pipelineNote', 'công đoạn của mỗi trang')}
               className='p-5 space-y-4'
@@ -484,6 +495,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
 
             {/* Panel 1b: Mức AI sinh ảnh (TASK-425.10) */}
             <Panel
+              icon={Sparkles}
               title={t('producer.seriesSettings.aiImageTitle', 'Mức AI sinh ảnh')}
               note={t(
                 'producer.seriesSettings.aiImageNote',
@@ -542,16 +554,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                         data-testid='series-reset-ai-model-pin-btn'
                         disabled={resetAiModelPinMutation.isPending}
                         title='Bỏ ghim sẽ khiến ảnh AI kế tiếp dùng model hiện tại của Studio; phong cách ảnh có thể đổi.'
-                        onClick={() => {
-                          if (
-                            typeof window === 'undefined' ||
-                            window.confirm(
-                              'Bỏ ghim model ảnh AI? Ảnh AI kế tiếp sẽ ghim theo model hiện tại của Studio và phong cách ảnh có thể thay đổi.',
-                            )
-                          ) {
-                            resetAiModelPinMutation.mutate();
-                          }
-                        }}
+                        onClick={() => setConfirmResetAiModelPin(true)}
                         className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50'
                       >
                         Bỏ ghim model
@@ -564,74 +567,21 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   )}
                 </div>
               </div>
-              <div
-                role='radiogroup'
-                aria-label={t('producer.seriesSettings.aiImageTitle', 'Mức AI sinh ảnh')}
-                data-testid='series-ai-image-level-group'
-                className='grid grid-cols-1 md:grid-cols-3 gap-3'
-              >
-                {(
-                  [
-                    {
-                      value: 'Off' as AiImageLevel,
-                      title: t('producer.seriesSettings.aiLevelOffTitle', 'Tắt (mặc định)'),
-                      desc: t(
-                        'producer.seriesSettings.aiLevelOffDesc',
-                        'AI sinh ảnh vắng mặt. Không hiện nút sinh ảnh và không gửi kịch bản/Bible ra ngoài.',
-                      ),
-                    },
-                    {
-                      value: 'SuggestOnly' as AiImageLevel,
-                      title: t('producer.seriesSettings.aiLevelSuggestTitle', 'Chỉ gợi ý'),
-                      desc: t(
-                        'producer.seriesSettings.aiLevelSuggestDesc',
-                        'AI chỉ hiển thị ảnh tham khảo bên cạnh (cỡ xem). Không gắn vào bản nộp, không gắn cờ AI khi phát hành.',
-                      ),
-                    },
-                    {
-                      value: 'DraftPerStep' as AiImageLevel,
-                      title: t('producer.seriesSettings.aiLevelDraftTitle', 'Nháp theo bước'),
-                      desc: t(
-                        'producer.seriesSettings.aiLevelDraftDesc',
-                        'AI tạo nháp đúng công cụ của bước đang làm (Tạo ảnh từ chữ / Lên nét / Tô phẳng). Bản nộp có AI luôn qua Editor duyệt và trang mang cờ AI nếu vào bản cuối.',
-                      ),
-                    },
-                  ] as const
-                ).map((opt) => {
-                  const selected = currentAiImageLevel === opt.value;
-                  return (
-                    <label
-                      key={opt.value}
-                      data-testid={`ai-image-level-${opt.value}`}
-                      className={`flex flex-col gap-1.5 rounded-xl border p-3.5 cursor-pointer transition-colors ${
-                        selected
-                          ? 'border-violet-500 bg-violet-50/70 dark:bg-violet-950/30 ring-1 ring-violet-400/50'
-                          : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700/50'
-                      }`}
-                    >
-                      <span className='flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100'>
-                        <input
-                          type='radio'
-                          name='series-ai-image-level'
-                          value={opt.value}
-                          checked={selected}
-                          disabled={updateAiLevelMutation.isPending}
-                          onChange={() => {
-                            if (opt.value !== currentAiImageLevel) {
-                              updateAiLevelMutation.mutate(opt.value);
-                            }
-                          }}
-                          className='w-4 h-4 accent-violet-600 cursor-pointer'
-                        />
-                        <span>{opt.title}</span>
-                      </span>
-                      <span className='text-xs leading-relaxed text-stone-600 dark:text-stone-400'>
-                        {opt.desc}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+              {/* Q45 (Plan 19): một công tắc ở cấp Series thay cho 3 mức của luồng Artist cũ */}
+              <AiImageSeriesSwitch
+                checked={currentAiImageLevel === 'DraftPerStep'}
+                studioAiEnabled={workspaceUsage?.aiEnabled}
+                disabled={updateAiLevelMutation.isPending}
+                onChange={(next) => updateAiLevelMutation.mutate(next ? 'DraftPerStep' : 'Off')}
+              />
+              {currentAiImageLevel === 'SuggestOnly' && (
+                <p
+                  data-testid='series-ai-legacy-suggest'
+                  className='text-xs text-amber-800 dark:text-amber-300'
+                >
+                  {t('features.aiStudio.switch.legacySuggest')}
+                </p>
+              )}
 
               {/* Công tắc chế độ duyệt ảnh AI ở bước không cổng (TASK-425.40) */}
               <div className='pt-4 border-t border-stone-100 dark:border-stone-800 space-y-2.5'>
@@ -721,90 +671,98 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               </div>
             </Panel>
 
-            {/* Panel 2: Ngôn ngữ phát hành */}
-            <Panel
-              title={t('producer.seriesSettings.languagesTitle', 'Ngôn ngữ phát hành')}
-              note={t('producer.seriesSettings.languagesOriginalNote', {
-                lang: getLanguageToken(originalLang).label,
-              })}
-              className='p-5 space-y-4'
-            >
-              <div className='flex flex-wrap items-center gap-6 pt-1'>
-                {otherLanguages.map((code) => {
-                  const token = getLanguageToken(code);
-                  const isChecked = releaseLangs.includes(code);
-
-                  return (
-                    <label
-                      key={code}
-                      className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
-                    >
-                      <input
-                        type='checkbox'
-                        checked={isChecked}
-                        onChange={() => handleToggleLanguage(code)}
-                        disabled={updateLanguagesMutation.isPending}
-                        className='w-4 h-4 rounded-sm border-studio-line text-orange-600 focus:ring-orange-500/20 cursor-pointer'
-                      />
-                      <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                      <span>{token.label}</span>
-                    </label>
-                  );
+            <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch'>
+              {/* Panel 2: Ngôn ngữ phát hành */}
+              <Panel
+                icon={Globe}
+                title={t('producer.seriesSettings.languagesTitle', 'Ngôn ngữ phát hành')}
+                note={t('producer.seriesSettings.languagesOriginalNote', {
+                  lang: getLanguageToken(originalLang).label,
                 })}
-              </div>
+                className='p-5 space-y-4 flex flex-col justify-between'
+              >
+                <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
+                  {otherLanguages.map((code) => {
+                    const token = getLanguageToken(code);
+                    const isChecked = releaseLangs.includes(code);
 
-              <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-                {t(
-                  'producer.seriesSettings.languagesDisclaimer',
-                  'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
-                )}
-              </p>
-            </Panel>
-
-            {/* Panel 3: Lưu trữ ảnh */}
-            <Panel
-              title={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-              note={
-                isStudioStorage
-                  ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
-                  : series?.title
-              }
-              className='p-5 space-y-3'
-            >
-              <div className='flex items-baseline justify-between'>
-                <div className='flex items-baseline gap-1.5'>
-                  <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                    {usedGb !== null ? `${usedGb} GB` : '—'}
-                  </span>
-                  <span className='text-xs text-studio-ink-subtle font-mono'>
-                    {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
-                  </span>
+                    return (
+                      <label
+                        key={code}
+                        className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
+                      >
+                        <input
+                          type='checkbox'
+                          checked={isChecked}
+                          onChange={() => handleToggleLanguage(code)}
+                          disabled={updateLanguagesMutation.isPending}
+                          className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
+                        />
+                        <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
+                        <span>{token.label}</span>
+                      </label>
+                    );
+                  })}
                 </div>
-                {quotaGb !== null && (
-                  <Badge tone={isAlmostFull ? 'warning' : 'success'}>
-                    {isAlmostFull
-                      ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
-                      : t('producer.seriesSettings.storageNormal', 'Ổn')}
-                  </Badge>
-                )}
-              </div>
 
-              {quotaGb !== null && (
-                <ProgressBar
-                  value={storageRatioPct}
-                  max={100}
-                  tone={isAlmostFull ? 'warning' : 'info'}
-                  label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-                />
-              )}
+                <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
+                  {t(
+                    'producer.seriesSettings.languagesDisclaimer',
+                    'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
+                  )}
+                </p>
+              </Panel>
 
-              <p className='text-xs text-studio-ink-subtle pt-1'>
-                {t(
-                  'producer.seriesSettings.storageHint',
-                  'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
-                )}
-              </p>
-            </Panel>
+              {/* Panel 3: Lưu trữ ảnh */}
+              <Panel
+                icon={HardDrive}
+                title={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
+                note={
+                  isStudioStorage
+                    ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
+                    : series?.title
+                }
+                className='p-5 space-y-3 flex flex-col justify-between'
+              >
+                <div className='space-y-3'>
+                  <div className='flex items-baseline justify-between'>
+                    <div className='flex items-baseline gap-1.5'>
+                      <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
+                        {usedGb !== null ? `${usedGb} GB` : '—'}
+                      </span>
+                      <span className='text-xs text-studio-ink-subtle font-mono'>
+                        {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
+                      </span>
+                    </div>
+                    {quotaGb !== null && (
+                      <Badge tone={isAlmostFull ? 'warning' : 'success'}>
+                        {isAlmostFull
+                          ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
+                          : t('producer.seriesSettings.storageNormal', 'Ổn')}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {quotaGb !== null && (
+                    <ProgressBar
+                      value={storageRatioPct}
+                      max={100}
+                      tone={isAlmostFull ? 'warning' : 'info'}
+                      label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
+                    />
+                  )}
+                </div>
+
+                <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                  {t(
+                    'producer.seriesSettings.storageHint',
+                    'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
+                  )}
+                </p>
+              </Panel>
+            </div>
+
+            <SeriesTranslationSettingsPanel key={seriesId} seriesId={seriesId} />
 
             <div id={TRANSLATION_QUOTA_ANCHOR} className='scroll-mt-4'>
               <ProducerTranslationQuota workspaceId={workspaceId} />
@@ -814,8 +772,6 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
           </div>
         )}
       </div>
-
-      <SeriesTranslationSettingsPanel key={seriesId} seriesId={seriesId} />
 
       {/* Modals */}
       {isPipelineModalOpen && (
@@ -852,6 +808,21 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
           onShowToast={showToast}
         />
       )}
+      <ConfirmDialog
+        isOpen={confirmResetAiModelPin}
+        variant='danger'
+        title='Bỏ ghim model ảnh AI?'
+        description='Ảnh AI kế tiếp sẽ ghim theo model hiện tại của Studio và phong cách ảnh có thể thay đổi.'
+        confirmLabel='Bỏ ghim model'
+        cancelLabel={t('common.actions.cancel')}
+        closeLabel={t('common.actions.close')}
+        confirmDisabled={resetAiModelPinMutation.isPending}
+        onCancel={() => setConfirmResetAiModelPin(false)}
+        onConfirm={() => {
+          setConfirmResetAiModelPin(false);
+          resetAiModelPinMutation.mutate();
+        }}
+      />
     </div>
   );
 };

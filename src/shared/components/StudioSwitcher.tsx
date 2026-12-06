@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users, Loader2 } from 'lucide-react';
+import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
 import { WorkspaceDto, normalizeWorkspaceRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { StudioToneThumb } from '@/shared/views/studio-overview/ScreentoneCover';
 import { studioToneMap } from '@/shared/views/studio-overview/studioTones';
@@ -208,7 +209,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
           <div className='max-h-72 overflow-y-auto custom-scrollbar flex flex-col gap-0.5 px-1 py-1'>
             {loading && workspaces.length === 0 ? (
               <div className='py-6 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle text-xs'>
-                <Loader2 className='w-4 h-4 animate-spin text-orange-600' />
+                <Spinner size='sm' tone='brand' />
                 <span>{t('workspace.studioHub.switcher.loading')}</span>
               </div>
             ) : workspaces.length === 0 ? (

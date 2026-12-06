@@ -50,8 +50,7 @@ import {
 } from 'lucide-react';
 import { seriesService } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
-import { assignmentService } from '@/services/assignment.service';
-import { todosFromMyWork } from '@/shared/lib/myTodos';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { bibleService } from '@/services/bible.service';
 import { useQuery } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
@@ -83,8 +82,7 @@ import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { chapterStatusToPhase } from '@/shared/ui/dashboard/statusTokens';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { EditorBreadcrumb } from './editorBreadcrumb';
-import { LettererBreadcrumb } from './lettererBreadcrumb';
-import { useLettererTodos } from '@/roles/letterer/hooks/useLettererTodos';
+import { ContributorBreadcrumb } from './ContributorBreadcrumb';
 import {
   buildArtistTaskGridUrl,
   buildChapterProductionUrl,
@@ -93,6 +91,7 @@ import {
 } from './routePaths';
 import { studioSwitchPath } from './navSwitchTargets';
 import { SeriesSwitcher } from './SeriesSwitcher';
+import { isMyBibleTodoCell } from '@/shared/lib/myTodos';
 import {
   computeProducerChaptersList,
   getDefaultChapter,
@@ -266,13 +265,13 @@ export function AppShell({
   const isArtist = effectiveRole === 'ARTIST';
   const isCreatorRole = effectiveRole === 'WRITER' || isArtist || isLetterer;
   const isEditorProductionRoute = isEditor && location.pathname.includes('/production');
-  const isLettererProductionRoute =
-    isLetterer &&
+  const isContributorProductionRoute =
+    isCreatorRole &&
     (location.pathname.includes('/production') || location.pathname.includes('/letterer'));
   const chapterId =
     params.chapterId ||
     searchParams.get('chapterId') ||
-    (isEditorProductionRoute || isLettererProductionRoute ? searchParams.get('chapter') : null);
+    (isEditorProductionRoute || isContributorProductionRoute ? searchParams.get('chapter') : null);
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
   const isProducer =
     effectiveRole === 'PRODUCER' ||
@@ -335,14 +334,31 @@ export function AppShell({
     workspaceRole: currentUser?.workspaceRole,
   });
 
-  // Thành viên thường dùng cùng nguồn việc để liệt kê series có việc của mình.
-  const listsOwnSeries = isLetterer || effectiveRole === 'MEMBER';
-  const lettererTodos = useLettererTodos(listsOwnSeries && workspaceId ? workspaceId : '');
+  const listsOwnSeries = isCreatorRole || effectiveRole === 'MEMBER';
+  const {
+    todos,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos(isAccountLevel || Boolean(workspaceId && listsOwnSeries));
+  const { data: myStudioSeries = [] } = useQuery({
+    queryKey: ['me', 'series', workspaceId],
+    queryFn: () => seriesService.getMySeries(workspaceId),
+    enabled: Boolean(workspaceId && listsOwnSeries && !isSeriesContext),
+    staleTime: 60 * 1000,
+  });
+
+  // Q45: mục "AI sinh ảnh" chỉ hiện khi Series đang bật AI (cùng khoá cache với màn Cài đặt Series)
+  const { data: currentSeriesDetail } = useQuery({
+    queryKey: ['series', seriesId],
+    queryFn: () => seriesService.getSeriesById(seriesId!),
+    enabled: Boolean(seriesId && (isProducer || isEditor)),
+    staleTime: 60 * 1000,
+  });
 
   const { data: allWorkspaceSeries = [] } = useQuery({
     queryKey: ['app-shell-series-list', workspaceId],
     queryFn: () => seriesService.getSeriesList(workspaceId!),
-    enabled: Boolean(workspaceId && (isEditor || listsOwnSeries)),
+    enabled: Boolean(workspaceId && isEditor),
     staleTime: 60 * 1000,
   });
 
@@ -362,7 +378,7 @@ export function AppShell({
   const { data: sidebarChaptersData } = useQuery({
     queryKey: ['chapters', seriesId],
     queryFn: () => (seriesId ? chapterService.getChaptersBySeries(seriesId, 1, 100) : null),
-    enabled: Boolean((isEditor || isLetterer || isArtist) && isSeriesContext && seriesId),
+    enabled: Boolean((isEditor || isCreatorRole) && isSeriesContext && seriesId),
   });
 
   const sidebarChapters: ChapterDto[] = useMemo(() => {
@@ -395,18 +411,14 @@ export function AppShell({
   const currentChapter = sidebarChapters.find((c) => c.id === chapterId);
   const currentChapterPhase = currentChapter ? chapterStatusToPhase(currentChapter.status) : null;
 
-  const { data: bibleDesignQueue = [] } = useQuery({
-    queryKey: ['bible-design-queue', seriesId],
-    queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
-    enabled: Boolean((isEditor || isLetterer || isArtist) && isSeriesContext && seriesId),
+  // TASK-44.4: badge Bible = số thẻ Bible của tôi, cùng nguồn ô việc với Bảng việc và Việc của tôi.
+  const { data: myBibleCells } = useQuery({
+    queryKey: ['bible-work-cells', seriesId, 'mine'],
+    queryFn: () => bibleService.getBibleWorkCells(seriesId!, true),
+    enabled: Boolean(!isProducer && isSeriesContext && seriesId),
     staleTime: 30 * 1000,
   });
-  const hasPendingBibleItems = (bibleDesignQueue ?? []).some(
-    (b) => b.reviewStatus === 'ConceptSubmitted' || (b.reviewStatus as unknown) === 2,
-  );
-  const hasBibleItemsToDraw = (bibleDesignQueue ?? []).some(
-    (b) => b.reviewStatus === 'Draft' || b.reviewStatus === 'ReworkRequired',
-  );
+  const myBibleCount = myBibleCells ? myBibleCells.filter(isMyBibleTodoCell).length : undefined;
 
   const { data: accountStudios = [] } = useQuery({
     queryKey: ['workspaces', 'mine'],
@@ -414,18 +426,16 @@ export function AppShell({
     enabled: isAccountLevel,
     staleTime: 60 * 1000,
   });
-  const { data: accountWork = [] } = useQuery({
-    queryKey: ['me', 'work'],
-    queryFn: () => assignmentService.getMyWork(),
-    enabled: isAccountLevel,
-    staleTime: 30 * 1000,
-  });
-  const accountTodoCounts = useMemo(() => {
-    const byStudio: Record<string, number> = {};
-    const todos = todosFromMyWork(accountWork);
-    for (const todo of todos) byStudio[todo.workspaceId] = (byStudio[todo.workspaceId] ?? 0) + 1;
-    return { total: todos.length, byStudio };
-  }, [accountWork]);
+  const todoCounts = useMemo(() => {
+    const byStudio = new Map<string, number>();
+    const bySeries = new Map<string, number>();
+    for (const todo of todos) {
+      byStudio.set(todo.workspaceId, (byStudio.get(todo.workspaceId) ?? 0) + 1);
+      bySeries.set(todo.seriesId, (bySeries.get(todo.seriesId) ?? 0) + 1);
+    }
+    return { byStudio, bySeries };
+  }, [todos]);
+  const countsReady = !todosLoading && !todosError;
 
   // Dynamic configuration based on context
   const getNavSections = () => {
@@ -445,9 +455,12 @@ export function AppShell({
         studios: accountStudios.map((ws) => ({
           id: ws.id,
           name: ws.name,
-          count: accountTodoCounts.byStudio[ws.id] ?? 0,
+          count: countsReady ? todoCounts.byStudio.get(ws.id) : undefined,
         })),
-        counts: { myWork: accountTodoCounts.total, notifications: unreadNotifications },
+        counts: {
+          myWork: countsReady ? todos.length : undefined,
+          notifications: unreadNotifications,
+        },
         canCreateStudio: currentUser.canCreateStudio,
       });
     }
@@ -501,13 +514,11 @@ export function AppShell({
           count: editorQueue.countsBySeries[s.id] ?? 0,
         }));
       } else {
-        navSeries = allWorkspaceSeries
-          .filter((s) => lettererTodos.seriesIdsWithWork.has(s.id))
-          .map((s) => ({
-            id: s.id,
-            title: s.title,
-            count: lettererTodos.seriesTodoCounts[s.id] ?? 0,
-          }));
+        navSeries = myStudioSeries.map((s) => ({
+          id: s.seriesId,
+          title: s.title,
+          count: countsReady ? todoCounts.bySeries.get(s.seriesId) : undefined,
+        }));
       }
     }
 
@@ -516,10 +527,10 @@ export function AppShell({
         ? isSeriesContext
           ? (editorQueue.countsBySeries[seriesId!] ?? 0)
           : editorQueue.queue.length
-        : isCreatorRole
+        : isCreatorRole && countsReady
           ? isSeriesContext
-            ? (lettererTodos.seriesTodoCounts[seriesId!] ?? 0)
-            : lettererTodos.todos.length
+            ? todoCounts.bySeries.get(seriesId!)
+            : todoCounts.byStudio.get(workspaceId)
           : undefined;
 
     return buildNav({
@@ -536,14 +547,11 @@ export function AppShell({
         people: navRole === 'PRODUCER' ? workspaceMembers.length : undefined,
         chapterProduction: productionCount,
       },
-      bible:
-        navRole === 'PRODUCER'
-          ? { pending: hasPendingBible }
-          : {
-              pending: navRole !== 'ARTIST' && hasPendingBibleItems,
-              needsDrawing: navRole === 'ARTIST' && hasBibleItemsToDraw,
-            },
+      bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
+      aiImage: Boolean(
+        currentSeriesDetail?.aiImageLevel && currentSeriesDetail.aiImageLevel !== 'Off',
+      ),
     });
   };
 
@@ -923,14 +931,16 @@ export function AppShell({
                   )
                 }
               />
-            ) : effectiveRole === 'LETTERER' ? (
-              <LettererBreadcrumb
+            ) : isCreatorRole && (isContributorProductionRoute || !chapterId) ? (
+              <ContributorBreadcrumb
+                role={effectiveRole as 'WRITER' | 'ARTIST' | 'LETTERER'}
                 workspaceId={workspaceId}
                 activeWorkspace={activeWorkspace}
                 activeSeries={effectiveActiveSeries}
                 seriesId={seriesId}
                 chapterId={chapterId}
                 chapterNumberLabel={chapterNumberLabel}
+                chapterPhase={currentChapterPhase}
                 location={location}
                 isStudioHome={isStudioHome}
                 onSelectStudio={(ws) => navigate(studioSwitchPath(location.pathname, ws.id))}

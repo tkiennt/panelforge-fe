@@ -5,7 +5,7 @@
     <script>
       // Đặt chế độ màu trước khi React chạy để không nháy nền sáng (khoá giống src/app/colorMode.ts).
       (function () {
-        if ('%VITE_ENABLE_DARK_MODE%' !== 'true') return;
+        if ('%VITE_ENABLE_DARK_MODE%' === 'false') return;
         try {
           var mode = localStorage.getItem('pf.color-mode');
           var dark =
@@ -32,7 +32,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Mali:wght@400;500;600;700&family=Patrick+Hand&family=Patrick+Hand+SC&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Dela+Gothic+One&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Mali:wght@400;500;600;700&family=Patrick+Hand&family=Patrick+Hand+SC&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body class="antialiased">
     <div id="root"></div>

@@ -435,32 +435,33 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
       closeLabel={t('seriesIdentity.closeNoSave')}
       size='lg'
       title={title}
+      description={`${isAvatar ? t('seriesIdentity.avatarRuleHint') : t('seriesIdentity.bannerRuleHint')} · ${SERIES_IMAGE_RULES.label(coverLimit.maxMb)}. ${t('seriesIdentity.applyHint')}`}
       dismissible={!saving}
-    >
-      <div
-        data-testid={`series-${kind}-dialog`}
-        className='w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-studio-paper-card border border-studio-line rounded-2xl shadow-2xl p-5 space-y-4'
-      >
-        <div className='flex items-start justify-between gap-3'>
-          <div>
-            <h2 id='series-image-dialog-title' className='text-base font-bold text-studio-ink'>
-              {title}
-            </h2>
-            <p className='text-xs text-studio-ink-muted mt-0.5'>
-              {isAvatar ? t('seriesIdentity.avatarRuleHint') : t('seriesIdentity.bannerRuleHint')} ·{' '}
-              {SERIES_IMAGE_RULES.label(coverLimit.maxMb)}. {t('seriesIdentity.applyHint')}
-            </p>
-          </div>
+      data-testid={`series-${kind}-dialog`}
+      footer={
+        <>
           <button
             type='button'
             onClick={close}
             disabled={saving}
-            aria-label={t('seriesIdentity.closeNoSave')}
-            className={`p-1.5 rounded-lg text-studio-ink-muted hover:bg-studio-paper cursor-pointer ${ring}`}
+            className={`min-h-9 px-4 rounded-lg border border-studio-line bg-studio-paper-pure text-sm font-semibold text-studio-ink-muted hover:bg-studio-paper cursor-pointer disabled:opacity-50 ${ring}`}
           >
-            <X className='w-4 h-4' />
+            {t('seriesIdentity.cancel')}
           </button>
-        </div>
+          <button
+            type='button'
+            onClick={() => void apply()}
+            disabled={!choice || saving}
+            data-testid='series-image-apply'
+            className={`min-h-9 px-4 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-sm font-semibold text-studio-accent-ink inline-flex items-center gap-1.5 cursor-pointer disabled:bg-studio-track disabled:text-studio-ink-subtle disabled:cursor-not-allowed ${ring}`}
+          >
+            {saving && <Spinner size='sm' tone='current' />}
+            {saving ? t('seriesIdentity.saving') : t('seriesIdentity.apply')}
+          </button>
+        </>
+      }
+    >
+      <div className='space-y-4'>
 
         {/* Khung xem trước & Tùy chỉnh chế độ hiển thị */}
         <div className='space-y-3'>
@@ -658,26 +659,6 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
           </Alert>
         )}
 
-        <div className='flex justify-end gap-2'>
-          <button
-            type='button'
-            onClick={close}
-            disabled={saving}
-            className={`min-h-9 px-4 rounded-lg border border-studio-line bg-studio-paper-pure text-sm font-semibold text-studio-ink-muted hover:bg-studio-paper cursor-pointer disabled:opacity-50 ${ring}`}
-          >
-            {t('seriesIdentity.cancel')}
-          </button>
-          <button
-            type='button'
-            onClick={() => void apply()}
-            disabled={!choice || saving}
-            data-testid='series-image-apply'
-            className={`min-h-9 px-4 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-sm font-semibold text-studio-accent-ink inline-flex items-center gap-1.5 cursor-pointer disabled:bg-studio-track disabled:text-studio-ink-subtle disabled:cursor-not-allowed ${ring}`}
-          >
-            {saving && <Spinner size='sm' tone='current' />}
-            {saving ? t('seriesIdentity.saving') : t('seriesIdentity.apply')}
-          </button>
-        </div>
       </div>
     </Modal>
   );

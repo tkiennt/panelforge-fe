@@ -17,6 +17,7 @@ import { chapterService, type ScriptVersionRow } from '@/services/chapter.servic
 import { chapterCastService } from '@/services/chapterCast.service';
 import { bibleService } from '@/services/bible.service';
 import { buildScriptReviewUrl } from '@/app/routePaths';
+import { UnifiedScriptReader } from '@/shared/features/production/UnifiedScriptReader';
 import { ScriptBibleSubTab } from './ScriptBibleSubTab';
 
 export interface ScriptTabProps {
@@ -144,8 +145,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
               {t('production.scriptTab.statusFrozen', 'Đã khoá')}
             </Badge>
           ) : isInReview ? (
-            <Badge tone='warning'>
-              {t('production.scriptTab.statusInReview', 'Chờ Editor duyệt')}
+            <Badge tone='info'>
+              {t('production.scriptTab.statusInReview', 'Đã nộp')}
             </Badge>
           ) : isDraft ? (
             <Badge tone='neutral'>
@@ -198,8 +199,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
           )}
 
           {!scriptLoading && !scriptError && isDraft && (
-            <div className='p-12 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
-              <FileText className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
+            <div className='p-12 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center space-y-3'>
+              <FileText className='w-10 h-10 mx-auto text-studio-ink-faint dark:text-stone-600' />
               <p className='text-xs text-studio-ink-muted dark:text-stone-400 max-w-md mx-auto'>
                 {t(
                   'production.scriptTab.draftWithoutWriter',
@@ -207,6 +208,13 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                   'Writer đang viết kịch bản Ch.{number} — chưa có bản nộp để xem.',
                 )}
               </p>
+              <button
+                type='button'
+                onClick={() => setActiveSubTab('bible')}
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 text-xs font-medium text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 cursor-pointer transition-colors'
+              >
+                {t('production.scriptTab.viewBibleWhileWaiting', 'Xem Series Bible')}
+              </button>
             </div>
           )}
 
@@ -227,82 +235,24 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
 
           {!scriptLoading && !scriptError && !isDraft && scriptDetail && pagesMap.length > 0 && (
             <div className='grid grid-cols-1 md:grid-cols-[1fr_280px] gap-4 items-start'>
-              <Panel className='p-3 sm:p-4 space-y-4'>
-                {pagesMap.map(([pageNum, rows]) => (
-                  <div key={pageNum} className='space-y-1.5'>
-                    <div className='pt-2 pb-1 border-b border-studio-line-soft dark:border-stone-800'>
-                      <span className='text-xs font-bold text-orange-600 dark:text-orange-500'>
-                        {t('production.scriptTab.pageHeading', { page: pageNum }, 'Trang {page}')}
-                      </span>
-                    </div>
-
-                    <div className='space-y-0.5'>
-                      {rows.map((row, idx) => {
-                        const rawType = (row.type || '').trim().toLowerCase();
-                        const isActionOrNarration =
-                          rawType === 'action' || rawType === 'narration' || rawType === 'sfx';
-                        const charName = (row.label || '').trim();
-                        const matchingChar = charName
-                          ? characters.find((c) => c.name.toLowerCase() === charName.toLowerCase())
-                          : null;
-                        const compliant = matchingChar ? isCharacterCompliant(matchingChar) : false;
-                        const showWarning = !isBibleLoadingOrError && !compliant && matchingChar;
-
-                        return (
-                          <div
-                            key={row.key || `row-${pageNum}-${idx}`}
-                            className='grid grid-cols-[34px_96px_1fr] items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-studio-paper-warm dark:hover:bg-stone-800/50 text-xs transition-colors'
-                          >
-                            <div className='text-studio-ink-faint dark:text-stone-500 font-mono select-none'>
-                              {row.panel && row.panel > 0 ? `K${row.panel}` : ''}
-                            </div>
-
-                            <div className='truncate'>
-                              {isActionOrNarration ? (
-                                <span className='text-studio-ink-faint dark:text-stone-500 italic font-medium'>
-                                  {t('production.scriptTab.descriptionLabel', 'Mô tả')}
-                                </span>
-                              ) : (
-                                <button
-                                  type='button'
-                                  onClick={() => {
-                                    if (charName) {
-                                      setActiveSubTab('bible');
-                                      setSelectedCharName(charName);
-                                    }
-                                  }}
-                                  className={`text-left font-semibold truncate cursor-pointer transition-colors ${
-                                    showWarning
-                                      ? 'text-amber-700 dark:text-amber-400 hover:underline'
-                                      : 'text-studio-ink dark:text-stone-200 hover:text-orange-600 dark:hover:text-orange-400'
-                                  }`}
-                                  title={t(
-                                    'production.scriptTab.viewInBibleTitle',
-                                    { name: charName },
-                                    'Xem {name} trong Series Bible',
-                                  )}
-                                >
-                                  {charName}
-                                  {showWarning && ' !'}
-                                </button>
-                              )}
-                            </div>
-
-                            <div
-                              className={
-                                isActionOrNarration
-                                  ? 'italic text-studio-ink-subtle dark:text-stone-400 break-words'
-                                  : 'text-studio-ink dark:text-stone-200 break-words'
-                              }
-                            >
-                              {row.text}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+              <Panel className='p-3 sm:p-4'>
+                <UnifiedScriptReader
+                  rows={scriptDetail.rows || []}
+                  showPageHeaders={true}
+                  onSelectCharacter={(name) => {
+                    setActiveSubTab('bible');
+                    setSelectedCharName(name);
+                  }}
+                  warningCharacterNames={
+                    isBibleLoadingOrError
+                      ? undefined
+                      : new Set(
+                          characters
+                            .filter((c) => !isCharacterCompliant(c))
+                            .map((c) => c.name.toLowerCase()),
+                        )
+                  }
+                />
               </Panel>
 
               <div className='md:sticky md:top-4'>

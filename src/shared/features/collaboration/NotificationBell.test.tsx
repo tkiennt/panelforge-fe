@@ -259,7 +259,7 @@ describe('NotificationBell', () => {
     expect(notificationService.markAsRead).toHaveBeenCalledWith('n-v3');
     await waitFor(() =>
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-v3',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-v3&tab=grid',
       ),
     );
   });
@@ -292,7 +292,7 @@ describe('NotificationBell', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('location')).toHaveTextContent(
-          '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-42',
+          '/workspaces/ws-1/series/se-1/production?chapter=chap-42&tab=grid',
         );
       });
       expect(screen.getByTestId('location').textContent).not.toContain('my-work');
@@ -455,7 +455,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-ready-lock'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-2/series/se-other/workspace?chapterId=chap-lock',
+        '/workspaces/ws-2/series/se-other/production?chapter=chap-lock&tab=grid',
       );
     });
 
@@ -464,7 +464,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-stale-cells'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-stale',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-stale&tab=grid',
       );
     });
 
@@ -473,7 +473,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-lot-escalated'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-escalated',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-escalated&tab=grid',
       );
     });
   });
@@ -675,7 +675,7 @@ describe('NotificationBell', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-loop',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-loop&tab=grid',
       );
     });
   });

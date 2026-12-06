@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   balloonRequestsByCell,
+  layerZIndex,
   measureCell,
   planOverflowFix,
   SFX_MAX_BOX_GROWTH,
@@ -9,21 +10,20 @@ import {
 import { MIN_LETTERING_FONT_PX } from '@/shared/lib/lettering/letteringPrimitives';
 import type { TranslationWorkspacePageDto } from '@/services/chapter-edition.service';
 
-const clean = { saveKind: 'saved' as const, conflicts: 0, untranslated: 0, overflow: 0 };
+const clean = { saveKind: 'saved' as const, conflicts: 0, untranslated: 0 };
 
 describe('submitBlockOf (L12 chặn nộp trang dịch)', () => {
-  it('không chặn khi trang đã lưu, không xung đột, đủ câu, không tràn, không lệch nguồn', () => {
+  it('không chặn khi trang đã lưu, không xung đột, đủ câu', () => {
     expect(submitBlockOf(clean)).toBeNull();
     expect(submitBlockOf({ ...clean, saveKind: 'idle' })).toBeNull();
   });
 
-  it('xét theo thứ tự: đang lưu > lỗi lưu > xung đột > câu trống > tràn > lệch nguồn', () => {
-    const all = { conflicts: 1, untranslated: 2, overflow: 1 };
+  it('xét theo thứ tự: đang lưu > lỗi lưu > xung đột > câu trống', () => {
+    const all = { conflicts: 1, untranslated: 2 };
     expect(submitBlockOf({ ...all, saveKind: 'saving' })).toBe('saving');
     expect(submitBlockOf({ ...all, saveKind: 'error' })).toBe('saveError');
     expect(submitBlockOf({ ...all, saveKind: 'saved' })).toBe('conflict');
     expect(submitBlockOf({ ...all, saveKind: 'saved', conflicts: 0 })).toBe('untranslated');
-    expect(submitBlockOf({ ...clean, overflow: 1 })).toBe('overflow');
   });
 });
 
@@ -104,5 +104,41 @@ describe('planOverflowFix (LTD-19 sửa lố)', () => {
     const fix = planOverflowFix(long + long, el('SFX', 40, 30), true);
     expect(fix.overflow).toBe(true);
     expect(fix.box?.width).toBe(Math.round(40 * SFX_MAX_BOX_GROWTH));
+  });
+});
+
+describe('layerZIndex (TASK-14.1 đổi thứ tự lớp SFX)', () => {
+  const cells = [
+    { key: 'a', element: { zIndex: 1 } },
+    { key: 'sfx', element: { zIndex: 2 } },
+    { key: 'b', element: { zIndex: 3 } },
+  ] as never;
+
+  it('Lên trên: vượt bóng cao nhất', () => {
+    expect(layerZIndex(cells, 'sfx', 'front')).toBe(4);
+  });
+
+  it('Xuống dưới: dưới bóng thấp nhất, không âm', () => {
+    expect(layerZIndex(cells, 'sfx', 'back')).toBe(0);
+    expect(
+      layerZIndex(
+        [
+          { key: 'a', element: { zIndex: 0 } },
+          { key: 'sfx', element: { zIndex: 2 } },
+        ] as never,
+        'sfx',
+        'back',
+      ),
+    ).toBeNull();
+  });
+
+  it('đã ở trên cùng / dưới cùng thì không đổi', () => {
+    expect(layerZIndex(cells, 'b', 'front')).toBeNull();
+    expect(layerZIndex(cells, 'a', 'back')).toBeNull();
+  });
+
+  it('trang chỉ có một bóng thì không đổi', () => {
+    const single = [{ key: 'sfx', element: { zIndex: 1 } }] as never;
+    expect(layerZIndex(single, 'sfx', 'front')).toBeNull();
   });
 });

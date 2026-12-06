@@ -20,7 +20,7 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
-import { Badge, EmptyState, SearchInput, Spinner } from '@/shared/ui';
+import { Badge, DataTable, EmptyState, SearchInput, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export type SeriesPublishingTab = 'matrix' | 'editions' | 'pricing' | 'chapters';
@@ -426,28 +426,31 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           }
         />
       ) : (
-        <div className='rounded-2xl border border-studio-line bg-studio-paper-pure overflow-x-auto shadow-2xs'>
-          <table className='w-full text-xs border-collapse min-w-[640px]'>
-            <thead className='bg-studio-paper-warm border-b border-[#E7E2D7] sticky top-0 z-10'>
-              <tr>
-                <th className='text-left font-bold text-studio-ink-muted px-4 py-3 sticky left-0 bg-studio-paper-warm z-20 border-r border-[#E7E2D7] min-w-[200px]'>
-                  {isEn ? 'Source Chapter' : 'Chương gốc'}
+        <DataTable
+          minWidth={640}
+          density='compact'
+          wrapperClassName='rounded-2xl border border-studio-line bg-studio-paper-pure shadow-2xs'
+        >
+          <thead className='sticky top-0 z-10'>
+            <tr>
+              <th className='text-left font-bold text-studio-ink-muted sticky left-0 bg-studio-paper-warm z-20 border-r border-studio-line-soft min-w-[200px]'>
+                {isEn ? 'Source Chapter' : 'Chương gốc'}
+              </th>
+              {visibleLanguages.map((langCode) => (
+                <th
+                  key={langCode}
+                  className='text-left font-bold text-studio-ink min-w-[230px]'
+                >
+                  <div className='flex items-center gap-1.5'>
+                    <span>{formatContentLanguageName(langCode, uiLang)}</span>
+                    {langCode === originalLanguage && (
+                      <Badge tone='brand' size='sm' className='font-bold uppercase'>
+                        {isEn ? 'Source' : 'Gốc'}
+                      </Badge>
+                    )}
+                  </div>
                 </th>
-                {visibleLanguages.map((langCode) => (
-                  <th
-                    key={langCode}
-                    className='text-left font-bold text-studio-ink px-4 py-3 min-w-[230px]'
-                  >
-                    <div className='flex items-center gap-1.5'>
-                      <span>{formatContentLanguageName(langCode, uiLang)}</span>
-                      {langCode === originalLanguage && (
-                        <span className='px-1.5 py-0.5 rounded bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-bold uppercase'>
-                          {isEn ? 'Source' : 'Gốc'}
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                ))}
+              ))}
               </tr>
             </thead>
             <tbody className='divide-y divide-[#F0ECE3]'>
@@ -488,8 +491,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 );
               })}
             </tbody>
-          </table>
-        </div>
+        </DataTable>
       )}
     </div>
   );

@@ -53,6 +53,7 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'BibleConceptSubmitted',
   'BibleConceptReworkRequested',
   'BibleCanonLocked',
+  'BibleDesignAssigned',
   'ReworkLoopWarning',
   'BibleChangeAffectsChapters',
   'AiRunCompleted',

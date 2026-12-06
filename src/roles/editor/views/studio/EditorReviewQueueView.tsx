@@ -33,7 +33,7 @@ const WAIT_TONE_CLASS: Record<string, string> = {
 };
 
 const filterFieldClass =
-  'h-8 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200';
+  'h-9 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-stone-400 focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-500';
 
 interface FilterOption {
   value: string;
@@ -129,11 +129,15 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   activeProjectRoles,
   seriesRoles,
 }) => {
-  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
+  const { workspaceId = '', seriesId: paramSeriesId } = useParams<{
+    workspaceId: string;
+    seriesId?: string;
+  }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, lang } = useTranslation('workspace');
 
-  const selectedSeriesId = searchParams.get('series') || 'all';
+  const isSeriesScoped = Boolean(paramSeriesId);
+  const selectedSeriesId = paramSeriesId || searchParams.get('series') || 'all';
   const selectedChapterId = selectedSeriesId === 'all' ? null : searchParams.get('chapter');
   const rawKind = searchParams.get('kind');
   const selectedKind = KINDS.find((k) => k === rawKind) ?? null;
@@ -278,15 +282,24 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   const handleChapterFilterChange = (id: string) =>
     updateParams((next) => setParam(next, 'chapter', id));
   const handleKindFilterChange = (id: string) => updateParams((next) => setParam(next, 'kind', id));
-  const hasFilters = selectedSeriesId !== 'all' || Boolean(selectedChapterId || selectedKind);
+  const hasFilters =
+    (!isSeriesScoped && selectedSeriesId !== 'all') || Boolean(selectedChapterId || selectedKind);
   const clearFilters = () =>
     updateParams((next) => {
-      next.delete('series');
+      if (!isSeriesScoped) next.delete('series');
       next.delete('chapter');
       next.delete('kind');
     });
 
   const localeStr = lang;
+
+  const overdueCount = useMemo(
+    () =>
+      filteredQueue.filter(
+        (item) => waitTone(item.waitingSince, mountedAt) === 'bad',
+      ).length,
+    [filteredQueue, mountedAt],
+  );
 
   const renderCard = (item: EditorQueueItem, idx: number) => {
     const kindToken = editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
@@ -300,13 +313,14 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
       item.heldByUserId && item.heldByUserId !== resolvedUserId
         ? item.heldByName || t('editorReviewQueue.otherEditor', 'Editor khác')
         : null;
+    const showFooter = !isSeriesScoped || Boolean(item.fromUserName);
 
     return (
       <Link
         key={item.id ?? `queue-card-${idx}`}
         to={targetHref}
         className={cn(
-          'block p-3 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-studio-ink group dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600',
+          'block p-3.5 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-studio-ink group dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600',
           heldByOther && 'opacity-60 hover:opacity-100',
         )}
         data-testid={`queue-card-${item.id ?? idx}`}
@@ -339,7 +353,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
           </span>
           {waitStr && (
             <span
-              className={cn('text-xs truncate', WAIT_TONE_CLASS[tone])}
+              className={cn('text-xs truncate tabular-nums', WAIT_TONE_CLASS[tone])}
               data-wait-tone={tone}
               data-testid={`wait-chip-${item.id ?? idx}`}
             >
@@ -349,35 +363,41 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         </div>
 
         {/* Dòng 2: Tiêu đề */}
-        <div className='text-xs font-bold text-studio-ink dark:text-stone-100 mt-2 line-clamp-1 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors'>
+        <div className='text-sm font-semibold leading-snug text-studio-ink dark:text-stone-100 mt-2.5 line-clamp-1 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors'>
           {displayTitle}
         </div>
 
         {/* Dòng 3: Phụ đề */}
-        <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-0.5 line-clamp-2'>
+        <div className='text-xs text-studio-ink-muted dark:text-stone-400 mt-0.5 line-clamp-2'>
           {displaySubtitle}
         </div>
 
-        {/* Chân thẻ: Tên series bên trái, avatar + người nộp bên phải */}
-        <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400 mt-2.5 pt-2 border-t border-studio-line-soft dark:border-stone-800/60'>
-          <span className='font-medium truncate max-w-[140px] text-studio-ink-muted dark:text-stone-400'>
-            {item.seriesTitle || '—'}
-          </span>
-          <div className='flex items-center gap-1.5 shrink-0'>
-            {item.fromUserName && (
-              <>
-                <AvatarInitials
-                  name={item.fromUserName}
-                  id={item.fromUserId ?? item.fromUserName}
-                  size={20}
-                />
-                <span className='text-studio-ink-muted dark:text-stone-300 text-xs truncate max-w-[90px]'>
-                  {item.fromUserName}
-                </span>
-              </>
+        {/* Chân thẻ: ẩn tên series khi đang ở trong chính series đó để tránh lặp thông tin */}
+        {showFooter && (
+          <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400 mt-3 pt-2 border-t border-studio-line-soft dark:border-stone-800/60'>
+            {!isSeriesScoped ? (
+              <span className='font-medium truncate max-w-[140px] text-studio-ink-muted dark:text-stone-400'>
+                {item.seriesTitle || '—'}
+              </span>
+            ) : (
+              <span />
             )}
+            <div className='flex items-center gap-1.5 shrink-0'>
+              {item.fromUserName && (
+                <>
+                  <AvatarInitials
+                    name={item.fromUserName}
+                    id={item.fromUserId ?? item.fromUserName}
+                    size={20}
+                  />
+                  <span className='text-studio-ink-muted dark:text-stone-300 text-xs truncate max-w-[120px]'>
+                    {item.fromUserName}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {heldByOther && (
           <div
             className='mt-2 text-xs font-medium text-amber-800 dark:text-amber-400'
@@ -426,13 +446,35 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
   return (
     <div
-      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-studio-ink dark:text-stone-100'
+      className='space-y-4 px-7 pb-10 pt-5 max-md:p-4 text-studio-ink dark:text-stone-100'
       data-testid='editor-review-queue-view'
     >
       {/* 1. Header */}
       <PageHeader
         title={t('editorReviewQueue.title', 'Cần duyệt')}
         description={t('editorReviewQueue.subtitle', 'Nhóm theo giai đoạn · chờ lâu nhất trước')}
+        actions={
+          !editorQueue.isLoading && filteredQueue.length > 0 ? (
+            <div className='flex items-center gap-2 text-xs tabular-nums'>
+              <span className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1 font-semibold text-studio-ink-muted dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300'>
+                {t(
+                  'editorReviewQueue.totalPending',
+                  { count: filteredQueue.length },
+                  `${filteredQueue.length} chờ duyệt`,
+                )}
+              </span>
+              {overdueCount > 0 && (
+                <span className='rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300'>
+                  {t(
+                    'editorReviewQueue.overdueCount',
+                    { count: overdueCount },
+                    `${overdueCount} chờ quá 2 ngày`,
+                  )}
+                </span>
+              )}
+            </div>
+          ) : undefined
+        }
       />
 
       {/* 2. Lỗi nếu có */}
@@ -455,17 +497,19 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
       {/* 3. Bộ lọc Series ▸ Chương ▸ Loại trên URL (?series=&chapter=&kind=) */}
       <div className='flex flex-wrap items-end gap-3 pt-1' data-testid='review-queue-filters'>
-        <QueueFilterSelect
-          label={t('editorReviewQueue.filterSeries', 'Series')}
-          allLabel={withCount(
-            t('editorReviewQueue.allSeries', 'Tất cả series'),
-            sanitizedQueue.length,
-          )}
-          value={selectedSeriesId === 'all' ? '' : selectedSeriesId}
-          options={seriesOptions}
-          testId='review-queue-series-filter'
-          onChange={handleSeriesFilterChange}
-        />
+        {!isSeriesScoped && (
+          <QueueFilterSelect
+            label={t('editorReviewQueue.filterSeries', 'Series')}
+            allLabel={withCount(
+              t('editorReviewQueue.allSeries', 'Tất cả series'),
+              sanitizedQueue.length,
+            )}
+            value={selectedSeriesId === 'all' ? '' : selectedSeriesId}
+            options={seriesOptions}
+            testId='review-queue-series-filter'
+            onChange={handleSeriesFilterChange}
+          />
+        )}
         <QueueFilterSelect
           label={t('editorReviewQueue.filterChapter', 'Chương')}
           allLabel={t('editorReviewQueue.allChapters', 'Tất cả chương')}
@@ -520,7 +564,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             return (
               <div
                 key={phase.key}
-                className='flex flex-col bg-studio-paper-warm/70 dark:bg-stone-900/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800 min-h-[360px]'
+                className='flex flex-col bg-studio-paper-warm/70 dark:bg-stone-900/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800 min-h-[180px]'
                 data-testid={`queue-column-${phase.key}`}
               >
                 {/* Header cột */}
@@ -535,7 +579,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       {t(phase.labelKey, phase.defaultLabel)}
                     </span>
                     <span
-                      className='text-xs font-semibold text-studio-ink-subtle dark:text-stone-400'
+                      className='text-xs font-semibold tabular-nums text-studio-ink-subtle dark:text-stone-400'
                       data-testid={`column-count-${phase.key}`}
                     >
                       {phaseItems.length}
@@ -547,7 +591,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                 <div className='space-y-2.5 flex-1'>
                   {cards.length === 0 ? (
                     <div
-                      className='py-10 text-center text-xs text-studio-ink-faint dark:text-stone-500'
+                      className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'
                       data-testid={`column-empty-${phase.key}`}
                     >
                       {t('editorReviewQueue.emptyColumn', 'Không có mục nào chờ bạn')}
@@ -596,7 +640,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                             <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-0.5 line-clamp-1'>
                               {displaySubtitle}
                             </div>
-                            {item.seriesTitle && (
+                            {!isSeriesScoped && item.seriesTitle && (
                               <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-1 truncate'>
                                 {item.seriesTitle}
                               </div>

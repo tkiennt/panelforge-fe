@@ -714,13 +714,31 @@ export function useTranslationDesk({
   /** Esc trong ô: bỏ nháp, trả về chữ đã lưu gần nhất. */
   const revertText = (cell: TranslationCell) => dropDraft(cell.key);
 
-  const requestSuggestion = async (cell: TranslationCell) => {
+  const applySuggestedText = (cell: TranslationCell, text: string, token: string) =>
+    guardEdit(() => {
+      if (suggestionScopeRef.current !== suggestionScope) return;
+      acceptedTokens.current[`${suggestionScope}/${cell.key}`] = token;
+      pushUndo({
+        key: cell.key,
+        kind: 'text',
+        before: snapshot(cell, 'text'),
+        after: { text },
+        at: Date.now(),
+      });
+      applyPatch(cell.key, { text });
+      dropSuggestion(cell.key);
+    });
+
+  const requestSuggestion = async (
+    cell: TranslationCell,
+    options?: { applyDirectly?: boolean },
+  ): Promise<{ cell: TranslationCell; text: string } | null> => {
     const sourceId = cell.element.sourceElementId;
-    if (!chapterId || !page || !sourceId || readOnly || suggesting[cell.key]) return;
+    if (!chapterId || !page || !sourceId || readOnly || suggesting[cell.key]) return null;
     const sourceText = page.sourceElements
       .find((source) => source.elementId === sourceId)
       ?.text?.trim();
-    if (!sourceText) return;
+    if (!sourceText) return null;
     setSuggesting((s) => ({ ...s, [cell.key]: true }));
     try {
       const result = await chapterEditionService.suggestTranslation(
@@ -729,25 +747,34 @@ export function useTranslationDesk({
         page.pageId,
         sourceId,
       );
-      if (suggestionScopeRef.current !== suggestionScope) return;
+      if (suggestionScopeRef.current !== suggestionScope) return null;
       if (result.sourceText !== sourceText) {
         void workspaceQuery.refetch();
         toast.warning(t('production.lettererTranslate.sourceChanged'));
-        return;
+        return null;
+      }
+      if (options?.applyDirectly && result.text.trim()) {
+        applySuggestedText(cell, result.text, result.acceptanceToken);
+        return { cell, text: result.text };
       }
       suggestionTokens.current[cell.key] = result.acceptanceToken;
       suggestionMeta.current[cell.key] = { at: Date.now(), sourceText };
       setSuggestions((s) => ({ ...s, [cell.key]: result.text }));
+      return null;
     } catch (err) {
       toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
+      return null;
     } finally {
       if (suggestionScopeRef.current === suggestionScope)
         setSuggesting((s) => ({ ...s, [cell.key]: false }));
     }
   };
-  const requestBatchSuggestions = async (selected: TranslationCell[]) => {
-    if (!chapterId || !page || readOnly || ws?.strategy === 'Manual') return;
-    const keysById = new Map<string, string>();
+  const requestBatchSuggestions = async (
+    selected: TranslationCell[],
+    options?: { applyDirectly?: boolean },
+  ): Promise<{ cell: TranslationCell; text: string }[]> => {
+    if (!chapterId || !page || readOnly || ws?.strategy === 'Manual') return [];
+    const cellsById = new Map<string, TranslationCell>();
     for (const cell of selected) {
       const sourceId = cell.element.sourceElementId;
       if (
@@ -755,41 +782,54 @@ export function useTranslationDesk({
         !suggesting[cell.key] &&
         page.sourceElements.some((s) => s.elementId === sourceId && s.text?.trim())
       )
-        keysById.set(sourceId, cell.key);
+        cellsById.set(sourceId, cell);
     }
-    if (keysById.size === 0) return;
-    const keys = [...keysById.values()];
+    if (cellsById.size === 0) return [];
+    const keys = [...cellsById.values()].map((c) => c.key);
     setSuggesting((s) => ({ ...s, ...Object.fromEntries(keys.map((key) => [key, true])) }));
     try {
       const batch = await chapterEditionService.requestTranslationBatch(
         chapterId,
         lang,
         page.pageId,
-        [...keysById.keys()],
+        [...cellsById.keys()],
       );
-      if (suggestionScopeRef.current !== suggestionScope) return;
+      if (suggestionScopeRef.current !== suggestionScope) return [];
       const next: Record<string, string> = {};
       for (const item of batch.elements) {
-        const key = keysById.get(item.elementId);
+        const cell = cellsById.get(item.elementId);
         if (
-          !key ||
+          !cell ||
           page.sourceElements.find((s) => s.elementId === item.elementId)?.text?.trim() !==
             item.sourceText
         ) {
           void workspaceQuery.refetch();
           toast.warning(t('production.lettererTranslate.sourceChanged'));
-          return;
+          return [];
         }
-        next[key] = item.text;
+        next[cell.key] = item.text;
+      }
+      if (options?.applyDirectly) {
+        const applied: { cell: TranslationCell; text: string }[] = [];
+        for (const item of batch.elements) {
+          const cell = cellsById.get(item.elementId)!;
+          if (item.text.trim()) {
+            applySuggestedText(cell, item.text, item.acceptanceToken);
+            applied.push({ cell, text: item.text });
+          }
+        }
+        return applied;
       }
       for (const item of batch.elements) {
-        const key = keysById.get(item.elementId)!;
+        const key = cellsById.get(item.elementId)!.key;
         suggestionTokens.current[key] = item.acceptanceToken;
         suggestionMeta.current[key] = { at: Date.now(), sourceText: item.sourceText };
       }
       setSuggestions((s) => ({ ...s, ...next }));
+      return [];
     } catch (err) {
       toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
+      return [];
     } finally {
       if (suggestionScopeRef.current === suggestionScope)
         setSuggesting((s) => ({ ...s, ...Object.fromEntries(keys.map((key) => [key, false])) }));

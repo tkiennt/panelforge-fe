@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  getApprovableLetteringTask,
   getApprovablePageTasks,
   getTargetTaskForLayer,
   getApprovalBlockReason,
@@ -482,6 +483,40 @@ describe('pageReviewRules', () => {
         formatBlockReason({ code: 'HELD_BY_OTHER', params: { reviewerName: 'Hồng Đào' } }, mockT),
       ).toBe('Hồng Đào đang duyệt');
       expect(formatBlockReason(null, mockT)).toBeNull();
+    });
+  });
+
+  describe('duyệt & trả sửa bóng thoại độc lập', () => {
+    const stages = [
+      { id: 's-pencil', name: 'Pencil', stageOrder: 1, isApprovalGate: true, allowedRole: 'Artist' },
+      { id: 's-letter', name: 'Lettering', stageOrder: 2, allowedRole: 'Letterer' },
+    ] as any;
+
+    it('getApprovableLetteringTask trả về ô Chữ đang chờ duyệt ngay cả khi Gate 1 đang chờ', () => {
+      const tasks = [
+        makeTask({ id: 't-p', pageId: 'page-1', pipelineStageId: 's-pencil', status: 'Submitted' }),
+        makeTask({ id: 't-l', pageId: 'page-1', pipelineStageId: 's-letter', status: 'Submitted' }),
+      ];
+      expect(
+        getApprovableLetteringTask({ tasks, pageId: 'page-1', stages, gate1StageId: 's-pencil' })
+          ?.id,
+      ).toBe('t-l');
+    });
+
+    it('getTargetTaskForLayer vẫn chọn được ô Lettering khi isGate1Review = true', () => {
+      const tasks = [
+        makeTask({ id: 't-p', pageId: 'page-1', pipelineStageId: 's-pencil', status: 'Submitted' }),
+        makeTask({ id: 't-l', pageId: 'page-1', pipelineStageId: 's-letter', status: 'Submitted' }),
+      ];
+      const res = getTargetTaskForLayer({
+        pageTasks: tasks,
+        stages,
+        layer: 'Lettering',
+        isGate1Review: true,
+        gate1StageId: 's-pencil',
+      });
+      expect(res.task?.id).toBe('t-l');
+      expect(res.backendLayer).toBe('Lettering');
     });
   });
 });

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Columns3, Inbox, List, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Alert, Button, EmptyState, PageHeader } from '@/shared/ui';
@@ -105,6 +105,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   headerActions,
 }) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useBoardFormat();
   const [now] = useState(() => Date.now());
@@ -424,8 +425,14 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   const drawerTask = openTask
     ? (data.tasks.find((task) => taskKey(task) === openTask.key) ?? null)
     : null;
-  const openDrawer = (task: BoardTask, opener: HTMLElement) =>
+  // Thẻ Bible không có ngăn chi tiết: mở thẳng mục Bible hoặc tab Tiền sản xuất của chương.
+  const openDrawer = (task: BoardTask, opener: HTMLElement) => {
+    if (task.href) {
+      navigate(task.href);
+      return;
+    }
     setOpenTask({ key: taskKey(task), opener });
+  };
   const closeDrawer = () => {
     const opener = openTask?.opener;
     setOpenTask(null);

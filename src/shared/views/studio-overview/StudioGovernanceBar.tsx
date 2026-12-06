@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { WorkspaceDto, WorkspaceUsageDto } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
+import { ProgressBar } from '@/shared/ui';
 import { formatBytes, formatTokens } from './formatters';
 
 export interface StudioGovernanceBarProps {
@@ -195,18 +196,12 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                   <span>{t('workspace.governance.storageUnlimitedText')}</span>
                 </div>
               ) : (
-                <div className='w-full bg-studio-track/80 h-2 rounded-full overflow-hidden'>
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      storagePercent >= 90
-                        ? 'bg-red-500'
-                        : storagePercent >= 75
-                          ? 'bg-amber-500'
-                          : 'bg-orange-500'
-                    }`}
-                    style={{ width: `${storagePercent}%` }}
-                  />
-                </div>
+                <ProgressBar
+                  value={storagePercent}
+                  max={100}
+                  tone={storagePercent >= 90 ? 'danger' : storagePercent >= 75 ? 'warning' : 'brand'}
+                  label={t('workspace.governance.usedPercent', { percent: storagePercent })}
+                />
               )}
               <div className='flex items-center justify-between text-xs leading-relaxed text-studio-ink-muted'>
                 <span>
@@ -397,18 +392,12 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                     <span>{t('workspace.governance.unlimitedRequests')}</span>
                   </div>
                 ) : (
-                  <div className='w-full bg-studio-track/80 h-2 rounded-full overflow-hidden'>
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        requestsPercent >= 90
-                          ? 'bg-red-500'
-                          : requestsPercent >= 75
-                            ? 'bg-amber-500'
-                            : 'bg-blue-500'
-                      }`}
-                      style={{ width: `${requestsPercent}%` }}
-                    />
-                  </div>
+                  <ProgressBar
+                    value={requestsPercent}
+                    max={100}
+                    tone={requestsPercent >= 90 ? 'danger' : requestsPercent >= 75 ? 'warning' : 'info'}
+                    label={t('workspace.governance.usedPercent', { percent: requestsPercent })}
+                  />
                 )}
                 <div className='flex items-center justify-between gap-2 text-xs leading-relaxed text-studio-ink-muted'>
                   <span>

@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { TranslationsTab } from './TranslationsTab';
+import { applySfxView, type TextBox } from './translationSfxView';
 import {
   chapterEditionService,
   type ChapterEditionDto,
@@ -322,5 +323,83 @@ describe('E12 · TranslationsTab', () => {
       expect(locationText).toContain('lang=ja');
       expect(locationText).not.toContain('page=2');
     });
+  });
+});
+
+describe('E12 · chế độ xem SFX (TASK-14.1)', () => {
+  const box = (id: string, elementType: string, extra: Partial<TextBox> = {}): TextBox => ({
+    id,
+    elementType,
+    x: 0,
+    y: 0,
+    width: 10,
+    height: 10,
+    text: id,
+    rotation: 0,
+    zIndex: 1,
+    ...extra,
+  });
+  const source = [box('s-talk', 'SPEECH_BALLOON'), box('s-sfx', 'SOUND_EFFECT', { pickKey: 'k' })];
+  const target = [box('t-talk', 'SPEECH_BALLOON'), box('t-sfx', 'SOUND_EFFECT')];
+
+  it('Dịch: giữ nguyên lớp bản dịch', () => {
+    expect(applySfxView(source, target, 'translated')).toEqual({ boxes: target, underlay: [] });
+  });
+
+  it('Gốc: SFX gốc thay SFX dịch, thoại dịch giữ nguyên, không chọn được SFX gốc', () => {
+    const view = applySfxView(source, target, 'original');
+    expect(view.boxes.map((b) => b.id)).toEqual(['t-talk', 's-sfx']);
+    expect(view.boxes[1].pickKey).toBeUndefined();
+    expect(view.underlay).toEqual([]);
+  });
+
+  it('Song song: SFX gốc nằm dưới, bản dịch đủ cả SFX', () => {
+    const view = applySfxView(source, target, 'overlay');
+    expect(view.boxes).toEqual(target);
+    expect(view.underlay.map((b) => b.id)).toEqual(['s-sfx']);
+  });
+
+  it('chỉ hiện thanh chế độ xem khi trang có SFX, chuyển chế độ đổi trạng thái chọn', async () => {
+    vi.mocked(chapterEditionService.fetchPageArtBlob).mockResolvedValue(null);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([reviewPage('Submitted')]);
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      edition({ languageCode: 'en', status: 'InReview' }),
+    ]);
+    const ws = workspace(edition({ languageCode: 'en' }));
+    ws.pages[0].sourceElements.push({
+      elementId: 'src-sfx',
+      elementType: 'SOUND_EFFECT',
+      x: 200,
+      y: 200,
+      width: 120,
+      height: 80,
+      rotation: -10,
+      zIndex: 3,
+      text: 'RẦM',
+    });
+    vi.mocked(chapterEditionService.getTranslationWorkspace).mockResolvedValue(ws);
+    renderTab();
+
+    const group = await screen.findByRole('radiogroup', { name: 'Chế độ xem SFX' });
+    const translated = within(group).getByRole('radio', { name: 'Dịch' });
+    const overlay = within(group).getByRole('radio', { name: 'Gốc dưới bản dịch' });
+    expect(translated).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(overlay);
+    expect(overlay).toHaveAttribute('aria-checked', 'true');
+    expect(translated).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('trang không có SFX thì không có thanh chế độ xem', async () => {
+    vi.mocked(chapterEditionService.fetchPageArtBlob).mockResolvedValue(null);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([reviewPage('Submitted')]);
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      edition({ languageCode: 'en', status: 'InReview' }),
+    ]);
+    vi.mocked(chapterEditionService.getTranslationWorkspace).mockResolvedValue(
+      workspace(edition({ languageCode: 'en' })),
+    );
+    renderTab();
+    await screen.findByRole('button', { name: '1' });
+    expect(screen.queryByRole('radiogroup', { name: 'Chế độ xem SFX' })).not.toBeInTheDocument();
   });
 });

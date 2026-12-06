@@ -25,6 +25,7 @@ import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
 import { Card, CardBody, CardHeader } from '@/shared/ui/Surface';
+import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { SeriesBibleContext } from './types';
 import {
   parseScriptTextToBlocks,
@@ -374,42 +375,23 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                   : t('scriptImport.sourceSubtitle')
               }
               actions={
-                <div
-                  className='flex items-center rounded-lg bg-studio-hover p-1'
-                  role='tablist'
+                <SegTabs
                   aria-label={t('scriptImport.sourceTabsLabel')}
-                >
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('paste')}
-                    role='tab'
-                    aria-selected={activeTab === 'paste'}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      activeTab === 'paste'
-                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
-                        : 'text-studio-ink-muted hover:text-studio-ink'
-                    }`}
-                  >
-                    {t('scriptImport.pasteText')}
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => {
-                      setActiveTab('file');
-                      fileInputRef.current?.click();
-                    }}
-                    role='tab'
-                    aria-selected={activeTab === 'file'}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      activeTab === 'file'
-                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
-                        : 'text-studio-ink-muted hover:text-studio-ink'
-                    }`}
-                  >
-                    <Upload className='size-3.5' aria-hidden='true' />
-                    <span>{t('scriptImport.uploadFile')}</span>
-                  </button>
-                </div>
+                  value={activeTab}
+                  onChange={(id) => {
+                    const next = id as 'paste' | 'file';
+                    setActiveTab(next);
+                    if (next === 'file') fileInputRef.current?.click();
+                  }}
+                  items={[
+                    { id: 'paste', label: t('scriptImport.pasteText') },
+                    {
+                      id: 'file',
+                      label: t('scriptImport.uploadFile'),
+                      icon: <Upload className='size-3.5' aria-hidden='true' />,
+                    },
+                  ]}
+                />
               }
             />
             <CardBody className='flex min-h-0 flex-1 flex-col gap-2 p-0'>
@@ -458,40 +440,15 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               title={t('scriptImport.previewTitle')}
               subtitle={t('scriptImport.previewSubtitle')}
               actions={
-                <div
-                  className='flex items-center rounded-lg bg-studio-hover p-1'
-                  role='tablist'
+                <SegTabs
                   aria-label={t('scriptImport.previewTabsLabel')}
-                >
-                  <button
-                    type='button'
-                    onClick={() => setPreviewTab('visual')}
-                    role='tab'
-                    aria-selected={previewTab === 'visual'}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      previewTab === 'visual'
-                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
-                        : 'text-studio-ink-muted hover:text-studio-ink'
-                    }`}
-                    title={t('scriptImport.visualPreviewTitle')}
-                  >
-                    {t('scriptImport.visual')}
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setPreviewTab('text')}
-                    role='tab'
-                    aria-selected={previewTab === 'text'}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      previewTab === 'text'
-                        ? 'bg-studio-paper-pure text-studio-ink shadow-sm'
-                        : 'text-studio-ink-muted hover:text-studio-ink'
-                    }`}
-                    title={t('scriptImport.scriptPreviewTitle')}
-                  >
-                    {t('scriptImport.script')}
-                  </button>
-                </div>
+                  value={previewTab}
+                  onChange={(id) => setPreviewTab(id as 'visual' | 'text')}
+                  items={[
+                    { id: 'visual', label: t('scriptImport.visual') },
+                    { id: 'text', label: t('scriptImport.script') },
+                  ]}
+                />
               }
             />
 

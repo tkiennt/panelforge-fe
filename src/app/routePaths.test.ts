@@ -7,6 +7,7 @@ import {
   buildRoleChapterReaderUrl,
   buildScriptReviewUrl,
   buildSeriesOverviewUrl,
+  buildSeriesReviewQueueUrl,
   buildSeriesWorkBoardUrl,
   buildStudioBoardUrl,
   buildStudioOverviewUrl,
@@ -31,6 +32,9 @@ describe('canonical studio routes', () => {
     expect(buildEditorReviewQueueUrl('ws-1', 'ser-1')).toBe(
       '/workspaces/ws-1/review-queue?series=ser-1',
     );
+    expect(buildSeriesReviewQueueUrl('ws-1', 'ser-1')).toBe(
+      '/workspaces/ws-1/series/ser-1/review-queue',
+    );
     expect(buildStudioScheduleUrl('ws-1', { view: 'release' })).toBe(
       '/workspaces/ws-1/schedule?view=release',
     );
@@ -52,7 +56,7 @@ describe('canonical series routes', () => {
       '/workspaces/workspace%201/series/series%2F1/writer/chapters/chapter%3F1/reader',
     );
     expect(buildArtistTaskGridUrl('ws-1', 'ser-1', 'ch-1')).toBe(
-      '/workspaces/ws-1/series/ser-1/workspace?chapterId=ch-1',
+      '/workspaces/ws-1/series/ser-1/production?chapter=ch-1&tab=grid',
     );
     expect(
       buildChapterProductionUrl('ws-1', 'ser-1', {

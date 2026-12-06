@@ -128,9 +128,23 @@ describe('buildNav · cấp series', () => {
     }
   });
 
-  it('Editor: "Việc của tôi" mở màn Cần duyệt lọc theo series', () => {
-    expect(item(series('EDITOR', { counts: { myWork: 3 } }), 'myWork')).toMatchObject({
-      href: `/workspaces/${ws}/review-queue?series=${sid}`,
+  it('Q45: "AI sinh ảnh" chỉ hiện cho Producer/Editor khi Series bật AI', () => {
+    for (const role of ['PRODUCER', 'EDITOR'] as const) {
+      expect(item(series(role), 'aiImages')).toBeUndefined();
+      expect(item(series(role, { aiImage: true }), 'aiImages')?.href).toBe(
+        `/workspaces/${ws}/series/${sid}/ai-images`,
+      );
+    }
+    for (const role of ['WRITER', 'ARTIST', 'LETTERER', 'PUBLISHER'] as const) {
+      expect(item(series(role, { aiImage: true }), 'aiImages')).toBeUndefined();
+    }
+  });
+
+  it('Editor: "Việc của tôi" mở màn Cần duyệt trong ngữ cảnh series và sáng khi đang xem', () => {
+    const pathname = `/workspaces/${ws}/series/${sid}/review-queue`;
+    expect(item(series('EDITOR', { pathname, counts: { myWork: 3 } }), 'myWork')).toMatchObject({
+      href: pathname,
+      isActive: true,
       badge: { type: 'count', count: 3 },
     });
   });
@@ -294,5 +308,18 @@ describe('markActiveNavItem', () => {
     );
     const active = marked.flatMap((s) => s.items).filter((i) => i.isActive);
     expect(active.map((i) => i.href)).toEqual([`/workspaces/${ws}/members`]);
+  });
+});
+
+describe('buildNav · badge Bible (TASK-44.4)', () => {
+  it('hiện số thẻ Bible của tôi khi có count, ẩn khi 0', () => {
+    expect(item(series('ARTIST', { bible: { count: 3 } }), 'bible')?.badge).toMatchObject({
+      type: 'count',
+      count: 3,
+    });
+    expect(item(series('EDITOR', { bible: { count: 0 } }), 'bible')?.badge).toBeUndefined();
+    expect(item(series('PRODUCER', { bible: { pending: true } }), 'bible')?.badge).toMatchObject({
+      type: 'text',
+    });
   });
 });

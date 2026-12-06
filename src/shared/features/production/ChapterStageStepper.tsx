@@ -19,6 +19,8 @@ export interface StepperStage {
   name: string;
   /** Công đoạn chạy song song (Chữ) — viền xanh khi đang làm, ghi "(song song)". */
   isParallel?: boolean;
+  /** Công đoạn duyệt cấp chương của Editor — thay cho bước "Duyệt trang cuối". */
+  isChapterReview?: boolean;
 }
 
 export type StageStepState = 'done' | 'current' | 'parallel' | 'todo';
@@ -94,6 +96,7 @@ export function buildChapterStageSteps(
       state = 'current';
       hasCurrent = true;
     }
+    const hasPageTasks = tasks.some((item) => item.pipelineStageId === stage.id && Boolean(item.pageId));
     steps.push({
       key: stage.id,
       label: stage.isParallel
@@ -101,7 +104,7 @@ export function buildChapterStageSteps(
         : name,
       state,
       progress:
-        counts.total > 0
+        counts.total > 0 && hasPageTasks
           ? t(
               'production.stageStepper.pageProgress',
               { done: counts.approved, total: counts.total },
@@ -126,12 +129,15 @@ export function buildChapterStageSteps(
     }
   }
 
+  const hasChapterReviewStage = stages.some((s) => s.isChapterReview);
   const finalReviewCurrent = !isPre && !isAfterProduction && allStagesDone && !hasCurrent;
-  steps.push({
-    key: 'final-review',
-    label: t('production.stageStepper.finalReview', 'Duyệt trang cuối'),
-    state: isAfterProduction ? 'done' : finalReviewCurrent ? 'current' : 'todo',
-  });
+  if (!hasChapterReviewStage) {
+    steps.push({
+      key: 'final-review',
+      label: t('production.stageStepper.finalReview', 'Duyệt trang cuối'),
+      state: isAfterProduction ? 'done' : finalReviewCurrent ? 'current' : 'todo',
+    });
+  }
   steps.push({
     key: 'post',
     label: t('production.stageStepper.post', 'Hậu kỳ'),
@@ -179,14 +185,28 @@ export function stageLabel(
 
 export interface ChapterStageStepperProps extends BuildStageStepsInput {
   className?: string;
+  compact?: boolean;
 }
 
 export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
   className,
+  compact = false,
   ...input
 }) => {
   const { t, lang } = useTranslation();
   const steps = buildChapterStageSteps(input, t, lang);
+
+  if (compact) {
+    const step = steps.find((item) => item.state === 'current');
+    if (!step) return null;
+    return (
+      <p className='text-sm text-studio-ink-muted'>
+        {t('production.contributorFrame.currentStage')} ·{' '}
+        <strong className='font-semibold text-studio-ink'>{step.label}</strong>
+        {step.note && <> · {step.note}</>}
+      </p>
+    );
+  }
 
   return (
     <ol
@@ -198,8 +218,8 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
           key={step.key}
           aria-current={step.state === 'current' ? 'step' : undefined}
           className={cn(
-            'min-w-[7.5rem] shrink-0 rounded-lg border px-2.5 py-2',
-            step.state === 'current' && 'border-orange-500 bg-studio-accent-soft/70',
+            'min-w-[5.5rem] flex-1 shrink-0 rounded-lg border px-2 py-1.5',
+            step.state === 'current' && 'border-studio-accent-text bg-studio-accent-soft/70',
             step.state === 'parallel' && 'border-blue-400 bg-studio-paper-pure',
             step.state === 'done' && 'border-studio-line-soft/80 bg-studio-paper-pure',
             step.state === 'todo' && 'border-studio-line-soft/80 bg-studio-paper-warm/60',

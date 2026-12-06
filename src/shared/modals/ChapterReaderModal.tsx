@@ -7,7 +7,6 @@ import {
   Maximize2,
   Minimize2,
   BookOpen,
-  Loader2,
   AlertCircle,
   Columns,
   Rows,
@@ -23,7 +22,7 @@ import {
 } from '@/services/catalog.service';
 import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { readerLibraryService } from '@/services/readerLibrary.service';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { userService } from '@/services/user.service';
 import { useTranslation } from '@/lib/i18n';
@@ -284,19 +283,11 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
       closeLabel={t('common.modals.chapterReader.closeReader')}
       size='full'
       title={t('common.modals.chapterReader.title')}
-      className='bg-[#0F0F11] text-white select-none'
+      className='bg-[#0F0F11] text-white select-none [&>header]:bg-[#18181B] [&>header]:border-[#27272A] [&>header]:text-white [&>header>button]:text-neutral-400 [&>header>button:hover]:bg-[#27272A] [&>header>button:hover]:text-white [&>div]:p-0 [&>div]:flex [&>div]:flex-col'
     >
       {/* Top Bar */}
-      <header className='h-14 bg-[#18181B] border-b border-[#27272A] px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0'>
+      <div className='h-14 bg-[#18181B] border-b border-[#27272A] px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0'>
         <div className='flex items-center gap-3 min-w-0'>
-          <button
-            onClick={onClose}
-            className='w-8 h-8 shrink-0 rounded-lg hover:bg-[#27272A] flex items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer'
-            title={t('common.modals.chapterReader.exitReaderTitle')}
-            aria-label={t('common.modals.chapterReader.closeReader')}
-          >
-            <X className='w-5 h-5' />
-          </button>
           <div className='min-w-0 flex items-center gap-2.5'>
             {data?.coverUrl && (
               <img
@@ -421,14 +412,14 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
             {isFullscreen ? <Minimize2 className='w-4 h-4' /> : <Maximize2 className='w-4 h-4' />}
           </button>
         </div>
-      </header>
+      </div>
 
       {/* Vùng đọc: không căn giữa bằng flex trên khung cuộn (sẽ cắt mép trên khi trang cao hơn màn hình);
           dùng m-auto ở con để vừa căn giữa khi nhỏ, vừa cuộn được từ đầu khi lớn */}
       <div className='flex-1 min-h-0 overflow-auto bg-black custom-scrollbar flex'>
         {loading && (
           <div className='m-auto flex flex-col items-center gap-3 text-neutral-400'>
-            <Loader2 className='w-8 h-8 animate-spin text-orange-500' />
+            <Spinner size='lg' tone='brand' />
             <span className='text-xs font-mono'>
               {t('common.modals.chapterReader.loadingChapter')}
             </span>
@@ -565,7 +556,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
       {/* Thumbnail strip: quick jump to any page */}
       {ready && viewMode === 'single' && (
-        <footer className='h-24 bg-[#18181B] border-t border-[#27272A] px-3 flex items-center gap-3 shrink-0'>
+        <div className='h-24 bg-[#18181B] border-t border-[#27272A] px-3 flex items-center gap-3 shrink-0'>
           <div className='flex-1 min-w-0 overflow-x-auto custom-scrollbar'>
             <div className={`flex gap-2 w-max mx-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
               {data.pages.map((p, i) => {
@@ -612,7 +603,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               ? t('common.modals.chapterReader.nextPageRtl')
               : t('common.modals.chapterReader.nextPageLtr')}
           </span>
-        </footer>
+        </div>
       )}
     </Modal>
   );

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { bibleCell } from '@/test/bibleCells';
 import {
   applySelectFilters,
+  boardTaskFromBibleCell,
   applyStatusLanes,
   columnOf,
   matchesFlag,
@@ -102,5 +104,73 @@ describe('creator board model', () => {
     expect(applyStatusLanes(tasks, [])).toHaveLength(2);
     expect(matchesFlag(task({ awaitingStageName: 'Pencil' }), 'waiting', 0)).toBe(true);
     expect(matchesFlag(task({ awaitingStageName: null }), 'waiting', 0)).toBe(false);
+  });
+});
+
+describe('TASK-44.4 thẻ Bible', () => {
+  const series = { id: 's1', title: 'Kiếm Sĩ Mực', colorClass: 'bg-x' };
+
+  it('vào cột Bible, đúng làn theo trạng thái và mở mục Bible hoặc Tiền sản xuất', () => {
+    const draft = boardTaskFromBibleCell(bibleCell(), series);
+    const rework = boardTaskFromBibleCell(bibleCell({ status: 'ReworkRequired' }), series);
+    const lock = boardTaskFromBibleCell(
+      bibleCell({ kind: 'EditorLock', status: 'ConceptSubmitted', isMine: false }),
+      series,
+    );
+    const gate = boardTaskFromBibleCell(
+      bibleCell({
+        kind: 'GateBlock',
+        entryId: null,
+        revisionId: null,
+        isMine: false,
+        chapterId: 'c3',
+        chapterNumber: 3,
+        blockerCount: 2,
+      }),
+      series,
+    );
+    expect([draft, rework, lock, gate].map((t) => t.columnId)).toEqual([
+      'bible',
+      'bible',
+      'bible',
+      'bible',
+    ]);
+    expect([draft, rework, lock, gate].map(statusLaneOf)).toEqual([
+      'todo',
+      'fix',
+      'review',
+      'todo',
+    ]);
+    expect(matchesFlag(gate, 'waiting', Date.now())).toBe(true);
+    expect(draft.href).toBe('/workspaces/ws1/series/s1/bible?entityId=b1&revisionId=r1');
+    expect(gate.href).toBe('/workspaces/ws1/series/s1/production?chapter=c3&tab=pre');
+    expect(gate.chapterId).toBe('c3');
+    expect(draft.chapterId).toBe('');
+  });
+
+  it('lọc who=me/others theo isMine của ô Bible và lọc được theo series', () => {
+    const mine = boardTaskFromBibleCell(bibleCell(), series);
+    const others = boardTaskFromBibleCell(bibleCell({ entryId: 'b2', isMine: false }), series);
+    const otherSeries = boardTaskFromBibleCell(bibleCell({ entryId: 'b3', seriesId: 's2' }), {
+      id: 's2',
+      title: 'Khác',
+      colorClass: 'bg-y',
+    });
+    const tasks = [mine, others, otherSeries];
+    const base = readBoardParams(new URLSearchParams(), 'studio', undefined, {
+      defaultWho: 'me',
+    }).filters;
+    expect(applySelectFilters(tasks, base, 'viewer').map((t) => t.taskId)).toEqual([
+      mine.taskId,
+      otherSeries.taskId,
+    ]);
+    expect(
+      applySelectFilters(tasks, { ...base, who: 'others' }, 'viewer').map((t) => t.taskId),
+    ).toEqual([others.taskId]);
+    expect(
+      applySelectFilters(tasks, { ...base, who: 'all', seriesId: 's2' }, 'viewer').map(
+        (t) => t.taskId,
+      ),
+    ).toEqual([otherSeries.taskId]);
   });
 });

@@ -1,15 +1,17 @@
 import type {
+  BibleWorkCellDto,
   MyScriptChapterDto,
   MyTaskLotDto,
   MyWorkStudioDto,
   TaskGridReviewItemDto,
 } from '@/types/pipeline';
 import type { EditionTaskDto } from '@/services/chapter-edition.service';
-import { isOpenTaskLot, isOpenWorkCell } from '@/shared/lib/personalWork';
+import { isOpenEditionTask, isOpenTaskLot, isOpenWorkCell } from '@/shared/lib/personalWork';
 import { workDaysRemaining } from '@/shared/lib/workDisplay';
 import { buildTranslationDeskUrl } from '@/shared/features/language-edition/editionFlow';
 import {
   buildArtistDeskUrl,
+  buildBibleUrl,
   buildChapterProductionUrl,
   buildLettererDeskUrl,
   buildScriptEditorUrl,
@@ -23,7 +25,7 @@ import {
  * nên số việc giữa Bàn việc, Tổng quan studio, series và chương khớp nhau.
  */
 
-export type MyTodoKind = 'lot' | 'script' | 'review' | 'edition';
+export type MyTodoKind = 'lot' | 'script' | 'review' | 'edition' | 'bible';
 export type WorkBucket = 'inProgress' | 'rework' | 'toReview';
 export type MyTodoDueGroup = 'overdue' | 'today' | 'week' | 'later' | 'none';
 
@@ -75,6 +77,8 @@ export interface MyTodo {
   note?: string | null;
   lot?: MyTaskLotDto;
   edition?: EditionTaskDto;
+  /** kind 'bible': ô việc Bible gốc (TASK-44). Không gắn chương: `chapterId` rỗng. */
+  bibleCell?: BibleWorkCellDto;
 }
 
 export interface MyTodoFilter {
@@ -263,12 +267,70 @@ export const todosFromReviewQueue = (
     href: buildTaskReviewUrl(workspaceId, item.seriesId, item.taskId, item.chapterId),
   }));
 
+const BIBLE_ROLE: Record<string, string> = {
+  ArtistDesign: 'ARTIST',
+  EditorLock: 'EDITOR',
+  WriterComplete: 'WRITER',
+  GateBlock: 'PRODUCER',
+};
+
+/**
+ * TASK-44.3 (plan 18 §5): ô việc Bible của tôi. Không có chương riêng (`chapterId` rỗng),
+ * hạn = hạn Editor giao, nếu không có thì ngày phát hành sớm nhất của chương đang chờ (chỉ đọc).
+ */
+/**
+ * Một ô Bible có tính là "việc của tôi" không. Dùng chung cho badge Bible ở sidebar,
+ * Việc của tôi và bộ lọc "Của tôi" trên Bảng việc để số đếm khớp nhau (TASK-44.5).
+ * GateBlock là chương đang chờ Bible, không phải việc của ai nên không đếm.
+ */
+export const isMyBibleTodoCell = (cell: BibleWorkCellDto): boolean =>
+  cell.isMine && cell.kind !== 'GateBlock' && Boolean(cell.entryId);
+
+export const todosFromBibleCells = (
+  workspaceName: string,
+  cells: readonly BibleWorkCellDto[],
+  now = new Date(),
+): MyTodo[] =>
+  cells.filter(isMyBibleTodoCell).map((cell) => {
+    const dueDate = cell.assignmentDueDate ?? cell.earliestWaitingDueDate ?? null;
+    const dueGroup = todoDueGroup(dueDate, now);
+    const rework = cell.kind === 'ArtistDesign' && cell.status === 'ReworkRequired';
+    return {
+      key: `bible-${cell.kind}-${cell.entryId}-${cell.revisionId ?? 'stub'}`,
+      kind: 'bible',
+      bucket: rework ? 'rework' : cell.kind === 'EditorLock' ? 'toReview' : 'inProgress',
+      workspaceId: cell.workspaceId,
+      workspaceName,
+      role: BIBLE_ROLE[cell.kind],
+      seriesId: cell.seriesId,
+      seriesTitle: cell.seriesTitle,
+      chapterId: '',
+      chapterNumber: cell.waitingChapterNumbers[0] ?? 0,
+      stageName: 'Bible',
+      dueDate,
+      dueGroup,
+      isOverdue: dueGroup === 'overdue',
+      pages: [],
+      pagesByState: emptyPages(),
+      flaggedTargets: [],
+      href: buildBibleUrl(cell.workspaceId, cell.seriesId, {
+        entityId: cell.entryId,
+        revisionId: cell.revisionId,
+      }),
+      isStartable: cell.kind !== 'EditorLock',
+      reworkCount: rework ? 1 : 0,
+      note: rework ? cell.reworkFeedback : null,
+      bibleCell: cell,
+    };
+  });
+
 /** Gom việc của mọi Studio từ `GET /api/me/work`. */
 export const todosFromMyWork = (studios: readonly MyWorkStudioDto[], now = new Date()): MyTodo[] =>
   studios.flatMap((s) => [
     ...todosFromLots(s.workspaceId, s.workspaceName, s.lots, now),
     ...todosFromScriptChapters(s.workspaceId, s.workspaceName, s.scriptChapters ?? [], now),
     ...todosFromReviewQueue(s.workspaceId, s.workspaceName, s.reviewQueue),
+    ...todosFromBibleCells(s.workspaceName, s.bibleCells ?? [], now),
   ]);
 
 /**
@@ -280,7 +342,7 @@ export const todosFromEditions = (
   workspaceNames: Readonly<Record<string, string>> = {},
   now = new Date(),
 ): MyTodo[] =>
-  editions.map((ed) => {
+  editions.filter(isOpenEditionTask).map((ed) => {
     const dueGroup = todoDueGroup(ed.dueDate, now);
     const rework = ed.status === 'Draft' && Boolean(ed.lastReviewComment);
     return {

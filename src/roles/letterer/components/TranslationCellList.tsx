@@ -1,21 +1,29 @@
-import React, { memo, useState } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Ban,
   Check,
   Languages,
+  Lock,
+  Maximize2,
+  Minimize2,
   Minus,
+  MoreHorizontal,
   Plus,
   RotateCcw,
   Search,
   Trash2,
   TriangleAlert,
+  Type,
   Wand2,
   Waves,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/shared/ui/Alert';
-import { Button } from '@/shared/ui/Button';
-import { Input, Select } from '@/shared/ui/Field';
+import { Button, IconButton } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Field';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type {
@@ -33,6 +41,7 @@ import {
   type SfxApplyPatch,
 } from '@/roles/letterer/components/SfxTranslationTools';
 import { SfxAiSuggest } from '@/roles/letterer/components/SfxAiSuggest';
+import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/roles/letterer/components/DeskMenu';
 import {
   cellStyle,
   measureCell,
@@ -45,6 +54,178 @@ import type { CellConflict } from '@/roles/letterer/hooks/useTranslationDesk';
 
 const FONT_STEP = 2;
 const BOX_STEP = 0.1;
+
+type DispositionDraft = 'KeepOriginal' | 'NotApplicable';
+
+/** Bóng đã bị đổi khung hoặc cỡ chữ so với bản gốc. */
+const isReshaped = (cell: TranslationCell) => {
+  const { source, element: el } = cell;
+  return (
+    source != null &&
+    (source.x !== el.x ||
+      source.y !== el.y ||
+      source.width !== el.width ||
+      source.height !== el.height ||
+      (source.style?.fontSize ?? null) !== (el.style?.fontSize ?? null))
+  );
+};
+
+/**
+ * Công cụ dùng chung cho bóng đang chọn (cỡ chữ, khung, đổi lớp, cách xử lý):
+ * một thanh ở đầu danh sách, chọn bóng rồi dùng.
+ */
+const SelectedBalloonTools: React.FC<{
+  cell: TranslationCell | null;
+  value: string;
+  fit?: CellFit;
+  handlers: TranslationCellHandlers;
+  onDisposition: (kind: DispositionDraft) => void;
+}> = ({ cell, value, fit, handlers, onDisposition }) => {
+  const { t } = useTranslation();
+  const el = cell?.element;
+  const off = !cell;
+  const fontSize = fit?.fontSize ?? 0;
+  const isEmpty = !value.trim() && el?.disposition !== 'NotApplicable';
+  return (
+    <div
+      data-testid='translation-balloon-tools'
+      className='flex flex-wrap items-center gap-1 border-b border-studio-line-soft/60 pb-1.5 text-xs'
+    >
+      <span
+        className={cn(
+          'mr-1 rounded px-1.5 font-bold',
+          cell ? 'bg-violet-600 text-white' : 'bg-studio-track text-studio-ink-subtle',
+        )}
+        title={off ? t('production.lettererTranslate.toolsPickBalloon') : undefined}
+      >
+        {cell ? t('production.lettererTranslate.kCode', { n: cell.order }) : '—'}
+      </span>
+      <IconButton
+        size='xs'
+        variant='toolbar'
+        aria-label={t('production.lettererTranslate.fontSmaller')}
+        disabled={off || fontSize - FONT_STEP < MIN_LETTERING_FONT_PX}
+        onClick={() => cell && handlers.onFontSize(cell, fontSize - FONT_STEP)}
+        icon={<Minus className='h-3.5 w-3.5' aria-hidden='true' />}
+      />
+      <span className='w-9 text-center font-semibold text-studio-ink'>
+        {off ? '—' : t('production.lettererTranslate.px', { n: fontSize })}
+      </span>
+      <IconButton
+        size='xs'
+        variant='toolbar'
+        aria-label={t('production.lettererTranslate.fontLarger')}
+        disabled={off || fontSize + FONT_STEP > MAX_TEXT_FONT_PX}
+        onClick={() => cell && handlers.onFontSize(cell, fontSize + FONT_STEP)}
+        icon={<Plus className='h-3.5 w-3.5' aria-hidden='true' />}
+      />
+      <IconButton
+        size='xs'
+        variant='toolbar'
+        aria-pressed={Boolean(fit?.overflow)}
+        aria-label={t('production.lettererTranslate.fit')}
+        title={t('production.lettererTranslate.fit')}
+        disabled={off || isEmpty || cell?.isSfx}
+        onClick={() => cell && handlers.onFit(cell)}
+        icon={<Wand2 className='h-3.5 w-3.5' aria-hidden='true' />}
+      />
+      <span aria-hidden='true' className='mx-0.5 h-4 w-px bg-studio-line-soft' />
+      <IconButton
+        size='xs'
+        variant='toolbar'
+        aria-label={t('production.lettererTranslate.boxSmaller')}
+        title={t('production.lettererTranslate.boxSmaller')}
+        disabled={off}
+        onClick={() => cell && handlers.onScaleBox(cell, 1 - BOX_STEP)}
+        icon={<Minimize2 className='h-3.5 w-3.5' aria-hidden='true' />}
+      />
+      <IconButton
+        size='xs'
+        variant='toolbar'
+        aria-label={t('production.lettererTranslate.boxLarger')}
+        title={t('production.lettererTranslate.boxLarger')}
+        disabled={off}
+        onClick={() => cell && handlers.onScaleBox(cell, 1 + BOX_STEP)}
+        icon={<Maximize2 className='h-3.5 w-3.5' aria-hidden='true' />}
+      />
+      <IconButton
+        size='xs'
+        variant='toolbar'
+        aria-label={t('production.lettererTranslate.boxReset')}
+        title={t('production.lettererTranslate.boxReset')}
+        disabled={!cell?.source || !isReshaped(cell)}
+        onClick={() => cell && handlers.onScaleBox(cell, null)}
+        icon={<RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />}
+      />
+      <span className='ml-auto'>
+        {cell && el ? (
+          <DeskMenu
+            label={<MoreHorizontal className='h-4 w-4' aria-hidden='true' />}
+            ariaLabel={t('production.lettererTranslate.moreActions', { n: cell.order })}
+            title={t('production.lettererTranslate.moreActionsTitle')}
+            placement='bottom-end'
+            testId='translation-balloon-more'
+          >
+            <DeskMenuItem
+              icon={<Type className='h-3.5 w-3.5' aria-hidden='true' />}
+              onSelect={() => handlers.onApplyFontToSameType(cell)}
+            >
+              {t('production.lettererTranslate.applyFontAll')}
+            </DeskMenuItem>
+            {handlers.onLayer && (
+              <>
+                <DeskMenuItem
+                  icon={<ArrowUpToLine className='h-3.5 w-3.5' aria-hidden='true' />}
+                  onSelect={() => handlers.onLayer?.(cell, 'front')}
+                >
+                  {t('production.lettererTranslate.bringToFront')}
+                </DeskMenuItem>
+                <DeskMenuItem
+                  icon={<ArrowDownToLine className='h-3.5 w-3.5' aria-hidden='true' />}
+                  onSelect={() => handlers.onLayer?.(cell, 'back')}
+                >
+                  {t('production.lettererTranslate.sendToBack')}
+                </DeskMenuItem>
+              </>
+            )}
+            {handlers.onDisposition && (
+              <>
+                <DeskMenuLabel>{t('production.lettererTranslate.disposition.label')}</DeskMenuLabel>
+                {!!el.sourceText?.trim() && (
+                  <DeskMenuItem
+                    icon={<Lock className='h-3.5 w-3.5' aria-hidden='true' />}
+                    onSelect={() => onDisposition('KeepOriginal')}
+                  >
+                    {t('production.lettererTranslate.disposition.KeepOriginal')}
+                  </DeskMenuItem>
+                )}
+                <DeskMenuItem
+                  icon={<Ban className='h-3.5 w-3.5' aria-hidden='true' />}
+                  onSelect={() => onDisposition('NotApplicable')}
+                >
+                  {t('production.lettererTranslate.disposition.NotApplicable')}
+                </DeskMenuItem>
+              </>
+            )}
+            {!el.sourceElementId && (
+              <DeskMenuItem
+                tone='danger'
+                icon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                onSelect={() => handlers.onRemove(cell)}
+              >
+                {t('production.lettererTranslate.remove')}
+              </DeskMenuItem>
+            )}
+          </DeskMenu>
+        ) : (
+          <span className='text-studio-ink-subtle'>
+            {t('production.lettererTranslate.toolsPickBalloon')}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+};
 
 export interface ChapterSearchHit {
   pageNumber: number;
@@ -118,6 +299,8 @@ export type TranslationCellHandlers = {
   onApplyFontToSameType: (cell: TranslationCell) => void;
   onScaleBox: (cell: TranslationCell, factor: number | null) => void;
   onRemove: (cell: TranslationCell) => void;
+  /** Đổi lớp: đưa bóng lên trên cùng hoặc xuống dưới cùng. */
+  onLayer?: (cell: TranslationCell, direction: 'front' | 'back') => void;
   onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
   /** Ô SFX: dùng mục kho, đổi font SFX hoặc bậc cỡ. */
   onSfx?: (cell: TranslationCell, patch: SfxApplyPatch) => void;
@@ -190,15 +373,47 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
     balloonRequests,
   } = props;
   const { t } = useTranslation();
+  const [dispositionDraft, setDispositionDraft] = useState<{
+    key: string;
+    kind: DispositionDraft;
+  } | null>(null);
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'untranslated' | 'overflow' | 'flagged' | 'stale'
+  >('all');
   const needle = search.trim().toLocaleLowerCase();
-  const visible =
-    needle && searchScope === 'page'
-      ? cells.filter((c) =>
-          [drafts[c.key] ?? c.element.text, c.element.sourceText].some((s) =>
-            (s ?? '').toLocaleLowerCase().includes(needle),
-          ),
-        )
-      : cells;
+  const selectedCell = cells.find((c) => c.key === selectedKey) ?? null;
+  const closeDisposition = useCallback(() => setDispositionDraft(null), []);
+  const filterCounts = {
+    all: cells.length,
+    untranslated: cells.filter(
+      (c) =>
+        c.element.disposition !== 'NotApplicable' &&
+        !(drafts[c.key] ?? c.element.text ?? '').trim(),
+    ).length,
+    overflow: cells.filter((c) => Boolean(fits.get(c.key)?.overflow)).length,
+    flagged: cells.filter((c) => Boolean(balloonRequests?.get(c.key)?.length)).length,
+    stale: cells.filter((c) => Boolean(c.element.isSourceChanged)).length,
+  };
+  const matchesStatus = (c: TranslationCell) => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'untranslated')
+      return (
+        c.element.disposition !== 'NotApplicable' &&
+        !(drafts[c.key] ?? c.element.text ?? '').trim()
+      );
+    if (statusFilter === 'overflow') return Boolean(fits.get(c.key)?.overflow);
+    if (statusFilter === 'flagged') return Boolean(balloonRequests?.get(c.key)?.length);
+    return Boolean(c.element.isSourceChanged);
+  };
+  const visible = cells.filter(
+    (c) =>
+      matchesStatus(c) &&
+      (!needle ||
+        searchScope !== 'page' ||
+        [drafts[c.key] ?? c.element.text, c.element.sourceText].some((s) =>
+          (s ?? '').toLocaleLowerCase().includes(needle),
+        )),
+  );
   const pendingSuggestions = cells.filter((c) => suggestions[c.key] !== undefined).length;
   const flaggedCells = cells.flatMap((cell) => {
     const requests = balloonRequests?.get(cell.key);
@@ -207,6 +422,79 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
 
   return (
     <div className='flex flex-col gap-3 p-3' data-testid='translation-sheet'>
+      <div className='sticky top-0 z-10 -mx-3 -mt-3 space-y-2 border-b border-studio-line-soft/80 bg-studio-paper-pure/95 px-3 py-2 backdrop-blur-xs'>
+        {!readOnly && (
+          <SelectedBalloonTools
+            cell={selectedCell}
+            value={selectedCell ? (drafts[selectedCell.key] ?? selectedCell.element.text ?? '') : ''}
+            fit={selectedCell ? fits.get(selectedCell.key) : undefined}
+            handlers={handlers}
+            onDisposition={(kind) =>
+              selectedCell && setDispositionDraft({ key: selectedCell.key, kind })
+            }
+          />
+        )}
+
+        <div className='flex items-center gap-1.5'>
+          <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
+            <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
+            <input
+              type='search'
+              value={search}
+              onChange={(e) => props.onSearchChange(e.target.value)}
+              placeholder={t('production.lettererTranslate.searchPlaceholder')}
+              aria-label={t('production.lettererTranslate.searchPlaceholder')}
+              className='min-w-0 flex-1 bg-transparent text-xs outline-none'
+            />
+          </label>
+          <SegTabs
+            items={[
+              { id: 'page', label: t('production.lettererTranslate.scopePage') },
+              { id: 'chapter', label: t('production.lettererTranslate.scopeChapter') },
+            ]}
+            value={searchScope}
+            onChange={(id) => props.onSearchScopeChange(id === 'chapter' ? 'chapter' : 'page')}
+            aria-label={t('production.lettererTranslate.scopeAria')}
+            className='shrink-0'
+          />
+        </div>
+
+        {(!needle || searchScope === 'page') && (
+          <div
+            className='flex flex-wrap items-center gap-1'
+            role='group'
+            aria-label={t('production.lettererTranslate.filter.aria')}
+          >
+            {(
+              [
+                ['all', filterCounts.all],
+                ['untranslated', filterCounts.untranslated],
+                ['overflow', filterCounts.overflow],
+                ['flagged', filterCounts.flagged],
+                ['stale', filterCounts.stale],
+              ] as const
+            )
+              .filter(([id, count]) => id === 'all' || count > 0 || statusFilter === id)
+              .map(([id, count]) => (
+                <button
+                  key={id}
+                  type='button'
+                  data-testid={`translation-filter-${id}`}
+                  aria-pressed={statusFilter === id}
+                  onClick={() => setStatusFilter(id)}
+                  className={cn(
+                    'rounded-full border px-2 py-0.5 text-xs font-medium transition-colors',
+                    statusFilter === id
+                      ? 'border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-950/50 dark:text-orange-200'
+                      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
+                  )}
+                >
+                  {t(`production.lettererTranslate.filter.${id}`)} ({count})
+                </button>
+              ))}
+          </div>
+        )}
+      </div>
       {reviewNote && (
         <div className='border-l-4 border-rose-400 bg-rose-50/70 px-3 py-2 text-xs text-stone-800'>
           <p className={cn('font-semibold', toneTokens.bad.text)}>
@@ -284,29 +572,6 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         </div>
       )}
 
-      <div className='space-y-1.5'>
-        <label className='flex items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
-          <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
-          <input
-            type='search'
-            value={search}
-            onChange={(e) => props.onSearchChange(e.target.value)}
-            placeholder={t('production.lettererTranslate.searchPlaceholder')}
-            aria-label={t('production.lettererTranslate.searchPlaceholder')}
-            className='min-w-0 flex-1 bg-transparent text-xs outline-none'
-          />
-        </label>
-        <SegTabs
-          items={[
-            { id: 'page', label: t('production.lettererTranslate.scopePage') },
-            { id: 'chapter', label: t('production.lettererTranslate.scopeChapter') },
-          ]}
-          value={searchScope}
-          onChange={(id) => props.onSearchScopeChange(id === 'chapter' ? 'chapter' : 'page')}
-          aria-label={t('production.lettererTranslate.scopeAria')}
-        />
-      </div>
-
       {needle && searchScope === 'chapter' ? (
         <ul className='space-y-1' aria-label={t('production.lettererTranslate.resultsAria')}>
           {chapterHits.length === 0 && (
@@ -341,18 +606,18 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                 lang: langName,
               })}
             </h2>
-            <span className='text-xs text-studio-ink-subtle'>
-              {readOnly
-                ? t('production.lettererDesk.viewOnly')
-                : t('production.lettererTranslate.enterHint')}
-            </span>
+            {readOnly && (
+              <span className='text-xs text-studio-ink-subtle'>
+                {t('production.lettererDesk.viewOnly')}
+              </span>
+            )}
           </div>
           {cells.length === 0 && (
             <p className='text-xs text-studio-ink-subtle'>
               {t('production.lettererTranslate.emptyPage')}
             </p>
           )}
-          {needle && visible.length === 0 && cells.length > 0 && (
+          {(needle || statusFilter !== 'all') && visible.length === 0 && cells.length > 0 && (
             <p className='text-xs text-studio-ink-subtle'>
               {t('production.lettererTranslate.noResults')}
             </p>
@@ -382,6 +647,8 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   pageHeight={page.heightPx || 1800}
                   handlers={handlers}
                   requests={balloonRequests?.get(cell.key)}
+                  disposition={dispositionDraft?.key === cell.key ? dispositionDraft.kind : ''}
+                  onCloseDisposition={closeDisposition}
                 />
               );
             })}
@@ -410,6 +677,9 @@ interface ItemProps {
   pageHeight: number;
   handlers: TranslationCellHandlers;
   requests?: EditionBalloonChangeRequestDto[];
+  /** Cách xử lý đang chọn từ thanh công cụ bóng, chờ nhập lý do. */
+  disposition: DispositionDraft | '';
+  onCloseDisposition: () => void;
 }
 
 const TranslationCellItem = memo(function TranslationCellItem({
@@ -430,6 +700,8 @@ const TranslationCellItem = memo(function TranslationCellItem({
   pageHeight,
   handlers,
   requests,
+  disposition,
+  onCloseDisposition,
 }: ItemProps) {
   const {
     onSelect,
@@ -442,26 +714,14 @@ const TranslationCellItem = memo(function TranslationCellItem({
     onAcceptSuggestion,
     onDropSuggestion,
     onUseMemory,
-    onFontSize,
-    onFit,
-    onApplyFontToSameType,
-    onScaleBox,
-    onRemove,
     onResolveConflict,
   } = handlers;
   const { t } = useTranslation();
   const el = cell.element;
-  const [disposition, setDisposition] = useState<'KeepOriginal' | 'NotApplicable' | ''>('');
   const [reason, setReason] = useState('');
   const isEmpty = !value.trim() && el.disposition !== 'NotApplicable';
   const source = cell.source;
-  const reshaped =
-    source != null &&
-    (source.x !== el.x ||
-      source.y !== el.y ||
-      source.width !== el.width ||
-      source.height !== el.height ||
-      (source.style?.fontSize ?? null) !== (el.style?.fontSize ?? null));
+  const reshaped = isReshaped(cell);
   const suggestionFit = suggestion !== undefined ? measureCell(suggestion, el) : null;
   const fontSize = fit?.fontSize ?? 0;
   const label = speaker
@@ -476,7 +736,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
             lines: fit.lines,
             capacity: fit.capacity,
           }),
-          tone: 'bad' as const,
+          tone: 'warn' as const,
         }
       : cell.isSfx
         ? { text: t('production.lettererTranslate.meterSfx'), tone: 'ok' as const }
@@ -495,21 +755,36 @@ const TranslationCellItem = memo(function TranslationCellItem({
       onMouseLeave={() => onHover(null)}
       onClick={() => onSelect(cell.key)}
       className={cn(
-        'space-y-1.5 rounded-lg border bg-studio-paper-pure p-2.5',
+        'cursor-pointer space-y-1 rounded-lg border bg-studio-paper-pure p-2',
+        selected && 'cursor-auto space-y-1.5 p-2.5',
         selected
           ? 'border-l-4 border-orange-500 bg-studio-accent-soft/40'
           : conflict
             ? 'border-l-4 border-amber-500'
             : requests
               ? 'border-l-4 border-rose-400'
-              : 'border-studio-line-soft/80',
+              : fit?.overflow
+                ? 'border-l-4 border-amber-400'
+                : 'border-studio-line-soft/80',
       )}
     >
-      <div className='flex flex-wrap items-center gap-1.5 text-xs'>
+      <div
+        className={cn('flex items-center gap-1.5 text-xs', selected && 'flex-wrap')}
+        title={
+          el.providerUsed
+            ? t('production.lettererTranslate.providerTitle', { provider: el.providerUsed })
+            : undefined
+        }
+      >
         <span className='rounded bg-violet-600 px-1.5 font-bold text-white'>
           {t('production.lettererTranslate.kCode', { n: cell.order })}
         </span>
         {speaker && <span className='font-semibold text-studio-ink'>{speaker}</span>}
+        {!selected && (
+          <span className='min-w-0 flex-1 truncate text-studio-ink-subtle'>
+            {el.sourceText ?? t('production.lettererTranslate.addedBalloon')}
+          </span>
+        )}
         {cell.isSfx && (
           <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>
             {t('production.lettererTranslate.sfxChip')}
@@ -520,11 +795,6 @@ const TranslationCellItem = memo(function TranslationCellItem({
             {t('production.lettererTranslate.reshaped')}
           </span>
         )}
-        {el.providerUsed && (
-          <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>
-            {el.providerUsed}
-          </span>
-        )}
         {el.isFallbackUsed && <span>{t('production.lettererTranslate.fallbackUsed')}</span>}
         {el.isHumanEdited && <span>{t('production.lettererTranslate.humanEdited')}</span>}
         {(el.disposition === 'KeepOriginal' || el.disposition === 'NotApplicable') && (
@@ -533,9 +803,11 @@ const TranslationCellItem = memo(function TranslationCellItem({
           </span>
         )}
       </div>
-      <p className='text-xs text-studio-ink-subtle'>
-        {el.sourceText ?? t('production.lettererTranslate.addedBalloon')}
-      </p>
+      {selected && (
+        <p className='text-xs text-studio-ink-subtle'>
+          {el.sourceText ?? t('production.lettererTranslate.addedBalloon')}
+        </p>
+      )}
       {requests && (
         <div
           data-testid={`translation-row-request-${cell.key}`}
@@ -558,52 +830,49 @@ const TranslationCellItem = memo(function TranslationCellItem({
           <p>{t('production.lettererTranslate.staleNew', { text: source?.text ?? '—' })}</p>
         </div>
       )}
-      {selected && !readOnly && handlers.onDisposition && (
-        <div className='flex flex-wrap items-center gap-2'>
-          <Select
-            className='w-auto text-xs'
-            aria-label={t('production.lettererTranslate.disposition.label')}
-            value={disposition}
-            onChange={(event) => setDisposition(event.currentTarget.value as typeof disposition)}
+      {selected && !readOnly && disposition && (
+        <div
+          className='flex flex-wrap items-center gap-2 text-xs'
+          data-testid='translation-disposition-reason'
+        >
+          <span className='font-semibold text-studio-ink-muted'>
+            {t(`production.lettererTranslate.disposition.${disposition}`)}
+          </span>
+          <Input
+            className='min-w-24 flex-1 text-xs'
+            maxLength={500}
+            value={reason}
+            autoFocus
+            aria-label={t('production.lettererTranslate.disposition.reason')}
+            placeholder={t('production.lettererTranslate.disposition.reason')}
+            onChange={(event) => setReason(event.currentTarget.value)}
+          />
+          <Button
+            size='sm'
+            variant='secondary'
+            disabled={!reason.trim()}
+            onClick={() => {
+              handlers.onDisposition?.(cell, disposition, reason.trim());
+              onCloseDisposition();
+              setReason('');
+            }}
           >
-            <option value=''>{t('production.lettererTranslate.disposition.label')}</option>
-            {!!el.sourceText?.trim() && (
-              <option value='KeepOriginal'>
-                {t('production.lettererTranslate.disposition.KeepOriginal')}
-              </option>
-            )}
-            <option value='NotApplicable'>
-              {t('production.lettererTranslate.disposition.NotApplicable')}
-            </option>
-          </Select>
-          {disposition && (
-            <>
-              <Input
-                className='min-w-24 flex-1 text-xs'
-                maxLength={500}
-                value={reason}
-                aria-label={t('production.lettererTranslate.disposition.reason')}
-                placeholder={t('production.lettererTranslate.disposition.reason')}
-                onChange={(event) => setReason(event.currentTarget.value)}
-              />
-              <Button
-                size='sm'
-                variant='secondary'
-                disabled={!reason.trim()}
-                onClick={() => {
-                  handlers.onDisposition?.(cell, disposition, reason.trim());
-                  setDisposition('');
-                  setReason('');
-                }}
-              >
-                {t('production.lettererTranslate.disposition.apply')}
-              </Button>
-            </>
-          )}
+            {t('production.lettererTranslate.disposition.apply')}
+          </Button>
+          <Button
+            size='sm'
+            variant='ghost'
+            onClick={() => {
+              onCloseDisposition();
+              setReason('');
+            }}
+          >
+            {t('production.lettererTranslate.cancel')}
+          </Button>
         </div>
       )}
 
-      {memory && !readOnly && (
+      {selected && memory && !readOnly && (
         <p className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
           {t('production.lettererTranslate.memory', { page: memory.pageNumber, text: memory.text })}
           <Button size='sm' variant='ghost' onClick={() => onUseMemory(cell, memory.text)}>
@@ -639,7 +908,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
         </div>
       )}
 
-      {suggestion !== undefined && !readOnly && (
+      {selected && suggestion !== undefined && !readOnly && (
         <div className='space-y-1 rounded-md border border-violet-200 bg-violet-50/60 p-2 text-xs'>
           <p className='flex flex-wrap items-center gap-1.5'>
             <span className={cn('rounded-full border px-1.5', toneTokens.ai.chip)}>
@@ -679,31 +948,86 @@ const TranslationCellItem = memo(function TranslationCellItem({
         </div>
       )}
 
-      <textarea
-        ref={(node) => registerInput(cell.key, node)}
-        aria-label={label}
-        placeholder={t('production.lettererTranslate.placeholder')}
-        value={value}
-        readOnly={readOnly}
-        rows={2}
-        onFocus={() => onSelect(cell.key)}
-        onChange={(e) => onType(cell, e.target.value)}
-        onBlur={() => onBlurCell(cell)}
-        onKeyDown={(e) => onCellKeyDown(cell, e)}
-        className='w-full rounded-md border border-studio-line-soft/80 p-2 text-sm'
-      />
+      {selected ? (
+        <>
+          {readOnly ? (
+            <div
+              data-testid={`translation-readonly-text-${cell.key}`}
+              className='w-full rounded-md border border-studio-line-soft bg-studio-paper-warm/70 px-3 py-2 text-sm text-studio-ink whitespace-pre-wrap dark:border-stone-700 dark:bg-stone-800/60 dark:text-stone-100'
+            >
+              {value || (
+                <span className='italic text-studio-ink-subtle'>
+                  {t('production.lettererTranslate.untranslatedMark')}
+                </span>
+              )}
+            </div>
+          ) : (
+            <textarea
+              ref={(node) => registerInput(cell.key, node)}
+              aria-label={label}
+              placeholder={t('production.lettererTranslate.placeholder')}
+              value={value}
+              readOnly={readOnly}
+              rows={2}
+              onFocus={() => onSelect(cell.key)}
+              onChange={(e) => onType(cell, e.target.value)}
+              onBlur={() => onBlurCell(cell)}
+              onKeyDown={(e) => onCellKeyDown(cell, e)}
+              className='w-full rounded-md border border-studio-line-soft/80 p-2 text-sm'
+            />
+          )}
 
-      <p className='flex flex-wrap items-center justify-between gap-2 text-xs'>
-        <span className={toneTokens[meter.tone].text}>{meter.text}</span>
-        {!isEmpty && (
-          <span className='text-studio-ink-subtle'>
-            {t('production.lettererTranslate.meterDetail', {
-              chars: fit?.chars ?? 0,
-              size: fontSize,
-            })}
-          </span>
-        )}
-      </p>
+          <p className='flex flex-wrap items-center justify-between gap-2 text-xs'>
+            <span className={toneTokens[meter.tone].text}>{meter.text}</span>
+            {!isEmpty && selected && (
+              <span className='text-studio-ink-subtle'>
+                {t('production.lettererTranslate.meterDetail', {
+                  chars: fit?.chars ?? 0,
+                  size: fontSize,
+                })}
+              </span>
+            )}
+          </p>
+        </>
+      ) : (
+        <>
+          {!isEmpty && (
+            <p
+              data-testid={`translation-row-preview-${cell.key}`}
+              className={cn(
+                'whitespace-pre-wrap text-sm text-studio-ink dark:text-stone-100',
+                !readOnly && 'line-clamp-2',
+              )}
+            >
+              {value}
+            </p>
+          )}
+          <p className='flex flex-wrap items-center justify-between gap-1.5 text-xs'>
+            <span className='flex flex-wrap items-center gap-1.5'>
+              <span className={toneTokens[meter.tone].text}>{meter.text}</span>
+              {suggestion !== undefined && !readOnly && (
+                <span className={cn('rounded-full border px-1.5', toneTokens.ai.chip)}>
+                  {t('production.lettererTranslate.mtChip')}
+                </span>
+              )}
+            </span>
+            {!readOnly && fit?.overflow && !cell.isSfx && (
+              <button
+                type='button'
+                data-testid={`translation-row-fit-${cell.key}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlers.onFit(cell);
+                }}
+                className='inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
+              >
+                <Wand2 className='h-3 w-3' aria-hidden='true' />
+                {t('production.lettererTranslate.fit')}
+              </button>
+            )}
+          </p>
+        </>
+      )}
 
       {selected && !readOnly && cell.isSfx && handlers.onSfx && (
         <SfxTranslationTools
@@ -765,23 +1089,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
       )}
 
       {selected && !readOnly && (
-        <div className='flex flex-wrap items-center gap-1.5 border-t border-studio-line-soft/80 pt-2 text-xs'>
-          {handlers.onDone && (
-            <Button
-              size='sm'
-              variant='primary'
-              className='order-last ml-auto'
-              leadingIcon={<Check className='h-3.5 w-3.5' aria-hidden='true' />}
-              data-testid={`translation-cell-done-${cell.key}`}
-              onClick={(e) => {
-                // Không để click nổi lên thẻ ô (thẻ ô sẽ chọn lại bóng)
-                e.stopPropagation();
-                handlers.onDone?.(cell);
-              }}
-            >
-              {t('production.lettererTranslate.done')}
-            </Button>
-          )}
+        <div className='flex items-center gap-1 border-t border-studio-line-soft/80 pt-2 text-xs'>
           {canSuggest && el.sourceElementId && el.sourceText && (
             <Button
               size='sm'
@@ -795,73 +1103,21 @@ const TranslationCellItem = memo(function TranslationCellItem({
                 : t('production.lettererTranslate.machineAgain')}
             </Button>
           )}
-          <span className='flex items-center gap-1'>
-            <span className='text-studio-ink-muted'>
-              {t('production.lettererTranslate.fontSize')}
-            </span>
+          {handlers.onDone && (
             <Button
               size='sm'
-              variant='ghost'
-              aria-label={t('production.lettererTranslate.fontSmaller')}
-              disabled={fontSize - FONT_STEP < MIN_LETTERING_FONT_PX}
-              onClick={() => onFontSize(cell, fontSize - FONT_STEP)}
-            >
-              <Minus className='h-3.5 w-3.5' aria-hidden='true' />
-            </Button>
-            <span className='w-10 text-center font-semibold text-studio-ink'>
-              {t('production.lettererTranslate.px', { n: fontSize })}
-            </span>
-            <Button
-              size='sm'
-              variant='ghost'
-              aria-label={t('production.lettererTranslate.fontLarger')}
-              disabled={fontSize + FONT_STEP > MAX_TEXT_FONT_PX}
-              onClick={() => onFontSize(cell, fontSize + FONT_STEP)}
-            >
-              <Plus className='h-3.5 w-3.5' aria-hidden='true' />
-            </Button>
-          </span>
-          {!isEmpty && !cell.isSfx && (
-            <Button
-              size='sm'
-              variant='ghost'
-              leadingIcon={<Wand2 className='h-3.5 w-3.5' aria-hidden='true' />}
-              onClick={() => onFit(cell)}
-            >
-              {t('production.lettererTranslate.fit')}
-            </Button>
-          )}
-          <Button size='sm' variant='ghost' onClick={() => onApplyFontToSameType(cell)}>
-            {t('production.lettererTranslate.applyFontAll')}
-          </Button>
-          <span className='flex items-center gap-1'>
-            <span className='text-studio-ink-muted'>{t('production.lettererTranslate.box')}</span>
-            <Button size='sm' variant='ghost' onClick={() => onScaleBox(cell, 1 - BOX_STEP)}>
-              {t('production.lettererTranslate.boxSmaller')}
-            </Button>
-            <Button size='sm' variant='ghost' onClick={() => onScaleBox(cell, 1 + BOX_STEP)}>
-              {t('production.lettererTranslate.boxLarger')}
-            </Button>
-            {source && reshaped && (
-              <Button
-                size='sm'
-                variant='ghost'
-                leadingIcon={<RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />}
-                onClick={() => onScaleBox(cell, null)}
-              >
-                {t('production.lettererTranslate.boxReset')}
-              </Button>
-            )}
-          </span>
-          {!el.sourceElementId && (
-            <Button
-              size='sm'
-              variant='ghost'
+              variant='primary'
               className='ml-auto'
-              aria-label={t('production.lettererTranslate.remove')}
-              leadingIcon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
-              onClick={() => onRemove(cell)}
-            />
+              leadingIcon={<Check className='h-3.5 w-3.5' aria-hidden='true' />}
+              data-testid={`translation-cell-done-${cell.key}`}
+              onClick={(e) => {
+                // Không để click nổi lên thẻ ô (thẻ ô sẽ chọn lại bóng)
+                e.stopPropagation();
+                handlers.onDone?.(cell);
+              }}
+            >
+              {t('production.lettererTranslate.done')}
+            </Button>
           )}
         </div>
       )}

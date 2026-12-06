@@ -125,20 +125,12 @@ const NEXT_TONE = {
 export const ArtistEntryProgress: React.FC<{
   reviewStatus?: BibleReviewStatus;
   reworkFeedback?: string | null;
-  hasDrawing: boolean;
+  viewing: 'revision' | 'preview' | 'history';
   hasAngles: boolean;
   anglesLabel: string;
   auditLogs: Array<{ time: string; actor: string; action: string }>;
   onUpload?: () => void;
-}> = ({
-  reviewStatus,
-  reworkFeedback,
-  hasDrawing,
-  hasAngles,
-  anglesLabel,
-  auditLogs,
-  onUpload,
-}) => {
+}> = ({ reviewStatus, reworkFeedback, viewing, hasAngles, anglesLabel, auditLogs, onUpload }) => {
   const { t } = useTranslation();
 
   let next: {
@@ -147,7 +139,17 @@ export const ArtistEntryProgress: React.FC<{
     done?: boolean;
     tone: keyof typeof NEXT_TONE;
   };
-  if (!hasDrawing) {
+  if (viewing === 'preview' || viewing === 'history') {
+    next = {
+      text: t(
+        viewing === 'preview'
+          ? 'bible.detailModal.nextStepSubmitPreview'
+          : 'bible.detailModal.artworkHistoricalSubmission',
+      ),
+      canUpload: false,
+      tone: 'brand',
+    };
+  } else if (!reviewStatus || reviewStatus === 'Draft') {
     next = {
       text: onUpload
         ? t('bible.detailModal.nextStepUpload', 'Nộp bản vẽ đầu tiên cho mục này.')

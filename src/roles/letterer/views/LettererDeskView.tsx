@@ -7,6 +7,7 @@ import { buildChapterProductionUrl, buildSeriesPath } from '@/app/routePaths';
 import { useToast } from '@/shared/context/ToastContext';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
@@ -109,6 +110,7 @@ function LettererLetterMode({
   const [showKeepOut, setShowKeepOut] = useState(true);
   const [showPanelFrames, setShowPanelFrames] = useState(true);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isBalloonCheckModalOpen, setIsBalloonCheckModalOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
 
   const data = useLettererDeskData(
@@ -117,6 +119,7 @@ function LettererLetterMode({
     chapterParam,
     pageNumber,
     searchParams.get('pageId'),
+    { isEditor: normalizeWorkspaceRole(workspaceRole) === 'EDITOR' },
   );
   const chapterId = data.chapter?.id ?? null;
   const page = data.selectedPage;
@@ -191,11 +194,12 @@ function LettererLetterMode({
   const [isResubmitting, setIsResubmitting] = useState(false);
   const [pendingResubmitItem, setPendingResubmitItem] = useState<LettererCrItem | null>(null);
 
-  const fromScript = searchParams.get('from') === 'script';
+  const from = searchParams.get('from');
+  const returnTab = from === 'grid' || from === 'script' ? from : 'letter';
   const productionUrl = (id: string | null, pageNumber?: number) =>
     buildChapterProductionUrl(workspaceId, seriesId, {
       chapterId: id ?? undefined,
-      tab: fromScript ? 'script' : 'letter',
+      tab: returnTab,
       page: pageNumber,
     });
 
@@ -290,7 +294,10 @@ function LettererLetterMode({
   );
 
   const selectChapter = (id: string) =>
-    setSearchParams({ chapter: id, ...(fromScript ? { from: 'script' } : {}) }, { replace: true });
+    setSearchParams(
+      { chapter: id, ...(returnTab !== 'letter' ? { from: returnTab } : {}) },
+      { replace: true },
+    );
 
   const collidingCount = desk.collidingElementIds.size;
 
@@ -558,7 +565,7 @@ function LettererLetterMode({
               size='sm'
               variant='secondary'
               disabled={desk.isAckingBalloonCheck}
-              onClick={desk.acknowledgeBalloonCheck}
+              onClick={() => setIsBalloonCheckModalOpen(true)}
             >
               {t('artist.deskView.balloonCheckAck')}
             </Button>
@@ -754,6 +761,22 @@ function LettererLetterMode({
             </>
           ) : undefined
         }
+      />
+      <ConfirmDialog
+        isOpen={isBalloonCheckModalOpen && desk.balloonCheckCount > 0}
+        title={t('artist.deskView.balloonCheckConfirmTitle', 'Xác nhận đã kiểm tra bóng thoại?')}
+        description={t('artist.deskView.balloonCheckConfirmDesc', {
+          count: desk.balloonCheckCount,
+        })}
+        confirmLabel={t('artist.deskView.balloonCheckAck')}
+        cancelLabel={t('common.cancel', 'Hủy')}
+        closeLabel={t('common.close', 'Đóng')}
+        confirmDisabled={desk.isAckingBalloonCheck}
+        onCancel={() => setIsBalloonCheckModalOpen(false)}
+        onConfirm={async () => {
+          await desk.acknowledgeBalloonCheck();
+          setIsBalloonCheckModalOpen(false);
+        }}
       />
       {data.chapter && (
         <ChapterHistoryDrawer

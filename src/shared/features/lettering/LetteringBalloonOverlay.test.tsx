@@ -92,6 +92,8 @@ describe('LetteringBalloonOverlay – cỡ chữ theo tỉ lệ trang', () => {
       />,
     );
     const handle = screen.getByTestId('lettering-tail-el-1');
+    expect(screen.queryByTestId('lettering-label-el-1')).toBeNull();
+    expect(screen.getByTestId('lettering-element-el-1').className).toContain('ring-black/50');
     expect(handle.style.left).toBe('50%');
     const box = handle.parentElement!;
     box.getBoundingClientRect = () =>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { RotateCw, AlertCircle, Loader2, ChevronRight } from 'lucide-react';
+import { RotateCw, AlertCircle, ChevronRight } from 'lucide-react';
+import { Spinner } from '@/shared/ui/Spinner';
 import { SeriesDto } from '@/services/series.service';
 import { ChapterDto } from '@/services/chapter.service';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
@@ -122,7 +123,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     {series.title}
                   </div>
                   <div className='flex items-center gap-2 py-2 pl-4 text-xs text-studio-ink-subtle'>
-                    <Loader2 className='size-3.5 animate-spin text-studio-ink-faint' />
+                    <Spinner size='xs' tone='muted' />
                     <span>{t('common.loading', 'Đang tải dữ liệu...')}</span>
                   </div>
                 </div>

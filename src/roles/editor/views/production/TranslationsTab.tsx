@@ -13,7 +13,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { ProgressBar } from '@/shared/ui';
+import { DataTable, ProgressBar } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { getLangToken, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
@@ -33,6 +33,7 @@ import type { EditionBalloonRequestItem } from '@/services/chapter-edition.servi
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { drawTextLayer } from '@/shared/utils/compositePageRenderer';
 import { textStyleOf } from '@/shared/lib/lettering/textStyle';
+import { applySfxView, type TextBox, type SfxViewMode } from './translationSfxView';
 
 export interface TranslationsTabProps {
   chapter: ChapterDto;
@@ -45,22 +46,6 @@ export interface TranslationsTabProps {
 
 const errorText = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
-
-interface TextBox {
-  id: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  text: string;
-  elementType: string;
-  rotation: number;
-  zIndex: number;
-  style?: ElementSnapshotDto['style'];
-  /** Có khi Editor chọn được bóng này để yêu cầu sửa. */
-  pickKey?: string;
-  label?: string;
-}
 
 const boxStyle = (b: TextBox, w: number, h: number): React.CSSProperties => ({
   left: `${(b.x / w) * 100}%`,
@@ -85,12 +70,14 @@ const toSnapshot = (b: TextBox): ElementSnapshotDto => ({
 });
 
 /** Lớp chữ vẽ trên canvas cùng khổ trang, đặt chồng lên ảnh tranh. */
-const BalloonLayer: React.FC<{ boxes: TextBox[]; w: number; h: number; lang: string }> = ({
-  boxes,
-  w,
-  h,
-  lang,
-}) => {
+const BalloonLayer: React.FC<{
+  boxes: TextBox[];
+  w: number;
+  h: number;
+  lang: string;
+  opacity?: number;
+  testId?: string;
+}> = ({ boxes, w, h, lang, opacity, testId }) => {
   const ref = React.useRef<HTMLCanvasElement>(null);
   // Danh sách bóng dựng lại mỗi lần render: chỉ vẽ lại khi nội dung đổi.
   const signature = JSON.stringify(boxes);
@@ -122,7 +109,9 @@ const BalloonLayer: React.FC<{ boxes: TextBox[]; w: number; h: number; lang: str
       width={w}
       height={h}
       aria-hidden='true'
+      data-testid={testId}
       className='pointer-events-none absolute inset-0 h-full w-full'
+      style={opacity != null ? { opacity } : undefined}
     />
   );
 };
@@ -132,11 +121,14 @@ const PageWithText: React.FC<{
   chapterId: string;
   page: TranslationWorkspacePageDto;
   boxes: TextBox[];
+  /** SFX gốc vẽ mờ dưới lớp chữ (chế độ Song song). */
+  underlay?: TextBox[];
+  underlayLang?: string;
   caption: string;
   lang: string;
   picked?: BalloonPicks;
   onTogglePick?: (key: string) => void;
-}> = ({ chapterId, page, boxes, caption, lang, picked, onTogglePick }) => {
+}> = ({ chapterId, page, boxes, underlay, underlayLang, caption, lang, picked, onTogglePick }) => {
   const { t } = useTranslation();
   const artQuery = useQuery({
     queryKey: ['chapters', chapterId, 'pages', page.pageId, 'edition-art-blob'],
@@ -196,6 +188,16 @@ const PageWithText: React.FC<{
             {t('production.translationsTab.noArt', 'Chưa có ảnh tranh')}
           </div>
         )}
+        {url && underlay && underlay.length > 0 && (
+          <BalloonLayer
+            boxes={underlay}
+            w={w}
+            h={h}
+            lang={underlayLang ?? lang}
+            opacity={0.35}
+            testId='sfx-underlay'
+          />
+        )}
         {url && <BalloonLayer boxes={boxes} w={w} h={h} lang={lang} />}
         {onTogglePick &&
           boxes.map(
@@ -237,6 +239,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mode, setMode] = useState<'compare' | 'table'>('compare');
+  const [sfxView, setSfxView] = useState<SfxViewMode>('translated');
   const [pageIdx, setPageIdx] = useState(0);
   const [picks, setPicks] = useState<BalloonPicks>({});
   const [overallComment, setOverallComment] = useState('');
@@ -691,6 +694,29 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                 ))}
               </div>
 
+              {mode === 'compare' &&
+                page.sourceElements.some((el) =>
+                  el.elementType.toUpperCase().includes('SOUND'),
+                ) && (
+                  <div
+                    role='radiogroup'
+                    aria-label={t('production.lettererTranslate.sfxView.label')}
+                    className='flex items-center gap-1'
+                  >
+                    {(['original', 'translated', 'overlay'] as const).map((m) => (
+                      <Button
+                        key={m}
+                        size='sm'
+                        role='radio'
+                        aria-checked={sfxView === m}
+                        variant={sfxView === m ? 'primary' : 'ghost'}
+                        onClick={() => setSfxView(m)}
+                      >
+                        {t(`production.lettererTranslate.sfxView.${m}`)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               {mode === 'compare' ? (
                 <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                   <PageWithText
@@ -702,63 +728,68 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                     picked={picks}
                     onTogglePick={togglePick}
                   />
-                  <PageWithText
-                    chapterId={chapter.id}
-                    page={page}
-                    boxes={targetBoxes(page)}
-                    caption={targetName}
-                    lang={selected.languageCode}
-                    picked={picks}
-                    onTogglePick={togglePick}
-                  />
+                  {(() => {
+                    const view = applySfxView(sourceBoxes(page), targetBoxes(page), sfxView);
+                    return (
+                      <PageWithText
+                        chapterId={chapter.id}
+                        page={page}
+                        boxes={view.boxes}
+                        underlay={view.underlay}
+                        underlayLang={originalLanguage}
+                        caption={targetName}
+                        lang={selected.languageCode}
+                        picked={picks}
+                        onTogglePick={togglePick}
+                      />
+                    );
+                  })()}
                 </div>
               ) : (
-                <div className='overflow-x-auto'>
-                  <table className='w-full min-w-[480px] text-left text-xs'>
-                    <thead>
-                      <tr className='border-b border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
-                        <th className='p-2 font-medium'>
-                          {t('production.translationsTab.bubble', 'Bóng')}
-                        </th>
-                        <th className='p-2 font-medium'>{sourceName}</th>
-                        <th className='p-2 font-medium'>{targetName}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {page.sourceElements.map((src, idx) => {
-                        const translated = page.elements.find(
-                          (el) => el.sourceElementId === src.elementId,
-                        );
-                        return (
-                          <tr
-                            key={src.elementId}
-                            className='border-b border-studio-line-soft dark:border-stone-800 align-top'
-                          >
-                            <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
-                              {idx + 1}
-                            </td>
-                            <td className='p-2 text-studio-ink dark:text-stone-200'>
-                              {src.text || (
-                                <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
-                              )}
-                            </td>
-                            <td className='p-2'>
-                              {translated?.text ? (
-                                <span className='text-studio-ink dark:text-stone-100'>
-                                  {translated.text}
-                                </span>
-                              ) : (
-                                <span className='text-xs text-studio-ink-faint dark:text-stone-500'>
-                                  {t('production.translationsTab.notEdited', '— chưa sửa')}
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable minWidth={480} density='compact'>
+                  <thead>
+                    <tr>
+                      <th className='font-medium'>
+                        {t('production.translationsTab.bubble', 'Bóng')}
+                      </th>
+                      <th className='font-medium'>{sourceName}</th>
+                      <th className='font-medium'>{targetName}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {page.sourceElements.map((src, idx) => {
+                      const translated = page.elements.find(
+                        (el) => el.sourceElementId === src.elementId,
+                      );
+                      return (
+                        <tr
+                          key={src.elementId}
+                          className='border-b border-studio-line-soft dark:border-stone-800 align-top'
+                        >
+                          <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
+                            {idx + 1}
+                          </td>
+                          <td className='p-2 text-studio-ink dark:text-stone-200'>
+                            {src.text || (
+                              <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                            )}
+                          </td>
+                          <td className='p-2'>
+                            {translated?.text ? (
+                              <span className='text-studio-ink dark:text-stone-100'>
+                                {translated.text}
+                              </span>
+                            ) : (
+                              <span className='text-xs text-studio-ink-faint dark:text-stone-500'>
+                                {t('production.translationsTab.notEdited', '— chưa sửa')}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </DataTable>
               )}
               <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                 {t(

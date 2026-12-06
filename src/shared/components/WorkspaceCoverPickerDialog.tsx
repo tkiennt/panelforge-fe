@@ -161,36 +161,37 @@ export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProp
       closeLabel={t('workspace.shelf.cancel')}
       size='md'
       title={t('workspace.shelf.changeCoverTitle')}
+      description={`Studio: ${workspace.name}`}
       dismissible={!saving}
-    >
-      <div className='relative w-full max-w-lg bg-studio-paper-card rounded-2xl border border-studio-line shadow-xl overflow-hidden text-studio-ink flex flex-col font-sans'>
-        {/* Header */}
-        <div className='flex items-center justify-between px-6 py-4 border-b border-studio-line-soft bg-studio-paper-warm'>
-          <div className='min-w-0 pr-3'>
-            <h2
-              id='cover-picker-title'
-              className='font-serif font-bold text-lg text-studio-ink truncate'
-            >
-              {t('workspace.shelf.changeCoverTitle')}
-            </h2>
-            <p className='text-xs text-studio-ink-muted truncate mt-0.5'>
-              Studio: <strong className='font-semibold text-studio-ink'>{workspace.name}</strong>
-            </p>
-          </div>
+      footer={
+        <>
           <button
             type='button'
             onClick={onClose}
             disabled={saving}
-            title={t('workspace.shelf.cancel')}
-            aria-label={t('workspace.shelf.cancel')}
-            className='ws-focus p-1.5 rounded-lg text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-paper transition-colors disabled:opacity-50'
+            className='ws-btn-secondary px-4 h-9 text-xs font-semibold ws-focus'
           >
-            <X className='w-5 h-5' aria-hidden='true' />
+            {t('workspace.shelf.cancel')}
           </button>
-        </div>
-
-        {/* Body */}
-        <div className='p-6 space-y-5 overflow-y-auto max-h-[calc(85vh-140px)]'>
+          <button
+            type='button'
+            onClick={handleApply}
+            disabled={saving || choice === null}
+            className='ws-btn-primary inline-flex items-center gap-2 px-5 h-9 text-xs font-semibold ws-focus disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            {saving ? (
+              <>
+                <Spinner />
+                <span>{t('workspace.shelf.saving')}</span>
+              </>
+            ) : (
+              <span>{t('workspace.shelf.apply')}</span>
+            )}
+          </button>
+        </>
+      }
+    >
+      <div className='text-studio-ink font-sans space-y-5'>
           {/* Live Preview (2:1 aspect ratio) */}
           <div>
             <div className='flex items-center justify-between mb-2'>
@@ -275,34 +276,6 @@ export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProp
               {saveError}
             </Alert>
           )}
-        </div>
-
-        {/* Footer Actions */}
-        <div className='flex items-center justify-end gap-3 px-6 py-4 border-t border-studio-line-soft bg-studio-paper-warm'>
-          <button
-            type='button'
-            onClick={onClose}
-            disabled={saving}
-            className='ws-btn-secondary px-4 h-9 text-xs font-semibold ws-focus'
-          >
-            {t('workspace.shelf.cancel')}
-          </button>
-          <button
-            type='button'
-            onClick={handleApply}
-            disabled={saving || choice === null}
-            className='ws-btn-primary inline-flex items-center gap-2 px-5 h-9 text-xs font-semibold ws-focus disabled:opacity-50 disabled:cursor-not-allowed'
-          >
-            {saving ? (
-              <>
-                <Spinner />
-                <span>{t('workspace.shelf.saving')}</span>
-              </>
-            ) : (
-              <span>{t('workspace.shelf.apply')}</span>
-            )}
-          </button>
-        </div>
       </div>
     </Modal>
   );

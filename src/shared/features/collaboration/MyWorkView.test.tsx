@@ -1,6 +1,7 @@
+import { bibleCell } from '@/test/bibleCells';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { MyWorkView } from './MyWorkView';
 import { assignmentService } from '@/services/assignment.service';
@@ -77,6 +78,7 @@ vi.mock('@/services/bible.service', () => ({
   bibleService: {
     getSeriesBible: vi.fn(),
     getBibleDesignQueue: vi.fn(),
+    getBibleWorkCells: vi.fn(),
   },
 }));
 
@@ -126,6 +128,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       entries: [],
     });
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([]);
+    vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([]);
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
   });
 
@@ -427,6 +430,37 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     await waitFor(() => {
       expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'cell-rev-1');
     });
+  });
+
+  it('TASK-44.3: Editor thấy khối Chờ khoá Canon từ ô việc Bible của series', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([]);
+    vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([
+      bibleCell({
+        kind: 'EditorLock',
+        seriesId: 'se-1',
+        workspaceId: 'ws-1',
+        entryId: 'e2',
+        revisionId: 'r2',
+        entryName: 'GOKU',
+        stageName: 'Thiếu niên',
+        status: 'ConceptSubmitted',
+        waitingChapterNumbers: [3],
+      }),
+      bibleCell({ seriesId: 'se-1' }),
+    ]);
+
+    renderMyWork({ currentUserId: 'u-editor', workspaceRole: 'EDITOR' });
+
+    const panel = await screen.findByRole('region', { name: 'Chờ khoá Canon' });
+    expect(bibleService.getBibleWorkCells).toHaveBeenCalledWith('se-1', true);
+    expect(panel).toHaveTextContent('GOKU · Thiếu niên');
+    expect(panel).toHaveTextContent('Chương đang chờ: 3');
+    expect(panel).not.toHaveTextContent('Goku');
+    expect(within(panel).getByRole('link')).toHaveAttribute(
+      'href',
+      '/workspaces/ws-1/series/se-1/bible?entityId=e2&revisionId=r2',
+    );
   });
 
   it('Q35 / BR-39: thẻ duyệt chỉ gửi trả sửa khi đã chọn khung và nhận xét từng khung', async () => {

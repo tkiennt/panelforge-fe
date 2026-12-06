@@ -14,6 +14,7 @@ import {
   Sparkles,
   Inbox,
   Filter,
+  Palette,
 } from 'lucide-react';
 import type { NotificationDto } from '@/types';
 import { notificationService } from '@/services/notification.service';
@@ -160,6 +161,12 @@ const TYPE_CONFIG: Record<
     icon: CheckCircle2,
     color: 'text-emerald-600',
     bg: 'bg-emerald-50 border-emerald-200',
+  },
+  BibleDesignAssigned: {
+    labelKey: 'notifications.types.BibleDesignAssigned',
+    icon: Palette,
+    color: 'text-violet-600',
+    bg: 'bg-violet-50 border-violet-200',
   },
   ReworkLoopWarning: {
     labelKey: 'notifications.types.ReworkLoopWarning',
@@ -416,6 +423,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
               return (
                 <div
                   key={n.id}
+                  data-testid={`notification-center-item-${n.id}`}
                   onClick={() => void handleItemClick(n)}
                   className={`p-4 sm:p-5 flex gap-4 transition-colors cursor-pointer group relative ${
                     isUnread

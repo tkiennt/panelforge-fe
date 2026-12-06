@@ -335,7 +335,7 @@ export async function drawTextLayer(
     ),
   );
   for (const el of texts) {
-    drawTextElement(ctx, el, resolveElementRect(el, pageW, pageH), undefined, lang);
+    drawTextElement(ctx, el, { x: el.x, y: el.y, w: el.width, h: el.height }, undefined, lang);
   }
 }
 
@@ -359,6 +359,8 @@ export interface RenderCompositeInput {
   elementSources?: ElementImageSources;
   /** Vẽ cả element chữ (bóng thoại, dẫn truyện) — dùng cho màn duyệt Letter. Mặc định chỉ vẽ ảnh. */
   drawText?: boolean;
+  /** Ngôn ngữ của lớp chữ (chọn font hợp chữ viết); null = ngôn ngữ gốc. */
+  textLang?: string | null;
   width?: number;
   height?: number;
   env?: Partial<CompositeEnv>;
@@ -448,7 +450,8 @@ export async function renderCompositePage(
       ctx.restore();
     }
 
-    if (input.drawText) await drawTextLayer(ctx, input.elements ?? [], width, height);
+    if (input.drawText)
+      await drawTextLayer(ctx, input.elements ?? [], width, height, input.textLang);
 
     dataUrl = canvas.toDataURL('image/png');
   } catch {
@@ -464,6 +467,7 @@ export interface BuildPageCompositeInput {
   elements?: ElementSnapshotDto[];
   /** Vẽ cả element chữ (màn duyệt Letter). */
   drawText?: boolean;
+  textLang?: string | null;
   bibleImageUrls?: Record<string, string>;
   /** Xin link tải của một AssetReference (vd artworkService.getArtworkAccessLink + resolveArtworkUrl). */
   getAccessUrl: (assetReferenceId: string) => Promise<string>;
@@ -517,6 +521,7 @@ export async function buildPageComposite(
       // Duyệt Letter: chữ vẫn phải chồng lên ảnh cả trang
       elements: input.drawText ? selectTextElements(input.elements ?? []) : undefined,
       drawText: input.drawText,
+      textLang: input.textLang,
     });
     return { ...result, failedImages: result.failedImages + (url ? 0 : 1), mode: 'page' };
   }
@@ -552,6 +557,7 @@ export async function buildPageComposite(
     elements: input.elements,
     elementSources: { assetUrls, bibleImageUrls: input.bibleImageUrls },
     drawText: input.drawText,
+    textLang: input.textLang,
     width,
     height,
     env: input.env,

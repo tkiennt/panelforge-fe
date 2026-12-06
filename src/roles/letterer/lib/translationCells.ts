@@ -107,6 +107,28 @@ export function balloonRequestsByCell(
 export const findCellElement = (page: TranslationWorkspacePageDto | undefined, key: string) =>
   page ? (buildCells(page).find((c) => c.key === key)?.element ?? null) : null;
 
+/**
+ * TASK-14.1: zIndex mới khi đưa bóng lên trên cùng / xuống dưới cùng so với các bóng khác của trang.
+ * Trả null khi bóng đã ở vị trí đó, để không tạo version thừa.
+ */
+export function layerZIndex(
+  cells: Pick<TranslationCell, 'key' | 'element'>[],
+  key: string,
+  direction: 'front' | 'back',
+): number | null {
+  const self = cells.find((c) => c.key === key);
+  const others = cells.filter((c) => c.key !== key).map((c) => c.element.zIndex);
+  if (!self || others.length === 0) return null;
+  const z = self.element.zIndex;
+  if (direction === 'front') {
+    const top = Math.max(...others);
+    return z > top ? null : top + 1;
+  }
+  const bottom = Math.min(...others);
+  if (z < bottom) return null;
+  return bottom > 0 ? bottom - 1 : null;
+}
+
 /** Dáng chữ SFX chép được giữa bản gốc và bản dịch (plan 14 §3.3 mục 3); null = chữ thẳng. */
 export type SfxShape = Pick<TextStyleDto, 'warp' | 'warpAmount' | 'skew' | 'taper'>;
 
@@ -267,22 +289,20 @@ export function pageTerminology(entries: BibleEntryDto[], sourceTexts: string[])
   return entries.filter((e) => isTerminology(e) && e.name && haystack.includes(normalize(e.name)));
 }
 
-export type SubmitBlock = 'saving' | 'saveError' | 'conflict' | 'untranslated' | 'overflow';
+export type SubmitBlock = 'saving' | 'saveError' | 'conflict' | 'untranslated';
 
 /**
  * Lý do chặn nộp trang dịch, theo thứ tự ưu tiên hiển thị (chỉ báo lý do đầu tiên).
- * Câu gốc đổi không chặn nộp: bản dịch làm độc lập với chữ gốc.
+ * Câu gốc đổi và lố chữ chỉ cảnh báo, không chặn nộp.
  */
 export function submitBlockOf(state: {
   saveKind: 'idle' | 'saving' | 'saved' | 'error';
   conflicts: number;
   untranslated: number;
-  overflow: number;
 }): SubmitBlock | null {
   if (state.saveKind === 'saving') return 'saving';
   if (state.saveKind === 'error') return 'saveError';
   if (state.conflicts > 0) return 'conflict';
   if (state.untranslated > 0) return 'untranslated';
-  if (state.overflow > 0) return 'overflow';
   return null;
 }

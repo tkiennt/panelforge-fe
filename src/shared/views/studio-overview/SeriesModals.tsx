@@ -1,10 +1,11 @@
 import React from 'react';
-import { X, Sparkles, Edit2, Globe, BookOpen, Check, Loader2 } from 'lucide-react';
+import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
 import { PipelineTemplateDto } from '@/services/pipeline.service';
 import { SeriesDto } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
 
 export interface CoverPickerModalProps {
   series: { id: string; title: string } | null;
@@ -80,6 +81,11 @@ export interface CreateSeriesModalProps {
   templateId: string;
   onTemplateIdChange: (v: string) => void;
   creating: boolean;
+  /** Q45: công tắc AI sinh ảnh ở cấp Series. */
+  aiImageEnabled?: boolean;
+  onAiImageEnabledChange?: (v: boolean) => void;
+  /** false = Studio chưa bật AI (khoá công tắc). */
+  studioAiEnabled?: boolean | null;
 }
 
 export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
@@ -102,6 +108,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   templateId,
   onTemplateIdChange,
   creating,
+  aiImageEnabled = false,
+  onAiImageEnabledChange,
+  studioAiEnabled,
 }) => {
   const { t } = useTranslation();
   if (!isOpen) return null;
@@ -251,6 +260,21 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
             </div>
           </div>
 
+          {onAiImageEnabledChange && (
+            <div className='flex flex-col gap-2'>
+              <h4 className='font-semibold text-studio-ink pb-1 border-b border-studio-line-soft text-sm'>
+                {t('workspace.seriesModals.sectionAiImage')}
+              </h4>
+              <AiImageSeriesSwitch
+                checked={aiImageEnabled}
+                onChange={onAiImageEnabledChange}
+                studioAiEnabled={studioAiEnabled}
+                disabled={creating}
+                testId='create-series-ai-image-switch'
+              />
+            </div>
+          )}
+
           <div className='pt-3 border-t border-studio-line-soft flex items-center justify-end gap-2.5'>
             <button
               type='button'
@@ -266,7 +290,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
             >
               {creating ? (
                 <>
-                  <Loader2 className='w-4 h-4 animate-spin' />
+                  <Spinner size='sm' className='text-current' />
                   <span>{t('workspace.seriesModals.creatingBtn')}</span>
                 </>
               ) : (
@@ -346,9 +370,28 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('workspace.seriesModals.editTitle')}
+      footer={
+        <>
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-3 py-1.5 rounded-lg text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper'
+          >
+            {t('common.actions.cancel')}
+          </button>
+          <button
+            type='submit'
+            form='edit-series-form'
+            disabled={updating || !title.trim()}
+            className='px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-xs text-studio-accent-ink font-semibold disabled:opacity-50'
+          >
+            {updating ? t('common.actions.saving') : t('workspace.seriesModals.saveChangesBtn')}
+          </button>
+        </>
+      }
     >
       <div className='space-y-4'>
-        <form onSubmit={onSubmit} className='space-y-3.5 text-xs'>
+        <form id='edit-series-form' onSubmit={onSubmit} className='space-y-3.5 text-xs'>
           <div>
             <label className='block font-semibold text-studio-ink mb-1'>
               {t('workspace.seriesModals.editNameLabel')}
@@ -546,22 +589,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             </div>
           </div>
 
-          <div className='flex justify-end gap-2 pt-2 border-t border-studio-line-soft'>
-            <button
-              type='button'
-              onClick={onClose}
-              className='px-3 py-1.5 rounded-lg text-studio-ink-muted hover:bg-studio-paper'
-            >
-              {t('common.actions.cancel')}
-            </button>
-            <button
-              type='submit'
-              disabled={updating || !title.trim()}
-              className='px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink font-semibold disabled:opacity-50'
-            >
-              {updating ? t('common.actions.saving') : t('workspace.seriesModals.saveChangesBtn')}
-            </button>
-          </div>
         </form>
       </div>
     </Modal>

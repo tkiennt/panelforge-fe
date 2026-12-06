@@ -39,7 +39,7 @@ export const MyTodoKpiRow: React.FC<MyTodoKpiRowProps> = ({ todos, active, onCha
             onClick={() => onChange(selected ? null : kpi)}
             aria-pressed={selected}
             data-testid={`my-todo-kpi-${kpi}`}
-            className={cn(selected && 'border-orange-500 ring-1 ring-orange-500')}
+            className={cn(selected && 'border-studio-accent-text ring-1 ring-studio-accent-text')}
           />
         );
       })}

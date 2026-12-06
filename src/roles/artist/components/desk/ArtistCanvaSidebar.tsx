@@ -35,7 +35,7 @@ import { ArtistPageItem, PageStage } from './ArtistPageSidebar';
 import { SidebarTheme } from '@/app/sidebarTheme';
 import { translate, useTranslation } from '@/lib/i18n';
 import { PanelModelSheetBlock } from './PanelModelSheetBlock';
-import { Spinner } from '@/shared/ui';
+import { SearchInput, Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { FrameTemplateDto } from '@/services/frameTemplate.service';
 import { ChangeRequestDto } from '@/types/pipeline';
@@ -827,17 +827,17 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             {/* Thanh lọc & tìm kiếm trang */}
             <div className='p-3 border-b border-[var(--sb-border)] flex flex-col gap-2 shrink-0'>
               <div className='flex items-center gap-2'>
-                <div className='flex-1 relative'>
-                  <Search className='w-3.5 h-3.5 text-[var(--sb-muted)] absolute left-2.5 top-2.5' />
-                  <input
-                    type='text'
-                    value={pageSearchQuery}
-                    onChange={(e) => setPageSearchQuery(e.target.value)}
-                    placeholder={t('canvaSidebar.searchPagesPlaceholder')}
-                    data-testid='canva-input-search-pages'
-                    className='w-full h-8 bg-[var(--sb-surface)] border border-[var(--sb-border)] rounded-lg pl-8 pr-3 text-xs text-[var(--sb-text)] placeholder-[var(--sb-muted)] focus:outline-none focus:border-[var(--sb-accent)]'
-                  />
-                </div>
+                <SearchInput
+                  size='sm'
+                  tone='sidebar'
+                  clearLabel={t('common.actions.clear', 'Xóa')}
+                  value={pageSearchQuery}
+                  onChange={(e) => setPageSearchQuery(e.target.value)}
+                  onClear={() => setPageSearchQuery('')}
+                  placeholder={t('canvaSidebar.searchPagesPlaceholder')}
+                  data-testid='canva-input-search-pages'
+                  className='flex-1'
+                />
 
                 <div className='flex items-center bg-[var(--sb-surface)] border border-[var(--sb-border)] rounded-lg p-0.5'>
                   <button
@@ -1113,17 +1113,16 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
             {/* Thanh lọc phân loại Bible */}
             <div className='p-3 border-b border-[var(--sb-border)] flex flex-col gap-2 shrink-0'>
-              <div className='relative'>
-                <Search className='w-3.5 h-3.5 text-[var(--sb-muted)] absolute left-2.5 top-2.5' />
-                <input
-                  type='text'
-                  value={bibleSearchQuery}
-                  onChange={(e) => setBibleSearchQuery(e.target.value)}
-                  placeholder={t('canvaSidebar.searchBiblePlaceholder')}
-                  data-testid='canva-input-search-bible'
-                  className='w-full h-8 bg-[var(--sb-surface)] border border-[var(--sb-border)] rounded-lg pl-8 pr-3 text-xs text-[var(--sb-text)] placeholder-[var(--sb-muted)] focus:outline-none focus:border-[var(--sb-accent)]'
-                />
-              </div>
+              <SearchInput
+                size='sm'
+                tone='sidebar'
+                clearLabel={t('common.actions.clear', 'Xóa')}
+                value={bibleSearchQuery}
+                onChange={(e) => setBibleSearchQuery(e.target.value)}
+                onClear={() => setBibleSearchQuery('')}
+                placeholder={t('canvaSidebar.searchBiblePlaceholder')}
+                data-testid='canva-input-search-bible'
+              />
 
               <div className='flex items-center gap-1 text-xs'>
                 {[
@@ -1259,17 +1258,15 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               </div>
 
               {/* Search Input */}
-              <div className='relative'>
-                <Search className='w-3.5 h-3.5 text-studio-ink-faint absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-                <input
-                  type='text'
-                  value={templateSearchQuery}
-                  onChange={(e) => setTemplateSearchQuery(e.target.value)}
-                  placeholder={t('canvaSidebar.searchTemplatesPlaceholder')}
-                  data-testid='canva-input-search-templates'
-                  className='w-full text-xs pl-8 pr-2.5 py-1.5 bg-studio-paper-warm border border-studio-line-soft rounded text-studio-ink placeholder:text-studio-ink-faint focus:outline-none focus:ring-1 focus:ring-studio-accent-hover focus:border-studio-accent-hover'
-                />
-              </div>
+              <SearchInput
+                size='sm'
+                clearLabel={t('common.actions.clear', 'Xóa')}
+                value={templateSearchQuery}
+                onChange={(e) => setTemplateSearchQuery(e.target.value)}
+                onClear={() => setTemplateSearchQuery('')}
+                placeholder={t('canvaSidebar.searchTemplatesPlaceholder')}
+                data-testid='canva-input-search-templates'
+              />
 
               {/* 1. Bộ lọc Nhóm Mục đích Kể chuyện */}
               <div className='flex items-center gap-1 overflow-x-auto pb-0.5'>

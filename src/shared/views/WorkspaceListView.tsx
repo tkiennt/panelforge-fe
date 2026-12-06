@@ -217,11 +217,13 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               workspace,
               assignment: {
                 id: item.key,
-                stageName: review
-                  ? `${t('workspace.myWorkHub.bucket.toReview')} · ${workStageLabel(item.stageName)}`
-                  : workStageLabel(item.stageName),
+                stageName: item.bibleCell
+                  ? `Bible · ${item.bibleCell.entryName ?? ''}${item.bibleCell.stageName ? ` (${item.bibleCell.stageName})` : ''}`
+                  : review
+                    ? `${t('workspace.myWorkHub.bucket.toReview')} · ${workStageLabel(item.stageName)}`
+                    : workStageLabel(item.stageName),
                 seriesTitle: item.seriesTitle,
-                chapterNumber: item.chapterNumber,
+                chapterNumber: item.bibleCell ? 0 : item.chapterNumber,
                 scopeLabel: pages(item.pages),
                 brief: item.brief,
                 dueDate: item.dueDate,
@@ -774,9 +776,9 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             </span>
           )}
 
-          <div className='mt-auto flex items-center justify-between gap-2 border-t border-studio-line-soft/70 pt-2.5'>
+          <div className='mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-studio-line-soft/70 pt-2.5'>
             {ws.memberPreviews && ws.memberPreviews.length > 0 && (
-              <div className='flex items-center -space-x-1.5'>
+              <div className='flex shrink-0 items-center -space-x-1.5'>
                 {ws.memberPreviews.slice(0, 4).map((member) => (
                   <span
                     key={member.userId}
@@ -812,11 +814,11 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               aria-hidden='true'
               onClick={() => onSelectWorkspace(ws)}
               data-testid={`ws-card-enter-${ws.id}`}
-              className='ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-semibold text-studio-accent-hover hover:underline'
+              className='ml-auto inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 text-xs font-semibold text-studio-accent-hover hover:underline'
             >
-              {ctaLabel}
+              <span className='truncate'>{ctaLabel}</span>
               <ArrowRight
-                className='w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none'
+                className='w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none'
                 aria-hidden='true'
               />
             </button>

@@ -288,8 +288,10 @@ const latestStep = (steps: AiStepDto[], agent: AiStepDto['agent']) =>
     .filter((s) => s.agent === agent && s.status === 'Succeeded' && s.output)
     .sort((a, b) => b.stepIndex - a.stepIndex)[0];
 
-const runKey = (sceneId: string, workflowType: AiWorkflowType) =>
-  `ai-run:${sceneId}:${workflowType}`;
+const runKey = (sceneId: string, workflowType: AiWorkflowType, panelIds?: string[]) =>
+  panelIds && panelIds.length > 0
+    ? `ai-run:${sceneId}:${workflowType}:${[...panelIds].sort().join(',')}`
+    : `ai-run:${sceneId}:${workflowType}`;
 
 // sessionStorage có thể bị chặn (chế độ riêng tư, đầy dung lượng): mọi thao tác đều bọc try/catch
 const readStoredRunId = (key: string): string | null => {
@@ -364,7 +366,7 @@ export const AiAssistPanel: React.FC<Props> = ({
   const [mustInclude, setMustInclude] = useState('');
   const [mustAvoid, setMustAvoid] = useState('');
 
-  const storageKey = runKey(sceneId, workflowType);
+  const storageKey = runKey(sceneId, workflowType, panelIds);
 
   // Khôi phục khi mở panel: (2) run đã lưu trong sessionStorage, rồi (1) đề xuất Pending của Scene
   useEffect(() => {
@@ -452,6 +454,7 @@ export const AiAssistPanel: React.FC<Props> = ({
   // (c1) Realtime Step & RunStatus updates qua SignalR Hub
   useEffect(() => {
     if (!activeRunId) return;
+    let alive = true;
 
     aiStreamService.joinRun(activeRunId);
 
@@ -459,7 +462,7 @@ export const AiAssistPanel: React.FC<Props> = ({
       if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
         try {
           const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          setRun(next);
+          if (alive) setRun(next);
         } catch {
           // ignore error, will be picked up by polling
         }
@@ -470,7 +473,7 @@ export const AiAssistPanel: React.FC<Props> = ({
       if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
         try {
           const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          setRun(next);
+          if (alive) setRun(next);
         } catch {
           // ignore
         }
@@ -478,6 +481,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     });
 
     return () => {
+      alive = false;
       aiStreamService.leaveRun(activeRunId);
       unsubStep();
       unsubStatus();
@@ -1037,6 +1041,19 @@ export const AiAssistPanel: React.FC<Props> = ({
             <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
             <div className='min-w-0 flex-1 space-y-2'>
               <span className='block whitespace-pre-line'>{error.message}</span>
+              {pollFailed && run && isActiveRun(run.status) && (
+                <button
+                  type='button'
+                  data-testid='ai-poll-retry-btn'
+                  onClick={() => {
+                    setError(null);
+                    setPollFailed(false);
+                  }}
+                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100'
+                >
+                  {translate('common.retry')}
+                </button>
+              )}
               {error.canRerunAi && !loadingAvail && canRun && !aiLocked && rerunConflictBrief && (
                 <button
                   type='button'

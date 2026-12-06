@@ -110,6 +110,11 @@
         "Approved": "Approved",
         "Published": "Published"
       }
+    },
+    "editorBibleLock": {
+      "title": "Waiting for Canon lock",
+      "waitingChapters": "Waiting chapters: {chapters}",
+      "noChapter": "No chapter waiting yet"
     }
   },
   "card": {
@@ -225,7 +230,8 @@
       "AiRunFailed": "AI workflow failed",
       "AiRunWaitingForHuman": "AI needs your decision",
       "WorkspaceInvitation": "Studio invitation",
-      "EditionSentBack": "Edition sent back"
+      "EditionSentBack": "Edition sent back",
+      "BibleDesignAssigned": "Bible design assigned"
     },
     "defaultLabel": "Notification",
     "bellAriaUnread": "Notifications, {count} unread",

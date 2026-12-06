@@ -216,6 +216,8 @@
     "backToReviewDesk": "Back to review desk",
     "backToSeries": "Back to series",
     "breadcrumbAria": "Series and chapter navigation",
+    "backToChapter": "‹ Ch.{number}",
+    "backToChapterTooltip": "Back to chapter {number} · {title}",
     "openSeriesTooltip": "Open series page: {title}",
     "selectChapterAria": "Select chapter",
     "stageProgressAria": "Stage progress",
@@ -322,6 +324,7 @@
     },
     "items": {
       "overview": "Overview",
+      "studioOverview": "Studio overview",
       "myWork": "My Work",
       "revisionRequests": "Revision requests",
       "taskBoard": "Task board",
@@ -341,7 +344,8 @@
       "allStudios": "All studios",
       "openStudio": "Open a studio",
       "viewPlans": "View studio plans",
-      "publishing": "Editions & pricing"
+      "publishing": "Editions & pricing",
+      "aiImages": "AI images"
     },
     "back": {
       "studioOverview": "Studio overview",

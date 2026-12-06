@@ -57,9 +57,9 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
       title={t(`portal.auth.${context.key}.title`)}
       closeLabel={t('auth.close')}
       data-testid='auth-gate-modal'
-      className='backdrop:bg-black/40 md:max-w-[880px]'
+      className='backdrop:bg-black/40 md:max-w-[880px] [&>div]:p-0'
     >
-      <div className='-mx-6 -my-5 grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
+      <div className='grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
         <aside
           className='relative hidden flex-col justify-between gap-6 overflow-hidden border-r border-studio-line-soft bg-studio-paper-warm p-8 pb-52 md:flex'
           aria-hidden='true'

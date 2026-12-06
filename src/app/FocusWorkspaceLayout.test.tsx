@@ -1,9 +1,20 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render as renderUi, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { FocusStudioHeaderBar, FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { CurrentUser } from './AppShell';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: { getMyWork: vi.fn().mockResolvedValue([]) },
+}));
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: { getMyEditionTasks: vi.fn().mockResolvedValue([]) },
+}));
+
+const render = (ui: React.ReactElement) =>
+  renderUi(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 describe('FocusWorkspaceLayout Component', () => {
   const dummyUser: CurrentUser = {
@@ -60,7 +71,7 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(chapterBreadcrumb).toHaveTextContent('Chương 01');
     expect(screen.getByTestId('focus-chapter-link')).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-1/workspace?chapterId=01',
+      '/workspaces/ws-1/series/ser-1/production?chapter=01',
     );
 
     // No technical jargon visible
@@ -142,6 +153,7 @@ describe('FocusWorkspaceLayout Component', () => {
     );
 
     const sidebar = within(screen.getByTestId('app-shell-sidebar'));
+    // TASK-42.6 #1: cấp series của Letterer mở đầu bằng Tổng quan series (không còn mục Việc của tôi).
     expect(sidebar.getByRole('link', { name: 'Tổng quan series' })).toHaveAttribute(
       'href',
       '#/workspaces/ws-1/series/ser-1/overview',
@@ -255,7 +267,7 @@ describe('FocusWorkspaceLayout Component', () => {
     // Cùng menu series với khung studio (buildNav, plan 17 §3.7).
     expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/workspaces/ws-1/review-queue?series=ser-1'),
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/review-queue'),
     );
     expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();

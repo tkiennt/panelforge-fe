@@ -1,9 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { LettererChapterProductionView } from './LettererChapterProductionView';
+import { ContributorChapterFrame } from './ContributorChapterFrame';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
@@ -27,18 +27,6 @@ vi.mock('@/roles/letterer/hooks/useLettererTodos', async (importActual) => {
   };
 });
 
-// Giả lập redirect từ route cũ theo src/app/routes.tsx
-const LettererProductionRedirect: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  const next = new URLSearchParams();
-  next.set('tab', 'letter');
-  const chapter = searchParams.get('chapter') ?? searchParams.get('chapterId');
-  const page = searchParams.get('page');
-  if (chapter) next.set('chapter', chapter);
-  if (page) next.set('page', page);
-  return <Navigate to={`../production?${next.toString()}`} replace />;
-};
-
 const renderProductionView = (initialUrl: string) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -46,8 +34,7 @@ const renderProductionView = (initialUrl: string) => {
       <MemoryRouter initialEntries={[initialUrl]}>
         <Routes>
           <Route path='/workspaces/:workspaceId/series/:seriesId'>
-            <Route path='letterer' element={<LettererProductionRedirect />} />
-            <Route path='production' element={<LettererChapterProductionView />} />
+            <Route path='production' element={<ContributorChapterFrame role='LETTERER' />} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -55,7 +42,7 @@ const renderProductionView = (initialUrl: string) => {
   );
 };
 
-describe('LettererChapterProductionView (L04/L14)', () => {
+describe('ContributorChapterFrame · Letterer (L04/L14)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -80,6 +67,7 @@ describe('LettererChapterProductionView (L04/L14)', () => {
       ],
     } as any);
     vi.mocked(pipelineService.fetchPipelineStages).mockResolvedValue([]);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-1',
       stages: [{ id: 'st-letter', name: 'Letter', stageOrder: 3, allowedRole: 'Letterer' }],
@@ -351,62 +339,6 @@ describe('LettererChapterProductionView (L04/L14)', () => {
       expect(screen.getByRole('heading', { name: 'Chương 1' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Về Việc của tôi/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Series Bible/i })).toBeInTheDocument();
-    });
-  });
-
-  it('route cũ series/:sid/letterer chuyển hướng sang production?tab=letter', async () => {
-    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
-      items: [
-        {
-          id: 'chap-1',
-          seriesId: 'ser-1',
-          chapterNumber: 1,
-          title: 'Chương 1',
-          status: 'InProduction',
-        },
-      ],
-      totalCount: 1,
-      pageIndex: 1,
-      pageSize: 50,
-      totalPages: 1,
-    } as any);
-    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([
-      {
-        id: 'lot-1',
-        seriesId: 'ser-1',
-        chapterId: 'chap-1',
-        chapterNumber: 1,
-        stageName: 'Letter',
-        assignedRole: 'LETTERER',
-        tasks: [],
-      } as any,
-    ]);
-    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
-    vi.mocked(useLettererTodos).mockReturnValue({
-      todos: [],
-      kpis: {} as any,
-      editionTasks: [],
-      lots: [],
-      seriesIdsWithWork: new Set(['ser-1']),
-      seriesTodoCounts: {},
-      isLoading: false,
-      isError: false,
-      refetch: vi.fn(),
-      isLotsLoading: false,
-      isLotsError: false,
-      refetchLots: vi.fn(),
-      isEditionsLoading: false,
-      isEditionsError: false,
-      refetchEditions: vi.fn(),
-    });
-
-    renderProductionView('/workspaces/ws-1/series/ser-1/letterer?chapter=chap-1');
-
-    await waitFor(() => {
-      // Đã redirect sang production view và hiển thị tab Đặt chữ
-      expect(screen.getByTestId('letterer-chapter-production')).toBeInTheDocument();
-      const letterTab = screen.getByRole('tab', { name: /Đặt chữ/i });
-      expect(letterTab).toHaveAttribute('aria-selected', 'true');
     });
   });
 });

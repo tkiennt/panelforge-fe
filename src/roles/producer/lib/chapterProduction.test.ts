@@ -255,14 +255,15 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
       expect(res4.tab).toBe('pre');
     });
 
-    it('link cũ tab languages mở Hậu kỳ (quản lý ấn bản dịch nằm ở đó)', () => {
+    it('link cũ tab languages mở tab Bản dịch (translations)', () => {
       const res = resolveProductionSelection({
         chapters,
         selectedChapterId: 'in1',
         currentTab: 'languages',
         action: 'initial',
       });
-      expect(res.tab).toBe('postproduction');
+      expect(res.tab).toBe('translations');
+      expect(isValidProductionTab('translations')).toBe(true);
       expect(isValidProductionTab('languages')).toBe(false);
     });
 

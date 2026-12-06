@@ -1,6 +1,7 @@
 // src/services/bible.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import type { BibleWorkCellDto } from '@/types/pipeline';
 
 export type BibleCategory =
   'Character' | 'Location' | 'Prop' | 'Terminology' | 'StyleRule' | 'PlotFact' | number;
@@ -66,6 +67,9 @@ export interface BibleEntryRevisionDto {
   currentConceptVersionNumber?: number | null;
   reworkRound?: number;
   writerEndorsement?: WriterEndorsementDto | null;
+  /** TASK-44.6: người vẽ Editor giao riêng cho thời kỳ này, và hạn (yyyy-MM-dd). */
+  assignedArtistUserId?: string | null;
+  assignmentDueDate?: string | null;
 }
 
 export interface BibleEntryDto {
@@ -92,6 +96,29 @@ export interface BibleEntryDto {
   isCrowd?: boolean;
   aliases?: string[];
   latestDraftVersionNumber?: number | null;
+  /** TASK-44.6: người vẽ Editor giao cho cả mục, và hạn (yyyy-MM-dd). */
+  assignedArtistUserId?: string | null;
+  assignmentDueDate?: string | null;
+}
+
+/** TASK-44.6: kết quả giao người vẽ thiết kế (cả mục khi `revisionId` null). */
+export interface BibleDesignAssignmentDto {
+  entryId: string;
+  revisionId?: string | null;
+  assignedArtistUserId?: string | null;
+  assignedArtistName?: string | null;
+  assignmentDueDate?: string | null;
+  assignedById?: string | null;
+  assignedAt?: string | null;
+}
+
+export interface BibleDesignAssignmentInput {
+  entryId: string;
+  /** Bỏ trống = giao cho cả mục. */
+  revisionId?: string | null;
+  /** null = bỏ giao. */
+  artistUserId: string | null;
+  dueDate?: string | null;
 }
 
 export interface SeriesBibleDto {
@@ -351,6 +378,55 @@ export const bibleService = {
       return response.data;
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.supersedeRevisionFailed'));
+    }
+  },
+
+  /**
+   * TASK-44.1: ô việc Bible của series (ArtistDesign, EditorLock, WriterComplete, GateBlock).
+   * `mine=true` chỉ trả ô vai Series của người gọi làm được, không có GateBlock.
+   */
+  async getBibleWorkCells(seriesId: string, mine = false): Promise<BibleWorkCellDto[]> {
+    try {
+      const response = await axiosClient.get(`/series/${seriesId}/bible/work-cells`, {
+        params: { mine },
+      });
+      return response.data ?? [];
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.getWorkCellsFailed'));
+    }
+  },
+
+  /**
+   * TASK-44.6: Editor giao (artistUserId null = bỏ giao) người vẽ cho cả mục hoặc một thời kỳ.
+   * Một dòng thì gọi PUT riêng; nhiều dòng gọi POST /bible/assignments (lỗi một dòng thì không lưu dòng nào).
+   */
+  async assignDesign(
+    seriesId: string,
+    items: BibleDesignAssignmentInput[],
+  ): Promise<BibleDesignAssignmentDto[]> {
+    try {
+      if (items.length === 1) {
+        const [item] = items;
+        const url = item.revisionId
+          ? `/series/${seriesId}/bible/entries/${item.entryId}/revisions/${item.revisionId}/assignee`
+          : `/series/${seriesId}/bible/entries/${item.entryId}/assignee`;
+        const response = await axiosClient.put(url, {
+          artistUserId: item.artistUserId,
+          dueDate: item.dueDate || null,
+        });
+        return [response.data];
+      }
+      const response = await axiosClient.post(`/series/${seriesId}/bible/assignments`, {
+        items: items.map((item) => ({
+          entryId: item.entryId,
+          revisionId: item.revisionId || null,
+          artistUserId: item.artistUserId,
+          dueDate: item.dueDate || null,
+        })),
+      });
+      return response.data ?? [];
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.assignDesignFailed'));
     }
   },
 
@@ -701,6 +777,9 @@ export interface BibleDesignQueueItemDto {
   isPriorityRework?: boolean;
   waitingChapterNumbers?: number[] | null;
   panelUsages?: { chapterNumber: number; pageNumber: number; panelNumber: number }[];
+  assignedArtistUserId?: string | null;
+  assignedArtistName?: string | null;
+  assignmentDueDate?: string | null;
 }
 
 export interface SubmitConceptArtRequest {

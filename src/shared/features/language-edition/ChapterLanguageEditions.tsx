@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
+  BookOpen,
   CheckCircle2,
   ChevronRight,
   Globe,
@@ -12,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button, Card, CardBody, CardHeader, MemberSelect, Modal } from '@/shared/ui';
+import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
 import { seriesService, type SeriesMemberDto } from '@/services/series.service';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -38,6 +41,10 @@ export interface ChapterLanguageEditionsProps {
   selectedLang: string | null;
   onSelectLang: (lang: string | null) => void;
   isProducer: boolean;
+  hideHandover?: boolean;
+  /** Series bật ảnh AI: Editor cũng được giao dịch (Plan 19 §6.7). */
+  aiSeries?: boolean;
+  onNavigateTab?: (tab: string) => void;
   onShowToast?: (title: string, desc: string) => void;
 }
 
@@ -53,6 +60,9 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   selectedLang,
   onSelectLang,
   isProducer,
+  hideHandover = false,
+  aiSeries = false,
+  onNavigateTab,
   onShowToast,
 }) => {
   const { t, lang: uiLang } = useTranslation('production');
@@ -78,6 +88,9 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     void load();
   }, [load]);
 
+  const originalEdition = editions.find(
+    (e) => e.languageCode.toLowerCase() === originalLanguage.toLowerCase(),
+  );
   const translated = editions.filter(
     (e) => e.languageCode.toLowerCase() !== originalLanguage.toLowerCase(),
   );
@@ -95,7 +108,9 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     try {
       const all = await seriesService.getSeriesMembers(workspaceId, seriesId);
       setMembers(
-        all.filter((m) => isTranslationAssigneeRole(m.seriesRole) && m.status !== 'Pending'),
+        all.filter(
+          (m) => isTranslationAssigneeRole(m.seriesRole, aiSeries) && m.status !== 'Pending',
+        ),
       );
     } catch (err: any) {
       onShowToast?.(t('translationEdition.loadError'), err.message);
@@ -214,8 +229,56 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
         })}
       </nav>
 
+      {!selectedLang && (
+        <Card data-testid='original-edition-panel'>
+          <CardHeader
+            icon={<Globe className='w-4 h-4' aria-hidden='true' />}
+            title={`${langName(originalLanguage)} · ${t('translationEdition.original', 'Gốc')}`}
+            subtitle={t(
+              'translationEdition.originalSubtitle',
+              'Ngôn ngữ gốc của chương — sản xuất, đọc duyệt và bàn giao tại luồng chính.',
+            )}
+            actions={<PhasePill chapterStatus={chapter.status} />}
+          />
+          <CardBody className='flex flex-wrap items-center justify-between gap-3'>
+            <div className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted dark:text-stone-300'>
+              {originalEdition && <EditionHandoverStatus edition={originalEdition} />}
+              {translated.length > 0 && (
+                <span>
+                  {t(
+                    'translationEdition.originalHint',
+                    'Chọn ngôn ngữ dịch ở trên để mở, giao việc hoặc nghiệm thu bản dịch.',
+                  )}
+                </span>
+              )}
+            </div>
+            {onNavigateTab && (
+              <div className='flex flex-wrap items-center gap-2'>
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  leadingIcon={<BookOpen aria-hidden='true' />}
+                  onClick={() => onNavigateTab('read')}
+                >
+                  {t('production.productionTabs.read', 'Đọc chương')}
+                </Button>
+                <Button
+                  size='sm'
+                  variant='primary'
+                  trailingIcon={<ArrowRight aria-hidden='true' />}
+                  onClick={() => onNavigateTab('postproduction')}
+                >
+                  {t('production.productionTabs.postproduction', 'Bàn giao')}
+                </Button>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      )}
+
       {selectedLang && (
         <Card data-testid='edition-panel' data-edition-step={step}>
+          {/* Tầng 1: Header & Action chính */}
           <CardHeader
             icon={<Globe className='w-4 h-4' aria-hidden='true' />}
             title={t('translationEdition.panelTitle', { lang: langName(selectedLang) })}
@@ -225,10 +288,113 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                 : t('translationEdition.noAssignee')
             }
             actions={
-              <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
+
+                {step === 'notOpened' && isProducer && (
+                  <Button
+                    variant='primary'
+                    size='sm'
+                    disabled={!chapterApproved || busy}
+                    onClick={() => void openAssign()}
+                    data-testid='edition-open-btn'
+                    leadingIcon={<Globe aria-hidden='true' />}
+                  >
+                    {t('translationEdition.openBtn', { lang: selectedLang.toUpperCase() })}
+                  </Button>
+                )}
+
+                {step !== 'notOpened' && (
+                  <Button
+                    variant={step === 'Draft' || step === 'InReview' ? 'primary' : 'secondary'}
+                    size='sm'
+                    onClick={() => navigate(deskUrl)}
+                    data-testid='edition-desk-link'
+                    leadingIcon={<PenLine aria-hidden='true' />}
+                  >
+                    {step === 'Draft'
+                      ? t('translationEdition.openDesk')
+                      : step === 'InReview'
+                        ? t('translationEdition.reviewDesk')
+                        : t('translationEdition.viewDesk')}
+                  </Button>
+                )}
+
+                {isProducer && step === 'Draft' && (
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    disabled={busy}
+                    onClick={() => void openAssign()}
+                    data-testid='edition-reassign-btn'
+                    leadingIcon={<UserRound aria-hidden='true' />}
+                  >
+                    {t('translationEdition.reassignLeadBtn')}
+                  </Button>
+                )}
+
+                {isProducer && step === 'EditorApproved' && (
+                  <Button
+                    variant='success'
+                    size='sm'
+                    disabled={busy}
+                    data-testid='edition-approve-btn'
+                    onClick={() =>
+                      void run(
+                        () => chapterEditionService.approveEdition(chapter.id, selectedLang),
+                        t('translationEdition.approvedToast'),
+                      )
+                    }
+                    leadingIcon={<CheckCircle2 aria-hidden='true' />}
+                  >
+                    {t('translationEdition.approveBtn')}
+                  </Button>
+                )}
+
+                {!hideHandover && canHandOver && edition && (
+                  <Button
+                    variant='success'
+                    size='sm'
+                    disabled={busy}
+                    loading={handOver.isPending}
+                    data-testid='edition-handover-btn'
+                    onClick={() => handOver.mutate(edition.languageCode)}
+                    leadingIcon={<Send aria-hidden='true' />}
+                  >
+                    {editionHandoverState(edition) === 'sentBack'
+                      ? t('translationEdition.handover.handOverAgainBtn')
+                      : t('translationEdition.handover.handOverBtn')}
+                  </Button>
+                )}
+
+                {hideHandover && canHandOver && onNavigateTab && (
+                  <Button
+                    variant='primary'
+                    size='sm'
+                    onClick={() => onNavigateTab('postproduction')}
+                    trailingIcon={<ArrowRight aria-hidden='true' />}
+                  >
+                    {t('production.productionTabs.postproduction', 'Bàn giao')}
+                  </Button>
+                )}
+
+                {isProducer && (step === 'EditorApproved' || step === 'Approved') && (
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    disabled={busy}
+                    data-testid='edition-reopen-btn'
+                    onClick={() => setReopenOpen(true)}
+                    leadingIcon={<RotateCcw aria-hidden='true' />}
+                  >
+                    {t('translationEdition.reopenBtn')}
+                  </Button>
+                )}
+              </div>
             }
           />
           <CardBody className='space-y-4'>
+            {/* Tầng 2: Stepper tiến độ ấn bản & cảnh báo */}
             <ol className='flex flex-wrap items-center gap-1.5' data-testid='edition-steps'>
               {EDITION_STEPS.map((s, idx) => {
                 const reached = EDITION_STEPS.indexOf(step) >= idx;
@@ -260,6 +426,16 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               })}
             </ol>
 
+            {step === 'notOpened' && (
+              <p className='text-xs text-studio-ink-subtle'>
+                {isProducer
+                  ? !chapterApproved
+                    ? t('translationEdition.needsApproval')
+                    : null
+                  : t('translationEdition.notOpenedHint')}
+              </p>
+            )}
+
             {edition?.isSourceOutdated && (
               <p className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'>
                 {t('translationEdition.sourceOutdated')}
@@ -268,21 +444,6 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             {edition && (step === 'Approved' || step === 'Published') && (
               <div className='flex flex-wrap items-center gap-2' data-testid='edition-handover'>
                 <EditionHandoverStatus edition={edition} />
-                {canHandOver && (
-                  <Button
-                    variant='success'
-                    size='sm'
-                    disabled={busy}
-                    loading={handOver.isPending}
-                    data-testid='edition-handover-btn'
-                    onClick={() => handOver.mutate(edition.languageCode)}
-                    leadingIcon={<Send aria-hidden='true' />}
-                  >
-                    {editionHandoverState(edition) === 'sentBack'
-                      ? t('translationEdition.handover.handOverAgainBtn')
-                      : t('translationEdition.handover.handOverBtn')}
-                  </Button>
-                )}
               </div>
             )}
             {step === 'Draft' && edition?.lastReviewComment && (
@@ -291,103 +452,20 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               </p>
             )}
 
-            <div className='flex flex-wrap items-center gap-2'>
-              {step === 'notOpened' &&
-                (isProducer ? (
-                  <>
-                    <Button
-                      variant='primary'
-                      size='sm'
-                      disabled={!chapterApproved || busy}
-                      onClick={() => void openAssign()}
-                      data-testid='edition-open-btn'
-                      leadingIcon={<Globe aria-hidden='true' />}
-                    >
-                      {t('translationEdition.openBtn', { lang: selectedLang.toUpperCase() })}
-                    </Button>
-                    {!chapterApproved && (
-                      <span className='text-xs text-studio-ink-subtle'>
-                        {t('translationEdition.needsApproval')}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className='text-xs text-studio-ink-subtle'>
-                    {t('translationEdition.notOpenedHint')}
-                  </span>
-                ))}
-
-              {step !== 'notOpened' && (
-                <Button
-                  variant={step === 'InReview' ? 'primary' : 'secondary'}
-                  size='sm'
-                  onClick={() => navigate(deskUrl)}
-                  data-testid='edition-desk-link'
-                  leadingIcon={<PenLine aria-hidden='true' />}
-                >
-                  {step === 'Draft'
-                    ? t('translationEdition.openDesk')
-                    : step === 'InReview'
-                      ? t('translationEdition.reviewDesk')
-                      : t('translationEdition.viewDesk')}
-                </Button>
-              )}
-
-              {isProducer && step === 'Draft' && (
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  disabled={busy}
-                  onClick={() => void openAssign()}
-                  data-testid='edition-reassign-btn'
-                  leadingIcon={<UserRound aria-hidden='true' />}
-                >
-                  {t('translationEdition.reassignLeadBtn')}
-                </Button>
-              )}
-
-              {isProducer && step === 'EditorApproved' && (
-                <Button
-                  variant='success'
-                  size='sm'
-                  disabled={busy}
-                  data-testid='edition-approve-btn'
-                  onClick={() =>
-                    void run(
-                      () => chapterEditionService.approveEdition(chapter.id, selectedLang),
-                      t('translationEdition.approvedToast'),
-                    )
-                  }
-                  leadingIcon={<CheckCircle2 aria-hidden='true' />}
-                >
-                  {t('translationEdition.approveBtn')}
-                </Button>
-              )}
-
-              {isProducer && (step === 'EditorApproved' || step === 'Approved') && (
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  disabled={busy}
-                  data-testid='edition-reopen-btn'
-                  onClick={() => setReopenOpen(true)}
-                  leadingIcon={<RotateCcw aria-hidden='true' />}
-                >
-                  {t('translationEdition.reopenBtn')}
-                </Button>
-              )}
-            </div>
-
+            {/* Tầng 3: Chia trang cho người dịch */}
             {step !== 'notOpened' && (
-              <EditionPageAssignment
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                chapterId={chapter.id}
-                lang={selectedLang}
-                leadName={edition?.assigneeName}
-                canAssign={isProducer && (step === 'Draft' || step === 'InReview')}
-                onShowToast={onShowToast}
-              />
+              <div className='pt-3 border-t border-studio-line-soft'>
+                <EditionPageAssignment
+                  workspaceId={workspaceId}
+                  seriesId={seriesId}
+                  chapterId={chapter.id}
+                  lang={selectedLang}
+                  leadName={edition?.assigneeName}
+                  aiSeries={aiSeries}
+                  canAssign={isProducer && (step === 'Draft' || step === 'InReview')}
+                  onShowToast={onShowToast}
+                />
+              </div>
             )}
           </CardBody>
         </Card>

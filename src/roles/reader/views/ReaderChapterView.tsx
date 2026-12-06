@@ -986,6 +986,8 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
 
             {showEnd && (
               <div
+                role='dialog'
+                aria-modal='true'
                 className='fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-4'
                 onClick={(e) => e.target === e.currentTarget && setShowEnd(false)}
               >

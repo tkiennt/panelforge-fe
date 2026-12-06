@@ -1819,4 +1819,30 @@ describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
     );
     expect(screen.queryByTestId('ai-suggestions')).not.toBeInTheDocument();
   });
+
+  it('tách sessionStorage key theo panelIds và cho phép thử lại polling khi pollFailed', async () => {
+    sessionStorage.setItem('ai-run:sc1:Artist:p1', 'r-p1');
+    const getRun = vi
+      .spyOn(aiAgentsService, 'getRun')
+      .mockResolvedValueOnce(run({ id: 'r-p1', workflowType: 'Artist', status: 'Running', steps: [], suggestions: [] }))
+      .mockRejectedValueOnce(new Error('network blip'))
+      .mockResolvedValueOnce(run({ id: 'r-p1', workflowType: 'Artist', status: 'Completed', steps: [], suggestions: [] }));
+
+    vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
+      chapterId: 'c1',
+      sceneId: 'sc1',
+      workflows: [avail({ workflowType: 'Artist', resultKinds: ['ImagePrompt'] })],
+    });
+    vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([]);
+
+    renderPanel({ workflowType: 'Artist', suggestionKind: 'ImagePrompt', panelIds: ['p1'] });
+    expect(await screen.findByTestId('ai-status')).toHaveTextContent('Trợ lý AI đang viết');
+
+    // Đợi poll thất bại -> hiện nút thử lại polling
+    const retryBtn = await screen.findByTestId('ai-poll-retry-btn', {}, { timeout: 4000 });
+    fireEvent.click(retryBtn);
+
+    await waitFor(() => expect(getRun).toHaveBeenCalledTimes(3), { timeout: 4000 });
+    expect(sessionStorage.getItem('ai-run:sc1:Artist')).toBeNull();
+  });
 });

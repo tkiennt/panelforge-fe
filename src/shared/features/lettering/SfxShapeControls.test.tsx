@@ -35,4 +35,14 @@ describe('SfxShapeControls (plan 14 §3.1)', () => {
     );
     expect(screen.getByTestId('lettering-sfx-hollow')).toBeEnabled();
   });
+
+  it('luôn hiện thanh Độ cong và tự bật dáng arc nếu đang để thẳng', () => {
+    const onChangeStyle = vi.fn();
+    render(<SfxShapeControls style={base} onChangeStyle={onChangeStyle} />);
+    const bend = screen.getByTestId('lettering-sfx-warpAmount');
+    expect(bend).toBeInTheDocument();
+    fireEvent.change(bend, { target: { value: '0.6' } });
+    fireEvent.pointerUp(bend);
+    expect(onChangeStyle).toHaveBeenCalledWith({ warp: 'arc', warpAmount: 0.6 });
+  });
 });

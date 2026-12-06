@@ -13,10 +13,15 @@ export type AiImageDraftStatus = 'Queued' | 'Running' | 'Ready' | 'Failed' | 'Us
 export interface AiImageDraftDto {
   id: string;
   seriesId: string;
-  chapterId: string;
-  pageId: string;
-  panelId: string;
+  /** null với nháp Model Sheet Bible (xem bibleEntryId). */
+  chapterId: string | null;
+  pageId: string | null;
+  panelId: string | null;
   pipelineStageId?: string | null;
+  /** Plan 19 AIIMG-02: mục Bible mà nháp Model Sheet sinh ảnh cho; null = nháp panel. */
+  bibleEntryId?: string | null;
+  /** Bản Bible nhận ảnh làm Concept khi Editor bấm Dùng. */
+  usedBibleRevisionId?: string | null;
   tool: AiImageTool;
   purpose: AiImageDraftPurpose;
   backgroundOnly: boolean;
@@ -165,6 +170,55 @@ export interface AiImageUsageDto {
   aiTransformUsed?: number;
   deviatesFromPreviousStage?: number;
   deviationRate?: number | null;
+}
+
+/** Q45: trạng thái ảnh AI của một trang (hàng chờ duyệt của Producer). */
+export type AiPageState =
+  'Empty' | 'InProgress' | 'AwaitingReview' | 'ChangesRequested' | 'Approved';
+export type AiPageReviewDecision = 'Approved' | 'ChangesRequested';
+
+export interface AiPageReviewInfoDto {
+  decision: AiPageReviewDecision;
+  note?: string | null;
+  reviewedByUserId: string;
+  createdAt: string;
+}
+
+export interface AiPageReviewStateDto {
+  chapterId: string;
+  pageId: string;
+  pageNumber: number;
+  panelsTotal: number;
+  panelsChosen: number;
+  running: number;
+  lastChosenAt?: string | null;
+  state: AiPageState;
+  latestReview?: AiPageReviewInfoDto | null;
+}
+
+export interface AiChapterProgressDto {
+  chapterId: string;
+  chapterNumber: number;
+  title?: string | null;
+  status: string;
+  pagesTotal: number;
+  panelsTotal: number;
+  panelsChosen: number;
+  pagesAwaitingReview: number;
+  pagesChangesRequested: number;
+  pagesApproved: number;
+  submissionState?: AiChapterSubmissionState;
+  submittedAt?: string | null;
+}
+
+/** Plan 19 §6: Editing (Editor đang làm) | Submitted (chờ Producer, ảnh khoá) | Returned (Producer trả sửa ít nhất một trang). */
+export type AiChapterSubmissionState = 'Editing' | 'Submitted' | 'Returned';
+
+export interface AiChapterSubmissionDto {
+  chapterId: string;
+  state: AiChapterSubmissionState;
+  submittedByUserId?: string | null;
+  submittedAt?: string | null;
 }
 
 export class AiImageApiError extends Error {
@@ -598,6 +652,50 @@ export const aiImageDraftsService = {
     }
   },
 
+  /** GET /api/series/{seriesId}/bible/entries/{entryId}/ai-image-drafts — nháp Model Sheet của mục Bible (AIIMG-02). */
+  async listBibleDrafts(seriesId: string, entryId: string): Promise<AiImageDraftDto[]> {
+    try {
+      const res = await axiosClient.get<AiImageDraftDto[]>(
+        `/series/${seriesId}/bible/entries/${entryId}/ai-image-drafts`,
+      );
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.listFailed'));
+    }
+  },
+
+  /** POST /api/series/{seriesId}/bible/entries/{entryId}/ai-image-drafts → 202 AiImageDraftDto (chỉ Editor). */
+  async createBibleDraft(
+    seriesId: string,
+    entryId: string,
+    instruction?: string | null,
+  ): Promise<AiImageDraftDto> {
+    try {
+      const res = await axiosClient.post<AiImageDraftDto>(
+        `/series/${seriesId}/bible/entries/${entryId}/ai-image-drafts`,
+        instruction?.trim() ? { instruction: instruction.trim() } : {},
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.createFailed'));
+    }
+  },
+
+  /**
+   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/use-in-bible — nộp Model Sheet làm Concept cho bản hiện hành của mục;
+   * một Editor khác khoá Canon (BR-06).
+   */
+  async useBibleDraft(seriesId: string, draftId: string, note?: string | null): Promise<void> {
+    try {
+      await axiosClient.post(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/use-in-bible`,
+        note?.trim() ? { note: note.trim() } : {},
+      );
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.bibleUseFailed'));
+    }
+  },
+
   /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/regenerate → 202 AiImageDraftDto */
   async regenerateDraft(
     seriesId: string,
@@ -628,6 +726,93 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.versionGraphFailed'));
+    }
+  },
+
+  /** GET /api/series/{seriesId}/ai-progress (Q45, Producer/Editor) */
+  async getSeriesAiProgress(seriesId: string): Promise<AiChapterProgressDto[]> {
+    try {
+      const res = await axiosClient.get<AiChapterProgressDto[]>(`/series/${seriesId}/ai-progress`);
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.progressFailed'));
+    }
+  },
+
+  /** GET /api/chapters/{chapterId}/ai-page-reviews (Q45, Producer/Editor) */
+  async getChapterAiReview(chapterId: string): Promise<AiPageReviewStateDto[]> {
+    try {
+      const res = await axiosClient.get<AiPageReviewStateDto[]>(
+        `/chapters/${chapterId}/ai-page-reviews`,
+      );
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.reviewListFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/pages/{pageId}/ai-review — Producer duyệt / trả sửa (cần note) ảnh AI của trang (BR-06). */
+  async reviewAiPage(
+    chapterId: string,
+    pageId: string,
+    body: { decision: AiPageReviewDecision; note?: string | null },
+  ): Promise<AiPageReviewStateDto> {
+    try {
+      const res = await axiosClient.post<AiPageReviewStateDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-review`,
+        body,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.reviewFailed'));
+    }
+  },
+
+  /** GET /api/chapters/{chapterId}/ai-submission — trạng thái nộp chương ảnh AI (Plan 19 §6). */
+  async getAiSubmission(chapterId: string): Promise<AiChapterSubmissionDto> {
+    try {
+      const res = await axiosClient.get<AiChapterSubmissionDto>(
+        `/chapters/${chapterId}/ai-submission`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/ai-submission — Editor nộp cả chương (409 nếu còn trang chưa đủ ảnh / bị trả sửa). */
+  async submitAiChapter(chapterId: string): Promise<AiChapterSubmissionDto> {
+    try {
+      const res = await axiosClient.post<AiChapterSubmissionDto>(
+        `/chapters/${chapterId}/ai-submission`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/ai-submission/reopen — Editor bấm "Chỉnh sửa" để rút chương về sửa ảnh. */
+  async reopenAiChapter(chapterId: string): Promise<AiChapterSubmissionDto> {
+    try {
+      const res = await axiosClient.post<AiChapterSubmissionDto>(
+        `/chapters/${chapterId}/ai-submission/reopen`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/ai-review/approve-all — Producer duyệt mọi trang còn chờ của chương đã nộp (BR-06). */
+  async approveAllAiPages(chapterId: string): Promise<AiPageReviewStateDto[]> {
+    try {
+      const res = await axiosClient.post<AiPageReviewStateDto[]>(
+        `/chapters/${chapterId}/ai-review/approve-all`,
+      );
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.reviewFailed'));
     }
   },
 

@@ -11,7 +11,6 @@ import {
   Clock,
   Mail,
   CheckCircle2,
-  Loader2,
   Sparkles,
   RefreshCw,
   ExternalLink,
@@ -29,7 +28,7 @@ import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { WorkspaceRole } from '@/types';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Button, Modal } from '@/shared/ui';
+import { Alert, Button, EmptyState, Modal, Spinner } from '@/shared/ui';
 
 export interface PreviewLinksModalProps {
   isOpen: boolean;
@@ -462,7 +461,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                       data-testid='create-preview-link-btn'
                     >
                       {creatingLink ? (
-                        <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                        <Spinner size='xs' className='text-current' />
                       ) : (
                         <Share2 className='w-3.5 h-3.5' />
                       )}
@@ -577,11 +576,11 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-[#E7E7E7]'>
+                  <tbody className='divide-y divide-studio-line-soft'>
                     {loadingLinks ? (
                       <tr>
                         <td colSpan={7} className='py-8 text-center text-studio-ink-subtle'>
-                          <Loader2 className='w-5 h-5 animate-spin mx-auto mb-1 text-studio-accent' />
+                          <Spinner size='md' tone='brand' className='mx-auto mb-1' />
                           <span>{t('common.modals.previewLinks.loadingLinks')}</span>
                         </td>
                       </tr>
@@ -725,19 +724,16 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
               {/* Feedback List */}
               {loadingFeedback ? (
                 <div className='py-12 text-center text-studio-ink-subtle'>
-                  <Loader2 className='w-5 h-5 animate-spin mx-auto mb-1 text-studio-accent' />
+                  <Spinner size='md' tone='brand' className='mx-auto mb-1' />
                   <span>{t('common.modals.previewLinks.loadingFeedback')}</span>
                 </div>
               ) : feedbacks.length === 0 ? (
-                <div className='py-12 text-center text-studio-ink-subtle border border-dashed border-studio-line-soft rounded-xl space-y-1'>
-                  <MessageSquare className='w-6 h-6 mx-auto text-studio-ink-subtle' />
-                  <div className='font-bold text-studio-ink'>
-                    {t('common.modals.previewLinks.emptyFeedbackTitle')}
-                  </div>
-                  <p className='text-xs text-studio-ink-subtle'>
-                    {t('common.modals.previewLinks.emptyFeedbackDesc')}
-                  </p>
-                </div>
+                <EmptyState
+                  size='sm'
+                  icon={<MessageSquare className='w-6 h-6' aria-hidden='true' />}
+                  title={t('common.modals.previewLinks.emptyFeedbackTitle')}
+                  description={t('common.modals.previewLinks.emptyFeedbackDesc')}
+                />
               ) : (
                 <div className='space-y-3'>
                   {feedbacks.map((fb) => {
@@ -992,7 +988,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 data-testid={`create-cr-from-feedback-btn-${fb.id}`}
                               >
                                 {creatingCrId === fb.id && (
-                                  <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                                  <Spinner size='xs' className='text-current' />
                                 )}
                                 <span>{t('common.modals.previewLinks.createCrBtn')}</span>
                               </button>

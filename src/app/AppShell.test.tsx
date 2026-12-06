@@ -219,10 +219,10 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
-    // K1: Editor có "Việc của tôi" như mọi vai, mở màn Cần duyệt của series.
+    // K1: Editor có "Việc của tôi" như mọi vai, mở màn Cần duyệt trong ngữ cảnh series.
     expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/workspaces/ws-1/review-queue?series=ser-1'),
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/review-queue'),
     );
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
 
@@ -524,6 +524,19 @@ describe('AppShell Component', () => {
     expect(chapterBreadcrumb).toBeInTheDocument();
     expect(chapterBreadcrumb).toHaveTextContent('Chapter 01');
   });
+
+  it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
+    'breadcrumb %s hiển thị tab Lưới chương cùng chương đang mở',
+    (role) => {
+      renderInRouter(
+        { name: role, role: 'USER', workspaceRole: role, activeRoles: [role], avatarInitials: 'PF' },
+        '/workspaces/ws-1/series/ser-1/production?chapter=2&tab=grid',
+      );
+      const crumb = screen.getByTestId('header-chapter-breadcrumb');
+      expect(crumb).toHaveTextContent(/Ch\.\s*2/i);
+      expect(crumb).toHaveTextContent('Lưới chương');
+    },
+  );
 
   it('sidebar mở rộng mặc định trên màn hình letterer thay vì tự động co lại thành rail', () => {
     localStorage.clear();

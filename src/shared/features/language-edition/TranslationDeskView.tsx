@@ -25,6 +25,8 @@ import { BibleGlossaryPanel } from '@/shared/features/series-bible/BibleGlossary
 import { getStoredCurrentUserId } from '@/types/workspace';
 import { EDITION_STEP_TONE, editionStep } from './editionFlow';
 import { buildChapterProductionUrl, buildEditorTranslationReviewUrl } from '@/app/routePaths';
+import { BalloonShape } from '@/shared/features/lettering/LetteringBalloonOverlay';
+import { textStyleOf } from '@/roles/letterer/lib/translationCells';
 
 const TEXT_OVERFLOW = 'TEXT_OVERFLOW';
 const GLOSSARY_MISMATCH = 'GLOSSARY_MISMATCH';
@@ -34,14 +36,17 @@ type Box = Pick<TranslationElementDto, 'x' | 'y' | 'width' | 'height'>;
 
 interface StageBalloon extends Box {
   id: string;
+  elementType: string;
   text?: string | null;
   rotation: number;
   zIndex: number;
   fontPx?: number;
+  style?: TranslationElementDto['style'];
 }
 
 const toBalloon = (e: TranslationElementDto | TranslationSourceElementDto): StageBalloon => ({
   id: e.elementId,
+  elementType: e.elementType,
   x: e.x,
   y: e.y,
   width: e.width,
@@ -50,6 +55,7 @@ const toBalloon = (e: TranslationElementDto | TranslationSourceElementDto): Stag
   zIndex: e.zIndex,
   text: e.text,
   fontPx: typeof e.style?.fontSize === 'number' ? (e.style.fontSize as number) : undefined,
+  style: e.style,
 });
 
 interface PageStageProps {
@@ -60,6 +66,7 @@ interface PageStageProps {
   selectedId?: string | null;
   glossaryWarningIds?: ReadonlySet<string>;
   editable?: boolean;
+  activeLang?: string;
   onSelect?: (id: string) => void;
   /** Kéo/đổi cỡ xong (thả chuột) — lưu một lần, không lưu từng bước di chuyển. */
   onCommitBox?: (id: string, box: Box) => void;
@@ -75,6 +82,7 @@ const PageStage: React.FC<PageStageProps> = ({
   selectedId,
   glossaryWarningIds,
   editable,
+  activeLang,
   onSelect,
   onCommitBox,
   label,
@@ -127,14 +135,18 @@ const PageStage: React.FC<PageStageProps> = ({
   });
 
   return (
-    <figure className='m-0 space-y-1'>
+    <figure className='m-0'>
       {label && (
-        <figcaption className='text-xs font-semibold text-studio-ink-muted'>{label}</figcaption>
+        <figcaption className='flex items-center justify-between rounded-t-lg border border-b-0 border-studio-line-soft bg-studio-paper-warm px-3 py-1.5 text-xs font-bold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'>
+          <span>{label}</span>
+        </figcaption>
       )}
       <div
         ref={frameRef}
         data-testid='translation-page-stage'
-        className='relative w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-pure shadow-xs'
+        className={`relative w-full overflow-hidden border border-studio-line-soft bg-studio-paper-pure shadow-xs ${
+          label ? 'rounded-b-lg' : 'rounded-lg'
+        }`}
         style={{ aspectRatio: `${W} / ${H}`, containerType: 'inline-size' }}
       >
         {artUrl && (
@@ -160,13 +172,11 @@ const PageStage: React.FC<PageStageProps> = ({
           const selected = selectedId === b.id;
           const hasGlossaryWarning = Boolean(glossaryWarningIds?.has(b.id));
           const interactive = Boolean(editable || onSelect);
-          const toneClass = selected
-            ? hasGlossaryWarning
-              ? 'border-orange-500 bg-amber-50 ring-2 ring-orange-400'
-              : 'border-orange-500 bg-studio-paper-pure ring-2 ring-orange-400'
+          const ringClass = selected
+            ? 'ring-[3px] ring-orange-500'
             : hasGlossaryWarning
-              ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-300'
-              : 'border-stone-800 bg-studio-paper-pure';
+              ? 'ring-2 ring-amber-400'
+              : '';
           return (
             <div
               key={b.id}
@@ -186,21 +196,39 @@ const PageStage: React.FC<PageStageProps> = ({
                     }
                   : undefined
               }
-              className={`absolute flex items-center justify-center overflow-hidden rounded-[40%] border px-[4%] text-center font-comic leading-tight text-studio-ink ${toneClass} ${
+              className={`absolute select-none ${ringClass} ${
                 editable ? 'cursor-move touch-none' : onSelect ? 'cursor-pointer' : ''
               }`}
               style={{
                 ...place(box),
-                zIndex: b.zIndex + 1,
-                fontSize: `${((b.fontPx ?? 26) / W) * 100}cqw`,
+                zIndex: selected ? 1000 : b.zIndex + 1,
               }}
             >
-              <span className='whitespace-pre-wrap break-words'>{b.text}</span>
+              <BalloonShape
+                element={{
+                  elementId: b.id,
+                  elementType: b.elementType,
+                  style: textStyleOf(b.style),
+                  width: box.width,
+                  height: box.height,
+                  content: b.text ?? '',
+                }}
+                activeLang={activeLang}
+                pageWidth={W}
+              />
+              {selected && (
+                <span
+                  aria-hidden='true'
+                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-[11px] font-bold text-white shadow-xs'
+                >
+                  {balloons.findIndex((item) => item.id === b.id) + 1}
+                </span>
+              )}
               {editable && selected && (
                 <span
                   aria-hidden='true'
                   onPointerDown={(e) => startDrag(e, b, 'resize')}
-                  className='absolute bottom-0 right-0 h-3 w-3 cursor-se-resize rounded-sm bg-orange-500'
+                  className='absolute bottom-0 right-0 z-20 h-3 w-3 cursor-se-resize rounded-sm bg-orange-500'
                 />
               )}
             </div>
@@ -524,6 +552,11 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
           </button>
         )}
         <span className='ml-auto flex flex-wrap items-center gap-2'>
+          {!canEdit && (
+            <span className='inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'>
+              {t('production.lettererDesk.viewOnly', 'Chỉ xem')}
+            </span>
+          )}
           {isProducer && step === 'EditorApproved' && (
             <Button
               variant='success'
@@ -635,6 +668,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   page={page}
                   artUrl={artUrls[page.pageId]}
                   balloons={page.sourceElements.map(toBalloon)}
+                  activeLang={ws.originalLanguage}
                   label={formatContentLanguageName(ws.originalLanguage, uiLang)}
                 />
                 <PageStage
@@ -643,6 +677,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   balloons={page.elements.map(toBalloon)}
                   selectedId={selectedId}
                   glossaryWarningIds={currentPageGlossaryIds}
+                  activeLang={lang}
                   onSelect={setSelectedId}
                   label={langName}
                 />
@@ -754,147 +789,217 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   </div>
                 )}
 
-                {page.elements.length === 0 && (
-                  <p className='text-xs text-studio-ink-subtle'>
-                    {t('translationEdition.desk.emptyPage')}
-                  </p>
-                )}
-                {page.elements.map((el) => {
-                  const elWarnings = warningsFor(el.elementId);
-                  const overflow = elWarnings.find(
-                    (w) => w.code === TEXT_OVERFLOW && !w.acknowledged,
-                  );
-                  const glossaryList = elWarnings.filter((w) => w.code === GLOSSARY_MISMATCH);
-                  const draft = drafts[el.elementId];
-                  const value = draft ?? el.text ?? '';
-                  const currentSource = el.sourceElementId
-                    ? sourceById.get(el.sourceElementId)?.text
-                    : null;
-                  return (
-                    <div
-                      key={el.elementId}
-                      data-testid={`translation-row-${el.elementId}`}
-                      onClick={() => setSelectedId(el.elementId)}
-                      className={`space-y-1.5 rounded-xl border p-2.5 ${
-                        selectedId === el.elementId
-                          ? 'border-orange-400 bg-studio-paper-pure'
-                          : glossaryList.length > 0
-                            ? 'border-amber-300 bg-amber-50/20'
-                            : 'border-studio-line-soft bg-studio-paper-pure'
-                      }`}
-                    >
-                      <p className='text-xs text-studio-ink-muted'>
-                        {el.sourceText ?? t('translationEdition.desk.newBalloon')}
-                      </p>
-                      {el.isSourceChanged && (
-                        <p className='text-xs text-amber-800'>
-                          {t('translationEdition.desk.sourceChanged', {
-                            text: currentSource ?? '—',
-                          })}
-                        </p>
+                <div className='rounded-xl border border-stone-200/90 bg-white shadow-xs dark:border-stone-800 dark:bg-stone-900'>
+                  <div className='flex items-center justify-between border-b border-stone-200 px-4 py-2.5 text-xs dark:border-stone-800'>
+                    <h3 className='font-extrabold uppercase tracking-wider text-[#18181B] dark:text-stone-100'>
+                      {t(
+                        'production.scriptTab.pageHeading',
+                        { page: page.pageNumber },
+                        `Trang ${page.pageNumber}`,
                       )}
-                      <textarea
-                        aria-label={t('translationEdition.desk.translationFor', {
-                          text: el.sourceText ?? '',
-                        })}
-                        value={value}
-                        readOnly={!canEdit}
-                        rows={2}
-                        onChange={(e) =>
-                          setDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))
-                        }
-                        onBlur={() => {
-                          if (canEdit && draft !== undefined && draft !== (el.text ?? ''))
-                            void saveElement(el, { text: draft });
-                        }}
-                        className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-sm'
-                      />
-                      {glossaryList.length > 0 && (
-                        <div
-                          className='space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900'
-                          data-testid={`glossary-warning-${el.elementId}`}
-                        >
-                          {glossaryList.map((w, idx) => (
-                            <button
-                              key={`${el.elementId}-gm-${idx}`}
-                              type='button'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                jumpToBalloon(pageIdx, el.elementId);
-                              }}
-                              className='flex w-full items-start gap-1.5 text-left hover:underline cursor-pointer'
-                            >
-                              <TriangleAlert
-                                className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600'
-                                aria-hidden='true'
-                              />
-                              <span>{w.message}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {overflow && (
-                        <div className='space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900'>
-                          <p className='flex items-start gap-1'>
-                            <TriangleAlert
-                              className='mt-0.5 h-3.5 w-3.5 shrink-0'
-                              aria-hidden='true'
-                            />
-                            {overflow.message}
-                          </p>
-                          {canEdit && (
-                            <div className='flex gap-1'>
-                              <input
-                                aria-label={t('translationEdition.desk.ackReason')}
-                                placeholder={t('translationEdition.desk.ackReason')}
-                                value={ackDrafts[el.elementId] ?? ''}
-                                onChange={(e) =>
-                                  setAckDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))
-                                }
-                                className='min-w-0 flex-1 rounded border border-amber-300 bg-studio-paper-pure px-2 py-1'
-                              />
-                              <Button
-                                size='sm'
-                                variant='warning'
-                                disabled={busy || !ackDrafts[el.elementId]?.trim()}
-                                onClick={() =>
-                                  void saveElement(el, {
-                                    overflowAckReason: ackDrafts[el.elementId].trim(),
-                                  })
-                                }
+                    </h3>
+                    <span className='font-medium text-stone-500 dark:text-stone-400'>
+                      {page.elements.length} {t('translationEdition.desk.itemsCount', 'mục')}
+                    </span>
+                  </div>
+
+                  {page.elements.length === 0 ? (
+                    <p className='px-4 py-6 text-xs text-studio-ink-subtle'>
+                      {t('translationEdition.desk.emptyPage')}
+                    </p>
+                  ) : (
+                    <div className='divide-y divide-dashed divide-[#E7E5E4] dark:divide-stone-800'>
+                      {page.elements.map((el, elIdx) => {
+                        const elWarnings = warningsFor(el.elementId);
+                        const overflow = elWarnings.find(
+                          (w) => w.code === TEXT_OVERFLOW && !w.acknowledged,
+                        );
+                        const glossaryList = elWarnings.filter((w) => w.code === GLOSSARY_MISMATCH);
+                        const draft = drafts[el.elementId];
+                        const value = draft ?? el.text ?? '';
+                        const currentSource = el.sourceElementId
+                          ? sourceById.get(el.sourceElementId)?.text
+                          : null;
+                        const typeUpper = (el.elementType || '').toUpperCase();
+                        const isSfx = typeUpper.includes('SOUND') || typeUpper.includes('SFX');
+                        const isNarration =
+                          typeUpper.includes('NARRATION') || typeUpper.includes('CAPTION');
+                        const isThought = typeUpper.includes('THOUGHT');
+                        const kindLabel = isSfx
+                          ? t('production.lettererScript.kind.sfx', 'SFX')
+                          : isNarration
+                            ? t('production.scriptTab.caption', 'Dẫn truyện')
+                            : isThought
+                              ? t('production.scriptTab.thought', 'Suy nghĩ')
+                              : t('production.scriptTab.dialogue', 'Thoại');
+                        const isSelected = selectedId === el.elementId;
+                        return (
+                          <div
+                            key={el.elementId}
+                            data-testid={`translation-row-${el.elementId}`}
+                            onClick={() => setSelectedId(el.elementId)}
+                            className={`space-y-1.5 px-4 py-3 cursor-pointer transition-colors border-l-2 ${
+                              isSelected
+                                ? 'border-l-orange-500 bg-orange-50/40 dark:bg-orange-950/20'
+                                : glossaryList.length > 0
+                                  ? 'border-l-amber-400 bg-amber-50/20'
+                                  : 'border-l-transparent hover:bg-stone-50/80 dark:hover:bg-stone-800/40'
+                            }`}
+                          >
+                            <div className='flex items-center gap-2 text-xs'>
+                              <span className='font-mono text-[11px] font-bold text-stone-400 dark:text-stone-500'>
+                                #{elIdx + 1}
+                              </span>
+                              <span
+                                className={`font-bold uppercase tracking-wide ${
+                                  isSfx
+                                    ? 'text-[#EA580C]'
+                                    : 'text-stone-700 dark:text-stone-300'
+                                }`}
                               >
-                                {t('translationEdition.desk.ack')}
-                              </Button>
+                                {kindLabel}
+                              </span>
                             </div>
-                          )}
-                        </div>
-                      )}
-                      {canEdit && (
-                        <div className='flex items-center gap-1'>
-                          {autoTranslate && el.sourceText && (
-                            <Button
-                              size='sm'
-                              variant='ghost'
-                              onClick={() => void machineTranslate(el)}
-                              leadingIcon={<Languages aria-hidden='true' />}
-                            >
-                              {t('translationEdition.desk.machineTranslate')}
-                            </Button>
-                          )}
-                          <Button
-                            size='sm'
-                            variant='ghost'
-                            className='ml-auto'
-                            disabled={busy}
-                            aria-label={t('translationEdition.desk.remove')}
-                            onClick={() => void removeElement(el)}
-                            leadingIcon={<Trash2 aria-hidden='true' />}
-                          />
-                        </div>
-                      )}
+
+                            <div className='space-y-1 pl-0.5'>
+                              <p className='text-[13px] text-stone-600 dark:text-stone-400 whitespace-pre-wrap leading-relaxed'>
+                                {el.sourceText ?? t('translationEdition.desk.newBalloon')}
+                              </p>
+                              {el.isSourceChanged && (
+                                <p className='text-xs text-amber-800'>
+                                  {t('translationEdition.desk.sourceChanged', {
+                                    text: currentSource ?? '—',
+                                  })}
+                                </p>
+                              )}
+                              {canEdit ? (
+                                <textarea
+                                  aria-label={t('translationEdition.desk.translationFor', {
+                                    text: el.sourceText ?? '',
+                                  })}
+                                  value={value}
+                                  rows={2}
+                                  onChange={(e) =>
+                                    setDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))
+                                  }
+                                  onBlur={() => {
+                                    if (draft !== undefined && draft !== (el.text ?? ''))
+                                      void saveElement(el, { text: draft });
+                                  }}
+                                  className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-sm'
+                                />
+                              ) : (
+                                <p
+                                  className={`text-[14px] font-semibold whitespace-pre-wrap leading-relaxed ${
+                                    isSfx
+                                      ? 'text-[#EA580C] dark:text-orange-400'
+                                      : 'text-blue-700 dark:text-blue-300'
+                                  }`}
+                                >
+                                  {value || (
+                                    <span className='italic font-normal text-studio-ink-subtle'>
+                                      {t(
+                                        'production.lettererTranslate.untranslatedMark',
+                                        'Chưa dịch',
+                                      )}
+                                    </span>
+                                  )}
+                                </p>
+                              )}
+                            </div>
+
+                            {glossaryList.length > 0 && (
+                              <div
+                                className='space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900'
+                                data-testid={`glossary-warning-${el.elementId}`}
+                              >
+                                {glossaryList.map((w, idx) => (
+                                  <button
+                                    key={`${el.elementId}-gm-${idx}`}
+                                    type='button'
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      jumpToBalloon(pageIdx, el.elementId);
+                                    }}
+                                    className='flex w-full items-start gap-1.5 text-left hover:underline cursor-pointer'
+                                  >
+                                    <TriangleAlert
+                                      className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600'
+                                      aria-hidden='true'
+                                    />
+                                    <span>{w.message}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            {overflow && (
+                              <div className='space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900'>
+                                <p className='flex items-start gap-1'>
+                                  <TriangleAlert
+                                    className='mt-0.5 h-3.5 w-3.5 shrink-0'
+                                    aria-hidden='true'
+                                  />
+                                  {overflow.message}
+                                </p>
+                                {canEdit && (
+                                  <div className='flex gap-1'>
+                                    <input
+                                      aria-label={t('translationEdition.desk.ackReason')}
+                                      placeholder={t('translationEdition.desk.ackReason')}
+                                      value={ackDrafts[el.elementId] ?? ''}
+                                      onChange={(e) =>
+                                        setAckDrafts((d) => ({
+                                          ...d,
+                                          [el.elementId]: e.target.value,
+                                        }))
+                                      }
+                                      className='min-w-0 flex-1 rounded border border-amber-300 bg-studio-paper-pure px-2 py-1'
+                                    />
+                                    <Button
+                                      size='sm'
+                                      variant='warning'
+                                      disabled={busy || !ackDrafts[el.elementId]?.trim()}
+                                      onClick={() =>
+                                        void saveElement(el, {
+                                          overflowAckReason: ackDrafts[el.elementId].trim(),
+                                        })
+                                      }
+                                    >
+                                      {t('translationEdition.desk.ack')}
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            {canEdit && (
+                              <div className='flex items-center gap-1'>
+                                {autoTranslate && el.sourceText && (
+                                  <Button
+                                    size='sm'
+                                    variant='ghost'
+                                    onClick={() => void machineTranslate(el)}
+                                    leadingIcon={<Languages aria-hidden='true' />}
+                                  >
+                                    {t('translationEdition.desk.machineTranslate')}
+                                  </Button>
+                                )}
+                                <Button
+                                  size='sm'
+                                  variant='ghost'
+                                  className='ml-auto'
+                                  disabled={busy}
+                                  aria-label={t('translationEdition.desk.remove')}
+                                  onClick={() => void removeElement(el)}
+                                  leadingIcon={<Trash2 aria-hidden='true' />}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                  )}
+                </div>
 
                 {canEdit && page.untranslatedSourceElementIds.length > 0 && (
                   <div className='space-y-1 rounded-xl border border-dashed border-studio-line p-2.5 text-xs'>

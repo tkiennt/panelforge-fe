@@ -71,7 +71,7 @@ export function defaultAppearance(elementType: string): BalloonAppearance {
     };
   if (t.includes('SFX') || t.includes('SOUND'))
     return {
-      shape: 'spiky',
+      shape: 'none',
       fillColor: '#FEF2F2',
       fillOpacity: 1,
       borderColor: '#DC2626',

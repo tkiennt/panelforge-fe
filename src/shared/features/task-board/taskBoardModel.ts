@@ -1,6 +1,8 @@
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
-import type { SeriesActiveTaskDto, StageTaskDto } from '@/types/pipeline';
+import type { BibleWorkCellDto, SeriesActiveTaskDto, StageTaskDto } from '@/types/pipeline';
+import { buildBibleUrl, buildChapterProductionUrl } from '@/app/routePaths';
+import { isMyBibleTodoCell } from '@/shared/lib/myTodos';
 
 export type BoardScope = 'studio' | 'series';
 /**
@@ -8,7 +10,15 @@ export type BoardScope = 'studio' | 'series';
  * (Review/Approved cấp chương) có cột riêng để Producer không lẫn hai cấp duyệt (Q42).
  */
 export type BoardColumnId =
-  'pencil' | 'ink' | 'color' | 'letter' | 'translate' | 'review' | 'chapterReview' | 'other';
+  | 'bible'
+  | 'pencil'
+  | 'ink'
+  | 'color'
+  | 'letter'
+  | 'translate'
+  | 'review'
+  | 'chapterReview'
+  | 'other';
 export type QuickFlag = 'overdue' | 'dueWeek' | 'openCr' | 'outdated' | 'waiting';
 export type BoardGroup = 'none' | 'series' | 'chapter' | 'assignee' | 'stage' | 'status';
 /** Làn trạng thái của bảng việc vai sáng tác (Artist, Letterer, Editor, Writer). */
@@ -28,6 +38,8 @@ export const BOARD_COLUMNS: readonly BoardColumnId[] = [
 ];
 /** Công đoạn không thuộc 5 loại trên (kịch bản, tên tự đặt): chỉ hiện cột khi có việc. */
 export const EXTRA_COLUMN: BoardColumnId = 'other';
+/** TASK-44.4: cột Bible chỉ đọc, đứng đầu bảng và chỉ hiện khi có thẻ (thường trước Gate 1). */
+export const BIBLE_COLUMN: BoardColumnId = 'bible';
 
 const REVIEW_STATUSES: readonly string[] = ['Submitted', 'UnderReview'];
 /** Công đoạn duyệt cả chương (Review, Approved) thuộc cột Duyệt cả chương dù chưa xác nhận. */
@@ -69,6 +81,61 @@ export interface BoardTask extends SeriesActiveTaskDto {
   languageCode?: string;
   /** Ô gốc trong lưới công đoạn của chương; có khi bảng nhúng trong tab Phân công, dùng để giao việc. */
   gridTask?: StageTaskDto;
+  /** TASK-44.4: thẻ Bible suy ra từ trạng thái Bible; chỉ đọc, bấm mở `href`. */
+  bibleCell?: BibleWorkCellDto;
+  href?: string;
+}
+
+/** Trạng thái Bible → trạng thái lưới để thẻ vào đúng làn (Draft → todo, Rework → fix, chờ khoá → review). */
+const BIBLE_STATUS: Record<string, string> = {
+  ArtistDesign: 'Unassigned',
+  EditorLock: 'Submitted',
+  WriterComplete: 'Unassigned',
+  GateBlock: 'Unassigned',
+};
+
+export function boardTaskFromBibleCell(
+  cell: BibleWorkCellDto,
+  series: BoardSeries,
+  now = Date.now(),
+): BoardTask {
+  const rework = cell.kind === 'ArtistDesign' && cell.status === 'ReworkRequired';
+  const dueDate = cell.assignmentDueDate ?? cell.earliestWaitingDueDate ?? null;
+  const chapterNumber = cell.chapterNumber ?? cell.waitingChapterNumbers[0] ?? 0;
+  const href =
+    cell.kind === 'GateBlock'
+      ? buildChapterProductionUrl(cell.workspaceId, cell.seriesId, {
+          chapterId: cell.chapterId ?? undefined,
+          tab: 'pre',
+        })
+      : buildBibleUrl(cell.workspaceId, cell.seriesId, {
+          entityId: cell.entryId,
+          revisionId: cell.revisionId,
+        });
+  return {
+    taskId: `bible:${cell.kind}:${cell.entryId ?? cell.chapterId}:${cell.revisionId ?? ''}`,
+    chapterId: cell.kind === 'GateBlock' ? (cell.chapterId ?? '') : '',
+    chapterNumber,
+    chapterTitle: cell.chapterTitle,
+    pipelineStageId: 'bible',
+    stageName: 'Bible',
+    stageOrder: -1,
+    isApprovalGate: false,
+    status: rework ? 'ReworkRequired' : BIBLE_STATUS[cell.kind],
+    assigneeUserId: cell.kind === 'ArtistDesign' ? (cell.assignedArtistUserId ?? null) : null,
+    assigneeName: cell.kind === 'ArtistDesign' ? (cell.assignedArtistName ?? null) : null,
+    dueDate,
+    isOverdue: Boolean(dueDate) && new Date(dueDate as string).getTime() < now - DAY_MS,
+    openChangeRequests: 0,
+    isInputOutdated: false,
+    awaitingStageName: cell.kind === 'GateBlock' ? 'Bible' : null,
+    seriesId: series.id,
+    seriesTitle: series.title,
+    seriesColorClass: series.colorClass,
+    columnId: BIBLE_COLUMN,
+    bibleCell: cell,
+    href,
+  };
 }
 
 export interface BoardFilters {
@@ -119,6 +186,7 @@ const ASSIGNABLE_STATUSES: readonly string[] = [
  * qua Impact Review trước, backend từ chối cả lô nếu có một ô như vậy.
  */
 export function isAssignable(task: BoardTask): boolean {
+  if (task.bibleCell) return false;
   return (
     Boolean(task.gridTask) &&
     !task.gridTask?.isInputOutdated &&
@@ -154,6 +222,8 @@ export function statusLaneOf(task: Pick<BoardTask, 'status' | 'openChangeRequest
 
 /** Việc "của tôi": tôi làm, hoặc tôi là người duyệt (Editor). */
 export function isMine(task: BoardTask, viewerId: string | null | undefined): boolean {
+  // Thẻ Bible: backend đã tính "của tôi" theo vai Series (TASK-44.1), không theo người được giao.
+  if (task.bibleCell) return isMyBibleTodoCell(task.bibleCell);
   return (
     Boolean(viewerId) && (task.assigneeUserId === viewerId || task.reviewerUserId === viewerId)
   );
@@ -278,7 +348,13 @@ export function applySelectFilters(
     if (chapter !== null && task.chapterNumber !== chapter) return false;
     if (page !== null && task.pageNumber !== page) return false;
     if (text) {
-      const haystack = [task.chapterTitle, task.stageName, task.assigneeName, task.seriesTitle]
+      const haystack = [
+        task.chapterTitle,
+        task.stageName,
+        task.assigneeName,
+        task.seriesTitle,
+        task.bibleCell?.entryName,
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();

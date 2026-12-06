@@ -215,6 +215,9 @@
     "reworkDueLabel": "Fix by",
     "approvePage": "Approve page",
     "approveLayout": "Approve layout · start Line Art",
+    "approveLettering": "Approve balloons only",
+    "approveLetteringSuccessTitle": "Balloons approved",
+    "approveLetteringSuccessWithPage": "Page {page} balloons approved",
     "approvingStages": "Stages to approve: {stages}",
     "otherReviewer": "Another editor is reviewing",
     "reviewerIsReviewing": "{name} is reviewing",
@@ -3147,13 +3150,13 @@
     "lockedBadge": "Locked",
     "draftBadge": "Draft",
     "untitled": "Chapter {number}",
-    "lockedDesc": "Script has been approved and locked by the Editor for production.",
+    "lockedDesc": "Script has been locked for production.",
     "editingDesc": "Writer is drafting and refining the script.",
     "subTabScript": "Script",
     "subTabBible": "Series Bible",
     "previewTabsAria": "Script preview",
     "statusFrozen": "Locked",
-    "statusInReview": "Awaiting Editor approval",
+    "statusInReview": "Submitted",
     "statusDraft": "Writer drafting",
     "writerPrefix": "Writer",
     "readOnlyNotice": "read-only",
@@ -3537,10 +3540,10 @@
     "conditionsNote": "Required conditions before entering production",
     "conditionsCountNote": "{passed}/{total} met",
     "conditionScript": "Script",
-    "conditionScriptDesc": "Writer submits, Editor approves then locks",
+    "conditionScriptDesc": "Writer submits, locked on production start",
     "scriptDraft": "Writer is drafting",
-    "scriptApproved": "Editor approved",
-    "scriptSubmitted": "Submitted · awaiting Editor review",
+    "scriptApproved": "Submitted",
+    "scriptSubmitted": "Submitted",
     "viewScriptBtn": "View script",
     "conditionBible": "Series Bible",
     "conditionBibleDesc": "Characters in this chapter must be confirmed",
@@ -4169,8 +4172,11 @@
       "locked": "This page is not open for lettering yet, waiting for the Editor to approve the layout",
       "notStarted": "Opening the lettering cell so you can drag and resize balloons…",
       "submitted": "Lettering cell submitted, awaiting review",
-      "done": "Lettering cell approved, no longer editable"
-    }
+      "done": "Lettering cell approved, no longer editable",
+      "aiSubmitted": "This AI chapter is submitted or not in production; press \"Edit\" in AI Studio to change its text layer"
+    },
+    "placeAll": "Auto text layer ({count} lines)",
+    "placedAllResult": "Placed {count}/{total} text lines"
   },
   "sfxInput": {
     "textLabel": "SFX text",
@@ -4287,6 +4293,20 @@
     "reviewNoteTitle": "Editor requested changes",
     "terms": "Terms to keep:",
     "pendingSuggestions": "{count} suggestions pending",
+    "applyAiDirectly": "Apply directly to balloon",
+    "translateRemaining": "Translate chapter",
+    "translatingPages": "Translating {done}/{total}...",
+    "stopTranslate": "Stop",
+    "translateRemainingDone": "Translated {count} page(s)",
+    "fixOverflowOne": "Click to auto-fit text",
+    "filter": {
+      "aria": "Filter cells by status",
+      "all": "All",
+      "untranslated": "Untranslated",
+      "overflow": "Overflow",
+      "flagged": "Needs fix",
+      "stale": "Source changed"
+    },
     "useAll": "Use all",
     "dropAll": "Discard all",
     "searchPlaceholder": "Search translation / source text",
@@ -4406,10 +4426,19 @@
     "notMyPage": "{name} is translating this page",
     "waitingForPencil": "Waiting for the Editor to approve Pencil",
     "waitingForOriginalLetter": "Waiting for the Original Letterer to submit the page",
+    "aiSubmitted": "The AI chapter is submitted. Press \"Edit\" in AI Studio to keep translating",
     "mineBadge": "Yours",
     "done": "Done",
     "translatePage": "Translate page",
-    "translatePageManual": "This series uses manual translation. The Producer can turn on machine translation in the series translation settings."
+    "translatePageManual": "This series uses manual translation. The Producer can turn on machine translation in the series translation settings.",
+    "cancel": "Cancel",
+    "moreActions": "More actions for K{n}",
+    "moreActionsTitle": "More actions",
+    "providerTitle": "Machine translation: {provider}",
+    "viewMenu": "View",
+    "chapterProgress": "Chapter: {done}/{total} lines · {approved}/{pages} pages approved",
+    "jumpToBlock": "Click to jump to the cell",
+    "toolsPickBalloon": "Select a balloon to edit"
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",
@@ -4478,6 +4507,8 @@
       "read": "Read chapter"
     },
     "openDeskAtPage": "Open desk at page {page}",
-    "openWriterDesk": "Open script editor"
+    "openWriterDesk": "Open script editor",
+    "currentStage": "Current stage",
+    "writerCanDraft": "You can draft this chapter's script. No work has been assigned yet."
   }
 }

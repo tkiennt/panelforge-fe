@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { publisherPaths } from '../lib/publisherPaths';
 import {
   BookMarked,
@@ -8,19 +9,18 @@ import {
   RefreshCw,
   Clock,
   CheckCircle2,
-  AlertCircle,
   ChevronRight,
   Flame,
   Calendar,
   Layers,
   ArrowUpDown,
   X,
-  Send,
 } from 'lucide-react';
 import { publisherService, PublisherSeriesListItemDto } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { SearchInput, Spinner } from '@/shared/ui';
+import { Alert, Button, EmptyState, PageHeader, Panel, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 
 interface PublisherSeriesCatalogViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -42,6 +42,16 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [seriesList, setSeriesList] = useState<PublisherSeriesListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const releaseQueue = useQuery({
+    queryKey: ['publisher', selectedWorkspaceId, 'pending-chapters'],
+    queryFn: () => publisherService.getChapters({
+      workspaceId: selectedWorkspaceId,
+      status: 'ChapterApproved',
+      pageIndex: 1,
+      pageSize: 8,
+    }),
+    enabled: Boolean(selectedWorkspaceId),
+  });
 
   // Fetch Series
   const fetchSeries = useCallback(async () => {
@@ -65,11 +75,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
     fetchSeries();
   }, [fetchSeries]);
 
-  // Total review counts for badges
-  const pendingReviewCount = useMemo(() => {
-    return seriesList.filter((s) => s.approvedChaptersCount > 0).length;
-  }, [seriesList]);
-
   const totalApprovedChapters = useMemo(() => {
     return seriesList.reduce((acc, s) => acc + (s.approvedChaptersCount || 0), 0);
   }, [seriesList]);
@@ -77,99 +82,122 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   return (
     <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
       {/* Top Banner */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
-        <div className='flex items-center gap-3.5'>
-          <div className='w-12 h-12 rounded-2xl bg-studio-accent-soft border border-studio-accent-border text-studio-accent-text flex items-center justify-center shadow-xs shrink-0'>
-            <BookMarked className='w-6 h-6' />
+      <PageHeader
+        variant='card'
+        icon={<BookMarked className='w-6 h-6' />}
+        title={t('catalog.title')}
+        description={t('catalog.subtitle')}
+        actions={
+          <div className='flex items-center gap-2.5 flex-wrap'>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => {
+                void fetchSeries();
+                if (selectedWorkspaceId) void releaseQueue.refetch();
+              }}
+              loading={loading || releaseQueue.isFetching}
+              leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
+            >
+              {t('shared.refresh')}
+            </Button>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => navigate('/catalog')}
+              leadingIcon={<BookOpen className='w-3.5 h-3.5 text-studio-ink-subtle' />}
+            >
+              {t('catalog.publicCatalog')}
+            </Button>
           </div>
-          <div>
-            <div className='flex items-center gap-2 flex-wrap'>
-              <h1 className='text-xl sm:text-2xl font-serif font-bold text-studio-ink'>
-                {t('catalog.title')}
-              </h1>
-              <span className='px-2.5 py-0.5 rounded-full bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
-                PUBLISHER PORTAL
-              </span>
-            </div>
-            <p className='text-xs text-studio-ink-muted mt-1'>{t('catalog.subtitle')}</p>
-          </div>
-        </div>
+        }
+      />
 
-        <div className='flex items-center gap-2.5 flex-wrap'>
-          <button
-            type='button'
-            onClick={fetchSeries}
-            disabled={loading}
-            className='px-3.5 py-2 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-          >
-            {loading ? <Spinner size='sm' tone='current' /> : <RefreshCw className='w-3.5 h-3.5' />}
-            <span>{t('shared.refresh')}</span>
-          </button>
-          <button
-            type='button'
-            onClick={() => navigate('/catalog')}
-            className='px-3.5 py-2 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-          >
-            <BookOpen className='w-3.5 h-3.5 text-studio-ink-subtle' />
-            <span>{t('catalog.publicCatalog')}</span>
-          </button>
-        </div>
-      </div>
+      {selectedWorkspaceId && (
+        <Panel
+          title={t('desk.title')}
+          count={releaseQueue.data?.totalCount}
+          loading={releaseQueue.isPending}
+          emphasis={releaseQueue.data?.items.length ? 'attention' : 'default'}
+          actions={
+            <Link
+              to={publisherPaths.queue(selectedWorkspaceId)}
+              className='focus-ring rounded-sm font-semibold text-studio-accent-text hover:underline'
+            >
+              {t('catalog.openReleaseQueue')}
+            </Link>
+          }
+          data-testid='publisher-studio-release-queue'
+        >
+          {releaseQueue.isError ? (
+            <Alert
+              tone='danger'
+              title={t('desk.loadErrorTitle')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void releaseQueue.refetch()}>
+                  {t('shared.refresh')}
+                </Button>
+              }
+            />
+          ) : releaseQueue.data?.items.length ? (
+            <ul className='divide-y divide-studio-line-soft'>
+              {releaseQueue.data.items.map((chapter) => (
+                <li key={chapter.id} className='flex flex-wrap items-center justify-between gap-2 py-2.5'>
+                  <div className='min-w-0'>
+                    <p className='text-sm font-semibold text-studio-ink'>
+                      {t('desk.chapterNumber', { number: chapter.chapterNumber })}
+                      {chapter.title && ` · ${chapter.title}`}
+                    </p>
+                    <p className='text-xs text-studio-ink-muted'>
+                      {chapter.seriesTitle}
+                      {chapter.targetReleaseDate && ` · ${t('desk.targetReleaseDate', {
+                        date: formatWorkDeadline(chapter.targetReleaseDate, lang),
+                      })}`}
+                    </p>
+                  </div>
+                  <Link
+                    to={`${publisherPaths.chapter(selectedWorkspaceId, chapter.seriesId, chapter.id)}?section=editions`}
+                    className='focus-ring rounded-sm text-xs font-semibold text-studio-accent-text hover:underline'
+                  >
+                    {t('catalog.openEditionPricing')}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : releaseQueue.isSuccess ? (
+            <EmptyState title={t('desk.emptyApprovedTitle')} />
+          ) : null}
+        </Panel>
+      )}
 
       {/* Filter Tabs and Search Bar */}
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs space-y-4'>
         {/* Tabs */}
-        <div className='flex items-center gap-2 border-b border-[#E7E2D7] pb-3 overflow-x-auto custom-scrollbar'>
-          <button
-            type='button'
-            onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              activeTab === 'all'
-                ? 'bg-[#1C1917] text-white shadow-xs'
-                : 'text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink'
-            }`}
-          >
-            <Layers className='w-3.5 h-3.5' />
-            <span>{t('catalog.tabAll')}</span>
-          </button>
-
-          <button
-            type='button'
-            onClick={() => setActiveTab('needs_review')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-              activeTab === 'needs_review'
-                ? 'bg-studio-accent-hover text-studio-accent-ink shadow-xs'
-                : 'text-studio-accent-text bg-studio-accent-soft hover:bg-[#FED7AA] border border-studio-accent-border'
-            }`}
-          >
-            <Flame className='w-3.5 h-3.5 text-amber-300' />
-            <span>{t('catalog.tabNeedsReview')}</span>
-            {totalApprovedChapters > 0 && (
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-xs font-mono font-bold ${
-                  activeTab === 'needs_review'
-                    ? 'bg-studio-paper-pure text-studio-accent-hover'
-                    : 'bg-studio-accent-hover text-studio-accent-ink'
-                }`}
-              >
-                {totalApprovedChapters}
-              </span>
-            )}
-          </button>
-
-          <button
-            type='button'
-            onClick={() => setActiveTab('scheduled')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              activeTab === 'scheduled'
-                ? 'bg-[#1C1917] text-white shadow-xs'
-                : 'text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink'
-            }`}
-          >
-            <Calendar className='w-3.5 h-3.5' />
-            <span>{t('catalog.tabScheduled')}</span>
-          </button>
-        </div>
+        <SegTabs
+          aria-label={t('catalog.title')}
+          value={activeTab}
+          onChange={(id) => setActiveTab(id as FilterTab)}
+          items={[
+            {
+              id: 'all',
+              label: t('catalog.tabAll'),
+              icon: <Layers className='w-3.5 h-3.5' />,
+            },
+            {
+              id: 'needs_review',
+              label: t('catalog.tabNeedsReview'),
+              icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
+              count: selectedWorkspaceId
+                ? releaseQueue.data?.totalCount
+                : totalApprovedChapters || undefined,
+            },
+            {
+              id: 'scheduled',
+              label: t('catalog.tabScheduled'),
+              icon: <Calendar className='w-3.5 h-3.5' />,
+            },
+          ]}
+        />
 
         {/* Search, Studio dropdown, Sort dropdown */}
         <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>

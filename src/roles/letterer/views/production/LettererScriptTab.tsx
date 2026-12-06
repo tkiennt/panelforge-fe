@@ -11,13 +11,13 @@ import type { TaskGridDto } from '@/types';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { buildLettererDeskUrl } from '@/app/routePaths';
 import { classifyLetterTask } from '@/roles/letterer/lib/letterPageState';
-import { rowLineId } from '@/shared/features/script-versions/versionDiff';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { UnifiedScriptReader } from '@/shared/features/production/UnifiedScriptReader';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 
 type ScriptFilter = 'all' | 'art' | 'txt';
@@ -238,12 +238,6 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
     todo: t('production.lettererScript.progress.todo', 'Chưa bắt đầu'),
     none: t('production.lettererScript.progress.none', 'Chưa sản xuất'),
   };
-  const kindLabel: Record<LineKind, string> = {
-    art: t('production.lettererScript.kind.art', 'Vẽ'),
-    sfx: t('production.lettererScript.kind.sfx', 'SFX'),
-    narration: t('production.lettererScript.kind.narration', 'Dẫn'),
-    dialogue: t('production.lettererScript.kind.dialogue', 'Thoại'),
-  };
   const pageIndex = pageNumbers.indexOf(page);
   const prevPage = pageIndex > 0 ? pageNumbers[pageIndex - 1] : null;
   const nextPage = pageIndex < pageNumbers.length - 1 ? pageNumbers[pageIndex + 1] : null;
@@ -337,72 +331,17 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                 : t('production.lettererScript.emptyPage', 'Trang này chưa có dòng kịch bản.')}
             </p>
           ) : (
-            <div className='space-y-3'>
-              {visiblePanels.map(({ panelNumber, items }) => (
-                <div key={panelNumber} className='space-y-1.5'>
-                  <h4 className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
-                    {t(
-                      'production.lettererScript.panel',
-                      { n: panelNumber },
-                      `Khung ${panelNumber}`,
-                    )}
-                  </h4>
-                  <ul className='space-y-1'>
-                    {items.map(({ row, kind }) => {
-                      const lineId = rowLineId(row);
-                      const isPlaced = lineId ? placedLineIds.has(lineId) : false;
-                      return (
-                        <li
-                          key={row.key}
-                          className='flex items-start gap-2 text-xs text-studio-ink'
-                        >
-                          <span
-                            className={cn(
-                              'mt-0.5 shrink-0 rounded border px-1.5 font-semibold',
-                              kind === 'art'
-                                ? toneTokens.muted.chip
-                                : kind === 'sfx'
-                                  ? toneTokens.brand.chip
-                                  : toneTokens.todo.chip,
-                            )}
-                          >
-                            {kindLabel[kind]}
-                          </span>
-                          <span
-                            className={cn(
-                              'min-w-0 flex-1',
-                              kind === 'art' && 'italic text-studio-ink-muted',
-                              kind === 'sfx' && 'font-bold',
-                            )}
-                          >
-                            {kind === 'dialogue' && row.label && (
-                              <strong className='font-semibold'>{row.label}: </strong>
-                            )}
-                            {row.text}
-                          </span>
-                          {kind === 'sfx' &&
-                            isProduction &&
-                            !snapshotQuery.isLoading &&
-                            !snapshotQuery.isError &&
-                            pageId && (
-                              <span
-                                className={cn(
-                                  'shrink-0',
-                                  isPlaced ? toneTokens.ok.text : 'text-studio-ink-subtle',
-                                )}
-                              >
-                                {isPlaced
-                                  ? t('production.lettererScript.placed', '✓ đã đặt trên trang')
-                                  : t('production.lettererScript.notPlaced', 'chưa đặt')}
-                              </span>
-                            )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <UnifiedScriptReader
+              rows={visiblePanels.flatMap(({ items }) => items.map(({ row }) => row))}
+              showPageHeaders={false}
+              placedLineIds={placedLineIds}
+              showSfxPlacement={
+                isProduction &&
+                !snapshotQuery.isLoading &&
+                !snapshotQuery.isError &&
+                Boolean(pageId)
+              }
+            />
           )}
 
           <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft/80 pt-3'>

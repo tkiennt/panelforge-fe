@@ -239,7 +239,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                           onClick={() =>
                             setReopeningTaskId((cur) => (cur === mark.taskId ? null : mark.taskId))
                           }
-                          className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50'
+                          className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50'
                         >
                           <RotateCcw className='h-3 w-3' aria-hidden='true' />
                           <span>{t('scrollReview.aiMarks.reopenBtn')}</span>

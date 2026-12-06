@@ -68,6 +68,7 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     vi.clearAllMocks();
     vi.mocked(authService.getMe).mockResolvedValue({ id: 'user-me' } as any);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({ id: 'ser-1', title: 'S' } as any);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({ chapters: [] } as any);
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
@@ -105,6 +106,7 @@ describe('ContributorChapterFrame (CTR-05)', () => {
           pipelineStageId: 'st-pencil',
           status: 'Assigned',
           assigneeUserId: 'user-me',
+          isStartable: true,
         },
         {
           id: 'c-other',
@@ -155,6 +157,60 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     expect(location).toContain('chapterId=chap-1');
     expect(location).toContain('page=2');
     expect(location).toContain('stage=st-pencil');
+  });
+
+  it('tính việc kịch bản cho Writer và mở bàn viết từ Lưới chương', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [{ id: 'chap-1', chapterNumber: 1, status: 'PreProduction', pagesCount: 0 }],
+    } as Awaited<ReturnType<typeof chapterService.getChaptersBySeries>>);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'ws-1',
+        workspaceName: 'Studio',
+        lots: [],
+        reviewQueue: [],
+        scriptChapters: [
+          { seriesId: 'ser-1', seriesTitle: 'S', chapterId: 'chap-1', chapterNumber: 1, status: 'Draft' },
+        ],
+      },
+    ]);
+    renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid');
+    expect(await screen.findByTestId('chapter-my-work-count')).toHaveTextContent('Việc của bạn: 1');
+    await userEvent.click(await screen.findByRole('button', { name: /Mở trình soạn kịch bản/i }));
+    const target = new URL(screen.getByTestId('location').textContent ?? '', 'http://localhost');
+    expect(target.pathname).toContain('/script/editor');
+    expect(target.searchParams.get('chapterId')).toBe('chap-1');
+    expect(target.searchParams.get('from')).toBe('grid');
+  });
+
+  it('cho Writer bắt đầu soạn khi chưa được giao việc và giữ dải công đoạn trong tab tiến độ', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [{ id: 'chap-1', chapterNumber: 1, status: 'PreProduction', pagesCount: 0 }],
+    } as Awaited<ReturnType<typeof chapterService.getChaptersBySeries>>);
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+
+    renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
+    expect(await screen.findByText(/Bạn có thể soạn kịch bản/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Mở trình soạn kịch bản/i })).toBeEnabled();
+    expect(screen.getByText(/Công đoạn hiện tại/)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Công đoạn của chương' })).not.toBeInTheDocument();
+
+    const progress = screen.getByRole('tab', { name: 'Tiến độ chương' });
+    await userEvent.click(progress);
+    expect(screen.getByRole('list', { name: 'Công đoạn của chương' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', progress.getAttribute('aria-controls'));
+  });
+
+  it('mở bàn Artist từ ô của mình và giữ nguồn Lưới chương', async () => {
+    renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid');
+    const cell = await screen.findByRole('link', { name: /Trang 2.*Pencil|Trang 2.*Phác thảo/i });
+    expect(cell).toHaveAttribute('href', expect.stringContaining('/artist/desk?'));
+    expect(screen.queryByRole('link', { name: /Trang 1.*Pencil|Trang 1.*Phác thảo/i })).toBeNull();
+    await userEvent.click(cell);
+    const target = new URL(screen.getByTestId('location').textContent ?? '', 'http://localhost');
+    expect(target.searchParams.get('from')).toBe('grid');
+    expect(target.searchParams.get('page')).toBe('2');
+    expect(target.searchParams.get('stage')).toBe('st-pencil');
   });
 
   it('tab Lưới chương đánh dấu ô của tôi, ô người khác chỉ xem', async () => {

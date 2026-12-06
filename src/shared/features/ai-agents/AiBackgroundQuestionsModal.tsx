@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import { Modal, Spinner } from '@/shared/ui';
 import type { AiBackgroundAnswerDto, AiBackgroundQuestionDto } from '@/types/pipeline';
 
@@ -23,6 +24,7 @@ export const AiBackgroundQuestionsModal: React.FC<AiBackgroundQuestionsModalProp
   onCancel,
   onConfirm,
 }) => {
+  const { t } = useTranslation();
   const [answersByPanel, setAnswersByPanel] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -47,9 +49,33 @@ export const AiBackgroundQuestionsModal: React.FC<AiBackgroundQuestionsModalProp
     <Modal
       isOpen={isOpen}
       onClose={busy ? () => {} : onCancel}
+      dismissible={!busy}
       size='md'
-      closeLabel='Đóng'
+      closeLabel={t('common.actions.close')}
       title='Xác nhận giữ nền AI trước khi nộp bài'
+      footer={
+        <>
+          <button
+            type='button'
+            disabled={busy}
+            data-testid='ai-bg-questions-cancel-btn'
+            onClick={onCancel}
+            className='cursor-pointer rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50'
+          >
+            Huỷ
+          </button>
+          <button
+            type='button'
+            disabled={!allAnswered || busy}
+            data-testid='ai-bg-questions-submit-btn'
+            onClick={handleConfirm}
+            className='inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50'
+          >
+            {busy && <Spinner size='sm' tone='current' />}
+            <span>Xác nhận &amp; nộp bài</span>
+          </button>
+        </>
+      }
     >
       <div className='space-y-4 text-xs text-stone-800' data-testid='ai-background-questions-modal'>
         <div className='flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50/70 p-3 text-violet-950'>
@@ -112,27 +138,6 @@ export const AiBackgroundQuestionsModal: React.FC<AiBackgroundQuestionsModalProp
           })}
         </div>
 
-        <div className='flex items-center justify-end gap-2 border-t border-stone-200 pt-3'>
-          <button
-            type='button'
-            disabled={busy}
-            data-testid='ai-bg-questions-cancel-btn'
-            onClick={onCancel}
-            className='cursor-pointer rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50'
-          >
-            Huỷ
-          </button>
-          <button
-            type='button'
-            disabled={!allAnswered || busy}
-            data-testid='ai-bg-questions-submit-btn'
-            onClick={handleConfirm}
-            className='inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50'
-          >
-            {busy && <Spinner size='sm' tone='current' />}
-            <span>Xác nhận &amp; nộp bài</span>
-          </button>
-        </div>
       </div>
     </Modal>
   );

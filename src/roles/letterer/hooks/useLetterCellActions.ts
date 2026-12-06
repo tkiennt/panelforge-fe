@@ -32,6 +32,7 @@ export function useLetterCellActions(
       queryClient.invalidateQueries({ queryKey: lettererDeskKeys.taskGrid(chapterId ?? '') }),
       queryClient.invalidateQueries({ queryKey: ['letterer-series-lots'] }),
       queryClient.invalidateQueries({ queryKey: ['letterer-task-lots'] }),
+      queryClient.invalidateQueries({ queryKey: ['me', 'work'] }),
     ]);
 
   const reportError = async (err: unknown, fallbackTitle: string) => {

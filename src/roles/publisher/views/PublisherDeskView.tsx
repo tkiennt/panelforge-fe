@@ -37,7 +37,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { SearchInput, Spinner } from '@/shared/ui';
+import { Badge, Button, PageHeader, SearchInput, Spinner } from '@/shared/ui';
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -205,54 +205,48 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   return (
     <div className='min-h-full bg-studio-paper p-6 space-y-6'>
       {/* Header Banner */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
-        <div className='flex items-center gap-3.5'>
-          <div className='w-12 h-12 rounded-2xl bg-studio-accent-soft border border-studio-accent-border text-studio-accent-text flex items-center justify-center shadow-xs'>
-            <Send className='w-6 h-6' />
+      <PageHeader
+        variant='card'
+        icon={<Send className='w-6 h-6' />}
+        title={
+          <span className='inline-flex items-center gap-2 flex-wrap'>
+            <span>{t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}</span>
+            <Badge tone='brand' size='sm' className='font-mono'>
+              STAGE: PUBLISHING
+            </Badge>
+          </span>
+        }
+        description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
+          studio:
+            workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ??
+            t('desk.thisStudio'),
+        })}
+        actions={
+          <div className='flex items-center gap-2.5 flex-wrap'>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={fetchChapters}
+              loading={loading}
+              leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
+            >
+              {t('shared.refresh')}
+            </Button>
+            <Button
+              variant='primary'
+              size='sm'
+              onClick={() =>
+                navigate(
+                  scopedWorkspaceId ? publisherPaths.overview(scopedWorkspaceId) : '/workspaces',
+                )
+              }
+              leadingIcon={<BookMarked className='w-3.5 h-3.5' />}
+            >
+              {t('desk.manageSeries')}
+            </Button>
           </div>
-          <div>
-            <div className='flex items-center gap-2'>
-              <h1 className='text-xl font-serif font-bold text-studio-ink'>
-                {t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
-              </h1>
-              <span className='px-2 py-0.5 rounded bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
-                STAGE: PUBLISHING
-              </span>
-            </div>
-            <p className='text-xs text-studio-ink-muted mt-1'>
-              {t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
-                studio:
-                  workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ??
-                  t('desk.thisStudio'),
-              })}
-            </p>
-          </div>
-        </div>
-
-        <div className='flex items-center gap-2.5 flex-wrap'>
-          <button
-            type='button'
-            onClick={fetchChapters}
-            disabled={loading}
-            className='px-3 py-1.5 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-          >
-            {loading ? <Spinner size='sm' tone='current' /> : <RefreshCw className='w-3.5 h-3.5' />}
-            <span>{t('shared.refresh')}</span>
-          </button>
-          <button
-            type='button'
-            onClick={() =>
-              navigate(
-                scopedWorkspaceId ? publisherPaths.overview(scopedWorkspaceId) : '/workspaces',
-              )
-            }
-            className='px-3.5 py-1.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm active:scale-95'
-          >
-            <BookMarked className='w-3.5 h-3.5' />
-            <span>{t('desk.manageSeries')}</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter Bar: Cross-Studio & Series */}
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>

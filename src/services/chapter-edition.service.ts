@@ -116,7 +116,7 @@ export interface TranslationWorkspacePageDto {
   untranslatedSourceElementIds: string[];
   /** Trang đủ điều kiện dịch, còn sửa được và người gọi được giao dịch. */
   canEdit: boolean;
-  editLockReason?: 'waitingForPencil' | 'waitingForOriginalLetter' | null;
+  editLockReason?: EditionPageLockReason | null;
   /** IMP-8.5: bóng Editor yêu cầu sửa còn mở (đóng khi người dịch nộp lại trang). */
   balloonRequests?: EditionBalloonChangeRequestDto[] | null;
 }
@@ -256,7 +256,8 @@ export interface PageTranslationStatusDto {
 }
 
 /** Lý do trang chưa dịch được (BR-34); null = dịch được. */
-export type EditionPageLockReason = 'waitingForPencil' | 'waitingForOriginalLetter';
+/** aiSubmitted: series ảnh AI, chương đã nộp / bị trả — Editor bấm "Chỉnh sửa" để dịch tiếp (Plan 19 §6.7). */
+export type EditionPageLockReason = 'waitingForPencil' | 'waitingForOriginalLetter' | 'aiSubmitted';
 
 /** GET /api/chapters/{chapterId}/editions/readiness — dùng chung mọi ngôn ngữ, kể cả ấn bản chưa mở. */
 export interface EditionReadinessDto {
@@ -559,6 +560,9 @@ export const chapterEditionService = {
     const result = await chapterEditionService.requestTranslationBatch(chapterId, lang, pageId, [
       sourceElementId,
     ]);
+    if (!result.elements || result.elements.length === 0) {
+      throw new EditionApiError(translate('production.lettererTranslate.mtUnavailable'), 502);
+    }
     return { ...result.elements[0], provider: result.provider };
   },
 
