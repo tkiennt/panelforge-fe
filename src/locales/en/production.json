@@ -4412,6 +4412,7 @@
     "notMyPage": "{name} is translating this page",
     "waitingForPencil": "Waiting for the Editor to approve Pencil",
     "waitingForOriginalLetter": "Waiting for the Original Letterer to submit the page",
+    "aiSubmitted": "The AI chapter is submitted. Press \"Edit\" in AI Studio to keep translating",
     "mineBadge": "Yours",
     "done": "Done",
     "translatePage": "Translate page",

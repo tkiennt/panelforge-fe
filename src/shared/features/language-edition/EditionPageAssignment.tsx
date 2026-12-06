@@ -34,6 +34,8 @@ export interface EditionPageAssignmentProps {
   leadName?: string | null;
   /** Producer và ấn bản đang Draft / chờ duyệt: chọn trang và đổi người được. */
   canAssign: boolean;
+  /** Series bật ảnh AI: Editor cũng được chia trang dịch. */
+  aiSeries?: boolean;
   onShowToast?: (title: string, desc: string) => void;
 }
 
@@ -48,6 +50,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   lang,
   leadName,
   canAssign,
+  aiSeries = false,
   onShowToast,
 }) => {
   const { t } = useTranslation('production');
@@ -69,9 +72,9 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   const letterers = useMemo(
     () =>
       (membersQuery.data ?? []).filter(
-        (m) => isTranslationAssigneeRole(m.seriesRole) && m.status !== 'Pending',
+        (m) => isTranslationAssigneeRole(m.seriesRole, aiSeries) && m.status !== 'Pending',
       ),
-    [membersQuery.data],
+    [membersQuery.data, aiSeries],
   );
 
   const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);

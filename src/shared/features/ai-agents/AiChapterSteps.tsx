@@ -10,12 +10,12 @@ import type {
 
 export type AiStepStatus = 'done' | 'current' | 'todo' | 'attention';
 
-export const AI_CHAPTER_STEPS = ['images', 'text', 'submit', 'review'] as const;
+export const AI_CHAPTER_STEPS = ['images', 'text', 'translate', 'submit', 'review'] as const;
 export type AiChapterStep = (typeof AI_CHAPTER_STEPS)[number];
 
 /**
- * Plan 19 §6.4: một chương ảnh AI đi qua 4 bước (chốt ảnh → lớp chữ → nộp → Producer duyệt). Lớp chữ do server kiểm khi nộp,
- * nên khi đủ ảnh thì bước Lớp chữ và Nộp cùng mở.
+ * Plan 19 §6.4: một chương ảnh AI đi qua các bước chốt ảnh → lớp chữ → (dịch) → nộp → Producer duyệt. Lớp chữ và bản dịch do server
+ * kiểm khi nộp, nên khi đủ ảnh thì các bước Lớp chữ, Dịch và Nộp cùng mở. Bước Dịch chỉ hiện khi Producer đã mở bản dịch (§6.7).
  */
 export const aiChapterStepStatuses = (
   state: AiChapterSubmissionState | undefined,
@@ -26,6 +26,7 @@ export const aiChapterStepStatuses = (
     return {
       images: 'done',
       text: 'done',
+      translate: 'done',
       submit: 'done',
       review: state === 'Returned' ? 'attention' : allApproved ? 'done' : 'current',
     };
@@ -37,10 +38,17 @@ export const aiChapterStepStatuses = (
     return {
       images: anyReturned ? 'attention' : 'current',
       text: 'todo',
+      translate: 'todo',
       submit: 'todo',
       review: 'todo',
     };
-  return { images: 'done', text: 'current', submit: 'current', review: 'todo' };
+  return {
+    images: 'done',
+    text: 'current',
+    translate: 'current',
+    submit: 'current',
+    review: 'todo',
+  };
 };
 
 const STEP_CLASS: Record<AiStepStatus, string> = {
@@ -52,6 +60,8 @@ const STEP_CLASS: Record<AiStepStatus, string> = {
 
 export interface AiChapterStepsProps {
   statuses: Record<AiChapterStep, AiStepStatus>;
+  /** Producer đã mở bản dịch cho chương: hiện bước Dịch. */
+  showTranslate?: boolean;
   /** Dòng ngắn dưới dải bước: việc cần làm tiếp theo. */
   hint?: React.ReactNode;
   /** Nút hành động của bước hiện tại (bên phải). */
@@ -59,14 +69,16 @@ export interface AiChapterStepsProps {
   'data-testid'?: string;
 }
 
-/** Dải 4 bước dùng chung cho Editor (màn AI sinh ảnh) và Producer (màn duyệt). */
+/** Dải bước dùng chung cho Editor (màn AI sinh ảnh) và Producer (màn duyệt). */
 export const AiChapterSteps: React.FC<AiChapterStepsProps> = ({
   statuses,
+  showTranslate = false,
   hint,
   actions,
   'data-testid': testId,
 }) => {
   const { t } = useTranslation();
+  const steps = AI_CHAPTER_STEPS.filter((step) => showTranslate || step !== 'translate');
   return (
     <section
       className='flex flex-col gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure px-5 py-4'
@@ -76,9 +88,9 @@ export const AiChapterSteps: React.FC<AiChapterStepsProps> = ({
       <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
         {/* Lucian UX/UI Prompt #444 Checkout steps (lucian-444-ai-steps.css) */}
         <ol className='u444a-st'>
-          {AI_CHAPTER_STEPS.map((step, i) => {
+          {steps.map((step, i) => {
             const status = statuses[step];
-            const prevDone = i > 0 && statuses[AI_CHAPTER_STEPS[i - 1]] === 'done';
+            const prevDone = i > 0 && statuses[steps[i - 1]] === 'done';
             return (
               <li
                 key={step}

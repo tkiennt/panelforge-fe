@@ -4412,6 +4412,7 @@
     "notMyPage": "Trang này do {name} dịch",
     "waitingForPencil": "Chờ Editor duyệt Pencil",
     "waitingForOriginalLetter": "Chờ Letterer bản gốc nộp trang",
+    "aiSubmitted": "Chương ảnh AI đã nộp. Bấm \"Chỉnh sửa\" ở AI Studio để dịch tiếp",
     "mineBadge": "Của bạn",
     "done": "Xong",
     "translatePage": "Dịch cả trang",

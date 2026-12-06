@@ -954,7 +954,17 @@
       "submittedHint": "Submitted by the Editor at {at}. Review each page, or \"Approve whole chapter\" to approve all and lock the chapter.",
       "showPanels": "Show {count} separate panel images",
       "notePlaceholder": "For example: Mai's hair must be orange as on the model sheet",
-      "sendReturn": "Send back"
+      "sendReturn": "Send back",
+      "langLabel": "View by language",
+      "langOriginal": "Original",
+      "compositeLabelLang": "Full page, {lang} edition",
+      "editionState": {
+        "Draft": "translating",
+        "InReview": "submitted",
+        "EditorApproved": "pages approved",
+        "Approved": "accepted",
+        "Published": "published"
+      }
     },
     "tabs": {
       "panels": "Panel images",
@@ -1002,6 +1012,8 @@
         "Submitted": "Submitted",
         "Returned": "Returned"
       },
+      "readyHintTranslate": "All images chosen. Build the text layer, translate {langs} in the translation desk, then submit. Translations are submitted with the chapter; after that images, text and translations are locked.",
+      "openTranslateDesk": "Translate {lang}",
       "openTextDesk": "Open text desk",
       "submittedHint": "Submitted at {at}, waiting for the Producer. Press \"Edit\" if you need more changes.",
       "returnedHint": "The Producer sent back {count} pages. Press \"Edit\", fix those pages and submit again."
@@ -1010,6 +1022,7 @@
       "label": "Chapter steps",
       "images": "Choose images",
       "text": "Text layer",
+      "translate": "Translate",
       "submit": "Submit",
       "review": "Producer review",
       "status": {

@@ -1,13 +1,14 @@
 import React from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { PencilLine, Send, Type } from 'lucide-react';
+import { Languages, PencilLine, Send, Type } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui';
 import { AiChapterSteps, aiChapterStepStatuses } from '@/shared/features/ai-agents/AiChapterSteps';
 import { buildLettererDeskUrl } from '@/app/routePaths';
+import { chapterEditionService } from '@/services/chapter-edition.service';
 import {
   aiImageDraftsService,
   type AiChapterSubmissionDto,
@@ -38,7 +39,17 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
 
+  // Plan 19 §6.7: Producer mở bản dịch (giao Editor) thì Editor dịch ở bàn dịch của Letterer trước khi nộp chương.
+  const editionsQuery = useQuery({
+    queryKey: ['chapter-editions', chapterId],
+    queryFn: () => chapterEditionService.getChapterEditions(chapterId),
+    enabled: Boolean(chapterId),
+    select: (editions) => editions.filter((e) => e.isOpened === true),
+  });
+  const openedLangs = (editionsQuery.data ?? []).map((e) => e.languageCode);
+
   const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapterId] });
     void queryClient.invalidateQueries({ queryKey: aiSubmissionKey(chapterId) });
     void queryClient.invalidateQueries({ queryKey: ['ai-review', chapterId] });
     void queryClient.invalidateQueries({ queryKey: ['ai-progress', seriesId] });
@@ -83,12 +94,17 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
           at: submission.submittedAt ? formatDateTime(submission.submittedAt) : '',
         })
     : canSubmit
-      ? t('features.aiStudio.submission.readyHint')
+      ? openedLangs.length > 0
+        ? t('features.aiStudio.submission.readyHintTranslate', {
+            langs: openedLangs.map((l) => l.toUpperCase()).join(', '),
+          })
+        : t('features.aiStudio.submission.readyHint')
       : t('features.aiStudio.submission.notReadyHint', { ready, total: pages.length });
 
   return (
     <AiChapterSteps
       statuses={statuses}
+      showTranslate={openedLangs.length > 0}
       hint={hint}
       data-testid='ai-submission-bar'
       actions={
@@ -103,6 +119,22 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
             >
               {t('features.aiStudio.submission.openTextDesk')}
             </Button>
+            {openedLangs.map((lang) => (
+              <Button
+                key={lang}
+                variant='secondary'
+                size='sm'
+                leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
+                onClick={() =>
+                  navigate(buildLettererDeskUrl(workspaceId, seriesId, { chapterId, lang }))
+                }
+                data-testid={`ai-submission-translate-${lang}`}
+              >
+                {t('features.aiStudio.submission.openTranslateDesk', {
+                  lang: lang.toUpperCase(),
+                })}
+              </Button>
+            ))}
             <Button
               variant='primary'
               size='sm'

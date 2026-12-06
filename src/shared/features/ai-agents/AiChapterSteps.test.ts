@@ -16,13 +16,20 @@ describe('aiChapterStepStatuses (Plan 19 §6.4)', () => {
   it('còn trang thiếu ảnh: đang ở bước Chốt ảnh', () => {
     expect(
       aiChapterStepStatuses('Editing', [page(1, 'AwaitingReview'), page(2, 'InProgress')]),
-    ).toEqual({ images: 'current', text: 'todo', submit: 'todo', review: 'todo' });
+    ).toEqual({
+      images: 'current',
+      text: 'todo',
+      translate: 'todo',
+      submit: 'todo',
+      review: 'todo',
+    });
   });
 
   it('đủ ảnh: mở bước Lớp chữ và Nộp', () => {
     expect(aiChapterStepStatuses('Editing', [page(1, 'AwaitingReview')])).toEqual({
       images: 'done',
       text: 'current',
+      translate: 'current',
       submit: 'current',
       review: 'todo',
     });

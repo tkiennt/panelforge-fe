@@ -6,13 +6,15 @@ import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
 import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Badge, Button, Field, Skeleton, Textarea, type SurfaceTone } from '@/shared/ui';
+import { Badge, Button, Field, Skeleton, Tabs, Textarea, type SurfaceTone } from '@/shared/ui';
 import { AiChapterSteps, aiChapterStepStatuses } from '@/shared/features/ai-agents/AiChapterSteps';
 import { panelService } from '@/services/panel.service';
 import { chapterService } from '@/services/chapter.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { elementService } from '@/services/element.service';
-import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
+import { buildPageComposite, selectDrawableElements } from '@/shared/utils/compositePageRenderer';
+import { chapterEditionService } from '@/services/chapter-edition.service';
+import { textStyleOf } from '@/roles/letterer/lib/translationCells';
 import { aiSubmissionKey } from '@/roles/editor/views/ai-studio/aiStudioModel';
 import {
   aiImageDraftsService,
@@ -55,6 +57,20 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
   const [note, setNote] = useState('');
   // Ô lý do chỉ mở khi Producer bấm "Trả sửa", để màn duyệt mặc định chỉ có ảnh trang và nút Duyệt.
   const [returning, setReturning] = useState(false);
+  // Plan 19 §6.7: Producer xem trang theo bản gốc hoặc từng bản dịch Editor làm trước khi nộp. '' = bản gốc.
+  const [viewLang, setViewLang] = useState('');
+
+  const editionsQuery = useQuery({
+    queryKey: ['chapter-editions', chapterId],
+    queryFn: () => chapterEditionService.getChapterEditions(chapterId),
+    select: (editions) => editions.filter((e) => e.isOpened === true),
+  });
+  const openedEditions = editionsQuery.data ?? [];
+  const translationQuery = useQuery({
+    queryKey: ['ai-review', 'translation', chapterId, viewLang],
+    queryFn: () => chapterEditionService.getTranslationWorkspace(chapterId, viewLang),
+    enabled: !!viewLang,
+  });
 
   const reviewQuery = useQuery({
     queryKey: aiReviewKey(chapterId),
@@ -81,24 +97,55 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
   );
   // Plan 19 §6.4: Producer duyệt trang hoàn chỉnh (ảnh chốt + lớp chữ), không chỉ từng ảnh panel
   const compositeQuery = useQuery({
-    queryKey: ['ai-review', 'composite', chapterId, page?.pageId, page?.lastChosenAt ?? null],
+    queryKey: [
+      'ai-review',
+      'composite',
+      chapterId,
+      page?.pageId,
+      page?.lastChosenAt ?? null,
+      viewLang,
+      translationQuery.dataUpdatedAt,
+    ],
     queryFn: async () => {
       const [artworks, snapshot] = await Promise.all([
         artworkService.getArtworks(chapterId, page!.pageId),
         elementService.getPageSnapshot(page!.pageId),
       ]);
+      const translated = viewLang
+        ? translationQuery.data?.pages.find((p) => p.pageId === page!.pageId)
+        : undefined;
+      // Bản dịch: giữ lớp ảnh, thay lớp chữ gốc bằng lớp bản dịch (đúng như người đọc ngôn ngữ đó thấy).
+      const elements = translated
+        ? [
+            ...selectDrawableElements(snapshot.elements ?? []),
+            ...translated.elements.map((el) => ({
+              elementId: el.elementId,
+              elementType: el.elementType,
+              zIndex: el.zIndex,
+              x: el.x,
+              y: el.y,
+              width: el.width,
+              height: el.height,
+              rotation: el.rotation,
+              content: el.text ?? '',
+              style: textStyleOf(el.style),
+              isRemoved: false,
+            })),
+          ]
+        : (snapshot.elements ?? []);
       return buildPageComposite({
         panels,
         artworks,
-        elements: snapshot.elements ?? [],
+        elements,
         drawText: true,
+        textLang: viewLang || null,
         getAccessUrl: async (assetReferenceId) =>
           resolveArtworkUrl(
             (await artworkService.getArtworkAccessLink(chapterId, assetReferenceId)).url,
           ),
       });
     },
-    enabled: !!page && panels.length > 0,
+    enabled: !!page && panels.length > 0 && (!viewLang || translationQuery.isSuccess),
   });
 
   const draftQueries = useQueries({
@@ -124,7 +171,12 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
   const approveAllMutation = useMutation({
     mutationFn: async () => {
       await aiImageDraftsService.approveAllAiPages(chapterId);
-      return chapterService.approveChapter(chapterId);
+      const approved = await chapterService.approveChapter(chapterId);
+      // Plan 19 §6.7: bản dịch nộp cùng chương được nghiệm thu luôn khi Producer duyệt cả chương.
+      const editions = await chapterEditionService.getChapterEditions(chapterId);
+      for (const e of editions.filter((x) => x.isOpened && x.status === 'EditorApproved'))
+        await chapterEditionService.approveEdition(chapterId, e.languageCode);
+      return approved;
     },
     onSuccess: () => toast.success(t('features.aiStudio.review.approvedAllToast')),
     onError: (e) =>
@@ -135,6 +187,7 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
     onSettled: () => {
       refresh();
       void queryClient.invalidateQueries({ queryKey: ['chapters'] });
+      void queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapterId] });
     },
   });
 
@@ -213,6 +266,7 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
       {submissionQuery.data && (
         <AiChapterSteps
           statuses={aiChapterStepStatuses(submissionQuery.data.state, pages)}
+          showTranslate={openedEditions.length > 0}
           data-testid={submitted ? 'ai-review-steps' : 'ai-review-not-submitted'}
           hint={
             !submitted
@@ -276,11 +330,36 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
 
         {page && (
           <div className='flex flex-col gap-3'>
+            {openedEditions.length > 0 && (
+              <Tabs
+                aria-label={t('features.aiStudio.review.langLabel')}
+                value={viewLang}
+                onChange={setViewLang}
+                data-testid='ai-review-lang'
+                items={[
+                  {
+                    id: '',
+                    label: t('features.aiStudio.review.langOriginal'),
+                    testId: 'ai-review-lang-original',
+                  },
+                  ...openedEditions.map((e) => ({
+                    id: e.languageCode,
+                    label: e.languageCode.toUpperCase(),
+                    count: t(`features.aiStudio.review.editionState.${e.status}`),
+                    testId: `ai-review-lang-${e.languageCode}`,
+                  })),
+                ]}
+              />
+            )}
             <figure className='flex flex-col gap-1' data-testid='ai-review-composite'>
               <figcaption className='text-xs font-semibold text-studio-ink'>
-                {t('features.aiStudio.review.compositeLabel')}
+                {viewLang
+                  ? t('features.aiStudio.review.compositeLabelLang', {
+                      lang: viewLang.toUpperCase(),
+                    })
+                  : t('features.aiStudio.review.compositeLabel')}
               </figcaption>
-              {compositeQuery.isLoading ? (
+              {compositeQuery.isLoading || translationQuery.isLoading ? (
                 <Skeleton className='aspect-[2/3] w-full max-w-md' />
               ) : compositeQuery.data?.dataUrl ? (
                 <img

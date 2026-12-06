@@ -41,6 +41,8 @@ export interface ChapterLanguageEditionsProps {
   selectedLang: string | null;
   onSelectLang: (lang: string | null) => void;
   isProducer: boolean;
+  /** Series bật ảnh AI: Editor cũng được giao dịch (Plan 19 §6.7). */
+  aiSeries?: boolean;
   onNavigateTab?: (tab: string) => void;
   onShowToast?: (title: string, desc: string) => void;
 }
@@ -57,6 +59,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   selectedLang,
   onSelectLang,
   isProducer,
+  aiSeries = false,
   onNavigateTab,
   onShowToast,
 }) => {
@@ -103,7 +106,9 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     try {
       const all = await seriesService.getSeriesMembers(workspaceId, seriesId);
       setMembers(
-        all.filter((m) => isTranslationAssigneeRole(m.seriesRole) && m.status !== 'Pending'),
+        all.filter(
+          (m) => isTranslationAssigneeRole(m.seriesRole, aiSeries) && m.status !== 'Pending',
+        ),
       );
     } catch (err: any) {
       onShowToast?.(t('translationEdition.loadError'), err.message);
@@ -284,19 +289,18 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               <div className='flex flex-wrap items-center gap-2'>
                 <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
 
-                {step === 'notOpened' &&
-                  isProducer && (
-                    <Button
-                      variant='primary'
-                      size='sm'
-                      disabled={!chapterApproved || busy}
-                      onClick={() => void openAssign()}
-                      data-testid='edition-open-btn'
-                      leadingIcon={<Globe aria-hidden='true' />}
-                    >
-                      {t('translationEdition.openBtn', { lang: selectedLang.toUpperCase() })}
-                    </Button>
-                  )}
+                {step === 'notOpened' && isProducer && (
+                  <Button
+                    variant='primary'
+                    size='sm'
+                    disabled={!chapterApproved || busy}
+                    onClick={() => void openAssign()}
+                    data-testid='edition-open-btn'
+                    leadingIcon={<Globe aria-hidden='true' />}
+                  >
+                    {t('translationEdition.openBtn', { lang: selectedLang.toUpperCase() })}
+                  </Button>
+                )}
 
                 {step !== 'notOpened' && (
                   <Button
@@ -444,6 +448,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                   chapterId={chapter.id}
                   lang={selectedLang}
                   leadName={edition?.assigneeName}
+                  aiSeries={aiSeries}
                   canAssign={isProducer && (step === 'Draft' || step === 'InReview')}
                   onShowToast={onShowToast}
                 />
