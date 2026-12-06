@@ -36,6 +36,7 @@ vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
       createDraft: vi.fn(),
       useDraft: vi.fn(),
       discardDraft: vi.fn(),
+      getChapterAiReview: vi.fn(),
     },
   };
 });
@@ -89,6 +90,7 @@ describe('EditorAiStudioView (Q45)', () => {
       { id: 'pn-1', pageId: 'pg-1', panelNumber: 1, readingOrder: 1, direction: 'Toàn cảnh' },
     ] as never);
     vi.mocked(aiImageDraftsService.listPanelDrafts).mockResolvedValue([readyDraft]);
+    vi.mocked(aiImageDraftsService.getChapterAiReview).mockResolvedValue([]);
   });
 
   it('Series tắt AI: hiện trạng thái trống, không tải chương', async () => {
@@ -143,5 +145,27 @@ describe('EditorAiStudioView (Q45)', () => {
         acceptOutdatedContent: true,
       }),
     );
+  });
+
+  it('Producer trả sửa trang: hiện lý do trên AI Studio', async () => {
+    vi.mocked(aiImageDraftsService.getChapterAiReview).mockResolvedValue([
+      {
+        chapterId: 'ch-1',
+        pageId: 'pg-1',
+        pageNumber: 1,
+        panelsTotal: 1,
+        panelsChosen: 1,
+        running: 0,
+        state: 'ChangesRequested',
+        latestReview: {
+          decision: 'ChangesRequested',
+          note: 'Sai màu tóc',
+          reviewedByUserId: 'u-p',
+          createdAt: '2026-12-06T08:00:00Z',
+        },
+      },
+    ]);
+    renderView();
+    expect(await screen.findByTestId('ai-studio-returned')).toHaveTextContent('Sai màu tóc');
   });
 });

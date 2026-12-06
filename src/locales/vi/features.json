@@ -858,7 +858,8 @@
       "page": "Trang",
       "chapterOption": "Chương {num}",
       "pageOption": "Trang {num}",
-      "pageProgress": "Đã chốt {done}/{total} panel"
+      "pageProgress": "Đã chốt {done}/{total} panel",
+      "returnedTitle": "Producer trả sửa trang {page}"
     },
     "viewer": {
       "noPanel": "Chọn một panel ở cột trái.",
@@ -917,9 +918,38 @@
       "model": "Model ảnh:",
       "modelUnpinned": "chưa ghim (ghim ở lần sinh đầu)",
       "flowTitle": "Ai làm gì",
-      "flowBody": "Editor sinh ảnh thuần cho từng panel và chốt một ảnh làm ảnh chính. Letterer đặt lời thoại lên ảnh. Chương đi qua cổng duyệt của bạn như mọi chương khác (BR-06).",
+      "flowBody": "Editor sinh ảnh thuần cho từng panel và chốt một ảnh làm ảnh chính. Bạn duyệt hoặc trả sửa từng trang; người đã sinh hay chốt ảnh không tự duyệt được (BR-06). Duyệt đủ mọi trang thì chương mới qua cổng duyệt chương.",
       "chapters": "Chương",
-      "pagesCount": "{count} trang"
+      "pagesCount": "{count} trang",
+      "chaptersHint": "Bấm một chương để mở hàng chờ duyệt của chương đó.",
+      "colChapter": "Chương",
+      "colPanels": "Panel có ảnh",
+      "colAwaiting": "Chờ duyệt",
+      "colReturned": "Bị trả sửa",
+      "colApproved": "Trang đã duyệt"
+    },
+    "pageState": {
+      "Empty": "Chưa có ảnh",
+      "InProgress": "Đang làm",
+      "AwaitingReview": "Chờ duyệt",
+      "ChangesRequested": "Bị trả sửa",
+      "Approved": "Đã duyệt"
+    },
+    "review": {
+      "title": "Duyệt ảnh AI theo trang",
+      "pagesLabel": "Các trang của chương",
+      "imagesLabel": "Ảnh chính của từng panel",
+      "noteLabel": "Lý do trả sửa",
+      "noteHint": "Bắt buộc khi trả sửa. Editor thấy ghi chú này trên màn AI sinh ảnh.",
+      "approve": "Duyệt trang",
+      "requestChanges": "Trả sửa",
+      "approvedToast": "Đã duyệt ảnh AI trang {page}",
+      "returnedToast": "Đã trả sửa trang {page}",
+      "failed": "Không lưu được quyết định",
+      "latest": {
+        "Approved": "Đã duyệt lúc {at}",
+        "ChangesRequested": "Trả sửa lúc {at}"
+      }
     }
   }
 }

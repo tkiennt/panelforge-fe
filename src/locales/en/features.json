@@ -858,7 +858,8 @@
       "page": "Page",
       "chapterOption": "Chapter {num}",
       "pageOption": "Page {num}",
-      "pageProgress": "{done}/{total} panels chosen"
+      "pageProgress": "{done}/{total} panels chosen",
+      "returnedTitle": "The Producer requested changes on page {page}"
     },
     "viewer": {
       "noPanel": "Pick a panel on the left.",
@@ -917,9 +918,38 @@
       "model": "Image model:",
       "modelUnpinned": "not pinned (pinned on first generation)",
       "flowTitle": "Who does what",
-      "flowBody": "Editors generate text-free images for each panel and choose one as the main image. Letterers place dialogue on it. The chapter goes through your review gate like any other (BR-06).",
+      "flowBody": "Editors generate text-free images for each panel and choose one as the main image. You approve or request changes page by page; whoever generated or chose the images can't approve them (BR-06). The chapter passes its review gate once every page is approved.",
       "chapters": "Chapters",
-      "pagesCount": "{count} pages"
+      "pagesCount": "{count} pages",
+      "chaptersHint": "Click a chapter to open its review queue.",
+      "colChapter": "Chapter",
+      "colPanels": "Panels with image",
+      "colAwaiting": "Awaiting review",
+      "colReturned": "Changes requested",
+      "colApproved": "Pages approved"
+    },
+    "pageState": {
+      "Empty": "No image",
+      "InProgress": "In progress",
+      "AwaitingReview": "Awaiting review",
+      "ChangesRequested": "Changes requested",
+      "Approved": "Approved"
+    },
+    "review": {
+      "title": "Review AI images by page",
+      "pagesLabel": "Pages of this chapter",
+      "imagesLabel": "Main image of each panel",
+      "noteLabel": "Reason for changes",
+      "noteHint": "Required when requesting changes. The Editor sees this note on the AI images screen.",
+      "approve": "Approve page",
+      "requestChanges": "Request changes",
+      "approvedToast": "Approved AI images of page {page}",
+      "returnedToast": "Requested changes on page {page}",
+      "failed": "Couldn't save the decision",
+      "latest": {
+        "Approved": "Approved at {at}",
+        "ChangesRequested": "Changes requested at {at}"
+      }
     }
   }
 }

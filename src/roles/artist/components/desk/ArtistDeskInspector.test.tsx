@@ -128,7 +128,7 @@ describe('ArtistDeskInspector (TASK-429)', () => {
     expect(screen.getByTestId('split-panel-strip')).toBeInTheDocument();
   });
 
-  it('shows breadcrumb, back-to-page button, unified Versions tab, and single-column AI tab with Popover menu when panel is selected', async () => {
+  it('shows breadcrumb, back-to-page button, unified Versions tab, and an AI tab without draft generation when panel is selected', async () => {
     const onSelectPanel = vi.fn();
     render(
       <ArtistDeskInspector
@@ -149,13 +149,10 @@ describe('ArtistDeskInspector (TASK-429)', () => {
     expect(screen.getByTestId('artwork-version-strip')).toBeInTheDocument();
     expect(screen.getByTestId('artwork-version-item-art-1')).toBeInTheDocument();
 
-    // Switch to AI tab: single column (no duplicate manual-versions-column), Popover More menu, collapsible Options
+    // Q45: tab AI của Artist không còn sinh nháp ảnh (Editor sinh ảnh trên AI Studio)
     fireEvent.click(screen.getByTestId('inspector-tab-ai'));
-    expect(await screen.findByTestId('ai-generate-draft-btn')).toBeInTheDocument();
-    expect(screen.getByTestId('ai-more-actions-btn')).toBeInTheDocument();
-    expect(screen.getByTestId('ai-more-actions-menu')).toHaveAttribute('popover', 'auto');
-    expect(screen.getByTestId('ai-options-disclosure')).toBeInTheDocument();
-    expect(screen.queryByTestId('manual-versions-column')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('panel-ai-tools')).toBeInTheDocument();
+    expect(screen.queryByTestId('ai-generate-draft-btn')).not.toBeInTheDocument();
 
     // Clicking "Về cả trang" calls onSelectPanel(null)
     fireEvent.click(screen.getByTestId('inspector-back-to-page-btn'));
