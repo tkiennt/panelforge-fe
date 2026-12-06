@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Image as ImageIcon } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChapterCastItemDto } from '@/services/chapterCast.service';
@@ -13,8 +13,10 @@ import { buildSeriesPath } from '@/app/routePaths';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { parseBibleDetails } from '@/shared/features/series-bible/bibleSpec';
+import { getBibleRevisionPreview } from '@/shared/features/series-bible/bibleRevisionPreview';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Button } from '@/shared/ui/Button';
+import { Alert, Card, Skeleton } from '@/shared/ui';
 
 export interface BibleEntryReviewPanelProps {
   /** Có khi xem trong một chương (đếm lời thoại, era của chương). */
@@ -33,6 +35,13 @@ export interface BibleEntryReviewPanelProps {
   onError: (message: string) => void;
   /** Ẩn link mở Series Bible khi đang ở chính màn Series Bible. */
   showOpenBibleLink?: boolean;
+  overview?: {
+    awaitingRevision: boolean;
+    revisionError?: string;
+    variantLabel?: string;
+    variantPicker?: React.ReactNode;
+    actions: React.ReactNode;
+  };
 }
 
 export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
@@ -48,6 +57,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   onDecided,
   onError,
   showOpenBibleLink = true,
+  overview,
 }) => {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
@@ -79,9 +89,18 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   const isOwnSubmission = Boolean(
     revision?.artistUserId && currentUserId && revision.artistUserId === currentUserId,
   );
-  const imageUrl =
-    revision?.conceptImageUrl || revision?.referenceImageUrl || entry.referenceImageUrl;
-  const details = parseBibleDetails(entry.detailsJson);
+  const preview = overview ? getBibleRevisionPreview(entry, revision) : null;
+  const showRevision = !overview?.awaitingRevision && !overview?.revisionError;
+  const imageUrl = preview
+    ? preview.imageUrl
+    : revision?.conceptImageUrl || revision?.referenceImageUrl || entry.referenceImageUrl;
+  const details = preview ?? parseBibleDetails(entry.detailsJson);
+  const description = preview?.description ?? entry.description;
+  const isVisual = ['char', 'loc', 'prop'].includes(toCategoryKey(entry.category));
+  const longNotes = Boolean(
+    details.artistNotes &&
+    (details.artistNotes.length > 280 || details.artistNotes.split('\n').length > 4),
+  );
   const mentions = item?.mentions ?? [];
   const firstMention = [...mentions].sort((a, b) => a.lineOrder - b.lineOrder)[0];
 
@@ -144,13 +163,26 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   };
 
   return (
-    <section className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 dark:border-stone-800 dark:bg-stone-900'>
+    <Card
+      as='section'
+      className={overview ? 'p-4 sm:p-5' : 'p-4 dark:border-stone-800 dark:bg-stone-900'}
+    >
       <header className='flex flex-wrap items-start justify-between gap-2'>
         <div className='min-w-0'>
-          <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>{entry.name}</h3>
+          <h3
+            className={
+              overview
+                ? 'break-words font-serif text-2xl font-bold text-studio-ink'
+                : 'text-sm font-bold text-studio-ink dark:text-stone-100'
+            }
+          >
+            {entry.name}
+          </h3>
           <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
             {[
               entry.subtitle,
+              overview && showRevision ? overview.variantLabel : null,
+              overview && showRevision && revision ? `v${revision.versionNumber}` : null,
               item
                 ? t(
                     'production.scriptBible.mentions',
@@ -170,15 +202,18 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
               .join(' · ')}
           </p>
         </div>
-        <div className='flex items-center gap-2'>
-          <span
-            className={cn(
-              'rounded-full border px-2 py-px text-xs font-medium',
-              statusChip.className,
-            )}
-          >
-            {statusChip.label}
-          </span>
+        <div className='flex flex-wrap items-center gap-2'>
+          {showRevision && (
+            <span
+              className={cn(
+                'rounded-full border px-2 py-px text-xs font-medium',
+                statusChip.className,
+              )}
+            >
+              {statusChip.label}
+            </span>
+          )}
+          {overview?.actions}
           {showOpenBibleLink &&
             (() => {
               const bibleParams = new URLSearchParams();
@@ -200,79 +235,123 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
             })()}
         </div>
       </header>
-
-      <div className='mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr]'>
-        <div className='aspect-[3/4] w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm dark:border-stone-700 dark:bg-stone-800/60'>
-          {imageUrl ? (
-            <AuthenticatedImage
-              src={imageUrl}
-              alt={entry.name}
-              className='h-full w-full object-cover'
-            />
-          ) : (
-            <div className='flex h-full items-center justify-center p-3 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
-              {t('production.scriptBible.noConcept', 'Chưa có concept')}
-            </div>
-          )}
+      {overview?.variantPicker && (
+        <div className='mt-3 min-w-0 border-t border-studio-line-soft pt-3'>
+          {overview.variantPicker}
         </div>
-        <dl className='space-y-2 text-xs'>
-          {item && !item.isStub && !item.boundRevision && chapterNumber != null && (
-            <div className='rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
-              <p className='font-medium'>
-                {t('production.scriptBible.noEraForChapter', { n: chapterNumber })}
-              </p>
-            </div>
-          )}
-          {item?.boundRevision && chapterNumber != null && (
-            <div>
-              <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                {t('production.scriptBible.eraForChapter', { n: chapterNumber })}
-              </dt>
-              <dd className='font-medium text-studio-ink dark:text-stone-200'>
-                {item.boundRevision.variantLabel || `v${item.boundRevision.versionNumber}`}
-              </dd>
-            </div>
-          )}
-          {entry.description && (
-            <div>
-              <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                {t('production.scriptBible.description', 'Mô tả')}
-              </dt>
-              <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
-                {entry.description}
-              </dd>
-            </div>
-          )}
-          {details.age && (
-            <div>
-              <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                {t('production.scriptBible.age', 'Tuổi')}
-              </dt>
-              <dd className='text-studio-ink dark:text-stone-200'>{details.age}</dd>
-            </div>
-          )}
-          {details.artistNotes && (
-            <div>
-              <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                {t('production.scriptBible.artistNotes', 'Ghi chú tạo hình')}
-              </dt>
-              <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
-                {details.artistNotes}
-              </dd>
-            </div>
-          )}
-          {revision && (
-            <div>
-              <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                {t('production.scriptBible.version', 'Phiên bản')}
-              </dt>
-              <dd className='text-studio-ink dark:text-stone-200'>{`v${revision.versionNumber}`}</dd>
-            </div>
-          )}
-        </dl>
-      </div>
+      )}
 
-      {reviewStatus === 'ReworkRequired' && revision?.reworkFeedback && (
+      {overview?.revisionError ? (
+        <Alert className='mt-4' tone='warning' title={overview.revisionError} />
+      ) : overview?.awaitingRevision ? (
+        <Skeleton className='mt-4 h-32 w-full rounded-lg' />
+      ) : (
+        <div
+          className={cn(
+            'mt-3 grid grid-cols-1 gap-4',
+            !overview && 'sm:grid-cols-[180px_1fr]',
+            overview &&
+              (isVisual || imageUrl) &&
+              'items-start md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
+          )}
+        >
+          {(!overview || isVisual || imageUrl) && (
+            <div
+              className={cn(
+                'w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm dark:border-stone-700 dark:bg-stone-800/60',
+                overview ? 'aspect-[4/3]' : 'aspect-[3/4]',
+              )}
+            >
+              {imageUrl ? (
+                <AuthenticatedImage
+                  src={imageUrl}
+                  alt={entry.name}
+                  className={cn('h-full w-full', overview ? 'object-contain' : 'object-cover')}
+                />
+              ) : (
+                <div className='flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-studio-ink-subtle'>
+                  {overview && <ImageIcon className='size-6' aria-hidden='true' />}
+                  {t('production.scriptBible.noConcept', 'Chưa có concept')}
+                </div>
+              )}
+            </div>
+          )}
+          <dl className={overview ? 'min-w-0 space-y-3 break-words text-sm' : 'space-y-2 text-xs'}>
+            {item && !item.isStub && !item.boundRevision && chapterNumber != null && (
+              <div className='rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
+                <p className='font-medium'>
+                  {t('production.scriptBible.noEraForChapter', { n: chapterNumber })}
+                </p>
+              </div>
+            )}
+            {item?.boundRevision && chapterNumber != null && (
+              <div>
+                <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                  {t('production.scriptBible.eraForChapter', { n: chapterNumber })}
+                </dt>
+                <dd className='font-medium text-studio-ink dark:text-stone-200'>
+                  {item.boundRevision.variantLabel || `v${item.boundRevision.versionNumber}`}
+                </dd>
+              </div>
+            )}
+            {description && (
+              <div>
+                <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                  {t('production.scriptBible.description', 'Mô tả')}
+                </dt>
+                <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
+                  {description}
+                </dd>
+              </div>
+            )}
+            {details.age && (
+              <div>
+                <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                  {t('production.scriptBible.age', 'Tuổi')}
+                </dt>
+                <dd className='text-studio-ink dark:text-stone-200'>{details.age}</dd>
+              </div>
+            )}
+            {details.artistNotes && (
+              <div>
+                <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                  {t('production.scriptBible.artistNotes', 'Ghi chú tạo hình')}
+                </dt>
+                <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
+                  {overview && longNotes ? (
+                    <details className='group rounded-lg bg-studio-paper-warm p-3'>
+                      <summary className='cursor-pointer list-none'>
+                        <span className='line-clamp-4 group-open:hidden'>
+                          {details.artistNotes}
+                        </span>
+                        <span className='mt-1 block text-xs font-semibold text-accent-dark group-open:hidden'>
+                          {t('bible.view.expandOverviewNotes')}
+                        </span>
+                        <span className='hidden text-xs font-semibold text-accent-dark group-open:inline'>
+                          {t('bible.view.collapseOverviewNotes')}
+                        </span>
+                      </summary>
+                      <p className='mt-2'>{details.artistNotes}</p>
+                    </details>
+                  ) : (
+                    details.artistNotes
+                  )}
+                </dd>
+              </div>
+            )}
+            {revision && !overview && (
+              <div>
+                <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                  {t('production.scriptBible.version', 'Phiên bản')}
+                </dt>
+                <dd className='text-studio-ink dark:text-stone-200'>{`v${revision.versionNumber}`}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      )}
+
+      {showRevision && reviewStatus === 'ReworkRequired' && revision?.reworkFeedback && (
         <div className='mt-3 border-l-4 border-rose-400 bg-rose-50 p-3 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
           <p className='font-semibold'>
             {t('production.scriptBible.reworkReason', 'Lý do trả về')}
@@ -281,7 +360,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
         </div>
       )}
 
-      {isPending && isEditor && (
+      {isPending && isEditor && showRevision && (
         <div className='mt-3 space-y-2 rounded-lg bg-studio-paper-warm p-3 dark:bg-stone-800/60'>
           <p className='flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300'>
             <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
@@ -367,6 +446,6 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 };

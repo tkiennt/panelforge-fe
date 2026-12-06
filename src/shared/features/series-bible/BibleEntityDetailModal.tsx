@@ -45,6 +45,7 @@ import {
 } from './bibleSpec';
 import type { BibleEntryUsageDto } from '@/services/bible.service';
 import { ArtistEntryContext, ArtistEntryProgress } from './ArtistEntryPanels';
+import { getBibleRevisionPreview } from './bibleRevisionPreview';
 import {
   type CharacterVariant,
   getRevisionVariantLabel,
@@ -435,6 +436,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const [submittingComment, setSubmittingComment] = useState(false);
 
   // Revisions & design variants state
+  const entryRevisions = [rawEntry?.effectiveRevision, rawEntry?.pendingReviewRevision].filter(
+    (revision): revision is BibleEntryRevisionDto => Boolean(revision),
+  );
+  const openingRevision = entryRevisions.find((revision) => revision.id === initialRevisionId);
   const [allRevisions, setAllRevisions] = useState<BibleEntryRevisionDto[]>(() => {
     return latestSavedRevision && latestSavedRevision.bibleEntryId === entity.id
       ? [latestSavedRevision]
@@ -444,7 +449,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(() => {
     return latestSavedRevision && latestSavedRevision.bibleEntryId === entity.id
       ? latestSavedRevision.id
-      : null;
+      : (openingRevision?.id ?? null);
   });
   const [selectedVariantKey, setSelectedVariantKey] = useState<string>(() => {
     if (latestSavedRevision && latestSavedRevision.bibleEntryId === entity.id) {
@@ -452,7 +457,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         .toLocaleLowerCase()
         .replace(/[^a-zA-Z0-9_-]/g, '_')}`;
     }
-    return '';
+    return openingRevision ? groupRevisionsIntoVariants([openingRevision])[0].variantKey : '';
   });
 
   useEffect(() => {
@@ -578,8 +583,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
   const variants = useMemo(() => {
     const fallback = rawEntry?.effectiveRevision || null;
-    return groupRevisionsIntoVariants(allRevisions, fallback);
-  }, [allRevisions, rawEntry?.effectiveRevision]);
+    const pending = rawEntry?.pendingReviewRevision;
+    return groupRevisionsIntoVariants(
+      pending ? [...allRevisions, pending] : allRevisions,
+      fallback,
+    );
+  }, [allRevisions, rawEntry?.effectiveRevision, rawEntry?.pendingReviewRevision]);
 
   useEffect(() => {
     if (
@@ -673,6 +682,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
   const artworkImageUrl = conceptPreviewUrl || selectedImageUrl;
   const artworkImageTitle = conceptFile?.name || selectedImageTitle;
+  const revisionPreview = useMemo(
+    () =>
+      rawEntry && activeRevision && selectedVersionId
+        ? getBibleRevisionPreview(rawEntry, activeRevision)
+        : null,
+    [activeRevision, rawEntry, selectedVersionId],
+  );
 
   useEffect(() => {
     const showCanonDto =
@@ -699,6 +715,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           ? entity.name
           : `${entity.name} - ${activeVariant?.variantLabel || 'Bản vẽ tạo hình'}`,
       );
+    } else if (revisionPreview && activeRevision?.id !== rawEntry?.effectiveRevision?.id) {
+      setSelectedImageUrl('');
+      setSelectedImageTitle(entity.name);
     } else {
       setSelectedImageUrl(entity.imageUrl || (entity.gallery?.[0]?.url ?? ''));
       setSelectedImageTitle(
@@ -712,6 +731,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   }, [
     activeRevision,
     activeVariant?.variantLabel,
+    revisionPreview,
     entity.imageUrl,
     entity.gallery,
     entity.name,
@@ -925,6 +945,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       ...(parsedBibleDetails.age ? { age: parsedBibleDetails.age } : {}),
       ...(parsedBibleDetails.artistNotes ? { artistNotes: parsedBibleDetails.artistNotes } : {}),
     };
+    if (revisionPreview && activeRevision?.id !== rawEntry?.effectiveRevision?.id) {
+      combined.age = revisionPreview.age ?? '';
+      combined.artistNotes = revisionPreview.artistNotes ?? '';
+    }
     if (combined.artistNotes) {
       combined.artistNotes = sanitizeArtistNotes(combined.artistNotes);
     }
@@ -1026,6 +1050,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     activeRevision,
     entity,
     rawEntry,
+    revisionPreview,
     isCharacter,
     isLocation,
     isProp,
@@ -1437,7 +1462,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         </ul>
       )}
       {(() => {
-        const desc = entity.description?.trim();
+        const desc = (revisionPreview?.description ?? entity.description)?.trim();
         if (!desc) return null;
         const notes = Object.values(variantAttributes.raw)
           .map((v) => String(v ?? ''))

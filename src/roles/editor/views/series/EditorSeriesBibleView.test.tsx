@@ -169,10 +169,49 @@ describe('E05 · EditorSeriesBibleView', () => {
       },
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở chi tiết Series Bible' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở hồ sơ' }));
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh&workbench=minh&revisionId=rev-minh-1',
     );
+  });
+
+  it('keeps an exact historical revision in its era and passes the selected revision to the dossier', async () => {
+    vi.mocked(bibleService.getEntryHistory).mockResolvedValue([
+      revision({
+        id: 'past',
+        bibleEntryId: 'minh',
+        versionNumber: 1,
+        stageName: 'Thời thơ ấu',
+        snapshotJson: JSON.stringify({
+          Description: 'Mô tả bản cũ',
+          DetailsJson: JSON.stringify({ ArtistNotes: 'Ghi chú bản cũ' }),
+        }),
+      }),
+      revision({
+        id: 'newer',
+        bibleEntryId: 'minh',
+        versionNumber: 3,
+        stageName: 'Thời thơ ấu',
+        reviewStatus: 'Draft',
+      }),
+      revision({
+        id: 'adult',
+        bibleEntryId: 'minh',
+        versionNumber: 4,
+        stageName: 'Trưởng thành',
+        reviewStatus: 'Draft',
+      }),
+    ]);
+    renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh&rev=past');
+    expect(await screen.findByText('Mô tả bản cũ')).toBeInTheDocument();
+    expect(screen.getByText('Ghi chú bản cũ')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Mở hồ sơ' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('revisionId=past');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Trưởng thành' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('revisionId=adult');
   });
 
   it('Yêu cầu làm lại bắt buộc lý do; có lý do thì gọi requestReworkRevision', async () => {

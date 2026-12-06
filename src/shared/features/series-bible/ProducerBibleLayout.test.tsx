@@ -1,11 +1,15 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import type { BibleEntity } from '@/types';
-import type { BibleEntryDto, BibleEntryRevisionDto } from '@/services/bible.service';
+import {
+  bibleService,
+  type BibleEntryDto,
+  type BibleEntryRevisionDto,
+} from '@/services/bible.service';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt, className }: { alt?: string; className?: string }) => (
@@ -205,10 +209,52 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.queryByRole('button', { name: /Duyệt concept/i })).not.toBeInTheDocument();
   });
 
-  it('opens the entry detail when clicking "Chi tiết"', () => {
+  it('opens the selected era revision through one dossier button', () => {
     renderComponent('/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1');
-    fireEvent.click(screen.getAllByRole('button', { name: /Chi tiết/ })[0]);
-    expect(mockOnOpenDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'char-1' }));
+    fireEvent.click(screen.getByRole('button', { name: /Thơ ấu \(Ch\.1 - Ch\.10\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(mockOnOpenDetail).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'char-1' }),
+      'rev-1',
+    );
+  });
+
+  it('opens an older revision from a direct producer overview link', async () => {
+    const history = vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([
+      {
+        ...mockRawEntries['char-1'].effectiveRevision!,
+        id: 'rev-old',
+        stageName: 'Thời niên thiếu',
+      },
+    ]);
+    try {
+      render(
+        <MemoryRouter
+          initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1&rev=rev-old']}
+        >
+          <Routes>
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/bible'
+              element={
+                <ProducerBibleLayout
+                  entities={mockEntities}
+                  rawEntries={mockRawEntries}
+                  onOpenDetail={mockOnOpenDetail}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(await screen.findByRole('button', { name: /Thời niên thiếu/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+      expect(mockOnOpenDetail).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'char-1' }),
+        'rev-old',
+      );
+    } finally {
+      history.mockRestore();
+    }
   });
 
   it('switches category when clicking another category tab', () => {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronRight } from 'lucide-react';
+import { BookOpen, ChevronRight, FileText, Image as ImageIcon, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { authService } from '@/services/auth.service';
@@ -11,14 +11,19 @@ import {
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
-import { PageHeader } from '@/shared/ui/Surface';
+import { Card, PageHeader } from '@/shared/ui/Surface';
+import { Badge } from '@/shared/ui/Badge';
+import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { SearchInput } from '@/shared/ui/Field';
 import { formatDate } from '@/shared/ui/dashboard/format';
-import { groupRevisionsIntoVariants } from '@/shared/features/series-bible/revisionVariants';
+import {
+  getRevisionVariantLabel,
+  groupRevisionsIntoVariants,
+} from '@/shared/features/series-bible/revisionVariants';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useToast } from '@/shared/context/ToastContext';
 import {
@@ -59,7 +64,8 @@ export interface EditorSeriesBibleViewProps {
   /** Nhãn riêng của vai trên một mục trong danh sách; null dùng nhãn mặc định. */
   entryBadge?: (entry: BibleEntryDto) => React.ReactNode;
   /** Thao tác của vai trên mục đang chọn, đặt ngay trên khung chi tiết. */
-  renderEntryActions?: (entry: BibleEntryDto, revisionId?: string) => React.ReactNode;
+  renderEntryActions?: (entry: BibleEntryDto) => React.ReactNode;
+  preferredRevisionId?: (entry: BibleEntryDto) => string | null | undefined;
   className?: string;
 }
 
@@ -72,6 +78,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   isEntryActionable,
   entryBadge,
   renderEntryActions,
+  preferredRevisionId,
   className,
 }) => {
   const { t } = useTranslation();
@@ -157,11 +164,11 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   });
 
   const eras = useMemo(() => {
-    if (!selected || category !== 'char') return [];
+    if (!selected) return [];
     const known = [selected.effectiveRevision, selected.pendingReviewRevision].filter(
       (r): r is BibleEntryRevisionDto => Boolean(r),
     );
-    return groupRevisionsIntoVariants([...(historyQuery.data ?? []), ...known]).map((v) => {
+    return groupRevisionsIntoVariants([...known, ...(historyQuery.data ?? [])]).map((v) => {
       const pending = v.revisions.find((r) => r.reviewStatus === 'ConceptSubmitted');
       const shown = pending ?? v.latestRevision;
       return {
@@ -169,23 +176,42 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
         label: v.variantLabel,
         isPending: Boolean(pending),
         hasEffective: v.revisions.some((r) => r.id === selected.effectiveRevision?.id),
-        revisionIds: v.revisions.map((r) => r.id),
-        revision: known.find((r) => r.id === shown.id) ?? shown,
+        revisions: v.revisions,
+        revision: shown,
       };
     });
-  }, [selected, category, historyQuery.data]);
+  }, [selected, historyQuery.data]);
 
   const eraParam = searchParams.get('era');
   // Link từ hàng chờ mang `rev`: mở đúng era chứa bản đó. Người duyệt mặc định thấy era đang chờ
   // duyệt trước era đang hiệu lực, để nút Xác nhận/Yêu cầu làm lại hiện ngay.
-  const revParam = searchParams.get('rev');
+  const revParam = !entryParam || entryParam === selected?.id ? searchParams.get('rev') : null;
+  const preferredId = selected && preferredRevisionId?.(selected);
+  const findEraForRevision = (id?: string | null) =>
+    id ? eras.find((era) => era.revisions.some((rev) => rev.id === id)) : undefined;
   const currentEra =
+    findEraForRevision(revParam) ??
     eras.find((e) => e.key === eraParam) ??
-    (revParam ? eras.find((e) => e.revisionIds.includes(revParam)) : undefined) ??
+    findEraForRevision(preferredId) ??
     (isEditor ? eras.find((e) => e.isPending) : undefined) ??
     eras.find((e) => e.hasEffective) ??
     eras.find((e) => e.isPending) ??
     eras[eras.length - 1];
+  const currentRevision =
+    currentEra?.revisions.find(
+      (rev) => rev.id === (revParam ?? (!eraParam ? preferredId : null)),
+    ) ?? currentEra?.revision;
+  const requestedRevisionId = revParam ?? (!eraParam ? preferredId : null);
+  const missingRevision = Boolean(requestedRevisionId && !findEraForRevision(requestedRevisionId));
+  const awaitingRevision = missingRevision && historyQuery.isLoading;
+  const revisionError =
+    missingRevision && !awaitingRevision
+      ? t(
+          historyQuery.isError
+            ? 'production.seriesBible.historyError'
+            : 'bible.view.overviewRevisionUnavailable',
+        )
+      : undefined;
   const history = [...(historyQuery.data ?? [])].sort((a, b) => b.versionNumber - a.versionNumber);
 
   const setParams = (patch: Record<string, string | null>) =>
@@ -304,97 +330,142 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     {t('production.seriesBible.noMatch', 'Không có mục khớp')}
                   </p>
                 ) : (
-                  <ul className='space-y-1 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 dark:border-stone-800 dark:bg-stone-900'>
-                    {list.map((entry) => {
-                      const active = entry.id === selected?.id;
-                      const pending = pendingByEntry.has(entry.id);
-                      const roleBadge = entryBadge?.(entry);
-                      return (
-                        <li key={entry.id}>
-                          <button
-                            type='button'
-                            aria-pressed={active}
-                            onClick={() => setParams({ entry: entry.id, rev: null, era: null })}
-                            className={cn(
-                              'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs',
-                              active
-                                ? 'bg-studio-accent-soft text-studio-ink dark:bg-orange-950/30 dark:text-stone-100'
-                                : 'text-studio-ink-muted hover:bg-studio-paper-warm dark:text-stone-300 dark:hover:bg-stone-800',
-                            )}
-                          >
-                            <span className='min-w-0'>
-                              <span className='block truncate font-semibold'>{entry.name}</span>
-                              <span className='block truncate text-studio-ink-subtle dark:text-stone-400'>
-                                {entry.subtitle || entry.code}
-                              </span>
-                            </span>
-                            {roleBadge ? (
-                              roleBadge
-                            ) : pending ? (
-                              <span className='shrink-0 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
-                                {readOnly
-                                  ? t('production.seriesBible.waitingEditor', 'Chờ Editor xác nhận')
-                                  : t('production.seriesBible.waitingYou', 'Chờ bạn xác nhận')}
-                              </span>
-                            ) : isCanonEntry(entry) ? (
-                              <Check
-                                className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint dark:text-stone-500'
+                  <Card className='p-1.5'>
+                    <ul className='divide-y divide-studio-line-soft/70'>
+                      {list.map((entry) => {
+                        const active = entry.id === selected?.id;
+                        const pending = pendingByEntry.has(entry.id);
+                        const roleBadge = entryBadge?.(entry);
+                        const thumbnail =
+                          entry.effectiveRevision?.conceptImageUrl ||
+                          entry.effectiveRevision?.referenceImageUrl ||
+                          entry.referenceImageUrl ||
+                          entry.pendingReviewRevision?.conceptImageUrl ||
+                          entry.pendingReviewRevision?.referenceImageUrl;
+                        const Icon = ['char', 'loc', 'prop'].includes(category)
+                          ? ImageIcon
+                          : FileText;
+                        return (
+                          <li key={entry.id}>
+                            <button
+                              type='button'
+                              aria-pressed={active}
+                              onClick={() => setParams({ entry: entry.id, rev: null, era: null })}
+                              className={cn(
+                                'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent',
+                                active
+                                  ? 'bg-studio-accent-soft text-studio-ink dark:bg-orange-950/30 dark:text-stone-100'
+                                  : 'text-studio-ink-muted hover:bg-studio-paper-warm dark:text-stone-300 dark:hover:bg-stone-800',
+                              )}
+                            >
+                              <span
+                                className='grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle'
                                 aria-hidden='true'
-                              />
-                            ) : null}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                              >
+                                {thumbnail ? (
+                                  <AuthenticatedImage
+                                    src={thumbnail}
+                                    alt=''
+                                    className='size-full object-cover'
+                                  />
+                                ) : (
+                                  <Icon className='size-4' />
+                                )}
+                              </span>
+                              <span className='min-w-0 flex-1'>
+                                <span
+                                  className='block truncate text-sm font-semibold'
+                                  title={entry.name}
+                                >
+                                  {entry.name}
+                                </span>
+                                {entry.subtitle && (
+                                  <span className='block truncate text-xs text-studio-ink-subtle'>
+                                    {entry.subtitle}
+                                  </span>
+                                )}
+                              </span>
+                              {roleBadge ? (
+                                roleBadge
+                              ) : pending ? (
+                                <span className='shrink-0 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
+                                  {readOnly
+                                    ? t(
+                                        'production.seriesBible.waitingEditor',
+                                        'Chờ Editor xác nhận',
+                                      )
+                                    : t('production.seriesBible.waitingYou', 'Chờ bạn xác nhận')}
+                                </span>
+                              ) : isCanonEntry(entry) ? (
+                                <Badge
+                                  tone='success'
+                                  size='sm'
+                                  icon={<Lock aria-hidden='true' />}
+                                  title={t('production.scriptBible.status.canon')}
+                                >
+                                  Canon
+                                </Badge>
+                              ) : entry.effectiveRevision?.reviewStatus === 'ReworkRequired' ? (
+                                <Badge tone='danger' size='sm'>
+                                  {t('bible.detailModal.stepRework')}
+                                </Badge>
+                              ) : (
+                                <Badge size='sm'>{t('bible.detailModal.stepDraft')}</Badge>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Card>
                 )}
               </div>
 
               {selected && (
                 <div className='min-w-0 space-y-3'>
-                  <div className='flex justify-end'>
-                    <Button
-                      size='sm'
-                      variant='secondary'
-                      onClick={() =>
-                        setParams({
-                          workbench: selected.id,
-                          revisionId: currentEra?.revision?.id ?? null,
-                        })
-                      }
-                    >
-                      {t('bible.detailModal.openWorkbench', 'Open Series Bible details')}
-                    </Button>
-                  </div>
-                  {currentEra && (
-                    <div className='space-y-1.5'>
-                      <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                        {t(
-                          'production.seriesBible.eraCount',
-                          { count: eras.length },
-                          `${eras.length} era`,
-                        )}
-                      </p>
-                      <SegTabs
-                        aria-label={t('production.seriesBible.erasAria', 'Era của nhân vật')}
-                        value={currentEra.key}
-                        onChange={(key) => setParams({ era: key })}
-                        items={eras.map((era) => ({
-                          id: era.key,
-                          label: era.label,
-                          count: era.isPending ? (
-                            <span className='rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
-                              {t('production.seriesBible.eraPending', 'chờ duyệt')}
-                            </span>
-                          ) : undefined,
-                        }))}
-                      />
-                    </div>
-                  )}
-                  {renderEntryActions?.(selected, currentEra?.revision?.id)}
                   <BibleEntryReviewPanel
+                    key={`${selected.id}:${currentRevision?.id ?? ''}`}
                     entry={selected}
-                    revision={currentEra?.revision}
+                    revision={currentRevision ?? null}
+                    overview={{
+                      awaitingRevision,
+                      revisionError,
+                      variantLabel: currentRevision
+                        ? getRevisionVariantLabel(currentRevision)
+                        : undefined,
+                      variantPicker:
+                        currentEra && eras.length > 1 ? (
+                          <SegTabs
+                            aria-label={t('production.seriesBible.erasAria')}
+                            value={currentEra.key}
+                            onChange={(key) =>
+                              setParams({ entry: selected.id, era: key, rev: null })
+                            }
+                            items={eras.map((era) => ({ id: era.key, label: era.label }))}
+                          />
+                        ) : undefined,
+                      actions: (
+                        <>
+                          {renderEntryActions?.(selected)}
+                          <Button
+                            size='sm'
+                            variant='primary'
+                            disabled={missingRevision}
+                            leadingIcon={<BookOpen className='size-4' />}
+                            onClick={() =>
+                              setParams({
+                                entry: selected.id,
+                                workbench: selected.id,
+                                revisionId: currentRevision?.id ?? null,
+                                search: search || null,
+                              })
+                            }
+                          >
+                            {t('bible.view.openDossier')}
+                          </Button>
+                        </>
+                      ),
+                    }}
                     blockingChapterNumbers={pendingByEntry.get(selected.id)?.waitingChapterNumbers}
                     workspaceId={workspaceId}
                     seriesId={seriesId}
@@ -405,6 +476,9 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                       toast.success(message);
                       await Promise.all([
                         queryClient.invalidateQueries({ queryKey: ['bible', seriesId] }),
+                        queryClient.invalidateQueries({
+                          queryKey: ['bible-entry-history', seriesId, selected.id],
+                        }),
                         queryClient.invalidateQueries({
                           queryKey: ['bible-design-queue', seriesId],
                         }),
@@ -465,9 +539,16 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                             return (
                               <li key={rev.id} className='py-2 text-xs'>
                                 <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5'>
-                                  <span className='font-semibold text-studio-ink dark:text-stone-100'>
+                                  <Button
+                                    size='sm'
+                                    variant='ghost'
+                                    aria-pressed={currentRevision?.id === rev.id}
+                                    onClick={() =>
+                                      setParams({ entry: selected.id, rev: rev.id, era: null })
+                                    }
+                                  >
                                     {`v${rev.versionNumber}`}
-                                  </span>
+                                  </Button>
                                   {rev.stageName && (
                                     <span className='text-studio-ink-muted dark:text-stone-300'>
                                       {rev.stageName}

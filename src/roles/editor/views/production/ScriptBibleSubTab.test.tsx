@@ -223,6 +223,6 @@ describe('E08 · ScriptBibleSubTab (Series Bible theo chương)', () => {
   it('nhân vật có Bible nhưng không có era cho chương: khối rose “Không có era nào áp dụng”', () => {
     const noEra = castItem({ bibleEntryId: 'minh', name: 'Minh Anh', boundRevision: null });
     renderSub({ cast: { ...cast, entities: [noEra] } });
-    expect(screen.getByText(/Không có era nào áp dụng cho Ch\.13/)).toBeInTheDocument();
+    expect(screen.getByText(/Không có thời kỳ nào áp dụng cho Ch\.13/)).toBeInTheDocument();
   });
 });
