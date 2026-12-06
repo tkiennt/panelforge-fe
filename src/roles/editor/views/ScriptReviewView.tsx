@@ -15,7 +15,7 @@ import { aiAgentsService, type SceneLite } from '@/services/aiAgents.service';
 import { AiAssistPanel } from '@/shared/features/ai-agents/AiAssistPanel';
 import { toAiReadingDirection } from '@/shared/features/ai-agents/aiViewUtils';
 import { buildBibleUrl, buildChapterProductionUrl, buildScriptReviewUrl } from '@/app/routePaths';
-import { AvatarInitials, Badge, Skeleton } from '@/shared/ui';
+import { AvatarInitials, Badge, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import {
   chapterService,
@@ -640,27 +640,16 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
         {!sidePanelCollapsed && (
           <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-soft bg-studio-paper-pure lg:max-h-none lg:w-[25rem] xl:w-[27rem] lg:min-w-[320px] lg:max-w-[440px] lg:border-l lg:border-t-0 min-w-0'>
-            <div
-              role='tablist'
-              className='flex shrink-0 border-b border-head-line bg-head-wash px-2 overflow-x-auto'
-            >
-              {(['entities', 'comments', 'changes'] as const).map((key) => (
-                <button
-                  key={key}
-                  type='button'
-                  role='tab'
-                  aria-selected={tab === key}
-                  onClick={() => setTab(key)}
-                  className={`-mb-px border-b-2 px-3 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-150 cursor-pointer ${
-                    tab === key
-                      ? 'border-accent text-accent-dark'
-                      : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
-                  }`}
-                >
-                  {tabLabel(key)}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              aria-label={t('scriptReview.tabs.ariaLabel', 'Thẻ duyệt kịch bản')}
+              value={tab}
+              onChange={(id) => setTab(id as Tab)}
+              className='shrink-0 border-head-line bg-head-wash px-2'
+              items={(['entities', 'comments', 'changes'] as const).map((key) => ({
+                id: key,
+                label: tabLabel(key),
+              }))}
+            />
 
             <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
               {tab === 'entities' ? (

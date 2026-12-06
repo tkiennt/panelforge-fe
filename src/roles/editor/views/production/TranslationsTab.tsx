@@ -13,7 +13,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { ProgressBar } from '@/shared/ui';
+import { DataTable, ProgressBar } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { getLangToken, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
@@ -713,18 +713,17 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                   />
                 </div>
               ) : (
-                <div className='overflow-x-auto'>
-                  <table className='w-full min-w-[480px] text-left text-xs'>
-                    <thead>
-                      <tr className='border-b border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
-                        <th className='p-2 font-medium'>
-                          {t('production.translationsTab.bubble', 'Bóng')}
-                        </th>
-                        <th className='p-2 font-medium'>{sourceName}</th>
-                        <th className='p-2 font-medium'>{targetName}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <DataTable minWidth={480} density='compact'>
+                  <thead>
+                    <tr>
+                      <th className='font-medium'>
+                        {t('production.translationsTab.bubble', 'Bóng')}
+                      </th>
+                      <th className='font-medium'>{sourceName}</th>
+                      <th className='font-medium'>{targetName}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                       {page.sourceElements.map((src, idx) => {
                         const translated = page.elements.find(
                           (el) => el.sourceElementId === src.elementId,
@@ -757,8 +756,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                         );
                       })}
                     </tbody>
-                  </table>
-                </div>
+                </DataTable>
               )}
               <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                 {t(

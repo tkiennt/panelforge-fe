@@ -63,6 +63,7 @@ import {
 } from '@/app/routePaths';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { DecisionBar } from './review-shared/DecisionBar';
+import { Tabs } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
   ReopenStageTaskForm,
@@ -1415,26 +1416,22 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         </main>
 
         <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-soft bg-studio-paper-pure lg:max-h-none lg:w-96 lg:border-l lg:border-t-0'>
-          <div role='tablist' className='flex shrink-0 border-b border-studio-line-soft px-2'>
-            {(['notes', 'checks'] as const).map((key) => (
-              <button
-                key={key}
-                type='button'
-                role='tab'
-                aria-selected={tab === key}
-                onClick={() => setTab(key)}
-                className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${
-                  tab === key
-                    ? 'border-orange-500 text-orange-800'
-                    : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
-                }`}
-              >
-                {key === 'notes'
-                  ? t('scriptReview.tabs.notes', { count: draftRequestCount + liveCrCount })
-                  : t('scriptReview.tabs.checks')}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            aria-label={t('scriptReview.tabs.ariaLabel', 'Thẻ duyệt')}
+            value={tab}
+            onChange={(id) => setTab(id as 'notes' | 'checks')}
+            className='shrink-0 px-2'
+            items={[
+              {
+                id: 'notes',
+                label: t('scriptReview.tabs.notes', { count: draftRequestCount + liveCrCount }),
+              },
+              {
+                id: 'checks',
+                label: t('scriptReview.tabs.checks'),
+              },
+            ]}
+          />
 
           <div className='min-h-0 flex-1 overflow-y-auto'>
             {tab === 'notes' ? (

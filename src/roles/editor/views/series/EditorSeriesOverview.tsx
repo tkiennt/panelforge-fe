@@ -25,6 +25,7 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { DataTable } from '@/shared/ui/DataTable';
 import {
   FilterChips,
   HBarList,
@@ -685,31 +686,30 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
           </p>
         ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full min-w-[640px] text-left text-sm'>
-              <thead>
-                <tr className='border-b border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesOverview.col.chapter', 'Chương')}
-                  </th>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesOverview.col.phase', 'Giai đoạn')}
-                  </th>
-                  <th className='w-[26%] p-2 font-medium'>
-                    {t('production.seriesOverview.col.progress', 'Tiến độ')}
-                  </th>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesOverview.col.status', 'Tình trạng')}
-                  </th>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesOverview.col.waiting', 'Chờ bạn')}
-                  </th>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesOverview.col.due', 'Hạn')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable minWidth={640} density='compact'>
+            <thead>
+              <tr>
+                <th className='font-medium'>
+                  {t('production.seriesOverview.col.chapter', 'Chương')}
+                </th>
+                <th className='font-medium'>
+                  {t('production.seriesOverview.col.phase', 'Giai đoạn')}
+                </th>
+                <th className='w-[26%] font-medium'>
+                  {t('production.seriesOverview.col.progress', 'Tiến độ')}
+                </th>
+                <th className='font-medium'>
+                  {t('production.seriesOverview.col.status', 'Tình trạng')}
+                </th>
+                <th className='font-medium'>
+                  {t('production.seriesOverview.col.waiting', 'Chờ bạn')}
+                </th>
+                <th className='font-medium'>
+                  {t('production.seriesOverview.col.due', 'Hạn')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
                 {sortedChapters.map((c) => {
                   const waiting = editorQueue.countsByChapter[c.chapterId] ?? 0;
                   return (
@@ -773,8 +773,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
       </Panel>
 

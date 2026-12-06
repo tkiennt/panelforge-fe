@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Badge } from '@/shared/ui';
+import { Badge, DataTable } from '@/shared/ui';
 import type { ChapterEraRows, ChapterEraSource } from './chapterEraRows';
 
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'danger' | 'success'> = {
@@ -58,24 +58,24 @@ export const ChapterEraTable: React.FC<{ data: ChapterEraRows }> = ({ data }) =>
       )}
       className='col-span-full'
     >
-      <table className='w-full text-xs text-left'>
-        <thead className='text-studio-ink-subtle dark:text-stone-400'>
+      <DataTable density='compact'>
+        <thead>
           <tr>
-            <th scope='col' className='py-1.5 font-semibold'>
+            <th scope='col' className='font-semibold'>
               {t('production.preTab.eraColName', 'Tên')}
             </th>
-            <th scope='col' className='py-1.5 font-semibold'>
+            <th scope='col' className='font-semibold'>
               {t('production.preTab.eraColEra', 'Thời kỳ')}
             </th>
-            <th scope='col' className='py-1.5 font-semibold'>
+            <th scope='col' className='font-semibold'>
               {t('production.preTab.eraColSource', 'Nguồn')}
             </th>
-            <th scope='col' className='py-1.5 font-semibold'>
+            <th scope='col' className='font-semibold'>
               {t('production.preTab.eraColStatus', 'Trạng thái')}
             </th>
           </tr>
         </thead>
-        <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+        <tbody>
           {data.rows.map((row) => (
             <tr key={row.key}>
               <td className='py-2 font-semibold text-studio-ink dark:text-stone-200'>{row.name}</td>
@@ -93,7 +93,7 @@ export const ChapterEraTable: React.FC<{ data: ChapterEraRows }> = ({ data }) =>
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
     </Panel>
   );
 };
