@@ -35,13 +35,7 @@ import { publisherPaths } from '@/roles/publisher/lib/publisherPaths';
 
 /** Vai có sidebar studio. Admin dựng riêng ở AppShell. */
 export type NavRole =
-  | 'PRODUCER'
-  | 'EDITOR'
-  | 'WRITER'
-  | 'ARTIST'
-  | 'LETTERER'
-  | 'PUBLISHER'
-  | 'MEMBER';
+  'PRODUCER' | 'EDITOR' | 'WRITER' | 'ARTIST' | 'LETTERER' | 'PUBLISHER' | 'MEMBER';
 /** `account` là cấp 1 (/workspaces, /my-work, /notifications, /profile): chung mọi vai, không gắn studio. */
 export type NavLevel = 'account' | 'studio' | 'series';
 
@@ -108,7 +102,11 @@ export interface BuildNavInput {
   studios?: NavStudioRef[];
   /** Cấp `account`, chưa thuộc studio nào: mở thẳng hộp tạo studio thay vì trang gói. */
   canCreateStudio?: boolean;
-  bible?: { pending?: boolean; needsDrawing?: boolean };
+  /**
+   * `count` (TASK-44.4): số thẻ Bible của chính người xem, cùng nguồn với Bảng việc và Việc của tôi;
+   * có thì badge là số. Không có (Producer) thì dùng nhãn chữ theo `pending` / `needsDrawing`.
+   */
+  bible?: { pending?: boolean; needsDrawing?: boolean; count?: number };
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
 }
@@ -118,9 +116,9 @@ const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];
 const READER_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER'];
 
 export const isNavRole = (role: string): role is NavRole =>
-  (['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER', 'PUBLISHER', 'MEMBER'] as string[]).includes(
-    role,
-  );
+  (
+    ['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER', 'PUBLISHER', 'MEMBER'] as string[]
+  ).includes(role);
 
 const alertCount = (count?: number): SidebarNavItem['badge'] =>
   count && count > 0 ? { type: 'count', count, color: 'bg-rose-500 text-white' } : undefined;
@@ -153,8 +151,7 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
         s.id,
         studios.map((x) => x.id),
       ).bgClass,
-      badge:
-        s.count && s.count > 0 ? ({ type: 'count', count: s.count } as const) : undefined,
+      badge: s.count && s.count > 0 ? ({ type: 'count', count: s.count } as const) : undefined,
       showChevron: !(s.count && s.count > 0),
     })),
   ];
@@ -441,23 +438,31 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   }
 
   const bibleBadge: SidebarNavItem['badge'] =
-    role === 'ARTIST' && input.bible?.needsDrawing
-      ? {
-          type: 'text',
-          text: t('navigation.badges.needsDrawing'),
-          color: 'bg-amber-100 text-amber-800',
-        }
-      : input.bible?.pending
+    input.bible?.count !== undefined
+      ? input.bible.count > 0
         ? {
-            type: 'text',
-            text: t(
-              role === 'PRODUCER' || role === 'EDITOR'
-                ? 'navigation.badges.pendingReview'
-                : 'navigation.badges.updating',
-            ),
+            type: 'count',
+            count: input.bible.count,
             color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
           }
-        : undefined;
+        : undefined
+      : role === 'ARTIST' && input.bible?.needsDrawing
+        ? {
+            type: 'text',
+            text: t('navigation.badges.needsDrawing'),
+            color: 'bg-amber-100 text-amber-800',
+          }
+        : input.bible?.pending
+          ? {
+              type: 'text',
+              text: t(
+                role === 'PRODUCER' || role === 'EDITOR'
+                  ? 'navigation.badges.pendingReview'
+                  : 'navigation.badges.updating',
+              ),
+              color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+            }
+          : undefined;
 
   const resources: NavItem[] = [
     ...(role === 'PRODUCER' || role === 'EDITOR'

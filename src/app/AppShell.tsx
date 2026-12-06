@@ -334,9 +334,11 @@ export function AppShell({
   });
 
   const listsOwnSeries = isCreatorRole || effectiveRole === 'MEMBER';
-  const { todos, isLoading: todosLoading, isError: todosError } = useMyTodos(
-    isAccountLevel || Boolean(workspaceId && listsOwnSeries),
-  );
+  const {
+    todos,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos(isAccountLevel || Boolean(workspaceId && listsOwnSeries));
   const { data: myStudioSeries = [] } = useQuery({
     queryKey: ['me', 'series', workspaceId],
     queryFn: () => seriesService.getMySeries(workspaceId),
@@ -400,18 +402,16 @@ export function AppShell({
   const currentChapter = sidebarChapters.find((c) => c.id === chapterId);
   const currentChapterPhase = currentChapter ? chapterStatusToPhase(currentChapter.status) : null;
 
-  const { data: bibleDesignQueue = [] } = useQuery({
-    queryKey: ['bible-design-queue', seriesId],
-    queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
-    enabled: Boolean((isEditor || isLetterer || isArtist) && isSeriesContext && seriesId),
+  // TASK-44.4: badge Bible = số thẻ Bible của tôi, cùng nguồn ô việc với Bảng việc và Việc của tôi.
+  const { data: myBibleCells } = useQuery({
+    queryKey: ['bible-work-cells', seriesId, 'mine'],
+    queryFn: () => bibleService.getBibleWorkCells(seriesId!, true),
+    enabled: Boolean(!isProducer && isSeriesContext && seriesId),
     staleTime: 30 * 1000,
   });
-  const hasPendingBibleItems = (bibleDesignQueue ?? []).some(
-    (b) => b.reviewStatus === 'ConceptSubmitted' || (b.reviewStatus as unknown) === 2,
-  );
-  const hasBibleItemsToDraw = (bibleDesignQueue ?? []).some(
-    (b) => b.reviewStatus === 'Draft' || b.reviewStatus === 'ReworkRequired',
-  );
+  const myBibleCount = myBibleCells
+    ? myBibleCells.filter((cell) => cell.isMine && cell.kind !== 'GateBlock').length
+    : undefined;
 
   const { data: accountStudios = [] } = useQuery({
     queryKey: ['workspaces', 'mine'],
@@ -450,7 +450,10 @@ export function AppShell({
           name: ws.name,
           count: countsReady ? todoCounts.byStudio.get(ws.id) : undefined,
         })),
-        counts: { myWork: countsReady ? todos.length : undefined, notifications: unreadNotifications },
+        counts: {
+          myWork: countsReady ? todos.length : undefined,
+          notifications: unreadNotifications,
+        },
         canCreateStudio: currentUser.canCreateStudio,
       });
     }
@@ -537,13 +540,7 @@ export function AppShell({
         people: navRole === 'PRODUCER' ? workspaceMembers.length : undefined,
         chapterProduction: productionCount,
       },
-      bible:
-        navRole === 'PRODUCER'
-          ? { pending: hasPendingBible }
-          : {
-              pending: navRole !== 'ARTIST' && hasPendingBibleItems,
-              needsDrawing: navRole === 'ARTIST' && hasBibleItemsToDraw,
-            },
+      bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
     });
   };

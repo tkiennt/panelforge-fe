@@ -224,7 +224,14 @@ describe('buildNav · Q2 Việc của tôi cấp series', () => {
 describe('buildNav · cấp 1 (account)', () => {
   const account = (extra: Partial<Parameters<typeof buildNav>[0]> = {}) =>
     markActiveNavItem(
-      buildNav({ level: 'account', role: 'MEMBER', workspaceId: '', pathname: '/my-work', t, ...extra }),
+      buildNav({
+        level: 'account',
+        role: 'MEMBER',
+        workspaceId: '',
+        pathname: '/my-work',
+        t,
+        ...extra,
+      }),
       extra.pathname ?? '/my-work',
     );
 
@@ -250,7 +257,9 @@ describe('buildNav · cấp 1 (account)', () => {
   });
 
   it('chưa thuộc studio nào: nhóm STUDIO chỉ còn lối mở studio hoặc xem gói', () => {
-    expect(item(account({ canCreateStudio: true }), 'openStudio')?.href).toBe('/workspaces?create=1');
+    expect(item(account({ canCreateStudio: true }), 'openStudio')?.href).toBe(
+      '/workspaces?create=1',
+    );
     expect(item(account(), 'openStudio')).toMatchObject({
       href: '/catalog/pricing',
       label: 'navigation.nav.items.viewPlans',
@@ -285,5 +294,18 @@ describe('markActiveNavItem', () => {
     );
     const active = marked.flatMap((s) => s.items).filter((i) => i.isActive);
     expect(active.map((i) => i.href)).toEqual([`/workspaces/${ws}/members`]);
+  });
+});
+
+describe('buildNav · badge Bible (TASK-44.4)', () => {
+  it('hiện số thẻ Bible của tôi khi có count, ẩn khi 0', () => {
+    expect(item(series('ARTIST', { bible: { count: 3 } }), 'bible')?.badge).toMatchObject({
+      type: 'count',
+      count: 3,
+    });
+    expect(item(series('EDITOR', { bible: { count: 0 } }), 'bible')?.badge).toBeUndefined();
+    expect(item(series('PRODUCER', { bible: { pending: true } }), 'bible')?.badge).toMatchObject({
+      type: 'text',
+    });
   });
 });

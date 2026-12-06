@@ -6,7 +6,7 @@ import {
   type StageKind,
 } from '@/shared/features/pipeline-board/productionBoard.utils';
 
-export type BoardStageKind = StageKind | 'translate';
+export type BoardStageKind = StageKind | 'translate' | 'bible';
 
 /**
  * Màu theo loại công đoạn. Tránh các màu ngữ nghĩa của trạng thái (xanh lá, hổ phách, đỏ, lam)
@@ -19,6 +19,7 @@ const STAGE_KIND_CLASSES: Record<BoardStageKind, string> = {
   color: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-800',
   letter: 'border-teal-200 bg-teal-50 text-teal-800',
   translate: 'border-lime-200 bg-lime-50 text-lime-800',
+  bible: 'border-violet-200 bg-violet-50 text-violet-800',
   other: 'border-studio-line-soft bg-studio-hover text-studio-ink-muted',
 };
 
@@ -29,6 +30,7 @@ export const STAGE_KIND_DOTS: Record<BoardStageKind, string> = {
   color: 'bg-fuchsia-500',
   letter: 'bg-teal-500',
   translate: 'bg-lime-500',
+  bible: 'bg-violet-500',
   other: 'bg-stone-400',
 };
 

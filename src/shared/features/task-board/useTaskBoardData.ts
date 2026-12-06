@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { assignmentService } from '@/services/assignment.service';
+import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
 import {
   chapterEditionService,
@@ -9,7 +10,13 @@ import {
 } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
 import type { SeriesActiveTaskDto, StageTaskStatus } from '@/types/pipeline';
-import { columnOf, type BoardScope, type BoardSeries, type BoardTask } from './taskBoardModel';
+import {
+  boardTaskFromBibleCell,
+  columnOf,
+  type BoardScope,
+  type BoardSeries,
+  type BoardTask,
+} from './taskBoardModel';
 
 export interface SeriesLoadError {
   series: BoardSeries;
@@ -181,6 +188,15 @@ export function useTaskBoardData(
     })),
   });
 
+  // TASK-44.4: thẻ Bible chỉ đọc, cùng nguồn ô việc với Việc của tôi và badge sidebar.
+  const bibleQueries = useQueries({
+    queries: series.map((s) => ({
+      queryKey: ['bible-work-cells', s.id, 'all'],
+      queryFn: () => bibleService.getBibleWorkCells(s.id, false),
+      staleTime: 30 * 1000,
+    })),
+  });
+
   return useMemo<TaskBoardData>(() => {
     const tasks: BoardTask[] = [];
     const seriesErrors: SeriesLoadError[] = [];
@@ -197,6 +213,9 @@ export function useTaskBoardData(
           });
         return;
       }
+      // Lỗi tải Bible không chặn bảng việc lưới; series đó chỉ thiếu cột Bible.
+      for (const cell of bibleQueries[index]?.data ?? [])
+        tasks.push(boardTaskFromBibleCell(cell, s));
       const translations = translationQueries[index]?.data ?? [];
       for (const task of [...(query.data ?? []), ...translations]) {
         tasks.push({
@@ -227,5 +246,5 @@ export function useTaskBoardData(
       seriesErrors,
       forbiddenCount,
     };
-  }, [taskQueries, translationQueries, series, scope, seriesListQuery, creator]);
+  }, [taskQueries, translationQueries, bibleQueries, series, scope, seriesListQuery, creator]);
 }
