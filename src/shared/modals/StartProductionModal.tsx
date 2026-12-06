@@ -74,6 +74,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const pageNumbers = useMemo(() => pages.map((p) => p.pageNumber), [pages]);
   // ASG-09: chia việc theo mode Theo trang / Theo công đoạn / Kết hợp
   const [seriesDefaultMode, setSeriesDefaultMode] = useState<SplitMode | undefined>();
+  // Q45: Series bật AI sinh ảnh được bắt đầu mà không giao Artist/Letterer (Editor làm ảnh trên màn AI sinh ảnh)
+  const [aiSeries, setAiSeries] = useState(false);
   const plan = useGate1SplitPlan(stages, pageNumbers, members, releaseDate, seriesDefaultMode);
 
   // Inline submit error (409)
@@ -212,6 +214,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
           setStages(gate1Stages(Array.isArray(stagesData) ? stagesData : []));
           setReleaseDate(chapterData?.targetReleaseDate ?? null);
           setSeriesDefaultMode(fromApiSplitMode(seriesData?.defaultSplitMode));
+          setAiSeries(seriesData?.aiImageLevel === 'DraftPerStep');
           setWorkload(
             new Map(
               (progress?.workload ?? []).map((w) => [
@@ -238,7 +241,10 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
 
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
-  const canSubmit = !loading && !submitting && !isBibleBlocked && plan.isValid && pages.length > 0;
+  const aiOnlyStart = aiSeries && plan.assignments.length === 0;
+
+  const canSubmit =
+    !loading && !submitting && !isBibleBlocked && (plan.isValid || aiOnlyStart) && pages.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -249,13 +255,18 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setManifestOutdated(null);
 
     try {
-      const body: StartChapterProductionRequest = {
-        stageAssignments: plan.assignments,
-        splitMode: toApiSplitMode(plan.mode),
-        ...(plan.saveAsSeriesDefault ? { saveSplitModeAsSeriesDefault: true } : {}),
-        ...(plan.firstStageOnly ? { firstStageOnly: true } : {}),
-        ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
-      };
+      const body: StartChapterProductionRequest = aiOnlyStart
+        ? {
+            pageAssignments: [],
+            ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
+          }
+        : {
+            stageAssignments: plan.assignments,
+            splitMode: toApiSplitMode(plan.mode),
+            ...(plan.saveAsSeriesDefault ? { saveSplitModeAsSeriesDefault: true } : {}),
+            ...(plan.firstStageOnly ? { firstStageOnly: true } : {}),
+            ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
+          };
 
       const result = await chapterService.startProduction(chapterId, body);
 
@@ -679,6 +690,15 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                     </ul>
                   )}
                 </div>
+              )}
+
+              {aiSeries && (
+                <p
+                  data-testid='gate1-ai-series-note'
+                  className='rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200'
+                >
+                  {t('common.modals.startProduction.aiSeriesNote')}
+                </p>
               )}
 
               {/* 5. Inline 409 / Submit error display */}

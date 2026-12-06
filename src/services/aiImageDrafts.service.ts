@@ -167,6 +167,43 @@ export interface AiImageUsageDto {
   deviationRate?: number | null;
 }
 
+/** Q45: trạng thái ảnh AI của một trang (hàng chờ duyệt của Producer). */
+export type AiPageState =
+  'Empty' | 'InProgress' | 'AwaitingReview' | 'ChangesRequested' | 'Approved';
+export type AiPageReviewDecision = 'Approved' | 'ChangesRequested';
+
+export interface AiPageReviewInfoDto {
+  decision: AiPageReviewDecision;
+  note?: string | null;
+  reviewedByUserId: string;
+  createdAt: string;
+}
+
+export interface AiPageReviewStateDto {
+  chapterId: string;
+  pageId: string;
+  pageNumber: number;
+  panelsTotal: number;
+  panelsChosen: number;
+  running: number;
+  lastChosenAt?: string | null;
+  state: AiPageState;
+  latestReview?: AiPageReviewInfoDto | null;
+}
+
+export interface AiChapterProgressDto {
+  chapterId: string;
+  chapterNumber: number;
+  title?: string | null;
+  status: string;
+  pagesTotal: number;
+  panelsTotal: number;
+  panelsChosen: number;
+  pagesAwaitingReview: number;
+  pagesChangesRequested: number;
+  pagesApproved: number;
+}
+
 export class AiImageApiError extends Error {
   code?: string;
   status?: number;
@@ -628,6 +665,45 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.versionGraphFailed'));
+    }
+  },
+
+  /** GET /api/series/{seriesId}/ai-progress (Q45, Producer/Editor) */
+  async getSeriesAiProgress(seriesId: string): Promise<AiChapterProgressDto[]> {
+    try {
+      const res = await axiosClient.get<AiChapterProgressDto[]>(`/series/${seriesId}/ai-progress`);
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.progressFailed'));
+    }
+  },
+
+  /** GET /api/chapters/{chapterId}/ai-page-reviews (Q45, Producer/Editor) */
+  async getChapterAiReview(chapterId: string): Promise<AiPageReviewStateDto[]> {
+    try {
+      const res = await axiosClient.get<AiPageReviewStateDto[]>(
+        `/chapters/${chapterId}/ai-page-reviews`,
+      );
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.reviewListFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/pages/{pageId}/ai-review — Producer duyệt / trả sửa (cần note) ảnh AI của trang (BR-06). */
+  async reviewAiPage(
+    chapterId: string,
+    pageId: string,
+    body: { decision: AiPageReviewDecision; note?: string | null },
+  ): Promise<AiPageReviewStateDto> {
+    try {
+      const res = await axiosClient.post<AiPageReviewStateDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-review`,
+        body,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.reviewFailed'));
     }
   },
 

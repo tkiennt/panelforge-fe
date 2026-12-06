@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Settings2, Sparkles } from 'lucide-react';
@@ -16,7 +16,9 @@ import {
 } from '@/shared/ui';
 import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { seriesService } from '@/services/series.service';
-import { chapterService } from '@/services/chapter.service';
+import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
+import { AiPageReviewPanel } from '@/roles/producer/components/AiPageReviewPanel';
+import { cn } from '@/lib/utils';
 
 /**
  * Q45 / Plan 19 – màn "AI sinh ảnh" của Producer: trạng thái AI của Series, model đang ghim, số liệu dùng ảnh
@@ -37,14 +39,19 @@ export const SeriesAiImagesView: React.FC = () => {
   const series = seriesQuery.data;
   const aiOn = series?.aiImageLevel != null && series.aiImageLevel !== 'Off';
 
-  const chaptersQuery = useQuery({
-    queryKey: ['ai-studio', 'chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+  const progressQuery = useQuery({
+    queryKey: ['ai-progress', seriesId],
+    queryFn: () => aiImageDraftsService.getSeriesAiProgress(seriesId),
     enabled: !!seriesId && aiOn,
   });
-  const chapters = [...(chaptersQuery.data?.items ?? [])].sort(
-    (a, b) => a.chapterNumber - b.chapterNumber,
-  );
+  const chapters = progressQuery.data ?? [];
+  const [pickedChapterId, setPickedChapterId] = useState<string | null>(null);
+  // Mặc định mở chương đầu tiên còn trang chờ duyệt
+  const reviewChapterId =
+    pickedChapterId ??
+    chapters.find((c) => c.pagesAwaitingReview > 0)?.chapterId ??
+    chapters[0]?.chapterId ??
+    null;
   const settingsHref = buildSeriesPath(workspaceId, seriesId, 'settings');
 
   if (seriesQuery.isLoading) {
@@ -110,36 +117,93 @@ export const SeriesAiImagesView: React.FC = () => {
             {t('features.aiStudio.producer.flowBody')}
           </Alert>
 
-          <AiImageUsagePanel scope='series' seriesId={seriesId} />
-
           <Card>
-            <CardHeader title={t('features.aiStudio.producer.chapters')} />
+            <CardHeader
+              title={t('features.aiStudio.producer.chapters')}
+              subtitle={t('features.aiStudio.producer.chaptersHint')}
+            />
             <CardBody>
-              {chaptersQuery.isLoading ? (
+              {progressQuery.isLoading ? (
                 <Skeleton className='h-24 w-full' />
               ) : chapters.length === 0 ? (
                 <p className='text-xs text-studio-ink-muted'>
                   {t('features.aiStudio.editor.noChapters')}
                 </p>
               ) : (
-                <ul className='divide-y divide-studio-line-soft' data-testid='ai-images-chapters'>
-                  {chapters.map((c) => (
-                    <li key={c.id} className='flex items-center justify-between gap-3 py-2 text-xs'>
-                      <span className='text-studio-ink'>
-                        <span className='font-semibold'>
-                          {t('features.aiStudio.editor.chapterOption', { num: c.chapterNumber })}
-                        </span>
-                        {c.title ? ` · ${c.title}` : ''}
-                      </span>
-                      <span className='text-studio-ink-muted'>
-                        {t('features.aiStudio.producer.pagesCount', { count: c.pagesCount })}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <table className='w-full text-left text-xs' data-testid='ai-images-chapters'>
+                  <thead className='text-studio-ink-muted'>
+                    <tr>
+                      <th className='py-1.5 font-semibold'>
+                        {t('features.aiStudio.producer.colChapter')}
+                      </th>
+                      <th className='py-1.5 font-semibold'>
+                        {t('features.aiStudio.producer.colPanels')}
+                      </th>
+                      <th className='py-1.5 font-semibold'>
+                        {t('features.aiStudio.producer.colAwaiting')}
+                      </th>
+                      <th className='py-1.5 font-semibold'>
+                        {t('features.aiStudio.producer.colReturned')}
+                      </th>
+                      <th className='py-1.5 font-semibold'>
+                        {t('features.aiStudio.producer.colApproved')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-studio-line-soft'>
+                    {chapters.map((c) => (
+                      <tr
+                        key={c.chapterId}
+                        className={cn(
+                          c.chapterId === reviewChapterId && 'bg-violet-50 dark:bg-violet-950/40',
+                        )}
+                      >
+                        <td className='py-2'>
+                          <button
+                            type='button'
+                            onClick={() => setPickedChapterId(c.chapterId)}
+                            aria-pressed={c.chapterId === reviewChapterId}
+                            className='text-left font-semibold text-studio-ink hover:underline'
+                            data-testid={`ai-progress-chapter-${c.chapterId}`}
+                          >
+                            {t('features.aiStudio.editor.chapterOption', { num: c.chapterNumber })}
+                            {c.title ? ` · ${c.title}` : ''}
+                          </button>
+                        </td>
+                        <td className='py-2 text-studio-ink'>
+                          {c.panelsChosen}/{c.panelsTotal}
+                        </td>
+                        <td className='py-2 text-amber-700 dark:text-amber-300'>
+                          {c.pagesAwaitingReview}
+                        </td>
+                        <td className='py-2 text-rose-700 dark:text-rose-300'>
+                          {c.pagesChangesRequested}
+                        </td>
+                        <td className='py-2 text-emerald-700 dark:text-emerald-300'>
+                          {c.pagesApproved}/{c.pagesTotal}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </CardBody>
           </Card>
+
+          {reviewChapterId && (
+            <Card>
+              <CardHeader title={t('features.aiStudio.review.title')} />
+              <CardBody>
+                <AiPageReviewPanel
+                  key={reviewChapterId}
+                  seriesId={seriesId}
+                  chapterId={reviewChapterId}
+                />
+              </CardBody>
+            </Card>
+          )}
+
+          <AiImageUsagePanel scope='series' seriesId={seriesId} />
         </>
       )}
     </div>

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import {
+  Alert,
   Badge,
   Card,
   CardBody,
@@ -124,6 +125,14 @@ export const EditorAiStudioView: React.FC = () => {
   );
   const panel = panels.find((p) => p.id === panelParam) ?? panels[0] ?? null;
 
+  // Q45: quyết định của Producer theo trang (trả sửa kèm lý do hiện ngay trên AI Studio)
+  const reviewQuery = useQuery({
+    queryKey: ['ai-review', chapterId],
+    queryFn: () => aiImageDraftsService.getChapterAiReview(chapterId!),
+    enabled: !!chapterId,
+  });
+  const pageReview = reviewQuery.data?.find((r) => r.pageId === page?.id) ?? null;
+
   const scriptQuery = useQuery({
     queryKey: ['ai-studio', 'script', chapterId],
     queryFn: () => chapterService.getScriptWorkingCopy(chapterId!),
@@ -176,7 +185,8 @@ export const EditorAiStudioView: React.FC = () => {
 
   const refreshPanel = useCallback(() => {
     if (panel) void queryClient.invalidateQueries({ queryKey: draftsKey(seriesId, panel.id) });
-  }, [queryClient, seriesId, panel]);
+    void queryClient.invalidateQueries({ queryKey: ['ai-review', chapterId] });
+  }, [queryClient, seriesId, panel, chapterId]);
 
   const errorText = (e: unknown, fallback: string) =>
     e instanceof Error && e.message ? e.message : fallback;
@@ -278,11 +288,28 @@ export const EditorAiStudioView: React.FC = () => {
     );
   }
 
+  const pageStateSuffix = (pageId: string) => {
+    const state = reviewQuery.data?.find((r) => r.pageId === pageId)?.state;
+    return state && state !== 'Empty' && state !== 'InProgress'
+      ? ` · ${t(`features.aiStudio.pageState.${state}`)}`
+      : '';
+  };
+
   const pageStates = panels.map((p) => panelStates[p.id] ?? 'empty');
 
   return (
     <div className='flex flex-col gap-4 p-6' data-testid='editor-ai-studio'>
       {header}
+
+      {pageReview?.state === 'ChangesRequested' && pageReview.latestReview && (
+        <Alert
+          tone='warning'
+          title={t('features.aiStudio.editor.returnedTitle', { page: pageReview.pageNumber })}
+          data-testid='ai-studio-returned'
+        >
+          {pageReview.latestReview.note}
+        </Alert>
+      )}
 
       {chaptersQuery.isSuccess && chapters.length === 0 ? (
         <EmptyState title={t('features.aiStudio.editor.noChapters')} />
@@ -319,6 +346,7 @@ export const EditorAiStudioView: React.FC = () => {
                   {pages.map((p) => (
                     <option key={p.id} value={String(p.pageNumber)}>
                       {t('features.aiStudio.editor.pageOption', { num: p.pageNumber })}
+                      {pageStateSuffix(p.id)}
                     </option>
                   ))}
                 </Select>
