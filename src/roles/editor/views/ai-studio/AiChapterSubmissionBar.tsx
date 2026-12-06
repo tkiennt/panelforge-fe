@@ -5,7 +5,8 @@ import { PencilLine, Send, Type } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format';
 import { useToast } from '@/shared/context/ToastContext';
-import { Alert, Button } from '@/shared/ui';
+import { Button } from '@/shared/ui';
+import { AiChapterSteps, aiChapterStepStatuses } from '@/shared/features/ai-agents/AiChapterSteps';
 import { buildLettererDeskUrl } from '@/app/routePaths';
 import {
   aiImageDraftsService,
@@ -69,18 +70,52 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
 
   if (!submission) return null;
 
-  if (submission.state !== 'Editing') {
-    const returned = pages.filter((p) => p.state === 'ChangesRequested').length;
-    return (
-      <Alert
-        tone={submission.state === 'Returned' ? 'warning' : 'info'}
-        title={
-          submission.state === 'Returned'
-            ? t('features.aiStudio.submission.returnedTitle', { count: returned })
-            : t('features.aiStudio.submission.submittedTitle')
-        }
-        data-testid='ai-submission-bar'
-        action={
+  const statuses = aiChapterStepStatuses(submission.state, pages);
+  const editing = submission.state === 'Editing';
+  const ready = pages.filter((p) => p.state === 'AwaitingReview' || p.state === 'Approved').length;
+  const returned = pages.filter((p) => p.state === 'ChangesRequested').length;
+  const canSubmit = editing && pages.length > 0 && ready === pages.length;
+
+  const hint = !editing
+    ? submission.state === 'Returned'
+      ? t('features.aiStudio.submission.returnedHint', { count: returned })
+      : t('features.aiStudio.submission.submittedHint', {
+          at: submission.submittedAt ? formatDateTime(submission.submittedAt) : '',
+        })
+    : canSubmit
+      ? t('features.aiStudio.submission.readyHint')
+      : t('features.aiStudio.submission.notReadyHint', { ready, total: pages.length });
+
+  return (
+    <AiChapterSteps
+      statuses={statuses}
+      hint={hint}
+      data-testid='ai-submission-bar'
+      actions={
+        editing ? (
+          <>
+            <Button
+              variant='secondary'
+              size='sm'
+              leadingIcon={<Type className='h-3.5 w-3.5' aria-hidden='true' />}
+              onClick={() => navigate(buildLettererDeskUrl(workspaceId, seriesId, { chapterId }))}
+              data-testid='ai-submission-text-desk'
+            >
+              {t('features.aiStudio.submission.openTextDesk')}
+            </Button>
+            <Button
+              variant='primary'
+              size='sm'
+              leadingIcon={<Send className='h-3.5 w-3.5' aria-hidden='true' />}
+              disabled={!canSubmit}
+              loading={submitMutation.isPending}
+              onClick={() => submitMutation.mutate()}
+              data-testid='ai-submission-submit'
+            >
+              {t('features.aiStudio.submission.submit')}
+            </Button>
+          </>
+        ) : (
           <Button
             variant='secondary'
             size='sm'
@@ -91,50 +126,8 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
           >
             {t('features.aiStudio.submission.reopen')}
           </Button>
-        }
-      >
-        {t('features.aiStudio.submission.lockedHint', {
-          at: submission.submittedAt ? formatDateTime(submission.submittedAt) : '',
-        })}
-      </Alert>
-    );
-  }
-
-  const ready = pages.filter((p) => p.state === 'AwaitingReview' || p.state === 'Approved').length;
-  const canSubmit = pages.length > 0 && ready === pages.length;
-  return (
-    <Alert
-      tone='neutral'
-      title={t('features.aiStudio.submission.editingTitle', { ready, total: pages.length })}
-      data-testid='ai-submission-bar'
-      action={
-        <div className='flex flex-wrap gap-2'>
-          <Button
-            variant='secondary'
-            size='sm'
-            leadingIcon={<Type className='h-3.5 w-3.5' aria-hidden='true' />}
-            onClick={() => navigate(buildLettererDeskUrl(workspaceId, seriesId, { chapterId }))}
-            data-testid='ai-submission-text-desk'
-          >
-            {t('features.aiStudio.submission.openTextDesk')}
-          </Button>
-          <Button
-            variant='primary'
-            size='sm'
-            leadingIcon={<Send className='h-3.5 w-3.5' aria-hidden='true' />}
-            disabled={!canSubmit}
-            loading={submitMutation.isPending}
-            onClick={() => submitMutation.mutate()}
-            data-testid='ai-submission-submit'
-          >
-            {t('features.aiStudio.submission.submit')}
-          </Button>
-        </div>
+        )
       }
-    >
-      {canSubmit
-        ? t('features.aiStudio.submission.readyHint')
-        : t('features.aiStudio.submission.notReadyHint')}
-    </Alert>
+    />
   );
 };

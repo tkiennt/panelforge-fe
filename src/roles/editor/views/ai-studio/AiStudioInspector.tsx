@@ -83,9 +83,6 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
             ))}
           </ul>
         )}
-        <p className='text-xs text-studio-ink-subtle'>
-          {t('features.aiStudio.inspector.textFreeNote')}
-        </p>
       </section>
 
       <section aria-labelledby='ai-studio-prompt-heading' className='flex flex-col gap-2'>
@@ -192,30 +189,32 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
             {selectedDraft.status === 'Failed' && selectedDraft.errorMessage && (
               <p className='text-xs text-rose-700'>{selectedDraft.errorMessage}</p>
             )}
-            <div className='flex flex-wrap gap-2'>
-              <Button
-                variant='success'
-                size='sm'
-                leadingIcon={<CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />}
-                loading={busy === 'use'}
-                disabled={locked || !canDecide || busy !== null}
-                onClick={onUse}
-                data-testid='ai-studio-use-btn'
-              >
-                {t('features.aiStudio.inspector.use')}
-              </Button>
-              <Button
-                variant='danger'
-                size='sm'
-                leadingIcon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
-                loading={busy === 'discard'}
-                disabled={locked || !canDecide || busy !== null}
-                onClick={onDiscard}
-                data-testid='ai-studio-discard-btn'
-              >
-                {t('features.aiStudio.inspector.discard')}
-              </Button>
-            </div>
+            {canDecide && (
+              <div className='flex flex-wrap gap-2'>
+                <Button
+                  variant='success'
+                  size='sm'
+                  leadingIcon={<CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                  loading={busy === 'use'}
+                  disabled={locked || !canDecide || busy !== null}
+                  onClick={onUse}
+                  data-testid='ai-studio-use-btn'
+                >
+                  {t('features.aiStudio.inspector.use')}
+                </Button>
+                <Button
+                  variant='danger'
+                  size='sm'
+                  leadingIcon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                  loading={busy === 'discard'}
+                  disabled={locked || !canDecide || busy !== null}
+                  onClick={onDiscard}
+                  data-testid='ai-studio-discard-btn'
+                >
+                  {t('features.aiStudio.inspector.discard')}
+                </Button>
+              </div>
+            )}
             <dl
               className='grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs'
               data-testid='ai-studio-provenance'

@@ -84,7 +84,7 @@ describe('AiPageReviewPanel (Q45)', () => {
     renderPanel();
 
     expect(await screen.findByAltText(/panel 1/)).toBeInTheDocument();
-    expect(screen.getByTestId('ai-review-return')).toBeDisabled();
+    expect(screen.queryByTestId('ai-review-note')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('ai-review-approve'));
     await waitFor(() =>
       expect(aiImageDraftsService.reviewAiPage).toHaveBeenCalledWith('ch-1', 'pg-1', {
@@ -93,6 +93,8 @@ describe('AiPageReviewPanel (Q45)', () => {
       }),
     );
 
+    fireEvent.click(screen.getByTestId('ai-review-return-open'));
+    expect(screen.getByTestId('ai-review-return')).toBeDisabled();
     fireEvent.change(screen.getByTestId('ai-review-note'), { target: { value: 'Sai màu tóc' } });
     fireEvent.click(screen.getByTestId('ai-review-return'));
     await waitFor(() =>

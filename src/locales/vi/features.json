@@ -849,7 +849,7 @@
     },
     "editor": {
       "title": "AI sinh ảnh",
-      "description": "Chọn panel, sinh ảnh theo kịch bản và chốt một ảnh làm ảnh chính. Ảnh không có chữ; Letterer đặt lời thoại sau.",
+      "description": "Chốt ảnh cho từng panel, thêm lớp chữ từ kịch bản, rồi nộp cả chương cho Producer duyệt.",
       "offTitle": "Series này chưa bật AI sinh ảnh",
       "offDescription": "Producer bật AI trong Cài đặt Series thì màn này mới dùng được.",
       "noChapters": "Series chưa có chương nào.",
@@ -874,7 +874,6 @@
       "script": "Kịch bản panel",
       "direction": "Chỉ dẫn hình",
       "noScript": "Panel chưa có dòng kịch bản.",
-      "textFreeNote": "Ảnh sinh ra không có bóng thoại hay chữ.",
       "prompt": "Prompt",
       "previewPrompt": "Xem prompt",
       "instruction": "Ghi chú thêm cho AI",
@@ -910,15 +909,10 @@
     },
     "producer": {
       "title": "AI sinh ảnh",
-      "description": "Theo dõi việc dùng AI sinh ảnh của Series. Editor sinh và chốt ảnh panel; bạn duyệt chương như thường lệ.",
+      "description": "Editor sinh ảnh và nộp từng chương. Bạn duyệt theo trang hoặc duyệt cả chương.",
       "openSettings": "Bật/tắt trong Cài đặt Series",
       "offTitle": "Series này đang tắt AI sinh ảnh",
       "offDescription": "Bật trong Cài đặt Series để Editor sinh ảnh panel bằng AI.",
-      "status": "Trạng thái",
-      "model": "Model ảnh:",
-      "modelUnpinned": "chưa ghim (ghim ở lần sinh đầu)",
-      "flowTitle": "Ai làm gì",
-      "flowBody": "Editor sinh ảnh thuần cho từng panel và chốt một ảnh làm ảnh chính. Bạn duyệt hoặc trả sửa từng trang; người đã sinh hay chốt ảnh không tự duyệt được (BR-06). Duyệt đủ mọi trang thì chương mới qua cổng duyệt chương.",
       "chapters": "Chương",
       "pagesCount": "{count} trang",
       "chaptersHint": "Bấm một chương để mở hàng chờ duyệt của chương đó.",
@@ -940,7 +934,6 @@
       "pagesLabel": "Các trang của chương",
       "imagesLabel": "Ảnh chính của từng panel",
       "noteLabel": "Lý do trả sửa",
-      "noteHint": "Bắt buộc khi trả sửa. Editor thấy ghi chú này trên màn AI sinh ảnh.",
       "approve": "Duyệt trang",
       "requestChanges": "Trả sửa",
       "approvedToast": "Đã duyệt ảnh AI trang {page}",
@@ -950,15 +943,18 @@
         "Approved": "Đã duyệt lúc {at}",
         "ChangesRequested": "Trả sửa lúc {at}"
       },
-      "notSubmitted": "Editor chưa nộp chương này (hoặc đã rút về để chỉnh sửa). Bạn duyệt được khi Editor nộp.",
-      "submittedTitle": "Editor đã nộp chương lúc {at}",
+      "notSubmitted": "Editor chưa nộp chương này. Bạn sẽ nhận thông báo khi chương được nộp.",
       "approveAll": "Duyệt cả chương",
-      "approveAllHint": "Duyệt mọi trang còn chờ rồi khoá chương (cổng duyệt chương). Bàn giao cho Publisher vẫn là bước riêng. Trang có vấn đề thì trả sửa từng trang kèm lý do.",
       "approvedAllToast": "Đã duyệt cả chương",
       "approveAllFailed": "Chưa duyệt được cả chương",
       "compositeLabel": "Trang hoàn chỉnh (ảnh + lớp chữ)",
       "compositeAlt": "Trang {page} hoàn chỉnh",
-      "compositeEmpty": "Chưa dựng được trang hoàn chỉnh; xem ảnh từng panel bên dưới."
+      "compositeEmpty": "Chưa dựng được trang hoàn chỉnh; xem ảnh từng panel bên dưới.",
+      "titleChapter": "Duyệt chương {num}",
+      "submittedHint": "Editor nộp lúc {at}. Duyệt từng trang, hoặc \"Duyệt cả chương\" để duyệt hết và khoá chương.",
+      "showPanels": "Xem {count} ảnh panel riêng",
+      "notePlaceholder": "Ví dụ: tóc Mai phải màu cam như Model Sheet",
+      "sendReturn": "Gửi trả sửa"
     },
     "tabs": {
       "panels": "Ảnh panel",
@@ -974,7 +970,7 @@
       "generate": "Sinh Model Sheet",
       "use": "Nộp làm Concept",
       "discard": "Bỏ",
-      "note": "Ảnh được nộp làm Concept cho bản Bible hiện hành. Một Editor khác xác nhận mới khoá Canon (BR-06).",
+      "note": "Bấm \"Nộp làm Concept\" để đưa ảnh vào bản Bible hiện hành, rồi \"Khoá Canon\".",
       "locked": "Bản hiện hành đã khoá Canon. Writer cần tạo bản Thay thế trước khi nộp thiết kế mới.",
       "empty": "Chưa có Model Sheet nào cho mục này.",
       "imageAlt": "Model Sheet của {name}",
@@ -996,12 +992,8 @@
     "submission": {
       "submit": "Nộp chương",
       "reopen": "Chỉnh sửa",
-      "editingTitle": "Chương đã đủ ảnh {ready}/{total} trang",
-      "readyHint": "Mọi trang đã có ảnh chốt. Kiểm tra lớp chữ trên bàn chữ rồi nộp cả chương để Producer duyệt; sau khi nộp, ảnh và chữ bị khoá tới khi bạn bấm \"Chỉnh sửa\".",
-      "notReadyHint": "Chốt ảnh cho mọi panel, tạo lớp chữ trên bàn chữ (và sửa các trang bị trả) rồi mới nộp được.",
-      "submittedTitle": "Đã nộp, đang chờ Producer duyệt",
-      "returnedTitle": "Producer trả sửa {count} trang",
-      "lockedHint": "Nộp lúc {at}. Ảnh và chữ của chương đang khoá; bấm \"Chỉnh sửa\" để rút về sửa rồi nộp lại.",
+      "readyHint": "Đủ ảnh. Mở bàn chữ để tạo lớp chữ, rồi nộp chương. Sau khi nộp, ảnh và chữ bị khoá.",
+      "notReadyHint": "Đã chốt ảnh {ready}/{total} trang. Chốt ảnh cho mọi panel để tiếp tục.",
       "submittedToast": "Đã nộp chương cho Producer",
       "reopenedToast": "Đã rút chương về để chỉnh sửa",
       "failed": "Không thực hiện được",
@@ -1010,7 +1002,22 @@
         "Submitted": "Đã nộp",
         "Returned": "Bị trả sửa"
       },
-      "openTextDesk": "Mở bàn chữ"
+      "openTextDesk": "Mở bàn chữ",
+      "submittedHint": "Đã nộp lúc {at}, chờ Producer duyệt. Bấm \"Chỉnh sửa\" nếu cần sửa thêm.",
+      "returnedHint": "Producer trả sửa {count} trang. Bấm \"Chỉnh sửa\", sửa các trang đó rồi nộp lại."
+    },
+    "steps": {
+      "label": "Các bước của chương",
+      "images": "Chốt ảnh",
+      "text": "Lớp chữ",
+      "submit": "Nộp chương",
+      "review": "Producer duyệt",
+      "status": {
+        "done": "xong",
+        "current": "đang làm",
+        "todo": "chưa tới",
+        "attention": "cần sửa"
+      }
     }
   }
 }

@@ -4,25 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Settings2, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildSeriesPath } from '@/app/routePaths';
-import {
-  Alert,
-  Badge,
-  Card,
-  CardBody,
-  CardHeader,
-  EmptyState,
-  PageHeader,
-  Skeleton,
-} from '@/shared/ui';
-import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
+import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, Skeleton } from '@/shared/ui';
 import { seriesService } from '@/services/series.service';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 import { AiPageReviewPanel } from '@/roles/producer/components/AiPageReviewPanel';
 import { cn } from '@/lib/utils';
 
 /**
- * Q45 / Plan 19 – màn "AI sinh ảnh" của Producer: trạng thái AI của Series, model đang ghim, số liệu dùng ảnh
- * và danh sách chương. Bật/tắt AI vẫn ở Cài đặt Series; Producer không sinh ảnh (Editor sinh, Producer duyệt – BR-06).
+ * Q45 / Plan 19 – màn "AI sinh ảnh" của Producer: danh sách chương và hàng duyệt trang. Hạn mức & chi phí xem ở
+ * Cài đặt Series. Bật/tắt AI vẫn ở Cài đặt Series; Producer không sinh ảnh (Editor sinh, Producer duyệt – BR-06).
  */
 export const SeriesAiImagesView: React.FC = () => {
   const { t } = useTranslation();
@@ -52,6 +42,7 @@ export const SeriesAiImagesView: React.FC = () => {
     chapters.find((c) => c.pagesAwaitingReview > 0)?.chapterId ??
     chapters[0]?.chapterId ??
     null;
+  const reviewChapter = chapters.find((c) => c.chapterId === reviewChapterId);
   const settingsHref = buildSeriesPath(workspaceId, seriesId, 'settings');
 
   if (seriesQuery.isLoading) {
@@ -81,7 +72,19 @@ export const SeriesAiImagesView: React.FC = () => {
         eyebrow={series?.title}
         title={t('features.aiStudio.producer.title')}
         description={t('features.aiStudio.producer.description')}
-        actions={settingsLink}
+        actions={
+          <div className='flex flex-wrap items-center gap-3'>
+            {aiOn && (
+              <Badge tone='ai' size='sm' data-testid='ai-images-status'>
+                {series?.aiImageLevel === 'SuggestOnly'
+                  ? t('features.aiStudio.switch.legacySuggestShort')
+                  : t('features.aiStudio.switch.on')}
+                {series?.aiImageModel ? ` · ${series.aiImageModel}` : ''}
+              </Badge>
+            )}
+            {settingsLink}
+          </div>
+        }
       />
 
       {!aiOn ? (
@@ -94,29 +97,6 @@ export const SeriesAiImagesView: React.FC = () => {
         />
       ) : (
         <>
-          <Card>
-            <CardBody className='flex flex-wrap items-center gap-x-6 gap-y-2'>
-              <span className='flex items-center gap-2 text-xs text-studio-ink-muted'>
-                {t('features.aiStudio.producer.status')}
-                <Badge tone='ai' size='sm' data-testid='ai-images-status'>
-                  {series?.aiImageLevel === 'SuggestOnly'
-                    ? t('features.aiStudio.switch.legacySuggestShort')
-                    : t('features.aiStudio.switch.on')}
-                </Badge>
-              </span>
-              <span className='text-xs text-studio-ink-muted'>
-                {t('features.aiStudio.producer.model')}{' '}
-                <strong className='font-mono text-studio-ink'>
-                  {series?.aiImageModel ?? t('features.aiStudio.producer.modelUnpinned')}
-                </strong>
-              </span>
-            </CardBody>
-          </Card>
-
-          <Alert tone='info' title={t('features.aiStudio.producer.flowTitle')}>
-            {t('features.aiStudio.producer.flowBody')}
-          </Alert>
-
           <Card>
             <CardHeader
               title={t('features.aiStudio.producer.chapters')}
@@ -201,7 +181,11 @@ export const SeriesAiImagesView: React.FC = () => {
 
           {reviewChapterId && (
             <Card>
-              <CardHeader title={t('features.aiStudio.review.title')} />
+              <CardHeader
+                title={t('features.aiStudio.review.titleChapter', {
+                  num: reviewChapter?.chapterNumber ?? '',
+                })}
+              />
               <CardBody>
                 <AiPageReviewPanel
                   key={reviewChapterId}
@@ -211,8 +195,6 @@ export const SeriesAiImagesView: React.FC = () => {
               </CardBody>
             </Card>
           )}
-
-          <AiImageUsagePanel scope='series' seriesId={seriesId} />
         </>
       )}
     </div>
