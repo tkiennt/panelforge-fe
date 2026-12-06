@@ -5,6 +5,7 @@ import { SeriesDto } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
 
 export interface CoverPickerModalProps {
   series: { id: string; title: string } | null;
@@ -80,6 +81,11 @@ export interface CreateSeriesModalProps {
   templateId: string;
   onTemplateIdChange: (v: string) => void;
   creating: boolean;
+  /** Q45: công tắc AI sinh ảnh ở cấp Series. */
+  aiImageEnabled?: boolean;
+  onAiImageEnabledChange?: (v: boolean) => void;
+  /** false = Studio chưa bật AI (khoá công tắc). */
+  studioAiEnabled?: boolean | null;
 }
 
 export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
@@ -102,6 +108,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   templateId,
   onTemplateIdChange,
   creating,
+  aiImageEnabled = false,
+  onAiImageEnabledChange,
+  studioAiEnabled,
 }) => {
   const { t } = useTranslation();
   if (!isOpen) return null;
@@ -250,6 +259,21 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               />
             </div>
           </div>
+
+          {onAiImageEnabledChange && (
+            <div className='flex flex-col gap-2'>
+              <h4 className='font-semibold text-studio-ink pb-1 border-b border-studio-line-soft text-sm'>
+                {t('workspace.seriesModals.sectionAiImage')}
+              </h4>
+              <AiImageSeriesSwitch
+                checked={aiImageEnabled}
+                onChange={onAiImageEnabledChange}
+                studioAiEnabled={studioAiEnabled}
+                disabled={creating}
+                testId='create-series-ai-image-switch'
+              />
+            </div>
+          )}
 
           <div className='pt-3 border-t border-studio-line-soft flex items-center justify-end gap-2.5'>
             <button

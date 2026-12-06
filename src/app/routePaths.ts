@@ -269,12 +269,37 @@ export const buildTaskReviewUrl = (
 export const buildBibleUrl = (
   workspaceId: string,
   seriesId: string,
-  params?: { entry?: string | null; search?: string | null },
+  params?: {
+    entry?: string | null;
+    search?: string | null;
+    /** Mở thẳng khung Chi tiết của mục (mọi vai), kèm `revisionId` để chọn đúng thời kỳ. */
+    entityId?: string | null;
+    revisionId?: string | null;
+  },
 ): string => {
   const query = new URLSearchParams();
   if (params?.entry) query.set('entry', params.entry);
+  if (params?.entityId) query.set('entityId', params.entityId);
+  if (params?.entityId && params.revisionId) query.set('revisionId', params.revisionId);
   if (params?.search) query.set('search', params.search);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'bible'), query);
+};
+
+/**
+ * Q45 (Plan 19): màn "AI sinh ảnh" của Series. Editor mở AI Studio (sinh/chốt ảnh panel), Producer xem trạng thái và tiến độ.
+ * `chapter` / `page` (số trang) / `panel` (id) chỉ màn của Editor đọc.
+ */
+export const buildSeriesAiImagesUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: { chapter?: string | null; page?: number | string | null; panel?: string | null },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapter) query.set('chapter', params.chapter);
+  if (params?.chapter && params.page != null && params.page !== '')
+    query.set('page', String(params.page));
+  if (params?.chapter && params.panel) query.set('panel', params.panel);
+  return withQuery(buildSeriesPath(workspaceId, seriesId, 'ai-images'), query);
 };
 
 /*

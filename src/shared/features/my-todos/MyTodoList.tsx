@@ -31,6 +31,7 @@ const groupTone: Record<MyTodoDueGroup, string> = {
 
 const stateOf = (todo: MyTodo): { key: string; tone: SurfaceTone } | null => {
   if (todo.bucket === 'rework') return { key: 'rework', tone: 'danger' };
+  if (todo.bibleCell?.kind === 'EditorLock') return { key: 'toLock', tone: 'warning' };
   if (todo.bucket === 'toReview' && todo.kind === 'review')
     return { key: 'toReview', tone: 'warning' };
   if (todo.waitingReview) return { key: 'waitingReview', tone: 'info' };
@@ -38,6 +39,7 @@ const stateOf = (todo: MyTodo): { key: string; tone: SurfaceTone } | null => {
 };
 
 const actionOf = (todo: MyTodo): string => {
+  if (todo.kind === 'bible') return 'openBible';
   if (todo.kind === 'edition') return 'openTranslation';
   if (todo.kind === 'review') return 'review';
   if (todo.bucket === 'rework') return 'fix';
@@ -86,14 +88,29 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
           <ul className='space-y-2'>
             {items.map((todo) => {
               const state = stateOf(todo);
-              const meta = [
-                todo.edition
-                  ? `${todo.edition.originalLanguage.toUpperCase()} → ${todo.edition.languageCode.toUpperCase()}`
-                  : workStageLabel(todo.stageName, lang),
-                todo.pages.length > 0
-                  ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
-                  : '',
-              ].filter(Boolean);
+              const cell = todo.bibleCell;
+              const meta = cell
+                ? [
+                    t(`workspace.myTodos.bible.kind.${cell.kind}`),
+                    cell.waitingChapterNumbers.length > 0
+                      ? t('workspace.myTodos.bible.waitingChapters', {
+                          chapters: cell.waitingChapterNumbers.join(', '),
+                        })
+                      : '',
+                  ].filter(Boolean)
+                : [
+                    todo.edition
+                      ? `${todo.edition.originalLanguage.toUpperCase()} → ${todo.edition.languageCode.toUpperCase()}`
+                      : workStageLabel(todo.stageName, lang),
+                    todo.pages.length > 0
+                      ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
+                      : '',
+                  ].filter(Boolean);
+              const title = cell
+                ? `${todo.seriesTitle} · ${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`
+                : `${todo.seriesTitle} · ${t('workspace.myWorkHub.chapter', { n: todo.chapterNumber })}${
+                    todo.chapterTitle ? `: ${todo.chapterTitle}` : ''
+                  }`;
               return (
                 <li key={todo.key}>
                   <Card
@@ -102,13 +119,22 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                     data-testid={`my-todo-${todo.key}`}
                   >
                     <div className='min-w-0 flex-1'>
-                      <p className='truncate text-sm font-bold text-studio-ink'>
-                        {todo.seriesTitle} ·{' '}
-                        {t('workspace.myWorkHub.chapter', { n: todo.chapterNumber })}
-                        {todo.chapterTitle ? `: ${todo.chapterTitle}` : ''}
-                      </p>
+                      <p className='truncate text-sm font-bold text-studio-ink'>{title}</p>
                       <p className='text-xs text-studio-ink-subtle'>{meta.join(' · ')}</p>
+                      {cell && todo.note && (
+                        <p
+                          className='text-xs text-rose-700'
+                          data-testid={`my-todo-note-${todo.key}`}
+                        >
+                          {t('workspace.myTodos.bible.reworkReason', { reason: todo.note })}
+                        </p>
+                      )}
                     </div>
+                    {cell && (
+                      <Badge tone='ai' size='sm' data-testid={`my-todo-bible-chip-${todo.key}`}>
+                        {t('workspace.myTodos.bible.chip')}
+                      </Badge>
+                    )}
                     {renderExtra?.(todo)}
                     {showStudio && todo.workspaceName && (
                       <Badge tone='brand' size='sm' data-testid={`my-todo-studio-${todo.key}`}>

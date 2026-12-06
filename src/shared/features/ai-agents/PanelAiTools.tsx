@@ -14,9 +14,7 @@ import {
 } from '@/services/aiAgents.service';
 import type { AiImageLevel } from '@/services/series.service';
 import type { AiImageTool } from '@/services/pipeline.service';
-import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 import { AiAssistPanel } from './AiAssistPanel';
-import { AiImageDraftsSection } from './AiImageDraftsSection';
 import { SuggestionCard } from './SuggestionCard';
 import { Spinner } from '@/shared/ui';
 
@@ -24,7 +22,6 @@ interface PanelAiToolsProps {
   seriesId: string;
   chapterId: string;
   panelId: string;
-  panelLabel?: string;
   /** Scene của Panel; workflow Artist cần Scene có layout đã duyệt. */
   sceneId?: string | null;
   chapterVersion: number;
@@ -32,13 +29,7 @@ interface PanelAiToolsProps {
   nameById: Record<string, string>;
   /** Mức AI sinh ảnh của Series (TASK-425.10). Khi truyền, bật màn hai cột Thủ công | Nháp AI. */
   aiImageLevel?: AiImageLevel;
-  currentStageId?: string | null;
-  currentStageName?: string | null;
   currentStageTool?: AiImageTool;
-  manualVersions?: AssetReferenceDto[];
-  pagePanels?: PanelDto[];
-  canRestoreArtwork?: boolean;
-  onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
   /** TASK-429: 'inspector' khi nằm trong tab AI của Inspector bên phải (xếp 1 cột gọn, bỏ cột Thủ công trùng lặp). */
   layout?: 'inline' | 'inspector';
   /** Tải lại artwork / dữ liệu bàn vẽ sau khi Chấp nhận / Dùng nháp. */
@@ -54,19 +45,12 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
   seriesId,
   chapterId,
   panelId,
-  panelLabel,
   sceneId,
   chapterVersion,
   readingDirection,
   nameById,
   aiImageLevel,
-  currentStageId,
-  currentStageName,
   currentStageTool,
-  manualVersions = [],
-  pagePanels = [],
-  canRestoreArtwork = false,
-  onPreviewArtwork,
   layout = 'inline',
   onReload,
   embedded = false,
@@ -171,25 +155,6 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
           busy={deciding}
           nameById={nameById}
           onDecide={(decision, reason) => void decide(decision, reason)}
-        />
-      )}
-      {aiImageLevel && aiImageLevel !== 'Off' && (
-        <AiImageDraftsSection
-          seriesId={seriesId}
-          chapterId={chapterId}
-          panelId={panelId}
-          panelLabel={panelLabel}
-          aiImageLevel={aiImageLevel}
-          currentStageId={currentStageId}
-          currentStageName={currentStageName}
-          currentStageTool={currentStageTool}
-          manualVersions={manualVersions}
-          pagePanels={pagePanels}
-          canRestoreArtwork={canRestoreArtwork}
-          nameById={nameById}
-          singleColumn={isInspector}
-          onReload={onReload}
-          onPreviewArtwork={onPreviewArtwork}
         />
       )}
       {promptOpen && sceneId && (

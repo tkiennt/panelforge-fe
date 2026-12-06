@@ -43,6 +43,40 @@ const baseEntity: ChapterCastItemDto = {
 };
 
 describe('ChapterCastEntityCard', () => {
+  it('chương kế thừa hiện đúng bản đang gắn trong ô chọn và ẩn bản nháp cũ dưới bản đã khoá', () => {
+    const entity: ChapterCastItemDto = {
+      ...baseEntity,
+      boundRevision: { ...baseEntity.boundRevision!, revisionId: 'r-v2', versionNumber: 2 },
+      availableRevisions: [
+        {
+          revisionId: 'r-v2',
+          versionNumber: 2,
+          variantLabel: 'Mặc định',
+          status: 'CanonLocked',
+          isCanonLocked: true,
+        },
+        {
+          revisionId: 'r-v1',
+          versionNumber: 1,
+          variantLabel: 'Mặc định',
+          status: 'Draft',
+          isCanonLocked: false,
+        },
+        {
+          revisionId: 'r-skip',
+          versionNumber: 3,
+          variantLabel: 'Timeskip',
+          status: 'Draft',
+          isCanonLocked: false,
+        },
+      ],
+    };
+    render(<ChapterCastEntityCard entity={entity} canEdit onChangeRevision={vi.fn()} />);
+    expect(screen.getByRole('combobox')).toHaveValue('r-v2');
+    expect(screen.queryByRole('option', { name: /v1/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Timeskip/ })).toBeInTheDocument();
+  });
+
   it('hiện nguồn kế thừa từ chương trước', () => {
     render(<ChapterCastEntityCard entity={baseEntity} canEdit={false} />);
     expect(screen.getByText('Kế thừa từ chương 2')).toBeInTheDocument();
@@ -73,14 +107,14 @@ describe('ChapterCastEntityCard', () => {
     );
 
     const select = screen.getByRole('combobox');
-    expect(select).toHaveValue('');
+    expect(select).toHaveValue('r-def');
     fireEvent.change(select, { target: { value: '__new-era__' } });
     fireEvent.change(screen.getByLabelText(/Tên thời kỳ/), { target: { value: '  Timeskip  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     expect(onCreateEra).toHaveBeenCalledWith('naruto', { stageName: 'Timeskip' });
     expect(await screen.findByText('Tên thời kỳ đã tồn tại.')).toBeInTheDocument();
-    expect(select).toHaveValue('');
+    expect(select).toHaveValue('r-def');
     expect(onChange).not.toHaveBeenCalled();
   });
 

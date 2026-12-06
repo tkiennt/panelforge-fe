@@ -53,6 +53,7 @@ import {
   writableChapters,
 } from '@/shared/lib/personalWork';
 import { lotHref } from '@/shared/views/myWorkItems';
+import { todosFromBibleCells, type MyTodo } from '@/shared/lib/myTodos';
 import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
 import {
   formatChapterLabel,
@@ -107,6 +108,8 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   const [gridReviewItems, setGridReviewItems] = useState<TaskGridReviewItemDto[]>([]);
   const [artistDesignQueue, setArtistDesignQueue] = useState<BibleDesignQueueItemDto[]>([]);
   const [editionTasks, setEditionTasks] = useState<EditionTaskDto[]>([]);
+  const [editorBibleTodos, setEditorBibleTodos] = useState<MyTodo[]>([]);
+  const isEditor = normalizedRole === 'EDITOR';
 
   const highlightedId = searchParams.get('taskId') || searchParams.get('assignmentId');
   const chaptersRef = useRef<ChapterDto[]>([]);
@@ -142,6 +145,31 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       cancelled = true;
     };
   }, [isArtist, seriesId]);
+
+  // TASK-44.3: Editor thấy hàng "Chờ khoá Canon" của series, cùng nguồn ô việc Bible với /me/work.
+  useEffect(() => {
+    if (!isEditor || !seriesId || typeof bibleService.getBibleWorkCells !== 'function') {
+      setEditorBibleTodos([]);
+      return;
+    }
+    let cancelled = false;
+    bibleService
+      .getBibleWorkCells(seriesId, true)
+      .then((cells) => {
+        if (cancelled) return;
+        setEditorBibleTodos(
+          todosFromBibleCells('', cells ?? []).filter(
+            (todo) => todo.bibleCell?.kind === 'EditorLock',
+          ),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setEditorBibleTodos([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditor, seriesId]);
 
   useEffect(() => {
     if (!seriesId || !isWriter) return;
@@ -1405,6 +1433,42 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         <Alert tone='danger' className='text-xs whitespace-pre-line'>
           {error}
         </Alert>
+      )}
+
+      {isEditor && editorBibleTodos.length > 0 && (
+        <OverviewPanel
+          id='editor-bible-lock'
+          icon={<BookOpen />}
+          tone='warning'
+          title={t('myWork.editorBibleLock.title')}
+          count={editorBibleTodos.length}
+        >
+          <OverviewList>
+            {editorBibleTodos.map((todo) => {
+              const cell = todo.bibleCell!;
+              return (
+                <OverviewRow
+                  key={todo.key}
+                  to={todo.href}
+                  leading={<Palette aria-hidden='true' />}
+                  title={`${cell.entryName ?? ''}${cell.stageName ? ` · ${cell.stageName}` : ''}`}
+                  meta={
+                    cell.waitingChapterNumbers.length > 0
+                      ? t('myWork.editorBibleLock.waitingChapters', {
+                          chapters: cell.waitingChapterNumbers.join(', '),
+                        })
+                      : t('myWork.editorBibleLock.noChapter')
+                  }
+                  status={
+                    <Badge tone='ai' size='sm'>
+                      {t('workspace.myTodos.bible.chip')}
+                    </Badge>
+                  }
+                />
+              );
+            })}
+          </OverviewList>
+        </OverviewPanel>
       )}
 
       {highlightedId &&

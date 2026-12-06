@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import { BibleEntity } from '@/types';
 import { BibleEntryDto, BibleEntryRevisionDto, bibleService } from '@/services/bible.service';
+import { seriesService } from '@/services/series.service';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt, className, 'data-testid': testId, ...props }: any) => (
@@ -1284,5 +1285,178 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.queryByRole('button', { name: /Tạo bản nháp mới/i })).not.toBeInTheDocument();
       expect(screen.queryByTestId('add-new-variant-btn')).not.toBeInTheDocument();
     });
+  });
+
+  it('Writer xác nhận tạo hình bản concept đang chờ (Q20) và Editor thấy dấu xác nhận', async () => {
+    const submitted: BibleEntryRevisionDto = {
+      id: 'rev-endorse',
+      bibleEntryId: mockEntityWithImage.id,
+      versionNumber: 2,
+      summary: 'Concept',
+      snapshotJson: '{}',
+      contentHash: 'hash-endorse',
+      stageName: 'Mặc định',
+      isInitialVersion: false,
+      createdAt: '2026-11-02T10:00:00Z',
+      isLocked: false,
+      reviewStatus: 'ConceptSubmitted',
+      conceptImageUrl: 'https://example.com/concept.png',
+    };
+    const entry: BibleEntryDto = { ...mockRawEntry, effectiveRevision: submitted };
+    vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([submitted]);
+    const endorse = vi.spyOn(bibleService, 'endorseRevision').mockResolvedValue({
+      ...submitted,
+      writerEndorsement: { endorsed: true, endorsedByName: 'Writer A' },
+    });
+
+    const { unmount } = render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isWriter
+        seriesId='ser-1'
+        rawEntry={entry}
+        latestSavedRevision={submitted}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('detail-writer-endorse-btn'));
+    await waitFor(() => expect(endorse).toHaveBeenCalledWith('ser-1', 'rev-endorse', true));
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-writer-endorse-btn')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    unmount();
+
+    const endorsed = { ...submitted, writerEndorsement: { endorsed: true } };
+    vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([endorsed]);
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isEditor
+        canEndorse
+        seriesId='ser-1'
+        rawEntry={{ ...entry, effectiveRevision: endorsed }}
+        latestSavedRevision={endorsed}
+      />,
+    );
+    expect(screen.queryByTestId('detail-writer-endorse-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('detail-writer-endorsed-badge')).toBeInTheDocument();
+  });
+  it('TASK-44.7: Editor giao người vẽ theo thời kỳ, Artist khác người được giao bị chặn nộp', async () => {
+    const rework: BibleEntryRevisionDto = {
+      id: 'rev-rework',
+      bibleEntryId: mockEntityWithImage.id,
+      versionNumber: 3,
+      summary: 'Sửa áo',
+      snapshotJson: '{}',
+      contentHash: 'hash-rework',
+      stageName: 'Mặc định',
+      isInitialVersion: false,
+      createdAt: '2026-11-02T10:00:00Z',
+      isLocked: false,
+      reviewStatus: 'ReworkRequired',
+      conceptImageUrl: 'https://example.com/concept.png',
+    };
+    const entry: BibleEntryDto = {
+      ...mockRawEntry,
+      effectiveRevision: rework,
+      assignedArtistUserId: 'artist-a',
+      assignmentDueDate: '2026-12-20',
+    };
+    vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([rework]);
+    vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([
+      {
+        id: 'm1',
+        seriesId: 'ser-1',
+        userId: 'artist-a',
+        fullName: 'Họa sĩ A',
+        email: '',
+        seriesRole: 'Artist',
+        joinedAt: '',
+      },
+      {
+        id: 'm2',
+        seriesId: 'ser-1',
+        userId: 'artist-b',
+        fullName: 'Họa sĩ B',
+        email: '',
+        seriesRole: 'Artist',
+        joinedAt: '',
+      },
+      {
+        id: 'm3',
+        seriesId: 'ser-1',
+        userId: 'writer-1',
+        fullName: 'Writer',
+        email: '',
+        seriesRole: 'Writer',
+        joinedAt: '',
+      },
+    ]);
+    const assign = vi.spyOn(bibleService, 'assignDesign').mockResolvedValue([
+      {
+        entryId: entry.id,
+        revisionId: 'rev-rework',
+        assignedArtistUserId: 'artist-b',
+        assignmentDueDate: '2026-12-24',
+      },
+    ]);
+
+    const { unmount } = render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isEditor
+        seriesId='ser-1'
+        rawEntry={entry}
+        latestSavedRevision={rework}
+      />,
+    );
+    // Thời kỳ chưa giao riêng → đi theo người vẽ của cả mục.
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-design-assignee')).toHaveTextContent('Họa sĩ A'),
+    );
+    expect(screen.getByTestId('detail-assign-era')).toHaveTextContent('Họa sĩ A');
+    const eraSelect = screen.getByTestId('detail-assign-era-artist');
+    expect(within(eraSelect).queryByText('Writer')).not.toBeInTheDocument();
+    fireEvent.change(eraSelect, { target: { value: 'artist-b' } });
+    fireEvent.change(screen.getByTestId('detail-assign-era-due'), {
+      target: { value: '2026-12-24' },
+    });
+    fireEvent.click(screen.getByTestId('detail-assign-era-save'));
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith('ser-1', [
+        {
+          entryId: entry.id,
+          revisionId: 'rev-rework',
+          artistUserId: 'artist-b',
+          dueDate: '2026-12-24',
+        },
+      ]),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-design-assignee')).toHaveTextContent('Họa sĩ B'),
+    );
+    unmount();
+
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isArtist
+        currentUserId='artist-b'
+        seriesId='ser-1'
+        rawEntry={entry}
+        latestSavedRevision={rework}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-artist-not-assignee')).toHaveTextContent('Họa sĩ A'),
+    );
+    expect(screen.getByTestId('detail-artist-rework-btn')).toBeDisabled();
+    expect(screen.queryByTestId('detail-assign-entry')).not.toBeInTheDocument();
   });
 });

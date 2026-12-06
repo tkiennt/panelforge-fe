@@ -816,5 +816,170 @@
     "clearSearch": "Clear",
     "errorTitle": "Could not load chapters",
     "retry": "Retry"
+  },
+  "aiStudio": {
+    "switch": {
+      "label": "Use AI image generation for this series",
+      "hint": "When on, Editors generate text-free panel images from the script and Bible, then pick one as the main image. Producers review chapters as usual.",
+      "studioOff": "AI is off for this studio. Turn it on under the studio's Storage & AI first.",
+      "on": "On",
+      "off": "Off",
+      "legacySuggest": "This series uses the old \"Suggest only\" mode. Turn the switch on to move to AI image generation, or off to stop it.",
+      "legacySuggestShort": "Suggest only (old mode)"
+    },
+    "state": {
+      "empty": "No image",
+      "running": "Generating",
+      "ready": "To pick",
+      "chosen": "Chosen",
+      "failed": "Failed"
+    },
+    "draftStatus": {
+      "Queued": "Queued",
+      "Running": "Generating",
+      "Ready": "Ready",
+      "Failed": "Failed",
+      "Used": "Main image",
+      "Discarded": "Discarded"
+    },
+    "panels": {
+      "empty": "This page has no panels yet.",
+      "listLabel": "Panels",
+      "panelLabel": "Panel {num}"
+    },
+    "editor": {
+      "title": "AI images",
+      "description": "Pick a panel, generate images from the script and choose one as the main image. Images have no text; the Letterer adds dialogue later.",
+      "offTitle": "AI images are off for this series",
+      "offDescription": "The Producer needs to turn AI on in Series settings first.",
+      "noChapters": "This series has no chapters yet.",
+      "noPages": "This chapter has no pages yet.",
+      "chapter": "Chapter",
+      "page": "Page",
+      "chapterOption": "Chapter {num}",
+      "pageOption": "Page {num}",
+      "pageProgress": "{done}/{total} panels chosen",
+      "returnedTitle": "The Producer requested changes on page {page}"
+    },
+    "viewer": {
+      "noPanel": "Pick a panel on the left.",
+      "heading": "Page {page} · Panel {panel}",
+      "imageAlt": "AI image for panel {panel}",
+      "queued": "Queued, position {pos}",
+      "running": "Generating image…",
+      "empty": "This panel has no AI image yet. Press Generate on the right.",
+      "filmstrip": "Images generated for this panel"
+    },
+    "inspector": {
+      "script": "Panel script",
+      "direction": "Art direction",
+      "noScript": "This panel has no script lines.",
+      "textFreeNote": "Generated images contain no balloons or text.",
+      "prompt": "Prompt",
+      "previewPrompt": "Preview prompt",
+      "instruction": "Extra note for the AI",
+      "instructionHint": "For example: low camera angle, evening light.",
+      "editablePrompt": "Editable part of the prompt",
+      "lockedConstraints": "Fixed constraints (not editable)",
+      "generate": "Generate image",
+      "generating": "Generating…",
+      "decide": "Selected image",
+      "pickDraft": "No image to pick yet.",
+      "outdated": "Script changed after generation",
+      "use": "Use as main image",
+      "discard": "Discard"
+    },
+    "provenance": {
+      "model": "Model",
+      "seed": "Seed",
+      "createdAt": "Generated",
+      "instruction": "Note"
+    },
+    "toast": {
+      "queued": "Image generation requested",
+      "used": "Main image set for this panel",
+      "previewFailed": "Couldn't preview the prompt",
+      "generateFailed": "Couldn't generate the image",
+      "useFailed": "Couldn't set the main image",
+      "discardFailed": "Couldn't discard the image"
+    },
+    "outdated": {
+      "title": "Image is based on an older script",
+      "description": "The panel's description or characters changed after this image was generated. Use it as the main image anyway?",
+      "confirm": "Use anyway"
+    },
+    "producer": {
+      "title": "AI images",
+      "description": "Track AI image generation for this series. Editors generate and choose panel images; you review chapters as usual.",
+      "openSettings": "Turn on/off in Series settings",
+      "offTitle": "AI images are off for this series",
+      "offDescription": "Turn it on in Series settings so Editors can generate panel images with AI.",
+      "status": "Status",
+      "model": "Image model:",
+      "modelUnpinned": "not pinned (pinned on first generation)",
+      "flowTitle": "Who does what",
+      "flowBody": "Editors generate text-free images for each panel and choose one as the main image. You approve or request changes page by page; whoever generated or chose the images can't approve them (BR-06). The chapter passes its review gate once every page is approved.",
+      "chapters": "Chapters",
+      "pagesCount": "{count} pages",
+      "chaptersHint": "Click a chapter to open its review queue.",
+      "colChapter": "Chapter",
+      "colPanels": "Panels with image",
+      "colAwaiting": "Awaiting review",
+      "colReturned": "Changes requested",
+      "colApproved": "Pages approved"
+    },
+    "pageState": {
+      "Empty": "No image",
+      "InProgress": "In progress",
+      "AwaitingReview": "Awaiting review",
+      "ChangesRequested": "Changes requested",
+      "Approved": "Approved"
+    },
+    "review": {
+      "title": "Review AI images by page",
+      "pagesLabel": "Pages of this chapter",
+      "imagesLabel": "Main image of each panel",
+      "noteLabel": "Reason for changes",
+      "noteHint": "Required when requesting changes. The Editor sees this note on the AI images screen.",
+      "approve": "Approve page",
+      "requestChanges": "Request changes",
+      "approvedToast": "Approved AI images of page {page}",
+      "returnedToast": "Requested changes on page {page}",
+      "failed": "Couldn't save the decision",
+      "latest": {
+        "Approved": "Approved at {at}",
+        "ChangesRequested": "Changes requested at {at}"
+      }
+    },
+    "tabs": {
+      "panels": "Panel images",
+      "bible": "Bible model sheets",
+      "label": "AI Studio mode"
+    },
+    "bible": {
+      "entry": "Bible entry",
+      "noEntries": "The Bible has no Character, Location or Prop entries defined by the Writer yet.",
+      "description": "Writer's description",
+      "instruction": "Extra request (optional)",
+      "instructionPlaceholder": "e.g. add a winter coat, low-angle view",
+      "generate": "Generate model sheet",
+      "use": "Submit as concept",
+      "discard": "Discard",
+      "note": "The image is submitted as the concept of the current Bible revision. Another Editor must confirm it to lock canon (BR-06).",
+      "locked": "The current revision is canon-locked. The Writer must create a replacement revision before a new design can be submitted.",
+      "empty": "No model sheets for this entry yet.",
+      "imageAlt": "Model sheet for {name}",
+      "usedBadge": "Submitted",
+      "category": {
+        "Character": "Character",
+        "Location": "Location",
+        "Prop": "Prop"
+      },
+      "toast": {
+        "queued": "Model sheet queued.",
+        "used": "Model sheet submitted as concept.",
+        "failed": "Action failed"
+      }
+    }
   }
 }

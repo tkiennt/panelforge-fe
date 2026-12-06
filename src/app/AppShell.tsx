@@ -91,6 +91,7 @@ import {
 } from './routePaths';
 import { studioSwitchPath } from './navSwitchTargets';
 import { SeriesSwitcher } from './SeriesSwitcher';
+import { isMyBibleTodoCell } from '@/shared/lib/myTodos';
 import {
   computeProducerChaptersList,
   getDefaultChapter,
@@ -334,13 +335,23 @@ export function AppShell({
   });
 
   const listsOwnSeries = isCreatorRole || effectiveRole === 'MEMBER';
-  const { todos, isLoading: todosLoading, isError: todosError } = useMyTodos(
-    isAccountLevel || Boolean(workspaceId && listsOwnSeries),
-  );
+  const {
+    todos,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos(isAccountLevel || Boolean(workspaceId && listsOwnSeries));
   const { data: myStudioSeries = [] } = useQuery({
     queryKey: ['me', 'series', workspaceId],
     queryFn: () => seriesService.getMySeries(workspaceId),
     enabled: Boolean(workspaceId && listsOwnSeries && !isSeriesContext),
+    staleTime: 60 * 1000,
+  });
+
+  // Q45: mục "AI sinh ảnh" chỉ hiện khi Series đang bật AI (cùng khoá cache với màn Cài đặt Series)
+  const { data: currentSeriesDetail } = useQuery({
+    queryKey: ['series', seriesId],
+    queryFn: () => seriesService.getSeriesById(seriesId!),
+    enabled: Boolean(seriesId && (isProducer || isEditor)),
     staleTime: 60 * 1000,
   });
 
@@ -400,18 +411,14 @@ export function AppShell({
   const currentChapter = sidebarChapters.find((c) => c.id === chapterId);
   const currentChapterPhase = currentChapter ? chapterStatusToPhase(currentChapter.status) : null;
 
-  const { data: bibleDesignQueue = [] } = useQuery({
-    queryKey: ['bible-design-queue', seriesId],
-    queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
-    enabled: Boolean((isEditor || isLetterer || isArtist) && isSeriesContext && seriesId),
+  // TASK-44.4: badge Bible = số thẻ Bible của tôi, cùng nguồn ô việc với Bảng việc và Việc của tôi.
+  const { data: myBibleCells } = useQuery({
+    queryKey: ['bible-work-cells', seriesId, 'mine'],
+    queryFn: () => bibleService.getBibleWorkCells(seriesId!, true),
+    enabled: Boolean(!isProducer && isSeriesContext && seriesId),
     staleTime: 30 * 1000,
   });
-  const hasPendingBibleItems = (bibleDesignQueue ?? []).some(
-    (b) => b.reviewStatus === 'ConceptSubmitted' || (b.reviewStatus as unknown) === 2,
-  );
-  const hasBibleItemsToDraw = (bibleDesignQueue ?? []).some(
-    (b) => b.reviewStatus === 'Draft' || b.reviewStatus === 'ReworkRequired',
-  );
+  const myBibleCount = myBibleCells ? myBibleCells.filter(isMyBibleTodoCell).length : undefined;
 
   const { data: accountStudios = [] } = useQuery({
     queryKey: ['workspaces', 'mine'],
@@ -450,7 +457,10 @@ export function AppShell({
           name: ws.name,
           count: countsReady ? todoCounts.byStudio.get(ws.id) : undefined,
         })),
-        counts: { myWork: countsReady ? todos.length : undefined, notifications: unreadNotifications },
+        counts: {
+          myWork: countsReady ? todos.length : undefined,
+          notifications: unreadNotifications,
+        },
         canCreateStudio: currentUser.canCreateStudio,
       });
     }
@@ -537,14 +547,11 @@ export function AppShell({
         people: navRole === 'PRODUCER' ? workspaceMembers.length : undefined,
         chapterProduction: productionCount,
       },
-      bible:
-        navRole === 'PRODUCER'
-          ? { pending: hasPendingBible }
-          : {
-              pending: navRole !== 'ARTIST' && hasPendingBibleItems,
-              needsDrawing: navRole === 'ARTIST' && hasBibleItemsToDraw,
-            },
+      bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
+      aiImage: Boolean(
+        currentSeriesDetail?.aiImageLevel && currentSeriesDetail.aiImageLevel !== 'Off',
+      ),
     });
   };
 

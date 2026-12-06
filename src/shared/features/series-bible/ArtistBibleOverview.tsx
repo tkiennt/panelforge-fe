@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Plus,
   ShieldCheck,
   User,
+  UserPlus,
   Wrench,
 } from 'lucide-react';
 import type { BibleEntity } from '@/types';
@@ -21,6 +22,8 @@ import type {
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
+import { Button } from '@/shared/ui';
+import { BibleAssignDesignModal } from './BibleDesignAssignment';
 
 interface ArtistBibleOverviewProps {
   role?: 'artist' | 'writer' | 'editor';
@@ -36,6 +39,9 @@ interface ArtistBibleOverviewProps {
     total: number;
   };
   onOpenEntity: (entity: BibleEntity, revisionId?: string) => void;
+  /** TASK-44.7: Editor giao người vẽ ngay từ hàng đợi (cần seriesId). */
+  seriesId?: string | null;
+  onDesignAssigned?: () => void;
 }
 
 const cardClass =
@@ -67,8 +73,12 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
   designQueue,
   stats,
   onOpenEntity,
+  seriesId,
+  onDesignAssigned,
 }) => {
   const { t } = useTranslation();
+  const [assignOpen, setAssignOpen] = useState(false);
+  const canAssign = role === 'editor' && Boolean(seriesId);
   const copyKey =
     role === 'writer' ? 'writerOverview' : role === 'editor' ? 'editorOverview' : 'artistOverview';
   const copy = (key: string, values?: Record<string, string | number>) =>
@@ -143,6 +153,18 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
         <h2 className={headClass}>
           <Palette className='size-4 text-orange-600' aria-hidden='true' />
           {copy('queueTitle')}
+          {canAssign && designQueue.length > 0 && (
+            <Button
+              size='sm'
+              variant='secondary'
+              className='ml-auto'
+              leadingIcon={<UserPlus className='size-4' />}
+              onClick={() => setAssignOpen(true)}
+              data-testid='bible-assign-design-open'
+            >
+              {t('bible.assignDesign.openBtn')}
+            </Button>
+          )}
         </h2>
         <div className='grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start'>
           <div className='min-w-0 space-y-2'>
@@ -200,6 +222,20 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                           >
                             {item.variantLabel || item.stageName || copy('defaultVariant')}
                             {item.versionNumber ? ` · v${item.versionNumber}` : ''}
+                            {item.assignedArtistName && (
+                              <span
+                                className='ml-1 font-normal text-studio-ink-muted'
+                                data-testid={`queue-assignee-${item.revisionId || entryId}`}
+                              >
+                                ·{' '}
+                                {t('bible.assignDesign.assigneeChip', {
+                                  name: item.assignedArtistName,
+                                })}
+                                {item.assignmentDueDate
+                                  ? ` · ${t('bible.assignDesign.dueChip', { due: item.assignmentDueDate })}`
+                                  : ''}
+                              </span>
+                            )}
                           </span>
                         ))}
                         {primaryItem.waitingChapterNumbers?.length ? (
@@ -357,6 +393,18 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
           </div>
         )}
       </section>
+      {canAssign && seriesId && (
+        <BibleAssignDesignModal
+          isOpen={assignOpen}
+          seriesId={seriesId}
+          items={designQueue}
+          onClose={() => setAssignOpen(false)}
+          onAssigned={() => {
+            setAssignOpen(false);
+            onDesignAssigned?.();
+          }}
+        />
+      )}
     </div>
   );
 };

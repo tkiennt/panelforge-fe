@@ -127,6 +127,7 @@ export const StudioOverviewView: React.FC = () => {
   // Pipeline Templates (B1 / UC-03)
   const [pipelineTemplates, setPipelineTemplates] = useState<PipelineTemplateDto[]>([]);
   const [newSeriesTemplateId, setNewSeriesTemplateId] = useState('');
+  const [newSeriesAiImage, setNewSeriesAiImage] = useState(false);
 
   // Edit Series Modal State (F5)
   const [editingSeries, setEditingSeries] = useState<SeriesDto | null>(null);
@@ -424,6 +425,7 @@ export const StudioOverviewView: React.FC = () => {
         synopsis: newSeriesSynopsis.trim() || undefined,
         storyArc: newSeriesStoryArc.trim() || undefined,
         pipelineTemplateId: newSeriesTemplateId || undefined,
+        aiImageLevel: newSeriesAiImage ? 'DraftPerStep' : 'Off',
       });
 
       setSeriesList((prev) => [created, ...prev]);
@@ -438,6 +440,7 @@ export const StudioOverviewView: React.FC = () => {
       setNewSeriesFormat('WEBTOON');
       setNewSeriesDirection(2);
       setNewSeriesTemplateId('');
+      setNewSeriesAiImage(false);
       showToast(
         t('workspace.overviewView.createSeriesSuccessTitle'),
         t('workspace.overviewView.createSeriesSuccessDesc', { title: created.title }),
@@ -962,6 +965,9 @@ export const StudioOverviewView: React.FC = () => {
           templateId={newSeriesTemplateId}
           onTemplateIdChange={setNewSeriesTemplateId}
           creating={creatingSeries}
+          aiImageEnabled={newSeriesAiImage}
+          onAiImageEnabledChange={setNewSeriesAiImage}
+          studioAiEnabled={workspaceUsage?.aiEnabled}
         />
 
         {/* UC-03: Series Pipeline Configuration Modal */}

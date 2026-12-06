@@ -393,7 +393,8 @@
     },
     "startProduction": {
       "loadError": "Lỗi nạp dữ liệu kiểm tra Gate 1",
-      "submitError": "Không thể bắt đầu sản xuất chương."
+      "submitError": "Không thể bắt đầu sản xuất chương.",
+      "aiSeriesNote": "Series này dùng AI sinh ảnh: có thể bắt đầu sản xuất mà không giao Artist/Letterer. Khi đó Editor làm ảnh trên màn AI sinh ảnh và bạn duyệt từng trang ở đó."
     },
     "previewLinks": {
       "toastCreatedTitle": "Đã tạo link xem thử",

@@ -33,6 +33,8 @@ import { Alert, Badge, Card, Modal, Spinner } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
+import { BibleAssigneeRow } from './BibleDesignAssignment';
+import { effectiveDesignAssignee, useSeriesArtists } from './bibleDesignAssignee';
 import { getCategoryLabel } from './bibleCategory';
 import {
   SPEC_SCHEMA,
@@ -646,9 +648,73 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     if (conceptFileInputRef.current) conceptFileInputRef.current.value = '';
   }, [conceptTarget]);
 
+  // TASK-44.7: người vẽ được giao (cả mục / từng thời kỳ). Editor giao, Artist khác người được giao bị chặn nộp.
+  const canAssignDesign = isEditorUser && !isProducerUser && Boolean(seriesId);
+  const { artists: seriesArtists, nameOf: artistNameOf } = useSeriesArtists(
+    seriesId,
+    canAssignDesign || isArtistUser || isEditorUser,
+  );
+  const [entryAssignment, setEntryAssignment] = useState<{
+    assignedArtistUserId: string | null;
+    assignmentDueDate: string | null;
+  } | null>(null);
+  useEffect(() => setEntryAssignment(null), [entity.id, rawEntry?.assignedArtistUserId]);
+  const entryAssignee = entryAssignment ?? {
+    assignedArtistUserId: rawEntry?.assignedArtistUserId ?? null,
+    assignmentDueDate: rawEntry?.assignmentDueDate ?? null,
+  };
+  const designAssignee = effectiveDesignAssignee(entryAssignee, activeRevision);
+  const designAssigneeName = designAssignee
+    ? (artistNameOf(designAssignee.userId) ?? t('bible.assignDesign.unassigned'))
+    : null;
+  const artistBlockedReason =
+    isArtistUser && designAssignee && currentUserId && designAssignee.userId !== currentUserId
+      ? t('bible.assignDesign.notAssignee', { name: designAssigneeName ?? '' })
+      : null;
+
+  const handleAssignDesign = async (
+    revisionId: string | null,
+    artistUserId: string | null,
+    dueDate: string | null,
+  ) => {
+    if (!seriesId) return;
+    try {
+      const [result] = await bibleService.assignDesign(seriesId, [
+        { entryId: entity.id, revisionId, artistUserId, dueDate },
+      ]);
+      const next = {
+        assignedArtistUserId: result?.assignedArtistUserId ?? artistUserId,
+        assignmentDueDate: result?.assignmentDueDate ?? (artistUserId ? dueDate : null),
+      };
+      if (revisionId) {
+        setAllRevisions((prev) => {
+          const base = prev.some((r) => r.id === revisionId)
+            ? prev
+            : activeRevision
+              ? [activeRevision, ...prev]
+              : prev;
+          return base.map((r) => (r.id === revisionId ? { ...r, ...next } : r));
+        });
+      } else {
+        setEntryAssignment(next);
+      }
+      onShowToast(t('bible.assignDesign.success'), entity.name);
+      onRefreshBible?.();
+    } catch (error) {
+      onShowToast(
+        t('errors.services.bible.assignDesignFailed'),
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  };
+
   const selectConceptFile = useCallback(
     (file?: File | null) => {
       if (!file || isSubmittingConcept) return;
+      if (artistBlockedReason) {
+        onShowToast(t('bible.assignDesign.title'), artistBlockedReason);
+        return;
+      }
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
         onShowToast(
           t('bible.detailModal.invalidImageTitle', 'Tệp không hợp lệ'),
@@ -667,6 +733,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       setConceptDraft({ file, target: conceptTarget });
     },
     [
+      artistBlockedReason,
       conceptTarget,
       isSubmittingConcept,
       onShowToast,
@@ -1344,6 +1411,32 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
   const handleRequestRework = (rev: BibleEntryRevisionDto) => {
     if (!isHistoricalConcept) onRequestRework?.(entity, rev);
+  };
+
+  // Q20 bước 2: Writer xác nhận mềm bản concept đang chờ, không chặn Editor khoá Canon.
+  const [isEndorsing, setIsEndorsing] = useState(false);
+  const handleToggleEndorse = async (rev: BibleEntryRevisionDto) => {
+    if (!seriesId || isHistoricalConcept) return;
+    const endorse = !rev.writerEndorsement?.endorsed;
+    setIsEndorsing(true);
+    try {
+      const updated = await bibleService.endorseRevision(seriesId, rev.id, endorse);
+      setAllRevisions((prev) => prev.map((r) => (r.id === rev.id ? { ...r, ...updated } : r)));
+      onShowToast(
+        endorse
+          ? t('review.bibleReview.toast.endorsed')
+          : t('review.bibleReview.toast.endorseRemoved'),
+        entity.name,
+      );
+      onRefreshBible?.();
+    } catch (error) {
+      onShowToast(
+        t('errors.services.bible.endorseRevisionFailed'),
+        error instanceof Error ? error.message : String(error),
+      );
+    } finally {
+      setIsEndorsing(false);
+    }
   };
 
   const handleLock = async (rev: BibleEntryRevisionDto) => {
@@ -2902,6 +2995,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               <div className='flex flex-col items-center gap-2 pt-2'>
                                 <button
                                   type='button'
+                                  disabled={Boolean(artistBlockedReason)}
                                   onClick={() => {
                                     if (isArtistUser) {
                                       conceptFileInputRef.current?.click();
@@ -2950,6 +3044,74 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         </div>
                       )}
 
+                      {/* TASK-44.7: người vẽ được giao + Editor giao việc */}
+                      {(designAssignee || canAssignDesign) && (
+                        <div
+                          className='space-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-warm/60 p-3'
+                          data-testid='detail-design-assignment'
+                        >
+                          {designAssignee && (
+                            <p
+                              className='text-xs font-semibold text-studio-ink'
+                              data-testid='detail-design-assignee'
+                            >
+                              {t('bible.assignDesign.assigneeChip', {
+                                name: designAssigneeName ?? '',
+                              })}
+                              {designAssignee.dueDate
+                                ? ` · ${t('bible.assignDesign.dueChip', { due: designAssignee.dueDate })}`
+                                : ''}
+                            </p>
+                          )}
+                          {canAssignDesign && (
+                            <>
+                              <BibleAssigneeRow
+                                label={t('bible.assignDesign.entryLabel')}
+                                artists={seriesArtists}
+                                initialUserId={entryAssignee.assignedArtistUserId}
+                                initialDueDate={entryAssignee.assignmentDueDate}
+                                testId='detail-assign-entry'
+                                onSave={(artistUserId, dueDate) =>
+                                  handleAssignDesign(null, artistUserId, dueDate)
+                                }
+                              />
+                              {activeRevision &&
+                                !isHistoricalConcept &&
+                                activeRevision.reviewStatus !== 'CanonLocked' && (
+                                  <BibleAssigneeRow
+                                    label={t('bible.assignDesign.eraLabel')}
+                                    hint={
+                                      !activeRevision.assignedArtistUserId &&
+                                      entryAssignee.assignedArtistUserId
+                                        ? t('bible.assignDesign.eraFallback', {
+                                            name:
+                                              artistNameOf(entryAssignee.assignedArtistUserId) ??
+                                              '',
+                                          })
+                                        : null
+                                    }
+                                    artists={seriesArtists}
+                                    initialUserId={activeRevision.assignedArtistUserId}
+                                    initialDueDate={activeRevision.assignmentDueDate}
+                                    testId='detail-assign-era'
+                                    onSave={(artistUserId, dueDate) =>
+                                      handleAssignDesign(activeRevision.id, artistUserId, dueDate)
+                                    }
+                                  />
+                                )}
+                            </>
+                          )}
+                          {artistBlockedReason && (
+                            <p
+                              className='text-xs font-semibold text-amber-800'
+                              data-testid='detail-artist-not-assignee'
+                            >
+                              {artistBlockedReason}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
                       {/* ROLE ACTIONS BAR (FOCUSED & MINIMAL) */}
                       <div className='pt-2 border-t border-studio-line-soft flex flex-wrap items-center justify-between gap-2'>
                         {/* Status indicator on the left of action bar */}
@@ -2964,8 +3126,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               {activeRevision?.reviewStatus === 'ConceptSubmitted' && (
                                 <button
                                   type='button'
+                                  disabled={Boolean(artistBlockedReason)}
+                                  title={artistBlockedReason ?? undefined}
                                   onClick={() => conceptFileInputRef.current?.click()}
-                                  className='px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer active:scale-[0.98]'
+                                  className='px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'
                                   data-testid='detail-artist-resubmit-btn'
                                 >
                                   <RotateCcw className='w-3.5 h-3.5' />
@@ -2977,8 +3141,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               {activeRevision?.reviewStatus === 'ReworkRequired' && (
                                 <button
                                   type='button'
+                                  disabled={Boolean(artistBlockedReason)}
+                                  title={artistBlockedReason ?? undefined}
                                   onClick={() => conceptFileInputRef.current?.click()}
-                                  className='px-3.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer active:scale-[0.98]'
+                                  className='px-3.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'
                                   data-testid='detail-artist-rework-btn'
                                 >
                                   <RotateCcw className='w-3.5 h-3.5' />
@@ -2989,6 +3155,46 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               )}
                             </>
                           )}
+
+                          {/* Writer soft endorsement (Q20 bước 2) */}
+                          {isWriterUser &&
+                            !isProducerUser &&
+                            !isHistoricalConcept &&
+                            seriesId &&
+                            activeRevision?.reviewStatus === 'ConceptSubmitted' && (
+                              <button
+                                type='button'
+                                disabled={isEndorsing}
+                                aria-pressed={Boolean(activeRevision.writerEndorsement?.endorsed)}
+                                onClick={() => void handleToggleEndorse(activeRevision)}
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60 ${
+                                  activeRevision.writerEndorsement?.endorsed
+                                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                }`}
+                                data-testid='detail-writer-endorse-btn'
+                              >
+                                <Check className='w-3.5 h-3.5' />
+                                <span>
+                                  {activeRevision.writerEndorsement?.endorsed
+                                    ? t('review.bibleReview.endorsedToggleBtn', {
+                                        version: activeRevision.versionNumber,
+                                      })
+                                    : t('review.bibleReview.endorseBtn')}
+                                </span>
+                              </button>
+                            )}
+
+                          {/* Editor thấy Writer đã xác nhận tạo hình */}
+                          {!isWriterUser &&
+                            activeRevision?.reviewStatus === 'ConceptSubmitted' &&
+                            activeRevision.writerEndorsement?.endorsed && (
+                              <Badge tone='success' data-testid='detail-writer-endorsed-badge'>
+                                {t('review.bibleReview.writerEndorsedBadge', {
+                                  version: activeRevision.versionNumber,
+                                })}
+                              </Badge>
+                            )}
 
                           {/* Editor Confirm (= Lock Canon) Action per Q20/Q22 */}
                           {isEditorUser &&

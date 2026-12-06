@@ -319,6 +319,7 @@ export type NotificationType =
   | 'BibleConceptSubmitted'
   | 'BibleConceptReworkRequested'
   | 'BibleCanonLocked'
+  | 'BibleDesignAssigned'
   | 'ReworkLoopWarning'
   | 'BibleChangeAffectsChapters'
   | 'AiImageQuotaWarning'
@@ -1017,6 +1018,45 @@ export interface MyWorkStudioDto {
   lots: MyTaskLotDto[];
   reviewQueue: TaskGridReviewItemDto[];
   scriptChapters?: MyScriptChapterDto[] | null;
+  /** TASK-44.2: ô việc Bible của tôi (isMine=true), cùng DTO với GET /series/{id}/bible/work-cells. */
+  bibleCells?: BibleWorkCellDto[] | null;
+}
+
+/** TASK-44.1 (plan 18 §3): 4 loại ô việc Bible suy ra từ trạng thái Bible. */
+export type BibleWorkCellKind = 'ArtistDesign' | 'EditorLock' | 'WriterComplete' | 'GateBlock';
+
+export interface BibleWorkCellDto {
+  kind: BibleWorkCellKind;
+  isMine: boolean;
+  workspaceId: string;
+  seriesId: string;
+  seriesTitle: string;
+  /** null với GateBlock. */
+  entryId: string | null;
+  /** null với GateBlock; có thể null với WriterComplete (stub chưa có bản). */
+  revisionId: string | null;
+  entryName: string | null;
+  category: 'Character' | 'Location' | 'Prop' | null;
+  stageName: string | null;
+  status: 'Draft' | 'ConceptSubmitted' | 'ReworkRequired' | null;
+  versionNumber: number | null;
+  reworkFeedback: string | null;
+  conceptEventId: string | null;
+  conceptArtistUserId: string | null;
+  conceptImageUrl: string | null;
+  waitingChapterNumbers: number[];
+  panelUsages: { chapterNumber: number; pageNumber: number; panelNumber: number }[];
+  /** Chỉ GateBlock. */
+  chapterId: string | null;
+  chapterNumber: number | null;
+  chapterTitle: string | null;
+  blockerCount: number | null;
+  earliestWaitingDueDate: string | null;
+  /** TASK-44.6: người vẽ được Editor giao (thời kỳ, nếu không có thì cả mục) và hạn. */
+  assignedArtistUserId?: string | null;
+  assignedArtistName?: string | null;
+  assignmentDueDate?: string | null;
+  updatedAt: string;
 }
 
 export interface MyScriptChapterDto {

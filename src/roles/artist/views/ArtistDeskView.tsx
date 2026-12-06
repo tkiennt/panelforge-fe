@@ -1586,17 +1586,23 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         : `/workspaces/${workspaceId}/series/${seriesId}/artist`;
     }
     return workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces';
-  }, [workspaceId, seriesId, normalizedDeskRole, currentChapterId, fromGrid, selectedPage?.pageNumber]);
+  }, [
+    workspaceId,
+    seriesId,
+    normalizedDeskRole,
+    currentChapterId,
+    fromGrid,
+    selectedPage?.pageNumber,
+  ]);
 
   const chapterPath = useMemo(() => {
     if (workspaceId && seriesId && currentChapterId) {
       return buildChapterProductionUrl(workspaceId, seriesId, {
         chapterId: currentChapterId,
         page: fromGrid ? selectedPage?.pageNumber : undefined,
-        tab:
-          fromGrid
-            ? 'grid'
-            : normalizedDeskRole === 'ARTIST'
+        tab: fromGrid
+          ? 'grid'
+          : normalizedDeskRole === 'ARTIST'
             ? 'work'
             : normalizedDeskRole === 'LETTERER'
               ? 'letter'
@@ -1604,7 +1610,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       });
     }
     return seriesPath;
-  }, [workspaceId, seriesId, currentChapterId, seriesPath, normalizedDeskRole, fromGrid, selectedPage?.pageNumber]);
+  }, [
+    workspaceId,
+    seriesId,
+    currentChapterId,
+    seriesPath,
+    normalizedDeskRole,
+    fromGrid,
+    selectedPage?.pageNumber,
+  ]);
 
   // Yêu cầu sửa của người đang làm: mình chịu trách nhiệm, hoặc gắn ô lưới mình đang giữ
   const myChangeRequests = useMemo(() => {
@@ -4189,20 +4203,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                             : 'RightToLeft'
                       }
                       nameById={aiNameById}
-                      panelLabel={t('artist.inspector.panelLabel', {
-                        panel: aiPanel.panelNumber || aiPanel.readingOrder || 1,
-                      })}
                       aiImageLevel={seriesAiImageLevel}
-                      currentStageId={currentStageId}
-                      currentStageName={currentStage?.label}
                       currentStageTool={
                         pipelineStagesMeta.find((s) => s.id === currentStageId)?.aiImageTool ??
                         'None'
                       }
-                      manualVersions={currentPageStageArtworks}
-                      pagePanels={currentPagePanels}
-                      canRestoreArtwork={canUploadCurrentPageArtwork}
-                      onPreviewArtwork={setPreviewArtwork}
                       layout='inspector'
                       embedded
                       onReload={() =>

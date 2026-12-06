@@ -57,6 +57,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   const { t, cellLabel, statusLabel, formatShort } = useBoardFormat();
   const isWaiting =
     Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
+  // TASK-44.4: thẻ Bible ghi loại việc thay cho trạng thái lưới, kèm số mục chặn Gate 1.
+  const bibleStatus = task.bibleCell
+    ? task.bibleCell.kind === 'GateBlock'
+      ? t('taskBoard.bible.gateBlock', { count: task.bibleCell.blockerCount ?? 0 })
+      : task.bibleCell.kind === 'ArtistDesign' && task.status === 'ReworkRequired'
+        ? t('taskBoard.bible.rework')
+        : t(`myTodos.bible.kind.${task.bibleCell.kind}`)
+    : null;
 
   const card = (
     <button
@@ -88,16 +96,16 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         <Badge
           tone={STATUS_TONES[task.status] ?? 'neutral'}
           className='ml-auto max-w-full px-1.5 whitespace-normal'
-          title={statusLabel(task.status)}
+          title={bibleStatus ?? statusLabel(task.status)}
           data-testid={`task-card-status-${task.taskId}`}
         >
-          <span className='min-w-0'>{statusLabel(task.status)}</span>
+          <span className='min-w-0'>{bibleStatus ?? statusLabel(task.status)}</span>
         </Badge>
       </span>
       <span className='flex min-w-0 flex-wrap items-center gap-1'>
         <StageBadge
           stageName={task.stageName}
-          kind={task.languageCode ? 'translate' : undefined}
+          kind={task.bibleCell ? 'bible' : task.languageCode ? 'translate' : undefined}
           className='px-1.5'
         />
         {(task.openChangeRequests > 0 || (task.reworkRound ?? 0) > 0) &&
