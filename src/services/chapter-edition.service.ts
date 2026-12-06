@@ -559,6 +559,9 @@ export const chapterEditionService = {
     const result = await chapterEditionService.requestTranslationBatch(chapterId, lang, pageId, [
       sourceElementId,
     ]);
+    if (!result.elements || result.elements.length === 0) {
+      throw new EditionApiError(translate('production.lettererTranslate.mtUnavailable'), 502);
+    }
     return { ...result.elements[0], provider: result.provider };
   },
 

@@ -1661,6 +1661,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         );
         effectiveSeriesId = chap?.seriesId || '';
       }
+      if (!effectiveSeriesId) {
+        throw new Error(t('taskGridV3.impactAiDecideErrorFallback'));
+      }
       const res = await aiAgentsService.review(
         effectiveSeriesId,
         suggestion.id,

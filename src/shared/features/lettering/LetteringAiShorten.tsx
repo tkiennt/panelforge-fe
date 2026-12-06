@@ -63,6 +63,8 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
         pageId,
         elementId: element.elementId,
         maxChars: parsedMaxChars,
+        revisionOfSuggestionId:
+          aiSuggestion?.status === 'ChangesRequested' ? aiSuggestion.id : undefined,
       });
       setAiSuggestion(sug);
     } catch (err: any) {
