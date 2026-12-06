@@ -1228,7 +1228,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         />
                                       </svg>
                                     )}
-                                    <span className='absolute left-1.5 top-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-xs'>
+                                    <span className='absolute left-1.5 top-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
                                       {t('seriesReader.comments.panelShort', {
                                         number: activeSelectedPanel.panelNumber,
                                       })}
@@ -1271,7 +1271,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         />
                                       </svg>
                                     )}
-                                    <span className='absolute left-1.5 top-1.5 rounded bg-stone-900/80 px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-xs'>
+                                    <span className='absolute left-1.5 top-1.5 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
                                       {t('seriesReader.comments.panelShort', {
                                         number: visibleHoveredPanel.panelNumber,
                                       })}

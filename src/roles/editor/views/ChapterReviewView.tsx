@@ -3005,7 +3005,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       data-testid='chapter-triage-reload-btn'
                       disabled={actionBusy}
                       onClick={() => void handleReloadFindings()}
-                      className='shrink-0 rounded-full border border-amber-400 bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 cursor-pointer'
+                      className='shrink-0 rounded-full border border-amber-400 bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 disabled:opacity-50 cursor-pointer'
                     >
                       {t('scriptReview.common.retry')}
                     </button>

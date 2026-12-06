@@ -5,7 +5,7 @@
     <script>
       // Đặt chế độ màu trước khi React chạy để không nháy nền sáng (khoá giống src/app/colorMode.ts).
       (function () {
-        if ('%VITE_ENABLE_DARK_MODE%' !== 'true') return;
+        if ('%VITE_ENABLE_DARK_MODE%' === 'false') return;
         try {
           var mode = localStorage.getItem('pf.color-mode');
           var dark =

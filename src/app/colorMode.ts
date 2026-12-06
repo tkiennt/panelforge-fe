@@ -7,8 +7,8 @@ export const COLOR_MODE_STORAGE_KEY = 'pf.color-mode';
 export const COLOR_MODE_CHANGE_EVENT = 'pf:color-mode-change';
 export const COLOR_MODES: ColorMode[] = ['light', 'dark', 'system'];
 
-/** Dark mode đang làm dần theo role (SUI-09); tắt cờ thì app luôn sáng. */
-export const IS_DARK_MODE_ENABLED = import.meta.env.VITE_ENABLE_DARK_MODE === 'true';
+/** Dark mode mặc định bật (SUI-09d); đặt VITE_ENABLE_DARK_MODE='false' để tắt khi cần. */
+export const IS_DARK_MODE_ENABLED = import.meta.env.VITE_ENABLE_DARK_MODE !== 'false';
 
 export const isColorMode = (value: unknown): value is ColorMode =>
   COLOR_MODES.includes(value as ColorMode);

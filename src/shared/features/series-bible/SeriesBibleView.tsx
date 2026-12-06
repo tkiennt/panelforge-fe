@@ -91,7 +91,8 @@ export interface ContributorBibleOverviewProps {
   headerActions?: React.ReactNode;
   isEntryActionable: (entry: BibleEntryDto) => boolean;
   entryBadge: (entry: BibleEntryDto) => React.ReactNode;
-  renderEntryActions: (entry: BibleEntryDto, revisionId?: string) => React.ReactNode;
+  renderEntryActions: (entry: BibleEntryDto) => React.ReactNode;
+  preferredRevisionId?: (entry: BibleEntryDto) => string | null | undefined;
 }
 
 interface SeriesBibleViewProps {
@@ -416,7 +417,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       searchParams.get('workbench') ||
       searchParams.get('entityId') ||
       searchParams.get('bibleEntryId') ||
-      searchParams.get('entry');
+      (!renderContributorOverview ? searchParams.get('entry') : null);
     if (entityId && localEntities.length > 0) {
       const found = localEntities.find((e) => e.id === entityId);
       if (found) {
@@ -425,7 +426,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         setWorkbenchOpen(true);
       }
     }
-  }, [searchParams, localEntities]);
+  }, [searchParams, localEntities, renderContributorOverview]);
 
   const effectiveSeries = useMemo(() => {
     if (routeSeriesId) {
@@ -1398,8 +1399,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   }
                 : undefined
             }
-            onOpenDetail={(ent) => {
+            onOpenDetail={(ent, revisionId) => {
               setSelectedEntity(ent);
+              setWorkbenchRevisionId(revisionId);
               setWorkbenchOpen(true);
             }}
           />
@@ -1438,32 +1440,17 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               );
             return null;
           },
-          renderEntryActions: (entry, revisionId) => {
+          preferredRevisionId: isArtist
+            ? (entry) => artistTodoByEntry.get(entry.id)?.revisionId
+            : undefined,
+          renderEntryActions: (entry) => {
             const entity = localEntities.find((e) => e.id === entry.id);
-            if (!entity) return null;
-            const todo = isArtist ? artistTodoByEntry.get(entry.id) : undefined;
-            const openWorkbench = (revId?: string) => {
-              setSelectedEntity(entity);
-              setWorkbenchRevisionId(revId);
-              setWorkbenchOpen(true);
-            };
+            if (!entity || !canCreateDraft) return null;
             return (
               <div
                 className='flex flex-wrap items-center justify-end gap-2'
                 data-testid='bible-entry-role-actions'
               >
-                {todo && (
-                  <Button
-                    size='sm'
-                    variant='primary'
-                    onClick={() => openWorkbench(todo.revisionId ?? undefined)}
-                    data-testid={`open-concept-${entry.id}`}
-                  >
-                    {todo.reviewStatus === 'ReworkRequired'
-                      ? t('bible.view.contributor.redrawConcept', 'Vẽ lại concept')
-                      : t('bible.view.contributor.submitConcept', 'Nộp concept')}
-                  </Button>
-                )}
                 {canCreateDraft && entity.isStub && (
                   <Button
                     size='sm'
@@ -1484,14 +1471,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     {t('bible.view.contributor.addRevision', 'Thêm phiên bản')}
                   </Button>
                 )}
-                <Button
-                  size='sm'
-                  variant='ghost'
-                  onClick={() => openWorkbench(revisionId)}
-                  data-testid={`open-entry-workbench-${entry.id}`}
-                >
-                  {t('bible.view.contributor.openFull', 'Mở hồ sơ đầy đủ')}
-                </Button>
               </div>
             );
           },

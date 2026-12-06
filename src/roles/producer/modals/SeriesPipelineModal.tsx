@@ -702,7 +702,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                           data-testid='stage-ai-image-tool-select'
                           value={aiImageTool}
                           onChange={(e) => setAiImageTool(e.target.value as AiImageTool)}
-                          className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg text-xs focus:border-[#F97316] outline-none'
+                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs text-studio-ink focus:border-studio-accent outline-none'
                         >
                           <option value='None'>
                             {t('producer.seriesPipelineModal.aiToolNone')}
