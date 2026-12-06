@@ -1,4 +1,4 @@
-import { request, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, request, type BrowserContext, type Page } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 
 export const CTR07 = {
@@ -15,6 +15,7 @@ export const CTR07 = {
   chapters: {
     dragonball1: '7b636bb0-a02e-4ea4-9807-2579a32b9f0b',
     dragonball7: '02f3a61b-87e0-44fa-be59-ffc842b531ff',
+    dragonball9: '79b35787-8b69-49a0-8558-cc698b497d31',
     onePiece1: 'a1b2c3d4-1111-2222-3333-444455556666',
     twoStudios1: '67a5346a-a135-4c5a-bf50-20c6536e8213',
   },
@@ -65,6 +66,8 @@ type EditionTask = { workspaceId: string; seriesId: string; chapterId: string };
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:5077/api';
 const XHR_HEADERS = { 'X-Requested-With': 'XMLHttpRequest' } as const;
+type SessionCookies = Awaited<ReturnType<BrowserContext['cookies']>>;
+const sessions = new Map<string, SessionCookies>();
 
 export function seedPassword(): string {
   const password = process.env.E2E_SEED_PASSWORD;
@@ -78,28 +81,39 @@ export async function loginAs(page: Page, email: string): Promise<void> {
   const login = new LoginPage(page);
   await login.goto();
   await login.login(email, seedPassword());
-  await page.waitForURL(/\/my-work(?:\?|$)/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/my-work(?:\?|$)/, { timeout: 15_000 });
+  sessions.set(email, await page.context().cookies());
 }
 
-async function authorizedContext(email: string): Promise<APIRequestContext> {
+async function sessionCookies(email: string): Promise<SessionCookies> {
+  const existing = sessions.get(email);
+  if (existing?.length) return existing;
+
   const context = await request.newContext({ extraHTTPHeaders: XHR_HEADERS });
-  const response = await context.post(`${API}/auth/login`, {
-    data: { email, password: seedPassword() },
-  });
-  if (!response.ok()) {
-    const body = await response.text();
+  try {
+    const response = await context.post(`${API}/auth/login`, {
+      data: { email, password: seedPassword() },
+    });
+    if (!response.ok()) {
+      throw new Error(`CTR-07 API login failed for ${email}: HTTP ${response.status()}`);
+    }
+    const { requiresTwoFactor } = (await response.json()) as { requiresTwoFactor?: boolean };
+    if (requiresTwoFactor) {
+      throw new Error(`CTR-07 seed account ${email} requires two-factor authentication`);
+    }
+    const { cookies } = await context.storageState();
+    sessions.set(email, cookies);
+    return cookies;
+  } finally {
     await context.dispose();
-    throw new Error(`CTR-07 API login failed for ${email}: ${response.status()} ${body}`);
   }
-  const payload = (await response.json()) as { token?: string };
-  if (!payload.token) {
-    await context.dispose();
-    throw new Error(`CTR-07 API login for ${email} returned no token`);
-  }
-  await context.dispose();
-  return request.newContext({
-    extraHTTPHeaders: { ...XHR_HEADERS, Authorization: `Bearer ${payload.token}` },
-  });
+}
+
+export async function openMyWork(page: Page, email: string): Promise<void> {
+  await page.context().addCookies(await sessionCookies(email));
+  await page.goto('/workspaces', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('app-shell-sidebar').locator('a[href="#/my-work"]').click();
+  await expect(page).toHaveURL(/\/my-work(?:\?|$)/, { timeout: 15_000 });
 }
 
 /**
@@ -107,7 +121,10 @@ async function authorizedContext(email: string): Promise<APIRequestContext> {
  * Live expectations always come from /me/work plus /me/edition-tasks.
  */
 export async function expectedTodos(email: string): Promise<ExpectedTodo[]> {
-  const context = await authorizedContext(email);
+  const context = await request.newContext({
+    extraHTTPHeaders: XHR_HEADERS,
+    storageState: { cookies: await sessionCookies(email), origins: [] },
+  });
   try {
     const [workResponse, editionResponse] = await Promise.all([
       context.get(`${API}/me/work`),
@@ -177,22 +194,17 @@ export async function expectedTodos(email: string): Promise<ExpectedTodo[]> {
 }
 
 export async function getNotifications(
-  email: string,
-  pageSize = 100,
+  page: Page,
+  pageSize = 50,
 ): Promise<Ctr07Notification[]> {
-  const context = await authorizedContext(email);
-  try {
-    const response = await context.get(`${API}/notifications`, {
-      params: { unreadOnly: false, pageIndex: 1, pageSize },
-    });
-    if (!response.ok()) {
-      throw new Error(`CTR-07 notifications API failed for ${email}: ${response.status()}`);
-    }
-    const payload = (await response.json()) as { items?: Ctr07Notification[] };
-    return payload.items ?? [];
-  } finally {
-    await context.dispose();
+  const response = await page.request.get(`${API}/notifications`, {
+    params: { unreadOnly: false, pageIndex: 1, pageSize },
+  });
+  if (!response.ok()) {
+    throw new Error(`CTR-07 notifications API failed: HTTP ${response.status()}`);
   }
+  const payload = (await response.json()) as { items?: Ctr07Notification[] };
+  return payload.items ?? [];
 }
 
 export async function ctr07Screenshot(

@@ -416,6 +416,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
               return (
                 <div
                   key={n.id}
+                  data-testid={`notification-center-item-${n.id}`}
                   onClick={() => void handleItemClick(n)}
                   className={`p-4 sm:p-5 flex gap-4 transition-colors cursor-pointer group relative ${
                     isUnread

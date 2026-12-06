@@ -49,6 +49,7 @@ import {
   type ContributorRole,
 } from './contributorChapterConfig';
 import { resolveApprovalGateStages } from './pipelineStages';
+import { gate1StageRole } from '@/shared/lib/gate1SplitPlan';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
 
@@ -567,7 +568,10 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
                 : undefined
             }
             taskDeskHref={(stage, page) => {
-              if (phase !== 'production' || stage.isApprovalGate) return undefined;
+              // Creative stages such as Pencil can also require approval.
+              if (phase !== 'production' || (stage.isApprovalGate && !gate1StageRole(stage))) {
+                return undefined;
+              }
               if (isLetterStage({ ...stage, slug: stage.slug ?? undefined })) {
                 return role === 'WRITER' ? undefined : buildLettererDeskUrl(workspaceId, seriesId, {
                   chapterId: selectedChapter.id,

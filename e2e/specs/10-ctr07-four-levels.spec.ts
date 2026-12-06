@@ -5,6 +5,7 @@ import {
   expectedTodos,
   getNotifications,
   loginAs,
+  openMyWork,
   seedPassword,
   type Ctr07Account,
   type Ctr07Notification,
@@ -19,6 +20,9 @@ test.skip(
 if (process.env.CTR07_E2E) seedPassword();
 
 const { workspaces: WS, series: SERIES, chapters: CHAPTER, accounts: ACCOUNT } = CTR07;
+const writerRoleLabel = /Biên kịch|Writer/i;
+const openWriterLabel = /Mở trình soạn kịch bản|Open script editor/i;
+const softExpect = expect.configure({ soft: true });
 const productionPath = (ws: string, series: string) => `/workspaces/${ws}/series/${series}/production`;
 const overviewPath = (ws: string, series: string) => `/workspaces/${ws}/series/${series}/overview`;
 
@@ -41,7 +45,7 @@ async function enterSeries(page: Page, seriesId: string): Promise<void> {
 }
 
 async function enterChapter(page: Page, chapterId: string): Promise<void> {
-  await page.getByTestId(`chapter-row-${chapterId}`).click();
+  await page.getByTestId(`chapter-row-${chapterId}`).getByRole('rowheader').getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/production\\?[^#]*chapter=${chapterId}`));
   await expect(page.locator('[data-testid$="chapter-production"]')).toBeVisible();
 }
@@ -96,13 +100,9 @@ async function seriesTodoCount(page: Page): Promise<number> {
 }
 
 async function chapterCardTodoCount(page: Page): Promise<number> {
-  // ChapterCardList shows the chapter's todo count only as the amber "Chờ bạn N" <strong>; no strong = 0.
-  const card = page.getByRole('radio', { checked: true });
-  if (!(await card.count())) return 0;
-  const pending = card.locator('strong');
-  if (!(await pending.count())) return 0;
-  const match = (await pending.first().innerText()).match(/(\d+)/);
-  return Number(match?.[1] ?? 0);
+  const badge = page.getByTestId('chapter-my-work-count');
+  // The frame supports both a chapter dropdown and chapter cards.
+  return Number((await badge.textContent({ timeout: 5_000 }).catch(() => null))?.match(/\d+/)?.[0] ?? 0);
 }
 
 function softCount(scope: string, actual: number, expected: number): void {
@@ -130,7 +130,15 @@ async function expectBackToChapter(
   tab: string,
 ): Promise<void> {
   await expect(page.getByTestId('focus-workspace-layout')).toBeVisible({ timeout: 15_000 });
-  await page.getByTestId('focus-chapter-link').click();
+  if (tab === 'letter' || tab === 'loc') {
+    await page.getByTestId('letterer-desk')
+      .getByRole('button', { name: /Thoát bàn chữ|Exit lettering desk/i })
+      .click();
+  } else {
+    const backLink = page.getByTestId('focus-series-link');
+    await expect(backLink).toHaveAttribute('href', new RegExp(`/production\\?[^#]*chapter=${cid}`));
+    await backLink.click();
+  }
   await expect(page).toHaveURL(new RegExp(`${productionPath(ws, sid).replaceAll('/', '\\/')}\\?`));
   const url = new URL(page.url());
   expect(url.pathname).toBe(productionPath(ws, sid));
@@ -157,7 +165,7 @@ test.describe('CASES §3 · C2 todo counts', () => {
   test('C2-W writer Toei count agrees at levels 1, 2 and 3', async ({ page }) => {
     const todos = await expectedTodos(ACCOUNT.writer);
     const toei = filter(todos, { workspaceId: WS.toei });
-    await loginAs(page, ACCOUNT.writer);
+    await openMyWork(page, ACCOUNT.writer);
     await page.goto(`/my-work?studio=${WS.toei}`);
     softCount('C2-W level 1 Toei', await accountTodoCount(page), toei.length);
     await page.goto(`/workspaces/${WS.toei}`);
@@ -175,7 +183,7 @@ test.describe('CASES §3 · C2 todo counts', () => {
 
   test('C2-W4 writer One Piece count agrees with its chapter frames', async ({ page }) => {
     const expected = filter(await expectedTodos(ACCOUNT.writer), { seriesId: SERIES.onePiece });
-    await loginAs(page, ACCOUNT.writer);
+    await openMyWork(page, ACCOUNT.writer);
     await page.goto(overviewPath(WS.toei, SERIES.onePiece));
     softCount('C2-W4 One Piece overview', await seriesTodoCount(page), expected.length);
     let sum = 0;
@@ -190,7 +198,7 @@ test.describe('CASES §3 · C2 todo counts', () => {
 
   test('C2-A artist account count equals Toei plus KomaForge', async ({ page }) => {
     const todos = await expectedTodos(ACCOUNT.artist);
-    await loginAs(page, ACCOUNT.artist);
+    await openMyWork(page, ACCOUNT.artist);
     softCount('C2-A account', await accountTodoCount(page), todos.length);
     let sum = 0;
     for (const ws of [WS.toei, WS.komaForge]) {
@@ -204,7 +212,7 @@ test.describe('CASES §3 · C2 todo counts', () => {
 
   test('C2-A3 artist Toei count equals Dragonball plus One Piece plus Naruto', async ({ page }) => {
     const todos = filter(await expectedTodos(ACCOUNT.artist), { workspaceId: WS.toei });
-    await loginAs(page, ACCOUNT.artist);
+    await openMyWork(page, ACCOUNT.artist);
     await page.goto(`/workspaces/${WS.toei}`);
     softCount('C2-A3 Toei overview', await studioTodoCount(page), todos.length);
     let sum = 0;
@@ -219,7 +227,7 @@ test.describe('CASES §3 · C2 todo counts', () => {
 
   test('C2-A4 artist Dragonball count equals all chapter frames', async ({ page }) => {
     const todos = filter(await expectedTodos(ACCOUNT.artist), { seriesId: SERIES.dragonball });
-    await loginAs(page, ACCOUNT.artist);
+    await openMyWork(page, ACCOUNT.artist);
     await page.goto(overviewPath(WS.toei, SERIES.dragonball));
     softCount('C2-A4 Dragonball overview', await seriesTodoCount(page), todos.length);
     let sum = 0;
@@ -234,7 +242,7 @@ test.describe('CASES §3 · C2 todo counts', () => {
 
   test('C2-L letterer count agrees across account, Toei and series', async ({ page }) => {
     const todos = await expectedTodos(ACCOUNT.letterer);
-    await loginAs(page, ACCOUNT.letterer);
+    await openMyWork(page, ACCOUNT.letterer);
     softCount('C2-L account', await accountTodoCount(page), todos.length);
     await page.goto(`/workspaces/${WS.toei}`);
     softCount('C2-L Toei overview', await studioTodoCount(page), filter(todos, { workspaceId: WS.toei }).length);
@@ -250,7 +258,7 @@ test.describe('CASES §3 · C2 todo counts', () => {
 
   test('C2-L4 letterer Dragonball count equals all chapter frames', async ({ page }) => {
     const todos = filter(await expectedTodos(ACCOUNT.letterer), { seriesId: SERIES.dragonball });
-    await loginAs(page, ACCOUNT.letterer);
+    await openMyWork(page, ACCOUNT.letterer);
     await page.goto(overviewPath(WS.toei, SERIES.dragonball));
     softCount('C2-L4 Dragonball overview', await seriesTodoCount(page), todos.length);
     let sum = 0;
@@ -263,27 +271,37 @@ test.describe('CASES §3 · C2 todo counts', () => {
     softCount('C2-L4 chapter sum', sum, todos.length);
   });
 
-  test('C2-badge sidebar badges agree with studio and series screens', async ({ page }) => {
+  test('C2-badge sidebar badges agree with studio and series screens', async ({ browser, baseURL }) => {
     for (const role of ['writer', 'artist', 'letterer'] as const) {
       const todos = await expectedTodos(CTR07.accounts[role]);
-      await loginAs(page, CTR07.accounts[role]);
-      for (const [ws, sid] of [
-        [WS.toei, SERIES.dragonball],
-        ...(role === 'artist' ? ([[WS.komaForge, SERIES.twoStudios]] as const) : []),
-      ] as const) {
-        await page.goto(overviewPath(ws, sid));
-        const sidebar = page.getByTestId('app-shell-sidebar');
-        const overviewLink = sidebar.locator(`a[href="#${overviewPath(ws, sid)}"]`);
-        const text = await overviewLink.innerText();
-        const badge = Number(text.match(/(\d+)\s*$/)?.[1] ?? 0);
-        softCount(`C2-badge ${role} ${sid}`, badge, filter(todos, { seriesId: sid }).length);
+      const context = await browser.newContext({ baseURL });
+      try {
+        const page = await context.newPage();
+        await openMyWork(page, CTR07.accounts[role]);
+        for (const [ws, sid] of [
+          [WS.toei, SERIES.dragonball],
+          ...(role === 'artist' ? ([[WS.komaForge, SERIES.twoStudios]] as const) : []),
+        ] as const) {
+          await page.goto(overviewPath(ws, sid));
+          const sidebar = page.getByTestId('app-shell-sidebar');
+          const overviewLink = sidebar.locator(`a[href="#${overviewPath(ws, sid)}"]`);
+          await expect(overviewLink).toBeVisible();
+          const badge = overviewLink.locator('span.tabular-nums');
+          await softExpect
+            .poll(async () => Number((await badge.allTextContents())[0]?.trim() || 0), {
+              message: `C2-badge ${role} ${sid}`,
+            })
+            .toBe(filter(todos, { seriesId: sid }).length);
+        }
+      } finally {
+        await context.close();
       }
     }
   });
 });
 
-async function ctr07Notification(): Promise<Ctr07Notification> {
-  const items = await getNotifications(ACCOUNT.artist);
+async function ctr07Notification(page: Page): Promise<Ctr07Notification> {
+  const items = await getNotifications(page);
   const item = items.find((n) => n.chapterId === CHAPTER.twoStudios1 && n.type === 'ScriptCommentAdded');
   expect(item, 'CTR07 ScriptCommentAdded notification exists').toBeTruthy();
   return item!;
@@ -295,12 +313,12 @@ function assertOneStepCrossStudio(navigations: string[]): void {
 }
 
 test.describe('CASES §4 · C3 multi-role and multi-studio artist', () => {
-  test.beforeEach(async ({ page }) => loginAs(page, ACCOUNT.artist));
+  test.beforeEach(async ({ page }) => openMyWork(page, ACCOUNT.artist));
 
   test('C3-1 CTR07 todo has KomaForge, Writer and writer desk target', async ({ page }) => {
     const row = page.locator('article[data-testid^="my-todo-"]').filter({ hasText: 'CTR07 Hai Studio' });
     await expect(row).toContainText(/KomaForge/i);
-    await expect(row).toContainText(/Writer/i);
+    await expect(row).toContainText(writerRoleLabel);
     await row.locator('[data-testid^="my-todo-open-"]').click();
     await expect(page).toHaveURL(new RegExp(`/workspaces/${WS.komaForge}/series/${SERIES.twoStudios}/script/editor\\?chapterId=${CHAPTER.twoStudios1}`));
   });
@@ -317,15 +335,15 @@ test.describe('CASES §4 · C3 multi-role and multi-studio artist', () => {
 
   test('C3-3 CTR07 series resolves the Writer role and writer block', async ({ page }) => {
     await page.goto(overviewPath(WS.komaForge, SERIES.twoStudios));
-    await expect(page.getByTestId('my-series-role')).toContainText(/Writer/i);
+    await expect(page.getByTestId('my-series-role')).toContainText(writerRoleLabel);
     await expect(page.getByTestId('role-block-writer')).toContainText(/Ch\.\s*1|Chương\s*1/i);
   });
 
   test('C3-4 series breadcrumb only switches within the current studio', async ({ page }) => {
-    await page.goto(productionPath(WS.toei, SERIES.dragonball) + `?chapter=${CHAPTER.dragonball7}`);
+    await gotoProduction(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball7);
     await page.getByTestId('series-switcher-trigger').click();
     const menu = page.getByTestId('series-switcher-menu');
-    await expect(menu.getByTestId(`series-option-${SERIES.onePiece}`)).toBeVisible();
+    await expect(menu.getByTestId(`series-option-${SERIES.onePiece}`)).toBeVisible({ timeout: 15_000 });
     await expect(menu.getByTestId(`series-option-${SERIES.twoStudios}`)).toHaveCount(0);
     await menu.getByTestId(`series-option-${SERIES.onePiece}`).click();
     await expect(page).toHaveURL(new RegExp(`/workspaces/${WS.toei}/series/${SERIES.onePiece}/production`));
@@ -334,15 +352,15 @@ test.describe('CASES §4 · C3 multi-role and multi-studio artist', () => {
   test('C3-5 role-specific chapter frame changes from Artist to Writer', async ({ page }) => {
     await gotoProduction(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball7);
     await expect(page.locator('[role="tab"][id$="-segtab-work"]')).toContainText(/Vẽ/i);
-    await expect(page.getByTestId('author-work-tab')).not.toContainText(/Mở bàn viết/i);
+    await expect(page.getByTestId('author-work-tab')).not.toContainText(openWriterLabel);
     await gotoProduction(page, WS.komaForge, SERIES.twoStudios, CHAPTER.twoStudios1);
     await expect(page.locator('[role="tab"][id$="-segtab-work"]')).toContainText(/Viết kịch bản/i);
-    await expect(page.getByTestId('author-work-tab')).toContainText(/Mở bàn viết/i);
+    await expect(page.getByTestId('author-work-tab')).toContainText(openWriterLabel);
   });
 
   test('C3-6 bell notification deep-links across studios in one step', async ({ page }) => {
     await page.goto(overviewPath(WS.toei, SERIES.dragonball));
-    const notification = await ctr07Notification();
+    const notification = await ctr07Notification(page);
     const navigations: string[] = [];
     page.on('framenavigated', (frame) => frame === page.mainFrame() && navigations.push(frame.url()));
     await page.getByTestId('notification-bell').click();
@@ -352,18 +370,18 @@ test.describe('CASES §4 · C3 multi-role and multi-studio artist', () => {
   });
 
   test('C3-7 notification center deep-links across studios in one step', async ({ page }) => {
-    const notification = await ctr07Notification();
+    const notification = await ctr07Notification(page);
     await page.goto('/notifications');
     const navigations: string[] = [];
     page.on('framenavigated', (frame) => frame === page.mainFrame() && navigations.push(frame.url()));
-    await page.getByText(notification.title, { exact: true }).click();
+    await page.getByTestId(`notification-center-item-${notification.id}`).click();
     await expect(page).toHaveURL(new RegExp(`${productionPath(WS.komaForge, SERIES.twoStudios).replaceAll('/', '\\/')}\\?[^#]*chapter=${CHAPTER.twoStudios1}`));
     assertOneStepCrossStudio(navigations);
   });
 
   test('C3-8 Toei assignment notification opens the Artist studio context', async ({ page }) => {
     await page.goto(`/workspaces/${WS.komaForge}`);
-    const items = await getNotifications(ACCOUNT.artist, 20);
+    const items = await getNotifications(page, 20);
     const item = items.find((n) => n.type === 'AssignmentAssigned' && n.chapterId !== CHAPTER.twoStudios1);
     expect(item, 'a Toei AssignmentAssigned notification exists').toBeTruthy();
     await page.getByTestId('notification-bell').click();
@@ -373,58 +391,51 @@ test.describe('CASES §4 · C3 multi-role and multi-studio artist', () => {
 });
 
 async function openFirstDesk(page: Page, pattern: RegExp): Promise<void> {
-  const stable = page.getByTestId('author-work-open-desk').first();
-  if (await stable.isVisible().catch(() => false)) await stable.click();
-  else await page.getByRole('button', { name: pattern }).first().click();
+  await page.getByTestId('author-work-tab').getByRole('button', { name: pattern }).first().click();
   await expect(page.getByTestId('focus-workspace-layout')).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('CASES §5 · C4 desk return paths', () => {
   test('C4-W writer desk returns to One Piece Ch.1 work tab', async ({ page }) => {
-    await loginAs(page, ACCOUNT.writer);
+    await openMyWork(page, ACCOUNT.writer);
     await gotoProduction(page, WS.toei, SERIES.onePiece, CHAPTER.onePiece1);
-    await openFirstDesk(page, /Mở bàn viết|Viết kịch bản/i);
+    await openFirstDesk(page, openWriterLabel);
     await expectBackToChapter(page, WS.toei, SERIES.onePiece, CHAPTER.onePiece1, 'work');
   });
 
   test('C4-W2 artist Writer desk returns to CTR07 Ch.1', async ({ page }) => {
-    await loginAs(page, ACCOUNT.artist);
+    await openMyWork(page, ACCOUNT.artist);
     await page.goto(`/workspaces/${WS.komaForge}/series/${SERIES.twoStudios}/script/editor?chapterId=${CHAPTER.twoStudios1}`);
     await expectBackToChapter(page, WS.komaForge, SERIES.twoStudios, CHAPTER.twoStudios1, 'work');
   });
 
   test('C4-A artist desk returns to Dragonball Ch.7 work tab', async ({ page }) => {
-    await loginAs(page, ACCOUNT.artist);
+    await openMyWork(page, ACCOUNT.artist);
     await gotoProduction(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball7);
-    await openFirstDesk(page, /Mở bàn vẽ|Vẽ/i);
+    await openFirstDesk(page, /Mở bàn vẽ|Open drawing desk|Open desk at page/i);
     await expectBackToChapter(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'work');
   });
 
   test('C4-A2 artist grid cell desk returns to Dragonball Ch.7 grid tab', async ({ page }) => {
-    await loginAs(page, ACCOUNT.artist);
+    await openMyWork(page, ACCOUNT.artist);
     await gotoProduction(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'grid');
     await selectTab(page, 'grid');
-    const ownedCell = page.locator('button').filter({ hasText: /Trang\s+\d+/i }).first();
-    await ownedCell.click();
-    if (!(await page.getByTestId('focus-workspace-layout').isVisible().catch(() => false))) {
-      await selectTab(page, 'work');
-      await openFirstDesk(page, /Mở bàn vẽ|Vẽ/i);
-    }
+    await page.getByRole('table').locator('a[href*="/artist/desk"]').first().click();
     await expectBackToChapter(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'grid');
   });
 
-  test('C4-L letterer desk returns to Dragonball Ch.1 letter tab', async ({ page }) => {
-    await loginAs(page, ACCOUNT.letterer);
-    await gotoProduction(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'letter');
-    await page.getByRole('button', { name: /Mở bàn chữ|Đặt chữ|Trang\s+\d+/i }).first().click();
-    await expectBackToChapter(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'letter');
+  test('C4-L letterer desk returns to Dragonball Ch.9 letter tab', async ({ page }) => {
+    await openMyWork(page, ACCOUNT.letterer);
+    await gotoProduction(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball9, 'letter');
+    await page.getByRole('tabpanel').getByRole('button', { name: /Mở bàn chữ|Open lettering desk/i }).first().click();
+    await expectBackToChapter(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball9, 'letter');
   });
 
   test('C4-T translation desk returns to Dragonball Ch.1 loc tab', async ({ page }) => {
-    await loginAs(page, ACCOUNT.letterer);
+    await openMyWork(page, ACCOUNT.letterer);
     await gotoProduction(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'loc');
     await selectTab(page, 'loc');
-    await page.getByRole('button', { name: /Mở bàn dịch|Dịch|Trang\s+\d+/i }).first().click();
+    await page.getByRole('tabpanel').getByRole('button', { name: /Mở bàn dịch|Open translation desk/i }).first().click();
     await expectBackToChapter(page, WS.toei, SERIES.dragonball, CHAPTER.dragonball1, 'loc');
   });
 
@@ -444,7 +455,7 @@ test.describe('CASES §5 · C4 desk return paths', () => {
       let page = pages.get(email);
       if (!page) {
         page = await (await browser.newContext()).newPage();
-        await loginAs(page, email);
+        await openMyWork(page, email);
         pages.set(email, page);
       }
       const legacy = `/workspaces/${ws}/series/${sid}/${route}?chapterId=${cid}`;
