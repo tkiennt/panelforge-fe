@@ -1007,6 +1007,16 @@
     "defineStubBtn": "Định nghĩa",
     "openWorkbench": "Chi tiết",
     "openDossier": "Mở hồ sơ",
+    "quickFilters": {
+      "label": "Lọc nhanh Series Bible",
+      "all": "Tất cả",
+      "draw": "Cần vẽ",
+      "redraw": "Cần vẽ lại",
+      "define": "Cần định nghĩa",
+      "review": "Chờ duyệt",
+      "canon": "Đã khóa Canon",
+      "chapters": "Có chương đang chờ"
+    },
     "overviewRevisionUnavailable": "Không tìm thấy phiên bản được chọn. Hãy chọn một thời kỳ hoặc phiên bản khác.",
     "expandOverviewNotes": "Xem thêm",
     "collapseOverviewNotes": "Thu gọn",

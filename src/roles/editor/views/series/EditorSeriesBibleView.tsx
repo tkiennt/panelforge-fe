@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, ChevronRight, FileText, Image as ImageIcon, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { normalizeWorkspaceRole } from '@/types';
 import { authService } from '@/services/auth.service';
 import {
   bibleService,
@@ -32,6 +33,11 @@ import {
 } from '@/roles/editor/hooks/useEditorQueue';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { BibleEntryReviewPanel } from './BibleEntryReviewPanel';
+import {
+  BibleOverviewQuickFilters,
+  indexBibleDesignQueue,
+  type BibleOverviewFilter,
+} from '@/shared/features/series-bible/BibleOverviewQuickFilters';
 
 const CATEGORIES = ['char', 'loc', 'prop', 'term', 'style', 'plot'] as const;
 type CategoryKey = (typeof CATEGORIES)[number];
@@ -50,6 +56,14 @@ const isCanonEntry = (entry: BibleEntryDto) =>
   Boolean(
     entry.effectiveRevision?.isLocked || entry.effectiveRevision?.reviewStatus === 'CanonLocked',
   );
+
+const OVERVIEW_FILTERS = {
+  ARTIST: ['all', 'draw', 'redraw'],
+  WRITER: ['all', 'define'],
+  EDITOR: ['all', 'review'],
+  LETTERER: ['all', 'canon'],
+} as const satisfies Record<string, readonly BibleOverviewFilter[]>;
+const ALL_FILTERS = ['all'] as const;
 
 export interface EditorSeriesBibleViewProps {
   workspaceRole?: string | null;
@@ -89,7 +103,13 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
     seriesId: string;
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isEditor = !readOnly && ['EDITOR', '4'].includes(String(workspaceRole ?? '').toUpperCase());
+  const role = normalizeWorkspaceRole(workspaceRole);
+  const isEditor = !readOnly && role === 'EDITOR';
+  const filters: readonly BibleOverviewFilter[] =
+    role === 'ARTIST' || role === 'WRITER' || role === 'LETTERER' || isEditor
+      ? OVERVIEW_FILTERS[role]
+      : ALL_FILTERS;
+  const queueFilter = filters.find((filter) => filter === searchParams.get('queue')) ?? 'all';
 
   const meQuery = useQuery({
     queryKey: ['auth', 'me'],
@@ -127,6 +147,33 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
       ),
     [queueQuery.data],
   );
+  const queueByEntry = useMemo(
+    () => indexBibleDesignQueue(queueQuery.data ?? []),
+    [queueQuery.data],
+  );
+
+  const matchingQueueItem = (entry: BibleEntryDto, filter: BibleOverviewFilter) =>
+    queueByEntry.get(entry.id)?.find((item) => {
+      if (filter === 'draw' || filter === 'redraw') {
+        return (
+          !entry.isStub &&
+          !item.isStub &&
+          item.reviewStatus === (filter === 'draw' ? 'Draft' : 'ReworkRequired')
+        );
+      }
+      if (filter !== 'review' || item.reviewStatus !== 'ConceptSubmitted') return false;
+      const pending = entry.pendingReviewRevision;
+      const artistId =
+        item.artistUserId ?? (pending?.id === item.revisionId ? pending.artistUserId : null);
+      return !artistId || artistId !== meQuery.data?.id;
+    });
+
+  const matchesFilter = (entry: BibleEntryDto, filter: BibleOverviewFilter): boolean => {
+    if (filter === 'all') return true;
+    if (filter === 'define') return Boolean(entry.isStub);
+    if (filter === 'canon') return isCanonEntry(entry);
+    return Boolean(matchingQueueItem(entry, filter));
+  };
 
   const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
 
@@ -141,13 +188,14 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const category: CategoryKey = isCategoryKey(rawCat) ? rawCat : 'char';
   const categoryList = byCategory.get(category) ?? [];
   const needle = search.trim().toLocaleLowerCase();
-  const list = needle
+  const searchedList = needle
     ? categoryList.filter(
         (e) =>
           e.name.toLocaleLowerCase().includes(needle) ||
           e.code.toLocaleLowerCase().includes(needle),
       )
     : categoryList;
+  const list = searchedList.filter((entry) => matchesFilter(entry, queueFilter));
   const entryParam = searchParams.get('entry');
   const selected =
     list.find((e) => e.id === entryParam) ??
@@ -182,11 +230,18 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
     });
   }, [selected, historyQuery.data]);
 
-  const eraParam = searchParams.get('era');
+  const ownsSelection = !entryParam || entryParam === selected?.id;
+  const eraParam = ownsSelection ? searchParams.get('era') : null;
   // Link từ hàng chờ mang `rev`: mở đúng era chứa bản đó. Người duyệt mặc định thấy era đang chờ
   // duyệt trước era đang hiệu lực, để nút Xác nhận/Yêu cầu làm lại hiện ngay.
-  const revParam = !entryParam || entryParam === selected?.id ? searchParams.get('rev') : null;
-  const preferredId = selected && preferredRevisionId?.(selected);
+  const revParam = ownsSelection ? searchParams.get('rev') : null;
+  const preferredId =
+    selected &&
+    (queueFilter === 'all'
+      ? preferredRevisionId?.(selected)
+      : queueFilter === 'canon'
+        ? selected.effectiveRevision?.id
+        : matchingQueueItem(selected, queueFilter)?.revisionId);
   const findEraForRevision = (id?: string | null) =>
     id ? eras.find((era) => era.revisions.some((rev) => rev.id === id)) : undefined;
   const currentEra =
@@ -309,6 +364,25 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
             })}
           />
 
+          {filters.length > 1 && (
+            <BibleOverviewQuickFilters
+              filters={filters}
+              value={queueFilter}
+              count={(filter) =>
+                searchedList.filter((entry) => matchesFilter(entry, filter)).length
+              }
+              onChange={(filter) => {
+                if (filter === queueFilter) return;
+                const retainSelection = selected && matchesFilter(selected, filter);
+                setParams({
+                  queue: filter === 'all' ? null : filter,
+                  entry: retainSelection ? selected.id : null,
+                  ...(retainSelection && ownsSelection ? {} : { era: null, rev: null }),
+                });
+              }}
+            />
+          )}
+
           {categoryList.length === 0 ? (
             <EmptyState title={t('production.seriesBible.emptyCategory', 'Chưa có mục nào')} />
           ) : (
@@ -335,7 +409,15 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                       {list.map((entry) => {
                         const active = entry.id === selected?.id;
                         const pending = pendingByEntry.has(entry.id);
-                        const roleBadge = entryBadge?.(entry);
+                        const filterBadge =
+                          queueFilter === 'draw' || queueFilter === 'redraw' ? queueFilter : null;
+                        const roleBadge = filterBadge ? (
+                          <Badge size='sm' tone={filterBadge === 'redraw' ? 'danger' : 'brand'}>
+                            {t(`bible.view.quickFilters.${filterBadge}`)}
+                          </Badge>
+                        ) : (
+                          entryBadge?.(entry)
+                        );
                         const thumbnail =
                           entry.effectiveRevision?.conceptImageUrl ||
                           entry.effectiveRevision?.referenceImageUrl ||

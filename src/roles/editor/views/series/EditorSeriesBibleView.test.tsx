@@ -214,6 +214,90 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('revisionId=adult');
   });
 
+  it('filters artwork by revision status and preserves a pinned revision for a matching entry', async () => {
+    const child = revision({
+      id: 'draft-child',
+      bibleEntryId: 'minh',
+      stageName: 'Tuổi thơ',
+      reviewStatus: 'Draft',
+    });
+    const adult = revision({
+      id: 'redraw-adult',
+      bibleEntryId: 'minh',
+      stageName: 'Trưởng thành',
+      reviewStatus: 'ReworkRequired',
+    });
+    vi.mocked(bibleService.getEntryHistory).mockResolvedValue([child, adult]);
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
+      { ...queueItem('minh', []), revisionId: child.id, reviewStatus: 'Draft' },
+      { ...queueItem('minh', []), revisionId: adult.id, reviewStatus: 'ReworkRequired' },
+      queueItem('kai', [13]),
+    ]);
+    renderWithProviders(<EditorSeriesBibleView workspaceRole='ARTIST' readOnly />, {
+      path: '/workspaces/:workspaceId/series/:seriesId/bible',
+      url: '/workspaces/ws-1/series/ser-ksg/bible?cat=char',
+    });
+    const filters = within(await screen.findByRole('group', { name: 'Lọc nhanh Series Bible' }));
+    fireEvent.click(filters.getByRole('button', { name: /^Cần vẽ\s*\(1\)$/ }));
+    expect(screen.queryByRole('button', { name: /Kai/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mở hồ sơ' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('revisionId=draft-child');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tuổi thơ' }));
+    fireEvent.click(filters.getByRole('button', { name: /^Cần vẽ lại\s*\(1\)$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('queue=redraw');
+    expect(screen.getByTestId('location')).toHaveTextContent('revisionId=draft-child');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Trưởng thành' }));
+    expect(screen.getAllByRole('button', { name: 'Mở hồ sơ' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('revisionId=redraw-adult');
+  });
+
+  it('limits Editor review results to other artists and combines the queue with search', async () => {
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
+      queueItem('kai', [13]),
+      { ...queueItem('minh', [8]), artistUserId: 'editor-1' },
+    ]);
+    renderView();
+    const filters = within(await screen.findByRole('group', { name: 'Lọc nhanh Series Bible' }));
+    fireEvent.click(await filters.findByRole('button', { name: /^Chờ duyệt\s*\(1\)$/ }));
+    expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mở hồ sơ' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Minh' } });
+    expect(screen.getByText('Không có mục khớp')).toBeInTheDocument();
+    expect(filters.getByRole('button', { name: /^Chờ duyệt\s*\(0\)$/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it.each([
+    { role: 'WRITER', label: /^Cần định nghĩa\s*\(1\)$/, name: 'Mục nháp' },
+    { role: 'LETTERER', label: /^Đã khóa Canon\s*\(1\)$/, name: 'Minh Anh' },
+  ])('shows only the relevant quick filter for $role', async ({ role, label, name }) => {
+    const bible = await bibleService.getSeriesBible('ser-ksg');
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({
+      ...bible,
+      entries: [
+        ...bible.entries,
+        entry({ id: 'stub', name: 'Mục nháp', isStub: true }),
+        entry({ id: 'crowd', name: 'Quần chúng', isStub: true, isCrowd: true }),
+      ],
+    });
+    renderWithProviders(<EditorSeriesBibleView workspaceRole={role} readOnly />, {
+      path: '/workspaces/:workspaceId/series/:seriesId/bible',
+      url: '/workspaces/ws-1/series/ser-ksg/bible?cat=char',
+    });
+    const filters = within(await screen.findByRole('group', { name: 'Lọc nhanh Series Bible' }));
+    expect(filters.getAllByRole('button')).toHaveLength(2);
+    fireEvent.click(filters.getByRole('button', { name: label }));
+    expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Kai|Quần chúng/ })).not.toBeInTheDocument();
+  });
+
   it('Yêu cầu làm lại bắt buộc lý do; có lý do thì gọi requestReworkRevision', async () => {
     renderView();
     fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu làm lại' }));

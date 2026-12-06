@@ -87,6 +87,7 @@ import { ProducerBibleLayout } from './ProducerBibleLayout';
 
 /** Phần riêng của Writer/Artist gắn vào màn tổng quan Bible dạng danh sách + chi tiết (như Letterer). */
 export interface ContributorBibleOverviewProps {
+  workspaceRole?: string | null;
   description?: React.ReactNode;
   headerActions?: React.ReactNode;
   isEntryActionable: (entry: BibleEntryDto) => boolean;
@@ -1389,6 +1390,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             seriesTitle={effectiveSeries?.title}
             entities={localEntities}
             rawEntries={rawEntries}
+            designQueue={designQueue}
             chapters={chaptersList}
             // IMP-0.1: tạo mục/biến thể Bible chỉ dành cho Writer của Series; Producer chỉ xem
             onAddEntity={canCreateDraft ? () => setAddEntityOpen(true) : undefined}
@@ -1408,6 +1410,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         )
       ) : !workbenchOpen && (isArtist || isWriter) && renderContributorOverview ? (
         renderContributorOverview({
+          workspaceRole: currentUserRole,
           description: effectiveSeries?.title,
           headerActions: canCreateDraft ? (
             <Button

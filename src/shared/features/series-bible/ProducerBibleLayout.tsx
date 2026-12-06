@@ -18,12 +18,14 @@ import { Alert, Badge, Button, EmptyState, SearchInput, Skeleton } from '@/share
 import type { BibleEntity } from '@/types';
 import {
   bibleService,
+  type BibleDesignQueueItemDto,
   type BibleEntryDto,
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { getBibleRevisionPreview } from './bibleRevisionPreview';
 import { getRevisionVariantLabel } from './revisionVariants';
+import { BibleOverviewQuickFilters, indexBibleDesignQueue } from './BibleOverviewQuickFilters';
 
 export interface ProducerBibleChapterRef {
   id: string;
@@ -36,6 +38,7 @@ export interface ProducerBibleLayoutProps {
   entities: BibleEntity[];
   rawEntries: Record<string, BibleEntryDto>;
   chapters?: ProducerBibleChapterRef[];
+  designQueue?: readonly BibleDesignQueueItemDto[];
   /** Chỉ truyền khi người xem được soạn Bible (Writer của Series); bỏ trống thì ẩn nút. */
   onAddEntity?: () => void;
   onAddEra?: (entity: BibleEntity) => void;
@@ -75,6 +78,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   entities,
   rawEntries,
   chapters = [],
+  designQueue,
   onAddEntity,
   onAddEra,
   onOpenDetail,
@@ -200,13 +204,26 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   };
   const categoryItems = categorized[activeCat];
   const needle = search.trim().toLocaleLowerCase();
-  const currentItems = useMemo(
+  const searchedItems = useMemo(
     () =>
       categoryItems.filter((entity) =>
         `${entity.name} ${entity.code}`.toLocaleLowerCase().includes(needle),
       ),
     [categoryItems, needle],
   );
+  const waitingByEntry = useMemo(
+    () =>
+      indexBibleDesignQueue(
+        (designQueue ?? []).filter((item) => item.waitingChapterNumbers?.length),
+      ),
+    [designQueue],
+  );
+  const waitingItems = useMemo(
+    () => searchedItems.filter((entry) => waitingByEntry.has(entry.id)),
+    [searchedItems, waitingByEntry],
+  );
+  const queueFilter = designQueue && searchParams.get('queue') === 'chapters' ? 'chapters' : 'all';
+  const currentItems = queueFilter === 'chapters' ? waitingItems : searchedItems;
 
   // Active selected item
   const selectedItem = useMemo(() => {
@@ -231,7 +248,13 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   }, [currentItems, selectedId, activeCat, rawEntries]);
 
   const selectedRaw = selectedItem ? rawEntries[selectedItem.id] : null;
-  const requestedRevisionId = selectedItem?.id === urlEntryId ? searchParams.get('rev') : null;
+  const ownsSelection = selectedItem?.id === urlEntryId;
+  const explicitRevisionId = ownsSelection ? searchParams.get('rev') : null;
+  const waitingRevisionId =
+    selectedItem && queueFilter === 'chapters' && (!ownsSelection || urlEraIndex === null)
+      ? waitingByEntry.get(selectedItem.id)?.[0]?.revisionId
+      : undefined;
+  const requestedRevisionId = explicitRevisionId ?? waitingRevisionId;
   const knownRevision = [selectedRaw?.effectiveRevision, selectedRaw?.pendingReviewRevision].find(
     (revision) => revision?.id === requestedRevisionId,
   );
@@ -363,11 +386,16 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     const linkedEra =
       revisionFromLink && characterEras.find((era) => era.revision?.id === revisionFromLink.id);
     if (linkedEra) return linkedEra;
-    if (selectedEraIdx !== null && selectedEraIdx >= 0 && selectedEraIdx < characterEras.length) {
+    if (
+      ownsSelection &&
+      selectedEraIdx !== null &&
+      selectedEraIdx >= 0 &&
+      selectedEraIdx < characterEras.length
+    ) {
       return characterEras[selectedEraIdx];
     }
     return characterEras[characterEras.length - 1];
-  }, [characterEras, selectedEraIdx, revisionFromLink]);
+  }, [characterEras, selectedEraIdx, revisionFromLink, ownsSelection]);
 
   // Handle entity selection
   const handleSelectItem = (item: BibleEntity) => {
@@ -465,6 +493,33 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           );
         })}
       </div>
+
+      {designQueue && (
+        <BibleOverviewQuickFilters
+          filters={['all', 'chapters']}
+          value={queueFilter}
+          count={(filter) => (filter === 'chapters' ? waitingItems.length : searchedItems.length)}
+          onChange={(filter) => {
+            if (filter === queueFilter) return;
+            const next = new URLSearchParams(searchParams);
+            if (filter === 'chapters') next.set('queue', filter);
+            else next.delete('queue');
+            if (selectedItem && (filter === 'all' || waitingByEntry.has(selectedItem.id))) {
+              next.set('entry', selectedItem.id);
+              setSelectedId(selectedItem.id);
+            } else {
+              next.delete('entry');
+              setSelectedId(null);
+            }
+            if (next.get('entry') !== urlEntryId) {
+              next.delete('era');
+              next.delete('rev');
+              setSelectedEraIdx(null);
+            }
+            setSearchParams(next, { replace: true });
+          }}
+        />
+      )}
 
       {/* Lưới side2: 260px danh sách | chi tiết */}
       <div className='grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4 items-start'>

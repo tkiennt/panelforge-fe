@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
@@ -217,6 +217,61 @@ describe('ProducerBibleLayout (P07)', () => {
       expect.objectContaining({ id: 'char-1' }),
       'rev-1',
     );
+  });
+
+  it('filters items by waiting chapters and opens the queued version unless an era is pinned', () => {
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=char']}>
+        <ProducerBibleLayout
+          entities={mockEntities}
+          rawEntries={mockRawEntries}
+          designQueue={[
+            {
+              entryId: 'char-1',
+              code: 'CH-01',
+              name: 'Kaito',
+              category: 'Character',
+              revisionId: 'rev-1',
+              reviewStatus: 'Draft',
+              waitingChapterNumbers: [3, 9],
+              updatedAt: '',
+            },
+            {
+              entryId: 'loc-1',
+              code: 'LOC-01',
+              name: 'Đảo Phượng Hoàng',
+              category: 'Location',
+              revisionId: 'rev-loc',
+              reviewStatus: 'ConceptSubmitted',
+              waitingChapterNumbers: [],
+              updatedAt: '',
+            },
+          ]}
+          onOpenDetail={mockOnOpenDetail}
+        />
+      </MemoryRouter>,
+    );
+    const filters = within(screen.getByRole('group', { name: 'Lọc nhanh Series Bible' }));
+    fireEvent.click(filters.getByRole('button', { name: /^Có chương đang chờ\s*\(1\)$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(mockOnOpenDetail).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'char-1' }),
+      'rev-1',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Trưởng thành \(Ch\.11\+\)/ }));
+    fireEvent.click(filters.getByRole('button', { name: /^Tất cả\s*\(1\)$/ }));
+    expect(screen.getAllByRole('button', { name: 'Mở hồ sơ' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
+    expect(mockOnOpenDetail).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'char-1' }),
+      'rev-2',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Bối cảnh/ }));
+    fireEvent.click(filters.getByRole('button', { name: /^Có chương đang chờ\s*\(0\)$/ }));
+    expect(screen.getByText('Không có mục khớp')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
   });
 
   it('opens an older revision from a direct producer overview link', async () => {
