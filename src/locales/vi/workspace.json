@@ -921,6 +921,7 @@
     "colorFirstPages": "Màu vài trang đầu",
     "colorFirstPagesDesc": "Chỉ {count} trang đầu mỗi chương được tô màu",
     "colorFirstPageCountLabel": "Số trang màu đầu mỗi chương",
+    "colorEditHint": "Đổi kiểu màu sẽ bật hoặc tắt công đoạn Color. Việc Color chưa giao của trang không còn màu bị huỷ ngay; trang mới có màu nhận việc Color ở lần đồng bộ lưới việc sau. Không tắt được màu khi việc Color đã giao.",
     "pipelineLabel": "Mẫu quy trình",
     "pipelineDefault": "Mặc định chuẩn V3 (Pencil → Ink / Letter song song → Review → Approved)",
     "systemTemplateTag": "(Mẫu hệ thống)",

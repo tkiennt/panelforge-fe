@@ -921,6 +921,7 @@
     "colorFirstPages": "First pages in colour",
     "colorFirstPagesDesc": "Colour only the first {count} pages of each chapter",
     "colorFirstPageCountLabel": "Colour pages at the start of each chapter",
+    "colorEditHint": "Changing the colour mode turns the Color stage on or off. Unassigned Color work on pages that are no longer coloured is cancelled now; newly coloured pages get Color work on the next task grid sync. Colour cannot be turned off while Color work is assigned.",
     "pipelineLabel": "Pipeline template",
     "pipelineDefault": "Standard V3 Default (Pencil → Parallel Ink / Letter → Review → Approved)",
     "systemTemplateTag": "(System template)",
