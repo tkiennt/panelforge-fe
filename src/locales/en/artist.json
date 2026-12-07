@@ -157,7 +157,7 @@
     "fontSizeAriaLabel": "Font size (px)",
     "increaseFontAriaLabel": "Increase font size",
     "fitBalloon": "Fit balloon",
-    "fontShrunkTitle": "Auto-shrunk to {{size}}px to fit",
+    "fontShrunkTitle": "Auto-shrunk to {size}px to fit",
     "textColorAriaLabel": "Text color",
     "boldAriaLabel": "Bold",
     "italicAriaLabel": "Italic",

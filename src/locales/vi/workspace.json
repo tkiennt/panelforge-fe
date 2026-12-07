@@ -1904,12 +1904,12 @@
         "grantBtn": "Cấp quyền",
         "revokeBtn": "Thu hồi",
         "grantedBadge": "Đã cấp quyền",
-        "grantedSince": "Cấp từ {{date}}",
+        "grantedSince": "Cấp từ {date}",
         "granted": "Đã cấp quyền phát hành",
         "revoked": "Đã thu hồi quyền phát hành",
         "actionFailed": "Không cập nhật được quyền phát hành",
         "revokeTitle": "Thu hồi quyền phát hành?",
-        "revokeDesc": "{{name}} sẽ không xem được hàng đợi và không phát hành được truyện của Studio. Ấn bản đã phát hành giữ nguyên."
+        "revokeDesc": "{name} sẽ không xem được hàng đợi và không phát hành được truyện của Studio. Ấn bản đã phát hành giữ nguyên."
       },
       "tabAi": "AI sinh ảnh",
       "aiImage": {
