@@ -29,6 +29,7 @@ import {
 import { readerLibraryService } from '@/services/readerLibrary.service';
 import { userService } from '@/services/user.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import { useContentLanguageName } from '@/services/language.service';
 import { useTranslation } from '@/lib/i18n';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
@@ -124,6 +125,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const navigate = useNavigate();
   const catalogBackTo = catalogBackPath(useLocation().state);
   const { t, lang: uiLang } = useTranslation();
+  const catalogLanguageName = useContentLanguageName(uiLang);
+  const languageName = (code: string) =>
+    catalogLanguageName(code) ?? formatContentLanguageName(code, uiLang);
 
   const langParam = searchParams.get('lang');
   const requestedPage = Number(searchParams.get('page'));
@@ -721,7 +725,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               {data?.title ? ` · ${data.title}` : ''}
               {data && (
                 <span className='ml-2 rounded bg-white/10 px-1.5 py-px text-xs text-neutral-300'>
-                  {formatContentLanguageName(activeLang, uiLang)}
+                  {languageName(activeLang)}
                 </span>
               )}
             </p>
@@ -740,7 +744,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 >
                   {languageList.map((l) => (
                     <option key={l.language} value={l.language} className='bg-neutral-900'>
-                      {l.language.toUpperCase()}
+                      {languageName(l.language)}
                     </option>
                   ))}
                 </select>

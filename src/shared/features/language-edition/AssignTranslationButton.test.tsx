@@ -3,19 +3,28 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AssignTranslationButton } from './AssignTranslationButton';
-import { chapterEditionService } from '@/services/chapter-edition.service';
+import { chapterEditionService, OpenEditionsError } from '@/services/chapter-edition.service';
 import type { ChapterDto } from '@/services/chapter.service';
 
 vi.mock('@/services/chapter-edition.service', () => ({
+  OpenEditionsError: class extends Error {
+    constructor(
+      message: string,
+      readonly errors: { languageCode: string; code: string; error: string }[],
+    ) {
+      super(message);
+    }
+  },
   chapterEditionService: {
     getChapterEditions: vi.fn(),
-    openEdition: vi.fn(async () => ({})),
+    openEditions: vi.fn(async () => []),
   },
 }));
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesMembers: vi.fn(async () => [
       { userId: 'u-l', fullName: 'David Letterer', seriesRole: 'Letterer', status: 'Active' },
+      { userId: 'u-l2', fullName: 'Yuki Letterer', seriesRole: 'Letterer', status: 'Active' },
       { userId: 'u-a', fullName: 'Ann Artist', seriesRole: 'Artist', status: 'Active' },
     ]),
   },
@@ -44,19 +53,132 @@ const renderButton = (
 describe('AssignTranslationButton (BR-34)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('opens the unopened edition with the chosen Letterer', async () => {
+  const openForm = async () => {
+    fireEvent.click(await screen.findByTestId('assign-translation-btn'));
+  };
+  const pickAssignee = async (lang: string, userId: string) => {
+    const select = await screen.findByTestId(`assign-translation-assignee-${lang}`);
+    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(3));
+    fireEvent.change(select, { target: { value: userId } });
+  };
+
+  it('opens the only unopened edition with the chosen Letterer', async () => {
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
     renderButton();
 
-    fireEvent.click(await screen.findByTestId('assign-translation-btn'));
-    const select = await screen.findByTestId('assign-translation-assignee');
-    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(2));
-    fireEvent.change(select, { target: { value: 'u-l' } });
+    await openForm();
+    await pickAssignee('en', 'u-l');
     fireEvent.click(screen.getByTestId('assign-translation-confirm'));
 
     await waitFor(() =>
-      expect(chapterEditionService.openEdition).toHaveBeenCalledWith('c-1', 'en', 'u-l', null),
+      expect(chapterEditionService.openEditions).toHaveBeenCalledWith('c-1', [
+        { languageCode: 'en', assigneeUserId: 'u-l', dueDate: null },
+      ]),
     );
+  });
+
+  it('opens English and Japanese together, each with its own translator', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
+    renderButton({ releaseLanguages: ['vi', 'en', 'ja'] });
+
+    await openForm();
+    fireEvent.click(screen.getByTestId('assign-translation-lang-en'));
+    fireEvent.click(screen.getByTestId('assign-translation-lang-ja'));
+    await pickAssignee('en', 'u-l');
+    await pickAssignee('ja', 'u-l2');
+    fireEvent.change(screen.getByTestId('assign-translation-due-ja'), {
+      target: { value: '2099-01-15' },
+    });
+    fireEvent.click(screen.getByTestId('assign-translation-confirm'));
+
+    await waitFor(() => expect(chapterEditionService.openEditions).toHaveBeenCalledTimes(1));
+    const [, items] = vi.mocked(chapterEditionService.openEditions).mock.calls[0];
+    expect(items.map((i) => [i.languageCode, i.assigneeUserId])).toEqual([
+      ['en', 'u-l'],
+      ['ja', 'u-l2'],
+    ]);
+    expect(items[0].dueDate).toBeNull();
+    expect(items[1].dueDate).not.toBeNull();
+  });
+
+  it('lets one translator take both languages', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
+    renderButton({ releaseLanguages: ['vi', 'en', 'ja'] });
+
+    await openForm();
+    fireEvent.click(screen.getByTestId('assign-translation-lang-en'));
+    fireEvent.click(screen.getByTestId('assign-translation-lang-ja'));
+    await pickAssignee('en', 'u-l');
+    await pickAssignee('ja', 'u-l');
+    fireEvent.click(screen.getByTestId('assign-translation-confirm'));
+
+    await waitFor(() =>
+      expect(chapterEditionService.openEditions).toHaveBeenCalledWith('c-1', [
+        { languageCode: 'en', assigneeUserId: 'u-l', dueDate: null },
+        { languageCode: 'ja', assigneeUserId: 'u-l', dueDate: null },
+      ]),
+    );
+  });
+
+  it('keeps every checked language waiting for a translator', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
+    renderButton({ releaseLanguages: ['vi', 'en', 'ja'] });
+
+    await openForm();
+    expect(screen.getByTestId('assign-translation-confirm')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('assign-translation-lang-en'));
+    fireEvent.click(screen.getByTestId('assign-translation-lang-ja'));
+    await pickAssignee('en', 'u-l');
+    expect(screen.getByTestId('assign-translation-confirm')).toBeDisabled();
+  });
+
+  it('locks a language that is already opened', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      { id: 'e-en', languageCode: 'en', isOpened: true } as never,
+    ]);
+    renderButton({ releaseLanguages: ['vi', 'en', 'ja'] });
+
+    await openForm();
+    const en = screen.getByTestId('assign-translation-lang-en');
+    expect(en).toBeDisabled();
+    expect(en).toBeChecked();
+    expect(screen.queryByTestId('assign-translation-assignee-en')).not.toBeInTheDocument();
+    await pickAssignee('ja', 'u-l');
+    fireEvent.click(screen.getByTestId('assign-translation-confirm'));
+
+    await waitFor(() =>
+      expect(chapterEditionService.openEditions).toHaveBeenCalledWith('c-1', [
+        { languageCode: 'ja', assigneeUserId: 'u-l', dueDate: null },
+      ]),
+    );
+  });
+
+  it('shows the server error on the failing language and keeps the form open', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.openEditions).mockRejectedValueOnce(
+      new OpenEditionsError('[ja] Hạn nộp bản dịch phải ở tương lai.', [
+        {
+          languageCode: 'ja',
+          code: 'VALIDATION_FAILED',
+          error: 'Hạn nộp bản dịch phải ở tương lai.',
+        },
+      ]),
+    );
+    const onShowToast = vi.fn();
+    renderButton({ releaseLanguages: ['vi', 'en', 'ja'], onShowToast });
+
+    await openForm();
+    fireEvent.click(screen.getByTestId('assign-translation-lang-en'));
+    fireEvent.click(screen.getByTestId('assign-translation-lang-ja'));
+    await pickAssignee('en', 'u-l');
+    await pickAssignee('ja', 'u-l2');
+    fireEvent.click(screen.getByTestId('assign-translation-confirm'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Hạn nộp bản dịch phải ở tương lai.');
+    expect(screen.getByTestId('assign-translation-row-ja')).toContainElement(alert);
+    expect(screen.getByTestId('assign-translation-confirm')).toBeInTheDocument();
+    expect(onShowToast).not.toHaveBeenCalled();
   });
 
   it('hides when every release language is already opened', async () => {

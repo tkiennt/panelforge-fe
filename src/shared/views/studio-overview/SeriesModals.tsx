@@ -6,6 +6,7 @@ import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
+import { contentLanguageLabel, useContentLanguages } from '@/services/language.service';
 
 export interface CoverPickerModalProps {
   series: { id: string; title: string } | null;
@@ -441,7 +442,6 @@ export interface EditSeriesModalProps {
   isCompleted: boolean;
   onCompletedChange: (v: boolean) => void;
   originalLanguage?: string;
-  onOriginalLanguageChange?: (v: string) => void;
   releaseLanguages?: string[];
   onReleaseLanguagesChange?: (v: string[]) => void;
   /** TASK-36: kiểu màu; không truyền onColorModeChange thì ẩn phần chọn màu. */
@@ -451,6 +451,82 @@ export interface EditSeriesModalProps {
   onColorFirstPageCountChange?: (v: number) => void;
   updating: boolean;
 }
+
+/** BR-34, TASK-56.3: ngôn ngữ gốc cố định, ngôn ngữ phát hành lấy từ danh mục ngôn ngữ của BE. */
+const SeriesLanguagesSection: React.FC<
+  Pick<EditSeriesModalProps, 'originalLanguage' | 'releaseLanguages' | 'onReleaseLanguagesChange'>
+> = ({ originalLanguage, releaseLanguages, onReleaseLanguagesChange }) => {
+  const { t, lang } = useTranslation();
+  const languagesQuery = useContentLanguages();
+  const original = languagesQuery.data?.find(
+    (l) => l.code === (originalLanguage || 'vi').toLowerCase(),
+  );
+  return (
+    <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2.5'>
+      <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
+        <Globe className='w-4 h-4 text-studio-accent' />
+        <span>{t('workspace.seriesModals.multilingualHeading')}</span>
+      </div>
+
+      <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+        <div>
+          <label className='block font-semibold text-studio-ink mb-1'>
+            {t('workspace.seriesModals.originalLangLabel')}
+          </label>
+          <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
+            {original ? contentLanguageLabel(original, lang) : (originalLanguage || 'vi').toUpperCase()}
+          </p>
+          <p className='mt-1 text-xs text-studio-ink-subtle'>
+            {t('workspace.seriesModals.originalFixedHint')}
+          </p>
+        </div>
+
+        <div>
+          <label className='block font-semibold text-studio-ink mb-1'>
+            {t('workspace.seriesModals.releaseLangsLabel')}
+          </label>
+          <div className='flex flex-wrap gap-2 pt-1'>
+            {(languagesQuery.data ?? []).map((language) => {
+              const { code } = language;
+              const isOrig = (originalLanguage || 'vi').toLowerCase() === code;
+              const isChecked = isOrig || (releaseLanguages || []).includes(code);
+              return (
+                <label
+                  key={code}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                    isChecked
+                      ? 'bg-studio-accent-soft border-studio-accent-border text-orange-900 font-semibold'
+                      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
+                  }`}
+                >
+                  <input
+                    type='checkbox'
+                    disabled={isOrig}
+                    checked={isChecked}
+                    onChange={(e) => {
+                      if (isOrig) return;
+                      const current = releaseLanguages || [];
+                      if (e.target.checked) {
+                        onReleaseLanguagesChange?.([...current, code]);
+                      } else {
+                        onReleaseLanguagesChange?.(current.filter((c) => c !== code));
+                      }
+                    }}
+                    className='w-3.5 h-3.5 accent-[#F97316]'
+                  />
+                  <span>
+                    {contentLanguageLabel(language, lang)}
+                    {isOrig ? t('workspace.seriesModals.originalTag') : ''}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   series,
@@ -473,7 +549,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   isCompleted,
   onCompletedChange,
   originalLanguage,
-  onOriginalLanguageChange,
   releaseLanguages,
   onReleaseLanguagesChange,
   colorMode,
@@ -482,7 +557,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onColorFirstPageCountChange,
   updating,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   if (!series) return null;
 
   return (
@@ -650,77 +725,11 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             />
           )}
 
-          {/* Cấu hình ngôn ngữ Series (BR-34: Multilingual Lettering) */}
-          <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2.5'>
-            <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
-              <Globe className='w-4 h-4 text-studio-accent' />
-              <span>{t('workspace.seriesModals.multilingualHeading')}</span>
-            </div>
-
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-              <div>
-                <label className='block font-semibold text-studio-ink mb-1'>
-                  {t('workspace.seriesModals.originalLangLabel')}
-                </label>
-                <select
-                  value={originalLanguage || 'vi'}
-                  onChange={(e) => {
-                    const newOrig = e.target.value;
-                    onOriginalLanguageChange?.(newOrig);
-                    if (releaseLanguages && !releaseLanguages.includes(newOrig)) {
-                      onReleaseLanguagesChange?.([...releaseLanguages, newOrig]);
-                    }
-                  }}
-                  className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
-                >
-                  <option value='vi'>{t('workspace.seriesModals.langVi')}</option>
-                  <option value='en'>English (EN)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className='block font-semibold text-studio-ink mb-1'>
-                  {t('workspace.seriesModals.releaseLangsLabel')}
-                </label>
-                <div className='flex flex-wrap gap-2 pt-1'>
-                  {['vi', 'en'].map((code) => {
-                    const isOrig = (originalLanguage || 'vi').toLowerCase() === code;
-                    const isChecked = isOrig || (releaseLanguages || ['vi', 'en']).includes(code);
-                    return (
-                      <label
-                        key={code}
-                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                          isChecked
-                            ? 'bg-studio-accent-soft border-studio-accent-border text-orange-900 font-semibold'
-                            : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
-                        }`}
-                      >
-                        <input
-                          type='checkbox'
-                          disabled={isOrig}
-                          checked={isChecked}
-                          onChange={(e) => {
-                            if (isOrig) return;
-                            const current = releaseLanguages || ['vi', 'en'];
-                            if (e.target.checked) {
-                              onReleaseLanguagesChange?.([...current, code]);
-                            } else {
-                              onReleaseLanguagesChange?.(current.filter((c) => c !== code));
-                            }
-                          }}
-                          className='w-3.5 h-3.5 accent-[#F97316]'
-                        />
-                        <span>
-                          {code.toUpperCase()}
-                          {isOrig ? t('workspace.seriesModals.originalTag') : ''}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
+          <SeriesLanguagesSection
+            originalLanguage={originalLanguage}
+            releaseLanguages={releaseLanguages}
+            onReleaseLanguagesChange={onReleaseLanguagesChange}
+          />
         </form>
       </div>
     </Modal>

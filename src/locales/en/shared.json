@@ -67,7 +67,8 @@
       "mali": "Mali (dialogue)",
       "patrickHand": "Patrick Hand (handwritten)",
       "beVietnamPro": "Be Vietnam Pro (narration)",
-      "bangers": "Bangers (shout / SFX)"
+      "bangers": "Bangers (shout / SFX)",
+      "mPlusRounded": "M PLUS Rounded 1c (Japanese dialogue)"
     },
     "presets": {
       "normalSpeech": "Normal Speech",

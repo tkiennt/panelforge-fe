@@ -207,10 +207,13 @@ export function buildVietQrImageUrl(opts: {
 
 // ─── Ngôn ngữ bản phát hành (ContentLanguages) ───────────────────────────────
 
-/** vi = bản gốc Studio; en = bản dịch. */
-export type ContentLanguage = 'vi' | 'en';
-export const CONTENT_LANGUAGES: ContentLanguage[] = ['vi', 'en'];
-export const TRANSLATION_LANGUAGES: ContentLanguage[] = ['en'];
+/** vi = bản gốc Studio (Q48c); en, ja = bản dịch. Khớp `ContentLanguages` của BE. */
+export type ContentLanguage = 'vi' | 'en' | 'ja';
+export const CONTENT_LANGUAGES: ContentLanguage[] = ['vi', 'en', 'ja'];
+export const TRANSLATION_LANGUAGES: ContentLanguage[] = ['en', 'ja'];
+
+export const isContentLanguage = (code: string | null | undefined): code is ContentLanguage =>
+  CONTENT_LANGUAGES.includes(code as ContentLanguage);
 
 // ─── Publisher: Manage chương (PublisherMonetizationController) ──────────────
 

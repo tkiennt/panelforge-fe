@@ -6,6 +6,24 @@ import { ReaderChapterView } from './ReaderChapterView';
 import { catalogService } from '@/services/catalog.service';
 import { readerLibraryService } from '@/services/readerLibrary.service';
 
+const { CATALOG } = vi.hoisted(() => ({
+  CATALOG: [
+    { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+    { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
+    { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
+  ],
+}));
+vi.mock('@/services/language.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/language.service')>();
+  return {
+    ...actual,
+    useContentLanguageName: (uiLang: string) => (code: string) => {
+      const language = CATALOG.find((l) => l.code === code);
+      return language && actual.contentLanguageLabel(language, uiLang);
+    },
+  };
+});
+
 vi.mock('@/services/catalog.service', () => ({
   catalogService: {
     getPublicChapter: vi.fn(),
@@ -122,5 +140,29 @@ describe('ReaderChapterView', () => {
 
     expect(await screen.findByAltText('Trang 1')).toBeInTheDocument();
     expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
+  });
+
+  it('chọn ấn bản bằng tên ngôn ngữ trong danh mục BE, có tiếng Nhật (TASK-56.4)', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
+      ...chap1,
+      languages: [
+        { language: 'vi', priceVnd: 0, isUnlocked: true },
+        { language: 'ja', priceVnd: 5000, isUnlocked: true },
+      ],
+    });
+    render(
+      <MemoryRouter initialEntries={['/catalog/read/chap-1?lang=vi']}>
+        <Routes>
+          <Route
+            path='/catalog/read/:chapterId'
+            element={<ReaderChapterView isSignedIn onLogin={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByAltText('Trang 1');
+    expect(screen.getByRole('option', { name: 'Tiếng Nhật (JA)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Tiếng Việt (VI)' })).toBeInTheDocument();
   });
 });
