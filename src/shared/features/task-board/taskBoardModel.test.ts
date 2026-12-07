@@ -148,6 +148,23 @@ describe('TASK-44.4 thẻ Bible', () => {
     expect(draft.chapterId).toBe('');
   });
 
+  it('TASK-44.8 (Q-c): hạn thẻ Bible ưu tiên hạn Editor giao, chưa giao thì lấy hạn chương', () => {
+    const assigned = boardTaskFromBibleCell(
+      bibleCell({ assignmentDueDate: '2026-12-03', earliestWaitingDueDate: '2026-12-20' }),
+      series,
+    );
+    const waiting = boardTaskFromBibleCell(
+      bibleCell({ entryId: 'b2', earliestWaitingDueDate: '2026-12-20' }),
+      series,
+    );
+    const none = boardTaskFromBibleCell(bibleCell({ entryId: 'b3' }), series);
+    expect([assigned.dueDate, waiting.dueDate, none.dueDate]).toEqual([
+      '2026-12-03',
+      '2026-12-20',
+      null,
+    ]);
+  });
+
   it('lọc who=me/others theo isMine của ô Bible và lọc được theo series', () => {
     const mine = boardTaskFromBibleCell(bibleCell(), series);
     const others = boardTaskFromBibleCell(bibleCell({ entryId: 'b2', isMine: false }), series);

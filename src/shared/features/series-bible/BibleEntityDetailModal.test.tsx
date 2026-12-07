@@ -1404,6 +1404,20 @@ describe('BibleEntityDetailModal UX/UI', () => {
         assignmentDueDate: '2026-12-24',
       },
     ]);
+    // TASK-44.8 (Q-c): design-queue trả chương đang chờ thời kỳ này kèm hạn chương.
+    vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([
+      {
+        entryId: entry.id,
+        code: 'CHR-1',
+        name: entry.name,
+        category: entry.category,
+        revisionId: 'rev-rework',
+        reviewStatus: 'ReworkRequired',
+        updatedAt: '2026-12-01T00:00:00Z',
+        waitingChapterNumbers: [3],
+        earliestWaitingDueDate: '2027-01-15',
+      },
+    ]);
 
     const { unmount } = render(
       <BibleEntityDetailModal
@@ -1420,6 +1434,10 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.getByTestId('detail-design-assignee')).toHaveTextContent('Họa sĩ A'),
     );
     expect(screen.getByTestId('detail-assign-era')).toHaveTextContent('Họa sĩ A');
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-assign-era-chapter-due')).toHaveTextContent('Ch.3'),
+    );
+    expect(screen.getByTestId('detail-assign-entry-chapter-due')).toHaveTextContent('Ch.3');
     const assignment = screen.getByTestId('detail-design-assignment');
     expect(screen.getByTestId('bible-comments-column')).toContainElement(assignment);
     expect(screen.getByTestId('bible-artwork-column')).not.toContainElement(assignment);
