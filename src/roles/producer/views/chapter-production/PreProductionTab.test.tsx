@@ -123,7 +123,11 @@ describe('PreProductionTab (P11)', () => {
           statusText: 'Chưa phân công',
         },
       ],
-      blockers: [],
+      blockers: [{
+        code: 'BIBLE_REFERENCE_BLOCKED',
+        severity: 'BLOCKING',
+        message: 'An: Bản mặc định v1 đã được thay thế. Hãy cập nhật lên v2.',
+      }],
       warnings: [],
       summary: { required: 3, passed: 0, remaining: 3 },
       script: {
@@ -168,6 +172,9 @@ describe('PreProductionTab (P11)', () => {
     };
 
     vi.mocked(chapterService.getChapterReadiness).mockResolvedValue(mockReadiness);
+    queryClient.setQueryData(['chapter-cast', 'chap-1'], {
+      entities: [{ bibleEntryId: 'crowd-1', name: 'Dân làng', isCrowd: true }],
+    });
 
     renderComponent();
 
@@ -181,6 +188,8 @@ describe('PreProductionTab (P11)', () => {
 
     // Câu liệt kê điều kiện chưa đạt
     expect(screen.getByText(/điều kiện chưa đạt/)).toBeInTheDocument();
+    expect(await screen.findByText(/Hãy cập nhật lên v2/)).toBeInTheDocument();
+    expect(screen.getByText(/Quần chúng được miễn khóa Canon: Dân làng/)).toBeInTheDocument();
     expect(screen.getByText('0/3 đạt')).toBeInTheDocument();
   });
 

@@ -3583,6 +3583,7 @@
     "eraSourceDefault": "Mặc định",
     "eraSourceWriter": "Writer chọn",
     "eraTitle": "Thời kỳ chương cần (đã khoá {locked}/{total})",
+    "crowdCanonExempt": "Quần chúng được miễn khóa Canon: {names}.",
     "eraColSource": "Nguồn"
   },
   "gridTab": {
