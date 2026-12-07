@@ -205,7 +205,7 @@
       "donePercent": "% done",
       "legendSuffix": "% = done"
     },
-    "target": "Target {{n}}",
+    "target": "Target {n}",
     "error": {
       "title": "Couldn't load this data",
       "description": "This is usually temporary",
@@ -218,11 +218,11 @@
       "details": "Details"
     },
     "wait": {
-      "ago": "waiting {{time}} ›",
+      "ago": "waiting {time} ›",
       "waitingPrefix": "waiting",
-      "minute": "{{count}} min",
-      "hour": "{{count}} hr",
-      "day": "{{count}} days"
+      "minute": "{count} min",
+      "hour": "{count} hr",
+      "day": "{count} days"
     }
   },
   "needsYou": {
