@@ -1,5 +1,4 @@
 import type { SystemRole, WorkspaceRole } from '@/types';
-import { getRoleFromToken } from '@/types/auth';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { isAdminRole, resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
 import {
@@ -32,9 +31,9 @@ export interface RouteRoleProps {
   roleResolved?: boolean;
 }
 
-/** Admin theo vai hệ thống (token), không theo vai studio có thể bị gán nhầm. */
+/** Admin dùng vai hệ thống của phiên hiện tại. */
 export const isSystemAdmin = (currentRole?: SystemRole | string): boolean =>
-  isAdminRole(currentRole) || getRoleFromToken() === 'ADMINISTRATOR';
+  isAdminRole(currentRole);
 
 export interface RedirectContext {
   role: string;

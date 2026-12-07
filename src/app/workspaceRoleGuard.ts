@@ -1,13 +1,6 @@
-import { WorkspaceRole, SystemRole, getRoleFromToken } from '@/types';
+import type { WorkspaceRole, SystemRole } from '@/types';
 
-/**
- * Resolves the effective workspace role using the same sources AppShell uses:
- * 1. Explicit workspaceRole prop/state
- * 2. Active project roles
- * 3. localStorage workspaceRole / activeWorkspace.currentUserRole
- * 4. SystemRole (ADMINISTRATOR, PUBLISHER) from prop, token, or localStorage
- * 5. Default fallback to PRODUCER (standard studio view)
- */
+/** Resolve the role from the active membership and the authenticated account. */
 export function resolveCurrentWorkspaceRole(
   propRole?: WorkspaceRole | null,
   propActiveRoles?: string[],
@@ -18,42 +11,9 @@ export function resolveCurrentWorkspaceRole(
     return String(propActiveRoles[0]).toUpperCase();
   }
 
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = localStorage.getItem('workspaceRole');
-      if (raw) return String(raw).toUpperCase();
-
-      const savedWs = localStorage.getItem('activeWorkspace');
-      if (savedWs) {
-        const parsed = JSON.parse(savedWs);
-        if (parsed?.currentUserRole) return String(parsed.currentUserRole).toUpperCase();
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  if (propSystemRole) {
-    const norm = String(propSystemRole).toUpperCase();
-    if (norm === 'ADMINISTRATOR' || norm === 'ADMIN') return 'ADMINISTRATOR';
-    if (norm === 'PUBLISHER') return 'PUBLISHER';
-  }
-
-  if (typeof window !== 'undefined') {
-    const tokenRole = getRoleFromToken();
-    if (tokenRole) {
-      if (tokenRole === 'ADMINISTRATOR') return 'ADMINISTRATOR';
-      if (tokenRole === 'PUBLISHER') return 'PUBLISHER';
-    }
-    const storedUserRole = localStorage.getItem('userRole');
-    if (storedUserRole) {
-      const norm = storedUserRole.toUpperCase();
-      if (norm === 'ADMIN' || norm === 'ADMINISTRATOR') return 'ADMINISTRATOR';
-      if (norm === 'PUBLISHER') return 'PUBLISHER';
-    }
-  }
-
-  return 'PRODUCER';
+  if (isAdminRole(propSystemRole)) return 'ADMINISTRATOR';
+  if (String(propSystemRole).toUpperCase() === 'PUBLISHER') return 'PUBLISHER';
+  return 'USER';
 }
 
 export function isAdminRole(role?: SystemRole | WorkspaceRole | string | null): boolean {

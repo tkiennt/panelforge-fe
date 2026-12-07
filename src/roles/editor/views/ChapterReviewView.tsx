@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -263,9 +264,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   );
 
   // Load Main Data
-  const loadChapterData = useCallback(async () => {
-    setLoading(true);
-    setBackendBlockError(null);
+  const loadChapterData = useCallback(async (background = false) => {
+    if (!background) {
+      setLoading(true);
+      setBackendBlockError(null);
+    }
     try {
       const gridPromise: Promise<TaskGridDto | null> =
         typeof assignmentService.getTaskGrid === 'function'
@@ -310,9 +313,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
       const sortedPages = [...pagesRes].sort((a, b) => a.pageNumber - b.pageNumber);
       setPages(sortedPages);
-      if (sortedPages.length > 0) {
-        setSelectedPageId((prev) => (prev ? prev : sortedPages[0].id));
-      }
+      setSelectedPageId((prev) =>
+        sortedPages.some((page) => page.id === prev) ? prev : (sortedPages[0]?.id ?? ''),
+      );
 
       // Load panels for all pages to support progress summary and unfinished warning
       const panelsResults = await Promise.all(
@@ -472,7 +475,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         extractError(err, t('chapterReview.toast.loadErrorDesc')),
       );
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   }, [
     chapterId,
@@ -484,6 +487,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     toast,
     t,
   ]);
+
+  useChapterLiveUpdates(chapterId, () => {
+    compositeSessionCache.clear();
+    void loadChapterData(true);
+  });
 
   useEffect(() => {
     // Clear in-memory composite cache on initial review mount to ensure fresh render

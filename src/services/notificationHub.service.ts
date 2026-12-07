@@ -1,10 +1,6 @@
 // src/services/notificationHub.service.ts
-import {
-  HubConnection,
-  HubConnectionBuilder,
-  HubConnectionState,
-  LogLevel,
-} from '@microsoft/signalr';
+import { HubConnection, HubConnectionState } from '@microsoft/signalr';
+import { buildCookieHub, startCookieHub } from './cookieHubConnection';
 
 export const NOTIFICATIONS_CHANGED_EVENT = 'NotificationsChanged';
 /** Chu kỳ polling dự phòng khi SignalR đang kết nối (60–120 giây). */
@@ -23,23 +19,6 @@ class NotificationHubService {
   private stateHandlers = new Set<(connected: boolean) => void>();
   private isConnecting = false;
   private connected = false;
-
-  private getHubUrl(): string {
-    // Cùng base với axiosClient (đã gồm /api): BE map hub tại /api/hubs/notifications để cookie pf_access (Path=/api) đi kèm.
-    const apiBase =
-      import.meta.env.VITE_API_URL ||
-      import.meta.env.VITE_API_BASE_URL ||
-      'http://localhost:5044/api';
-    return `${apiBase.replace(/\/$/, '')}/hubs/notifications`;
-  }
-
-  private getToken(): string {
-    try {
-      return localStorage.getItem('token') || localStorage.getItem('pf_token') || '';
-    } catch {
-      return '';
-    }
-  }
 
   private setConnected(next: boolean): void {
     if (this.connected === next) return;
@@ -61,49 +40,42 @@ class NotificationHubService {
       return this.connection;
     }
 
-    if (this.isConnecting) return null;
+    if (this.isConnecting || this.connection?.state === HubConnectionState.Reconnecting)
+      return null;
     this.isConnecting = true;
 
     let conn: HubConnection | null = null;
     try {
-      conn = new HubConnectionBuilder()
-        .withUrl(this.getHubUrl(), {
-          accessTokenFactory: () => this.getToken(),
-          withCredentials: true,
-          // Hub bắt đăng nhập: negotiate là POST, BE chỉ nhận cookie pf_access cho POST khi có header chống CSRF.
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        })
-        .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
-        .configureLogging(LogLevel.Warning)
-        .build();
+      conn = buildCookieHub('notifications');
 
       conn.on(NOTIFICATIONS_CHANGED_EVENT, () => {
-        this.emitChanged();
+        if (this.connection === conn) this.emitChanged();
       });
 
       conn.onreconnecting(() => {
-        this.setConnected(false);
+        if (this.connection === conn) this.setConnected(false);
       });
 
       conn.onreconnected(() => {
+        if (this.connection !== conn) return;
         this.setConnected(true);
         // Đồng bộ lại danh sách ngay khi nối lại để không lỡ thông báo phát sinh trong lúc đứt kết nối.
         this.emitChanged();
       });
 
       conn.onclose(() => {
-        this.setConnected(false);
         if (this.connection === conn) {
           this.connection = null;
+          this.isConnecting = false;
+          this.setConnected(false);
         }
       });
 
       this.connection = conn;
-      await conn.start();
+      await startCookieHub(conn, () => this.connection === conn);
 
       // Nếu đã gọi disconnect() trong lúc đang start() → đóng ngay để không rò rỉ kết nối.
       if (this.connection !== conn) {
-        this.isConnecting = false;
         await conn.stop().catch(() => {});
         return null;
       }
@@ -112,9 +84,9 @@ class NotificationHubService {
       this.setConnected(true);
       return conn;
     } catch (err) {
-      this.isConnecting = false;
-      this.setConnected(false);
       if (this.connection === conn) {
+        this.isConnecting = false;
+        this.setConnected(false);
         this.connection = null;
       }
       if (import.meta.env.MODE !== 'test') {
@@ -183,6 +155,12 @@ class NotificationHubService {
         // ignore
       }
     }
+  }
+
+  public resetSession(): Promise<void> {
+    this.changedHandlers.clear();
+    this.stateHandlers.clear();
+    return this.disconnect();
   }
 }
 

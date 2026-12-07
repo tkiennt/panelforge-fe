@@ -222,6 +222,8 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
   const passedCount = mandatoryConditions.filter((c) => c.passed).length;
   const totalCount = mandatoryConditions.length;
   const unmetConditions = mandatoryConditions.filter((c) => !c.passed);
+  const blockers = readiness?.blockers ?? [];
+  const crowdEntries = cast?.entities.filter((entry) => entry.isCrowd) ?? [];
   // Chỉ API quyết định chương đủ điều kiện; danh sách điều kiện ở trên chỉ để giải thích.
   const canStartProduction = readiness?.canStartProduction === true;
 
@@ -264,19 +266,30 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
                 'điều kiện chưa đạt: {names}.',
               )}
             </p>
-          ) : !canStartProduction && (readiness?.blockers.length ?? 0) > 0 ? (
-            // API còn chặn ở điều kiện không có trong danh sách trên (vd. Writer sửa sau lần gửi duyệt — D2)
-            <ul className='text-rose-700 dark:text-rose-300 leading-relaxed space-y-1'>
-              {readiness!.blockers.map((b) => (
-                <li key={b.code}>{b.message}</li>
-              ))}
-            </ul>
-          ) : (
+          ) : canStartProduction ? (
             <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
               {t(
                 'production.preTab.allConditionsMet',
                 'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khóa kịch bản và tạo việc cho từng trang.',
               )}
+            </p>
+          ) : null}
+
+          {!canStartProduction && blockers.length > 0 && (
+            <ul className='text-rose-700 dark:text-rose-300 leading-relaxed space-y-1'>
+              {blockers.map((blocker) => (
+                <li key={`${blocker.code}:${blocker.resourceId}:${blocker.versionId}:${blocker.message}`}>
+                  {blocker.message}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {crowdEntries.length > 0 && (
+            <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
+              {t('production.preTab.crowdCanonExempt', {
+                names: crowdEntries.map((entry) => entry.name).join(', '),
+              })}
             </p>
           )}
 

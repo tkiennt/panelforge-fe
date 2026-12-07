@@ -3583,6 +3583,7 @@
     "eraSourceDefault": "Default",
     "eraSourceWriter": "Writer pick",
     "eraTitle": "Eras needed by chapter ({locked}/{total} locked)",
+    "crowdCanonExempt": "Crowd entries exempt from Canon Lock: {names}.",
     "eraColSource": "Source"
   },
   "gridTab": {

@@ -16,7 +16,6 @@ import {
   writeCachedWorkspace,
   normalizeSystemRole,
   normalizeWorkspaceRole,
-  getRoleFromToken,
   ProvenanceLogItem,
   AssistantRosterItem,
 } from './types';
@@ -29,6 +28,7 @@ import { ROLE_MANIFEST } from './roles/roles';
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { authService } from './services/auth.service';
+import { disconnectRealtimeHubs } from './services/disconnectRealtimeHubs';
 import { useReaderAccount } from './app/readerAccount';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
@@ -66,12 +66,8 @@ function AppContent() {
   // Navigation & Data State
   const [viewScope, setViewScope] = useState<'hub' | 'project'>('hub');
   const [currentView, setCurrentView] = useState<ViewMode | string>('workspaces');
-  const [currentRole, setCurrentRole] = useState<SystemRole>(() => {
-    const roleFromToken = getRoleFromToken();
-    if (roleFromToken) return roleFromToken;
-    const stored = localStorage.getItem('userRole');
-    return stored ? normalizeSystemRole(stored) : 'USER';
-  });
+  const [currentRole, setCurrentRole] = useState<SystemRole>('USER');
+  const [sessionRoleResolved, setSessionRoleResolved] = useState(false);
   // LỖI 1: Không tin currentUserRole lưu trong localStorage khi khởi tạo; luôn nạp lại từ API khi vào /workspaces/:id/...
   const [currentWorkspaceRole, setCurrentWorkspaceRole] = useState<WorkspaceRole | null>(null);
   const verifiedWorkspaceKeyRef = useRef<string | null>(null);
@@ -89,10 +85,7 @@ function AppContent() {
     setCheckedWorkspaceKey(key);
   };
 
-  const [activeProjectRoles, setActiveProjectRoles] = useState<string[]>(() => {
-    const roleFromToken = getRoleFromToken();
-    return roleFromToken === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : [];
-  });
+  const [activeProjectRoles, setActiveProjectRoles] = useState<string[]>([]);
   const [currentUserInfo, setCurrentUserInfo] = useState<{
     id?: string;
     name: string;
@@ -141,7 +134,7 @@ function AppContent() {
     } else {
       setCurrentRole('USER');
       setCurrentWorkspaceRole(null);
-      setActiveProjectRoles(['ARTIST']);
+      setActiveProjectRoles([]);
       setViewScope('hub');
       setCurrentView('workspaces');
       navigate('/workspaces');
@@ -179,6 +172,7 @@ function AppContent() {
             setCurrentWorkspaceRole(null);
             const role = normalizeSystemRole(res.user.role);
             setCurrentRole(role);
+            setSessionRoleResolved(true);
             localStorage.setItem('userRole', role);
             setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
             setCurrentUserInfo({
@@ -312,21 +306,9 @@ function AppContent() {
     navigate(`/workspaces/${ws.id}/series`);
   };
 
-  // Khôi phục vai trò và phiên làm việc: nạp nhanh từ localStorage, xác thực qua GET /Auth/me
+  // Khôi phục phiên qua GET /Auth/me. Cache chỉ cung cấp thông tin hiển thị trong lúc chờ.
   useEffect(() => {
     const token = localStorage.getItem('token');
-    const verifiedRole = getRoleFromToken(token);
-    if (verifiedRole) {
-      setIsAuthenticated(true);
-      setCurrentRole(verifiedRole);
-      localStorage.setItem('userRole', verifiedRole);
-      if (verifiedRole === 'ADMINISTRATOR') {
-        setActiveProjectRoles(['ADMINISTRATOR']);
-        setCurrentWorkspaceRole(null);
-      } else {
-        setActiveProjectRoles((prev) => (prev.includes('ADMINISTRATOR') ? ['ARTIST'] : prev));
-      }
-    }
 
     // Nạp thông tin user từ localStorage để hiển thị nhanh (optimistic UI)
     const savedUser = localStorage.getItem('user');
@@ -345,11 +327,6 @@ function AppContent() {
           isTwoFactorEnabled: !!(u.isTwoFactorEnabled ?? u.twoFactorEnabled),
           avatarUrl: u.avatarUrl || u.avatar || null,
         });
-        setCurrentRole(role);
-        if (role === 'ADMINISTRATOR') {
-          setActiveProjectRoles(['ADMINISTRATOR']);
-          setCurrentWorkspaceRole(null);
-        }
       } catch {
         // bỏ qua lỗi parse
       }
@@ -364,6 +341,7 @@ function AppContent() {
         setIsAuthenticated(true);
         const role = normalizeSystemRole(me.role);
         setCurrentRole(role);
+        setSessionRoleResolved(true);
         localStorage.setItem('userRole', role);
         localStorage.setItem('pf_has_session', 'true');
 
@@ -424,6 +402,7 @@ function AppContent() {
       })
       .catch((err) => {
         if (!isMounted) return;
+        setSessionRoleResolved(true);
         // 401: phiên không hợp lệ hoặc đã hết hạn
         const status = err?.response?.status;
         if (status === 401 || (!savedUser && !token)) {
@@ -528,6 +507,12 @@ function AppContent() {
       .then((ws) => {
         if (cancelled) return;
         if (!ws) {
+          setActiveWorkspace(null);
+          const activeSeriesId = seriesIdInPathRef.current;
+          if (!activeSeriesId || seriesRoleAppliedForRef.current !== activeSeriesId) {
+            setCurrentWorkspaceRole(null);
+            setActiveProjectRoles([]);
+          }
           setCheckedWorkspaceKey(verifyKey);
           return;
         }
@@ -545,11 +530,12 @@ function AppContent() {
         const seriesRoleApplied =
           !!seriesIdInPathRef.current &&
           seriesRoleAppliedForRef.current === seriesIdInPathRef.current;
-        if (derivedRole && !seriesRoleApplied) {
-          setCurrentWorkspaceRole(derivedRole);
-          setActiveProjectRoles([derivedRole]);
+        if (!seriesRoleApplied) {
+          setCurrentWorkspaceRole(derivedRole ?? null);
+          setActiveProjectRoles(derivedRole ? [derivedRole] : []);
           try {
-            localStorage.setItem('workspaceRole', derivedRole);
+            if (derivedRole) localStorage.setItem('workspaceRole', derivedRole);
+            else localStorage.removeItem('workspaceRole');
           } catch {
             /* ignore */
           }
@@ -595,12 +581,12 @@ function AppContent() {
         if (cancelled) return;
         const seriesRole = normalizeWorkspaceRole(detail?.currentUserRole);
         setCheckedSeries({ id: seriesIdInPath, role: seriesRole });
-        if (!seriesRole) return;
         seriesRoleAppliedForRef.current = seriesIdInPath;
         setCurrentWorkspaceRole(seriesRole);
-        setActiveProjectRoles([seriesRole]);
+        setActiveProjectRoles(seriesRole ? [seriesRole] : []);
         try {
-          localStorage.setItem('workspaceRole', seriesRole);
+          if (seriesRole) localStorage.setItem('workspaceRole', seriesRole);
+          else localStorage.removeItem('workspaceRole');
         } catch {
           /* ignore */
         }
@@ -608,6 +594,9 @@ function AppContent() {
       .catch((err) => {
         console.warn('Failed to load series role:', err);
         if (!cancelled) {
+          seriesRoleAppliedForRef.current = seriesIdInPath;
+          setCurrentWorkspaceRole(null);
+          setActiveProjectRoles([]);
           setCheckedSeries({
             id: seriesIdInPath,
             role: null,
@@ -644,6 +633,7 @@ function AppContent() {
 
   useEffect(() => {
     const onUnauthorized = (event?: Event) => {
+      void disconnectRealtimeHubs();
       const now = Date.now();
       // Chống xử lý trùng lặp khi nhiều request đồng thời nhận 401
       if (now - lastUnauthorizedAtRef.current < 4000) {
@@ -775,8 +765,7 @@ function AppContent() {
   const handleEnterProject = (proj: MangaProject, targetView: ViewMode | string = 'workspace') => {
     setActiveProject(proj);
 
-    const defaultRole = currentWorkspaceRole || 'PRODUCER';
-    setActiveProjectRoles([defaultRole]);
+    setActiveProjectRoles(currentWorkspaceRole ? [currentWorkspaceRole] : []);
 
     navigate(targetView === 'workspace' ? '/workspace' : `/${targetView}`);
     showToast('Entered Studio Workspace', `Active workspace: ${proj.title}`);
@@ -821,9 +810,8 @@ function AppContent() {
     });
   };
 
-  const verifiedRole = getRoleFromToken();
   const defaultRedirectPath =
-    isAuthenticated && (verifiedRole === 'ADMINISTRATOR' || currentRole === 'ADMINISTRATOR')
+    isAuthenticated && currentRole === 'ADMINISTRATOR'
       ? '/admin'
       : readerAccount.isReader
         ? '/catalog'
@@ -840,6 +828,7 @@ function AppContent() {
     localStorage.removeItem('isDemoMode');
     const role = normalizeSystemRole(authResponse?.user?.role);
     setCurrentRole(role);
+    setSessionRoleResolved(true);
     setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
     const apiAvatar = authResponse?.user?.avatarUrl || authResponse?.user?.avatar || null;
     setCurrentUserInfo({
@@ -927,6 +916,7 @@ function AppContent() {
         currentUserInfo={currentUserInfo}
         firebaseUser={firebaseUser}
         currentRole={currentRole}
+        sessionRoleResolved={sessionRoleResolved}
         currentWorkspaceRole={currentWorkspaceRole}
         activeProjectRoles={activeProjectRoles}
         roleResolved={isRoleResolved}

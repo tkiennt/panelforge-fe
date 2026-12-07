@@ -348,6 +348,7 @@ export const AiAssistPanel: React.FC<Props> = ({
   const [deciding, setDeciding] = useState(false);
   const [pollFailed, setPollFailed] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
+  const pollErrorRef = useRef<UiError | null>(null);
   const [aiLocked, setAiLocked] = useState(false);
   const [showTech, setShowTech] = useState(false);
   const [serverPending, setServerPending] = useState(false);
@@ -455,36 +456,32 @@ export const AiAssistPanel: React.FC<Props> = ({
   useEffect(() => {
     if (!activeRunId) return;
     let alive = true;
-
-    aiStreamService.joinRun(activeRunId);
-
-    const unsubStep = aiStreamService.onStepRecorded(async (e) => {
-      if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
-        try {
-          const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          if (alive) setRun(next);
-        } catch {
-          // ignore error, will be picked up by polling
-        }
+    let refreshSequence = 0;
+    const refreshRun = async (runId: string) => {
+      if (runId.toLowerCase() !== activeRunId.toLowerCase()) return;
+      const sequence = ++refreshSequence;
+      try {
+        const next = await aiAgentsService.getRun(seriesId, activeRunId);
+        if (!alive || sequence !== refreshSequence) return;
+        setRun(next);
+        setPollFailed(false);
+        const pollError = pollErrorRef.current;
+        setError((previous) => (previous === pollError ? null : previous));
+      } catch {
+        // Polling can still recover delivery if the run read temporarily fails.
       }
-    });
-
-    const unsubStatus = aiStreamService.onRunStatusChanged(async (e) => {
-      if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
-        try {
-          const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          if (alive) setRun(next);
-        } catch {
-          // ignore
-        }
-      }
-    });
+    };
+    const unsubStep = aiStreamService.onStepRecorded((event) => refreshRun(event.runId));
+    const unsubStatus = aiStreamService.onRunStatusChanged((event) => refreshRun(event.runId));
+    const unsubRestored = aiStreamService.onRunResynchronized(refreshRun);
+    const stopWatching = aiStreamService.watchRun(activeRunId);
 
     return () => {
       alive = false;
-      aiStreamService.leaveRun(activeRunId);
+      stopWatching();
       unsubStep();
       unsubStatus();
+      unsubRestored();
     };
   }, [activeRunId, seriesId]);
 
@@ -496,7 +493,9 @@ export const AiAssistPanel: React.FC<Props> = ({
         setRun(await aiAgentsService.getRun(seriesId, run.id));
       } catch (e) {
         setPollFailed(true);
-        setError(toUiError(e, tf('aiAgents.assist.errors.pollFailed')));
+        const pollError = toUiError(e, tf('aiAgents.assist.errors.pollFailed'));
+        pollErrorRef.current = pollError;
+        setError(pollError);
       }
     }, POLL_INTERVAL_MS);
     return () => clearTimeout(timer);
