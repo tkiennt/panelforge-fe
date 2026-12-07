@@ -17,11 +17,7 @@ import {
   Info,
 } from 'lucide-react';
 import { seriesService, SeriesMemberDto, SeriesCandidateDto } from '@/services/series.service';
-import {
-  workspaceService,
-  WorkspaceMemberDto,
-  type StudioPublisherDto,
-} from '@/services/workspace.service';
+import { workspaceService, WorkspaceMemberDto } from '@/services/workspace.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
@@ -47,6 +43,15 @@ const SERIES_ROLES = [
   { value: 'Editor', label: 'Editor', slug: 'editor' },
   { value: 'Publisher', label: 'Publisher', slug: 'publisher' },
 ];
+
+const ASSIGNABLE_ROLES = ['Writer', 'Artist', 'Letterer', 'Editor'] as const;
+const KNOWN_ROLES = ['Writer', 'Artist', 'Letterer', 'Editor', 'Publisher', 'Producer'] as const;
+
+const getDefaultCandidateRole = (studioRole?: string | null): string => {
+  const normalized = studioRole?.trim().toLowerCase();
+  const matched = ASSIGNABLE_ROLES.find((r) => r.toLowerCase() === normalized);
+  return matched ?? 'Artist';
+};
 
 const isProducerMember = (
   m?: { seriesRole?: string; studioRole?: string; role?: string; userId?: string } | null,
@@ -130,7 +135,12 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const [seriesMembers, setSeriesMembers] = useState<SeriesMemberDto[]>([]);
   const [candidates, setCandidates] = useState<SeriesCandidateDto[]>([]);
   const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMemberDto[]>([]);
-  const [grantedPublishers, setGrantedPublishers] = useState<StudioPublisherDto[]>([]);
+
+  const formatRoleLabel = (role?: string | null): string => {
+    if (!role) return '';
+    const matched = KNOWN_ROLES.find((r) => r.toLowerCase() === role.trim().toLowerCase());
+    return matched ? tProd(`producer.seriesMembersModal.roles.${matched}`) : role;
+  };
 
   // Vai trò chuẩn bị trước cho từng ứng viên trong Talent Pool
 
@@ -163,18 +173,11 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         ? workspaceService.getMembers(workspaceId).catch(() => [])
         : Promise.resolve([]);
 
-      // Publisher được cấp quyền theo Studio (Q12/BC-11) nên xem được mọi series: chỉ hiện, không sửa.
-      const publishersPromise = workspaceId
-        ? workspaceService.getStudioPublishers(workspaceId).catch(() => [])
-        : Promise.resolve([]);
-
-      const [sMembers, cList, wsMembers, publishers] = await Promise.all([
+      const [sMembers, cList, wsMembers] = await Promise.all([
         seriesService.getSeriesMembers(workspaceId, seriesId),
         candidatesPromise,
         wsMembersPromise,
-        publishersPromise,
       ]);
-      setGrantedPublishers((publishers || []).filter((p) => p.isGranted));
       setSeriesMembers(sMembers || []);
       setCandidates(cList || []);
       setWorkspaceMembers(wsMembers || []);
@@ -207,7 +210,8 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
           (c) =>
             !c.isAlreadyMember &&
             c.workspaceRole?.toLowerCase() !== 'producer' &&
-            c.workspaceRole?.toLowerCase() !== 'owner',
+            c.workspaceRole?.toLowerCase() !== 'owner' &&
+            c.workspaceRole?.toLowerCase() !== 'publisher',
         )
         .map((c) => ({
           userId: c.userId,
@@ -221,11 +225,13 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
     return workspaceMembers
       .filter((m) => {
         const statusKey = String(m.status ?? '').toLowerCase();
+        const roleKey = m.role?.toString().toLowerCase();
         return (
           !existingIds.has(m.userId) &&
           !m.isOwner &&
-          m.role?.toString().toLowerCase() !== 'producer' &&
-          m.role?.toString().toLowerCase() !== 'owner' &&
+          roleKey !== 'producer' &&
+          roleKey !== 'owner' &&
+          roleKey !== 'publisher' &&
           statusKey !== '0' &&
           statusKey !== 'pending' &&
           statusKey !== '2' &&
@@ -240,6 +246,20 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         avatarUrl: m.avatarUrl || null,
       }));
   }, [candidates, workspaceMembers, seriesMembers]);
+
+  // Publisher ở cấp Studio được xem mọi Series (chỉ đọc)
+  const studioPublishers = useMemo(() => {
+    return workspaceMembers.filter((m) => {
+      const statusKey = String(m.status ?? '').toLowerCase();
+      return (
+        m.role?.toString().toLowerCase() === 'publisher' &&
+        statusKey !== '0' &&
+        statusKey !== 'pending' &&
+        statusKey !== '2' &&
+        statusKey !== 'rejected'
+      );
+    });
+  }, [workspaceMembers]);
 
   // Lọc danh sách ứng viên theo tìm kiếm
   const filteredCandidates = useMemo(() => {
@@ -281,7 +301,8 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   // Spec D10: vai trò chuyên môn chọn khi thêm vào Series (mặc định Artist).
   const [candidateRoles, setCandidateRoles] = useState<Record<string, string>>({});
   const handleAddCandidateToSeries = async (candidateUserId: string) => {
-    const roleToAdd = candidateRoles[candidateUserId] || 'Artist';
+    const candidate = availableWorkspaceMembers.find((m) => m.userId === candidateUserId);
+    const roleToAdd = candidateRoles[candidateUserId] || getDefaultCandidateRole(candidate?.role);
     setActionLoadingId(candidateUserId);
     try {
       await seriesService.addSeriesMember(workspaceId, seriesId, {
@@ -289,9 +310,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         seriesRole: roleToAdd,
       });
 
-      const memberName =
-        availableWorkspaceMembers.find((m) => m.userId === candidateUserId)?.fullName ||
-        candidateUserId;
+      const memberName = candidate?.fullName || candidateUserId;
 
       setStatusAlert({
         type: 'success',
@@ -494,7 +513,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink-subtle font-semibold border border-studio-line-soft shrink-0'>
+                  <span className='text-xs font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink-subtle font-semibold border border-studio-line-soft shrink-0'>
                     {tProd('producer.seriesMembersModal.personCount', {
                       count: availableWorkspaceMembers.length,
                     })}
@@ -600,11 +619,14 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                               </span>
                               {candidate.role && (
                                 <span className='text-xs font-mono px-1.5 py-0.5 rounded-md bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted font-semibold shrink-0'>
-                                  {candidate.role}
+                                  {formatRoleLabel(candidate.role)}
                                 </span>
                               )}
                             </div>
-                            <span className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'>
+                            <span
+                              title={candidate.email}
+                              className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'
+                            >
                               {candidate.email}
                             </span>
                           </div>
@@ -614,7 +636,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         <div className='flex items-center gap-2 shrink-0 ml-auto'>
                           <select
                             aria-label={tProd('producer.seriesMembersModal.candidateRoleLabel')}
-                            value={candidateRoles[candidate.userId] || 'Artist'}
+                            value={
+                              candidateRoles[candidate.userId] ||
+                              getDefaultCandidateRole(candidate.role)
+                            }
                             onChange={(e) =>
                               setCandidateRoles((prev) => ({
                                 ...prev,
@@ -674,7 +699,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink font-bold border border-studio-line-soft shrink-0'>
+                  <span className='text-xs font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink font-bold border border-studio-line-soft shrink-0'>
                     {tProd('producer.seriesMembersModal.memberCount', {
                       count: seriesMembers.length,
                     })}
@@ -711,10 +736,12 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     <option value='ALL'>
                       {tProd('producer.seriesMembersModal.rosterAllRoles')}
                     </option>
-                    <option value='Producer'>Producer</option>
-                    {SERIES_ROLES.map((r) => (
+                    <option value='Producer'>
+                      {tProd('producer.seriesMembersModal.roles.Producer')}
+                    </option>
+                    {SERIES_ROLES.filter((r) => r.value !== 'Publisher').map((r) => (
                       <option key={r.value} value={r.value}>
-                        {r.value}
+                        {tProd(`producer.seriesMembersModal.roles.${r.value}`)}
                       </option>
                     ))}
                   </select>
@@ -840,7 +867,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                 </span>
                               )}
                               {m.joinedAt && (
-                                <span className='text-[10.5px] font-mono text-studio-ink-subtle hidden sm:inline'>
+                                <span className='text-xs font-mono text-studio-ink-subtle hidden sm:inline'>
                                   •{' '}
                                   {new Date(m.joinedAt).toLocaleDateString(
                                     lang === 'en' ? 'en-US' : 'vi-VN',
@@ -848,7 +875,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                 </span>
                               )}
                             </div>
-                            <span className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'>
+                            <span
+                              title={m.email}
+                              className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'
+                            >
                               {m.email}
                             </span>
                           </div>
@@ -896,7 +926,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                   })
                 )}
                 {!loading &&
-                  grantedPublishers.map((p) => (
+                  studioPublishers.map((p) => (
                     <div
                       key={`publisher-${p.userId}`}
                       data-testid={`series-publisher-${p.userId}`}
@@ -911,7 +941,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         </div>
                       </div>
                       <Badge tone='neutral' size='sm' className='shrink-0'>
-                        Publisher
+                        {tProd('producer.seriesMembersModal.roles.Publisher')}
                       </Badge>
                     </div>
                   ))}
