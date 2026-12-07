@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { BookOpen, RefreshCw } from 'lucide-react';
+import { BookOpen, MapPin, RefreshCw } from 'lucide-react';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -18,6 +18,7 @@ import { chapterService, type ScriptVersionRow } from '@/services/chapter.servic
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { pageCommentService, type PageCommentDto } from '@/services/pageComment.service';
 import { PageCommentList } from '@/shared/features/page-comments/PageCommentList';
+import { PageCommentPins } from '@/shared/features/page-comments/PageCommentPins';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import type { ProducerChapterInfo } from '@/roles/producer/lib/chapterProduction';
 import {
@@ -52,7 +53,10 @@ export interface ReadTabPageNotesContext {
 
 export interface ReadTabProps {
   chapterInfo: Pick<ProducerChapterInfo, 'chapter' | 'phase'>;
-  /** 'editor': không có ô gửi ghi chú cho Editor, ghi chú trang hiện qua renderPageNotes, ←/→ đổi trang. */
+  /**
+   * 'editor': không có ô gửi ghi chú cho Editor, ghi chú trang hiện qua renderPageNotes, ←/→ đổi trang.
+   * 'producer' và 'editor' ghim góp ý theo vị trí khi đọc liền cả chương (Q31); 'viewer' chỉ đọc.
+   */
   role?: 'producer' | 'editor' | 'viewer';
   renderPageNotes?: (ctx: ReadTabPageNotesContext) => React.ReactNode;
   seriesId?: string;
@@ -62,6 +66,14 @@ export interface ReadTabProps {
   onNavigateTab: (tab: string) => void;
   onOpenHistory?: (pageNumber?: number) => void;
   onShowToast?: (title: string, desc: string) => void;
+}
+
+interface PinDraft {
+  pageId: string;
+  pageNumber: number;
+  pinX: number;
+  pinY: number;
+  message: string;
 }
 
 interface SendNotePayload {
@@ -87,6 +99,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   const isEditor = role === 'editor';
   // 'viewer' (vai sáng tác, CTR-05): chỉ đọc, không gửi ghi chú, không xác nhận duyệt.
   const canSendNote = role === 'producer';
+  // Q31: Producer và Editor ghim góp ý theo vị trí trên ảnh trang khi đọc liền cả chương.
+  const canPin = role === 'producer' || role === 'editor';
   const { t } = useTranslation('production');
   const queryClient = useQueryClient();
   const { chapter, phase } = chapterInfo;
@@ -95,14 +109,19 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   // Đọc từng trang (kèm kịch bản, nhận xét) hoặc đọc liền cả chương trước khi xác nhận duyệt cấp chương
   const [viewMode, setViewMode] = useState<'page' | 'chapter'>(defaultViewMode);
   const chapterFigureRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const [pinMode, setPinMode] = useState(false);
+  const [pinDraft, setPinDraft] = useState<PinDraft | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
 
   // Quản lý bản nháp ghi chú và lỗi gửi theo từng trang
   const [draftsByPage, setDraftsByPage] = useState<Record<string, string>>({});
   const [sendErrorsByPage, setSendErrorsByPage] = useState<Record<string, string>>({});
 
-  // Đổi chương thì xoá lỗi gửi của chương cũ
+  // Đổi chương thì xoá lỗi gửi và ghim nháp của chương cũ
   useEffect(() => {
     setSendErrorsByPage({});
+    setPinDraft(null);
+    setPinError(null);
   }, [chapter.id]);
 
   // Strip ref to auto-scroll selected page button into view without scrolling the whole window
@@ -382,8 +401,18 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     return pageComments.filter((c) => c.pageId === currentPageObj.id);
   }, [pageComments, currentPageObj]);
 
+  const commentsByPageId = useMemo(() => {
+    const map: Record<string, PageCommentDto[]> = {};
+    for (const c of pageComments) {
+      if (!c.pageId) continue;
+      (map[c.pageId] ??= []).push(c);
+    }
+    return map;
+  }, [pageComments]);
+
   const totalFeedbackCount = pageChangeRequests.length + filteredPageComments.length;
-  const showNotesSlot = isEditor && Boolean(renderPageNotes);
+  // Editor (chính) và Producer (dự phòng) xử lý góp ý qua renderPageNotes (Q27); 'viewer' không có.
+  const showNotesSlot = (isEditor || role === 'producer') && Boolean(renderPageNotes);
 
   // Quản lý bản nháp ghi chú
   const currentDraft = (currentPageObj ? draftsByPage[currentPageObj.id] : '') || '';
@@ -424,6 +453,39 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       setSendErrorsByPage((prev) => ({ ...prev, [pageId]: msg }));
     },
   });
+
+  const addPinMutation = useMutation({
+    mutationFn: (draft: PinDraft) =>
+      pageCommentService.create(chapter.id, {
+        pageId: draft.pageId,
+        pinX: draft.pinX,
+        pinY: draft.pinY,
+        message: draft.message.trim(),
+      }),
+    onSuccess: () => {
+      setPinDraft(null);
+      setPinError(null);
+      void queryClient.invalidateQueries({
+        queryKey: ['series', effectiveSeriesId, 'pageComments', chapter.id],
+      });
+      onShowToast?.(t('production.readTab.pin.sentToast'), '');
+    },
+    onError: (err: Error) => {
+      setPinError(err.message || t('production.readTab.pin.sendError'));
+    },
+  });
+
+  const handlePlacePin = (page: PageDto, pinX: number, pinY: number) => {
+    setPinError(null);
+    setPinDraft((prev) => ({
+      pageId: page.id,
+      pageNumber: page.pageNumber,
+      pinX,
+      pinY,
+      // Dời ghim trên cùng trang thì giữ nội dung đang gõ
+      message: prev?.pageId === page.id ? prev.message : '',
+    }));
+  };
 
   const handleSendNote = () => {
     if (!currentPageObj) return;
@@ -655,6 +717,31 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             </button>
           ))}
         </div>
+        {canPin && viewMode === 'chapter' && (
+          <>
+            <Button
+              size='sm'
+              variant={pinMode ? 'primary' : 'secondary'}
+              leadingIcon={<MapPin aria-hidden='true' />}
+              aria-pressed={pinMode}
+              data-testid='read-pin-mode'
+              onClick={() => {
+                setPinMode((prev) => !prev);
+                setPinDraft(null);
+                setPinError(null);
+              }}
+            >
+              {pinMode
+                ? t('production.readTab.pin.modeActive')
+                : t('production.readTab.pin.modeBtn')}
+            </Button>
+            {pinMode && (
+              <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                {t('production.readTab.pin.hint')}
+              </span>
+            )}
+          </>
+        )}
       </div>
 
       <ChapterReviewBar
@@ -678,11 +765,65 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 chapterId={chapter.id}
                 seriesId={effectiveSeriesId}
                 page={pg}
+                comments={commentsByPageId[pg.id] ?? []}
+                pinMode={canPin && pinMode}
+                draft={pinDraft?.pageId === pg.id ? pinDraft : null}
+                onPlacePin={(x, y) => handlePlacePin(pg, x, y)}
                 onOpen={() => {
                   handleSelectPage(pg.pageNumber);
                   setViewMode('page');
                 }}
               />
+              {pinDraft?.pageId === pg.id && (
+                <div
+                  className='mx-auto mt-2 w-full max-w-3xl space-y-2 rounded-lg border border-orange-300 bg-studio-paper-pure p-2.5 dark:border-orange-800 dark:bg-stone-900'
+                  data-testid='read-pin-draft'
+                >
+                  <textarea
+                    rows={2}
+                    autoFocus
+                    aria-label={t('production.readTab.pin.draftLabel', { page: pg.pageNumber })}
+                    placeholder={t('production.readTab.pin.placeholder')}
+                    value={pinDraft.message}
+                    onChange={(e) => {
+                      const message = e.target.value;
+                      setPinDraft((prev) => (prev ? { ...prev, message } : prev));
+                    }}
+                    className='w-full resize-none rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-xs text-studio-ink focus:outline-none focus:ring-1 focus:ring-orange-500 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'
+                  />
+                  {pinError && (
+                    <p role='alert' className='m-0 text-xs text-rose-600 dark:text-rose-400'>
+                      {pinError}
+                    </p>
+                  )}
+                  <div className='flex justify-end gap-2'>
+                    <Button
+                      size='sm'
+                      variant='secondary'
+                      disabled={addPinMutation.isPending}
+                      onClick={() => {
+                        setPinDraft(null);
+                        setPinError(null);
+                      }}
+                    >
+                      {t('production.readTab.pin.cancel')}
+                    </Button>
+                    <Button
+                      size='sm'
+                      variant='primary'
+                      data-testid='read-pin-send'
+                      disabled={!pinDraft.message.trim() || addPinMutation.isPending}
+                      onClick={() => addPinMutation.mutate(pinDraft)}
+                    >
+                      {addPinMutation.isPending ? (
+                        <Spinner size='sm' tone='current' />
+                      ) : (
+                        t('production.readTab.pin.send')
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -930,6 +1071,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                     )}
                     loading='eager'
                   />
+                  <PageCommentPins comments={filteredPageComments} />
                   {/* Chỉ vẽ khung khi biết kích thước trang thật và không có lỗi tải khung */}
                   {hasValidDimensions && !isErrorPanels && validPanels.length > 0 && (
                     <svg
@@ -1134,6 +1276,10 @@ interface LetteredPageFigureProps {
   chapterId: string;
   seriesId: string;
   page: PageDto;
+  comments: PageCommentDto[];
+  pinMode: boolean;
+  draft: { pinX: number; pinY: number } | null;
+  onPlacePin: (pinX: number, pinY: number) => void;
   onOpen: () => void;
 }
 
@@ -1142,6 +1288,10 @@ const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
   chapterId,
   seriesId,
   page,
+  comments,
+  pinMode,
+  draft,
+  onPlacePin,
   onOpen,
 }) => {
   const { t } = useTranslation('production');
@@ -1156,11 +1306,7 @@ const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
       <figcaption className='mb-1 text-xs font-semibold text-studio-ink-subtle dark:text-stone-400'>
         {label}
       </figcaption>
-      <button
-        type='button'
-        onClick={onOpen}
-        className='block w-full rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
-      >
+      <div className='relative w-full rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 overflow-hidden'>
         {isLoading ? (
           <div className='flex aspect-[2/3] items-center justify-center'>
             <Spinner size='md' tone='current' className='text-studio-ink-faint' />
@@ -1172,7 +1318,33 @@ const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
             {t('production.readTab.chapterReview.emptyPage', { page: page.pageNumber })}
           </div>
         )}
-      </button>
+        {/* Ở chế độ ghim, bấm lên trang để đặt ghim theo toạ độ tỉ lệ; ngoài chế độ ghim, bấm để mở trang. */}
+        <button
+          type='button'
+          aria-label={
+            pinMode
+              ? t('production.readTab.pin.placeAria', { page: page.pageNumber })
+              : t('production.readTab.pin.openPageAria', { page: page.pageNumber })
+          }
+          data-testid={`read-page-figure-${page.pageNumber}`}
+          onClick={(e) => {
+            if (!pinMode) {
+              onOpen();
+              return;
+            }
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+            onPlacePin(Number(nx.toFixed(4)), Number(ny.toFixed(4)));
+          }}
+          className={cn(
+            'absolute inset-0 focus-visible:outline-2 focus-visible:outline-orange-500',
+            pinMode ? 'cursor-crosshair' : 'cursor-pointer',
+          )}
+        />
+        {src && <PageCommentPins comments={comments} draft={draft} />}
+      </div>
     </figure>
   );
 };

@@ -3703,7 +3703,21 @@
     "editorRole": "Editor",
     "commentStatusOpen": "Open",
     "commentStatusResolved": "Closed",
-    "commentStatusConverted": "Turned into change request"
+    "commentStatusConverted": "Turned into change request",
+    "pin": {
+      "modeBtn": "Pin a comment",
+      "modeActive": "Pinning comments",
+      "hint": "Click a spot on the page to pin a comment.",
+      "placeAria": "Pin a comment on page {page}",
+      "openPageAria": "Open page {page}",
+      "draftLabel": "Comment pinned on page {page}",
+      "placeholder": "Write a comment for this spot",
+      "send": "Send comment",
+      "cancel": "Cancel",
+      "sentToast": "Comment pinned",
+      "sendError": "Could not send the comment",
+      "pinAria": "Comment #{index} by {author}: {message}"
+    }
   },
   "historyDrawer": {
     "title": "History · Ch.{number}",

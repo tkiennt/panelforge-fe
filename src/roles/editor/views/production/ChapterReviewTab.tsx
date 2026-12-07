@@ -41,7 +41,8 @@ import { isLetteringStage, isValidBoundingBox } from './pageReviewRules';
 import { PageReviewPanel } from './PageReviewPanel';
 import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
 import { ChapterAiMarksModal } from '@/roles/editor/views/scroll-review/ChapterAiMarksModal';
-import { PageNotesSection } from './PageNotesSection';
+import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
+import { PageCommentPins } from '@/shared/features/page-comments/PageCommentPins';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
 import type { TaskGridStageDto } from '@/types';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -1514,6 +1515,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           isReviewDataPending={isReviewDataPending}
                           canSelect={canReview && hasSubmission && !stageReview.isSubmitting}
                         />
+                        {/* Góp ý ghim khi đọc liền cả chương hiện lại đúng vị trí (Q31) */}
+                        <PageCommentPins comments={currentPageComments} />
                       </>
                     )
                   }

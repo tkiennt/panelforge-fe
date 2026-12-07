@@ -32,6 +32,7 @@ import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameSt
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
 import { ReadTab } from './chapter-production/ReadTab';
+import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
 import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
 import { PostProductionTab } from './chapter-production/PostProductionTab';
 import { LanguagesTab } from './chapter-production/LanguagesTab';
@@ -614,6 +615,14 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                 setHistoryDrawerOpen(true);
               }}
               onShowToast={onShowToast}
+              renderPageNotes={(ctx) => (
+                // Producer dự phòng cho Editor (Q27): đóng / mở lại / chuyển góp ý thành yêu cầu sửa
+                <PageNotesSection
+                  {...ctx}
+                  canManage
+                  canRework={selectedChapter.phase === 'production'}
+                />
+              )}
             />
           )}
           {activeTab === 'postproduction' && (

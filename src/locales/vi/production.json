@@ -3703,7 +3703,21 @@
     "editorRole": "Editor",
     "commentStatusOpen": "Đang mở",
     "commentStatusResolved": "Đã đóng",
-    "commentStatusConverted": "Đã thành yêu cầu sửa"
+    "commentStatusConverted": "Đã thành yêu cầu sửa",
+    "pin": {
+      "modeBtn": "Ghim góp ý",
+      "modeActive": "Đang ghim góp ý",
+      "hint": "Bấm vào vị trí trên trang để ghim góp ý.",
+      "placeAria": "Ghim góp ý lên trang {page}",
+      "openPageAria": "Mở trang {page}",
+      "draftLabel": "Góp ý ghim trên trang {page}",
+      "placeholder": "Nhập góp ý cho vị trí này",
+      "send": "Gửi góp ý",
+      "cancel": "Huỷ",
+      "sentToast": "Đã ghim góp ý",
+      "sendError": "Không thể gửi góp ý",
+      "pinAria": "Góp ý #{index} của {author}: {message}"
+    }
   },
   "historyDrawer": {
     "title": "Lịch sử · Ch.{number}",

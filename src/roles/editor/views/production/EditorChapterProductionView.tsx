@@ -28,7 +28,7 @@ import { ScriptTab } from './ScriptTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
-import { PageNotesSection } from './PageNotesSection';
+import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
 import {
   ChapterReviewBar,
