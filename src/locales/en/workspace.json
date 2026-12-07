@@ -950,8 +950,8 @@
     "completedHint": "(readers see “Completed” instead of “Ongoing”)",
     "multilingualHeading": "Languages & Multilingual Publishing (BR-34)",
     "originalLangLabel": "Original Language *",
-    "langVi": "Vietnamese (VI)",
     "releaseLangsLabel": "Release Languages",
+    "originalFixedHint": "Every series is written in Vietnamese first.",
     "originalTag": " (Original)",
     "saveChangesBtn": "Save Changes",
     "coverTitleFor": "Choose a cover for “{title}”",
@@ -969,6 +969,7 @@
     "coverErrorTitle": "Cover error",
     "coverClearedTitle": "Cover removed",
     "coverClearedDesc": "Series card reverted to monogram cover.",
+    "updateSeriesLanguagesErrorTitle": "Release languages were not saved",
     "updateSeriesSuccessTitle": "Updated successfully",
     "updateSeriesSuccessDesc": "Updated Series \"{title}\" information.",
     "updateSeriesErrorTitle": "Failed to update Series",
@@ -1904,12 +1905,12 @@
         "grantBtn": "Grant",
         "revokeBtn": "Revoke",
         "grantedBadge": "Granted",
-        "grantedSince": "Granted {{date}}",
+        "grantedSince": "Granted {date}",
         "granted": "Publishing access granted",
         "revoked": "Publishing access revoked",
         "actionFailed": "Could not update publishing access",
         "revokeTitle": "Revoke publishing access?",
-        "revokeDesc": "{{name}} will no longer see this Studio's queue or publish its series. Released editions stay as they are."
+        "revokeDesc": "{name} will no longer see this Studio's queue or publish its series. Released editions stay as they are."
       },
       "tabAi": "AI images",
       "aiImage": {

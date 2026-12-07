@@ -143,7 +143,7 @@ describe('Đối chiếu số việc Bible trên các bề mặt (TASK-44.5)', (
         bibleCells: [bibleCell({ entryId: 'b9', revisionId: 'r9' })],
       },
     ]);
-    expect(todo.href).toContain('entityId=b9');
+    expect(todo.href).toContain('workbench=b9');
     expect(todo.href).toContain('revisionId=r9');
     const gateTask = boardTaskFromBibleCell(gate(true), series);
     expect(gateTask.href).toContain('c1');

@@ -18,6 +18,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import {
   CONTENT_LANGUAGES,
+  isContentLanguage,
   monetizationService,
   type ChapterInsightDto,
   type ChapterLanguageStatusDto,
@@ -49,8 +50,7 @@ export const PublisherChapterManageView: React.FC = () => {
   const toast = useToast();
   const urlSection = searchParams.get('section');
   const urlLangParam = searchParams.get('lang');
-  const initialLang: ContentLanguage =
-    urlLangParam === 'en' || urlLangParam === 'vi' ? urlLangParam : 'vi';
+  const initialLang: ContentLanguage = isContentLanguage(urlLangParam) ? urlLangParam : 'vi';
   const [section, setSectionState] = useState<Section>(
     urlSection === 'editions' ? 'editions' : 'general',
   );
@@ -203,9 +203,7 @@ export const PublisherChapterManageView: React.FC = () => {
                   <GeneralSection
                     seriesId={seriesId}
                     chapterId={chapterId}
-                    initialLanguage={
-                      urlLangParam === 'vi' || urlLangParam === 'en' ? urlLangParam : ''
-                    }
+                    initialLanguage={isContentLanguage(urlLangParam) ? urlLangParam : ''}
                   />
                 )}
                 {section === 'editions' && (

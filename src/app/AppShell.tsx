@@ -52,7 +52,7 @@ import { seriesService } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { bibleService } from '@/services/bible.service';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar } from './AppShellSidebar';
@@ -198,6 +198,7 @@ export function AppShell({
 }: GlobalAppShellProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const params = useParams();
   // Cấp 1 (plan 17 §3.7): danh bạ studio, việc của tôi, thông báo, hồ sơ dùng chung một sidebar cho mọi
@@ -578,7 +579,14 @@ export function AppShell({
     fetchUnreadRef.current = fetchUnread;
     void fetchUnread();
     const unsubscribe = notificationHubService.subscribe(
-      () => void fetchUnread(),
+      () => {
+        void fetchUnread();
+        // Plan 18 §5: thông báo mới thường đi kèm thao tác Bible của người khác (nộp concept, khoá
+        // Canon, giao người vẽ), nên làm mới ô việc Bible ở badge, Việc của tôi và Bảng việc.
+        void queryClient.invalidateQueries({ queryKey: ['bible-work-cells'] });
+        void queryClient.invalidateQueries({ queryKey: ['bible-design-queue'] });
+        void queryClient.invalidateQueries({ queryKey: ['me', 'work'] });
+      },
       (connected) => {
         if (isMounted) setIsNotifHubConnected(connected);
       },
@@ -587,7 +595,7 @@ export function AppShell({
       isMounted = false;
       unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     const intervalMs = isNotifHubConnected

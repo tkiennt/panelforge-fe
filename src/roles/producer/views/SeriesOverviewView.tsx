@@ -63,6 +63,7 @@ import { cn } from '@/lib/utils';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
+import { BibleGateBlockPanel } from './series-overview/BibleGateBlockPanel';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
 
@@ -999,6 +1000,9 @@ export const SeriesOverviewView: React.FC = () => {
               </Panel>
             ) : null}
           </div>
+          {seriesId && (
+            <BibleGateBlockPanel seriesId={seriesId} onOpenChapter={handleOpenPreChapter} />
+          )}
         </div>
         <div className='min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-1'>
           {/* Panel 5: Các chương đang làm */}

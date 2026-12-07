@@ -1684,7 +1684,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   <OverviewRow
                     key={item.revisionId || item.entryId}
                     tone='danger'
-                    to={`${bibleListHref}?entityId=${encodeURIComponent(item.entryId)}`}
+                    to={buildBibleUrl(workspaceId, seriesId, { workbench: item.entryId, revisionId: item.revisionId })}
                     leading={<DesignThumb item={item} />}
                     title={item.name}
                     meta={item.reworkFeedback || t('myWork.artistOverview.designRevisionFallback')}
@@ -1717,7 +1717,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 {artistDesignQueue.slice(0, 5).map((item) => (
                   <OverviewRow
                     key={item.revisionId || item.entryId}
-                    to={`${bibleListHref}?entityId=${encodeURIComponent(item.entryId)}`}
+                    to={buildBibleUrl(workspaceId, seriesId, { workbench: item.entryId, revisionId: item.revisionId })}
                     leading={<DesignThumb item={item} />}
                     title={item.name}
                     meta={t('myWork.artistOverview.designRequestMeta', {

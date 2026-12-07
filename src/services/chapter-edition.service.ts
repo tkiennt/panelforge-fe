@@ -2,6 +2,29 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 
+export interface OpenEditionItem {
+  languageCode: string;
+  assigneeUserId: string;
+  dueDate: string | null;
+}
+
+/** Lỗi của một ngôn ngữ khi mở nhiều ấn bản (`OpenEditionError` của BE). */
+export interface OpenEditionLanguageError {
+  languageCode: string;
+  code: string;
+  error: string;
+}
+
+export class OpenEditionsError extends Error {
+  constructor(
+    message: string,
+    readonly errors: OpenEditionLanguageError[],
+  ) {
+    super(message);
+    this.name = 'OpenEditionsError';
+  }
+}
+
 export type EditionStatus = 'Draft' | 'InReview' | 'EditorApproved' | 'Approved' | 'Published';
 
 export interface ChapterEditionDto {
@@ -367,6 +390,26 @@ export const chapterEditionService = {
       return res.data;
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.chapterEdition.openFailed')));
+    }
+  },
+
+  /**
+   * TASK-56.2 (Q49b): mở nhiều ấn bản dịch trong một lần, mỗi ngôn ngữ có người dịch và hạn riêng.
+   * Tất cả hoặc không; lỗi theo ngôn ngữ nằm ở `OpenEditionsError.errors`.
+   */
+  openEditions: async (
+    chapterId: string,
+    editions: OpenEditionItem[],
+  ): Promise<ChapterEditionDto[]> => {
+    try {
+      const res = await axiosClient.post(`/chapters/${chapterId}/editions/open`, { editions });
+      return res.data;
+    } catch (err: any) {
+      const errors = err?.response?.data?.errors;
+      throw new OpenEditionsError(
+        extractError(err, translate('errors.services.chapterEdition.openFailed')),
+        Array.isArray(errors) ? errors : [],
+      );
     }
   },
 

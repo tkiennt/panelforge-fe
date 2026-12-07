@@ -3,6 +3,7 @@ import { Lock, Wallet } from 'lucide-react';
 import { Alert, Button, Modal } from '@/shared/ui';
 import { walletService, WalletApiError } from '@/services/wallet.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import { useContentLanguageName } from '@/services/language.service';
 import { useTranslation } from '@/lib/i18n';
 
 export interface UnlockTarget {
@@ -32,6 +33,7 @@ export const UnlockEditionModal: React.FC<UnlockEditionModalProps> = ({
   onTopup,
 }) => {
   const { t, lang } = useTranslation();
+  const catalogLanguageName = useContentLanguageName(lang);
   const price = useMemo(
     () =>
       new Intl.NumberFormat(lang, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }),
@@ -135,7 +137,9 @@ export const UnlockEditionModal: React.FC<UnlockEditionModalProps> = ({
         <div className='space-y-3 text-sm text-studio-ink-muted'>
           <p>
             {t('workspace.reader.unlock.desc', {
-              language: formatContentLanguageName(target.language, lang),
+              language:
+                catalogLanguageName(target.language) ??
+                formatContentLanguageName(target.language, lang),
             })}
           </p>
           <dl className='divide-y divide-studio-line-soft/80 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm'>

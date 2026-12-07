@@ -128,4 +128,16 @@ describe('i18n core engine', () => {
     expect(enBtn.className).toContain('bg-stone-900');
     expect(localStorage.getItem('panelforge_lang')).toBe('en');
   });
+
+  // translate() only fills `{x}`; a `{{x}}` placeholder renders as "{value}" (TASK-44.11).
+  it('no locale string uses the double-brace {{x}} placeholder', () => {
+    const files = import.meta.glob('../locales/*/*.json', { eager: true, import: 'default' });
+    const offenders = Object.entries(files).flatMap(([path, json]) =>
+      (JSON.stringify(json).match(/\{\{\w+\}\}/g) ?? []).map((m) => `${path}: ${m}`),
+    );
+    expect(offenders).toEqual([]);
+    expect(translate('publisher.desk.subtitle', { studio: 'Toei' }, 'en')).toContain(
+      'Chapters of Toei that',
+    );
+  });
 });

@@ -273,13 +273,20 @@ export const buildBibleUrl = (
     search?: string | null;
     /** Mở thẳng khung Chi tiết của mục (mọi vai), kèm `revisionId` để chọn đúng thời kỳ. */
     entityId?: string | null;
+    /**
+     * Mở thẳng workbench Chi tiết của mục cho mọi vai. Khác `entityId`, route Bible của
+     * Editor/Producer không đổi tham số này về chế độ xem trước (`entry`/`rev`).
+     */
+    workbench?: string | null;
     revisionId?: string | null;
   },
 ): string => {
   const query = new URLSearchParams();
   if (params?.entry) query.set('entry', params.entry);
   if (params?.entityId) query.set('entityId', params.entityId);
-  if (params?.entityId && params.revisionId) query.set('revisionId', params.revisionId);
+  if (params?.workbench) query.set('workbench', params.workbench);
+  if ((params?.entityId || params?.workbench) && params.revisionId)
+    query.set('revisionId', params.revisionId);
   if (params?.search) query.set('search', params.search);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'bible'), query);
 };

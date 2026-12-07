@@ -527,7 +527,7 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
     setEditSeriesOriginalLanguage(s.originalLanguage || 'vi');
     setEditSeriesReleaseLanguages(
-      s.releaseLanguages && s.releaseLanguages.length > 0 ? s.releaseLanguages : ['vi', 'en'],
+      s.releaseLanguages && s.releaseLanguages.length > 0 ? s.releaseLanguages : ['vi'],
     );
   };
 
@@ -570,7 +570,13 @@ export const StudioOverviewView: React.FC = () => {
           releaseLanguages: langUpdated.releaseLanguages,
         };
       } catch (langErr) {
-        console.warn('Lỗi cập nhật cấu hình ngôn ngữ series:', langErr);
+        // Thông tin chung đã lưu; giữ form mở để Producer sửa ngôn ngữ bị chặn (vd. 409 ngôn ngữ đã có ấn bản).
+        setSeriesList((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
+        showToast(
+          t('workspace.overviewView.updateSeriesLanguagesErrorTitle'),
+          langErr instanceof Error ? langErr.message : '',
+        );
+        return;
       }
 
       setSeriesList((prev) => prev.map((s) => (s.id === finalSeries.id ? finalSeries : s)));
@@ -1050,7 +1056,6 @@ export const StudioOverviewView: React.FC = () => {
           isCompleted={editSeriesCompleted}
           onCompletedChange={setEditSeriesCompleted}
           originalLanguage={editSeriesOriginalLanguage}
-          onOriginalLanguageChange={setEditSeriesOriginalLanguage}
           releaseLanguages={editSeriesReleaseLanguages}
           onReleaseLanguagesChange={setEditSeriesReleaseLanguages}
           colorMode={editSeriesColorMode}

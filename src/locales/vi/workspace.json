@@ -950,8 +950,8 @@
     "completedHint": "(độc giả thấy “Hoàn thành” thay vì “Đang ra”)",
     "multilingualHeading": "Ngôn Ngữ & Phát Hành Đa Ngữ (BR-34)",
     "originalLangLabel": "Ngôn Ngữ Gốc (Original Language) *",
-    "langVi": "Tiếng Việt (VI)",
     "releaseLangsLabel": "Các Ngôn Ngữ Phát Hành (Release Languages)",
+    "originalFixedHint": "Bản gốc của mọi bộ truyện là tiếng Việt.",
     "originalTag": " (Gốc)",
     "saveChangesBtn": "Lưu Thay Đổi",
     "coverTitleFor": "Chọn ảnh bìa cho “{title}”",
@@ -969,6 +969,7 @@
     "coverErrorTitle": "Lỗi ảnh bìa",
     "coverClearedTitle": "Đã xoá ảnh bìa",
     "coverClearedDesc": "Thẻ bộ truyện quay về bìa chữ cái.",
+    "updateSeriesLanguagesErrorTitle": "Chưa lưu được ngôn ngữ phát hành",
     "updateSeriesSuccessTitle": "Cập nhật thành công",
     "updateSeriesSuccessDesc": "Đã cập nhật thông tin Series \"{title}\".",
     "updateSeriesErrorTitle": "Lỗi cập nhật Series",
@@ -1904,12 +1905,12 @@
         "grantBtn": "Cấp quyền",
         "revokeBtn": "Thu hồi",
         "grantedBadge": "Đã cấp quyền",
-        "grantedSince": "Cấp từ {{date}}",
+        "grantedSince": "Cấp từ {date}",
         "granted": "Đã cấp quyền phát hành",
         "revoked": "Đã thu hồi quyền phát hành",
         "actionFailed": "Không cập nhật được quyền phát hành",
         "revokeTitle": "Thu hồi quyền phát hành?",
-        "revokeDesc": "{{name}} sẽ không xem được hàng đợi và không phát hành được truyện của Studio. Ấn bản đã phát hành giữ nguyên."
+        "revokeDesc": "{name} sẽ không xem được hàng đợi và không phát hành được truyện của Studio. Ấn bản đã phát hành giữ nguyên."
       },
       "tabAi": "AI sinh ảnh",
       "aiImage": {

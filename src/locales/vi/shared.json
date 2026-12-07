@@ -67,7 +67,8 @@
       "mali": "Mali (thoại)",
       "patrickHand": "Patrick Hand (viết tay)",
       "beVietnamPro": "Be Vietnam Pro (dẫn truyện)",
-      "bangers": "Bangers (hét / SFX)"
+      "bangers": "Bangers (hét / SFX)",
+      "mPlusRounded": "M PLUS Rounded 1c (thoại tiếng Nhật)"
     },
     "presets": {
       "normalSpeech": "Thoại thường",
@@ -205,7 +206,7 @@
       "donePercent": "% đã xong",
       "legendSuffix": "% = đã xong"
     },
-    "target": "Mục tiêu {{n}}",
+    "target": "Mục tiêu {n}",
     "error": {
       "title": "Không tải được dữ liệu",
       "description": "Lỗi này thường chỉ là tạm thời",
@@ -218,11 +219,11 @@
       "details": "Chi tiết"
     },
     "wait": {
-      "ago": "chờ {{time}} ›",
+      "ago": "chờ {time} ›",
       "waitingPrefix": "chờ",
-      "minute": "{{count}} phút",
-      "hour": "{{count}} giờ",
-      "day": "{{count}} ngày"
+      "minute": "{count} phút",
+      "hour": "{count} giờ",
+      "day": "{count} ngày"
     }
   },
   "needsYou": {

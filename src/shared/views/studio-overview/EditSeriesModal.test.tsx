@@ -4,7 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/lib/i18n';
 import type { SeriesDto } from '@/services/series.service';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { languageService } from '@/services/language.service';
 import { EditSeriesModal } from './SeriesModals';
+
+const CATALOG = [
+  { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+  { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
+  { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
+];
+
 
 const series = { id: 's1', title: 'Trang Giấy Trắng', colorMode: 'FullColor' } as SeriesDto;
 
@@ -39,14 +48,17 @@ const editProps = (
 });
 
 const modal = (props: ComponentProps<typeof EditSeriesModal>) => (
-  <I18nProvider>
-    <EditSeriesModal {...props} />
-  </I18nProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <I18nProvider>
+      <EditSeriesModal {...props} />
+    </I18nProvider>
+  </QueryClientProvider>
 );
 
 describe('EditSeriesModal colour mode', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');
+    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
   });
 
   it('shows the current colour mode and reports a change', async () => {
@@ -79,5 +91,31 @@ describe('EditSeriesModal colour mode', () => {
     render(modal(editProps({ onColorModeChange: undefined })));
 
     expect(screen.queryByRole('radio', { name: /Không màu/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('EditSeriesModal languages (TASK-56.3)', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
+  });
+
+  it('lists release languages from the catalog with the original fixed to Vietnamese', async () => {
+    const user = userEvent.setup();
+    const onReleaseLanguagesChange = vi.fn();
+    render(
+      modal(
+        editProps({ originalLanguage: 'vi', releaseLanguages: ['vi', 'en'], onReleaseLanguagesChange }),
+      ),
+    );
+
+    const ja = await screen.findByRole('checkbox', { name: /Tiếng Nhật \(JA\)/ });
+    expect(ja).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Tiếng Việt \(VI\)/ })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: /Tiếng Anh \(EN\)/ })).toBeChecked();
+    expect(screen.queryByRole('combobox', { name: /Ngôn Ngữ Gốc/i })).not.toBeInTheDocument();
+
+    await user.click(ja);
+    expect(onReleaseLanguagesChange).toHaveBeenCalledWith(['vi', 'en', 'ja']);
   });
 });
