@@ -4,9 +4,10 @@ import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => {
-  // index.html đọc %VITE_ENABLE_DARK_MODE%; máy chưa khai báo cờ thì mặc định tắt để Vite không cảnh báo.
+  // index.html đọc %VITE_ENABLE_DARK_MODE%; máy chưa khai báo cờ thì đặt 'true' (khớp colorMode.ts,
+  // dark mode bật sẵn theo SUI-09) để Vite không cảnh báo biến thiếu.
   if (loadEnv(mode, process.cwd(), 'VITE_').VITE_ENABLE_DARK_MODE === undefined) {
-    process.env.VITE_ENABLE_DARK_MODE = 'false';
+    process.env.VITE_ENABLE_DARK_MODE = 'true';
   }
 
   return {

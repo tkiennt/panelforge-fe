@@ -1306,7 +1306,7 @@ const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
       <figcaption className='mb-1 text-xs font-semibold text-studio-ink-subtle dark:text-stone-400'>
         {label}
       </figcaption>
-      <div className='relative w-full rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 overflow-hidden'>
+      <div className='pf-paper-light relative w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure overflow-hidden'>
         {isLoading ? (
           <div className='flex aspect-[2/3] items-center justify-center'>
             <Spinner size='md' tone='current' className='text-studio-ink-faint' />
