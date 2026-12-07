@@ -501,7 +501,7 @@
     "noCommentsYet": "Chưa có nhận xét nào cho bản vẽ này.",
     "memberLabel": "Thành viên",
     "memberWithId": "Thành viên",
-    "conceptIteration": "Bản vẽ lần {{n}}",
+    "conceptIteration": "Bản vẽ lần {n}",
     "resolvedBadge": "Đã giải quyết",
     "reopenBtn": "Mở lại",
     "reopenCommentTitle": "Mở lại nhận xét",
@@ -1072,7 +1072,7 @@
     "reworkComment": "Nhận xét sửa:",
     "lockCanonBtn": "Khóa chuẩn",
     "characterNotesEmpty": "Chưa có ghi chú nhân vật.",
-    "approvedOn": "Duyệt: {{date}}",
+    "approvedOn": "Duyệt: {date}",
     "contributor": {
       "badgeRedraw": "Cần vẽ lại",
       "badgeDraw": "Cần vẽ",

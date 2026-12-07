@@ -501,7 +501,7 @@
     "noCommentsYet": "No feedback yet for this artwork.",
     "memberLabel": "Member",
     "memberWithId": "Member",
-    "conceptIteration": "Concept iteration {{n}}",
+    "conceptIteration": "Concept iteration {n}",
     "resolvedBadge": "Resolved",
     "reopenBtn": "Reopen",
     "reopenCommentTitle": "Reopen comment",
@@ -1072,7 +1072,7 @@
     "reworkComment": "Rework note:",
     "lockCanonBtn": "Lock Canon",
     "characterNotesEmpty": "No character notes yet.",
-    "approvedOn": "Approved: {{date}}",
+    "approvedOn": "Approved: {date}",
     "contributor": {
       "badgeRedraw": "Redraw needed",
       "badgeDraw": "To draw",

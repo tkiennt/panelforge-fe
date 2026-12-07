@@ -381,7 +381,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     );
     expect(screen.getByText('Sửa phối cảnh khung 2')).toBeInTheDocument();
     expect(document.querySelector('a[href*="taskId=cell-rework"]')).toBeInTheDocument();
-    expect(document.querySelector('a[href*="bible?entityId=goku"]')).toBeInTheDocument();
+    expect(document.querySelector('a[href*="bible?workbench=goku"]')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Danh sách công việc' })).toBeInTheDocument();
   });
 
@@ -459,7 +459,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(panel).not.toHaveTextContent('Goku');
     expect(within(panel).getByRole('link')).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/se-1/bible?entityId=e2&revisionId=r2',
+      '/workspaces/ws-1/series/se-1/bible?workbench=e2&revisionId=r2',
     );
   });
 

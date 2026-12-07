@@ -209,7 +209,8 @@ const CREATOR_ROLES = new Set<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER']);
  * vai là vai của tôi trong series đó (Backend xác nhận), không lấy từ trang đang đứng hay localStorage:
  * thông báo của studio B bấm khi đang ở studio A phải mở studio B.
  * - Không tìm được series (thông báo cấp studio, hoặc mất quyền xem series): `/my-work`.
- * - Bible (`bibleEntryId` hoặc loại Bible không có chương): Series Bible mở đúng mục.
+ * - Bible (`bibleEntryId` hoặc loại Bible không có chương): Series Bible mở thẳng workbench Chi tiết của mục
+ *   (mọi vai; thông báo chưa mang revision nên mở thời kỳ mặc định của workbench).
  * - `BibleChangeAffectsChapters` có chương: tab Nhất quán (Writer → tab Kiểm tra của duyệt kịch bản).
  * - Writer / Artist / Letterer: có chương → khung chương `production?chapter=&tab=mine`; không có → tổng quan series.
  * - Producer / Editor / Publisher: đường dẫn điều phối của routePaths, route chuyển 1 bước theo vai series.
@@ -223,7 +224,7 @@ export async function resolveNotificationTargetPath(n: NotificationDto): Promise
   // Thông báo luôn mang bibleEntryId nên phải xét trước nhánh Bible chung.
   if (n.type === 'BibleChangeAffectsChapters') {
     if (!n.chapterId)
-      return buildBibleUrl(resolvedWsId, resolvedSeriesId, { entry: n.bibleEntryId });
+      return buildBibleUrl(resolvedWsId, resolvedSeriesId, { workbench: n.bibleEntryId });
     if (role === 'WRITER') {
       return buildScriptReviewUrl(resolvedWsId, resolvedSeriesId, n.chapterId, 'checks');
     }
@@ -234,7 +235,7 @@ export async function resolveNotificationTargetPath(n: NotificationDto): Promise
   const isBibleNotification =
     Boolean(n.bibleEntryId) || (BIBLE_NOTIFICATION_TYPES.has(String(n.type)) && !n.chapterId);
   if (isBibleNotification) {
-    return buildBibleUrl(resolvedWsId, resolvedSeriesId, { entry: n.bibleEntryId });
+    return buildBibleUrl(resolvedWsId, resolvedSeriesId, { workbench: n.bibleEntryId });
   }
 
   if (role && CREATOR_ROLES.has(role)) {

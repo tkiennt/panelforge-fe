@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 import { formatDate } from '@/lib/format';
+import { translate } from '@/lib/i18n';
 import { BibleAssignDesignModal, BibleAssigneeRow } from './BibleDesignAssignment';
 import { chapterDueReference, effectiveDesignAssignee } from './bibleDesignAssignee';
 
@@ -213,5 +214,14 @@ describe('BibleAssignDesignModal', () => {
     fireEvent.click(screen.getByTestId('bible-assign-design-submit'));
     expect(await screen.findByText('Chỉ Editor được giao')).toBeInTheDocument();
     expect(onAssigned).not.toHaveBeenCalled();
+  });
+});
+describe('Bible strings use the project placeholder syntax (TASK-44.10)', () => {
+  it.each(['vi', 'en'] as const)('renders iteration and approval date without stray braces in %s', (lang) => {
+    const iteration = translate('bible.detailModal.conceptIteration', { n: 3 }, lang);
+    const approved = translate('bible.view.approvedOn', { date: '15/01/2027' }, lang);
+    expect(iteration).toContain('3');
+    expect(approved).toContain('15/01/2027');
+    expect(iteration + approved).not.toMatch(/[{}]/);
   });
 });

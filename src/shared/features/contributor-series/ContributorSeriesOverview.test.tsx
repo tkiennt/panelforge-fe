@@ -235,7 +235,7 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     );
     expect(within(block).getByTestId('writer-bible-w1')).toHaveAttribute(
       'href',
-      '/workspaces/ws1/series/s1/bible?entityId=w1',
+      '/workspaces/ws1/series/s1/bible?workbench=w1',
     );
     expect(within(block).queryByTestId('writer-bible-b1')).not.toBeInTheDocument();
     expect(screen.queryByTestId('role-block-artist')).not.toBeInTheDocument();
@@ -247,11 +247,11 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     const block = await screen.findByTestId('role-block-artist');
     expect(await within(block).findByTestId('artist-bible-b1')).toHaveAttribute(
       'href',
-      '/workspaces/ws1/series/s1/bible?entityId=b1&revisionId=r1',
+      '/workspaces/ws1/series/s1/bible?workbench=b1&revisionId=r1',
     );
     expect(within(block).getByTestId('artist-bible-b2')).toHaveAttribute(
       'href',
-      '/workspaces/ws1/series/s1/bible?entityId=b2&revisionId=r2',
+      '/workspaces/ws1/series/s1/bible?workbench=b2&revisionId=r2',
     );
     expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Vẽ lại');
     expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Tóc chưa đúng');

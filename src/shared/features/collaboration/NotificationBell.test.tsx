@@ -646,7 +646,7 @@ describe('NotificationBell', () => {
       await waitFor(() => {
         expect(seriesService.getSeriesById).toHaveBeenCalledWith('se-bible');
         expect(screen.getByTestId('location')).toHaveTextContent(
-          '/workspaces/ws-bible/series/se-bible/bible?entry=entry-42',
+          '/workspaces/ws-bible/series/se-bible/bible?workbench=entry-42',
         );
       });
     },
@@ -857,7 +857,7 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
 
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/bible?entry=entry-9',
+        '/workspaces/ws-1/series/se-1/bible?workbench=entry-9',
       );
     });
   });
@@ -979,7 +979,7 @@ describe('NotificationBell — thông báo của studio khác (TASK-42.6 #3, pla
 
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-B/series/se-B/bible?entry=entry-B',
+        '/workspaces/ws-B/series/se-B/bible?workbench=entry-B',
       );
     });
   });
