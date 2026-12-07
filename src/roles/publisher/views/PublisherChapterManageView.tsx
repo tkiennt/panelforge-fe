@@ -203,9 +203,7 @@ export const PublisherChapterManageView: React.FC = () => {
                   <GeneralSection
                     seriesId={seriesId}
                     chapterId={chapterId}
-                    initialLanguage={
-                      urlLangParam === 'vi' || urlLangParam === 'en' ? urlLangParam : ''
-                    }
+                    initialLanguage={isContentLanguage(urlLangParam) ? urlLangParam : ''}
                   />
                 )}
                 {section === 'editions' && (
