@@ -37,7 +37,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, PageHeader, SearchInput, Spinner } from '@/shared/ui';
+import { Badge, Button, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -328,15 +328,14 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             selectedSeriesId ||
             selectedLanguage !== 'all' ||
             searchQuery) && (
-            <button
-              type='button'
+            <Button
+              size='sm'
               onClick={clearFilters}
-              className='px-2.5 py-1.5 rounded-xl border border-studio-line hover:bg-studio-track text-xs font-semibold text-studio-ink-muted flex items-center gap-1 transition-colors cursor-pointer'
               title={t('desk.clearFilterTooltip')}
+              leadingIcon={<X />}
             >
-              <X className='w-3.5 h-3.5' />
-              <span>{t('shared.clearFilter')}</span>
-            </button>
+              {t('shared.clearFilter')}
+            </Button>
           )}
         </div>
       </div>
@@ -425,41 +424,22 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             </span>
           </div>
 
-          <div className='flex items-center gap-1.5'>
-            <button
-              type='button'
-              onClick={() => setActiveTab('approved')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'approved'
-                  ? 'bg-studio-paper-card text-studio-accent-text shadow-2xs border border-studio-line'
-                  : 'text-studio-ink-muted hover:text-studio-ink'
-              }`}
-            >
-              {t('desk.tabPending', { count: approvedChapters.length })}
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('published')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'published'
-                  ? 'bg-studio-paper-card text-studio-accent-text shadow-2xs border border-studio-line'
-                  : 'text-studio-ink-muted hover:text-studio-ink'
-              }`}
-            >
-              {t('desk.tabPublished', { count: publishedChapters.length })}
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('all')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'all'
-                  ? 'bg-studio-paper-card text-studio-ink shadow-2xs border border-studio-line'
-                  : 'text-studio-ink-muted hover:text-studio-ink'
-              }`}
-            >
-              {t('desk.tabAll', { count: handedOffChapters.length })}
-            </button>
-          </div>
+          <SegTabs
+            aria-label={t('desk.tableTitleAll')}
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as typeof activeTab)}
+            items={[
+              {
+                id: 'approved',
+                label: t('desk.tabPending', { count: approvedChapters.length }),
+              },
+              {
+                id: 'published',
+                label: t('desk.tabPublished', { count: publishedChapters.length }),
+              },
+              { id: 'all', label: t('desk.tabAll', { count: handedOffChapters.length }) },
+            ]}
+          />
         </div>
 
         {filteredChapters.length === 0 ? (
@@ -621,48 +601,45 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
 
                   {/* Right: Actions */}
                   <div className='flex items-center gap-2 shrink-0 flex-wrap'>
-                    <button
-                      type='button'
+                    <Button
+                      size='sm'
                       onClick={() => setReviewingChapter(chap)}
-                      className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                       title={t('desk.historyTooltip')}
+                      leadingIcon={<History />}
                     >
-                      <History className='w-3.5 h-3.5 text-studio-ink-muted' />
-                      <span>{t('detail.reviewHistory')}</span>
-                    </button>
+                      {t('detail.reviewHistory')}
+                    </Button>
 
-                    <button
-                      type='button'
+                    <Button
+                      size='sm'
                       onClick={() => setSnapshotChapter(chap)}
-                      className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                       title={t('desk.manifestTooltip')}
+                      leadingIcon={<FileStack />}
                     >
-                      <FileStack className='w-3.5 h-3.5 text-studio-ink-muted' />
-                      <span>{t('detail.viewManifest')}</span>
-                    </button>
+                      {t('detail.viewManifest')}
+                    </Button>
 
                     {chap.status === 'HandedOffAndPublished' && (
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
                         onClick={() => setReadingChapter(chap)}
-                        className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-warm hover:bg-studio-paper text-xs font-semibold text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                         title={t('desk.readPreviewTooltip')}
+                        leadingIcon={<BookOpen className='text-studio-accent-text' />}
                       >
-                        <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
-                        <span>{t('desk.readPreview')}</span>
-                      </button>
+                        {t('desk.readPreview')}
+                      </Button>
                     )}
 
                     {chap.status === 'ChapterApproved' && (
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        variant='primary'
                         onClick={() => setPublishingChapter(chap)}
-                        className='px-4 py-1.5 rounded-full bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-soft-sm active:scale-95'
                         title={t('desk.publishScheduleTooltip')}
+                        leadingIcon={<Send />}
                       >
-                        <Send className='w-3.5 h-3.5' />
-                        <span>{t('desk.publishSchedule')}</span>
-                      </button>
+                        {t('desk.publishSchedule')}
+                      </Button>
                     )}
                   </div>
                 </div>

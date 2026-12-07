@@ -144,3 +144,65 @@ describe('AddRevisionModal – tạo biến thể mới', () => {
     });
   });
 });
+
+describe('AddRevisionModal – Artist chỉ đọc trường nội dung của Writer (TASK-41.7)', () => {
+  it('hiển thị Name, Age và ArtistNotes ở dạng chỉ đọc và không cho Artist sửa khi nộp concept', () => {
+    const onConfirm = vi.fn();
+    const currentCharacter = {
+      ...entity,
+      detailsJson: '{}',
+      attributes: {
+        age: '12',
+        artistNotes: 'Goku lúc nhỏ, mặc võ phục xanh',
+      },
+    } as any;
+
+    render(
+      <AddRevisionModal
+        isOpen
+        revisionTarget={currentCharacter}
+        supersedeTarget={null}
+        existingVariants={groupRevisionsIntoVariants([revision('Thiếu niên')])}
+        isArtistConceptSubmit={false}
+        isArtistResubmit={false}
+        isArtist
+        isProducer={false}
+        revisionReworkFeedback={null}
+        initialVariantLabel='Thiếu niên'
+        initialName='GOKU'
+        initialSubtitle=''
+        initialSummary='Nộp concept Goku thiếu niên'
+        initialDescription='Goku lúc nhỏ, mặc võ phục xanh'
+        initialReferenceImageUrl='/api/series/s-1/bible/assets/goku-kid'
+        expectedVersionNumber={1}
+        savingRevision={false}
+        uploadingRevImage={false}
+        onUploadImage={vi.fn()}
+        onClose={vi.fn()}
+        onSubmit={onConfirm}
+      />,
+    );
+
+    expect(screen.getByTestId('artist-writer-content-readonly')).toBeInTheDocument();
+    expect(screen.getByTestId('revision-name-readonly')).toHaveTextContent('AKIRA');
+    expect(screen.getByTestId('legacy-variant-age')).toHaveTextContent('12');
+    expect(screen.getByTestId('artist-writer-notes-readonly')).toHaveTextContent(
+      'Goku lúc nhỏ, mặc võ phục xanh',
+    );
+    expect(screen.queryByTestId('revision-name-input')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('spec-fields-editor')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('switch-to-new-variant')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('revision-summary-input'), {
+      target: { value: 'Đã vẽ xong turnaround' },
+    });
+    fireEvent.click(screen.getByTestId('save-revision-submit-btn'));
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm.mock.calls[0][0]).toMatchObject({
+      name: 'AKIRA',
+      summary: 'Đã vẽ xong turnaround',
+      age: '12',
+    });
+  });
+});

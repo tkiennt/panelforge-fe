@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -6,13 +6,42 @@ import {
   type BibleDesignAssignmentDto,
   type BibleDesignQueueItemDto,
 } from '@/services/bible.service';
+import { formatDate } from '@/lib/format';
 import { Alert, Button, Input, MemberSelect, Modal, type MemberOption } from '@/shared/ui';
-import { useSeriesArtists } from './bibleDesignAssignee';
+import { chapterDueReference, useSeriesArtists } from './bibleDesignAssignee';
 
 /**
  * TASK-44.7 (BE TASK-44.6): Editor giao người vẽ thiết kế Bible cho cả mục hoặc từng thời kỳ.
  * Người phụ trách thật = người giao riêng cho thời kỳ, nếu không có thì người giao cho cả mục.
  */
+
+/** Ngày yyyy-MM-dd của BE là ngày lịch, định dạng theo UTC để không lệch một ngày. */
+export const formatDueDate = (value: string) => formatDate(value, { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** TASK-44.8 (Q-c): chương đang chờ và hạn sớm nhất của chúng, chỉ để Editor tham khảo khi đặt hạn. */
+export const ChapterDueReference: React.FC<{
+  items: ReadonlyArray<Pick<BibleDesignQueueItemDto, 'waitingChapterNumbers' | 'earliestWaitingDueDate'>>;
+  testId?: string;
+}> = ({ items, testId }) => {
+  const { t } = useTranslation();
+  const { chapterNumbers, earliestDueDate } = chapterDueReference(items);
+  let text: string;
+  if (chapterNumbers.length === 0) {
+    text = t('bible.assignDesign.noWaitingChapter');
+  } else {
+    const chapters = chapterNumbers
+      .map((number) => t('bible.assignDesign.chapterShort', { number }))
+      .join(', ');
+    text = earliestDueDate
+      ? t('bible.assignDesign.chapterRef', { chapters, due: formatDueDate(earliestDueDate) })
+      : t('bible.assignDesign.chapterRefNoDue', { chapters });
+  }
+  return (
+    <span className='block text-xs text-studio-ink-subtle' data-testid={testId}>
+      {text}
+    </span>
+  );
+};
 
 /** Một dòng giao: ô chọn Artist + ngày hạn + Lưu / Bỏ giao. */
 export const BibleAssigneeRow: React.FC<{
@@ -23,8 +52,20 @@ export const BibleAssigneeRow: React.FC<{
   initialDueDate?: string | null;
   disabled?: boolean;
   testId: string;
+  /** Các mục/thời kỳ trong design-queue mà dòng này giao; có thì hiện hạn chương để tham khảo. */
+  chapterDueItems?: BibleDesignQueueItemDto[];
   onSave: (artistUserId: string | null, dueDate: string | null) => Promise<void>;
-}> = ({ label, hint, artists, initialUserId, initialDueDate, disabled, testId, onSave }) => {
+}> = ({
+  label,
+  hint,
+  artists,
+  initialUserId,
+  initialDueDate,
+  disabled,
+  testId,
+  chapterDueItems,
+  onSave,
+}) => {
   const { t } = useTranslation();
   const selectId = useId();
   const [userId, setUserId] = useState(initialUserId ?? '');
@@ -92,6 +133,9 @@ export const BibleAssigneeRow: React.FC<{
           </Button>
         )}
       </div>
+      {chapterDueItems && (
+        <ChapterDueReference items={chapterDueItems} testId={`${testId}-chapter-due`} />
+      )}
       {hint && <p className='text-xs text-studio-ink-subtle'>{hint}</p>}
     </div>
   );
@@ -116,6 +160,13 @@ export const BibleAssignDesignModal: React.FC<{
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const artistSelectId = useId();
+
+  // Giao cả mục áp hạn cho mọi thời kỳ của mục, nên tham khảo hạn chương của tất cả thời kỳ đó.
+  const chosenRows = rows.filter((row) => selected.has(rowKey(row)));
+  const chosenEntryIds = new Set(chosenRows.map((row) => row.entryId));
+  const dueReferenceItems = wholeEntry
+    ? rows.filter((row) => chosenEntryIds.has(row.entryId))
+    : chosenRows;
 
   const toggle = (key: string) =>
     setSelected((prev) => {
@@ -204,10 +255,14 @@ export const BibleAssignDesignModal: React.FC<{
                       {row.assignedArtistName
                         ? t('bible.assignDesign.current', {
                             name: row.assignedArtistName,
-                            due: row.assignmentDueDate ?? '—',
+                            due: row.assignmentDueDate ? formatDueDate(row.assignmentDueDate) : '—',
                           })
                         : t('bible.assignDesign.unassigned')}
                     </span>
+                    <ChapterDueReference
+                      items={[row]}
+                      testId={`bible-assign-chapter-due-${row.revisionId || row.entryId}`}
+                    />
                   </span>
                 </label>
               </li>
@@ -251,6 +306,9 @@ export const BibleAssignDesignModal: React.FC<{
             data-testid='bible-assign-due'
           />
         </div>
+        {dueReferenceItems.length > 0 && (
+          <ChapterDueReference items={dueReferenceItems} testId='bible-assign-chapter-due' />
+        )}
       </div>
     </Modal>
   );

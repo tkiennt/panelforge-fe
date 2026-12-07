@@ -304,6 +304,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       const canEditName = Boolean(
         revisionTarget &&
         !revisionTarget.isLocked &&
+        !isArtist &&
         !isArtistConceptSubmit &&
         !supersedeTarget &&
         variantMode !== 'new',
@@ -597,7 +598,10 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     {t('bible.addRevisionModal.designVariantTitle')}
                   </span>
                 </div>
-                {!supersedeTarget && !isNewVariantInitial && existingVariants.length > 0 && (
+                {!supersedeTarget &&
+                  !isNewVariantInitial &&
+                  !isArtist &&
+                  existingVariants.length > 0 && (
                   <div className='inline-flex rounded-xl bg-studio-track/70 p-0.5 text-xs font-medium'>
                     <button
                       type='button'
@@ -726,18 +730,154 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
               />
             </div>
 
-            {/* Artist đọc đúng cùng một bản Character Notes & Design Brief của Writer. */}
-            {isArtistConceptSubmit ? (
-              <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-4'>
-                <div className='mb-2 flex items-center gap-2'>
-                  <FileText className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
-                  <h3 className='text-xs font-bold text-studio-ink'>
-                    {t('bible.spec.fields.artistNotes.label')}
-                  </h3>
+            {/* Artist chỉ đọc nội dung do Writer định nghĩa; chỉ thao tác ảnh concept và phần ghi chú nộp bài. */}
+            {isArtist ? (
+              <div className='space-y-4'>
+                <div
+                  className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-4 space-y-3'
+                  data-testid='artist-writer-content-readonly'
+                >
+                  <div className='flex items-center justify-between gap-2 pb-2 border-b border-studio-line-soft'>
+                    <div className='flex items-center gap-2'>
+                      <FileText className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
+                      <h3 className='text-xs font-bold text-studio-ink'>
+                        {t('bible.spec.fields.artistNotes.label')}
+                      </h3>
+                    </div>
+                    <span className='inline-flex items-center gap-1 rounded-full bg-studio-hover px-2 py-0.5 text-xs font-medium text-studio-ink-muted'>
+                      <Lock className='h-3 w-3' aria-hidden='true' />
+                      {t(
+                        'bible.addRevisionModal.writerContentReadOnly',
+                        'Nội dung do Writer định nghĩa (chỉ đọc)',
+                      )}
+                    </span>
+                  </div>
+
+                  <div className='space-y-1'>
+                    <span className='block text-xs font-semibold text-studio-ink-muted'>
+                      {t('bible.addRevisionModal.entryNameLabel')}
+                    </span>
+                    <div
+                      className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-xl text-xs font-medium text-studio-ink-muted'
+                      data-testid='revision-name-readonly'
+                    >
+                      {revisionTarget.name}
+                    </div>
+                  </div>
+
+                  {specCategory === 'character' && legacyAge && (
+                    <p
+                      className='rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
+                      data-testid='legacy-variant-age'
+                    >
+                      {t('bible.addRevisionModal.legacyAge', { age: legacyAge })}
+                    </p>
+                  )}
+
+                  <p
+                    className='whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted'
+                    data-testid='artist-writer-notes-readonly'
+                  >
+                    {specValues.artistNotes || description || t('bible.detailModal.noSpecValue')}
+                  </p>
+
+                  {specFields(specCategory)
+                    .filter((fd) => fd.key !== 'artistNotes' && specValues[fd.key]?.trim())
+                    .map((fd) => (
+                      <div key={fd.key} className='space-y-0.5 text-xs'>
+                        <span className='font-semibold text-studio-ink-muted'>
+                          {getFieldLabel(fd, t)}:
+                        </span>{' '}
+                        <span className='text-studio-ink-muted'>{specValues[fd.key]}</span>
+                      </div>
+                    ))}
                 </div>
-                <p className='whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted'>
-                  {specValues.artistNotes || description || t('bible.detailModal.noSpecValue')}
-                </p>
+
+                {!isArtistConceptSubmit && (
+                  <div>
+                    <div className='flex items-center justify-between mb-1'>
+                      <label className='text-xs font-semibold text-studio-ink'>
+                        {t('bible.addRevisionModal.moodboardLabel')}
+                      </label>
+                      <span className='text-xs text-studio-ink-faint font-normal'>
+                        {t('bible.addRevisionModal.forArtistHint')}
+                      </span>
+                    </div>
+                    <input
+                      type='file'
+                      ref={revFileInputRef}
+                      accept='image/png,image/jpeg,image/webp'
+                      className='hidden'
+                      onChange={async (e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          const uploadedUrl = await onUploadImage(e.target.files[0]);
+                          if (uploadedUrl) setReferenceImageUrl(uploadedUrl);
+                        }
+                      }}
+                    />
+                    {referenceImageUrl ? (
+                      <div className='p-2.5 bg-studio-paper-warm border border-studio-line-soft rounded-xl flex items-center justify-between gap-3'>
+                        <div className='flex items-center gap-2.5 min-w-0'>
+                          <div className='w-12 h-12 rounded-lg overflow-hidden border border-studio-line-soft bg-stone-900 shrink-0 relative'>
+                            <AuthenticatedImage
+                              src={referenceImageUrl}
+                              alt={name || 'Reference Sheet'}
+                              className='w-full h-full object-cover'
+                            />
+                          </div>
+                          <div className='min-w-0'>
+                            <span className='text-xs text-studio-ink-subtle block'>
+                              {t(
+                                'bible.addRevisionModal.artworkReadyLabel',
+                                'Tệp hình ảnh đã sẵn sàng',
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          <button
+                            type='button'
+                            onClick={() => revFileInputRef.current?.click()}
+                            className='px-2 py-1 text-xs font-semibold rounded bg-studio-paper-pure border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted'
+                          >
+                            {t('bible.addEntityModal.changeImage')}
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => setReferenceImageUrl('')}
+                            className='p-1 text-red-600 hover:bg-red-50 rounded'
+                            title={t('bible.addRevisionModal.removeImageBtn')}
+                          >
+                            <Trash2 className='w-3.5 h-3.5' />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type='button'
+                        onClick={() => revFileInputRef.current?.click()}
+                        disabled={uploadingRevImage}
+                        className='w-full p-3 rounded-xl border border-dashed border-studio-line hover:border-studio-accent bg-studio-paper-warm text-center text-xs text-studio-ink-muted hover:text-studio-ink flex items-center justify-center gap-2 cursor-pointer transition-colors'
+                      >
+                        {uploadingRevImage ? (
+                          <>
+                            <Spinner size='sm' tone='brand' />
+                            <span>{t('bible.addRevisionModal.uploadingImage')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Upload className='w-3.5 h-3.5 text-studio-accent' />
+                            <span>
+                              {t('bible.addRevisionModal.uploadModelSheetBtn', {
+                                max: referenceLimit.maxMb,
+                              })}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div

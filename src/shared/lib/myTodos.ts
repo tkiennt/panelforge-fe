@@ -314,7 +314,7 @@ export const todosFromBibleCells = (
       pagesByState: emptyPages(),
       flaggedTargets: [],
       href: buildBibleUrl(cell.workspaceId, cell.seriesId, {
-        entityId: cell.entryId,
+        workbench: cell.entryId,
         revisionId: cell.revisionId,
       }),
       isStartable: cell.kind !== 'EditorLock',

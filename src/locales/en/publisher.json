@@ -16,10 +16,10 @@
   },
   "desk": {
     "scheduleTitle": "Release schedule",
-    "scheduleSubtitle": "Chapters of {{studio}} that are published or scheduled for release.",
+    "scheduleSubtitle": "Chapters of {studio} that are published or scheduled for release.",
     "thisStudio": "this studio",
     "title": "Awaiting release",
-    "subtitle": "Chapters of {{studio}} that the Producer has approved for production: schedule a release or publish to readers.",
+    "subtitle": "Chapters of {studio} that the Producer has approved for production: schedule a release or publish to readers.",
     "waitingApproval": "Awaiting Publishing Approval",
     "waitingApprovalDesc": "Producer has approved production",
     "publishedAndScheduled": "Published & Scheduled",

@@ -33,7 +33,6 @@ vi.mock('@/services/chapter-edition.service', () => ({
     saveTranslationElement: vi.fn(),
     removeTranslationElement: vi.fn(),
     handOverEdition: vi.fn(),
-    reviewEdition: vi.fn(),
   },
 }));
 vi.mock('@/services/series.service', () => ({ seriesService: { getSeriesMembers: vi.fn() } }));
@@ -284,18 +283,18 @@ describe('TranslationDeskView (BR-34)', () => {
     );
   });
 
-  it('lets the Editor review side by side and sends change requests to the balloon review screen', async () => {
+  it('lets the Editor review side by side and sends both approval and change requests to the per-page review screen', async () => {
     svc.getTranslationWorkspace.mockResolvedValue(workspace('InReview', false, 'Hello'));
     renderDesk(['EDITOR']);
 
     expect(await screen.findByTestId('translation-side-by-side')).toBeInTheDocument();
-    const back = screen.getByTestId('translation-review-request-change');
-    expect(back).toBeEnabled();
-    fireEvent.click(back);
+    // IMP-4.3: bàn dịch không còn nút duyệt cả ấn bản; duyệt và yêu cầu sửa làm theo từng trang
+    expect(screen.queryByRole('button', { name: 'Đạt' })).not.toBeInTheDocument();
+    const open = screen.getByTestId('translation-review-open');
+    expect(open).toBeEnabled();
+    fireEvent.click(open);
 
-    // IMP-8.5: không gửi yêu cầu sửa chỉ có nhận xét; Editor chọn bóng ở màn thẩm định theo trang
     expect(await screen.findByTestId('navigated-away')).toBeInTheDocument();
-    expect(svc.reviewEdition).not.toHaveBeenCalled();
   });
 
   it('shows GLOSSARY_MISMATCH warnings as non-blocking, highlights balloons, and jumps across pages', async () => {

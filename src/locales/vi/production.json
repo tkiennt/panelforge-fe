@@ -3037,7 +3037,6 @@
     "assignedToast": "Đã đổi người làm",
     "approvedToast": "Đã nghiệm thu ấn bản",
     "reopenedToast": "Đã mở lại ấn bản",
-    "reviewApprovedToast": "Đã duyệt bản dịch",
     "reviewReturnedToast": "Đã trả bản dịch về để sửa",
     "myTasksTitle": "Việc dịch của tôi",
     "pageCount": "{n} trang",
@@ -3063,10 +3062,8 @@
       "remove": "Xóa bóng",
       "uncovered": "Bóng gốc chưa có trên lớp dịch",
       "conflict": "Bóng vừa được người khác sửa, đã tải lại",
-      "reviewComment": "Nhận xét cho người dịch",
-      "reviewApprove": "Đạt",
-      "reviewRequestChange": "Yêu cầu sửa",
-      "reviewPickBalloons": "Chọn bóng cần sửa",
+      "reviewByPage": "Thẩm định từng trang",
+      "reviewByPageHint": "Duyệt hoặc yêu cầu sửa làm theo từng trang ở màn thẩm định bản dịch; ấn bản tự chuyển sang Editor đã duyệt khi mọi trang đạt.",
       "glossaryTab": "Thuật ngữ dịch",
       "glossaryCount": "{count} lệch thuật ngữ",
       "glossaryJumpHint": "Bấm để chuyển tới bóng có cảnh báo thuật ngữ",
@@ -3705,7 +3702,21 @@
     "editorRole": "Editor",
     "commentStatusOpen": "Đang mở",
     "commentStatusResolved": "Đã đóng",
-    "commentStatusConverted": "Đã thành yêu cầu sửa"
+    "commentStatusConverted": "Đã thành yêu cầu sửa",
+    "pin": {
+      "modeBtn": "Ghim góp ý",
+      "modeActive": "Đang ghim góp ý",
+      "hint": "Bấm vào vị trí trên trang để ghim góp ý.",
+      "placeAria": "Ghim góp ý lên trang {page}",
+      "openPageAria": "Mở trang {page}",
+      "draftLabel": "Góp ý ghim trên trang {page}",
+      "placeholder": "Nhập góp ý cho vị trí này",
+      "send": "Gửi góp ý",
+      "cancel": "Huỷ",
+      "sentToast": "Đã ghim góp ý",
+      "sendError": "Không thể gửi góp ý",
+      "pinAria": "Góp ý #{index} của {author}: {message}"
+    }
   },
   "historyDrawer": {
     "title": "Lịch sử · Ch.{number}",
@@ -3851,7 +3862,14 @@
       "publishedChaptersHeader": "Chương đã phát hành",
       "publishedChaptersCount": "{count} chương đã phát hành",
       "noPublishedChapters": "Chưa có chương đã phát hành.",
-      "openStageGrid": "Mở lưới công đoạn {stage}"
+      "openStageGrid": "Mở lưới công đoạn {stage}",
+      "bibleGateBlock": "Bible chặn Gate 1",
+      "bibleGateBlockNote": "bấm để mở Tiền sản xuất",
+      "bibleGateBlockChapter": "Ch.{number} · {title}",
+      "bibleGateBlockChapterNoTitle": "Ch.{number}",
+      "bibleGateBlockCount_one": "{count} mục đang chặn",
+      "bibleGateBlockCount_other": "{count} mục đang chặn",
+      "bibleGateBlockError": "Không tải được chương bị Bible chặn."
     },
     "table": {
       "waitCr": "{count} yêu cầu sửa",

@@ -29,7 +29,7 @@ export const ContinueReadingRow: React.FC<ContinueReadingRowProps> = ({
   return (
     <section
       aria-labelledby='continue-reading-title'
-      className='flex flex-col gap-3 rounded-xl border border-studio-line-soft bg-paper-canvas p-3.5 shadow-xs sm:flex-row sm:items-center sm:gap-4'
+      className='flex flex-col gap-3 rounded-xl border border-studio-line-soft bg-studio-paper-card p-3.5 shadow-xs sm:flex-row sm:items-center sm:gap-4'
     >
       <h2
         id='continue-reading-title'

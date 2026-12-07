@@ -1905,12 +1905,12 @@
         "grantBtn": "Grant",
         "revokeBtn": "Revoke",
         "grantedBadge": "Granted",
-        "grantedSince": "Granted {{date}}",
+        "grantedSince": "Granted {date}",
         "granted": "Publishing access granted",
         "revoked": "Publishing access revoked",
         "actionFailed": "Could not update publishing access",
         "revokeTitle": "Revoke publishing access?",
-        "revokeDesc": "{{name}} will no longer see this Studio's queue or publish its series. Released editions stay as they are."
+        "revokeDesc": "{name} will no longer see this Studio's queue or publish its series. Released editions stay as they are."
       },
       "tabAi": "AI images",
       "aiImage": {

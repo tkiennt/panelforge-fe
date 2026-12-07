@@ -32,6 +32,5 @@ Họa sĩ (Artist) chịu trách nhiệm phác thảo bố cục (Thumbnail/Stor
 ## 4. Modals nghiệp vụ
 
 - `FrameTemplateModal.tsx`: Hộp thoại áp dụng mẫu khung tranh tiêu chuẩn (4-Koma, Shonen, Shoujo...).
-- `NewPageCardModal.tsx`: Khởi tạo thẻ trang vẽ mới trong quy trình.
 - `PageDetailModal.tsx`: Xem chi tiết thông tin trang và các thuộc tính giai đoạn.
   _(Lưu ý: `SpreadWorkbenchModal.tsx` được đặt tại `src/shared/modals/` do là bàn làm việc trang đôi dùng chung chuyển đổi linh hoạt giữa Writer, Editor và Artist)._

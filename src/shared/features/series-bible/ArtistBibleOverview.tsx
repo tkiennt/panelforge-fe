@@ -23,7 +23,7 @@ import type {
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/shared/ui';
-import { BibleAssignDesignModal } from './BibleDesignAssignment';
+import { BibleAssignDesignModal, formatDueDate } from './BibleDesignAssignment';
 
 interface ArtistBibleOverviewProps {
   role?: 'artist' | 'writer' | 'editor';
@@ -232,7 +232,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                                   name: item.assignedArtistName,
                                 })}
                                 {item.assignmentDueDate
-                                  ? ` · ${t('bible.assignDesign.dueChip', { due: item.assignmentDueDate })}`
+                                  ? ` · ${t('bible.assignDesign.dueChip', { due: formatDueDate(item.assignmentDueDate) })}`
                                   : ''}
                               </span>
                             )}

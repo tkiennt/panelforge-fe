@@ -15,6 +15,7 @@ import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { frameTemplateService } from '@/services/frameTemplate.service';
 import { artworkService } from '@/services/artwork.service';
+import { chapterCastService } from '@/services/chapterCast.service';
 import { FocusWorkspaceLayout } from '@/app/FocusWorkspaceLayout';
 import { ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
@@ -2150,6 +2151,230 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
         await waitFor(() => expect(submitSpy).toHaveBeenCalledWith('chap-1', ['cell-ready']));
         expect(screen.queryByText('Nộp các trang hoàn tất')).not.toBeInTheDocument();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('TASK-31: opens right drawer for multi-page submit, checks missing panels per selected page, and closing does not submit', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      const p1Id = '11111111-1111-1111-1111-111111111111';
+      const p2Id = '11111111-1111-1111-1111-111111111112';
+      const panel1Id = '22222222-2222-2222-2222-222222222221';
+      const panel2Id = '22222222-2222-2222-2222-222222222222';
+
+      vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+        { id: p1Id, chapterId: 'chap-1', pageNumber: 1, widthPx: 1200, heightPx: 1800, dpi: 600, elementsCount: 0 } as any,
+        { id: p2Id, chapterId: 'chap-1', pageNumber: 2, widthPx: 1200, heightPx: 1800, dpi: 600, elementsCount: 0 } as any,
+      ]);
+      vi.spyOn(panelService, 'getPanelsByPage').mockImplementation(async (pageId: string) => {
+        if (pageId === p1Id) {
+          return [{ id: panel1Id, pageId: p1Id, panelNumber: 1, readingOrder: 1 } as any];
+        }
+        return [{ id: panel2Id, pageId: p2Id, panelNumber: 1, readingOrder: 1 } as any];
+      });
+      vi.spyOn(artworkService, 'getArtworks').mockImplementation(async (_chapId, pageId) => {
+        if (pageId === p1Id) {
+          return [
+            {
+              id: 'art-1',
+              pageId: p1Id,
+              panelId: panel1Id,
+              pipelineStageId: 'stage-pencil',
+              imageUrl: '/api/art-1.png',
+              isCurrent: true,
+            } as any,
+          ];
+        }
+        return [];
+      });
+      vi.spyOn(artworkService, 'getArtworkAccessLink').mockResolvedValue({
+        url: '/api/art-1.png',
+      } as any);
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [],
+        pages: [],
+        lots: [],
+        tasks: [
+          pencilCell({ id: 'cell-p1', pageId: p1Id, status: 'InProgress', isStartable: false }),
+          pencilCell({ id: 'cell-p2', pageId: p2Id, status: 'InProgress', isStartable: false }),
+        ],
+      } as any);
+      const submitSpy = vi
+        .spyOn(assignmentService, 'submitStageTasks')
+        .mockResolvedValue([] as any);
+
+      try {
+        renderArtistDesk();
+        await waitFor(() => {
+          expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute(
+            'data-stage-state',
+            'current',
+          );
+        });
+
+        fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
+
+        const drawer = await screen.findByTestId('batch-submit-drawer');
+        expect(drawer).toBeInTheDocument();
+        expect(within(drawer).getByText('Trang #1')).toBeInTheDocument();
+        expect(within(drawer).getByText('Trang #2')).toBeInTheDocument();
+        expect(within(drawer).getByText('Thiếu 1 khung')).toBeInTheDocument();
+
+        // Confirming while incomplete page #2 is checked warns and blocks submission
+        fireEvent.click(within(drawer).getByTestId('batch-submit-confirm-btn'));
+        expect(
+          await screen.findByText(/Trang 2 còn thiếu ảnh ở 1 khung/),
+        ).toBeInTheDocument();
+        expect(submitSpy).not.toHaveBeenCalled();
+
+        // Closing drawer via Cancel does not submit anything
+        fireEvent.click(within(drawer).getByRole('button', { name: 'Hủy' }));
+        await waitFor(() => {
+          expect(screen.queryByTestId('batch-submit-drawer')).not.toBeInTheDocument();
+        });
+        expect(submitSpy).not.toHaveBeenCalled();
+
+        // Re-open, uncheck incomplete page #2, and submit complete page #1
+        fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
+        const reopened = await screen.findByTestId('batch-submit-drawer');
+        const checkboxes = within(reopened).getAllByRole('checkbox');
+        fireEvent.click(checkboxes[1]);
+        fireEvent.click(within(reopened).getByTestId('batch-submit-confirm-btn'));
+
+        await waitFor(() => expect(submitSpy).toHaveBeenCalledWith('chap-1', ['cell-p1']));
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('TASK-41.7: shows chapter-bound and inherited era in left rail Profile panel instead of default effectiveRevision', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      vi.spyOn(bibleService, 'getSeriesBible').mockResolvedValue({
+        id: 'bible-1',
+        seriesId: 'ser-1',
+        name: 'Dragonball',
+        entries: [
+          {
+            id: 'entry-goku',
+            seriesBibleId: 'bible-1',
+            category: 1,
+            code: 'CHR_GOKU',
+            name: 'GOKU',
+            description: 'Nhân vật chính',
+            detailsJson: '{}',
+            isActive: true,
+            createdAt: '2026-12-01T00:00:00Z',
+            effectiveRevision: {
+              id: 'rev-default',
+              bibleEntryId: 'entry-goku',
+              versionNumber: 2,
+              stageName: 'Mặc định',
+              reviewStatus: 'CanonLocked',
+              referenceImageUrl: '/api/goku-default.png',
+              summary: '',
+              snapshotJson: '{}',
+              contentHash: '',
+              isInitialVersion: true,
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          },
+          {
+            id: 'entry-bulma',
+            seriesBibleId: 'bible-1',
+            category: 1,
+            code: 'CHR_BULMA',
+            name: 'BULMA',
+            description: 'Bạn đồng hành',
+            detailsJson: '{}',
+            isActive: true,
+            createdAt: '2026-12-01T00:00:00Z',
+            effectiveRevision: {
+              id: 'rev-bulma-default',
+              bibleEntryId: 'entry-bulma',
+              versionNumber: 3,
+              stageName: 'Mặc định',
+              reviewStatus: 'CanonLocked',
+              referenceImageUrl: '/api/bulma-default.png',
+              summary: '',
+              snapshotJson: '{}',
+              contentHash: '',
+              isInitialVersion: true,
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          },
+        ],
+      } as any);
+      vi.spyOn(chapterCastService, 'getChapterCast').mockResolvedValue({
+        chapterId: 'chap-1',
+        chapterNumber: 2,
+        chapterTitle: 'Ch2',
+        entities: [
+          {
+            bibleEntryId: 'entry-goku',
+            code: 'CHR_GOKU',
+            name: 'GOKU',
+            category: 1,
+            isStub: false,
+            isCrowd: false,
+            source: 'Speaker',
+            bibleStatus: 'CanonLocked',
+            chosenByWriter: true,
+            inheritedFromChapterNumber: null,
+            boundRevision: {
+              revisionId: 'rev-goku-kid',
+              versionNumber: 1,
+              variantLabel: 'Thiếu niên',
+              status: 'CanonLocked',
+              isCanonLocked: true,
+              referenceImageUrl: '/api/goku-kid.png',
+            },
+            panelRevisions: [],
+            availableRevisions: [],
+            mentions: [],
+          },
+          {
+            bibleEntryId: 'entry-bulma',
+            code: 'CHR_BULMA',
+            name: 'BULMA',
+            category: 1,
+            isStub: false,
+            isCrowd: false,
+            source: 'Speaker',
+            bibleStatus: 'CanonLocked',
+            chosenByWriter: false,
+            inheritedFromChapterNumber: 1,
+            boundRevision: {
+              revisionId: 'rev-bulma-teen',
+              versionNumber: 1,
+              variantLabel: 'Thiếu nữ',
+              status: 'CanonLocked',
+              isCanonLocked: true,
+              referenceImageUrl: '/api/bulma-teen.png',
+            },
+            panelRevisions: [],
+            availableRevisions: [],
+            mentions: [],
+          },
+        ],
+        submitGate: { canSubmit: true, blockers: [] },
+        gate: { canStart: true, blockers: [] },
+      });
+
+      try {
+        renderArtistDesk();
+        fireEvent.click(await screen.findByTestId('canva-tab-bible'));
+
+        const gokuCard = await screen.findByTestId('bible-entity-entry-goku');
+        expect(gokuCard).toHaveTextContent('GOKU');
+        expect(gokuCard).toHaveTextContent('— Thiếu niên (v1)');
+        expect(gokuCard).not.toHaveTextContent('Mặc định (v2)');
+
+        const bulmaCard = await screen.findByTestId('bible-entity-entry-bulma');
+        expect(bulmaCard).toHaveTextContent('BULMA');
+        expect(bulmaCard).toHaveTextContent('— Thiếu nữ (v1)');
+        expect(bulmaCard).not.toHaveTextContent('Mặc định (v3)');
       } finally {
         localStorage.removeItem('user');
       }

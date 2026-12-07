@@ -109,7 +109,7 @@ export function boardTaskFromBibleCell(
           tab: 'pre',
         })
       : buildBibleUrl(cell.workspaceId, cell.seriesId, {
-          entityId: cell.entryId,
+          workbench: cell.entryId,
           revisionId: cell.revisionId,
         });
   return {

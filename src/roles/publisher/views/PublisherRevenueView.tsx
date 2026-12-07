@@ -154,22 +154,19 @@ export const PublisherRevenueView: React.FC = () => {
           clearLabel={t('common.clear')}
           className='flex-1 min-w-[200px]'
         />
-        <button
-          type='button'
+        <Button
           onClick={() => navigate(publisherPaths.readerStats(workspaceId))}
-          className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink text-xs font-semibold cursor-pointer'
+          trailingIcon={<ChevronRight />}
         >
-          <span>{t('insights.readerDashboard')}</span>
-          <ChevronRight className='w-3.5 h-3.5' />
-        </button>
-        <button
-          type='button'
+          {t('insights.readerDashboard')}
+        </Button>
+        <Button
+          variant='primary'
           onClick={() => navigate(publisherPaths.payments(workspaceId))}
-          className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold cursor-pointer'
+          trailingIcon={<ChevronRight />}
         >
-          <span>{workspaceId ? t('insights.transactions') : t('bank.platformPayments')}</span>
-          <ChevronRight className='w-3.5 h-3.5' />
-        </button>
+          {workspaceId ? t('insights.transactions') : t('bank.platformPayments')}
+        </Button>
       </div>
 
       {error && (

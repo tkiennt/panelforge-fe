@@ -114,6 +114,8 @@
   --color-admin-ink: #44403c;
   --color-admin-ink-strong: #292524;
   --color-admin-muted: #716b65;
+  /* Chữ trên nút cam của admin: giữ mực đậm ở cả hai chế độ (≥ 4.5:1 trên cam) */
+  --color-admin-on-accent: #292524;
 
   --color-ai-violet: #8b5cf6;
   --color-ai-violet-light: #f5f3ff;

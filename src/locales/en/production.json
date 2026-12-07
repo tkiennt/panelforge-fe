@@ -3037,7 +3037,6 @@
     "assignedToast": "Assignee changed",
     "approvedToast": "Edition accepted",
     "reopenedToast": "Edition reopened",
-    "reviewApprovedToast": "Translation approved",
     "reviewReturnedToast": "Translation sent back for changes",
     "myTasksTitle": "My translation work",
     "pageCount": "{n} pages",
@@ -3063,10 +3062,8 @@
       "remove": "Remove balloon",
       "uncovered": "Original balloons not on the translation layer",
       "conflict": "Someone else just edited this balloon; reloaded",
-      "reviewComment": "Comment for the translator",
-      "reviewApprove": "Approve",
-      "reviewRequestChange": "Request changes",
-      "reviewPickBalloons": "Pick balloons to fix",
+      "reviewByPage": "Review page by page",
+      "reviewByPageHint": "Approve or request changes on each page in the translation review screen; the edition moves to Editor-approved once every page passes.",
       "glossaryTab": "Glossary",
       "glossaryCount": "{count} glossary mismatch",
       "glossaryJumpHint": "Click to jump to a balloon with a glossary warning",
@@ -3705,7 +3702,21 @@
     "editorRole": "Editor",
     "commentStatusOpen": "Open",
     "commentStatusResolved": "Closed",
-    "commentStatusConverted": "Turned into change request"
+    "commentStatusConverted": "Turned into change request",
+    "pin": {
+      "modeBtn": "Pin a comment",
+      "modeActive": "Pinning comments",
+      "hint": "Click a spot on the page to pin a comment.",
+      "placeAria": "Pin a comment on page {page}",
+      "openPageAria": "Open page {page}",
+      "draftLabel": "Comment pinned on page {page}",
+      "placeholder": "Write a comment for this spot",
+      "send": "Send comment",
+      "cancel": "Cancel",
+      "sentToast": "Comment pinned",
+      "sendError": "Could not send the comment",
+      "pinAria": "Comment #{index} by {author}: {message}"
+    }
   },
   "historyDrawer": {
     "title": "History · Ch.{number}",
@@ -3851,7 +3862,14 @@
       "publishedChaptersHeader": "Published chapters",
       "publishedChaptersCount": "{count} published chapters",
       "noPublishedChapters": "No chapters published yet.",
-      "openStageGrid": "Open the {stage} stage grid"
+      "openStageGrid": "Open the {stage} stage grid",
+      "bibleGateBlock": "Bible blocks Gate 1",
+      "bibleGateBlockNote": "click to open Pre-production",
+      "bibleGateBlockChapter": "Ch.{number} · {title}",
+      "bibleGateBlockChapterNoTitle": "Ch.{number}",
+      "bibleGateBlockCount_one": "{count} entry blocking",
+      "bibleGateBlockCount_other": "{count} entries blocking",
+      "bibleGateBlockError": "Could not load chapters blocked by the Bible."
     },
     "table": {
       "waitCr": "{count} change requests",

@@ -276,7 +276,6 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [ackDrafts, setAckDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [reviewComment, setReviewComment] = useState('');
   const [asideTab, setAsideTab] = useState<'sheet' | 'glossary'>('sheet');
   const [scrollRequest, setScrollRequest] = useState<{ id: string; seq: number } | null>(null);
   const artRef = useRef(artUrls);
@@ -1037,46 +1036,23 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                     className='space-y-2 rounded-xl border border-blue-200 bg-blue-50/60 p-2.5'
                     data-testid='translation-review-box'
                   >
-                    <textarea
-                      aria-label={t('translationEdition.desk.reviewComment')}
-                      placeholder={t('translationEdition.desk.reviewComment')}
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      rows={3}
-                      className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
-                    />
+                    <p className='text-xs text-studio-ink-muted'>
+                      {t('translationEdition.desk.reviewByPageHint')}
+                    </p>
                     <div className='flex gap-2'>
+                      {/* IMP-4.3 / IMP-8.5: duyệt và yêu cầu sửa đều làm theo từng trang ở màn thẩm định bản dịch */}
                       <Button
                         size='sm'
-                        variant='success'
+                        variant='primary'
                         disabled={busy}
-                        data-testid='translation-review-approve'
-                        onClick={() =>
-                          void runEditionAction(
-                            () =>
-                              chapterEditionService.reviewEdition(chapterId, lang, {
-                                action: 'Approve',
-                                comment: reviewComment.trim() || undefined,
-                              }),
-                            t('translationEdition.reviewApprovedToast'),
-                          )
-                        }
-                      >
-                        {t('translationEdition.desk.reviewApprove')}
-                      </Button>
-                      {/* IMP-8.5: yêu cầu sửa phải chỉ ra từng bóng, làm ở màn thẩm định bản dịch theo trang */}
-                      <Button
-                        size='sm'
-                        variant='danger'
-                        disabled={busy}
-                        data-testid='translation-review-request-change'
+                        data-testid='translation-review-open'
                         onClick={() =>
                           navigate(
                             buildEditorTranslationReviewUrl(workspaceId, seriesId, chapterId, lang),
                           )
                         }
                       >
-                        {t('translationEdition.desk.reviewPickBalloons')}
+                        {t('translationEdition.desk.reviewByPage')}
                       </Button>
                     </div>
                   </div>

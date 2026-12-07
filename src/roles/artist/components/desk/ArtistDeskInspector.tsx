@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, History, PanelsTopLeft, ScanSearch } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Drawer, EmptyState, Tabs, type TabItem } from '@/shared/ui';
+import { Button, Drawer, EmptyState, Tabs, type TabItem } from '@/shared/ui';
 import type {
   AssetReferenceDto,
   ImageConsistencyResultDto,
@@ -197,15 +197,15 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
           >
             {breadcrumbText}
           </span>
-          <button
-            type='button'
+          <Button
+            size='sm'
+            className='shrink-0 rounded-md'
             data-testid='inspector-back-to-page-btn'
             onClick={() => onSelectPanel(null)}
-            className='focus-ring inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover'
+            leadingIcon={<ArrowLeft aria-hidden='true' />}
           >
-            <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
-            <span>{t('inspector.backToPage')}</span>
-          </button>
+            {t('inspector.backToPage')}
+          </Button>
         </div>
       )}
 
