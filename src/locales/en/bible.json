@@ -362,6 +362,7 @@
     "heroDropzoneBrowse": "browse from device",
     "heroDropzoneHint": "Supports PNG, JPG, WebP up to {max} MB • Supports direct Clipboard paste (Ctrl + V)",
     "designVariantTitle": "Design Variant",
+    "writerContentReadOnly": "Writer-defined content (read-only)",
     "existingVariantTab": "Existing Variant",
     "newVariantTab": "Create New Variant",
     "selectVariantLabel": "Select Variant *",

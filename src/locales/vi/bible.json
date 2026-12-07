@@ -362,6 +362,7 @@
     "heroDropzoneBrowse": "chọn tệp từ máy",
     "heroDropzoneHint": "Hỗ trợ PNG, JPG, WebP tối đa {max} MB • Hỗ trợ dán trực tiếp từ Clipboard (Ctrl + V)",
     "designVariantTitle": "Biến thể thiết kế",
+    "writerContentReadOnly": "Nội dung do Writer định nghĩa (chỉ đọc)",
     "existingVariantTab": "Biến thể hiện có",
     "newVariantTab": "Tạo biến thể mới",
     "selectVariantLabel": "Chọn biến thể *",
