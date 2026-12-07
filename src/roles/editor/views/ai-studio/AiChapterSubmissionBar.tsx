@@ -1,13 +1,14 @@
 import React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Languages, PencilLine, Send, Type } from 'lucide-react';
+import { FileText, Languages, PencilLine, Send, Type } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui';
 import { AiChapterSteps, aiChapterStepStatuses } from '@/shared/features/ai-agents/AiChapterSteps';
-import { buildLettererDeskUrl } from '@/app/routePaths';
+import { buildLettererDeskUrl, buildScriptReviewUrl } from '@/app/routePaths';
+import type { ScriptStatus } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import {
   aiImageDraftsService,
@@ -21,6 +22,8 @@ export interface AiChapterSubmissionBarProps {
   chapterId: string;
   submission: AiChapterSubmissionDto | undefined;
   pages: AiPageReviewStateDto[];
+  chapterStarted?: boolean;
+  scriptStatus?: ScriptStatus;
 }
 
 /**
@@ -32,6 +35,8 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
   chapterId,
   submission,
   pages,
+  chapterStarted = true,
+  scriptStatus,
 }) => {
   const { t } = useTranslation();
   const toast = useToast();
@@ -81,25 +86,29 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
 
   if (!submission) return null;
 
-  const statuses = aiChapterStepStatuses(submission.state, pages);
+  const statuses = aiChapterStepStatuses(submission.state, pages, chapterStarted);
   const editing = submission.state === 'Editing';
   const ready = pages.filter((p) => p.state === 'AwaitingReview' || p.state === 'Approved').length;
   const returned = pages.filter((p) => p.state === 'ChangesRequested').length;
   const canSubmit = editing && pages.length > 0 && ready === pages.length;
 
-  const hint = !editing
-    ? submission.state === 'Returned'
-      ? t('features.aiStudio.submission.returnedHint', { count: returned })
-      : t('features.aiStudio.submission.submittedHint', {
-          at: submission.submittedAt ? formatDateTime(submission.submittedAt) : '',
-        })
-    : canSubmit
-      ? openedLangs.length > 0
-        ? t('features.aiStudio.submission.readyHintTranslate', {
-            langs: openedLangs.map((l) => l.toUpperCase()).join(', '),
+  const hint = !chapterStarted
+    ? t('features.aiStudio.script.notStartedHint', {
+        status: t(`features.aiStudio.script.status.${scriptStatus ?? 'Draft'}`),
+      })
+    : !editing
+      ? submission.state === 'Returned'
+        ? t('features.aiStudio.submission.returnedHint', { count: returned })
+        : t('features.aiStudio.submission.submittedHint', {
+            at: submission.submittedAt ? formatDateTime(submission.submittedAt) : '',
           })
-        : t('features.aiStudio.submission.readyHint')
-      : t('features.aiStudio.submission.notReadyHint', { ready, total: pages.length });
+      : canSubmit
+        ? openedLangs.length > 0
+          ? t('features.aiStudio.submission.readyHintTranslate', {
+              langs: openedLangs.map((l) => l.toUpperCase()).join(', '),
+            })
+          : t('features.aiStudio.submission.readyHint')
+        : t('features.aiStudio.submission.notReadyHint', { ready, total: pages.length });
 
   return (
     <AiChapterSteps
@@ -108,7 +117,17 @@ export const AiChapterSubmissionBar: React.FC<AiChapterSubmissionBarProps> = ({
       hint={hint}
       data-testid='ai-submission-bar'
       actions={
-        editing ? (
+        !chapterStarted ? (
+          <Button
+            variant='secondary'
+            size='sm'
+            leadingIcon={<FileText className='h-3.5 w-3.5' aria-hidden='true' />}
+            onClick={() => navigate(buildScriptReviewUrl(workspaceId, seriesId, chapterId))}
+            data-testid='ai-submission-script-review'
+          >
+            {t('features.aiStudio.script.openReview')}
+          </Button>
+        ) : editing ? (
           <>
             <Button
               variant='secondary'

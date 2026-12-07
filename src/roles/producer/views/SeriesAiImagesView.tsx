@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Settings2, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { buildSeriesPath } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildSeriesPath } from '@/app/routePaths';
 import {
   Badge,
   Card,
@@ -126,6 +126,7 @@ export const SeriesAiImagesView: React.FC = () => {
                   <thead className='text-studio-ink-muted'>
                     <tr>
                       <th>{t('features.aiStudio.producer.colChapter')}</th>
+                      <th>{t('features.aiStudio.producer.colScript')}</th>
                       <th>{t('features.aiStudio.producer.colPanels')}</th>
                       <th>{t('features.aiStudio.producer.colAwaiting')}</th>
                       <th>{t('features.aiStudio.producer.colReturned')}</th>
@@ -161,6 +162,26 @@ export const SeriesAiImagesView: React.FC = () => {
                             </Badge>
                           )}
                         </td>
+                        <td>
+                          <div className='flex flex-wrap items-center gap-2'>
+                            <span className='text-xs text-studio-ink-muted'>
+                              {t(`features.aiStudio.script.status.${c.scriptStatus ?? 'Draft'}`)}
+                            </span>
+                            {c.status === 'PreProduction' && (
+                              <Link
+                                to={buildChapterProductionUrl(workspaceId, seriesId, {
+                                  chapterId: c.chapterId,
+                                  tab: 'pre',
+                                })}
+                                onClick={(e) => e.stopPropagation()}
+                                className='text-xs font-semibold text-studio-accent-text hover:underline'
+                                data-testid={`ai-progress-start-production-${c.chapterId}`}
+                              >
+                                {t('features.aiStudio.producer.startProduction')}
+                              </Link>
+                            )}
+                          </div>
+                        </td>
                         <td className='font-mono'>
                           {c.panelsChosen}/{c.panelsTotal}
                         </td>
@@ -193,6 +214,7 @@ export const SeriesAiImagesView: React.FC = () => {
                   key={reviewChapterId}
                   seriesId={seriesId}
                   chapterId={reviewChapterId}
+                  chapterStarted={reviewChapter ? reviewChapter.status !== 'PreProduction' : true}
                 />
               </CardBody>
             </Card>
