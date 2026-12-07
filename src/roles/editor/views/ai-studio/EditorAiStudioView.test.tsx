@@ -78,7 +78,9 @@ describe('EditorAiStudioView (Q45)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
-      items: [{ id: 'ch-1', chapterNumber: 1, title: 'Mở đầu', pagesCount: 1 }],
+      items: [
+        { id: 'ch-1', chapterNumber: 1, title: 'Mở đầu', pagesCount: 1, status: 'InProduction' },
+      ],
     } as never);
     vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue({
       rows: [{ key: 'r1', type: 'Action', page: 1, panel: 1, text: 'Kiếm sĩ rút kiếm' }],
@@ -167,5 +169,23 @@ describe('EditorAiStudioView (Q45)', () => {
     ]);
     renderView();
     expect(await screen.findByTestId('ai-studio-returned')).toHaveTextContent('Sai màu tóc');
+  });
+
+  it('chương PreProduction: nút sinh ảnh bị khoá', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [
+        {
+          id: 'ch-1',
+          chapterNumber: 1,
+          title: 'Mở đầu',
+          pagesCount: 1,
+          status: 'PreProduction',
+          scriptStatus: 'Draft',
+        },
+      ],
+    } as never);
+    renderView();
+    const generateBtn = await screen.findByTestId('ai-studio-generate-btn');
+    expect(generateBtn).toBeDisabled();
   });
 });

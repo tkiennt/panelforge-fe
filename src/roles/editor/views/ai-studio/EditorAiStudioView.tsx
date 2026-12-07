@@ -110,6 +110,8 @@ export const EditorAiStudioView: React.FC = () => {
     chapterParam && chapters.some((c) => c.id === chapterParam)
       ? chapterParam
       : (chapters[0]?.id ?? null);
+  const selectedChapter = chapters.find((c) => c.id === chapterId) ?? null;
+  const chapterStarted = selectedChapter ? selectedChapter.status !== 'PreProduction' : true;
 
   const pagesQuery = useQuery({
     queryKey: ['ai-studio', 'pages', chapterId],
@@ -237,7 +239,12 @@ export const EditorAiStudioView: React.FC = () => {
       toast.success(t('features.aiStudio.toast.queued'));
       refreshPanel();
     } catch (e) {
-      toast.error(t('features.aiStudio.toast.generateFailed'), errorText(e, ''));
+      if (e instanceof AiImageApiError && e.status === 409 && e.code === 'AI_CHAPTER_NOT_STARTED') {
+        toast.error(t('features.aiStudio.script.notStartedError'));
+        void queryClient.invalidateQueries({ queryKey: ['ai-studio', 'chapters', seriesId] });
+      } else {
+        toast.error(t('features.aiStudio.toast.generateFailed'), errorText(e, ''));
+      }
     } finally {
       setBusy(null);
     }
@@ -257,6 +264,13 @@ export const EditorAiStudioView: React.FC = () => {
     } catch (e) {
       if (e instanceof AiImageApiError && e.status === 409 && e.code === 'AI_DRAFT_OUTDATED') {
         setOutdatedDraft(draft);
+      } else if (
+        e instanceof AiImageApiError &&
+        e.status === 409 &&
+        e.code === 'AI_CHAPTER_NOT_STARTED'
+      ) {
+        toast.error(t('features.aiStudio.script.notStartedError'));
+        void queryClient.invalidateQueries({ queryKey: ['ai-studio', 'chapters', seriesId] });
       } else {
         toast.error(t('features.aiStudio.toast.useFailed'), errorText(e, ''));
         refreshPanel();
@@ -352,6 +366,8 @@ export const EditorAiStudioView: React.FC = () => {
               chapterId={chapterId}
               submission={submissionQuery.data}
               pages={reviewQuery.data ?? []}
+              chapterStarted={chapterStarted}
+              scriptStatus={selectedChapter?.scriptStatus}
             />
           )}
           {pageReview?.state === 'ChangesRequested' && pageReview.latestReview && (
@@ -550,7 +566,7 @@ export const EditorAiStudioView: React.FC = () => {
                       previewLoading={previewMutation.isPending}
                       busy={busy}
                       generating={generating}
-                      locked={chapterLocked}
+                      locked={chapterLocked || !chapterStarted}
                       onPreview={(instruction) => previewMutation.mutate(instruction)}
                       onGenerate={(input) => void handleGenerate(input)}
                       onUse={() => selectedDraft && void handleUse(selectedDraft)}

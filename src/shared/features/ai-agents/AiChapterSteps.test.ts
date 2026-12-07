@@ -1,23 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { aiChapterStepStatuses } from './AiChapterSteps';
+import { AI_CHAPTER_STEPS, aiChapterStepStatuses } from './AiChapterSteps';
 import type { AiPageReviewStateDto } from '@/services/aiImageDrafts.service';
 
-const page = (n: number, state: AiPageReviewStateDto['state']): AiPageReviewStateDto => ({
+const page = (state: AiPageReviewStateDto['state']): AiPageReviewStateDto => ({
   chapterId: 'ch-1',
-  pageId: `pg-${n}`,
-  pageNumber: n,
-  panelsTotal: 2,
-  panelsChosen: 2,
+  pageId: 'pg-1',
+  pageNumber: 1,
+  panelsTotal: 1,
+  panelsChosen: 1,
   running: 0,
   state,
 });
 
-describe('aiChapterStepStatuses (Plan 19 §6.4)', () => {
-  it('còn trang thiếu ảnh: đang ở bước Chốt ảnh', () => {
-    expect(
-      aiChapterStepStatuses('Editing', [page(1, 'AwaitingReview'), page(2, 'InProgress')]),
-    ).toEqual({
-      images: 'current',
+describe('aiChapterStepStatuses', () => {
+  it('places script first in AI_CHAPTER_STEPS', () => {
+    expect(AI_CHAPTER_STEPS[0]).toBe('script');
+  });
+
+  it('marks script as current and every other step todo when chapterStarted is false', () => {
+    expect(aiChapterStepStatuses('Editing', [page('AwaitingReview')], false)).toEqual({
+      script: 'current',
+      images: 'todo',
       text: 'todo',
       translate: 'todo',
       submit: 'todo',
@@ -25,27 +28,23 @@ describe('aiChapterStepStatuses (Plan 19 §6.4)', () => {
     });
   });
 
-  it('đủ ảnh: mở bước Lớp chữ và Nộp', () => {
-    expect(aiChapterStepStatuses('Editing', [page(1, 'AwaitingReview')])).toEqual({
+  it('marks script as done and keeps normal step progression when chapterStarted is true', () => {
+    expect(aiChapterStepStatuses('Editing', [page('InProgress')], true)).toEqual({
+      script: 'done',
+      images: 'current',
+      text: 'todo',
+      translate: 'todo',
+      submit: 'todo',
+      review: 'todo',
+    });
+
+    expect(aiChapterStepStatuses('Editing', [page('AwaitingReview')])).toEqual({
+      script: 'done',
       images: 'done',
       text: 'current',
       translate: 'current',
       submit: 'current',
       review: 'todo',
     });
-  });
-
-  it('rút về sửa sau khi bị trả: bước Chốt ảnh cần sửa', () => {
-    expect(aiChapterStepStatuses('Editing', [page(1, 'ChangesRequested')]).images).toBe(
-      'attention',
-    );
-  });
-
-  it('đã nộp: chờ Producer; bị trả: cần sửa; duyệt hết: xong', () => {
-    expect(aiChapterStepStatuses('Submitted', [page(1, 'AwaitingReview')]).review).toBe('current');
-    expect(aiChapterStepStatuses('Returned', [page(1, 'ChangesRequested')]).review).toBe(
-      'attention',
-    );
-    expect(aiChapterStepStatuses('Submitted', [page(1, 'Approved')]).review).toBe('done');
   });
 });

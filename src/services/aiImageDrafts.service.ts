@@ -4,6 +4,7 @@ import axiosClient from '@/api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { AssetReferenceDto } from '@/types/pipeline';
 import type { AiImageTool } from './pipeline.service';
+import type { ScriptStatus } from './chapter.service';
 import { downloadBlob } from './admin.service';
 
 export type AiImageDraftPurpose = 'Draft' | 'Reference';
@@ -201,6 +202,7 @@ export interface AiChapterProgressDto {
   chapterNumber: number;
   title?: string | null;
   status: string;
+  scriptStatus?: ScriptStatus;
   pagesTotal: number;
   panelsTotal: number;
   panelsChosen: number;

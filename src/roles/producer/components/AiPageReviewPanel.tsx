@@ -43,13 +43,18 @@ export const currentMainImage = (drafts: AiImageDraftDto[] | undefined): AiImage
 export interface AiPageReviewPanelProps {
   seriesId: string;
   chapterId: string;
+  chapterStarted?: boolean;
 }
 
 /**
  * Q45 / Plan 19 §2.6: hàng chờ duyệt ảnh AI theo trang của một chương. Producer xem ảnh chính của từng panel rồi Duyệt hoặc Trả sửa
  * (kèm lý do). Server chặn tự duyệt (BR-06) và trang còn panel chưa có ảnh; màn chỉ hiện lỗi server trả.
  */
-export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, chapterId }) => {
+export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({
+  seriesId,
+  chapterId,
+  chapterStarted = true,
+}) => {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -265,7 +270,7 @@ export const AiPageReviewPanel: React.FC<AiPageReviewPanelProps> = ({ seriesId, 
     <div className='flex flex-col gap-3'>
       {submissionQuery.data && (
         <AiChapterSteps
-          statuses={aiChapterStepStatuses(submissionQuery.data.state, pages)}
+          statuses={aiChapterStepStatuses(submissionQuery.data.state, pages, chapterStarted)}
           showTranslate={openedEditions.length > 0}
           data-testid={submitted ? 'ai-review-steps' : 'ai-review-not-submitted'}
           hint={
