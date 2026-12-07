@@ -31,9 +31,11 @@ import {
   Badge,
   Button,
   DataTable,
+  IconButton,
   Modal,
   PageHeader,
   SearchInput,
+  SegTabs,
   Spinner,
   Textarea,
 } from '@/shared/ui';
@@ -473,30 +475,20 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
           </div>
 
           <div className='flex items-center justify-end gap-3 pt-3'>
-            <button
-              type='button'
+            <Button
               onClick={() => navigate(workspaceId ? publisherPaths.revenue(workspaceId) : '/admin')}
-              className='px-4 py-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink-muted transition-colors cursor-pointer'
             >
               {t('actions.cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
               type='submit'
-              disabled={saving || !bankFormValid}
-              className='inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 active:scale-98'
+              variant='primary'
+              disabled={!bankFormValid}
+              loading={saving}
+              leadingIcon={<Check />}
             >
-              {saving ? (
-                <>
-                  <Spinner size='sm' tone='current' />
-                  <span>{t('refreshing')}</span>
-                </>
-              ) : (
-                <>
-                  <Check className='w-3.5 h-3.5' />
-                  <span>{t('bank.save')}</span>
-                </>
-              )}
-            </button>
+              {saving ? t('refreshing') : t('bank.save')}
+            </Button>
           </div>
         </form>
       )}
@@ -563,32 +555,27 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
 
             <div className='flex items-center gap-2'>
               {seriesIdFilter && (
-                <button
-                  type='button'
+                <Button
+                  size='sm'
+                  variant='warning'
                   onClick={() => {
                     setSeriesIdFilter('');
                     searchParams.delete('seriesId');
                     setSearchParams(searchParams, { replace: true });
                   }}
-                  className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer'
+                  trailingIcon={<X />}
                 >
-                  <span>{t('publisher.bank.filteredBySeriesClear')}</span>
-                  <X className='w-3.5 h-3.5' />
-                </button>
+                  {t('publisher.bank.filteredBySeriesClear')}
+                </Button>
               )}
-              <button
-                type='button'
+              <Button
+                size='sm'
                 onClick={() => void fetchTransactions()}
-                disabled={txLoading}
-                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink-muted cursor-pointer disabled:opacity-50'
+                loading={txLoading}
+                leadingIcon={<RefreshCw />}
               >
-                {txLoading ? (
-                  <Spinner size='sm' tone='brand' />
-                ) : (
-                  <RefreshCw className='w-3.5 h-3.5' />
-                )}
-                <span>{t('refresh')}</span>
-              </button>
+                {t('refresh')}
+              </Button>
             </div>
           </div>
 
@@ -623,31 +610,20 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
           </div>
 
           <div className='flex flex-wrap items-center justify-between gap-3 bg-studio-paper-pure p-3 rounded-2xl border border-studio-line-soft'>
-            <div className='flex flex-wrap items-center gap-1.5'>
-              {STATUS_TABS.map((tab) => {
-                const active = selectedStatus === tab;
-                const labelMap: Record<PaymentStatusFilter, string> = {
+            <SegTabs
+              aria-label={t('status.all')}
+              value={selectedStatus}
+              onChange={(id) => setSelectedStatus(id as PaymentStatusFilter)}
+              items={STATUS_TABS.map((tab) => ({
+                id: tab,
+                label: {
                   All: t('status.all'),
                   Pending: t('status.pending'),
                   Approved: t('status.approved'),
                   Rejected: t('status.rejected'),
-                };
-                return (
-                  <button
-                    key={tab}
-                    type='button'
-                    onClick={() => setSelectedStatus(tab)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-[#171717] text-white'
-                        : 'text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-paper-warm'
-                    }`}
-                  >
-                    {labelMap[tab]}
-                  </button>
-                );
-              })}
-            </div>
+                }[tab],
+              }))}
+            />
 
             <SearchInput
               type='text'
@@ -704,15 +680,13 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                         <div className='inline-flex items-center gap-1.5'>
                           <span>{tx.orderCode}</span>
                           {tx.qrImageUrl && (
-                            <button
-                              type='button'
+                            <IconButton
+                              size='xs'
                               onClick={() => setPreviewQrTx(tx)}
                               title={t('actions.viewQr')}
                               aria-label={t('actions.viewQr')}
-                              className='p-1 rounded hover:bg-studio-accent/10 text-studio-ink-subtle hover:text-studio-accent cursor-pointer'
-                            >
-                              <QrCode className='w-3.5 h-3.5' />
-                            </button>
+                              icon={<QrCode />}
+                            />
                           )}
                         </div>
                       </td>
@@ -763,31 +737,27 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                       <td className='px-4 py-3 text-right'>
                         {tx.status === 'Pending' && !workspaceId ? (
                           <div className='inline-flex items-center gap-1.5'>
-                            <button
-                              type='button'
-                              disabled={busy}
+                            <Button
+                              size='sm'
+                              variant='success'
+                              loading={busy}
                               onClick={() => void handleApproveTx(tx)}
-                              className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50'
+                              leadingIcon={<Check />}
                             >
-                              {busy ? (
-                                <Spinner size='sm' tone='current' />
-                              ) : (
-                                <Check className='w-3.5 h-3.5' />
-                              )}
-                              <span>{t('actions.approve')}</span>
-                            </button>
-                            <button
-                              type='button'
+                              {t('actions.approve')}
+                            </Button>
+                            <Button
+                              size='sm'
+                              variant='danger'
                               disabled={busy}
                               onClick={() => {
                                 setRejectTx(tx);
                                 setRejectionReason(t('reject.defaultReason'));
                               }}
-                              className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium cursor-pointer disabled:opacity-50'
+                              leadingIcon={<X />}
                             >
-                              <X className='w-3.5 h-3.5' />
-                              <span>{t('actions.reject')}</span>
-                            </button>
+                              {t('actions.reject')}
+                            </Button>
                           </div>
                         ) : (
                           <span className='text-studio-ink-faint'>—</span>

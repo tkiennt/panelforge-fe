@@ -241,14 +241,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
             </div>
 
             {searchQuery && (
-              <button
-                type='button'
-                onClick={() => setSearchQuery('')}
-                className='px-2.5 py-1.5 rounded-xl border border-studio-line hover:bg-studio-track text-xs font-semibold text-studio-ink-muted flex items-center gap-1 transition-colors cursor-pointer'
-              >
-                <X className='w-3.5 h-3.5' />
-                <span>{t('shared.clearFilter')}</span>
-              </button>
+              <Button size='sm' onClick={() => setSearchQuery('')} leadingIcon={<X />}>
+                {t('shared.clearFilter')}
+              </Button>
             )}
           </div>
         </div>
@@ -453,16 +448,15 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
                     {/* Navigate Button */}
                     <div className='flex justify-end pt-1'>
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
                         onClick={() =>
                           navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
                         }
-                        className='px-3.5 py-1.5 bg-studio-hover hover:bg-studio-accent-soft hover:text-studio-accent-text border border-studio-line-soft hover:border-studio-accent-border text-xs font-semibold text-studio-ink-muted rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group'
+                        trailingIcon={<ChevronRight />}
                       >
-                        <span>{t('catalog.manageAndReview')}</span>
-                        <ChevronRight className='w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform' />
-                      </button>
+                        {t('catalog.manageAndReview')}
+                      </Button>
                     </div>
                   </div>
                 </div>

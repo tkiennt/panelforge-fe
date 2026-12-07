@@ -706,36 +706,31 @@ const EditionsSection: React.FC<{
                       ? `Publish Chapter ${manage.chapterNumber} — ${formatContentLanguageName(language, uiLang)} — ${formatEditionPricingLabel(edition, uiLang).label}?`
                       : `Xuất bản Chương ${manage.chapterNumber} — ${formatContentLanguageName(language, uiLang)} — ${formatEditionPricingLabel(edition, uiLang).label}?`}
                   </span>
-                  <button
-                    type='button'
-                    disabled={publishing || !readyToPublish}
+                  <Button
+                    size='sm'
+                    variant='success'
+                    disabled={!readyToPublish}
+                    loading={publishing}
                     onClick={async () => {
                       await publish();
                       setConfirmPublishOpen(false);
                     }}
-                    className='px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer inline-flex items-center gap-1'
                   >
-                    {publishing && <Spinner size='sm' tone='current' />}
-                    <span>{uiLang === 'en' ? 'Confirm' : 'Xác nhận'}</span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setConfirmPublishOpen(false)}
-                    className='px-2 py-1 rounded-lg border border-emerald-300 text-emerald-800 hover:bg-studio-paper-pure cursor-pointer'
-                  >
+                    {uiLang === 'en' ? 'Confirm' : 'Xác nhận'}
+                  </Button>
+                  <Button size='sm' onClick={() => setConfirmPublishOpen(false)}>
                     {uiLang === 'en' ? 'Cancel' : 'Hủy'}
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button
-                  type='button'
-                  disabled={publishing || !readyToPublish}
+                <Button
+                  variant='success'
+                  disabled={!readyToPublish}
+                  loading={publishing}
                   onClick={() => setConfirmPublishOpen(true)}
-                  className='px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5'
                 >
-                  {publishing && <Spinner size='sm' tone='current' />}
                   {t('edition.publish', { lang: language.toUpperCase() })}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -844,15 +839,9 @@ const SaveButton: React.FC<{
   onClick: () => void;
   label: string;
 }> = ({ saving, disabled, onClick, label }) => (
-  <button
-    type='button'
-    onClick={onClick}
-    disabled={saving || disabled}
-    className='px-4 py-2 rounded-xl bg-studio-accent text-studio-accent-ink text-sm font-semibold hover:bg-studio-accent-hover disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5'
-  >
-    {saving && <Spinner size='sm' tone='current' />}
+  <Button variant='primary' onClick={onClick} disabled={disabled} loading={saving}>
     {label}
-  </button>
+  </Button>
 );
 
 export default PublisherChapterManageView;
