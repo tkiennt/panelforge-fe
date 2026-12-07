@@ -29,6 +29,9 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
     "quality": "npm run typecheck && npm run lint && npm run test:run",
+    "security:routes": "node scripts/check-routes.mjs",
+    "security:deps": "node scripts/check-deps.mjs",
+    "security": "npm run security:routes && npm run security:deps",
     "prepare": "husky install"
   },
   "dependencies": {
