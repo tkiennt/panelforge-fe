@@ -232,20 +232,27 @@ export const toContributorChapter =
     production(ctx, tab ?? CONTRIBUTOR_ROLE_CONFIG[ctx.role as ContributorRole]?.mineTab);
 
 /**
- * Bible của Producer/Editor đọc `cat`, `entry`, `era` (Editor còn nhận `search` làm ô lọc).
- * `entityId` cũ đổi sang `entry`; `tab` bị bỏ vì màn Bible tự chọn mục đang chờ duyệt.
+ * Bible của Producer/Editor dùng `entry` và `rev` ngoài workbench.
+ * Workbench dùng `revisionId` để mở đúng bản tạo hình.
  */
 export const toCanonicalBible: RedirectResolver = (ctx) => {
   const next = new URLSearchParams(ctx.search);
   const entry = ctx.search.get('entry') ?? ctx.search.get('entityId');
+  const revision = ctx.search.get('revisionId');
   next.delete('entityId');
   next.delete('tab');
   if (entry) next.set('entry', entry);
+  if (revision && !next.has('workbench')) {
+    next.delete('revisionId');
+    if (!next.has('rev')) next.set('rev', revision);
+  }
   return withSearch(buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'bible'), next);
 };
 
 export const hasLegacyBibleParams = (search: URLSearchParams): boolean =>
-  search.has('entityId') || search.has('tab');
+  search.has('entityId') ||
+  search.has('tab') ||
+  (search.has('revisionId') && !search.has('workbench'));
 
 export const toSeriesSubPath =
   (subPath: string): RedirectResolver =>

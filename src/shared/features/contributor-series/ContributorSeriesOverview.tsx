@@ -8,7 +8,6 @@ import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.ser
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import {
-  buildBibleUrl,
   buildChapterProductionUrl,
   buildLettererDeskUrl,
   buildSeriesPath,
@@ -399,7 +398,6 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
             isLoading={todosLoading}
             isError={todosError}
             onRetry={() => void myWorkQuery.refetch()}
-            entryHref={(entryId) => buildBibleUrl(workspaceId, seriesId, { entry: entryId })}
           />
         )}
         {role === 'LETTERER' && (
@@ -596,8 +594,7 @@ const ArtistBlock: React.FC<{
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
-  entryHref: (entryId: string) => string;
-}> = ({ items, isLoading, isError, onRetry, entryHref }) => {
+}> = ({ items, isLoading, isError, onRetry }) => {
   const { t } = useTranslation('workspace');
   // TASK-44.3: cùng nguồn ô việc Bible với Việc của tôi và sidebar (ArtistDesign, vẽ lại trước).
   const toDraw = items.filter((todo) => todo.bibleCell?.kind === 'ArtistDesign');
@@ -628,7 +625,7 @@ const ArtistBlock: React.FC<{
             return (
               <li key={todo.key} className='py-2'>
                 <Link
-                  to={entryHref(cell.entryId ?? '')}
+                  to={todo.href}
                   className='focus-ring flex items-center gap-2 rounded'
                   data-testid={`artist-bible-${cell.entryId}`}
                 >
