@@ -61,6 +61,98 @@ export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
   );
 };
 
+interface SeriesColorModeFieldProps {
+  idPrefix: string;
+  colorMode: SeriesColorMode;
+  onColorModeChange: (v: SeriesColorMode) => void;
+  colorFirstPageCount: number;
+  onColorFirstPageCountChange: (v: number) => void;
+  hint?: string;
+}
+
+/** Q46 / TASK-36: kiểu màu dùng chung cho modal tạo và sửa Series. */
+const SeriesColorModeField: React.FC<SeriesColorModeFieldProps> = ({
+  idPrefix,
+  colorMode,
+  onColorModeChange,
+  colorFirstPageCount,
+  onColorFirstPageCountChange,
+  hint,
+}) => {
+  const { t } = useTranslation();
+  const countId = `${idPrefix}-color-first-page-count`;
+  return (
+    <div className='flex flex-col gap-1.5'>
+      <label className='font-semibold text-studio-ink-muted'>
+        {t('workspace.seriesModals.colorLabel')}
+      </label>
+      <div className='grid grid-cols-3 gap-2'>
+        {(
+          [
+            {
+              value: 'Monochrome',
+              label: t('workspace.seriesModals.colorMonochrome'),
+              description: t('workspace.seriesModals.colorMonochromeDesc'),
+            },
+            {
+              value: 'FullColor',
+              label: t('workspace.seriesModals.colorFull'),
+              description: t('workspace.seriesModals.colorFullDesc'),
+            },
+            {
+              value: 'ColorFirstPages',
+              label: t('workspace.seriesModals.colorFirstPages'),
+              description: t('workspace.seriesModals.colorFirstPagesDesc', {
+                count: colorFirstPageCount,
+              }),
+            },
+          ] as const
+        ).map((option) => (
+          <label
+            key={option.value}
+            className={`border rounded-xl p-3 flex flex-col gap-1 cursor-pointer transition-all ${
+              colorMode === option.value
+                ? 'border-orange-600 bg-studio-accent-soft/50 shadow-2xs'
+                : 'border-studio-line-soft hover:bg-studio-paper-warm'
+            }`}
+          >
+            <div className='flex items-center justify-between gap-2'>
+              <span className='font-semibold text-studio-ink'>{option.label}</span>
+              <input
+                type='radio'
+                name={`${idPrefix}-color-mode`}
+                value={option.value}
+                checked={colorMode === option.value}
+                onChange={() => onColorModeChange(option.value)}
+                className='accent-orange-600'
+              />
+            </div>
+            <span className='text-xs text-studio-ink-subtle'>{option.description}</span>
+          </label>
+        ))}
+      </div>
+      {colorMode === 'ColorFirstPages' && (
+        <div className='flex flex-col gap-1 mt-1'>
+          <label htmlFor={countId} className='font-semibold text-studio-ink-muted'>
+            {t('workspace.seriesModals.colorFirstPageCountLabel')}
+          </label>
+          <input
+            id={countId}
+            type='number'
+            min={1}
+            max={100}
+            required
+            value={colorFirstPageCount}
+            onChange={(e) => onColorFirstPageCountChange(Number(e.target.value))}
+            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
+          />
+        </div>
+      )}
+      {hint && <p className='text-xs text-studio-ink-subtle'>{hint}</p>}
+    </div>
+  );
+};
+
 export interface CreateSeriesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -232,77 +324,13 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               </div>
             </div>
 
-            {/* Colour Radio Cards */}
-            <div className='flex flex-col gap-1.5'>
-              <label className='font-semibold text-studio-ink-muted'>
-                {t('workspace.seriesModals.colorLabel')}
-              </label>
-              <div className='grid grid-cols-3 gap-2'>
-                {(
-                  [
-                    {
-                      value: 'Monochrome',
-                      label: t('workspace.seriesModals.colorMonochrome'),
-                      description: t('workspace.seriesModals.colorMonochromeDesc'),
-                    },
-                    {
-                      value: 'FullColor',
-                      label: t('workspace.seriesModals.colorFull'),
-                      description: t('workspace.seriesModals.colorFullDesc'),
-                    },
-                    {
-                      value: 'ColorFirstPages',
-                      label: t('workspace.seriesModals.colorFirstPages'),
-                      description: t('workspace.seriesModals.colorFirstPagesDesc', {
-                        count: colorFirstPageCount,
-                      }),
-                    },
-                  ] as const
-                ).map((option) => (
-                  <label
-                    key={option.value}
-                    className={`border rounded-xl p-3 flex flex-col gap-1 cursor-pointer transition-all ${
-                      colorMode === option.value
-                        ? 'border-orange-600 bg-studio-accent-soft/50 shadow-2xs'
-                        : 'border-studio-line-soft hover:bg-studio-paper-warm'
-                    }`}
-                  >
-                    <div className='flex items-center justify-between gap-2'>
-                      <span className='font-semibold text-studio-ink'>{option.label}</span>
-                      <input
-                        type='radio'
-                        name='color_mode'
-                        value={option.value}
-                        checked={colorMode === option.value}
-                        onChange={() => onColorModeChange(option.value)}
-                        className='accent-orange-600'
-                      />
-                    </div>
-                    <span className='text-xs text-studio-ink-subtle'>{option.description}</span>
-                  </label>
-                ))}
-              </div>
-              {colorMode === 'ColorFirstPages' && (
-                <div className='flex flex-col gap-1 mt-1'>
-                  <label
-                    htmlFor='create-series-color-first-page-count'
-                    className='font-semibold text-studio-ink-muted'
-                  >
-                    {t('workspace.seriesModals.colorFirstPageCountLabel')}
-                  </label>
-                  <input
-                    id='create-series-color-first-page-count'
-                    type='number'
-                    min={1}
-                    max={100}
-                    required
-                    value={colorFirstPageCount}
-                    onChange={(e) => onColorFirstPageCountChange(Number(e.target.value))}
-                    className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
-                  />
-                </div>
-              )}
-            </div>
+            <SeriesColorModeField
+              idPrefix='create-series'
+              colorMode={colorMode}
+              onColorModeChange={onColorModeChange}
+              colorFirstPageCount={colorFirstPageCount}
+              onColorFirstPageCountChange={onColorFirstPageCountChange}
+            />
 
             {/* Pipeline Template */}
             {!aiImageEnabled && (
@@ -416,6 +444,11 @@ export interface EditSeriesModalProps {
   onOriginalLanguageChange?: (v: string) => void;
   releaseLanguages?: string[];
   onReleaseLanguagesChange?: (v: string[]) => void;
+  /** TASK-36: kiểu màu; không truyền onColorModeChange thì ẩn phần chọn màu. */
+  colorMode?: SeriesColorMode;
+  onColorModeChange?: (v: SeriesColorMode) => void;
+  colorFirstPageCount?: number;
+  onColorFirstPageCountChange?: (v: number) => void;
   updating: boolean;
 }
 
@@ -443,6 +476,10 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onOriginalLanguageChange,
   releaseLanguages,
   onReleaseLanguagesChange,
+  colorMode,
+  onColorModeChange,
+  colorFirstPageCount = 4,
+  onColorFirstPageCountChange,
   updating,
 }) => {
   const { t } = useTranslation();
@@ -601,6 +638,17 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               </span>
             </label>
           </div>
+
+          {colorMode && onColorModeChange && onColorFirstPageCountChange && (
+            <SeriesColorModeField
+              idPrefix='edit-series'
+              colorMode={colorMode}
+              onColorModeChange={onColorModeChange}
+              colorFirstPageCount={colorFirstPageCount}
+              onColorFirstPageCountChange={onColorFirstPageCountChange}
+              hint={t('workspace.seriesModals.colorEditHint')}
+            />
+          )}
 
           {/* Cấu hình ngôn ngữ Series (BR-34: Multilingual Lettering) */}
           <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2.5'>

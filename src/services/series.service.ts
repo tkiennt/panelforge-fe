@@ -163,6 +163,9 @@ export interface UpdateSeriesRequest {
   aiReviewMode?: AiReviewMode | null;
   /** TASK-425.34: true = bỏ ghim model ảnh của Series. */
   resetAiImageModelPin?: boolean;
+  /** TASK-36: kiểu màu mới; undefined = giữ nguyên. ColorFirstPages cần colorFirstPageCount 1..100. */
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
 }
 
 // Series Progress (UC-16)

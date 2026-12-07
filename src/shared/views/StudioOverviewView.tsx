@@ -141,6 +141,8 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesDirection, setEditSeriesDirection] = useState(1);
   const [editSeriesSchedule, setEditSeriesSchedule] = useState('');
   const [editSeriesCompleted, setEditSeriesCompleted] = useState(false);
+  const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
+  const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
   const [editSeriesOriginalLanguage, setEditSeriesOriginalLanguage] = useState('vi');
   const [editSeriesReleaseLanguages, setEditSeriesReleaseLanguages] = useState<string[]>([
     'vi',
@@ -521,6 +523,8 @@ export const StudioOverviewView: React.FC = () => {
     );
     setEditSeriesSchedule(s.releaseScheduleJson || '');
     setEditSeriesCompleted(Boolean(s.isCompleted));
+    setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
+    setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
     setEditSeriesOriginalLanguage(s.originalLanguage || 'vi');
     setEditSeriesReleaseLanguages(
       s.releaseLanguages && s.releaseLanguages.length > 0 ? s.releaseLanguages : ['vi', 'en'],
@@ -531,6 +535,11 @@ export const StudioOverviewView: React.FC = () => {
     e.preventDefault();
     if (!editingSeries) return;
     setUpdatingSeries(true);
+    // Chỉ gửi kiểu màu khi Producer đổi: đổi màu bật/tắt công đoạn Color và có thể bị chặn (409).
+    const colorChanged =
+      editSeriesColorMode !== (editingSeries.colorMode ?? 'Monochrome') ||
+      (editSeriesColorMode === 'ColorFirstPages' &&
+        editSeriesColorFirstPageCount !== editingSeries.colorFirstPageCount);
     try {
       const updated = await seriesService.updateSeries(editingSeries.id, {
         title: editSeriesTitle.trim(),
@@ -541,6 +550,11 @@ export const StudioOverviewView: React.FC = () => {
         readingDirection: editSeriesDirection,
         releaseScheduleJson: editSeriesSchedule || undefined,
         isCompleted: editSeriesCompleted,
+        colorMode: colorChanged ? editSeriesColorMode : undefined,
+        colorFirstPageCount:
+          colorChanged && editSeriesColorMode === 'ColorFirstPages'
+            ? editSeriesColorFirstPageCount
+            : undefined,
       });
 
       let finalSeries = updated;
@@ -1039,6 +1053,10 @@ export const StudioOverviewView: React.FC = () => {
           onOriginalLanguageChange={setEditSeriesOriginalLanguage}
           releaseLanguages={editSeriesReleaseLanguages}
           onReleaseLanguagesChange={setEditSeriesReleaseLanguages}
+          colorMode={editSeriesColorMode}
+          onColorModeChange={setEditSeriesColorMode}
+          colorFirstPageCount={editSeriesColorFirstPageCount}
+          onColorFirstPageCountChange={setEditSeriesColorFirstPageCount}
           updating={updatingSeries}
         />
 
