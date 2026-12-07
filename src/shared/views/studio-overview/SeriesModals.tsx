@@ -6,6 +6,8 @@ import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
+import { CONTENT_LANGUAGES } from '@/services/payment.service';
+import { formatContentLanguageName } from '@/shared/lib/multilingual';
 
 export interface CoverPickerModalProps {
   series: { id: string; title: string } | null;
@@ -441,7 +443,6 @@ export interface EditSeriesModalProps {
   isCompleted: boolean;
   onCompletedChange: (v: boolean) => void;
   originalLanguage?: string;
-  onOriginalLanguageChange?: (v: string) => void;
   releaseLanguages?: string[];
   onReleaseLanguagesChange?: (v: string[]) => void;
   /** TASK-36: kiểu màu; không truyền onColorModeChange thì ẩn phần chọn màu. */
@@ -473,7 +474,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   isCompleted,
   onCompletedChange,
   originalLanguage,
-  onOriginalLanguageChange,
   releaseLanguages,
   onReleaseLanguagesChange,
   colorMode,
@@ -482,7 +482,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onColorFirstPageCountChange,
   updating,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   if (!series) return null;
 
   return (
@@ -662,20 +662,12 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 <label className='block font-semibold text-studio-ink mb-1'>
                   {t('workspace.seriesModals.originalLangLabel')}
                 </label>
-                <select
-                  value={originalLanguage || 'vi'}
-                  onChange={(e) => {
-                    const newOrig = e.target.value;
-                    onOriginalLanguageChange?.(newOrig);
-                    if (releaseLanguages && !releaseLanguages.includes(newOrig)) {
-                      onReleaseLanguagesChange?.([...releaseLanguages, newOrig]);
-                    }
-                  }}
-                  className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
-                >
-                  <option value='vi'>{t('workspace.seriesModals.langVi')}</option>
-                  <option value='en'>English (EN)</option>
-                </select>
+                <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
+                  {formatContentLanguageName(originalLanguage || 'vi', lang)}
+                </p>
+                <p className='mt-1 text-xs text-studio-ink-subtle'>
+                  {t('workspace.seriesModals.originalFixedHint')}
+                </p>
               </div>
 
               <div>
@@ -683,9 +675,9 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                   {t('workspace.seriesModals.releaseLangsLabel')}
                 </label>
                 <div className='flex flex-wrap gap-2 pt-1'>
-                  {['vi', 'en'].map((code) => {
+                  {CONTENT_LANGUAGES.map((code) => {
                     const isOrig = (originalLanguage || 'vi').toLowerCase() === code;
-                    const isChecked = isOrig || (releaseLanguages || ['vi', 'en']).includes(code);
+                    const isChecked = isOrig || (releaseLanguages || []).includes(code);
                     return (
                       <label
                         key={code}
@@ -701,7 +693,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                           checked={isChecked}
                           onChange={(e) => {
                             if (isOrig) return;
-                            const current = releaseLanguages || ['vi', 'en'];
+                            const current = releaseLanguages || [];
                             if (e.target.checked) {
                               onReleaseLanguagesChange?.([...current, code]);
                             } else {
@@ -711,7 +703,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                           className='w-3.5 h-3.5 accent-[#F97316]'
                         />
                         <span>
-                          {code.toUpperCase()}
+                          {formatContentLanguageName(code, lang)}
                           {isOrig ? t('workspace.seriesModals.originalTag') : ''}
                         </span>
                       </label>

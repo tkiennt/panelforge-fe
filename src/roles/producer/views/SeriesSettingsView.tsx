@@ -24,6 +24,7 @@ import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 import { getLanguageToken } from '../lib/langTokens';
+import { CONTENT_LANGUAGES } from '@/services/payment.service';
 import { SeriesPipelineModal } from '../modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '../modals/SeriesPresetsModal';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
@@ -37,8 +38,6 @@ import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel
 export interface SeriesSettingsViewProps {
   onShowToast?: (title: string, desc: string) => void;
 }
-
-const ALL_LANGUAGES = ['vi', 'en', 'ja', 'ko'];
 
 export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const { workspaceId = '', seriesId = '' } = useParams<{
@@ -106,7 +105,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
 
   const originalLang = (series?.originalLanguage || 'vi').toLowerCase();
   const releaseLangs = (series?.releaseLanguages || []).map((l) => l.toLowerCase());
-  const otherLanguages = ALL_LANGUAGES.filter((code) => code !== originalLang);
+  const otherLanguages = CONTENT_LANGUAGES.filter((code) => code !== originalLang);
   const currentAiImageLevel: AiImageLevel = series?.aiImageLevel ?? 'Off';
   const currentAiReviewMode: AiReviewMode = series?.aiReviewMode ?? 'HoldForReview';
 
