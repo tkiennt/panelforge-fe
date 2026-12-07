@@ -12,6 +12,7 @@ import {
 import { authService } from '@/services/auth.service';
 import { assignmentService, type MyTaskLotDto } from '@/services/assignment.service';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { seriesService } from '@/services/series.service';
@@ -170,6 +171,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     () => visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter,
     [visibleChapters, chapterParam, defaultChapter],
   );
+  useChapterLiveUpdates(selectedChapter?.id);
   const phase = selectedChapter ? resolveChapterPhase(selectedChapter.status) : 'preProduction';
   const defaultTab = config.defaultTab(phase);
   const rawTab = searchParams.get('tab');

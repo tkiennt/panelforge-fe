@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { HubConnectionBuilder } from '@microsoft/signalr';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +14,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { authService } from '@/services/auth.service';
 import { workspaceService } from '@/services/workspace.service';
+import { fakeSignalRHub } from '@/test/fakeSignalRHub';
 
 vi.mock('@/services/chapter.service');
 vi.mock('@/services/series.service');
@@ -211,6 +213,33 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     expect(target.searchParams.get('from')).toBe('grid');
     expect(target.searchParams.get('page')).toBe('2');
     expect(target.searchParams.get('stage')).toBe('st-pencil');
+  });
+
+  it('updates the Artist grid after reconnect without navigating away', async () => {
+    const hub = fakeSignalRHub();
+    const build = vi.spyOn(HubConnectionBuilder.prototype, 'build').mockReturnValue(hub as never);
+    const frame = renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid');
+    try {
+      const cell = { name: /Trang 2.*Pencil|Trang 2.*Phác thảo/i };
+      expect(await screen.findByRole('link', cell)).toBeInTheDocument();
+      await waitFor(() => expect(hub.invoke).toHaveBeenCalledWith('JoinChapter', 'chap-1'));
+      const getTaskGrid = vi.mocked(assignmentService.getTaskGrid);
+      const initial = await getTaskGrid.mock.results[0].value;
+      getTaskGrid.mockResolvedValue({
+        ...initial,
+        pages: initial.pages.filter((page) => page.id !== 'p-2'),
+        tasks: initial.tasks.filter((task) => task.pageId !== 'p-2'),
+      });
+
+      hub.reconnect();
+
+      await waitFor(() => expect(screen.queryByRole('link', cell)).not.toBeInTheDocument());
+      expect(screen.getByTestId('location')).toHaveTextContent('chapter=chap-1&tab=grid');
+      expect(hub.invoke.mock.calls).toEqual([['JoinChapter', 'chap-1'], ['JoinChapter', 'chap-1']]);
+    } finally {
+      frame.unmount();
+      build.mockRestore();
+    }
   });
 
   it('tab Lưới chương đánh dấu ô của tôi, ô người khác chỉ xem', async () => {
