@@ -26,7 +26,7 @@ interface LanguageRow {
 }
 
 /**
- * BR-34, TASK-56.3 (Q48b): Producer mở cùng lúc nhiều ấn bản dịch trên cột Translate của bảng việc,
+ * BR-34, TASK-56.3 (Q49b): Producer mở cùng lúc nhiều ấn bản dịch trên cột Translate của bảng việc,
  * mỗi ngôn ngữ có người dịch và hạn riêng. Chỉ hiện khi chương mở được ấn bản và còn ngôn ngữ chưa mở.
  */
 export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = ({

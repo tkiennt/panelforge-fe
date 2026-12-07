@@ -207,7 +207,7 @@ export function buildVietQrImageUrl(opts: {
 
 // ─── Ngôn ngữ bản phát hành (ContentLanguages) ───────────────────────────────
 
-/** vi = bản gốc Studio (Q48c); en, ja = bản dịch. Khớp `ContentLanguages` của BE. */
+/** vi = bản gốc Studio (Q49c); en, ja = bản dịch. Khớp `ContentLanguages` của BE. */
 export type ContentLanguage = 'vi' | 'en' | 'ja';
 export const CONTENT_LANGUAGES: ContentLanguage[] = ['vi', 'en', 'ja'];
 export const TRANSLATION_LANGUAGES: ContentLanguage[] = ['en', 'ja'];

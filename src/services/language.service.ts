@@ -8,7 +8,7 @@ export interface ContentLanguageDto {
   nativeName: string;
   nameVi: string;
   nameEn: string;
-  /** Ngôn ngữ gốc của mọi Series (Q48c: luôn `vi`). */
+  /** Ngôn ngữ gốc của mọi Series (Q49c: luôn `vi`). */
   isOriginal: boolean;
 }
 

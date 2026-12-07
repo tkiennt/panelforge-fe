@@ -394,7 +394,7 @@ export const chapterEditionService = {
   },
 
   /**
-   * TASK-56.2 (Q48b): mở nhiều ấn bản dịch trong một lần, mỗi ngôn ngữ có người dịch và hạn riêng.
+   * TASK-56.2 (Q49b): mở nhiều ấn bản dịch trong một lần, mỗi ngôn ngữ có người dịch và hạn riêng.
    * Tất cả hoặc không; lỗi theo ngôn ngữ nằm ở `OpenEditionsError.errors`.
    */
   openEditions: async (
