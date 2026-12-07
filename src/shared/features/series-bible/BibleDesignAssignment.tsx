@@ -16,7 +16,7 @@ import { chapterDueReference, useSeriesArtists } from './bibleDesignAssignee';
  */
 
 /** Ngày yyyy-MM-dd của BE là ngày lịch, định dạng theo UTC để không lệch một ngày. */
-const formatDueDate = (value: string) => formatDate(value, { dateStyle: 'medium', timeZone: 'UTC' });
+export const formatDueDate = (value: string) => formatDate(value, { dateStyle: 'medium', timeZone: 'UTC' });
 
 /** TASK-44.8 (Q-c): chương đang chờ và hạn sớm nhất của chúng, chỉ để Editor tham khảo khi đặt hạn. */
 export const ChapterDueReference: React.FC<{

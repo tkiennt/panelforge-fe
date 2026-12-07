@@ -33,7 +33,7 @@ import { Alert, Badge, Card, Modal, Spinner } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
-import { BibleAssigneeRow } from './BibleDesignAssignment';
+import { BibleAssigneeRow, formatDueDate } from './BibleDesignAssignment';
 import {
   effectiveDesignAssignee,
   useBibleDesignQueue,
@@ -3582,7 +3582,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             name: designAssigneeName ?? '',
                           })}
                           {designAssignee.dueDate
-                            ? ` · ${t('bible.assignDesign.dueChip', { due: designAssignee.dueDate })}`
+                            ? ` · ${t('bible.assignDesign.dueChip', { due: formatDueDate(designAssignee.dueDate) })}`
                             : ''}
                         </p>
                       )}
