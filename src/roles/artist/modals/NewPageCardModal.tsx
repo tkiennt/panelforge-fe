@@ -3,7 +3,7 @@ import { Layers } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { KanbanCard, KanbanStageKey } from '@/types';
-import { Modal } from '@/shared/ui';
+import { Button, Modal } from '@/shared/ui';
 
 interface NewPageCardModalProps {
   isOpen: boolean;
@@ -166,19 +166,12 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
         </div>
 
         <div className='pt-2 flex items-center justify-between border-t border-studio-line'>
-          <button
-            type='button'
-            onClick={onClose}
-            className='px-3.5 py-2 bg-studio-paper-card hover:bg-studio-paper border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-xl transition-colors cursor-pointer'
-          >
+          <Button size='sm' onClick={onClose}>
             {t('newPageCardModal.cancel')}
-          </button>
-          <button
-            type='submit'
-            className='px-4 py-2 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold rounded-xl shadow-soft-sm transition-all cursor-pointer active:scale-95'
-          >
+          </Button>
+          <Button type='submit' size='sm' variant='primary'>
             {t('newPageCardModal.submit')}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

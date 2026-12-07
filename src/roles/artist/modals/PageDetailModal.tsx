@@ -13,7 +13,7 @@ import {
   Send,
 } from 'lucide-react';
 import { KanbanCard, KanbanStageKey } from '@/types';
-import { Modal } from '@/shared/ui';
+import { Button, Modal } from '@/shared/ui';
 
 interface PageDetailModalProps {
   card: KanbanCard | null;
@@ -97,7 +97,9 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
       }
       footer={
         <div className='flex items-center justify-between w-full'>
-          <button
+          <Button
+            size='sm'
+            variant='success'
             onClick={() => {
               onShowToast(
                 t('pageDetailModal.approveToastTitle'),
@@ -106,17 +108,13 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
               handleStageChange('approved');
               onClose();
             }}
-            className='px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-soft-sm transition-all cursor-pointer flex items-center gap-1.5 active:scale-95'
+            leadingIcon={<CheckCircle />}
           >
-            <CheckCircle className='w-3.5 h-3.5' />
-            <span>{t('pageDetailModal.approveButton')}</span>
-          </button>
-          <button
-            onClick={onClose}
-            className='px-3.5 py-2 bg-studio-paper-card hover:bg-studio-paper border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-xl transition-colors cursor-pointer'
-          >
+            {t('pageDetailModal.approveButton')}
+          </Button>
+          <Button size='sm' onClick={onClose}>
             {t('common.close')}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -245,13 +243,9 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
               }}
               className='flex-1 px-3 py-2 bg-studio-paper-card rounded-xl border border-studio-line text-xs text-studio-ink placeholder-[#57534E]/60 focus:outline-none focus:border-studio-accent'
             />
-            <button
-              onClick={handleAddComment}
-              className='px-3.5 py-2 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm active:scale-95'
-            >
-              <Send className='w-3.5 h-3.5' />
-              <span>{t('pageDetailModal.send')}</span>
-            </button>
+            <Button size='sm' variant='primary' onClick={handleAddComment} leadingIcon={<Send />}>
+              {t('pageDetailModal.send')}
+            </Button>
           </div>
         </div>
       </div>
