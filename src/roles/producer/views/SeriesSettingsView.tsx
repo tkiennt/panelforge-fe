@@ -24,7 +24,7 @@ import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 import { getLanguageToken } from '../lib/langTokens';
-import { CONTENT_LANGUAGES } from '@/services/payment.service';
+import { useContentLanguages } from '@/services/language.service';
 import { SeriesPipelineModal } from '../modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '../modals/SeriesPresetsModal';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
@@ -105,7 +105,10 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
 
   const originalLang = (series?.originalLanguage || 'vi').toLowerCase();
   const releaseLangs = (series?.releaseLanguages || []).map((l) => l.toLowerCase());
-  const otherLanguages = CONTENT_LANGUAGES.filter((code) => code !== originalLang);
+  const languagesQuery = useContentLanguages();
+  const otherLanguages = (languagesQuery.data ?? []).filter((l) => !l.isOriginal && l.code !== originalLang);
+  const languageName = (code: string) =>
+    languagesQuery.data?.find((l) => l.code === code)?.nativeName ?? code.toUpperCase();
   const currentAiImageLevel: AiImageLevel = series?.aiImageLevel ?? 'Off';
   const currentAiReviewMode: AiReviewMode = series?.aiReviewMode ?? 'HoldForReview';
 
@@ -273,17 +276,17 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
       ? releaseLangs.filter((l) => l !== code)
       : [...releaseLangs, code];
 
-    const token = getLanguageToken(code);
+    const name = languageName(code);
     updateLanguagesMutation.mutate(updated, {
       onSuccess: () => {
         if (isCurrentlySelected) {
           showToast(
-            t('producer.seriesSettings.langRemovedToast', { lang: token.label }),
+            t('producer.seriesSettings.langRemovedToast', { lang: name }),
             undefined,
             { tone: 'neutral' },
           );
         } else {
-          showToast(t('producer.seriesSettings.langAddedToast', { lang: token.label }), undefined, {
+          showToast(t('producer.seriesSettings.langAddedToast', { lang: name }), undefined, {
             tone: 'success',
           });
         }
@@ -676,12 +679,12 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 icon={Globe}
                 title={t('producer.seriesSettings.languagesTitle', 'Ngôn ngữ phát hành')}
                 note={t('producer.seriesSettings.languagesOriginalNote', {
-                  lang: getLanguageToken(originalLang).label,
+                  lang: languageName(originalLang),
                 })}
                 className='p-5 space-y-4 flex flex-col justify-between'
               >
                 <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
-                  {otherLanguages.map((code) => {
+                  {otherLanguages.map(({ code, nativeName }) => {
                     const token = getLanguageToken(code);
                     const isChecked = releaseLangs.includes(code);
 
@@ -698,7 +701,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                           className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
                         />
                         <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                        <span>{token.label}</span>
+                        <span>{nativeName}</span>
                       </label>
                     );
                   })}
