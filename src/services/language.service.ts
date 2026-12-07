@@ -30,3 +30,12 @@ export const useContentLanguages = () =>
 /** Tên ngôn ngữ theo giao diện, kèm mã (vd. "Tiếng Nhật (JA)"). */
 export const contentLanguageLabel = (language: ContentLanguageDto, uiLang: string) =>
   `${uiLang === 'en' ? language.nameEn : language.nameVi} (${language.code.toUpperCase()})`;
+
+/** Tra tên ngôn ngữ trong danh mục BE; `undefined` khi danh mục chưa tải hoặc không có mã đó. */
+export const useContentLanguageName = (uiLang: string) => {
+  const { data } = useContentLanguages();
+  return (code: string): string | undefined => {
+    const language = data?.find((l) => l.code === code.trim().toLowerCase());
+    return language && contentLanguageLabel(language, uiLang);
+  };
+};

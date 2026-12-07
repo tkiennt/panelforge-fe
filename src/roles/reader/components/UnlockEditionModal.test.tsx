@@ -4,6 +4,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UnlockEditionModal } from './UnlockEditionModal';
 import { walletService, WalletApiError } from '@/services/wallet.service';
 
+const { CATALOG } = vi.hoisted(() => ({
+  CATALOG: [
+    { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+    { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
+    { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
+  ],
+}));
+vi.mock('@/services/language.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/language.service')>();
+  return {
+    ...actual,
+    useContentLanguageName: (uiLang: string) => (code: string) => {
+      const language = CATALOG.find((l) => l.code === code);
+      return language && actual.contentLanguageLabel(language, uiLang);
+    },
+  };
+});
+
 vi.mock('@/services/wallet.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/wallet.service')>();
   return {
