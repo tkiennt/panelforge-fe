@@ -10,7 +10,7 @@ import {
   WorkspaceReaderStatsDto,
 } from '@/services/workspace.service';
 import { pipelineService, PipelineTemplateDto } from '@/services/pipeline.service';
-import { seriesService, SeriesDto } from '@/services/series.service';
+import { seriesService, SeriesDto, type SeriesColorMode } from '@/services/series.service';
 import { SeriesPipelineModal } from '@/roles/producer/modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '@/roles/producer/modals/SeriesPresetsModal';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
@@ -119,6 +119,8 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
   const [newSeriesDirection, setNewSeriesDirection] = useState(2);
+  const [newSeriesColorMode, setNewSeriesColorMode] = useState<SeriesColorMode>('FullColor');
+  const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
   const [newSeriesSynopsis, setNewSeriesSynopsis] = useState('');
   const [newSeriesStoryArc, setNewSeriesStoryArc] = useState('');
@@ -424,7 +426,10 @@ export const StudioOverviewView: React.FC = () => {
         genre: newSeriesGenre.trim() || undefined,
         synopsis: newSeriesSynopsis.trim() || undefined,
         storyArc: newSeriesStoryArc.trim() || undefined,
-        pipelineTemplateId: newSeriesTemplateId || undefined,
+        colorMode: newSeriesColorMode,
+        colorFirstPageCount:
+          newSeriesColorMode === 'ColorFirstPages' ? newSeriesColorFirstPageCount : undefined,
+        pipelineTemplateId: newSeriesAiImage ? undefined : newSeriesTemplateId || undefined,
         aiImageLevel: newSeriesAiImage ? 'DraftPerStep' : 'Off',
       });
 
@@ -439,6 +444,8 @@ export const StudioOverviewView: React.FC = () => {
       setNewSeriesGenre('Shonen / Action');
       setNewSeriesFormat('WEBTOON');
       setNewSeriesDirection(2);
+      setNewSeriesColorMode('FullColor');
+      setNewSeriesColorFirstPageCount(4);
       setNewSeriesTemplateId('');
       setNewSeriesAiImage(false);
       showToast(
@@ -955,6 +962,10 @@ export const StudioOverviewView: React.FC = () => {
           onFormatChange={setNewSeriesFormat}
           direction={newSeriesDirection}
           onDirectionChange={setNewSeriesDirection}
+          colorMode={newSeriesColorMode}
+          onColorModeChange={setNewSeriesColorMode}
+          colorFirstPageCount={newSeriesColorFirstPageCount}
+          onColorFirstPageCountChange={setNewSeriesColorFirstPageCount}
           genre={newSeriesGenre}
           onGenreChange={setNewSeriesGenre}
           synopsis={newSeriesSynopsis}

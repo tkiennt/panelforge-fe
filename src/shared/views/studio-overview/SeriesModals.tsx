@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
 import { PipelineTemplateDto } from '@/services/pipeline.service';
-import { SeriesDto } from '@/services/series.service';
+import { SeriesDto, type SeriesColorMode } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
@@ -71,6 +71,10 @@ export interface CreateSeriesModalProps {
   onFormatChange: (v: string) => void;
   direction: number;
   onDirectionChange: (v: number) => void;
+  colorMode: SeriesColorMode;
+  onColorModeChange: (v: SeriesColorMode) => void;
+  colorFirstPageCount: number;
+  onColorFirstPageCountChange: (v: number) => void;
   genre: string;
   onGenreChange: (v: string) => void;
   synopsis: string;
@@ -98,6 +102,10 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onFormatChange,
   direction,
   onDirectionChange,
+  colorMode,
+  onColorModeChange,
+  colorFirstPageCount,
+  onColorFirstPageCountChange,
   genre,
   onGenreChange,
   synopsis,
@@ -185,6 +193,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                         onFormatChange('MANGA');
                         // BE ReadingDirection: 0 = RightToLeft (Manga), 1 = LeftToRight, 2 = Vertical
                         onDirectionChange(0);
+                        onColorModeChange('Monochrome');
                       }}
                       className='accent-orange-600'
                     />
@@ -211,6 +220,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                       onChange={() => {
                         onFormatChange('WEBTOON');
                         onDirectionChange(2);
+                        onColorModeChange('FullColor');
                       }}
                       className='accent-orange-600'
                     />
@@ -222,28 +232,103 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               </div>
             </div>
 
-            {/* Pipeline Template */}
-            <div className='flex flex-col gap-1'>
-              <label
-                htmlFor='create-series-pipeline-template'
-                className='font-semibold text-studio-ink-muted'
-              >
-                {t('workspace.seriesModals.pipelineLabel')}
+            {/* Colour Radio Cards */}
+            <div className='flex flex-col gap-1.5'>
+              <label className='font-semibold text-studio-ink-muted'>
+                {t('workspace.seriesModals.colorLabel')}
               </label>
-              <select
-                id='create-series-pipeline-template'
-                value={templateId}
-                onChange={(e) => onTemplateIdChange(e.target.value)}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs'
-              >
-                <option value=''>{t('workspace.seriesModals.pipelineDefault')}</option>
-                {pipelineTemplates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name} {tpl.isDefault ? t('workspace.seriesModals.systemTemplateTag') : ''}
-                  </option>
+              <div className='grid grid-cols-3 gap-2'>
+                {(
+                  [
+                    {
+                      value: 'Monochrome',
+                      label: t('workspace.seriesModals.colorMonochrome'),
+                      description: t('workspace.seriesModals.colorMonochromeDesc'),
+                    },
+                    {
+                      value: 'FullColor',
+                      label: t('workspace.seriesModals.colorFull'),
+                      description: t('workspace.seriesModals.colorFullDesc'),
+                    },
+                    {
+                      value: 'ColorFirstPages',
+                      label: t('workspace.seriesModals.colorFirstPages'),
+                      description: t('workspace.seriesModals.colorFirstPagesDesc', {
+                        count: colorFirstPageCount,
+                      }),
+                    },
+                  ] as const
+                ).map((option) => (
+                  <label
+                    key={option.value}
+                    className={`border rounded-xl p-3 flex flex-col gap-1 cursor-pointer transition-all ${
+                      colorMode === option.value
+                        ? 'border-orange-600 bg-studio-accent-soft/50 shadow-2xs'
+                        : 'border-studio-line-soft hover:bg-studio-paper-warm'
+                    }`}
+                  >
+                    <div className='flex items-center justify-between gap-2'>
+                      <span className='font-semibold text-studio-ink'>{option.label}</span>
+                      <input
+                        type='radio'
+                        name='color_mode'
+                        value={option.value}
+                        checked={colorMode === option.value}
+                        onChange={() => onColorModeChange(option.value)}
+                        className='accent-orange-600'
+                      />
+                    </div>
+                    <span className='text-xs text-studio-ink-subtle'>{option.description}</span>
+                  </label>
                 ))}
-              </select>
+              </div>
+              {colorMode === 'ColorFirstPages' && (
+                <div className='flex flex-col gap-1 mt-1'>
+                  <label
+                    htmlFor='create-series-color-first-page-count'
+                    className='font-semibold text-studio-ink-muted'
+                  >
+                    {t('workspace.seriesModals.colorFirstPageCountLabel')}
+                  </label>
+                  <input
+                    id='create-series-color-first-page-count'
+                    type='number'
+                    min={1}
+                    max={100}
+                    required
+                    value={colorFirstPageCount}
+                    onChange={(e) => onColorFirstPageCountChange(Number(e.target.value))}
+                    className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
+                  />
+                </div>
+              )}
             </div>
+
+            {/* Pipeline Template */}
+            {!aiImageEnabled && (
+              <div className='flex flex-col gap-1'>
+                <label
+                  htmlFor='create-series-pipeline-template'
+                  className='font-semibold text-studio-ink-muted'
+                >
+                  {t('workspace.seriesModals.pipelineLabel')}
+                </label>
+                <select
+                  id='create-series-pipeline-template'
+                  value={templateId}
+                  onChange={(e) => onTemplateIdChange(e.target.value)}
+                  className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs'
+                >
+                  <option value=''>{t('workspace.seriesModals.pipelineDefault')}</option>
+                  {pipelineTemplates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name}{' '}
+                      {tpl.isDefault ? t('workspace.seriesModals.systemTemplateTag') : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Synopsis */}
             <div className='flex flex-col gap-1'>
