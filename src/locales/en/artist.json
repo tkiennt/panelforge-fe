@@ -1026,21 +1026,10 @@
     "downloadAria": "Download panel {panelNum} image"
   },
   "artworkVersions": {
-    "aiMarkClearedBadge": "AI mark cleared",
-    "aiMarkClearedTitle": "AI mark cleared at {time}",
     "title": "Artwork versions",
     "scopePage": "Full page",
     "scopePanel": "Panel #{panelNum}",
     "latestBadge": "Latest",
-    "aiDraftSourceBadge": "AI Source (Draft)",
-    "aiThumbnailSourceBadge": "AI Source (Thumbnail)",
-    "basedOnAiBadge": "Based on AI {refs}",
-    "basedOnAiFallback": "Based on AI",
-    "previouslyDownloadedAiBadge": "downloaded AI {refs}",
-    "previouslyDownloadedAiFallback": "downloaded AI",
-    "previouslyDownloadedAiTitle": "Original AI draft PNG was downloaded earlier, but the artist declared not using it.",
-    "declineDownloadedAiLabel": "I did not use the downloaded AI image",
-    "declineDownloadedAiHint": "You downloaded an original AI draft PNG at this step. Your next artwork upload will be marked \"Based on AI\" by default unless you check this box (a subtle note remains for Editor review).",
     "reuseBtn": "Reuse this version",
     "restoring": "Restoring…",
     "previewAria": "Preview version v{version}",
@@ -1105,10 +1094,8 @@
     "backToPage": "Back to page",
     "tabPanels": "Panels",
     "tabVersions": "Versions",
-    "tabAi": "AI",
     "tabVision": "Vision",
     "panelsEmpty": "This page has no panels yet.",
-    "versionsEmpty": "No artwork versions for this panel yet.",
-    "aiUnavailable": "Save the panel layout before using AI tools for this panel."
+    "versionsEmpty": "No artwork versions for this panel yet."
   }
 }

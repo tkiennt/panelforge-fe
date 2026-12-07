@@ -3,15 +3,11 @@ import axiosClient from '@/api/axiosClient';
 import {
   aiImageDraftsService,
   AiImageApiError,
-  clearAllPendingAiDownloads,
-  clearPendingAiDownloads,
   formatAiDownloadRefs,
-  getPendingAiDownloads,
   hasDeclinedAiDownload,
   isActiveDraftStatus,
   isAiDownloadBasedArtwork,
   isAiOriginatedArtwork,
-  recordPendingAiDownload,
 } from './aiImageDrafts.service';
 
 vi.mock('./admin.service', () => ({
@@ -28,7 +24,6 @@ vi.mock('@/api/axiosClient', () => ({
 describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    clearAllPendingAiDownloads();
   });
 
   it('calls createDraft, previewPrompt, createBatch, and listPanelDrafts with exact BE routes', async () => {
@@ -238,24 +233,4 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
     );
   });
 
-  it('tracks and clears pending AI PNG downloads per (page, stage, panel) or whole page', () => {
-    recordPendingAiDownload({ draftId: 'd-1', pageId: 'pg-1', panelId: 'pan-1', stageId: 'stg-1' });
-    recordPendingAiDownload({ draftId: 'd-2', pageId: 'pg-1', panelId: 'pan-2', stageId: 'stg-1' });
-    expect(
-      getPendingAiDownloads({ pageId: 'pg-1', stageId: 'stg-1', panelId: 'pan-1' }),
-    ).toHaveLength(1);
-    expect(getPendingAiDownloads({ pageId: 'pg-1', stageId: 'stg-1' })).toHaveLength(2);
-
-    clearPendingAiDownloads({ pageId: 'pg-1', stageId: 'stg-1', panelId: 'pan-1' });
-    expect(
-      getPendingAiDownloads({ pageId: 'pg-1', stageId: 'stg-1', panelId: 'pan-1' }),
-    ).toHaveLength(0);
-    expect(
-      getPendingAiDownloads({ pageId: 'pg-1', stageId: 'stg-1', panelId: 'pan-2' }),
-    ).toHaveLength(1);
-
-    // Full-page clear (panelId omitted) clears remaining panels on that page+stage
-    clearPendingAiDownloads({ pageId: 'pg-1', stageId: 'stg-1' });
-    expect(getPendingAiDownloads({ pageId: 'pg-1', stageId: 'stg-1' })).toHaveLength(0);
-  });
 });

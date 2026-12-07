@@ -44,8 +44,6 @@ import {
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
   AiMarkDto,
-  AiBackgroundQuestionDto,
-  AiBackgroundAnswerDto,
   SubmissionPanelDto,
   MyTaskCellDto,
   MyTaskLotDto,
@@ -94,8 +92,6 @@ export type {
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
   AiMarkDto,
-  AiBackgroundQuestionDto,
-  AiBackgroundAnswerDto,
   SubmissionPanelDto,
   MyTaskCellDto,
   MyTaskLotDto,
@@ -612,38 +608,15 @@ export const assignmentService = {
     }
   },
 
-  /** Lấy danh sách panel cần hỏi "Bản này có giữ nền AI không?" trước khi nộp (GET /api/chapters/{chapterId}/task-grid/ai-background-questions?taskIds=..., TASK-425.29) */
-  getAiBackgroundQuestions: async (
-    chapterId: string,
-    taskIds: string[],
-  ): Promise<AiBackgroundQuestionDto[]> => {
-    if (!taskIds || taskIds.length === 0) return [];
-    try {
-      const params = new URLSearchParams();
-      for (const id of taskIds) params.append('taskIds', id);
-      const response = await axiosClient.get<AiBackgroundQuestionDto[]>(
-        `/chapters/${chapterId}/task-grid/ai-background-questions?${params.toString()}`,
-      );
-      return response.data || [];
-    } catch {
-      return [];
-    }
-  },
-
   /** Nộp một hoặc nhiều ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/submit) */
   submitStageTasks: async (
     chapterId: string,
     taskIds: string[],
-    aiBackgroundAnswers?: AiBackgroundAnswerDto[],
   ): Promise<StageTaskDto[]> => {
     try {
-      const body =
-        aiBackgroundAnswers && aiBackgroundAnswers.length > 0
-          ? { taskIds, aiBackgroundAnswers }
-          : { taskIds };
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/submit`,
-        body,
+        { taskIds },
       );
       return response.data || [];
     } catch (error: any) {

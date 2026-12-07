@@ -37,6 +37,36 @@ afterEach(() => {
 });
 
 describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Page Manager', () => {
+  it('renders no AI tools when the series AI level is DraftPerStep', async () => {
+    vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+      id: 'ser-1',
+      workspaceId: 'ws-1',
+      title: 'AI-enabled series',
+      readingDirection: 0,
+      genre: 'Action',
+      format: 'Manga',
+      aiImageLevel: 'DraftPerStep',
+      createdAt: '2026-01-01T00:00:00Z',
+      chaptersCount: 0,
+      chapters: [],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/artist'
+            element={<ArtistDeskView workspaceRole='ARTIST' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(seriesService.getSeriesById).toHaveBeenCalledWith('ser-1'));
+    expect(screen.queryByTestId('panel-ai-tools')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('inspector-tab-ai')).not.toBeInTheDocument();
+  });
+
   it('renders ArtistCanvaSidebar with Script and Series Bible tabs (Pages tab hidden) alongside bottom page manager', () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
