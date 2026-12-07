@@ -45,8 +45,6 @@ import {
   getPanelChangeItemsIssue,
   type PanelCommentDraft,
 } from './panelChangeItems';
-import { AiBackgroundQuestionsModal } from '@/shared/features/ai-agents/AiBackgroundQuestionsModal';
-import type { AiBackgroundAnswerDto, AiBackgroundQuestionDto } from '@/types/pipeline';
 import { Spinner, Badge } from '@/shared/ui';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
@@ -195,25 +193,11 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     }
   };
 
-  const [pendingAiBgSubmit, setPendingAiBgSubmit] = useState<{
-    taskIds: string[];
-    scopeDesc: string;
-    questions: AiBackgroundQuestionDto[];
-  } | null>(null);
-
-  const executeSubmitCells = async (
-    taskIds: string[],
-    scopeDesc: string,
-    aiBackgroundAnswers?: AiBackgroundAnswerDto[],
-  ) => {
+  const executeSubmitCells = async (taskIds: string[], scopeDesc: string) => {
     setBusyKey(taskIds.length === 1 ? `submit:${taskIds[0]}` : 'submitAll');
     setError(null);
     try {
-      const updated = await assignmentService.submitStageTasks(
-        lot.chapterId,
-        taskIds,
-        aiBackgroundAnswers,
-      );
+      const updated = await assignmentService.submitStageTasks(lot.chapterId, taskIds);
       onToast?.(
         t('collaboration.taskGrid.submittedGridToast'),
         `${workStageLabel(lot.stageName, lang)} · ${scopeDesc}`,
@@ -237,7 +221,6 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       } else {
         onChanged();
       }
-      setPendingAiBgSubmit(null);
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.submitCellError'));
       setError(msg);
@@ -252,18 +235,6 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
 
   const handleSubmitCells = async (taskIds: string[], scopeDesc: string) => {
     if (taskIds.length === 0) return;
-    if (typeof assignmentService.getAiBackgroundQuestions === 'function') {
-      setBusyKey(taskIds.length === 1 ? `submit:${taskIds[0]}` : 'submitAll');
-      setError(null);
-      const questions = await assignmentService
-        .getAiBackgroundQuestions(lot.chapterId, taskIds)
-        .catch(() => []);
-      if (Array.isArray(questions) && questions.length > 0) {
-        setBusyKey(null);
-        setPendingAiBgSubmit({ taskIds, scopeDesc, questions });
-        return;
-      }
-    }
     await executeSubmitCells(taskIds, scopeDesc);
   };
 
@@ -651,17 +622,6 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
             );
           })}
       </div>
-      <AiBackgroundQuestionsModal
-        isOpen={Boolean(pendingAiBgSubmit)}
-        questions={pendingAiBgSubmit?.questions ?? []}
-        busy={busyKey !== null}
-        onCancel={() => setPendingAiBgSubmit(null)}
-        onConfirm={(answers) =>
-          pendingAiBgSubmit
-            ? executeSubmitCells(pendingAiBgSubmit.taskIds, pendingAiBgSubmit.scopeDesc, answers)
-            : undefined
-        }
-      />
     </article>
   );
 };

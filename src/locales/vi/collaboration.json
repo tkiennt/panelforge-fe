@@ -421,8 +421,6 @@
     "badgeBasedOnAiFallback": "Dựa trên AI",
     "badgePreviouslyDownloadedAi": "từng tải AI {refs}",
     "badgePreviouslyDownloadedAiFallback": "từng tải AI",
-    "declineDownloadedAiLabel": "Tôi không dùng ảnh AI đã tải",
-    "declineDownloadedAiHint": "Bản tải lên kế tiếp mặc định ghi nguồn AI từ ảnh PNG gốc bạn đã tải, trừ khi đánh dấu ô này.",
     "headerTitle": "Artwork của trang ({count} phiên bản)",
     "breakdownTooltip": "Mỗi phạm vi (cả trang / từng khung) đánh số phiên bản riêng",
     "breakdownFullPage": "{count} cả trang",

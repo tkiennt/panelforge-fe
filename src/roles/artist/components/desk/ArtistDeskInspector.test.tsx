@@ -3,7 +3,6 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
-import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 import { ArtistDeskInspector } from './ArtistDeskInspector';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
@@ -71,7 +70,6 @@ const mockMatchMedia = (matches: boolean) => {
 describe('ArtistDeskInspector (TASK-429)', () => {
   beforeEach(() => {
     mockMatchMedia(false);
-    vi.spyOn(aiImageDraftsService, 'listPanelDrafts').mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -100,17 +98,8 @@ describe('ArtistDeskInspector (TASK-429)', () => {
     isApprovedCell: false,
     onRestoredVersion: vi.fn(),
     onVersionToast: vi.fn(),
-    aiPanel: null as PanelDto | null,
-    canUsePanelAi: true,
-    seriesId: 'ser-1',
-    chapterVersion: 1,
-    readingDirection: 'RightToLeft' as const,
-    aiNameById: {},
-    aiImageLevel: 'DraftPerStep' as const,
     currentStageId: 'stg-1',
     currentStageName: 'Pencil',
-    currentStageTool: 'TextToImage' as const,
-    onReloadArtworks: vi.fn(),
     visualDeviations: [],
     selectedPanelForVisionCheck: null,
     selfCheckLoading: false,
@@ -128,31 +117,25 @@ describe('ArtistDeskInspector (TASK-429)', () => {
     expect(screen.getByTestId('split-panel-strip')).toBeInTheDocument();
   });
 
-  it('shows breadcrumb, back-to-page button, unified Versions tab, and an AI tab without draft generation when panel is selected', async () => {
+  it('shows breadcrumb, back-to-page button, Versions, and Vision when a panel is selected', () => {
     const onSelectPanel = vi.fn();
     render(
       <ArtistDeskInspector
         {...baseProps}
         selectedPanelId='pan-2'
         selectedPanelNumber={2}
-        aiPanel={panels[1]}
         onSelectPanel={onSelectPanel}
       />,
     );
 
     expect(screen.getByTestId('inspector-panel-breadcrumb')).toHaveTextContent('Trang 1 › Khung 2');
     expect(screen.getByTestId('inspector-tab-versions')).toBeInTheDocument();
-    expect(screen.getByTestId('inspector-tab-ai')).toBeInTheDocument();
+    expect(screen.queryByTestId('inspector-tab-ai')).not.toBeInTheDocument();
     expect(screen.getByTestId('inspector-tab-vision')).toBeInTheDocument();
 
     // Default panel tab shows unified vertical ArtworkVersionStrip
     expect(screen.getByTestId('artwork-version-strip')).toBeInTheDocument();
     expect(screen.getByTestId('artwork-version-item-art-1')).toBeInTheDocument();
-
-    // Q45: tab AI của Artist không còn sinh nháp ảnh (Editor sinh ảnh trên AI Studio)
-    fireEvent.click(screen.getByTestId('inspector-tab-ai'));
-    expect(await screen.findByTestId('panel-ai-tools')).toBeInTheDocument();
-    expect(screen.queryByTestId('ai-generate-draft-btn')).not.toBeInTheDocument();
 
     // Clicking "Về cả trang" calls onSelectPanel(null)
     fireEvent.click(screen.getByTestId('inspector-back-to-page-btn'));
