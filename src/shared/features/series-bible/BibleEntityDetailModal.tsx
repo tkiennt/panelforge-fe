@@ -33,8 +33,12 @@ import { Alert, Badge, Card, Modal, Spinner } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
-import { BibleAssigneeRow } from './BibleDesignAssignment';
-import { effectiveDesignAssignee, useSeriesArtists } from './bibleDesignAssignee';
+import { BibleAssigneeRow, formatDueDate } from './BibleDesignAssignment';
+import {
+  effectiveDesignAssignee,
+  useBibleDesignQueue,
+  useSeriesArtists,
+} from './bibleDesignAssignee';
 import { getCategoryLabel } from './bibleCategory';
 import {
   SPEC_SCHEMA,
@@ -664,6 +668,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     assignmentDueDate: rawEntry?.assignmentDueDate ?? null,
   };
   const designAssignee = effectiveDesignAssignee(entryAssignee, activeRevision);
+  // TASK-44.8 (Q-c): hạn chương đang chờ để Editor tham khảo cạnh ô hạn vẽ.
+  const designQueue = useBibleDesignQueue(seriesId, canAssignDesign);
+  const entryQueueItems = designQueue.filter((item) => item.entryId === entity.id);
+  const eraQueueItems = entryQueueItems.filter((item) => item.revisionId === activeRevision?.id);
   const designAssigneeName = designAssignee
     ? (artistNameOf(designAssignee.userId) ?? t('bible.assignDesign.unassigned'))
     : null;
@@ -3574,7 +3582,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             name: designAssigneeName ?? '',
                           })}
                           {designAssignee.dueDate
-                            ? ` · ${t('bible.assignDesign.dueChip', { due: designAssignee.dueDate })}`
+                            ? ` · ${t('bible.assignDesign.dueChip', { due: formatDueDate(designAssignee.dueDate) })}`
                             : ''}
                         </p>
                       )}
@@ -3585,6 +3593,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             artists={seriesArtists}
                             initialUserId={entryAssignee.assignedArtistUserId}
                             initialDueDate={entryAssignee.assignmentDueDate}
+                            chapterDueItems={entryQueueItems}
                             testId='detail-assign-entry'
                             onSave={(artistUserId, dueDate) =>
                               handleAssignDesign(null, artistUserId, dueDate)
@@ -3607,6 +3616,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 artists={seriesArtists}
                                 initialUserId={activeRevision.assignedArtistUserId}
                                 initialDueDate={activeRevision.assignmentDueDate}
+                                chapterDueItems={eraQueueItems}
                                 testId='detail-assign-era'
                                 onSave={(artistUserId, dueDate) =>
                                   handleAssignDesign(activeRevision.id, artistUserId, dueDate)

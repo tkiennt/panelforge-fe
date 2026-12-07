@@ -780,6 +780,8 @@ export interface BibleDesignQueueItemDto {
   assignedArtistUserId?: string | null;
   assignedArtistName?: string | null;
   assignmentDueDate?: string | null;
+  /** TASK-44.8 (Q-c): hạn sớm nhất của các chương đang chờ mục/thời kỳ này (yyyy-MM-dd). */
+  earliestWaitingDueDate?: string | null;
 }
 
 export interface SubmitConceptArtRequest {

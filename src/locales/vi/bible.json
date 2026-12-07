@@ -1154,9 +1154,9 @@
     "description": "Chọn mục hoặc thời kỳ cần vẽ, rồi giao cho một Artist của Series.",
     "close": "Đóng",
     "cancel": "Huỷ",
-    "submit": "Giao {{count}} mục",
+    "submit": "Giao {count} mục",
     "empty": "Không có mục nào đang chờ vẽ.",
-    "current": "Đang giao: {{name}} · hạn {{due}}",
+    "current": "Đang giao: {name} · hạn {due}",
     "unassigned": "Chưa giao ai",
     "wholeEntry": "Giao cho cả mục (mọi thời kỳ) thay vì từng thời kỳ",
     "artist": "Artist",
@@ -1169,10 +1169,14 @@
     "openBtn": "Giao người vẽ",
     "entryLabel": "Người vẽ cho cả mục",
     "eraLabel": "Người vẽ riêng thời kỳ này",
-    "eraFallback": "Đang theo người vẽ của cả mục: {{name}}",
-    "assigneeChip": "Vẽ: {{name}}",
-    "dueChip": "Hạn {{due}}",
-    "notAssignee": "Thời kỳ này đã giao cho {{name}}, bạn không nộp được concept.",
-    "success": "Đã giao người vẽ."
+    "eraFallback": "Đang theo người vẽ của cả mục: {name}",
+    "assigneeChip": "Vẽ: {name}",
+    "dueChip": "Hạn {due}",
+    "notAssignee": "Thời kỳ này đã giao cho {name}, bạn không nộp được concept.",
+    "success": "Đã giao người vẽ.",
+    "chapterShort": "Ch.{number}",
+    "chapterRef": "Chương đang chờ: {chapters} · hạn chương sớm nhất {due}",
+    "chapterRefNoDue": "Chương đang chờ: {chapters} · chương chưa đặt hạn",
+    "noWaitingChapter": "Chưa có chương nào cần mục này."
   }
 }
