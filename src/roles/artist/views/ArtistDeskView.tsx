@@ -30,7 +30,8 @@ import {
   needsStartBeforeSubmit,
   readStageTaskError,
 } from '@/shared/features/production/stageTaskSubmit';
-import { Modal } from '@/shared/ui/Modal';
+import { Drawer } from '@/shared/ui/Drawer';
+import { Alert } from '@/shared/ui/Alert';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
@@ -116,6 +117,7 @@ import {
   getArtistChapterBlockKey,
   getBibleCategoryTag,
   getDeterministicColor,
+  getPageMissingPanelInfo,
   localizeArtistStageLabel,
   mapBibleCategory,
   resolveStageKey,
@@ -247,7 +249,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [viewStageIndex, setViewStageIndex] = useState<number | null>(null);
   const [isStageFlowCompleted, setIsStageFlowCompleted] = useState<boolean>(false);
   const [isSubmittingStage, setIsSubmittingStage] = useState<boolean>(false);
-  const [isBatchSubmitModalOpen, setIsBatchSubmitModalOpen] = useState<boolean>(false);
+  const [isBatchSubmitDrawerOpen, setIsBatchSubmitDrawerOpen] = useState<boolean>(false);
   const [batchCandidateTasks, setBatchCandidateTasks] = useState<StageTaskDto[]>([]);
   const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
@@ -1217,7 +1219,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           if (userSubmittableCells.length >= 2) {
             setBatchCandidateTasks(userSubmittableCells);
             setSelectedBatchTaskIds(userSubmittableCells.map((c) => c.id));
-            setIsBatchSubmitModalOpen(true);
+            setIsBatchSubmitDrawerOpen(true);
             return;
           }
 
@@ -1257,27 +1259,24 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }
           submittedPageViaGrid = Boolean(targetCell.pageId);
 
-          const requiresCompletePageArtwork = ['pencil', 'ink', 'color'].includes(currentStage.key);
-          if (requiresCompletePageArtwork && targetCell.pageId && selectedPageId) {
-            const pagePanels = panelsByPageId[selectedPageId] ?? [];
-            const pageArtworks = panelArtworksByPageId[selectedPageId] ?? {};
-            if (pagePanels.length === 0) {
+          if (targetCell.pageId && selectedPageId) {
+            const missingInfo = getPageMissingPanelInfo(
+              selectedPageId,
+              currentStage.key,
+              panelsByPageId,
+              panelArtworksByPageId,
+            );
+            if (missingInfo.isMissing) {
               toast.warning(
                 t('artist.deskView.submitPageMissingPanelsTitle'),
-                t('artist.deskView.submitPageNoPanelsDesc', {
-                  page: selectedPage?.pageNumber ?? 1,
-                }),
-              );
-              return;
-            }
-            const missingPanelCount = pagePanels.filter((panel) => !pageArtworks[panel.id]).length;
-            if (missingPanelCount > 0) {
-              toast.warning(
-                t('artist.deskView.submitPageMissingPanelsTitle'),
-                t('artist.deskView.submitPageMissingPanelsDesc', {
-                  page: selectedPage?.pageNumber ?? 1,
-                  count: missingPanelCount,
-                }),
+                missingInfo.noPanels
+                  ? t('artist.deskView.submitPageNoPanelsDesc', {
+                      page: selectedPage?.pageNumber ?? 1,
+                    })
+                  : t('artist.deskView.submitPageMissingPanelsDesc', {
+                      page: selectedPage?.pageNumber ?? 1,
+                      count: missingInfo.missingCount,
+                    }),
               );
               return;
             }
@@ -1443,9 +1442,32 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const handleExecuteBatchSubmit = useCallback(async () => {
     if (!currentChapterId || selectedBatchTaskIds.length === 0 || isSubmittingStage) return;
 
+    const tasksToSubmit = batchCandidateTasks.filter((t) => selectedBatchTaskIds.includes(t.id));
+    for (const task of tasksToSubmit) {
+      const missingInfo = getPageMissingPanelInfo(
+        task.pageId,
+        currentStage?.key,
+        panelsByPageId,
+        panelArtworksByPageId,
+      );
+      if (missingInfo.isMissing) {
+        const matchedPage = pages.find((p) => p.id === task.pageId);
+        const pageNum = matchedPage?.pageNumber ?? 1;
+        toast.warning(
+          t('artist.deskView.submitPageMissingPanelsTitle'),
+          missingInfo.noPanels
+            ? t('artist.deskView.submitPageNoPanelsDesc', { page: pageNum })
+            : t('artist.deskView.submitPageMissingPanelsDesc', {
+                page: pageNum,
+                count: missingInfo.missingCount,
+              }),
+        );
+        return;
+      }
+    }
+
     setIsSubmittingStage(true);
     try {
-      const tasksToSubmit = batchCandidateTasks.filter((t) => selectedBatchTaskIds.includes(t.id));
       for (const task of tasksToSubmit) {
         if (
           (task.status === 'Assigned' || task.status === 'ReworkRequired') &&
@@ -1464,7 +1486,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         t('artist.deskView.batchSubmitSuccessTitle', { count: selectedBatchTaskIds.length }),
         t('artist.deskView.batchSubmitSuccessDesc'),
       );
-      setIsBatchSubmitModalOpen(false);
+      setIsBatchSubmitDrawerOpen(false);
 
       if (typeof assignmentService.getTaskGrid === 'function') {
         const refreshedGrid = await assignmentService
@@ -1500,6 +1522,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     selectedBatchTaskIds,
     isSubmittingStage,
     batchCandidateTasks,
+    currentStage?.key,
+    panelsByPageId,
+    panelArtworksByPageId,
+    pages,
     artistStages,
     toast,
     t,
@@ -1810,6 +1836,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     };
   }, [focusHeader]);
 
+  // UIQ-11n: biến thể tạo hình của nhân vật trong chương, để dòng kịch bản và panel Hồ sơ dùng đúng thời kỳ gắn cho chương
+  const [chapterCast, setChapterCast] = useState<ChapterCastDto | null>(null);
+  useEffect(() => {
+    setChapterCast(null);
+    if (!currentChapterId) return;
+    let active = true;
+    chapterCastService
+      .getChapterCast(currentChapterId)
+      .then((cast) => active && setChapterCast(cast))
+      .catch(() => active && setChapterCast(null));
+    return () => {
+      active = false;
+    };
+  }, [currentChapterId]);
+  const castVariantOf = useMemo(() => buildCastVariantLookup(chapterCast), [chapterCast]);
+
   // Chuyển đổi danh sách Hồ sơ truyện thực tế + bản đồ tra cứu tên nhân vật cho Kịch bản
   const { bibleEntities, characterById } = useMemo(() => {
     const charMap = new Map<string, { name: string; color: string; avatarUrl?: string }>();
@@ -1830,16 +1872,28 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       charMap.set(key, ref);
     }
 
+    const castByEntryId = new Map(
+      (chapterCast?.entities ?? []).map((item) => [item.bibleEntryId, item]),
+    );
+
     const adapted: BibleEntityItem[] = rawBibleEntries
       .filter((e) => e.isActive !== false)
       .map((e) => {
         const category = mapBibleCategory(e.category);
         const color = getDeterministicColor(e.id || e.name);
-        const resolvedImage =
+        const castEntry = castByEntryId.get(e.id);
+        const bound = castEntry?.boundRevision ?? null;
+        const fallbackImage =
           e.referenceImageUrl ||
           e.effectiveRevision?.referenceImageUrl ||
           e.effectiveRevision?.conceptImageUrl ||
           undefined;
+        const resolvedImage = bound
+          ? bound.referenceImageUrl ||
+            ((bound.variantLabel ?? '') === (e.effectiveRevision?.stageName ?? '')
+              ? fallbackImage
+              : undefined)
+          : fallbackImage;
         const { visualNotes, gallery } = extractBibleVisualDetails(e);
 
         return {
@@ -1847,8 +1901,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           code: e.code || `BE-${e.id.slice(0, 4)}`,
           name: e.name,
           subtitle: e.subtitle || undefined,
-          variantLabel: e.effectiveRevision?.stageName || undefined,
-          versionNumber: e.effectiveRevision?.versionNumber ?? undefined,
+          variantLabel: bound
+            ? bound.variantLabel?.trim() || undefined
+            : e.effectiveRevision?.stageName || undefined,
+          versionNumber: bound
+            ? bound.versionNumber
+            : (e.effectiveRevision?.versionNumber ?? undefined),
           category,
           tag: getBibleCategoryTag(e.category, e.subtitle),
           description: e.description || '',
@@ -1856,31 +1914,16 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           color,
           imageUrl: resolvedImage,
           gallery,
-          status: e.effectiveRevision?.reviewStatus
-            ? String(e.effectiveRevision.reviewStatus)
-            : undefined,
+          status: bound
+            ? bound.status
+            : e.effectiveRevision?.reviewStatus
+              ? String(e.effectiveRevision.reviewStatus)
+              : undefined,
         };
       });
 
     return { bibleEntities: adapted, characterById: charMap };
-  }, [hasLoadedRealBible, rawBibleEntries, initialBibleEntities]);
-
-  // Đồng bộ các dòng kịch bản với Trang, Khung và Tên/Màu nhân vật từ Hồ sơ truyện
-  // UIQ-11n: biến thể tạo hình của nhân vật trong chương, để dòng kịch bản ghi rõ đang dùng biến thể nào
-  const [chapterCast, setChapterCast] = useState<ChapterCastDto | null>(null);
-  useEffect(() => {
-    setChapterCast(null);
-    if (!currentChapterId) return;
-    let active = true;
-    chapterCastService
-      .getChapterCast(currentChapterId)
-      .then((cast) => active && setChapterCast(cast))
-      .catch(() => active && setChapterCast(null));
-    return () => {
-      active = false;
-    };
-  }, [currentChapterId]);
-  const castVariantOf = useMemo(() => buildCastVariantLookup(chapterCast), [chapterCast]);
+  }, [hasLoadedRealBible, rawBibleEntries, initialBibleEntities, chapterCast]);
 
   const resolvedScriptLines = useMemo(() => {
     if (!hasLoadedRealScript && !initialScriptLines) return undefined;
@@ -4135,14 +4178,17 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         </div>
       </div>
 
-      <Modal
-        isOpen={isBatchSubmitModalOpen}
-        onClose={() => setIsBatchSubmitModalOpen(false)}
+      <Drawer
+        isOpen={isBatchSubmitDrawerOpen}
+        onClose={() => setIsBatchSubmitDrawerOpen(false)}
+        placement='right'
+        size='md'
         closeLabel={t('common.actions.close', 'Đóng')}
         title={t('artist.deskView.batchSubmitModalTitle', 'Nộp các trang hoàn tất')}
+        data-testid='batch-submit-drawer'
         footer={
           <div className='flex items-center justify-end gap-2'>
-            <Button variant='secondary' size='sm' onClick={() => setIsBatchSubmitModalOpen(false)}>
+            <Button variant='secondary' size='sm' onClick={() => setIsBatchSubmitDrawerOpen(false)}>
               {t('common.actions.cancel', 'Hủy')}
             </Button>
             <Button
@@ -4151,27 +4197,57 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               disabled={selectedBatchTaskIds.length === 0 || isSubmittingStage}
               loading={isSubmittingStage}
               onClick={() => void handleExecuteBatchSubmit()}
+              data-testid='batch-submit-confirm-btn'
             >
               {t('artist.deskView.batchSubmitActionBtn', { count: selectedBatchTaskIds.length })}
             </Button>
           </div>
         }
       >
-        <div className='space-y-3 py-1'>
+        <div className='space-y-3 p-4'>
           <p className='text-xs text-studio-ink-muted'>
             {t('artist.deskView.batchSubmitModalDesc', { stage: currentStage?.label ?? '' })}
           </p>
-          <div className='max-h-60 overflow-y-auto divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft'>
+          {batchCandidateTasks.some(
+            (task) =>
+              selectedBatchTaskIds.includes(task.id) &&
+              getPageMissingPanelInfo(
+                task.pageId,
+                currentStage?.key,
+                panelsByPageId,
+                panelArtworksByPageId,
+              ).isMissing,
+          ) && (
+            <Alert
+              tone='warning'
+              title={t(
+                'artist.deskView.batchSubmitIncompleteWarningTitle',
+                'Có trang đã chọn chưa đủ khung',
+              )}
+            >
+              {t(
+                'artist.deskView.batchSubmitIncompleteWarningDesc',
+                'Hoàn tất và lưu đủ ảnh cho các khung còn thiếu hoặc bỏ chọn trang chưa xong trước khi nộp.',
+              )}
+            </Alert>
+          )}
+          <div className='divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft'>
             {batchCandidateTasks.map((task) => {
               const matchedPage = pages.find((p) => p.id === task.pageId);
               const pageNum = matchedPage?.pageNumber ?? 1;
               const isChecked = selectedBatchTaskIds.includes(task.id);
+              const missingInfo = getPageMissingPanelInfo(
+                task.pageId,
+                currentStage?.key,
+                panelsByPageId,
+                panelArtworksByPageId,
+              );
               return (
                 <label
                   key={task.id}
-                  className='flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-studio-paper-warm cursor-pointer select-none'
+                  className='flex items-center justify-between gap-3 px-3 py-2.5 text-xs hover:bg-studio-paper-warm cursor-pointer select-none'
                 >
-                  <div className='flex items-center gap-2.5'>
+                  <div className='flex items-center gap-2.5 min-w-0'>
                     <input
                       type='checkbox'
                       checked={isChecked}
@@ -4187,6 +4263,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     <span className='font-medium text-studio-ink'>
                       {t('artist.deskView.pageItemLabel', { page: pageNum })}
                     </span>
+                    {missingInfo.isMissing && (
+                      <Badge tone='warning' size='sm'>
+                        {missingInfo.noPanels
+                          ? t('artist.deskView.batchSubmitNoPanelsBadge', 'Chưa tách khung')
+                          : t('artist.deskView.batchSubmitMissingPanelsBadge', {
+                              count: missingInfo.missingCount,
+                            })}
+                      </Badge>
+                    )}
                   </div>
                   <Badge
                     tone={
@@ -4204,7 +4289,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             })}
           </div>
         </div>
-      </Modal>
+      </Drawer>
 
       <ConfirmDialog
         isOpen={isRollbackDialogOpen}
