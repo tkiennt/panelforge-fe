@@ -227,8 +227,8 @@ describe('myTodos KPI (CTR-03)', () => {
     ]);
     expect(todos[0].note).toBe('Tóc sai');
     expect(todos[0].chapterId).toBe('');
-    expect(todos[0].href).toBe('/workspaces/ws1/series/s1/bible?entityId=b1&revisionId=r1');
-    expect(todos[2].href).toBe('/workspaces/ws1/series/s1/bible?entityId=e3');
+    expect(todos[0].href).toBe('/workspaces/ws1/series/s1/bible?workbench=b1&revisionId=r1');
+    expect(todos[2].href).toBe('/workspaces/ws1/series/s1/bible?workbench=e3');
   });
 
   it('TASK-44.3: hạn của ô Bible lấy hạn Editor giao trước, rồi ngày phát hành chương chờ', () => {

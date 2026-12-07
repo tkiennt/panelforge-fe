@@ -1038,6 +1038,46 @@ describe('AppShell Component', () => {
     }
   });
 
+  it('TASK-44.10: NotificationsChanged làm mới ô việc Bible và Việc của tôi', async () => {
+    let emitChanged: (() => void) | null = null;
+    const subSpy = vi.spyOn(notificationHubService, 'subscribe').mockImplementation((onChanged) => {
+      emitChanged = onChanged;
+      return () => {};
+    });
+    const getSpy = vi.spyOn(notificationService, 'getNotifications').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      unreadCount: 0,
+      pageIndex: 1,
+      pageSize: 1,
+    });
+    const invalidateSpy = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    try {
+      const editorUser: CurrentUser = {
+        name: 'Emma Editor',
+        role: 'USER',
+        workspaceRole: 'EDITOR' as any,
+        activeRoles: ['EDITOR'],
+        avatarInitials: 'EE',
+      };
+      renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/overview');
+      invalidateSpy.mockClear();
+
+      await act(async () => {
+        emitChanged?.();
+      });
+
+      const keys = invalidateSpy.mock.calls.map(([filters]) => filters?.queryKey);
+      expect(keys).toContainEqual(['bible-work-cells']);
+      expect(keys).toContainEqual(['bible-design-queue']);
+      expect(keys).toContainEqual(['me', 'work']);
+    } finally {
+      subSpy.mockRestore();
+      getSpy.mockRestore();
+      invalidateSpy.mockRestore();
+    }
+  });
+
   it('vai trò PRODUCER ngoài Series thấy chính xác thanh bên cấp studio theo §2.1', () => {
     const producerUser: CurrentUser = {
       name: 'Phạm Nhà Sản Xuất',

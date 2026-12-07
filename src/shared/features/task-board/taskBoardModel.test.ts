@@ -142,7 +142,7 @@ describe('TASK-44.4 thẻ Bible', () => {
       'todo',
     ]);
     expect(matchesFlag(gate, 'waiting', Date.now())).toBe(true);
-    expect(draft.href).toBe('/workspaces/ws1/series/s1/bible?entityId=b1&revisionId=r1');
+    expect(draft.href).toBe('/workspaces/ws1/series/s1/bible?workbench=b1&revisionId=r1');
     expect(gate.href).toBe('/workspaces/ws1/series/s1/production?chapter=c3&tab=pre');
     expect(gate.chapterId).toBe('c3');
     expect(draft.chapterId).toBe('');
