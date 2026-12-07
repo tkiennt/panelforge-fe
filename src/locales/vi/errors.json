@@ -201,6 +201,7 @@
       "useFailed": "Không thể dùng ảnh AI làm phiên bản mới.",
       "discardFailed": "Không thể bỏ nháp ảnh AI.",
       "regenerateFailed": "Không thể sinh lại ảnh AI.",
+      "checkConsistencyFailed": "Không kiểm tra được độ nhất quán của ảnh nháp.",
       "versionGraphFailed": "Không thể tải đồ thị phiên bản AI.",
       "usageFailed": "Không thể tải thống kê chi phí AI sinh ảnh.",
       "progressFailed": "Không tải được tiến độ ảnh AI",

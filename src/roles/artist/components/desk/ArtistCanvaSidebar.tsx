@@ -34,7 +34,7 @@ import {
 import { ArtistPageItem, PageStage } from './ArtistPageSidebar';
 import { SidebarTheme } from '@/app/sidebarTheme';
 import { translate, useTranslation } from '@/lib/i18n';
-import { PanelModelSheetBlock } from './PanelModelSheetBlock';
+import { PanelModelSheetBlock } from '@/shared/features/series-bible/PanelModelSheetBlock';
 import { SearchInput, Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { FrameTemplateDto } from '@/services/frameTemplate.service';

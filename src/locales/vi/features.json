@@ -886,7 +886,17 @@
       "pickDraft": "Chưa có ảnh để chọn.",
       "outdated": "Kịch bản đã đổi sau khi sinh",
       "use": "Chọn làm ảnh chính",
-      "discard": "Bỏ ảnh"
+      "discard": "Bỏ ảnh",
+      "bible": "Bible của panel",
+      "fromParent": "Sinh từ ảnh đang xem",
+      "fromParentHint": "Gửi ảnh này kèm prompt để AI giữ bố cục và chỉ sửa theo ghi chú.",
+      "compare": "So sánh phiên bản",
+      "checkConsistency": "Kiểm tra nhất quán",
+      "consistencyPassed": "Khớp Model Sheet",
+      "consistencyWarning": "Lệch Model Sheet",
+      "consistencySkipped": "Không kiểm tra được: panel chưa gắn nhân vật có Model Sheet.",
+      "consistencyScore": "Điểm {score} / ngưỡng {threshold}",
+      "consistencyAdvisory": "Chỉ để tham khảo, không chặn chốt ảnh."
     },
     "provenance": {
       "model": "Model",
@@ -900,7 +910,8 @@
       "previewFailed": "Không xem được prompt",
       "generateFailed": "Không sinh được ảnh",
       "useFailed": "Không chốt được ảnh",
-      "discardFailed": "Không bỏ được ảnh"
+      "discardFailed": "Không bỏ được ảnh",
+      "consistencyFailed": "Không kiểm tra được độ nhất quán"
     },
     "outdated": {
       "title": "Ảnh dựa trên kịch bản cũ",

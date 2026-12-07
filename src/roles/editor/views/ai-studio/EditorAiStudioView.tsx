@@ -33,6 +33,8 @@ import { AiStudioPanelList } from './AiStudioPanelList';
 import { AiChapterSubmissionBar } from './AiChapterSubmissionBar';
 import { AiStudioInspector } from './AiStudioInspector';
 import { BibleModelSheetStudio } from './BibleModelSheetStudio';
+import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
+import type { ImageConsistencyResultDto } from '@/types/pipeline';
 import {
   aiSubmissionKey,
   chosenCount,
@@ -66,6 +68,11 @@ export const EditorAiStudioView: React.FC = () => {
   const [preview, setPreview] = useState<AiImageDraftDto | null>(null);
   const [busy, setBusy] = useState<'generate' | 'use' | 'discard' | 'preview' | null>(null);
   const [outdatedDraft, setOutdatedDraft] = useState<AiImageDraftDto | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [consistency, setConsistency] = useState<{
+    draftId: string;
+    result: ImageConsistencyResultDto;
+  } | null>(null);
 
   const updateParams = useCallback(
     (next: {
@@ -227,14 +234,32 @@ export const EditorAiStudioView: React.FC = () => {
     onSettled: () => setBusy(null),
   });
 
-  const handleGenerate = async (input: { instruction: string; editedPrompt: string | null }) => {
+  const consistencyMutation = useMutation({
+    mutationFn: (draftId: string) => aiImageDraftsService.checkDraftConsistency(seriesId, draftId),
+    onSuccess: (result, draftId) => setConsistency({ draftId, result }),
+    onError: (e) => toast.error(t('features.aiStudio.toast.consistencyFailed'), errorText(e, '')),
+  });
+
+  const handleGenerate = async (input: {
+    instruction: string;
+    editedPrompt: string | null;
+    fromParent: boolean;
+  }) => {
     if (!panel) return;
     setBusy('generate');
     try {
-      const created = await aiImageDraftsService.createDraft(seriesId, panel.id, {
-        instruction: input.instruction.trim() || null,
-        editedPrompt: input.editedPrompt,
-      });
+      const instruction = input.instruction.trim() || null;
+      // Plan 19 §6.8: "Sinh từ ảnh đang xem" đi qua regenerate để BE gắn ảnh nháp gốc làm tham chiếu bố cục.
+      const created =
+        input.fromParent && selectedDraft
+          ? await aiImageDraftsService.regenerateDraft(seriesId, selectedDraft.id, instruction, {
+              editedPrompt: input.editedPrompt,
+              useParentAsReference: true,
+            })
+          : await aiImageDraftsService.createDraft(seriesId, panel.id, {
+              instruction,
+              editedPrompt: input.editedPrompt,
+            });
       setSelectedDraftId(created.id);
       toast.success(t('features.aiStudio.toast.queued'));
       refreshPanel();
@@ -559,6 +584,8 @@ export const EditorAiStudioView: React.FC = () => {
                   {panel ? (
                     <AiStudioInspector
                       key={panel.id}
+                      panelId={panel.id}
+                      panelNumber={panel.panelNumber}
                       direction={panel.direction}
                       scriptRows={scriptRows}
                       selectedDraft={selectedDraft}
@@ -571,6 +598,16 @@ export const EditorAiStudioView: React.FC = () => {
                       onGenerate={(input) => void handleGenerate(input)}
                       onUse={() => selectedDraft && void handleUse(selectedDraft)}
                       onDiscard={() => selectedDraft && void handleDiscard(selectedDraft)}
+                      consistency={
+                        consistency && consistency.draftId === selectedDraft?.id
+                          ? consistency.result
+                          : null
+                      }
+                      checkingConsistency={consistencyMutation.isPending}
+                      onCheckConsistency={() =>
+                        selectedDraft && consistencyMutation.mutate(selectedDraft.id)
+                      }
+                      onCompare={chapterId ? () => setCompareOpen(true) : undefined}
                     />
                   ) : (
                     <p className='text-xs text-studio-ink-muted'>
@@ -582,6 +619,20 @@ export const EditorAiStudioView: React.FC = () => {
             </div>
           )}
         </>
+      )}
+
+      {compareOpen && panel && chapterId && (
+        <AiVersionGraphModal
+          isOpen
+          onClose={() => setCompareOpen(false)}
+          seriesId={seriesId}
+          chapterId={chapterId}
+          panelId={panel.id}
+          panelLabel={t('features.aiStudio.viewer.heading', {
+            page: page?.pageNumber ?? '',
+            panel: panel.panelNumber,
+          })}
+        />
       )}
 
       <ConfirmDialog
