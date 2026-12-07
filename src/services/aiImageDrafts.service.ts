@@ -2,7 +2,7 @@
 // Nháp ảnh AI theo panel, đồ thị version AI và bảng chi phí/quota sinh ảnh (BE: AiImageDraftsController, TASK-425.10 / 425.20).
 import axiosClient from '@/api/axiosClient';
 import { translate } from '@/lib/i18n';
-import type { AssetReferenceDto } from '@/types/pipeline';
+import type { AssetReferenceDto, ImageConsistencyResultDto } from '@/types/pipeline';
 import type { AiImageTool } from './pipeline.service';
 import type { ScriptStatus } from './chapter.service';
 import { downloadBlob } from './admin.service';
@@ -575,17 +575,26 @@ export const aiImageDraftsService = {
     }
   },
 
-  /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/regenerate → 202 AiImageDraftDto */
+  /**
+   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/regenerate → 202 AiImageDraftDto. `useParentAsReference`: gửi ảnh nháp gốc
+   * làm tham chiếu để giữ bố cục (Plan 19 §6.8, chỉ nháp panel đã có ảnh).
+   */
   async regenerateDraft(
     seriesId: string,
     draftId: string,
     instruction?: string | null,
-    options?: { discardOldest?: boolean },
+    options?: {
+      discardOldest?: boolean;
+      editedPrompt?: string | null;
+      useParentAsReference?: boolean;
+    },
   ): Promise<AiImageDraftDto> {
     try {
       const body: Record<string, unknown> = {};
       if (instruction?.trim()) body.instruction = instruction.trim();
       if (options?.discardOldest) body.discardOldest = true;
+      if (options?.editedPrompt?.trim()) body.editedPrompt = options.editedPrompt.trim();
+      if (options?.useParentAsReference) body.useParentAsReference = true;
       const res = await axiosClient.post<AiImageDraftDto>(
         `/series/${seriesId}/ai-image-drafts/${draftId}/regenerate`,
         body,
@@ -593,6 +602,24 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.regenerateFailed'));
+    }
+  },
+
+  /**
+   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/check-consistency → 200 ImageConsistencyResultDto. Vision so nháp với Model
+   * Sheet của các mục Bible đã dùng để sinh; chỉ cảnh báo, không ghi finding, không chặn "Dùng" (Plan 19 §6.8).
+   */
+  async checkDraftConsistency(
+    seriesId: string,
+    draftId: string,
+  ): Promise<ImageConsistencyResultDto> {
+    try {
+      const res = await axiosClient.post<ImageConsistencyResultDto>(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/check-consistency`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.checkConsistencyFailed'));
     }
   },
 

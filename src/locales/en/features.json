@@ -886,7 +886,17 @@
       "pickDraft": "No image to pick yet.",
       "outdated": "Script changed after generation",
       "use": "Use as main image",
-      "discard": "Discard"
+      "discard": "Discard",
+      "bible": "Panel Bible",
+      "fromParent": "Generate from the image on screen",
+      "fromParentHint": "Sends this image with the prompt so the AI keeps the layout and only applies your notes.",
+      "compare": "Compare versions",
+      "checkConsistency": "Check consistency",
+      "consistencyPassed": "Matches the model sheet",
+      "consistencyWarning": "Differs from the model sheet",
+      "consistencySkipped": "Not checked: the panel has no character with a model sheet.",
+      "consistencyScore": "Score {score} / threshold {threshold}",
+      "consistencyAdvisory": "For reference only; it does not block choosing the image."
     },
     "provenance": {
       "model": "Model",
@@ -900,7 +910,8 @@
       "previewFailed": "Couldn't preview the prompt",
       "generateFailed": "Couldn't generate the image",
       "useFailed": "Couldn't set the main image",
-      "discardFailed": "Couldn't discard the image"
+      "discardFailed": "Couldn't discard the image",
+      "consistencyFailed": "Couldn't check consistency"
     },
     "outdated": {
       "title": "Image is based on an older script",

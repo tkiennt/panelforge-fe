@@ -25,6 +25,9 @@ vi.mock('@/services/chapter.service', () => ({
 }));
 vi.mock('@/services/page.service', () => ({ pageService: { getPagesByChapter: vi.fn() } }));
 vi.mock('@/services/panel.service', () => ({ panelService: { getPanelsByPage: vi.fn() } }));
+vi.mock('@/services/bible.service', () => ({
+  bibleService: { getPanelBible: vi.fn().mockResolvedValue([]) },
+}));
 vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/aiImageDrafts.service')>();
   return {
@@ -34,6 +37,8 @@ vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
       listPanelDrafts: vi.fn(),
       previewPrompt: vi.fn(),
       createDraft: vi.fn(),
+      regenerateDraft: vi.fn(),
+      checkDraftConsistency: vi.fn(),
       useDraft: vi.fn(),
       discardDraft: vi.fn(),
       getChapterAiReview: vi.fn(),
@@ -128,6 +133,60 @@ describe('EditorAiStudioView (Q45)', () => {
         editedPrompt: null,
       }),
     );
+  });
+
+  it('Sinh từ ảnh đang xem: gọi regenerate kèm useParentAsReference', async () => {
+    vi.mocked(aiImageDraftsService.regenerateDraft).mockResolvedValue({
+      ...readyDraft,
+      id: 'd-2',
+      status: 'Queued',
+      parentDraftId: 'd-1',
+    });
+    renderView();
+    fireEvent.click(await screen.findByTestId('ai-studio-from-parent'));
+    fireEvent.change(screen.getByTestId('ai-studio-instruction'), {
+      target: { value: 'đổi màu áo' },
+    });
+    fireEvent.click(screen.getByTestId('ai-studio-generate-btn'));
+    await waitFor(() =>
+      expect(aiImageDraftsService.regenerateDraft).toHaveBeenCalledWith(
+        'ser-1',
+        'd-1',
+        'đổi màu áo',
+        { editedPrompt: null, useParentAsReference: true },
+      ),
+    );
+    expect(aiImageDraftsService.createDraft).not.toHaveBeenCalled();
+  });
+
+  it('Kiểm tra nhất quán: hiện điểm, lệch và ghi chú chỉ tham khảo', async () => {
+    vi.mocked(aiImageDraftsService.checkDraftConsistency).mockResolvedValue({
+      panelId: 'pn-1',
+      score: 0.6,
+      threshold: 0.75,
+      passed: false,
+      deviations: [],
+      characters: [
+        {
+          panelId: 'pn-1',
+          characterId: 'c-1',
+          characterName: 'Ryu',
+          score: 0.6,
+          threshold: 0.75,
+          passed: false,
+          deviations: [{ aspect: 'Tóc', description: 'Tóc đen thay vì bạc' }],
+        },
+      ],
+    });
+    renderView();
+    fireEvent.click(await screen.findByTestId('ai-studio-consistency-btn'));
+    const result = await screen.findByTestId('ai-studio-consistency-result');
+    expect(aiImageDraftsService.checkDraftConsistency).toHaveBeenCalledWith('ser-1', 'd-1');
+    expect(within(result).getByText('Ryu')).toBeInTheDocument();
+    expect(within(result).getByText('Tóc đen thay vì bạc')).toBeInTheDocument();
+    expect(within(result).getByText(/0\.60/)).toBeInTheDocument();
+    // Vision chỉ cảnh báo: nút chọn ảnh vẫn bấm được
+    expect(screen.getByTestId('ai-studio-use-btn')).not.toBeDisabled();
   });
 
   it('chốt ảnh bị 409 AI_DRAFT_OUTDATED: hỏi lại rồi gửi acceptOutdatedContent', async () => {

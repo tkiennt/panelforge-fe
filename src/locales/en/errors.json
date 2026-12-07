@@ -201,6 +201,7 @@
       "useFailed": "Failed to use AI image as a new artwork version.",
       "discardFailed": "Failed to discard AI image draft.",
       "regenerateFailed": "Failed to regenerate AI image draft.",
+      "checkConsistencyFailed": "Could not check the draft image for consistency.",
       "versionGraphFailed": "Failed to load AI version graph.",
       "usageFailed": "Failed to load AI image usage and cost report.",
       "progressFailed": "Couldn't load AI image progress",
