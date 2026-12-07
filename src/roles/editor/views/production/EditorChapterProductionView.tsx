@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { MessageSquare, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
@@ -219,6 +220,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     }
     return defaultChapter;
   }, [chapters, chapterQueryParam, defaultChapter]);
+  useChapterLiveUpdates(selectedChapter?.id);
 
   // Giai đoạn chương đang chọn
   const currentChapterPhase = useMemo(() => {

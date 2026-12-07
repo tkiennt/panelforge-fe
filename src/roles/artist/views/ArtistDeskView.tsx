@@ -113,6 +113,7 @@ import {
   sortPanelsByReadingOrder,
 } from '@/shared/features/lettering/deskScript';
 import { fetchPageArtworks, type FullPageArtwork } from '@/shared/features/lettering/pageArtworks';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { PanelAiTools } from '@/shared/features/ai-agents/PanelAiTools';
 import {
   getPendingAiDownloads,
@@ -298,6 +299,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // A saved layout may receive artwork; any layout edit makes the page dirty again.
   const [savedLayoutByPageId, setSavedLayoutByPageId] = useState<Record<string, boolean>>({});
+  const savedLayoutsRef = useRef(savedLayoutByPageId);
+  savedLayoutsRef.current = savedLayoutByPageId;
+  const storedLayoutsRef = useRef(persistedPanelsByPageId);
+  storedLayoutsRef.current = persistedPanelsByPageId;
   const [panelArtworksByPageId, setPanelArtworksByPageId] = useState<
     Record<string, Record<string, PanelArtworkData>>
   >({});
@@ -502,6 +507,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     };
   }, [seriesId, includeLettering]);
 
+  const [liveRevision, setLiveRevision] = useState(0);
   // Nạp công việc phân công của chương để đồng bộ công đoạn đang thực hiện (Lưới V3)
   useEffect(() => {
     let alive = true;
@@ -566,7 +572,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return () => {
       alive = false;
     };
-  }, [currentChapterId, assignmentIdFromUrl, stageIdFromUrl, artistStages]);
+  }, [currentChapterId, assignmentIdFromUrl, stageIdFromUrl, artistStages, liveRevision]);
 
   const isFallbackStageId = (id?: string | null): boolean =>
     !id ||
@@ -617,7 +623,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         setPanelArtworksByPageId((prev) => {
           const next = { ...prev };
           pageList.forEach((pg) => {
-            next[pg.id] = nextArtworksByPageId[pg.id] || {};
+            const pendingUploads = Object.fromEntries(
+              Object.entries(prev[pg.id] ?? {}).filter(([, artwork]) => artwork.pendingUpload),
+            );
+            next[pg.id] = { ...nextArtworksByPageId[pg.id], ...pendingUploads };
           });
           return next;
         });
@@ -642,14 +651,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Tải danh sách trang từ API backend nếu có chapterId + ánh xạ panel -> trang để đồng bộ kịch bản
   const loadPages = useCallback(
-    async (chapId: string, targetStageId?: string) => {
+    async (chapId: string, targetStageId?: string, background = false) => {
       try {
         const fetched = await pageService.getPagesByChapter(chapId);
-        if (Array.isArray(fetched) && fetched.length > 0) {
+        if (background && currentChapterIdRef.current !== chapId) return;
+        if (Array.isArray(fetched) && (fetched.length > 0 || background)) {
           const sortedPages = [...fetched].sort((a, b) => a.pageNumber - b.pageNumber);
           setPages(sortedPages);
           setSelectedPageId((prev) =>
-            sortedPages.some((p) => p.id === prev) ? prev : sortedPages[0].id,
+            sortedPages.some((p) => p.id === prev) ? prev : (sortedPages[0]?.id ?? null),
           );
 
           // Tải danh sách khung của từng trang để đồng bộ chính xác dòng kịch bản thuộc về trang & khung nào
@@ -664,9 +674,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     pageNumber: pg.pageNumber,
                     panels: sortPanelsByReadingOrder(panels || []),
                   }))
-                  .catch(() => ({ pageId: pg.id, pageNumber: pg.pageNumber, panels: [] })),
+                  .catch(() => ({ pageId: pg.id, pageNumber: pg.pageNumber, panels: null })),
               ),
             );
+            if (background && currentChapterIdRef.current !== chapId) return;
             const nextMap: Record<
               string,
               { pageId: string; pageNumber: number; panelNumber: number }
@@ -674,17 +685,43 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             const nextPanelsByPage: Record<string, PanelDto[]> = {};
             const backendSavedMap: Record<string, boolean> = {};
             panelResults.forEach(({ pageId, pageNumber, panels }) => {
-              if (panels && panels.length > 0) {
+              if (panels && (panels.length > 0 || background)) {
                 nextPanelsByPage[pageId] = panels;
-                backendSavedMap[pageId] = true;
+                backendSavedMap[pageId] = panels.length > 0;
                 Object.assign(nextMap, panelPageRefs(pageId, pageNumber, panels));
               }
             });
             resolvedPanelsByPage = nextPanelsByPage;
-            setPanelsByPageId((prev) => ({ ...prev, ...nextPanelsByPage }));
+            const livePanels = background
+              ? Object.fromEntries(
+                  Object.entries(nextPanelsByPage).filter(
+                    ([pageId]) =>
+                      savedLayoutsRef.current[pageId] !== false ||
+                      storedLayoutsRef.current[pageId] === panelsByPageIdRef.current[pageId],
+                  ),
+                )
+              : nextPanelsByPage;
+            setPanelsByPageId((prev) => ({ ...prev, ...livePanels }));
             setPersistedPanelsByPageId((prev) => ({ ...prev, ...nextPanelsByPage }));
-            setPanelPageMap((prev) => ({ ...prev, ...nextMap }));
-            setSavedLayoutByPageId((prev) => ({ ...prev, ...backendSavedMap }));
+            setPanelPageMap((prev) => {
+              if (!background) return { ...prev, ...nextMap };
+              const kept = Object.fromEntries(
+                Object.entries(prev).filter(([, reference]) => !(reference.pageId in livePanels)),
+              );
+              const refreshed = Object.fromEntries(
+                Object.entries(nextMap).filter(([, reference]) => reference.pageId in livePanels),
+              );
+              return { ...kept, ...refreshed };
+            });
+            setSavedLayoutByPageId((prev) => {
+              if (!background) return { ...prev, ...backendSavedMap };
+              return {
+                ...prev,
+                ...Object.fromEntries(
+                  Object.entries(backendSavedMap).filter(([pageId]) => pageId in livePanels),
+                ),
+              };
+            });
           }
 
           // Tải danh sách tranh đã lưu trên R2 cho các trang
@@ -963,6 +1000,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       loadChangeRequests(currentChapterId);
     }
   }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests]);
+
+  useChapterLiveUpdates(currentChapterId, () => {
+    if (!currentChapterId) return;
+    setLiveRevision((revision) => revision + 1);
+    void loadPages(currentChapterId, undefined, true);
+    void loadScriptLines(currentChapterId);
+    void loadChangeRequests(currentChapterId);
+  });
 
   const activeStageIndex = viewStageIndex !== null ? viewStageIndex : currentStageIndex;
   const isViewingPreviousStage = viewStageIndex !== null && viewStageIndex !== currentStageIndex;

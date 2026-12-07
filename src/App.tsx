@@ -28,6 +28,7 @@ import { ROLE_MANIFEST } from './roles/roles';
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { authService } from './services/auth.service';
+import { disconnectRealtimeHubs } from './services/disconnectRealtimeHubs';
 import { useReaderAccount } from './app/readerAccount';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
@@ -632,6 +633,7 @@ function AppContent() {
 
   useEffect(() => {
     const onUnauthorized = (event?: Event) => {
+      void disconnectRealtimeHubs();
       const now = Date.now();
       // Chống xử lý trùng lặp khi nhiều request đồng thời nhận 401
       if (now - lastUnauthorizedAtRef.current < 4000) {

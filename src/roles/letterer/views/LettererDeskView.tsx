@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { ListOrdered, Minus, Plus, RefreshCw, ShieldAlert, Wand2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { normalizeWorkspaceRole } from '@/types';
@@ -143,6 +144,17 @@ function LettererLetterMode({
     reloadPages: data.reloadPages,
     onBalloonCheckAcknowledged: data.markBalloonCheckDone,
   });
+
+  const [pendingLiveRefresh, setPendingLiveRefresh] = useState(false);
+  useChapterLiveUpdates(chapterId, () => setPendingLiveRefresh(true));
+  const { pendingElementIds, reloadElements } = desk.balloons;
+  const { reload: reloadKeepOut } = desk.keepOut;
+  useEffect(() => {
+    if (!pendingLiveRefresh || pendingElementIds.size) return;
+    setPendingLiveRefresh(false);
+    void reloadElements();
+    void reloadKeepOut();
+  }, [pendingLiveRefresh, pendingElementIds, reloadElements, reloadKeepOut]);
 
   const myCell = data.selectedCell?.isMine ? data.selectedCell.task : null;
   const checkBeforeSubmit = async (pageIds?: readonly string[]) =>

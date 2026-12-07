@@ -1,6 +1,7 @@
 // src/services/auth.service.ts
 import axiosClient, { REFRESH_TOKEN_KEY, storeRefreshToken } from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { disconnectRealtimeHubs } from './disconnectRealtimeHubs';
 
 export interface VerifyTwoFactorPayload {
   code: string;
@@ -230,11 +231,13 @@ export const authService = {
 
   /** Đăng xuất: gọi POST /Auth/logout không body để BE thu hồi refresh token và xóa 2 cookie pf_access, pf_refresh */
   logout: async () => {
+    const disconnect = disconnectRealtimeHubs();
     try {
       await axiosClient.post('/Auth/logout', {});
     } catch {
       // bỏ qua: lỗi mạng không chặn việc dọn dẹp phiên phía FE
     }
+    await disconnect;
   },
 
   /** POST /Auth/2fa/recovery-codes { code }: tạo bộ mã khôi phục mới (mã cũ hết hiệu lực). code = mã 6 số hoặc một mã khôi phục. */

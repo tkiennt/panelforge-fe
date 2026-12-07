@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import {
   Check,
   Columns2,
@@ -154,6 +155,7 @@ export default function LettererTranslationMode({
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
 
   const frame = useLettererDeskFrame(workspaceId, seriesId, chapterId);
+  useChapterLiveUpdates(chapterId);
   const openedEdition = frame.chapterEditions.find(
     (ed) => ed.languageCode.toLowerCase() === requestedLanguage.toLowerCase(),
   );

@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axiosClient from '../api/axiosClient';
 import { authService } from './auth.service';
+import { HubConnectionBuilder } from '@microsoft/signalr';
+import { fakeSignalRHub } from '@/test/fakeSignalRHub';
+import { aiStreamService } from './aiStream.service';
+import { notificationHubService } from './notificationHub.service';
+import { productionHubService } from './productionHub.service';
 
 // Giữ nguyên các hàm tiện ích thật (storeRefreshToken, REFRESH_TOKEN_KEY), chỉ giả lập các method HTTP
 vi.mock('../api/axiosClient', async (importOriginal) => {
@@ -163,6 +168,40 @@ describe('authService', () => {
     await authService.logout();
 
     expect(post).toHaveBeenCalledWith('/Auth/logout', {});
+  });
+
+  it('logout closes all three hubs and a new session starts with a fresh AI connection', async () => {
+    post.mockResolvedValue({ data: {} });
+    const aiHub = fakeSignalRHub();
+    const notificationsHub = fakeSignalRHub();
+    const productionHub = fakeSignalRHub();
+    const nextAiHub = fakeSignalRHub();
+    const build = vi
+      .spyOn(HubConnectionBuilder.prototype, 'build')
+      .mockReturnValueOnce(aiHub as never)
+      .mockReturnValueOnce(notificationsHub as never)
+      .mockReturnValueOnce(productionHub as never)
+      .mockReturnValueOnce(nextAiHub as never);
+    try {
+      await aiStreamService.joinRun('old-run');
+      await notificationHubService.connect();
+      const unsubscribe = productionHubService.subscribe('old-chapter', vi.fn());
+      await vi.waitFor(() =>
+        expect(productionHub.invoke).toHaveBeenCalledWith('JoinChapter', 'old-chapter'),
+      );
+
+      await authService.logout();
+      expect(aiHub.stop).toHaveBeenCalledOnce();
+      expect(notificationsHub.stop).toHaveBeenCalledOnce();
+      expect(productionHub.stop).toHaveBeenCalledOnce();
+      unsubscribe();
+
+      await aiStreamService.joinRun('new-run');
+      expect(nextAiHub.invoke.mock.calls).toEqual([['JoinRun', 'new-run']]);
+    } finally {
+      await authService.logout();
+      build.mockRestore();
+    }
   });
 
   it('changePassword không cần gửi currentRefreshToken (BE đọc từ cookie pf_refresh)', async () => {

@@ -1,67 +1,51 @@
-import { useEffect, useRef } from 'react';
-import {
-  HubConnectionBuilder,
-  HubConnectionState,
-  LogLevel,
-  type HubConnection,
-} from '@microsoft/signalr';
+import { useContext, useEffect, useRef } from 'react';
+import { QueryClientContext, type QueryClient } from '@tanstack/react-query';
+import { productionHubService } from '@/services/productionHub.service';
 import { notifyChapterHubChanged } from './useChapterProductionHub';
 
-/**
- * ASG-05: nghe `ChapterChanged` từ `/api/hubs/production` cho một chương. Mỗi sự kiện phát lại
- * `notifyChapterHubChanged` để các màn đã nghe sự kiện nội bộ (readiness, bảng việc) tự tải lại, và gọi `onChange`
- * (gộp các sự kiện dồn dập trong 500 ms). Hub lỗi thì bỏ qua: màn hình vẫn chạy như trước, chỉ không tự cập nhật.
- */
-const hubUrl = () => {
-  const apiBase =
-    import.meta.env.VITE_API_URL ||
-    import.meta.env.VITE_API_BASE_URL ||
-    'http://localhost:5044/api';
-  return `${apiBase.replace(/\/$/, '')}/hubs/production`;
-};
+const chapterQueryFamilies = new Set([
+  'chapter',
+  'chapters',
+  'chapter-readiness',
+  'task-grid',
+  'script-working-copy',
+  'chapter-editions',
+  'chapter-cast',
+  'ai-submission',
+  'translation-workspace',
+  'edition-pages',
+]);
 
 export function useChapterLiveUpdates(chapterId?: string | null, onChange?: () => void) {
+  // Some consumers (including the task board) load data outside TanStack Query.
+  const queryClient = useContext(QueryClientContext);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  const chapterKey = chapterId?.toLowerCase();
   useEffect(() => {
-    if (!chapterId || typeof window === 'undefined') return;
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const token = localStorage.getItem('token') || localStorage.getItem('pf_token');
-    const connection: HubConnection = new HubConnectionBuilder()
-      .withUrl(hubUrl(), {
-        accessTokenFactory: () => token || '',
-        withCredentials: true,
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      })
-      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
-      .configureLogging(LogLevel.Warning)
-      .build();
-
-    connection.on('ChapterChanged', (event: { chapterId?: string }) => {
-      if (event?.chapterId && event.chapterId !== chapterId) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        notifyChapterHubChanged({ chapterId });
-        onChangeRef.current?.();
-      }, 500);
-    });
-    connection.onreconnected(() => {
-      connection.invoke('JoinChapter', chapterId).catch(() => undefined);
-    });
-
-    connection
-      .start()
-      .then(() => (disposed ? undefined : connection.invoke('JoinChapter', chapterId)))
-      .catch(() => undefined);
-
-    return () => {
-      disposed = true;
-      clearTimeout(timer);
-      if (connection.state !== HubConnectionState.Disconnected) {
-        connection.stop().catch(() => undefined);
+    if (!chapterKey) return;
+    return productionHubService.subscribe(chapterKey, (clients, notify) => {
+      if (queryClient && !clients.has(queryClient)) {
+        clients.add(queryClient);
+        invalidateChapterQueries(queryClient, chapterKey);
       }
-    };
-  }, [chapterId]);
+      notify(() => notifyChapterHubChanged({ chapterId: chapterKey }));
+      onChangeRef.current?.();
+    });
+  }, [chapterKey, queryClient]);
+}
+
+function invalidateChapterQueries(queryClient: QueryClient, chapterKey: string) {
+  void queryClient.invalidateQueries({
+    predicate: ({ queryKey: [family, first, second] }) => {
+      const queryChapter = family === 'letterer-desk' ? second : first;
+      return (
+        typeof family === 'string' &&
+        (family === 'letterer-desk' || chapterQueryFamilies.has(family)) &&
+        typeof queryChapter === 'string' &&
+        queryChapter.toLowerCase() === chapterKey
+      );
+    },
+  });
 }

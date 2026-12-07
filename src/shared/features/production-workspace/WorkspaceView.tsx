@@ -40,6 +40,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, ProgressBar } from '@/shar
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { ProducerSharedHeader } from './ProducerSharedHeader';
 import { notifyChapterHubChanged, useChapterReadiness } from './useChapterProductionHub';
+import { useChapterLiveUpdates } from './useChapterLiveUpdates';
 import {
   buildChapterProductionUrl,
   buildSeriesReaderUrl,
@@ -286,6 +287,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const { readiness: chapterReadiness, refetch: refetchReadiness } = useChapterReadiness(
     currentChapterId || null,
   );
+  useChapterLiveUpdates(isReaderMode ? null : currentChapterId);
 
   // Readers access barrier
   if (isReaderMode) {
