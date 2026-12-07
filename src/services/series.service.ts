@@ -38,6 +38,8 @@ export type SeriesImageKind = 'avatar' | 'banner';
 /** Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5). */
 export type AiImageLevel = 'Off' | 'SuggestOnly' | 'DraftPerStep';
 
+export type SeriesColorMode = 'Monochrome' | 'FullColor' | 'ColorFirstPages';
+
 /** Chế độ duyệt bài nộp có ảnh AI ở bước không cổng duyệt (TASK-425.22 / TASK-425.40). */
 export type AiReviewMode = 'HoldForReview' | 'PassWithMark';
 
@@ -81,6 +83,8 @@ export interface SeriesDto {
   pipelineDefinitionId?: string | null;
   genre: string;
   format: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number | null;
   releaseScheduleJson?: string | null;
   createdAt: string;
   updatedAt?: string | null;
@@ -133,6 +137,8 @@ export interface CreateSeriesRequest {
   synopsis?: string;
   genre?: string;
   storyArc?: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
   pipelineTemplateId?: string;
   /** Q45: bật AI sinh ảnh ngay khi tạo (BE từ chối AI_DISABLED nếu Studio chưa bật AI). */
   aiImageLevel?: AiImageLevel;
