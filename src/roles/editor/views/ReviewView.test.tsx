@@ -1,20 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid='location'>{location.pathname + location.search}</div>;
+}
 import { ReviewView } from './ReviewView';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService } from '@/services/artwork.service';
 import { panelService } from '@/services/panel.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
 import { chapterService } from '@/services/chapter.service';
 import type { RequestStageTaskChangesRequest } from '@/types/pipeline';
-
-vi.mock('@/services/chapter-edition.service', () => ({
-  chapterEditionService: {
-    reviewEdition: vi.fn(),
-  },
-}));
 
 vi.mock('@/services/panel.service', () => ({
   panelService: { getPanelsByPage: vi.fn() },
@@ -521,27 +519,30 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     );
   });
 
-  it('calls chapterEditionService.reviewEdition when lang query param is present', async () => {
-    const user = userEvent.setup();
+  it('IMP-4.3: link cũ có ?lang= chuyển sang màn thẩm định bản dịch theo trang, không duyệt cả ấn bản', async () => {
     render(
-      <MemoryRouter initialEntries={['/review/a1?chapterId=c1&lang=en']}>
+      <MemoryRouter
+        initialEntries={['/workspaces/w1/series/s1/chapters/c1/review/a1?lang=en&page=3']}
+      >
         <Routes>
           <Route
-            path='/review/:taskId'
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/:taskId'
             element={<ReviewView currentUserId='editor-1' workspaceRole='EDITOR' />}
+          />
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/production'
+            element={<LocationProbe />}
           />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId('edition-review-badge')).toHaveTextContent('Ấn bản EN');
-    const approveBtn = await screen.findByRole('button', { name: 'Duyệt bản nộp' });
-    await user.click(approveBtn);
-    await waitFor(() =>
-      expect(chapterEditionService.reviewEdition).toHaveBeenCalledWith('c1', 'en', {
-        action: 'Approve',
-      }),
-    );
+    const location = await screen.findByTestId('location');
+    expect(location.textContent).toContain('/workspaces/w1/series/s1/production');
+    expect(location.textContent).toContain('chapter=c1');
+    expect(location.textContent).toContain('tab=translations');
+    expect(location.textContent).toContain('lang=en');
+    expect(location.textContent).toContain('page=3');
   });
 
   it('V3 Grid: calls openStageTaskReview when opening a Submitted cell and releaseStageTaskReview when closed without decision', async () => {

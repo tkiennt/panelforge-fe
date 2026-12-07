@@ -459,8 +459,7 @@
   },
   "artworkReview": {
     "header": {
-      "page": "Page {number}",
-      "editionBadge": "Edition {lang}"
+      "page": "Page {number}"
     },
     "toolbar": {
       "compare": "Compare with previous",

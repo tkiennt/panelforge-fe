@@ -216,13 +216,6 @@ export interface EditionTaskDto {
   dueDate?: string | null;
 }
 
-export interface ReviewEditionRequest {
-  action: 'Approve' | 'RequestChange' | 1 | 2;
-  comment?: string;
-  /** Bắt buộc khi RequestChange (IMP-8.5). */
-  balloons?: EditionBalloonRequestItem[];
-}
-
 export interface ReopenEditionRequest {
   reason: string;
 }
@@ -317,24 +310,6 @@ export const chapterEditionService = {
       throw new Error(
         extractError(err, translate('errors.services.chapterEdition.getEditionsFailed')),
       );
-    }
-  },
-
-  reviewEdition: async (
-    chapterId: string,
-    lang: string,
-    req: ReviewEditionRequest,
-  ): Promise<ChapterEditionDto> => {
-    try {
-      const actionNumber = req.action === 'Approve' || req.action === 1 ? 1 : 2;
-      const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/review`, {
-        action: actionNumber,
-        comment: req.comment,
-        balloons: req.balloons,
-      });
-      return res.data;
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.chapterEdition.reviewFailed')));
     }
   },
 
