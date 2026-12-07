@@ -253,17 +253,13 @@ export const buildTaskReviewUrl = (
   workspaceId: string,
   seriesId: string,
   taskId: string,
-  chapterId?: string,
-): string => {
-  if (chapterId) {
-    return buildSeriesPath(
-      workspaceId,
-      seriesId,
-      `chapters/${encodeURIComponent(chapterId)}/review/${encodeURIComponent(taskId)}`,
-    );
-  }
-  return buildSeriesPath(workspaceId, seriesId, `review/${encodeURIComponent(taskId)}`);
-};
+  chapterId: string,
+): string =>
+  buildSeriesPath(
+    workspaceId,
+    seriesId,
+    `chapters/${encodeURIComponent(chapterId)}/review/${encodeURIComponent(taskId)}`,
+  );
 
 /**
  * Series Bible. Producer/Editor đọc `entry` (id mục); `search` (tên/mã) chỉ màn Bible của

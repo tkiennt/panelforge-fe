@@ -1416,17 +1416,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     element={<LegacyRedirect {...rp} resolve={fromChapterReader} />}
                   />
                   <Route
-                    path='review/:taskId'
-                    element={guard(
-                      ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
-                      <ReviewView
-                        currentUserId={currentUserInfo?.id}
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />,
-                    )}
-                  />
-                  <Route
                     path='chapters/:chapterId/review'
                     element={guard(
                       ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER', 'ADMINISTRATOR'],

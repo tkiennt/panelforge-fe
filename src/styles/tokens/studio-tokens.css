@@ -159,6 +159,25 @@
   --studio-shadow-3: 0 28px 60px -18px rgb(0 0 0 / 70%);
 }
 
+/* Cổng admin (/admin) dùng bảng --color-admin-* riêng (styles/index.css); ở dark mode
+   trỏ về cùng bề mặt và mực của studio để admin không còn là một trang sáng giữa app tối. */
+:root[data-theme='dark'] {
+  --color-admin-bg: var(--studio-paper);
+  --color-admin-card: var(--studio-paper-card);
+  --color-admin-field: var(--studio-paper-pure);
+  --color-admin-subtle: var(--studio-paper-warm);
+  --color-admin-hover: var(--studio-hover);
+  --color-admin-line: var(--studio-line);
+  --color-admin-accent: var(--studio-accent);
+  --color-admin-accent-hover: var(--studio-accent-hover);
+  --color-admin-accent-soft: var(--studio-accent-soft);
+  --color-admin-accent-text: var(--studio-accent-text);
+  --color-admin-ink: var(--studio-ink-muted);
+  --color-admin-ink-strong: var(--studio-ink);
+  --color-admin-muted: var(--studio-ink-subtle);
+  --color-admin-on-accent: var(--studio-accent-ink);
+}
+
 /* Utility Tailwind đọc --color-studio-* đã tính ở :root; trong dải tối/vùng giấy sáng phải trỏ lại để nhận giá trị của vùng đó. */
 .pf-band-dark {
   color-scheme: dark;

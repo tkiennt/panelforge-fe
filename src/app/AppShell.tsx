@@ -1123,7 +1123,7 @@ export function AppShell({
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 className='flex items-center gap-2 pl-3 border-l border-studio-line-soft p-1 rounded-lg hover:bg-studio-paper-warm transition-colors cursor-pointer'
               >
-                <div className='w-8 h-8 rounded-full overflow-hidden bg-stone-900 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs'>
+                <div className='w-8 h-8 rounded-full overflow-hidden bg-studio-ink text-studio-paper flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs'>
                   {currentUser.avatarUrl && currentUser.avatarUrl !== failedAvatarUrl ? (
                     <img
                       src={currentUser.avatarUrl}

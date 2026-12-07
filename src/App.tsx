@@ -621,7 +621,6 @@ function AppContent() {
   const [spreadModalOpen, setSpreadModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [auditLogOpen, setAuditLogOpen] = useState(false);
-  const [newCardOpen, setNewCardOpen] = useState(false);
   const [selectedCardForDetail, setSelectedCardForDetail] = useState<KanbanCard | null>(null);
   const [isTwoFactorModalOpen, setIsTwoFactorModalOpen] = useState(false);
 
@@ -720,7 +719,6 @@ function AppContent() {
     }
   };
 
-  const handleAddCard = (newCard: KanbanCard) => setCards((prev) => [newCard, ...prev]);
   const handleAddEntity = (newEntity: BibleEntity) => setEntities((prev) => [newEntity, ...prev]);
 
   const handleInviteMember = (newMember: StudioMember) => {
@@ -976,8 +974,6 @@ function AppContent() {
         setSpreadModalOpen={setSpreadModalOpen}
         auditLogOpen={auditLogOpen}
         setAuditLogOpen={setAuditLogOpen}
-        newCardOpen={newCardOpen}
-        setNewCardOpen={setNewCardOpen}
         selectedCardForDetail={selectedCardForDetail}
         setSelectedCardForDetail={setSelectedCardForDetail}
         cards={cards}
@@ -998,7 +994,6 @@ function AppContent() {
         }}
         showToast={showToast}
         handleUpdateCardStage={handleUpdateCardStage}
-        handleAddCard={handleAddCard}
       />
 
       <TwoFactorSetupModal

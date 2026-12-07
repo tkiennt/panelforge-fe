@@ -18,7 +18,7 @@ import { Button, Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
 
 const BUTTON_VARIANTS = {
   primary:
-    'bg-admin-accent text-admin-ink-strong hover:bg-admin-accent-hover border border-transparent',
+    'bg-admin-accent text-admin-on-accent hover:bg-admin-accent-hover border border-transparent',
   secondary:
     'bg-admin-field text-admin-ink border border-admin-line hover:bg-admin-hover hover:border-[#c9c1b1]',
   ghost:

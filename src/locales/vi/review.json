@@ -459,8 +459,7 @@
   },
   "artworkReview": {
     "header": {
-      "page": "Trang {number}",
-      "editionBadge": "Ấn bản {lang}"
+      "page": "Trang {number}"
     },
     "toolbar": {
       "compare": "So với bản trước",

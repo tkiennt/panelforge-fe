@@ -377,7 +377,6 @@
     },
     "chapterEdition": {
       "getEditionsFailed": "Không thể lấy danh sách ấn bản chương.",
-      "reviewFailed": "Thẩm định ấn bản dịch thất bại.",
       "approveFailed": "Nghiệm thu ấn bản dịch thất bại.",
       "reopenFailed": "Mở lại ấn bản dịch thất bại.",
       "openFailed": "Mở ấn bản dịch thất bại.",
