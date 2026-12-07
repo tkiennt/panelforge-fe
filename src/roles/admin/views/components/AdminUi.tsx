@@ -1,5 +1,5 @@
-// Admin-only UI primitives. Shared ui/Button uses near-black variants used by
-// production roles, so admin gets its own light variants here instead.
+// Admin-only UI primitives. AdminButton wraps shared ui/Button and only swaps in
+// the admin light variants and sizes (SUI-07), so no raw <button> lives here.
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -14,7 +14,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { adminFocusRing, type AdminToastState } from './adminUiStyles';
-import { Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
+import { Button, Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
 
 const BUTTON_VARIANTS = {
   primary:
@@ -48,25 +48,26 @@ export const AdminButton = React.forwardRef<HTMLButtonElement, AdminButtonProps>
     },
     ref,
   ) => (
-    <button
+    <Button
       ref={ref}
       type={type}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
+      variant='ghost'
+      disabled={disabled}
+      loading={isLoading}
+      leadingIcon={icon}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+        'rounded-xl whitespace-nowrap cursor-pointer',
         adminFocusRing,
         BUTTON_VARIANTS[variant],
-        size === 'md' && 'min-h-11 px-4 text-sm',
-        size === 'sm' && 'min-h-9 px-3 text-xs',
+        size === 'md' && 'min-h-11 px-4 py-0 text-sm',
+        size === 'sm' && 'min-h-9 px-3 py-0 text-xs',
         size === 'icon' && 'h-11 w-11 p-0 shrink-0',
         className,
       )}
       {...props}
     >
-      {isLoading ? <Spinner size='sm' /> : icon}
       {children}
-    </button>
+    </Button>
   ),
 );
 AdminButton.displayName = 'AdminButton';
