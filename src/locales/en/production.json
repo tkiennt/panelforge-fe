@@ -3849,7 +3849,14 @@
       "publishedChaptersHeader": "Published chapters",
       "publishedChaptersCount": "{count} published chapters",
       "noPublishedChapters": "No chapters published yet.",
-      "openStageGrid": "Open the {stage} stage grid"
+      "openStageGrid": "Open the {stage} stage grid",
+      "bibleGateBlock": "Bible blocks Gate 1",
+      "bibleGateBlockNote": "click to open Pre-production",
+      "bibleGateBlockChapter": "Ch.{number} · {title}",
+      "bibleGateBlockChapterNoTitle": "Ch.{number}",
+      "bibleGateBlockCount_one": "{count} entry blocking",
+      "bibleGateBlockCount_other": "{count} entries blocking",
+      "bibleGateBlockError": "Could not load chapters blocked by the Bible."
     },
     "table": {
       "waitCr": "{count} change requests",

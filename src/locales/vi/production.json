@@ -3849,7 +3849,14 @@
       "publishedChaptersHeader": "Chương đã phát hành",
       "publishedChaptersCount": "{count} chương đã phát hành",
       "noPublishedChapters": "Chưa có chương đã phát hành.",
-      "openStageGrid": "Mở lưới công đoạn {stage}"
+      "openStageGrid": "Mở lưới công đoạn {stage}",
+      "bibleGateBlock": "Bible chặn Gate 1",
+      "bibleGateBlockNote": "bấm để mở Tiền sản xuất",
+      "bibleGateBlockChapter": "Ch.{number} · {title}",
+      "bibleGateBlockChapterNoTitle": "Ch.{number}",
+      "bibleGateBlockCount_one": "{count} mục đang chặn",
+      "bibleGateBlockCount_other": "{count} mục đang chặn",
+      "bibleGateBlockError": "Không tải được chương bị Bible chặn."
     },
     "table": {
       "waitCr": "{count} yêu cầu sửa",

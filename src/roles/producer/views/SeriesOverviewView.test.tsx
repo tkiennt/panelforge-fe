@@ -10,6 +10,8 @@ import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { seriesOverviewPendingAdapter } from '@/services/pending/seriesOverviewPending.adapter';
+import { bibleService } from '@/services/bible.service';
+import { bibleCell } from '@/test/bibleCells';
 
 vi.mock('@/services/series.service', () => ({
   seriesService: {
@@ -41,6 +43,12 @@ vi.mock('@/services/payment.service', () => ({
 vi.mock('@/services/pipeline.service', () => ({
   pipelineService: {
     fetchPipelineStages: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/bible.service', () => ({
+  bibleService: {
+    getBibleWorkCells: vi.fn(),
   },
 }));
 
@@ -223,6 +231,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     vi.mocked(seriesOverviewPendingAdapter.getSeriesThroughput).mockResolvedValue(null);
     vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue(null);
     vi.mocked(seriesOverviewPendingAdapter.getSeriesDisputedCrCount).mockResolvedValue(null);
+    vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([]);
   });
 
   const renderView = () => {
@@ -254,6 +263,53 @@ describe('SeriesOverviewView.test.tsx', () => {
     // Header có bìa series (chưa có ảnh → bìa screentone) và thông tin dạng chip
     expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
     expect(screen.getByText('Manga').className).toContain('rounded-full');
+  });
+
+  it('TASK-44.9: liệt kê chương bị Bible chặn Gate 1 theo số chương và mở Tiền sản xuất', async () => {
+    const gateBlock = (chapterId: string, chapterNumber: number, blockerCount: number) =>
+      bibleCell({
+        kind: 'GateBlock',
+        isMine: false,
+        seriesId: 'ser-1',
+        entryId: null,
+        revisionId: null,
+        chapterId,
+        chapterNumber,
+        chapterTitle: `Chương ${chapterNumber}`,
+        blockerCount,
+      });
+    vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([
+      gateBlock('chap-7', 7, 1),
+      bibleCell({ seriesId: 'ser-1' }),
+      gateBlock('chap-5', 5, 3),
+    ]);
+
+    renderView();
+
+    const panel = await screen.findByTestId('panel-bible-gate-block');
+    expect(bibleService.getBibleWorkCells).toHaveBeenCalledWith('ser-1', false);
+    expect(panel.querySelector('[data-testid="panel-count"]')).toHaveTextContent('2');
+    const rows = panel.querySelectorAll('[data-testid^="bible-gate-block-"]');
+    expect([...rows].map((row) => row.textContent)).toEqual([
+      'Ch.5 · Chương 53 mục đang chặn',
+      'Ch.7 · Chương 71 mục đang chặn',
+    ]);
+    fireEvent.click(screen.getByTestId('bible-gate-block-chap-5'));
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/workspaces/ws-1/series/ser-1/production?chapter=chap-5&tab=pre',
+    );
+  });
+
+  it('TASK-44.9: ẩn khối Bible chặn Gate 1 khi không có chương bị chặn', async () => {
+    vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([bibleCell({ seriesId: 'ser-1' })]);
+
+    renderView();
+
+    await waitFor(() => expect(bibleService.getBibleWorkCells).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('panel-bible-gate-block')).not.toBeInTheDocument();
   });
 
   it('danh sách chương tải lỗi: hiện lỗi và không hiện 0 hay "Chưa phát hành chương nào"', async () => {
