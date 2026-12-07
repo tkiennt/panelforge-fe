@@ -37,6 +37,7 @@ import {
 } from '@/shared/features/production/ChapterReviewBar';
 import { GridTab } from '@/shared/features/production/GridTab';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
+import { ChapterBibleWorkCards } from '@/shared/features/task-board/ChapterBibleWorkCards';
 import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
@@ -783,6 +784,9 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           )}
 
           {/* Phân công như Producer nhưng chỉ xem: TaskBoard tắt chọn thẻ và thanh giao việc với EDITOR. */}
+          {activeTab === 'grid' && currentChapterPhase === 'preProduction' && (
+            <ChapterBibleWorkCards chapter={selectedChapter} editor />
+          )}
           {activeTab === 'grid' &&
             (currentChapterPhase === 'preProduction' ? (
               <GridTab

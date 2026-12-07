@@ -25,6 +25,7 @@ import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
+import { ChapterBibleWorkCards } from '@/shared/features/task-board/ChapterBibleWorkCards';
 import { TaskGridBoard } from '@/shared/features/pipeline-board/TaskGridBoard';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameStepper';
@@ -561,6 +562,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               seriesId={seriesId}
               onNavigateTab={handleTabChange}
             />
+          )}
+          {activeTab === 'grid' && selectedChapter.phase === 'preProduction' && (
+            <ChapterBibleWorkCards chapter={selectedChapter.chapter} />
           )}
           {activeTab === 'grid' &&
             (selectedChapter.phase === 'preProduction' ? (
