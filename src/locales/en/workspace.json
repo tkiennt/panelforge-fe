@@ -592,7 +592,6 @@
       "perMillionTokens": "≈ {amount} / 1M tokens",
       "bestValue": "Best value per GB",
       "compareTitle": "Compare plans",
-      "comparePrice": "Price",
       "compareStorage": "Storage",
       "compareTokens": "AI tokens",
       "comparePerGb": "Price per GB",
@@ -649,8 +648,13 @@
       "freeOnce": "Claim once to open your first Studio",
       "useFree": "Use for free",
       "freeUsed": "The Free plan only opens your first Studio.",
+      "confirmFreeTitle": "Claim the Free plan",
+      "confirmFreeDesc": "Nothing is charged to your Wallet. You get the right to create a Studio and the plan's resources. Each account can claim it once.",
+      "confirmFree": "Claim plan",
       "maxStudios_one": "Open {count} Studio",
       "maxStudios_other": "Open up to {count} Studios",
+      "compareChoose": "Choose",
+      "compareChooseLabel": "Choose the {name} plan",
       "compareStudios": "Studios"
     },
     "seriesPage": {

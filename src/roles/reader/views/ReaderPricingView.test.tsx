@@ -124,7 +124,9 @@ describe('ReaderPricingView', () => {
     expect(screen.queryByRole('heading', { name: 'Combo thêm', level: 3 })).not.toBeInTheDocument();
 
     fireEvent.click(within(free).getByRole('button', { name: 'Dùng miễn phí' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Mua gói' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nhận gói Miễn phí' });
+    expect(within(dialog).queryByText('Số dư sau khi mua')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Nhận gói' }));
 
     await waitFor(() =>
       expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('plan-free', 0),

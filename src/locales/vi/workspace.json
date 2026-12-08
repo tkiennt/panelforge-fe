@@ -592,7 +592,6 @@
       "perMillionTokens": "≈ {amount} / 1 triệu token",
       "bestValue": "Rẻ nhất mỗi GB",
       "compareTitle": "So sánh nhanh các gói",
-      "comparePrice": "Giá",
       "compareStorage": "Dung lượng",
       "compareTokens": "Token AI",
       "comparePerGb": "Giá mỗi GB",
@@ -649,8 +648,13 @@
       "freeOnce": "Nhận một lần để mở Studio đầu tiên",
       "useFree": "Dùng miễn phí",
       "freeUsed": "Gói Miễn phí chỉ dùng để mở Studio đầu tiên.",
+      "confirmFreeTitle": "Nhận gói Miễn phí",
+      "confirmFreeDesc": "Không trừ tiền trong Ví. Bạn có quyền tạo Studio và nhận tài nguyên của gói. Mỗi tài khoản chỉ nhận một lần.",
+      "confirmFree": "Nhận gói",
       "maxStudios_one": "Mở {count} Studio",
       "maxStudios_other": "Mở tối đa {count} Studio",
+      "compareChoose": "Chọn",
+      "compareChooseLabel": "Chọn gói {name}",
       "compareStudios": "Số Studio"
     },
     "seriesPage": {

@@ -1,0 +1,149 @@
+/* Lucian UX/UI Prompt #424 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#424 */
+/* Ported for the pricing page FAQ: press a question and its answer unfolds while the plus turns into
+   a minus; one answer open at a time, arrow keys move between questions. Fluid width instead of the
+   300px demo list; type sizes raised to the PanelForge floor (12px). Prefix u424f-. */
+
+.u424f-ls {
+  margin: 0;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--ux-surface);
+  box-shadow:
+    0 0 0 1px var(--ux-line),
+    0 1px 2px var(--ux-shadow),
+    0 20px 40px -26px var(--ux-shadow-strong);
+  list-style: none;
+  color: var(--ux-ink);
+}
+
+.u424f-it + .u424f-it {
+  box-shadow: 0 -1px 0 var(--ux-line);
+}
+
+.u424f-q {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ux-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.u424f-q:hover {
+  background: var(--ux-surface-2);
+}
+
+.u424f-q span {
+  flex: 1;
+}
+
+.u424f-q:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: -2px;
+}
+
+.u424f-pm {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ux-surface-2);
+  transition:
+    background-color 0.3s,
+    transform 0.5s var(--ux-spring);
+}
+
+.u424f-q:hover .u424f-pm {
+  transform: scale(1.08);
+}
+
+.u424f-pm::before,
+.u424f-pm::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 1.75px;
+  margin: -0.875px 0 0 -5px;
+  border-radius: 2px;
+  background: var(--ux-ink);
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1.6, 0.5, 1),
+    background-color 0.3s;
+}
+
+.u424f-pm::after {
+  transform: rotate(90deg);
+}
+
+.u424f-it.open .u424f-pm {
+  background: var(--ux-ink);
+}
+
+.u424f-it.open .u424f-pm::before,
+.u424f-it.open .u424f-pm::after {
+  background: var(--ux-surface);
+}
+
+.u424f-it.open .u424f-pm::after {
+  transform: rotate(180deg);
+}
+
+.u424f-a {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.25, 1, 0.35, 1);
+}
+
+.u424f-it.open .u424f-a {
+  grid-template-rows: 1fr;
+}
+
+.u424f-a > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.u424f-a p {
+  margin: 0;
+  padding: 0 46px 14px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ux-ink-2);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--ux-ease);
+}
+
+.u424f-it.open .u424f-a p {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.35s var(--ux-ease) 0.1s,
+    transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.08s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u424f-a,
+  .u424f-a p,
+  .u424f-pm,
+  .u424f-pm::before,
+  .u424f-pm::after {
+    transition: none !important;
+  }
+}
