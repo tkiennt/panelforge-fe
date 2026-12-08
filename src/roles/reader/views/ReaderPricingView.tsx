@@ -99,7 +99,8 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
         isSignedIn ? walletService.getMyWallet() : Promise.resolve(null),
       ]);
       if (seq !== loadSeq.current) return;
-      setPlans(nextPlans);
+      // OPS-43: Bảng giá chỉ bán gói mở Studio; gói mua thêm nằm ở màn Tài nguyên Studio.
+      setPlans(nextPlans.filter((p) => p.kind !== 'TopUp'));
       setBalance(wallet?.balanceVnd ?? null);
     } catch (err) {
       if (seq === loadSeq.current) setLoadError((err as Error).message);
@@ -179,6 +180,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   // So sánh chỉ có nghĩa khi có từ 2 gói: giá mỗi GB (hoặc mỗi 1 triệu token nếu gói không có dung lượng).
   const comparing = (plans?.length ?? 0) >= 2;
   const unitPrice = (plan: StudioPlanDto) => {
+    if (plan.priceVnd === 0) return null;
     if (plan.storageBytes > 0)
       return t('workspace.reader.pricing.perGb', {
         amount: money.format(plan.priceVnd / (plan.storageBytes / GB)),
@@ -190,7 +192,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
     return null;
   };
   const bestValueId = useMemo(() => {
-    const withStorage = (plans ?? []).filter((p) => p.storageBytes > 0);
+    const withStorage = (plans ?? []).filter((p) => p.storageBytes > 0 && p.priceVnd > 0);
     if (withStorage.length < 2) return null;
     return withStorage.reduce((best, p) =>
       p.priceVnd / p.storageBytes < best.priceVnd / best.storageBytes ? p : best,
@@ -207,6 +209,22 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           onClick={requestLogin}
         >
           {t('workspace.reader.pricing.loginToBuy')}
+        </Button>
+      );
+    }
+    // Gói Miễn phí chỉ để mở Studio đầu tiên (OPS-43): đã có quyền tạo Studio thì không nhận được nữa.
+    if (plan.priceVnd === 0) {
+      return canCreateStudio ? (
+        <p className='text-center text-xs text-studio-ink-subtle'>
+          {t('workspace.reader.pricing.freeUsed')}
+        </p>
+      ) : (
+        <Button
+          variant={primary ? 'primary' : 'secondary'}
+          className='w-full'
+          onClick={() => openConfirm(plan)}
+        >
+          {t('workspace.reader.pricing.useFree')}
         </Button>
       );
     }
@@ -416,10 +434,14 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     )}
                   </div>
                   <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-accent-dark'>
-                    {money.format(plan.priceVnd)}
+                    {plan.priceVnd === 0 ? t('workspace.reader.pricing.free') : money.format(plan.priceVnd)}
                   </p>
                   <p className='text-xs text-studio-ink-subtle'>
-                    {t('workspace.reader.pricing.oneTime')}
+                    {t(
+                      plan.priceVnd === 0
+                        ? 'workspace.reader.pricing.freeOnce'
+                        : 'workspace.reader.pricing.oneTime',
+                    )}
                   </p>
                   {comparing && unitPrice(plan) && (
                     <p
@@ -438,6 +460,14 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     </p>
                   )}
                   <ul className='mt-5 space-y-3 border-t border-studio-line-soft/80 pt-5 text-sm text-studio-ink'>
+                    {plan.maxStudios != null && (
+                      <li className='flex items-center gap-3'>
+                        <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
+                          <Building2 className='w-4 h-4' aria-hidden='true' />
+                        </span>
+                        {t('workspace.reader.pricing.maxStudios', { count: plan.maxStudios })}
+                      </li>
+                    )}
                     {plan.storageBytes > 0 && (
                       <li className='flex items-center gap-3'>
                         <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-studio-hover text-studio-ink-muted'>
@@ -458,7 +488,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                         })}
                       </li>
                     )}
-                    {!canCreateStudio && (
+                    {!canCreateStudio && plan.maxStudios == null && (
                       <li className='flex items-center gap-3'>
                         <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
                           <Building2 className='w-4 h-4' aria-hidden='true' />
@@ -522,7 +552,15 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
               <tbody className='tabular-nums'>
                 {(
                   [
-                    ['comparePrice', (p: StudioPlanDto) => money.format(p.priceVnd)],
+                    [
+                      'comparePrice',
+                      (p: StudioPlanDto) =>
+                        p.priceVnd === 0 ? t('workspace.reader.pricing.free') : money.format(p.priceVnd),
+                    ],
+                    [
+                      'compareStudios',
+                      (p: StudioPlanDto) => (p.maxStudios != null ? String(p.maxStudios) : '—'),
+                    ],
                     [
                       'compareStorage',
                       (p: StudioPlanDto) =>
@@ -535,7 +573,9 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     [
                       'comparePerGb',
                       (p: StudioPlanDto) =>
-                        p.storageBytes > 0 ? money.format(p.priceVnd / (p.storageBytes / GB)) : '—',
+                        p.storageBytes > 0 && p.priceVnd > 0
+                          ? money.format(p.priceVnd / (p.storageBytes / GB))
+                          : '—',
                     ],
                   ] as const
                 ).map(([key, cell]) => (

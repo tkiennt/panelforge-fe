@@ -31,6 +31,8 @@ export interface StudioResourcesDto {
   /** null = Admin chưa mở bán tài nguyên. */
   pricePerGbVnd: number | null;
   pricePerMillionTokensVnd: number | null;
+  /** OPS-43: số Studio được tạo theo gói mở Studio cao nhất đã có; null = không giới hạn. */
+  maxStudios?: number | null;
 }
 
 export interface PurchaseStudioResourcesResponseDto {

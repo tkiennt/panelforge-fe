@@ -67,7 +67,11 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
     walletService
       .getStudioPlans()
       .then((next) => {
-        if (active) setPlans([...next].sort((a, b) => a.sortOrder - b.sortOrder));
+        // OPS-43: landing chỉ bán gói mở Studio; gói mua thêm nằm ở màn Tài nguyên Studio.
+        if (active)
+          setPlans(
+            next.filter((p) => p.kind !== 'TopUp').sort((a, b) => a.sortOrder - b.sortOrder),
+          );
       })
       .catch(() => {
         if (active) setLoadFailed(true);
@@ -210,10 +214,10 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                     </h3>
                     <p className='mt-2 flex flex-wrap items-baseline gap-x-2'>
                       <span className='font-serif text-3xl font-bold tabular-nums text-studio-accent-hover'>
-                        {money.format(plan.priceVnd)}
+                        {plan.priceVnd === 0 ? t('portal.pricing.planFree') : money.format(plan.priceVnd)}
                       </span>
                       <span className='text-sm text-studio-ink-subtle'>
-                        {t('portal.pricing.oneTime')}
+                        {t(plan.priceVnd === 0 ? 'portal.pricing.planFreeOnce' : 'portal.pricing.oneTime')}
                       </span>
                     </p>
                     {plan.description && (
@@ -222,7 +226,12 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                       </p>
                     )}
                     <ul className='mt-5 space-y-2.5 text-sm text-studio-ink-muted'>
-                      {featureItem('studios', t('portal.pricing.studioRight'))}
+                      {featureItem(
+                        'studios',
+                        plan.maxStudios != null
+                          ? t('portal.pricing.maxStudios', { count: plan.maxStudios })
+                          : t('portal.pricing.studioRight'),
+                      )}
                       {plan.storageBytes > 0 &&
                         featureItem(
                           'storage',
@@ -244,7 +253,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                         trailingIcon={<ChevronRight className='w-4 h-4' />}
                         onClick={() => onBuyPlan(plan.id)}
                       >
-                        {t('portal.pricing.buyCta')}
+                        {t(plan.priceVnd === 0 ? 'portal.pricing.planFreeCta' : 'portal.pricing.buyCta')}
                       </Button>
                     </div>
                   </Reveal>
