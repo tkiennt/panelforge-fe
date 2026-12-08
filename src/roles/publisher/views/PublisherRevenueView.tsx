@@ -12,6 +12,7 @@ import {
   CardBody,
   CardHeader,
   DataTable,
+  HBarList,
   PageHeader,
   SearchInput,
   Spinner,
@@ -110,8 +111,8 @@ export const PublisherRevenueView: React.FC = () => {
 
       <p className='text-xs text-studio-ink-subtle -mt-2'>
         {lang === 'en'
-          ? 'Select a series below to inspect revenue, purchases, and reads broken down by language edition (VI / EN).'
-          : 'Chọn một bộ truyện bên dưới để xem chi tiết doanh thu, lượt mua và lượt đọc tách riêng theo từng ấn bản ngôn ngữ (VI / EN).'}
+          ? 'Select a series below to inspect revenue, purchases, and reads broken down by language edition (VI / EN / JA).'
+          : 'Chọn một bộ truyện bên dưới để xem chi tiết doanh thu, lượt mua và lượt đọc tách riêng theo từng ấn bản ngôn ngữ (VI / EN / JA).'}
       </p>
 
       {s && (
@@ -217,6 +218,26 @@ export const PublisherRevenueView: React.FC = () => {
               valueLabel={t('revenue.total')}
               formatValue={fmt}
               ariaLabel={t('charts.ariaLabel', { title: t('charts.revenueBySeries') })}
+            />
+          </CardBody>
+        </Card>
+      )}
+
+      {!loading && (data?.byLanguage?.length ?? 0) > 0 && (
+        <Card>
+          <CardHeader title={t('ledger.byLanguageTitle')} subtitle={t('ledger.byLanguageSub')} />
+          <CardBody>
+            <HBarList
+              data-testid='publisher-revenue-by-language'
+              items={data!.byLanguage!.map((l) => ({
+                label: ['vi', 'en', 'ja'].includes(l.language)
+                  ? t(`lang.${l.language}`)
+                  : l.language.toUpperCase(),
+                value: l.revenueAmount,
+                max: Math.max(1, ...data!.byLanguage!.map((x) => x.revenueAmount)),
+                countText: vnd(l.revenueAmount),
+                tooltip: t('ledger.unlockCount', { count: l.chapterUnlocks }),
+              }))}
             />
           </CardBody>
         </Card>

@@ -150,6 +150,20 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     );
   });
 
+  it('ấn bản đang hẹn giờ (Published, chưa mở cho Reader): đổi giá cũng bắt buộc lý do như máy chủ', async () => {
+    const user = userEvent.setup();
+    vi.mocked(monetizationService.getChapterManage).mockResolvedValue({
+      ...manage,
+      languages: [{ ...manage.languages[0], isAvailable: false }, manage.languages[1]],
+    });
+    renderView();
+    await openEditions(user);
+
+    await user.click(screen.getByRole('button', { name: '15.000đ' }));
+    expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeDisabled();
+    expect(screen.getByLabelText(/Lý do thay đổi/i)).toBeInTheDocument();
+  });
+
   it('D4: ấn bản chưa đặt giá không chọn sẵn Free, chặn phát hành tới khi Publisher chọn loại', async () => {
     const user = userEvent.setup();
     renderView();

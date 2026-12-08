@@ -76,4 +76,24 @@ describe('PublisherRevenueView trend charts (BR-32)', () => {
     expect(card).toHaveTextContent(/100[.,]000/);
     expect(card).toHaveTextContent(/70[.,]000/);
   });
+
+  it('GAP-06: tách doanh thu theo ấn bản ngôn ngữ, gồm ấn bản dịch', async () => {
+    vi.mocked(monetizationService.getPublisherRevenue).mockResolvedValue({
+      summary: { totalRevenueVnd: 30000, chapterRevenueVnd: 30000, pendingCount: 0, totalViews: 0 },
+      series: [],
+      byLanguage: [
+        { language: 'vi', currency: 'VND', revenueAmount: 10000, chapterUnlocks: 1, views: 5 },
+        { language: 'ja', currency: 'VND', revenueAmount: 20000, chapterUnlocks: 2, views: 3 },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <PublisherRevenueView />
+      </MemoryRouter>,
+    );
+
+    const list = await screen.findByTestId('publisher-revenue-by-language');
+    expect(list).toHaveTextContent('Tiếng Nhật');
+    expect(list).toHaveTextContent(/20[.,]000/);
+  });
 });
