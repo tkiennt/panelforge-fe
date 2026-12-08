@@ -439,9 +439,9 @@ const PublisherLegacyRedirect = lazy(() =>
     default: m.PublisherLegacyRedirect,
   })),
 );
-const PublisherBankSettingsView = lazy(() =>
-  import('@/roles/publisher/views/PublisherBankSettingsView').then((m) => ({
-    default: m.PublisherBankSettingsView,
+const StudioPaymentsView = lazy(() =>
+  import('@/shared/features/payments/StudioPaymentsView').then((m) => ({
+    default: m.StudioPaymentsView,
   })),
 );
 const ScriptEditorView = lazy(() =>
@@ -1038,8 +1038,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='revenue/payments'
                   element={guard(
-                    ['PUBLISHER'],
-                    <PublisherBankSettingsView onShowToast={showToast} />,
+                    ['PRODUCER', 'PUBLISHER'],
+                    <StudioPaymentsView onShowToast={showToast} />,
                   )}
                 />
                 <Route path='revenue/readers' element={guard(['PUBLISHER'], <ReaderStatsView />)} />

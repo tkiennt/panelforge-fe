@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminButton, AdminCard, AdminPageHeader, AdminToast } from '../components/AdminUi';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
+import { PaymentLedger } from '@/shared/features/payments';
 
 type Form = { bankBin: string; accountNo: string; accountName: string; twoFactorCode: string };
 type Errors = Partial<Record<keyof Form, string>>;
@@ -17,8 +18,9 @@ type Errors = Partial<Record<keyof Form, string>>;
 const EMPTY: Form = { bankBin: '', accountNo: '', accountName: '', twoFactorCode: '' };
 
 /**
- * BR-32: tài khoản ngân hàng nền tảng (đã liên kết SePay) nhận mọi tiền VietQR của độc giả.
- * Tài khoản ngân hàng Studio tự khai chỉ để hiển thị. Đổi tài khoản bắt buộc mã 2FA của Admin.
+ * BR-32, Q52: tài khoản ngân hàng nền tảng (đã liên kết SePay) nhận tiền nạp Ví và tiền mở khoá của Studio chưa khai
+ * tài khoản riêng; Admin đối soát phần tiền này. Tiền vào tài khoản Studio do Producer của Studio đối soát.
+ * Đổi tài khoản bắt buộc mã 2FA của Admin.
  */
 export const PaymentSettings: React.FC = () => {
   const { t, lang } = useTranslation();
@@ -123,6 +125,16 @@ export const PaymentSettings: React.FC = () => {
           </AdminButton>
         }
       />
+
+      <section className='max-w-5xl mb-6' aria-label={t('admin.payments.ledgerTitle')}>
+        <PaymentLedger
+          workspaceId={null}
+          canReview={(tx) => !tx.paidToStudio}
+          onShowToast={(title, desc, variant) =>
+            showToast(`${title}: ${desc}`, variant === 'error' ? 'error' : 'success')
+          }
+        />
+      </section>
 
       {loadError ? (
         <AdminCard>

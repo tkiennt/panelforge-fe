@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PaymentSettings } from './PaymentSettings';
 import { paymentService } from '@/services/payment.service';
 
@@ -11,6 +12,21 @@ vi.mock('@/services/payment.service', async (importOriginal) => {
     paymentService: {
       getPlatformBankAccount: vi.fn(),
       updatePlatformBankAccount: vi.fn(),
+      getPayments: vi.fn().mockResolvedValue({
+        items: [],
+        totalCount: 0,
+        pageIndex: 1,
+        pageSize: 30,
+        totalPages: 1,
+        summary: {
+          totalRevenueVnd: 0,
+          totalUnlockRevenueVnd: 0,
+          totalTopupsVnd: 0,
+          pendingCount: 0,
+          totalUnlockedChapters: 0,
+          paidTransactionsCount: 0,
+        },
+      }),
     },
   };
 });
@@ -24,6 +40,13 @@ const CURRENT = {
   changedAt: null,
   changedByName: null,
 };
+
+const renderSettings = () =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <PaymentSettings />
+    </QueryClientProvider>,
+  );
 
 describe('PaymentSettings (BR-32)', () => {
   beforeEach(() => {
@@ -39,12 +62,12 @@ describe('PaymentSettings (BR-32)', () => {
   });
 
   it('shows the current receiving account', async () => {
-    render(<PaymentSettings />);
+    renderSettings();
     expect(await screen.findByText('0123456789')).toBeInTheDocument();
   });
 
   it('requires a valid account number and 2FA code before saving', async () => {
-    render(<PaymentSettings />);
+    renderSettings();
     const accountNo = await screen.findByLabelText(/Số tài khoản|Account number/);
     await waitFor(() => expect(accountNo).toHaveValue('0123456789'));
 

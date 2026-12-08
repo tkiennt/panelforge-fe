@@ -2008,7 +2008,8 @@
       "readerPanelTitle": "Lượt đọc",
       "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương",
       "kpiNoPublishedSub": "Chưa có chương phát hành",
-      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí"
+      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
+      "paymentsLink": "Tiền mở khoá & đối soát"
     },
     "settings": {
       "title": "Cài đặt studio",

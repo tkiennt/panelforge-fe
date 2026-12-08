@@ -344,7 +344,7 @@
   },
   "payments": {
     "title": "Payments & bank",
-    "description": "The platform bank account (linked to SePay) receives every reader VietQR payment. Studio bank accounts are for display only.",
+    "description": "Platform-wide VietQR ledger and the platform bank account (linked to SePay). The platform account receives wallet top-ups and unlock payments for Studios without their own account; Admin reconciles these.",
     "refresh": "Refresh",
     "retry": "Retry",
     "loading": "Loading payment settings...",
@@ -374,7 +374,8 @@
     "toast": {
       "saved": "Receiving account updated.",
       "saveFailed": "Could not save the receiving account."
-    }
+    },
+    "ledgerTitle": "Platform transactions"
   },
   "aiConfig": {
     "title": "AI configuration",
