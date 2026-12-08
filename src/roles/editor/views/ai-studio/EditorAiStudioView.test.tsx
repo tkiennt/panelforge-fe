@@ -58,11 +58,15 @@ const readyDraft = {
   lockedConstraints: '',
 } as AiImageDraftDto;
 
-const renderView = (aiImageLevel: 'Off' | 'DraftPerStep' = 'DraftPerStep') => {
+const renderView = (
+  aiImageLevel: 'Off' | 'DraftPerStep' = 'DraftPerStep',
+  aiImageDisabledByAdmin = false,
+) => {
   vi.mocked(seriesService.getSeriesById).mockResolvedValue({
     id: 'ser-1',
     title: 'Kiếm Sĩ',
     aiImageLevel,
+    aiImageDisabledByAdmin,
   } as never);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -103,6 +107,15 @@ describe('EditorAiStudioView (Q45)', () => {
   it('Series tắt AI: hiện trạng thái trống, không tải chương', async () => {
     renderView('Off');
     expect(await screen.findByTestId('ai-studio-off')).toBeInTheDocument();
+    expect(chapterService.getChaptersBySeries).not.toHaveBeenCalled();
+  });
+
+  it('Administrator tắt sinh ảnh AI: Series bật vẫn khoá AI Studio và nói lý do', async () => {
+    renderView('DraftPerStep', true);
+    const off = await screen.findByTestId('ai-studio-off');
+    expect(off).toHaveTextContent(
+      /Administrator đã tắt sinh ảnh AI|turned AI image generation off/i,
+    );
     expect(chapterService.getChaptersBySeries).not.toHaveBeenCalled();
   });
 

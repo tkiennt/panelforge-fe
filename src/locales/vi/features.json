@@ -831,6 +831,7 @@
       "label": "Dùng AI sinh ảnh cho Series này",
       "hint": "Bật thì Editor sinh ảnh panel thuần (không chữ) từ kịch bản và Bible, rồi chốt một ảnh làm ảnh chính. Producer duyệt chương như thường lệ.",
       "studioOff": "Studio chưa bật AI. Bật AI ở phần Lưu trữ & AI của studio trước.",
+      "adminOff": "Administrator đã tắt sinh ảnh AI cho toàn hệ thống. Chưa sinh được ảnh mới cho tới khi Administrator bật lại.",
       "on": "Đang bật",
       "off": "Đang tắt",
       "legacySuggest": "Series đang ở chế độ cũ \"Chỉ gợi ý\". Bật công tắc để chuyển sang AI sinh ảnh, tắt để ngừng hẳn.",

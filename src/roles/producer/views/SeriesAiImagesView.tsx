@@ -101,6 +101,16 @@ export const SeriesAiImagesView: React.FC = () => {
         }
       />
 
+      {aiOn && series?.aiImageDisabledByAdmin && (
+        <p
+          role='status'
+          data-testid='ai-images-admin-off'
+          className='rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900'
+        >
+          {t('features.aiStudio.switch.adminOff')}
+        </p>
+      )}
+
       {!aiOn ? (
         <EmptyState
           data-testid='ai-images-off'

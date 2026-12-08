@@ -240,6 +240,8 @@ export interface AiRouteDto {
   /** xmin; gửi lại khi đổi tuyến, lệch thì BE trả 409. */
   version?: number | null;
   updatedAtUtc?: string | null;
+  /** Admin tắt loại việc này cho mọi Studio mà vẫn giữ API. Tắt thì gọi AI loại này trả 403 AI_DISABLED. */
+  isEnabled?: boolean;
 }
 
 export interface UpdateAiRouteRequest {
@@ -838,6 +840,25 @@ export const adminService = {
   ): Promise<AiRouteDto> => {
     try {
       const response = await axiosClient.put<AiRouteDto>(`/Admin/ai-routes/${capability}`, data);
+      return response.data;
+    } catch (error: any) {
+      throw new AiRouteSaveError(
+        extractError(error, translate('errors.services.admin.updateAiRouteFailed')),
+        error?.response?.status,
+      );
+    }
+  },
+
+  /** PUT /api/admin/ai-routes/{capability}/enabled: bật/tắt loại việc AI, giữ API đã chọn. 409 khi version cũ. */
+  setAiRouteEnabled: async (
+    capability: AiCapability,
+    data: { isEnabled: boolean; version: number | null },
+  ): Promise<AiRouteDto> => {
+    try {
+      const response = await axiosClient.put<AiRouteDto>(
+        `/Admin/ai-routes/${capability}/enabled`,
+        data,
+      );
       return response.data;
     } catch (error: any) {
       throw new AiRouteSaveError(

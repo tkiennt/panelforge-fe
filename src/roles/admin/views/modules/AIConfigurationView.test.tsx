@@ -23,6 +23,7 @@ vi.mock('@/services/admin.service', async () => {
       testAiProvider: vi.fn(),
       getAiRoutes: vi.fn(),
       updateAiRoute: vi.fn(),
+      setAiRouteEnabled: vi.fn(),
       getAiUsage: vi.fn(),
       getAiUsageRecords: vi.fn(),
       exportAiUsage: vi.fn(),
@@ -540,5 +541,43 @@ describe('AIConfigurationView', () => {
     await waitFor(() => expect(adminService.getAiRoutes).toHaveBeenCalledTimes(2), {
       timeout: 5000,
     });
+  });
+  it('Admin tắt sinh ảnh AI ở tuyến Ảnh: gửi PUT enabled kèm version, giữ API và hiện nhãn Đang tắt', async () => {
+    const imageRoute: AiRouteDto = {
+      capability: 'Image',
+      primary: apiOf(MOCK_PROVIDERS[0]),
+      fallback: apiOf(MOCK_PROVIDERS[1]),
+      fallbackCount24h: 0,
+      version: 5,
+      isEnabled: true,
+    };
+    vi.mocked(adminService.getAiRoutes).mockResolvedValue([ROUTES[0], imageRoute, ROUTES[2]]);
+    vi.mocked(adminService.setAiRouteEnabled).mockResolvedValue({
+      ...imageRoute,
+      isEnabled: false,
+      version: 6,
+    });
+    const textRow = await openRoutesTab();
+    expect(
+      within(textRow).queryByLabelText(/Cho phép sinh ảnh AI|Allow AI image generation/i),
+    ).toBeNull();
+    const imageRow = screen.getByTestId('ai-route-Image');
+    const toggle = within(imageRow).getByLabelText(
+      /Cho phép sinh ảnh AI|Allow AI image generation/i,
+    );
+    expect(toggle).toBeChecked();
+
+    fireEvent.click(toggle);
+
+    await waitFor(() =>
+      expect(adminService.setAiRouteEnabled).toHaveBeenCalledWith('Image', {
+        isEnabled: false,
+        version: 5,
+      }),
+    );
+    expect(await within(imageRow).findByText(/^Đang tắt$|^Off$/)).toBeInTheDocument();
+    expect(
+      within(imageRow).getByLabelText(/Cho phép sinh ảnh AI|Allow AI image generation/i),
+    ).not.toBeChecked();
   });
 });

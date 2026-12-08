@@ -36,7 +36,9 @@ const RouteRow: React.FC<{
   const [primaryId, setPrimaryId] = useState(route.primary?.id ?? '');
   const [fallbackId, setFallbackId] = useState(route.fallback?.id ?? '');
   const [saving, setSaving] = useState(false);
+  const [toggling, setToggling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const enabled = route.isEnabled !== false;
 
   useEffect(() => {
     setPrimaryId(route.primary?.id ?? '');
@@ -96,6 +98,29 @@ const RouteRow: React.FC<{
     }
   };
 
+  const handleToggle = async (next: boolean) => {
+    if (toggling) return;
+    setToggling(true);
+    setError(null);
+    try {
+      const saved = await adminService.setAiRouteEnabled(capability, {
+        isEnabled: next,
+        version: route.version ?? null,
+      });
+      onSaved(saved);
+      showToast(t(next ? 'admin.aiConfig.routes.enabledOn' : 'admin.aiConfig.routes.enabledOff'));
+    } catch (err) {
+      if (err instanceof AiRouteSaveError && err.status === 409) {
+        showToast(t('admin.aiConfig.routes.conflict'), 'warning');
+        onConflict();
+        return;
+      }
+      setError(err instanceof Error ? err.message : t('admin.aiConfig.routes.saveFailed'));
+    } finally {
+      setToggling(false);
+    }
+  };
+
   const fallbackNote =
     route.fallbackCount24h > 0 && route.lastFallbackAt
       ? t('admin.aiConfig.routes.fallbackUsed', {
@@ -119,10 +144,33 @@ const RouteRow: React.FC<{
         {!route.primary && (
           <AdminBadge tone='warning'>{t('admin.aiConfig.routes.notConfigured')}</AdminBadge>
         )}
+        {route.primary && !enabled && (
+          <AdminBadge tone='danger'>{t('admin.aiConfig.routes.disabledBadge')}</AdminBadge>
+        )}
       </div>
       <p className='mt-0.5 text-sm text-admin-muted'>
         {t(`admin.aiConfig.routes.capabilityHint.${capability}`)}
       </p>
+
+      {capability === 'Image' && route.primary && (
+        <label className='mt-3 flex items-start gap-3 cursor-pointer'>
+          <input
+            type='checkbox'
+            checked={enabled}
+            disabled={toggling}
+            onChange={(e) => void handleToggle(e.target.checked)}
+            className='mt-0.5 w-4 h-4 accent-[#F97316]'
+          />
+          <span>
+            <span className='block text-sm font-medium text-admin-ink'>
+              {t('admin.aiConfig.routes.imageEnabledLabel')}
+            </span>
+            <span className='block text-xs text-admin-muted'>
+              {t('admin.aiConfig.routes.imageEnabledHint')}
+            </span>
+          </span>
+        </label>
+      )}
 
       <div className='mt-3 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 items-end'>
         <AdminField
