@@ -253,8 +253,8 @@
     "noSeriesRole": "You have not been assigned a role in this series.",
     "seriesUnavailable": "This series could not be opened.",
     "backToStudio": "Back to studio",
-    "forbiddenTitle": "403 - Access denied",
-    "forbiddenDesc": "You do not have permission to access this area with your current role ({role})."
+    "forbiddenTitle": "Access denied",
+    "forbiddenDesc": "The {role} role can't open this page."
   },
   "app": {
     "openEntityDetail": "Opened details for {name}",

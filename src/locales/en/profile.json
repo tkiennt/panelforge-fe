@@ -103,7 +103,7 @@
       "reviews": "Reviews: {pending} pending, {approved} approved, {changesRequested} sent back"
     }
   },
-  "email": "Email Address",
+  "email": "Email",
   "changeAvatar": "Change Avatar",
   "changePassword": "Change Password",
   "saveChanges": "Save Changes",

@@ -1320,8 +1320,8 @@
   },
   "queue": {
     "bibleDefaultTitle": "Mục thiết lập",
-    "bibleDefaultSubtitle": "Thiết lập Bible",
-    "bibleCategorySubtitle": "Thiết lập {category}",
+    "bibleDefaultSubtitle": "Bible",
+    "bibleCategorySubtitle": "Bible · {category}",
     "bibleCategory": {
       "char": "Nhân vật",
       "loc": "Bối cảnh",

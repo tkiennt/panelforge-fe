@@ -13,6 +13,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { Badge, EmptyState, Alert, ProgressBar, Spinner, ConfirmDialog } from '@/shared/ui';
@@ -44,7 +45,8 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     workspaceId: string;
     seriesId: string;
   }>();
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
+  const { t: tf } = useTranslation('features');
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
@@ -451,11 +453,11 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   {pipelineStages.map((stage, idx) => (
                     <React.Fragment key={stage.id}>
                       <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800'>
-                        <span>{stage.name}</span>
+                        <span>{workStageLabel(stage.name, lang)}</span>
                         {stage.aiImageTool && stage.aiImageTool !== 'None' && (
                           <span className='inline-flex items-center gap-0.5 rounded bg-violet-100 px-1 py-0.2 text-xs font-semibold text-violet-800'>
                             <Sparkles className='w-2.5 h-2.5' aria-hidden='true' />
-                            {stage.aiImageTool}
+                            {tf(`aiAgents.aiImage.tool${stage.aiImageTool}`, stage.aiImageTool)}
                           </span>
                         )}
                       </span>

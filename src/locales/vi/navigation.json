@@ -253,8 +253,8 @@
     "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",
     "seriesUnavailable": "Hiện không thể mở bộ truyện này.",
     "backToStudio": "Quay lại studio",
-    "forbiddenTitle": "403 - Không có quyền truy cập",
-    "forbiddenDesc": "Bạn không có quyền truy cập vào khu vực này với vai trò hiện tại ({role})."
+    "forbiddenTitle": "Không có quyền truy cập",
+    "forbiddenDesc": "Vai trò {role} không mở được trang này."
   },
   "app": {
     "openEntityDetail": "Mở chi tiết {name}",

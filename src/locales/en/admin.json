@@ -45,7 +45,7 @@
       },
       "sessionPolicy": {
         "label": "Session Policy",
-        "desc": "Session lifetime, idle timeout, device limits"
+        "desc": "Session lifetime, idle time, device limit"
       },
       "payments": {
         "label": "Payments & bank",

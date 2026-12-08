@@ -692,5 +692,10 @@
     "currencyVnd": "Currency: VND",
     "sourceLanguage": "Source language",
     "sourceShort": "Source"
+  },
+  "charts": {
+    "noData": "No data yet",
+    "barAria": "Bar chart",
+    "stackedAria": "Stacked bar chart"
   }
 }

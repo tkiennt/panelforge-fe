@@ -1155,7 +1155,7 @@
       "featuredSeries": "Featured Series:",
       "currentStudio": "Selected Studio",
       "enterStudio": "Enter Studio Hub",
-      "createNewCard": "Create New Studio Workspace",
+      "createNewCard": "Create studio",
       "createNewDesc": "Initialize an isolated Studio with dedicated storage, crew, and publication catalog",
       "startSetup": "Start Setup",
       "filterArtist": "I am Artist ({count})",

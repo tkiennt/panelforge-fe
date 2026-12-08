@@ -1320,8 +1320,8 @@
   },
   "queue": {
     "bibleDefaultTitle": "Bible entry",
-    "bibleDefaultSubtitle": "Bible Configuration",
-    "bibleCategorySubtitle": "{category} Configuration",
+    "bibleDefaultSubtitle": "Bible",
+    "bibleCategorySubtitle": "Bible · {category}",
     "bibleCategory": {
       "char": "Character",
       "loc": "Location",

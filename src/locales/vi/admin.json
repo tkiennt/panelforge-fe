@@ -45,7 +45,7 @@
       },
       "sessionPolicy": {
         "label": "Chính sách phiên",
-        "desc": "Thời hạn phiên, idle timeout, số thiết bị"
+        "desc": "Thời hạn phiên, thời gian chờ, số thiết bị"
       },
       "payments": {
         "label": "Thanh toán & ngân hàng",
@@ -61,8 +61,8 @@
       }
     },
     "resources": {
-      "storageUsed": "Storage đã dùng",
-      "tokensMonth": "AI Token tháng này",
+      "storageUsed": "Dung lượng đã dùng",
+      "tokensMonth": "Token AI tháng này",
       "imagesMonth": "{count} ảnh AI",
       "attention": "Studio gần/hết quota",
       "pendingRequests": "Yêu cầu tài nguyên chờ duyệt"
@@ -596,9 +596,9 @@
       "reconcile": "Đối soát dung lượng"
     },
     "stats": {
-      "storageUsed": "Storage đã dùng",
+      "storageUsed": "Dung lượng đã dùng",
       "storageHint": "Tổng dung lượng thực đã lưu của mọi Studio",
-      "tokensMonth": "AI Token tháng này",
+      "tokensMonth": "Token AI tháng này",
       "aiEnabledHint": "{enabled}/{total} Studio bật AI",
       "attention": "Studio cần chú ý",
       "attentionHint": "{near} gần hết · {exhausted} đã hết",

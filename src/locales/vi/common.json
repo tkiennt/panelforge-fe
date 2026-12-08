@@ -692,5 +692,10 @@
     "currencyVnd": "Tiền tệ: VND",
     "sourceLanguage": "Ngôn ngữ gốc",
     "sourceShort": "Gốc"
+  },
+  "charts": {
+    "noData": "Chưa có số liệu",
+    "barAria": "Biểu đồ cột",
+    "stackedAria": "Biểu đồ cột chồng"
   }
 }
