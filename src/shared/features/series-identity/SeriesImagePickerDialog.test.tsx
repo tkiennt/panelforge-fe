@@ -68,7 +68,7 @@ describe('SeriesImagePickerDialog', () => {
     fireEvent.change(fileInput, { target: { files: [fakeFile] } });
 
     // When file selected, controls for "Vừa khung" and "Lấp đầy" appear
-    expect(await screen.findByText('Vừa khung (Trọn vẹn ảnh)')).toBeInTheDocument();
+    expect(await screen.findByText('Vừa khung (giữ đủ ảnh)')).toBeInTheDocument();
     expect(screen.getByText('Lấp đầy (Cắt tuỳ chỉnh)')).toBeInTheDocument();
     expect(screen.getByText(/Đã chọn: one-piece-poster.png/)).toBeInTheDocument();
 

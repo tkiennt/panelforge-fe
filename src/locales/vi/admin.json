@@ -464,7 +464,10 @@
       "deleteDisabledRouteHint": "API đang được gắn vào tuyến. Gỡ khỏi tuyến trước khi xoá.",
       "routeCannotDisableHint": "API đang được gắn vào tuyến nên không thể tắt. Gỡ khỏi tuyến trước.",
       "validationRouteImageModelRequired": "API đang làm tuyến Ảnh nên phải có model ảnh.",
-      "saveFailed": "Không lưu được API."
+      "saveFailed": "Không lưu được API.",
+      "dataUseUnknown": "Chưa khai báo",
+      "dataUseFree": "Gói miễn phí (có thể dùng để huấn luyện)",
+      "dataUsePaid": "Gói trả phí (không dùng để huấn luyện)"
     },
     "studio": {
       "cardTitle": "Cấu hình theo Studio",

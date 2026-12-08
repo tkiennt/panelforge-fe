@@ -82,7 +82,11 @@
       "noDue": "Chưa đặt hạn",
       "more": "Còn {count} việc khác trong Công việc của tôi",
       "error": "Không tải được danh sách việc.",
-      "pageShort": "Trang"
+      "pageShort": "Trang",
+      "outdatedShort": "đầu vào đổi",
+      "overdueShort": "quá hạn",
+      "reworkShort": "cần sửa",
+      "startableShort": "làm được"
     },
     "search": {
       "placeholder": "Tìm theo tên studio hoặc chủ sở hữu",
@@ -138,7 +142,13 @@
       "pendingEyebrow": "Studio đang có việc chờ bạn"
     },
     "createdOn": "Tạo {date}",
-    "waitingBadge": "{count} việc chờ"
+    "waitingBadge": "{count} việc chờ",
+    "filterHasWork": "Có việc",
+    "filterUrgent": "Cần gấp",
+    "filterWork": "Lọc theo việc",
+    "viewGrid": "Dạng lưới",
+    "viewList": "Dạng danh sách",
+    "viewMode": "Chế độ hiển thị"
   },
   "hub": "Studio Hub",
   "loading": "Đang tải danh sách Workspace...",
@@ -1188,7 +1198,8 @@
     },
     "tabsLabel": "Điều hướng Studio",
     "tabsMore": "Thêm",
-    "tabsMoreAria": "Các mục điều hướng Studio khác"
+    "tabsMoreAria": "Các mục điều hướng Studio khác",
+    "brandTagline": "Xưởng truyện tranh"
   },
   "automationTab": {
     "eyebrow": "Tự động hoá Studio",
@@ -1927,7 +1938,8 @@
         "overloadTitle": "{name} đang quá tải",
         "overloadDesc": "{open} việc mở · ngưỡng {limit}",
         "overloadAction": "Xem để chia lại"
-      }
+      },
+      "publisherRole": "Nhà phát hành"
     },
     "revenue": {
       "title": "Doanh thu studio",

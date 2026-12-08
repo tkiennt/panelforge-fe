@@ -696,7 +696,11 @@
     "cancelReplacementErrorTitle": "Could not cancel replacement",
     "imageTooLargeDesc": "Image must be {max} MB or smaller.",
     "artworkLoadFailed": "Could not load the drawing",
-    "artworkRetry": "Try again"
+    "artworkRetry": "Try again",
+    "invalidImageDesc": "Use PNG, JPG or WebP.",
+    "invalidImageTitle": "Invalid file",
+    "submitArtworkInline": "Submit artwork",
+    "supersededBadge": "Replaced"
   },
   "view": {
     "canonHub": "Canon Hub",

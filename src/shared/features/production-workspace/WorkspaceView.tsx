@@ -423,7 +423,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
-                Bảng sản xuất
+                {tf('productionWorkspace.tabBoard')}
               </button>
               <button
                 type='button'
@@ -442,7 +442,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
-                Ê-kíp & Tải việc
+                {tf('productionWorkspace.tabCrew')}
               </button>
             </div>
 

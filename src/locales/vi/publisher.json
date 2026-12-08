@@ -1,7 +1,7 @@
 {
   "gate": {
     "title": "Cổng Kiểm Định Xuất Bản (Publishing Gate)",
-    "subtitle": "Kiểm tra chất lượng toàn diện trước khi phát hành chương truyện",
+    "subtitle": "Kiểm tra chương trước khi phát hành",
     "ready": "Sẵn sàng phát hành",
     "notReady": "Chưa đủ điều kiện phát hành",
     "checklist": "Danh mục kiểm định chất lượng",
@@ -120,7 +120,9 @@
       "Terminology": "Thuật ngữ",
       "StyleRule": "Quy chuẩn vẽ",
       "PlotFact": "Tình tiết cốt truyện"
-    }
+    },
+    "ageAll": "Mọi lứa tuổi",
+    "defaultGenre": "Manga"
   },
   "currency": {
     "vnd": "{amount}đ"
@@ -180,7 +182,8 @@
     "editionNeedsPricing": "Chưa đặt giá, đặt ở mục Ấn bản & giá",
     "editionScheduleNote": "Hẹn giờ chỉ áp dụng cho ấn bản gốc; ấn bản dịch phát hành sau ở mục Ấn bản & giá",
     "editionPublishFailed": "Chưa phát hành được ấn bản {language}: {reason}.",
-    "publishPartialTitle": "Đã phát hành chương, còn ấn bản lỗi"
+    "publishPartialTitle": "Đã phát hành chương, còn ấn bản lỗi",
+    "publishedLabel": "Đã phát hành"
   },
   "catalog": {
     "openReleaseQueue": "Mở hàng chờ phát hành",

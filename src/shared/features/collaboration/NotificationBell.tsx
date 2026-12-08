@@ -228,7 +228,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       <div
         className='u074-pan'
         role='region'
-        aria-label='Notification list'
+        aria-label={t('notificationBell.listAria')}
         aria-hidden={!open}
         style={{
           width: '360px',
@@ -239,7 +239,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         }}
       >
         {/* Panel Header & Tabs */}
-        <div className='u074-ph' role='tablist' aria-label='Notification type'>
+        <div className='u074-ph' role='tablist' aria-label={t('notificationBell.typeAria')}>
           <button
             className='u074-tab'
             type='button'

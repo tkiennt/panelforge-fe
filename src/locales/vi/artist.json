@@ -112,7 +112,7 @@
     "layoutTurnOnTitle": "Bật chế độ sửa bố cục khung",
     "layoutAriaLabel": "Sửa bố cục khung",
     "layoutLabel": "Sửa bố cục",
-    "safeZoneTitle": "Bật / tắt hiển thị Vùng An Toàn (Safe Zone)",
+    "safeZoneTitle": "Bật hoặc tắt vùng an toàn",
     "safeZoneAriaLabel": "Vùng an toàn Safe Zone",
     "closeFabAriaLabel": "Đóng công cụ phụ",
     "openFabAriaLabel": "Mở công cụ phụ",
@@ -120,7 +120,8 @@
     "opacityLabel": "Độ mờ:",
     "modelSheetHeader": "Thiết kế nhân vật (Bible)",
     "unpin": "Bỏ ghim",
-    "emptyModelSheet": "Chưa có Model Sheet nào."
+    "emptyModelSheet": "Chưa có Model Sheet nào.",
+    "safeZoneLabel": "Vùng an toàn"
   },
   "letteringProperty": {
     "balloonTitle": "Thoại {number}",
@@ -635,7 +636,7 @@
     "changesFilterResolved": "Đã xong",
     "changesLoading": "Đang tải danh sách yêu cầu...",
     "changesEmptyTitle": "Không có yêu cầu chỉnh sửa nào",
-    "changesEmptyOpen": "Tất cả yêu cầu đã được xử lý xong!",
+    "changesEmptyOpen": "Đã xử lý hết yêu cầu sửa",
     "changesEmptyAll": "Biên tập viên chưa ghi nhận yêu cầu chỉnh sửa cho chương này.",
     "crStatusOpen": "Đang chờ",
     "crUrgentStatus": "Cần sửa gấp",
@@ -684,7 +685,8 @@
     "fileSize": "Dung lượng",
     "removeTitle": "Xoá bản vẽ",
     "removeButton": "Gỡ bản vẽ",
-    "noFileUploaded": "Chưa có tệp bản vẽ được tải lên."
+    "noFileUploaded": "Chưa có tệp bản vẽ được tải lên.",
+    "title": "Khung vẽ"
   },
   "bottomPageStrip": {
     "pageAria": "Trang {pageNumber}",
@@ -833,7 +835,7 @@
     "flaggedTitle": "Panel này được đánh dấu cần xem/sửa lại"
   },
   "inkBar": {
-    "stageBadgeTitle": "Công đoạn Ink: Upload Line-art",
+    "stageBadgeTitle": "Công đoạn đi nét: tải bản đi nét lên",
     "uploadTitle": "Tải tệp ảnh Line-art/Ink hoàn thiện (PNG, JPG, WEBP) cho trang này",
     "uploading": "Đang tải...",
     "uploadNewVersion": "Line-art v{version} (Tải bản mới)",
@@ -844,7 +846,8 @@
     "toggleSafeZoneTitle": "Bật/tắt hiển thị khung an toàn in ấn: Live Area, Trim Line & Bleed",
     "safeZoneButton": "Khung in",
     "handoffTitle": "Bàn giao nét mực sang Lettering",
-    "handoffButton": "Sang Lettering"
+    "handoffButton": "Sang Lettering",
+    "stageLabel": "Tải bản đi nét"
   },
   "pencilBar": {
     "stageBadgeTitle": "Công đoạn Pencil: Upload ảnh nét chì",
@@ -853,7 +856,7 @@
     "uploading": "Đang tải...",
     "uploadNewVersion": "Nét chì v{version} (Tải bản mới)",
     "uploadPencilArt": "+ Tải ảnh nét chì",
-    "toggleStoryboardTitle": "Ẩn / hiện lớp Storyboard để so sánh nét chì",
+    "toggleStoryboardTitle": "Hiện hoặc ẩn phân cảnh để so với nét chì",
     "noStoryboard": "Chưa có ảnh Storyboard phân cảnh",
     "characterDesignRef": "Thiết kế nhân vật (Reference)",
     "unpin": "Bỏ ghim",
@@ -863,7 +866,8 @@
     "graphitePencilTitle": "Chế độ xem Chì Đen: Định hình nét đậm",
     "graphitePencil": "Chì Đen",
     "handoffTitle": "Bàn giao nét chì sang Ink",
-    "handoffButton": "Bàn giao Ink"
+    "handoffButton": "Bàn giao Ink",
+    "storyboardLabel": "Phân cảnh:"
   },
   "safeZone": {
     "trimLine": "Trim Line (Cắt)",

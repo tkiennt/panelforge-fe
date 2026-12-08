@@ -511,7 +511,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   data-testid='series-ai-key-policy'
                   className='flex flex-wrap items-center gap-2 text-stone-700'
                 >
-                  <span className='font-semibold text-stone-900'>Gói dữ liệu khoá AI:</span>
+                  <span className='font-semibold text-stone-900'>{t('producer.seriesSettings.aiKeyPolicyLabel')}</span>
                   <Badge
                     size='sm'
                     tone={
@@ -563,11 +563,11 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                         type='button'
                         data-testid='series-reset-ai-model-pin-btn'
                         disabled={resetAiModelPinMutation.isPending}
-                        title='Bỏ ghim sẽ khiến ảnh AI kế tiếp dùng model hiện tại của Studio; phong cách ảnh có thể đổi.'
+                        title={t('producer.seriesSettings.unpinModelTitle')}
                         onClick={() => setConfirmResetAiModelPin(true)}
                         className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50'
                       >
-                        Bỏ ghim model
+                        {t('producer.seriesSettings.unpinModelBtn')}
                       </button>
                     </>
                   ) : (
@@ -823,9 +823,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
       <ConfirmDialog
         isOpen={confirmResetAiModelPin}
         variant='danger'
-        title='Bỏ ghim model ảnh AI?'
-        description='Ảnh AI kế tiếp sẽ ghim theo model hiện tại của Studio và phong cách ảnh có thể thay đổi.'
-        confirmLabel='Bỏ ghim model'
+        title={t('producer.seriesSettings.unpinModelConfirmTitle')}
+        description={t('producer.seriesSettings.unpinModelTitle')}
+        confirmLabel={t('producer.seriesSettings.unpinModelBtn')}
         cancelLabel={t('common.actions.cancel')}
         closeLabel={t('common.actions.close')}
         confirmDisabled={resetAiModelPinMutation.isPending}

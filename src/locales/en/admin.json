@@ -464,7 +464,10 @@
       "deleteDisabledRouteHint": "This API is on a route. Remove it from the route before deleting.",
       "routeCannotDisableHint": "This API is on a route and cannot be disabled. Remove it from the route first.",
       "validationRouteImageModelRequired": "This API serves the Image route, so it needs an image model.",
-      "saveFailed": "Could not save the API."
+      "saveFailed": "Could not save the API.",
+      "dataUseUnknown": "Not set",
+      "dataUseFree": "Free tier (may be used for training)",
+      "dataUsePaid": "Paid tier (not used for training)"
     },
     "studio": {
       "cardTitle": "Studio configuration",

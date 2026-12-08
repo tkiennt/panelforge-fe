@@ -6,6 +6,7 @@
 //   node scripts/check-copy.mjs --labels        liệt kê chuỗi dùng nhãn lệch khỏi sổ nhãn (copy-labels.json)
 //   node scripts/check-copy.mjs --prune         xoá khỏi baseline những dòng đã sửa xong
 //   node scripts/check-copy.mjs --json <file>   ghi báo cáo JSON
+//   node scripts/check-copy.mjs --jsx           liệt kê chữ viết cứng trong .tsx để soát tay (plan 25)
 //
 // Luật cứng chặn lệnh (exit 1) nếu chuỗi vi phạm không nằm trong copy-baseline.json hay copy-allowlist.json.
 // Luật độ dài và kiểu chữ chỉ cảnh báo. Baseline chỉ được thu nhỏ: sửa chuỗi rồi chạy --prune.
@@ -99,7 +100,22 @@ const RULES = {
     test: (s, x) => ['writer', 'artist'].includes(x.ns) && JARGON.some((j) => j.re.test(s)),
     hint: 'màn sáng tác không hiện thuật ngữ kỹ thuật (xem JARGON)',
   },
+  // Plan 25 (UCA): từ kiểu AI và chữ kỹ thuật lộ ra màn hình.
+  aiVocab: {
+    hard: true,
+    test: (s, x) => (x.lang === 'vi' ? AI_VOCAB.vi : AI_VOCAB.en).test(s),
+    hint: 'từ kiểu AI; dùng từ nghề trong plan 25 §4 (vd "liền mạch" → nói việc cụ thể)',
+  },
+  techLeak: {
+    hard: true,
+    test: (s) => TECH_LEAK.test(s),
+    hint: 'không hiện mã HTTP, tên enum hay tên tầng kỹ thuật; viết điều người dùng thấy và cần làm',
+  },
   // cảnh báo
+  exclaim: {
+    test: (s, x) => /!\s*$/.test(s) && !/(sample|placeholder|dialogue|preview|example|balloon)/i.test(x.key),
+    hint: 'màn làm việc không dùng dấu "!" cuối câu',
+  },
   slashJoin: { test: (s) => / \/ /.test(s), hint: 'không ghép hai ý bằng " / "' },
   emptyPrefix: { test: (s, x) => x.lang === 'vi' && isTitle(x.key) && /^(Danh sách|Quản lý|Thông tin|Trang) /i.test(s), hint: 'bỏ tiền tố rỗng ở tiêu đề' },
   longTitle: {
@@ -117,6 +133,15 @@ const RULES = {
   },
   labelAlias: { test: (s) => ALIAS.has(norm(s)), hint: 'đổi sang nhãn chuẩn trong copy-labels.json' },
 };
+
+// Plan 25 §4: từ điển thay từ AI bằng từ studio. Chỉ bắt cụm rõ là sáo rỗng; "nhanh", "dễ" đứng một mình không bắt.
+const AI_VOCAB = {
+  vi: /(liền mạch|khai phá|nâng tầm|đột phá|toàn diện|tối ưu hoá trải nghiệm|tối ưu hóa trải nghiệm|trải nghiệm đỉnh cao|mạnh mẽ|vượt trội|tiềm năng vô tận|sức mạnh của|một cách dễ dàng|một cách nhanh chóng|cách mạng hoá|tinh tế)/i,
+  en: /\b(seamless(ly)?|unlock the power|elevate|empower(ing|s)?|delve|effortless(ly)?|robust|cutting-edge|next-level|supercharge|game-?chang\w*|revolutioni[sz]e|streamline[sd]?|leverage)\b/i,
+};
+// Phân biệt hoa thường: "Approved" trong câu en là chữ tiếng Anh; "(Approved)" sau nhãn vi là tên enum lộ ra.
+const TECH_LEAK =
+  /\b(40[0-9]|50[0-9])\s+(Conflict|Forbidden|Not Found|Bad Request|Unauthorized)\b|\((InProgress|NotStarted|ChangesRequested|InReview|PendingReview|Submitted|Approved|Draft|DRAFT|APPROVED|IN_REVIEW)\)|\b(InProgress|NotStarted|ChangesRequested|InReview|DRAFT|APPROVED|IN_REVIEW)\b|Backend Engine|\b[Pp]ayload\b|\b[Ee]ndpoint\b/;
 
 // Gộp từ lint_creative_copy.cjs: thuật ngữ kỹ thuật cấm ở màn Writer, Artist, Letterer.
 const JARGON = [
@@ -176,6 +201,51 @@ const walk = (dir) => {
   }
 };
 for (const role of ['writer', 'artist', 'letterer']) walk(path.join(root, 'src', 'roles', role));
+
+// Plan 25 (UCA): t('key', 'chữ mặc định') mà key không có trong locale thì bản en hiện chữ mặc định tiếng Việt.
+// Cách tra theo src/lib/i18n.tsx: đoạn đầu là namespace đã biết thì tra ở đó, không thì ghép namespace của useTranslation.
+const nsData = {};
+for (const x of strings) if (x.lang === 'vi') (nsData[x.ns] ??= new Set()).add(x.key);
+const hasKey = (ns, k) => nsData[ns]?.has(k) || nsData[ns]?.has(`${k}_one`) || nsData[ns]?.has(`${k}_other`);
+const srcFiles = [];
+const collect = (dir) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name !== 'locales') collect(p);
+    } else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) srcFiles.push(p);
+  }
+};
+collect(path.join(root, 'src'));
+const missingKeys = [];
+const jsxLiterals = [];
+for (const p of srcFiles) {
+  const text = fs.readFileSync(p, 'utf8');
+  const rel = path.relative(root, p).split(path.sep).join('/');
+  const nss = [...new Set([...text.matchAll(/useTranslation\(\s*['"](\w+)['"]/g)].map((m) => m[1]))];
+  for (const m of text.matchAll(/\bt\w*\(\s*'([a-zA-Z0-9_.]+)'\s*,\s*'([^']+)'/g)) {
+    const [first, ...rest] = m[1].split('.');
+    const ok = nss.some((n) => hasKey(n, m[1])) || (nsData[first] && hasKey(first, rest.join('.')));
+    if (!ok) missingKeys.push(`${rel}: ${m[1]} = "${m[2]}"`);
+  }
+  if (!rel.endsWith('.tsx') || !opt('--jsx')) continue;
+  text.split('\n').forEach((line, i) => {
+    const node = /^\s*([A-Za-zÀ-ỹ][^<>{}=;()'"`]*[A-Za-zÀ-ỹ.:])\s*$/.exec(line);
+    const inline = />\s*([A-ZÀ-Ỹ][^<>{}]*[a-zà-ỹ][^<>{}]*)</.exec(line);
+    const attr = /\b(aria-label|title|placeholder|alt)='([^'{]*[A-Za-zÀ-ỹ]{3,}[^']*)'/.exec(line);
+    // Bỏ dòng là biểu thức hoặc khai báo kiểu, không phải chữ hiện ra.
+    const code = /&&|\|\||\?|=>|\bPromise\b|\bvoid\b|\binstanceof\b|^\s*[\w.]+\s*:|^case\b|^[A-Z0-9 _:-]+$/;
+    const textNode = node && /[À-ỹ]|[a-z] [a-z]/i.test(node[1]) && !code.test(node[1]) ? node[1] : undefined;
+    const hit = attr?.[2] ?? (inline && !code.test(inline[1]) ? inline[1] : undefined) ?? textNode;
+    if (hit && !/^(import|export|const|let|return|type|interface|from)\b/.test(hit.trim()) && !/^\s*(\/\/|\*|\/\*)/.test(line))
+      jsxLiterals.push(`${rel}:${i + 1}: ${hit.trim().slice(0, 90)}`);
+  });
+}
+if (opt('--jsx')) {
+  console.log(`Chữ viết cứng trong JSX (cần soát tay, có báo nhầm): ${jsxLiterals.length}`);
+  for (const s of jsxLiterals) console.log(`  ${s}`);
+  process.exit(0);
+}
 
 // ---------- các chế độ phụ ----------
 if (opt('--prune')) {
@@ -250,7 +320,8 @@ if (stale.length) console.log(`ℹ ${stale.length} vi phạm trong baseline đã
 
 if (opt('--json')) fs.writeFileSync(opt('--json'), JSON.stringify({ report, fresh: fresh.map(([n, x]) => ({ rule: n, ...x })) }, null, 2));
 
-const errors = [...fresh.map(([n, x]) => `${n}: ${id(x)} = "${x.value}"\n    → ${RULES[n].hint}`), ...sourceHits.map((s) => `creativeJargon: ${s}`)];
+const errors = [...fresh.map(([n, x]) => `${n}: ${id(x)} = "${x.value}"\n    → ${RULES[n].hint}`), ...sourceHits.map((s) => `creativeJargon: ${s}`), ...missingKeys.map((s) => `missingKey: ${s}
+    → thêm key vào cả vi và en; chữ mặc định chỉ hiện bằng tiếng Việt`)];
 if (errors.length) {
   console.error(`\n❌ ${errors.length} chuỗi mới vi phạm luật cứng (skill ux-microcopy):`);
   for (const e of errors) console.error(`  ${e}`);

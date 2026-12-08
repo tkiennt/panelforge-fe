@@ -829,9 +829,9 @@ export const AiProvidersPanel: React.FC<{
                   }
                   className={adminFieldClass}
                 >
-                  <option value='Unknown'>Chưa khai báo</option>
-                  <option value='FreeMayTrain'>Gói miễn phí (có thể huấn luyện)</option>
-                  <option value='PaidNoTraining'>Gói trả phí (không huấn luyện)</option>
+                  <option value='Unknown'>{t('admin.aiConfig.providers.dataUseUnknown')}</option>
+                  <option value='FreeMayTrain'>{t('admin.aiConfig.providers.dataUseFree')}</option>
+                  <option value='PaidNoTraining'>{t('admin.aiConfig.providers.dataUsePaid')}</option>
                 </select>
               </AdminField>
 

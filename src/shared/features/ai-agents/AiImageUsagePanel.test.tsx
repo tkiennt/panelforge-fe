@@ -100,7 +100,7 @@ describe('AiImageUsagePanel (TASK-425.20)', () => {
 
     const { rerender } = render(<AiImageUsagePanel scope='series' seriesId='ser-1' />);
     expect(await screen.findByTestId('ai-usage-deviation-rate')).toHaveTextContent('30%');
-    expect(screen.getByTestId('ai-usage-deviation-metric')).toHaveTextContent('3 / 10');
+    expect(screen.getByTestId('ai-usage-deviation-metric')).toHaveTextContent('3/10');
 
     vi.spyOn(aiImageDraftsService, 'getSeriesUsage').mockResolvedValueOnce({
       ...MOCK_USAGE,
@@ -110,7 +110,7 @@ describe('AiImageUsagePanel (TASK-425.20)', () => {
     });
     rerender(<AiImageUsagePanel scope='series' seriesId='ser-2' />);
     expect(await screen.findByTestId('ai-usage-deviation-rate')).toHaveTextContent(
-      'Chưa có dữ liệu',
+      'Chưa có số liệu',
     );
   });
 });

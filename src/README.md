@@ -39,7 +39,7 @@ Chỉ chứa các tài nguyên được tái sử dụng bởi nhiều role ho�
   - `account/`: Quản lý xác thực nâng cao (`ChangePasswordModal.tsx`, `TwoFactorSetupModal.tsx`).
   - `collaboration/`: Luồng cộng tác CF2/CF3 dùng chung mọi vai trò làm nội dung: `MyWorkView.tsx` (route `my-work`), `AssignmentWorkCard.tsx`, `ArtworkPanel.tsx` (upload có SHA-256), `ReviewDecisionPanel.tsx` (duyệt, trả về), `ChangeRequestPanel.tsx`, `SubmissionHistory.tsx`, `NotificationBell.tsx` (chuông ở header), `collaborationRules.ts` (luật bật/tắt nút, hàm thuần có test).
 - **`src/shared/ui/`**: Primitive UI dùng chung (`Button`, `Badge`, `Card`/`Surface`, `Field`, `Modal`, `dashboard/*`); xem `src/shared/ui/README.md`.
-- **`src/shared/modals/`**: Hộp thoại toàn cục (`AuditLogModal.tsx`, `CommandPaletteModal.tsx`, `ProvenanceModals.tsx`, `VectorStatusModal.tsx`, `SpreadWorkbenchModal.tsx`).
+- **`src/shared/modals/`**: Hộp thoại toàn cục (`AuditLogModal.tsx`, `CommandPaletteModal.tsx`, `SpreadWorkbenchModal.tsx`).
 
 ---
 

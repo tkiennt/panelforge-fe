@@ -112,7 +112,7 @@
     "layoutTurnOnTitle": "Turn on panel layout edit mode",
     "layoutAriaLabel": "Edit panel layout",
     "layoutLabel": "Edit layout",
-    "safeZoneTitle": "Toggle safe zone overlay",
+    "safeZoneTitle": "Toggle safe zone",
     "safeZoneAriaLabel": "Safe Zone",
     "closeFabAriaLabel": "Close auxiliary tools",
     "openFabAriaLabel": "Open auxiliary tools",
@@ -120,7 +120,8 @@
     "opacityLabel": "Opacity:",
     "modelSheetHeader": "Character designs (Bible)",
     "unpin": "Unpin",
-    "emptyModelSheet": "No Model Sheets yet."
+    "emptyModelSheet": "No Model Sheets yet.",
+    "safeZoneLabel": "Safe zone"
   },
   "letteringProperty": {
     "balloonTitle": "Balloon {number}",
@@ -635,7 +636,7 @@
     "changesFilterResolved": "Resolved",
     "changesLoading": "Loading change requests...",
     "changesEmptyTitle": "No change requests",
-    "changesEmptyOpen": "All requests have been resolved!",
+    "changesEmptyOpen": "All change requests resolved",
     "changesEmptyAll": "Editor has not logged any change requests for this chapter yet.",
     "crStatusOpen": "Pending",
     "crUrgentStatus": "Urgent fix",
@@ -684,7 +685,8 @@
     "fileSize": "File size",
     "removeTitle": "Remove artwork",
     "removeButton": "Remove artwork",
-    "noFileUploaded": "No artwork file uploaded yet."
+    "noFileUploaded": "No artwork file uploaded yet.",
+    "title": "Artwork canvas"
   },
   "bottomPageStrip": {
     "pageAria": "Page {pageNumber}",
@@ -833,7 +835,7 @@
     "flaggedTitle": "This panel is flagged for rework or review"
   },
   "inkBar": {
-    "stageBadgeTitle": "Ink stage: upload line-art",
+    "stageBadgeTitle": "Ink stage: upload inks",
     "uploadTitle": "Upload finished Line-art/Ink image (PNG, JPG, WEBP) for this page",
     "uploading": "Uploading...",
     "uploadNewVersion": "Line-art v{version} (Upload new)",
@@ -844,7 +846,8 @@
     "toggleSafeZoneTitle": "Toggle print safe zone: live area, trim line & bleed",
     "safeZoneButton": "Safe zone",
     "handoffTitle": "Hand off ink to Lettering",
-    "handoffButton": "To Lettering"
+    "handoffButton": "To Lettering",
+    "stageLabel": "Upload inks"
   },
   "pencilBar": {
     "stageBadgeTitle": "Pencil stage: upload pencil art",
@@ -853,7 +856,7 @@
     "uploading": "Uploading...",
     "uploadNewVersion": "Pencil v{version} (Upload new)",
     "uploadPencilArt": "+ Upload Pencil Art",
-    "toggleStoryboardTitle": "Show / hide storyboard overlay to compare pencil art",
+    "toggleStoryboardTitle": "Show or hide the storyboard to compare with pencils",
     "noStoryboard": "No storyboard image yet",
     "characterDesignRef": "Character Design (Reference)",
     "unpin": "Unpin",
@@ -863,7 +866,8 @@
     "graphitePencilTitle": "Graphite Pencil mode: bold line definition",
     "graphitePencil": "Graphite",
     "handoffTitle": "Hand off pencil to Ink",
-    "handoffButton": "To Ink"
+    "handoffButton": "To Ink",
+    "storyboardLabel": "Storyboard:"
   },
   "safeZone": {
     "trimLine": "Trim Line",

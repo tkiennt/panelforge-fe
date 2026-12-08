@@ -1089,7 +1089,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       }
       data-collapsed={isCollapsed ? 'true' : 'false'}
       data-testid={isMobileDrawer ? 'mobile-sidebar-nav' : 'app-shell-sidebar'}
-      aria-label='Main menu'
+      aria-label={t('navigation.sidebar.mainMenuAria')}
     >
       <div className='flex flex-col h-full min-h-0'>
         {/* Header: lối về cấp studio (nhãn theo vai + tên studio) / tên studio + nút thu gọn */}
@@ -1108,7 +1108,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
                   <span>
                     {t('workspace.studioHub.brand')}
-                    <small>Manga Production Studio</small>
+                    <small>{t('workspace.studioHub.brandTagline')}</small>
                   </span>
                 </span>
               ) : (

@@ -39,7 +39,8 @@
     "handOff": "Bàn giao",
     "publish": "Phát hành",
     "assign": "Giao việc",
-    "reply": "Trả lời"
+    "reply": "Trả lời",
+    "clear": "Xoá"
   },
   "confirm": {
     "title": "Thực hiện thao tác này?"
@@ -96,7 +97,8 @@
     "yourTurn": "Tới lượt bạn",
     "waitingReview": "Chờ duyệt",
     "waitingStage": "Chờ công đoạn",
-    "noWaiting": "Không có"
+    "noWaiting": "Không có",
+    "loading": "Đang tải…"
   },
   "messages": {
     "loading": "Đang tải dữ liệu...",
@@ -417,7 +419,7 @@
     "previewLinks": {
       "toastCreatedTitle": "Đã tạo link xem thử",
       "toastCreatedDesc": "Sao chép link ngay. Token chỉ hiển thị một lần duy nhất.",
-      "createErrorFallback": "Không thể tạo link xem thử. Chỉ tạo được khi chương ở trạng thái Đã Duyệt (Approved).",
+      "createErrorFallback": "Chưa tạo được link xem thử. Chương phải được duyệt trước.",
       "toastCreateErrorTitle": "Lỗi tạo link",
       "toastCopiedTitle": "Đã sao chép",
       "toastCopiedDesc": "Đã sao chép liên kết xem thử vào clipboard.",
@@ -684,5 +686,11 @@
     "letter": "Chèn chữ",
     "review": "Kiểm duyệt",
     "approved": "Đã duyệt"
+  },
+  "all": "Tất cả",
+  "multilingual": {
+    "currencyVnd": "Tiền tệ: VND",
+    "sourceLanguage": "Ngôn ngữ gốc",
+    "sourceShort": "Gốc"
   }
 }

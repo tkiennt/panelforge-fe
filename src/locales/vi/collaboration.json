@@ -270,7 +270,8 @@
     "lockedVersion": "Bản khoá v{version}",
     "variant": "Biến thể: {label}",
     "defaultVariant": "Mặc định",
-    "footerCanon": "Tham chiếu chuẩn Canon"
+    "footerCanon": "Tham chiếu chuẩn Canon",
+    "canonLocked": "Đã khoá Canon"
   },
   "changeRequest": {
     "status": {
@@ -314,7 +315,8 @@
     "rejectBtn": "Từ chối yêu cầu",
     "rejectTitle": "Đóng yêu cầu không sửa (chỉ người tạo hoặc Producer)",
     "objectionReason": "Lý do phản đối:",
-    "acceptObjection": "Chấp nhận phản đối"
+    "acceptObjection": "Chấp nhận phản đối",
+    "deviatesBadge": "Lệch bước trước"
   },
   "taskGrid": {
     "status": {
@@ -596,5 +598,9 @@
     "refresh": "Làm mới (F5)",
     "aiDraftBtn": "Viết nháp kịch bản",
     "aiStoryboardBtn": "Tách khung AI"
+  },
+  "notificationBell": {
+    "listAria": "Danh sách thông báo",
+    "typeAria": "Loại thông báo"
   }
 }

@@ -136,7 +136,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
             ) : (
               <EyeOff className='w-3 h-3' />
             )}
-            <span className='hidden sm:inline'>Storyboard:</span>
+            <span className='hidden sm:inline'>{t('pencilBar.storyboardLabel')}</span>
           </button>
 
           <input

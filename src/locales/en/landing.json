@@ -43,7 +43,7 @@
   },
   "intro": {
     "leftNoteTag": "For manga and comic creative teams",
-    "leftNoteTitle": "Empowering teams to focus on storytelling.",
+    "leftNoteTitle": "So the team can focus on the story.",
     "rightNoteBody": "Unify scripts, artwork, and review notes into one structured, dependable production pipeline. Eliminate fragmented chats and lost ideas across chapters.",
     "rightNoteBadge": "Synchronized drafts · Never overwritten"
   },
@@ -166,7 +166,7 @@
     "errPinLength": "Enter the full 6-digit PIN.",
     "verifySuccessRedirect": "Account verified. Opening studio…",
     "errPinInvalid": "The PIN is incorrect or has expired.",
-    "resendPinSuccess": "A new PIN has been sent to your email!",
+    "resendPinSuccess": "A new PIN was sent to your email.",
     "errResendPinFailed": "Couldn't resend PIN. Try again later."
   },
   "features": {
@@ -210,7 +210,7 @@
       "tag": "02 / Version History",
       "titleLead": "Every creative decision is",
       "titleEm": "transparently tracked.",
-      "desc": "Record timestamps and contributors for every script update or artwork submission, making page reviews effortless to compare.",
+      "desc": "Record who changed what and when for every script update and artwork submission, so page reviews compare the right versions.",
       "bullet1Bold": "Chronological change log",
       "bullet1Rest": "see exactly who made each edit and when.",
       "bullet2Bold": "Compare revisions side by side",
@@ -259,12 +259,12 @@
     },
     "kanban": {
       "tag": "04 / Production Pipeline",
-      "titleLead": "Seamless progress across",
+      "titleLead": "See progress at",
       "titleEm": "every production stage.",
       "desc": "Track scenes through script, inking, review, and completion so the entire team stays aligned without constant status pings.",
       "bullet1Bold": "Visual progress board",
       "bullet1Rest": "see scene and page counts at every production stage.",
-      "bullet2Bold": "Smooth handoffs between roles",
+      "bullet2Bold": "Clear handoffs between roles",
       "bullet2Rest": "transition cleanly from script to artwork and editorial review.",
       "bullet3Bold": "Less fragmented messaging",
       "bullet3Rest": "check status on the board instead of chasing updates in chat.",

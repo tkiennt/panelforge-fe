@@ -193,7 +193,8 @@
     "scriptReadOnlyTooltip": "Script — read-only (view only)",
     "seriesLevel": "SERIES",
     "chapterLevel": "CHAPTER",
-    "chapterLevelNumbered": "CHAPTER {number}"
+    "chapterLevelNumbered": "CHAPTER {number}",
+    "mainMenuAria": "Main menu"
   },
   "focus": {
     "workspaceTitle": {
@@ -266,9 +267,9 @@
     "loggedOutDesc": "You have signed out of PanelForge.",
     "defaultUserDisplay": "there",
     "loginSuccessTitle": "Signed in",
-    "welcomeBack": "Welcome back, {name}!",
+    "welcomeBack": "Welcome back, {name}",
     "registerSuccessTitle": "Registration successful",
-    "welcomeNew": "Welcome to PanelForge, {name}!",
+    "welcomeNew": "Welcome to PanelForge, {name}",
     "twoFactorUpdatedTitle": "2FA security updated",
     "twoFactorEnabledDesc": "Two-factor authentication has been enabled.",
     "twoFactorDisabledDesc": "Two-factor authentication has been disabled."
@@ -351,5 +352,6 @@
       "studioOverview": "Studio overview",
       "allStudios": "All studios"
     }
-  }
+  },
+  "breadcrumbAria": "Breadcrumb"
 }

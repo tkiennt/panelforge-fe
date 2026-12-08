@@ -3010,7 +3010,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         protectedPageNumbers.length > 0 && (
           <div
             data-testid='production-protected-pages-bar'
-            title='Trang này đã có bản vẽ hoặc công đoạn đang sản xuất nên không thể xóa.'
+            title={t('scriptStudio.protectedPagesTitle')}
             className='shrink-0 border-b border-amber-200 bg-amber-50/70 px-4 py-1.5 text-xs text-amber-900 flex items-center gap-2'
           >
             <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
