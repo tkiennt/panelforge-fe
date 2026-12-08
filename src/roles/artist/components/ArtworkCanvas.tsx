@@ -74,7 +74,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
               </span>
             )}
             <div className='flex bg-studio-paper-pure border border-studio-line-soft rounded p-1'>
-              <button
+              <button type='button'
                 onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}
                 className='p-1 hover:bg-studio-hover rounded'
               >
@@ -83,7 +83,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
               <span className='text-xs font-mono px-2 py-1 flex items-center'>
                 {Math.round(scale * 100)}%
               </span>
-              <button
+              <button type='button'
                 onClick={() => setScale((s) => Math.min(3, s + 0.25))}
                 className='p-1 hover:bg-studio-hover rounded'
               >
@@ -177,7 +177,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
 
             <div className='pt-4 border-t border-studio-line-soft flex gap-2'>
               {!isReadOnly && (
-                <button
+                <button type='button'
                   onClick={() => setFileInfo(null)}
                   className='w-full py-2 flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded text-xs font-bold transition-colors cursor-pointer'
                   title={t('artworkCanvas.removeTitle')}

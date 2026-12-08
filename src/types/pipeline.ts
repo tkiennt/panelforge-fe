@@ -71,9 +71,7 @@ export interface AssistantRosterItem {
   status: 'active' | 'in-progress' | 'queued';
 }
 
-// ==========================================
 // CF2: UC-05 Assignment & StageProgress Types
-// ==========================================
 
 export type WorkflowEntityType = 'Chapter' | 'Page' | 'Panel';
 
@@ -144,9 +142,7 @@ export interface StageProgressDto {
   updatedAt?: string | null;
 }
 
-// ==========================================
 // CF3: Submissions & Change Requests Types
-// ==========================================
 
 export type SubmissionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Superseded' | number;
 
@@ -247,9 +243,7 @@ export interface ChangeRequestItemRequest {
   quotedText?: string;
 }
 
-// ==========================================
 // CF2: Artwork Assets Types
-// ==========================================
 
 export interface AssetReferenceDto {
   id: string;
@@ -292,9 +286,7 @@ export interface ArtworkAccessLinkDto {
   expiresAtUtc: string;
 }
 
-// ==========================================
 // Notifications Types (UC-14 / BR-14)
-// ==========================================
 
 export type NotificationType =
   | 'AssignmentAssigned'
@@ -424,9 +416,7 @@ export interface PanelSplitResult {
   bubbles: SplitBubbleDto[];
 }
 
-// ==========================================
 // CF3: Consistency Check (kiểm tra nhất quán bằng code)
-// ==========================================
 
 export type ConsistencyFindingSeverity = 'Info' | 'Warning' | 'Blocking';
 
@@ -614,9 +604,7 @@ export interface SeriesReviewStatsDto {
   bible?: BibleReviewSummaryDto | null;
 }
 
-// ==========================================
 // Assignment Grid V3 (StageTask × StageTaskLot)
-// ==========================================
 
 export type StageTaskStatus =
   | 'Unassigned'

@@ -573,7 +573,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
             </div>
           </div>
 
-          <button
+          <button type='button'
             onClick={onClose}
             className='w-8 h-8 rounded-lg hover:bg-studio-paper-pure border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-all cursor-pointer'
           >
@@ -583,7 +583,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
         {/* Tab Navigation */}
         <div className='flex border-b border-studio-line-soft bg-studio-paper-warm px-6 text-xs font-semibold'>
-          <button
+          <button type='button'
             onClick={() => setActiveTab('typography')}
             className={`py-3 px-4 border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'typography'
@@ -594,7 +594,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
             <Type className='w-4 h-4' />
             <span>Typography Presets ({presets.length})</span>
           </button>
-          <button
+          <button type='button'
             onClick={() => setActiveTab('consistency')}
             className={`py-3 px-4 border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'consistency'
@@ -623,7 +623,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                 <p className='text-studio-ink-subtle'>
                   {t('producer.seriesPresetsModal.typographyDesc')}
                 </p>
-                <button
+                <button type='button'
                   onClick={() => {
                     resetPresetForm();
                     setEditingPreset(null);
@@ -900,7 +900,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                 <p className='text-studio-ink-subtle'>
                   {t('producer.seriesPresetsModal.consistencyDesc')}
                 </p>
-                <button
+                <button type='button'
                   onClick={() => {
                     resetRuleForm();
                     setEditingRule(null);

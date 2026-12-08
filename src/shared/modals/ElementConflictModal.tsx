@@ -81,7 +81,7 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
 
           <div className='space-y-2 pt-1'>
             {/* Option 1: Reload */}
-            <button
+            <button type='button'
               onClick={() => {
                 onReload();
                 onClose();
@@ -102,7 +102,7 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
 
             {/* Option 2: Force Overwrite (if supported) */}
             {onForceOverwrite && (
-              <button
+              <button type='button'
                 onClick={() => {
                   onForceOverwrite();
                   onClose();

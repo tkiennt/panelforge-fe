@@ -160,7 +160,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           </label>
           <div className='grid grid-cols-2 sm:grid-cols-4 gap-2'>
             {STAGES.map((s) => (
-              <button
+              <button type='button'
                 key={s.key}
                 onClick={() => handleStageChange(s.key)}
                 className={`px-3 py-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${

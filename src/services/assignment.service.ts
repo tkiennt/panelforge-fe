@@ -459,9 +459,7 @@ export const assignmentService = {
     }
   },
 
-  // ==========================================
   // Assignment Grid V3 (StageTask × StageTaskLot)
-  // ==========================================
 
   /** ART-06: gỡ cờ Check Balloon Fit của trang (POST /api/chapters/{chapterId}/task-grid/pages/{pageId}/balloon-check/ack) */
   acknowledgeBalloonCheck: async (
@@ -947,9 +945,7 @@ export const assignmentService = {
     }
   },
 
-  // ==========================================
   // Assignment Grid V3 — Clean Cutover (Lát cắt 4)
-  // ==========================================
 
   /** Lấy các lô công việc của người gọi xuyên chương (GET /api/workspaces/{workspaceId}/my-task-lots) */
   /** UIQ-11q: việc của tôi xuyên mọi Studio. */

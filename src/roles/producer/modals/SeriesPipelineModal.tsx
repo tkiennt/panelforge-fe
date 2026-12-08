@@ -410,7 +410,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
       description={`Series: ${seriesTitle}`}
       closeLabel={t('producer.seriesPipelineModal.closeLabel')}
       footer={
-        <button
+        <button type='button'
           onClick={onClose}
           className='px-4 py-2 bg-[#171717] hover:bg-black text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors'
         >
@@ -495,7 +495,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                 <span>{t('producer.seriesPipelineModal.stagesListTitle')}</span>
               </h3>
               {!showAddForm && (
-                <button
+                <button type='button'
                   onClick={() => {
                     resetForm();
                     setShowAddForm(true);
@@ -548,7 +548,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                       value={stageName}
                       onChange={(e) => setStageName(e.target.value)}
                       placeholder={t('producer.seriesPipelineModal.stageNamePlaceholder')}
-                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none'
+                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35'
                     />
                   </div>
 
@@ -562,7 +562,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                         value={stageSlug}
                         onChange={(e) => setStageSlug(e.target.value)}
                         placeholder={t('producer.seriesPipelineModal.slugPlaceholder')}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none font-mono'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 font-mono'
                       />
                     </div>
                   )}
@@ -574,7 +574,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                     <select
                       value={stageRole}
                       onChange={(e) => setStageRole(e.target.value as any)}
-                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none'
+                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35'
                     >
                       <option value=''>{t('producer.seriesPipelineModal.allMembersOption')}</option>
                       {AVAILABLE_ROLES.map((r) => (
@@ -600,7 +600,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                         type='text'
                         value={stageColor}
                         onChange={(e) => setStageColor(e.target.value)}
-                        className='flex-1 px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs font-mono focus:border-studio-accent outline-none'
+                        className='flex-1 px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs font-mono focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35'
                       />
                     </div>
                   </div>
@@ -617,7 +617,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                         setEstimatedDuration(e.target.value ? parseInt(e.target.value, 10) : '')
                       }
                       placeholder='2'
-                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none'
+                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35'
                     />
                   </div>
 
@@ -658,7 +658,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                         id='stageTrackSelect'
                         value={stageTrack}
                         onChange={(e) => setStageTrack(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35'
                       >
                         <option value=''>{t('producer.seriesPipelineModal.trackCommon')}</option>
                         <option value='A'>{t('producer.seriesPipelineModal.trackA')}</option>
@@ -702,7 +702,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                           data-testid='stage-ai-image-tool-select'
                           value={aiImageTool}
                           onChange={(e) => setAiImageTool(e.target.value as AiImageTool)}
-                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs text-studio-ink focus:border-studio-accent outline-none'
+                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs text-studio-ink focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35'
                         >
                           <option value='None'>
                             {t('producer.seriesPipelineModal.aiToolNone')}

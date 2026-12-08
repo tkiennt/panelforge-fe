@@ -1096,7 +1096,7 @@ function AppContent() {
                 roleKey === 'landing' ? !isDemoMode : demoRole === roleKey && isDemoMode;
               return (
                 <div key={roleKey} className='relative group'>
-                  <button
+                  <button type='button'
                     onClick={() => handleEnterDemo(roleKey)}
                     className={`w-9 h-9 rounded-full transition flex items-center justify-center text-sm cursor-pointer ${
                       isActive
