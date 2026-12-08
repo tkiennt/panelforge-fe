@@ -35,7 +35,7 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
-import { Spinner } from '@/shared/ui';
+import { Badge, CountChip, Spinner } from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -1279,11 +1279,11 @@ export const AiAssistPanel: React.FC<Props> = ({
                   <SlidersHorizontal className='h-3.5 w-3.5 text-orange-600' />
                   {t('scriptStudio.aiPanel.optionsToggle')}
                   {activeOptionalCount > 0 && (
-                    <span className='rounded-full bg-orange-100 px-1.5 py-px text-xs font-bold text-orange-700'>
+                    <CountChip>
                       {t('scriptStudio.aiPanel.optionsActiveCount', {
                         count: activeOptionalCount,
                       })}
-                    </span>
+                    </CountChip>
                   )}
                 </span>
                 {showOptions ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -1576,9 +1576,9 @@ export const AiAssistPanel: React.FC<Props> = ({
                 <span className='whitespace-pre-line'>{status.text}</span>
               </div>
               {isScriptWorkflow && run?.status === 'Completed' && runHasPending && (
-                <span className='shrink-0 rounded-full border border-emerald-300 bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-emerald-700'>
+                <Badge tone='success' size='sm' className='shrink-0'>
                   {t('scriptStudio.aiPanel.progress.readyForReview')}
-                </span>
+                </Badge>
               )}
             </div>
           ))}

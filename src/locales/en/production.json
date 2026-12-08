@@ -2588,6 +2588,7 @@
       "title": "Crew",
       "subtitle": "Series crew",
       "manageMembers": "Manage members",
+      "membersListTitle": "Crew members",
       "chapterCrewTitle": "Crew by chapter",
       "chapterCrewNote": "chapters in production",
       "assignBtn": "+ Assign",

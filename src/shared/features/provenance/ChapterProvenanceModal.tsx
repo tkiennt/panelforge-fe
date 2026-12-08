@@ -32,7 +32,7 @@ import {
   type ProvenanceReportResponse,
   type SceneLite,
 } from '@/services/aiAgents.service';
-import { Alert, Badge, EmptyState, Modal, Spinner } from '@/shared/ui';
+import { Alert, Badge, CountChip, EmptyState, Modal, Spinner } from '@/shared/ui';
 import {
   EVENT_LABEL,
   canViewProvenanceReport,
@@ -324,9 +324,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
             <div>
               <div className='flex items-center gap-2'>
                 <h3 className='font-bold text-sm text-studio-ink'>{t('provenance.modalTitle')}</h3>
-                <Badge tone='brand' size='sm'>
-                  CF4
-                </Badge>
+                <span className='text-xs font-mono text-studio-ink-muted'>CF4</span>
               </div>
               <p className='text-xs text-studio-ink-subtle font-medium'>
                 {chapterNumber === undefined
@@ -371,15 +369,9 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                 {tabItem.icon}
                 <span>{tabItem.label}</span>
                 {tabItem.badgeCount !== undefined && tabItem.badgeCount > 0 && (
-                  <span
-                    className={`px-1.5 py-px rounded-full text-xs font-mono ${
-                      isActive
-                        ? 'bg-orange-100 text-orange-800 font-bold'
-                        : 'bg-studio-track/70 text-studio-ink-muted'
-                    }`}
-                  >
+                  <CountChip className='font-mono'>
                     {tabItem.badgeCount}
-                  </span>
+                  </CountChip>
                 )}
               </button>
             );
@@ -1098,14 +1090,19 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     >
                       <div className='flex items-center justify-between gap-2 flex-wrap'>
                         <div className='flex items-center gap-2 flex-wrap'>
-                          <span
-                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full border shadow-2xs ${
-                              RUN_STATUS_STYLE[r.status] ?? RUN_STATUS_STYLE.Queued
-                            }`}
+                          <Badge
+                            size='sm'
+                            tone={
+                              r.status === 'Failed'
+                                ? 'danger'
+                                : r.status === 'Completed'
+                                  ? 'success'
+                                  : 'info'
+                            }
                           >
                             {r.status}
-                          </span>
-                          <span className='text-xs font-bold text-studio-ink bg-studio-paper-pure px-2 py-0.5 rounded-md border border-studio-line-soft'>
+                          </Badge>
+                          <span className='text-xs font-semibold text-studio-ink-muted'>
                             {r.workflowType}
                           </span>
                           <span className='text-xs text-studio-ink-subtle font-mono flex items-center gap-1'>
@@ -1150,25 +1147,24 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         )}
                       </div>
 
-                      <div className='flex items-center gap-2.5 text-xs text-studio-ink-muted font-medium flex-wrap pt-0.5'>
-                        <span className='bg-studio-hover/80 px-2.5 py-0.5 rounded-full text-studio-ink-muted border border-studio-line-soft/60'>
-                          {t('provenance.runs.stepsCount', { count: r.stepCount })}
-                        </span>
-                        <span className='bg-studio-hover/80 px-2.5 py-0.5 rounded-full text-studio-ink-muted border border-studio-line-soft/60'>
-                          {t('provenance.runs.suggestionsCount', { count: r.suggestionCount })}
-                        </span>
-                        <span className='inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200'>
-                          <CheckCircle2 className='w-3 h-3' />{' '}
-                          {t('provenance.runs.acceptedCount', { count: r.acceptedCount })}
-                        </span>
-                        <span className='text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200'>
-                          {t('provenance.runs.rejectedCount', { count: r.rejectedCount })}
+                      <div className='flex items-center gap-2 text-xs text-studio-ink-muted font-medium flex-wrap pt-0.5'>
+                        <span>
+                          {t('provenance.runs.stepsCount', { count: r.stepCount })} ·{' '}
+                          {t('provenance.runs.suggestionsCount', { count: r.suggestionCount })} ·{' '}
+                          <span className='text-emerald-700'>
+                            {t('provenance.runs.acceptedCount', { count: r.acceptedCount })}
+                          </span>{' '}
+                          ·{' '}
+                          <span className='text-rose-700'>
+                            {t('provenance.runs.rejectedCount', { count: r.rejectedCount })}
+                          </span>
                         </span>
                         {r.errorCode && (
-                          <span className='inline-flex items-center gap-1 text-xs text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200 font-mono font-semibold'>
-                            <AlertTriangle className='w-3 h-3 text-rose-500' />
-                            <span>{t('provenance.runs.errorCode', { code: r.errorCode })}</span>
-                          </span>
+                          <Badge tone='danger' size='sm' icon={<AlertTriangle aria-hidden='true' />}>
+                            <span className='font-mono'>
+                              {t('provenance.runs.errorCode', { code: r.errorCode })}
+                            </span>
+                          </Badge>
                         )}
                       </div>
                     </div>

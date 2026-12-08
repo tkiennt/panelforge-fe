@@ -492,13 +492,9 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                                 panel: panelNumber,
                               })}
                             </span>
-                            {hasOpenCr ? (
-                              <Badge tone='danger' size='sm'>
+                            {hasOpenCr && (
+                              <Badge tone='danger' size='sm' icon={<Flag aria-hidden='true' />}>
                                 {t('readerView.hasReworkFlag')}
-                              </Badge>
-                            ) : (
-                              <Badge tone='success' size='sm'>
-                                {t('readerView.matchedBadge')}
                               </Badge>
                             )}
                           </div>

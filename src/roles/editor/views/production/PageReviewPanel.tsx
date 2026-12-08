@@ -6,6 +6,7 @@ import type { ChangeRequestDto } from '@/types/pipeline';
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import type { ReviewLayer, BlockReason } from './pageReviewRules';
 import { Button } from '@/shared/ui/Button';
+import { Badge } from '@/shared/ui/Badge';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { ReasonForm } from '@/shared/components/ReasonForm';
@@ -724,10 +725,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   const p = panels.find((item) => item.id === pid);
                   const num = p?.panelNumber ?? panelNumberMap.get(pid);
                   return (
-                    <span
-                      key={pid}
-                      className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-studio-accent-soft dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800'
-                    >
+                    <Badge key={pid} tone='brand' size='sm'>
                       <span>
                         {num != null
                           ? t('production.review.frameWithNumber', { num }, `Khung ${num}`)
@@ -751,7 +749,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                       >
                         ×
                       </button>
-                    </span>
+                    </Badge>
                   );
                 })}
               </div>

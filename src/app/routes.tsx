@@ -47,8 +47,6 @@ import {
   buildWorkspacePath,
 } from './routePaths';
 import { AuthLayout } from '@/roles/guest/views/AuthLayout';
-import { LoginPage } from '@/roles/guest/views/LoginPage';
-import { RegisterPage } from '@/roles/guest/views/RegisterPage';
 import { useTranslation } from '@/lib/i18n';
 import { Alert, Button } from '@/shared/ui';
 
@@ -712,9 +710,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           path='/login'
           element={
             !isAuthenticated ? (
-              <AuthLayout mode='login'>
-                <LoginPage onLoginSuccess={(res) => onApiLoginSuccess?.(res)} />
-              </AuthLayout>
+              <AuthLayout
+                mode='login'
+                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
+                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+              />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
             )
@@ -725,9 +725,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           path='/register'
           element={
             !isAuthenticated ? (
-              <AuthLayout mode='register'>
-                <RegisterPage onRegisterSuccess={(res) => onRegisterSuccess?.(res)} />
-              </AuthLayout>
+              <AuthLayout
+                mode='register'
+                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
+                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+              />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
             )

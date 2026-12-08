@@ -744,7 +744,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                         {t('bible.spec.fields.artistNotes.label')}
                       </h3>
                     </div>
-                    <span className='inline-flex items-center gap-1 rounded-full bg-studio-hover px-2 py-0.5 text-xs font-medium text-studio-ink-muted'>
+                    <span className='inline-flex items-center gap-1 text-xs text-studio-ink-muted'>
                       <Lock className='h-3 w-3' aria-hidden='true' />
                       {t(
                         'bible.addRevisionModal.writerContentReadOnly',

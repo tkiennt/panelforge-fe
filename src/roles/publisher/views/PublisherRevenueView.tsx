@@ -102,9 +102,9 @@ export const PublisherRevenueView: React.FC = () => {
         title={t('revenue.title')}
         description={t('revenue.subtitle')}
         actions={
-          <Badge tone='neutral' className='font-mono'>
-            {lang === 'en' ? 'Currency: VND' : 'Đơn vị tiền tệ: VND'}
-          </Badge>
+          <span className='text-xs font-mono text-studio-ink-muted'>
+            {lang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}
+          </span>
         }
       />
 

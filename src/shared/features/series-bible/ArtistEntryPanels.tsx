@@ -4,6 +4,7 @@ import { Link, useInRouterContext, useParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { buildSeriesPath } from '@/app/routePaths';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
+import { Badge } from '@/shared/ui';
 
 const cardClass =
   'flex min-w-0 flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm';
@@ -89,17 +90,11 @@ export const ArtistEntryContext: React.FC<{
                       <div className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-line-soft/70 bg-studio-paper-warm/60 p-2'>
                         {label}
                         {!canOpenArtistChapter && (
-                          <span
-                            className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                              u.isCanonSatisfied
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                : 'border-rose-200 bg-rose-50 text-rose-800'
-                            }`}
-                          >
+                          <Badge tone={u.isCanonSatisfied ? 'success' : 'danger'} size='sm'>
                             {u.isCanonSatisfied
                               ? t('bible.detailModal.canonSatisfied')
                               : t('bible.detailModal.notCanonLocked')}
-                          </span>
+                          </Badge>
                         )}
                       </div>
                     )}

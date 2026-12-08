@@ -83,12 +83,18 @@ export const SeriesAiImagesView: React.FC = () => {
         actions={
           <div className='flex flex-wrap items-center gap-3'>
             {aiOn && (
-              <Badge tone='ai' size='sm' data-testid='ai-images-status'>
-                {series?.aiImageLevel === 'SuggestOnly'
-                  ? t('features.aiStudio.switch.legacySuggestShort')
-                  : t('features.aiStudio.switch.on')}
-                {series?.aiImageModel ? ` · ${series.aiImageModel}` : ''}
-              </Badge>
+              <div className='flex items-center gap-2'>
+                <Badge tone='ai' size='sm' data-testid='ai-images-status'>
+                  {series?.aiImageLevel === 'SuggestOnly'
+                    ? t('features.aiStudio.switch.legacySuggestShort')
+                    : t('features.aiStudio.switch.on')}
+                </Badge>
+                {series?.aiImageModel && (
+                  <span className='text-xs font-mono text-studio-ink-muted'>
+                    {series.aiImageModel}
+                  </span>
+                )}
+              </div>
             )}
             {settingsLink}
           </div>

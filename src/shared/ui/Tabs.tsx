@@ -53,7 +53,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
                 : 'text-studio-ink-muted hover:text-studio-ink',
             )}
           >
-            {item.icon && <span className='[&_svg]:size-4'>{item.icon}</span>}
+            {item.icon && <span className='inline-flex shrink-0 items-center [&_svg]:size-4'>{item.icon}</span>}
             <span>{item.label}</span>
             {item.count !== undefined && <CountChip>{item.count}</CountChip>}
           </button>

@@ -842,8 +842,8 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         <div className='flex items-center gap-2'>
                           <span className='font-bold text-studio-ink'>{p.name}</span>
                           {p.isDefault && (
-                            <Badge tone='success' size='sm' className='font-mono'>
-                              DEFAULT
+                            <Badge tone='success' size='sm'>
+                              {t('presets.defaultBadge', 'Mặc định')}
                             </Badge>
                           )}
                         </div>

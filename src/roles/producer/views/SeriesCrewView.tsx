@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { Users, Kanban, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
+import { Button, ButtonLink } from '@/shared/ui/Button';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
@@ -117,26 +118,27 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
         description={series?.title || t('producer.crew.subtitle', 'Nhân sự series')}
         actions={
           readOnly ? (
-            <span className='rounded-full border border-studio-line-soft bg-studio-hover px-2.5 py-1 text-xs text-studio-ink-muted dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'>
+            <span className='inline-flex items-center rounded-full border border-studio-line-soft bg-studio-hover px-2.5 py-1 text-xs text-studio-ink-muted dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'>
               {t('seriesCrew.readOnly', 'Chỉ xem · Producer phân công')}
             </span>
           ) : (
             <div className='flex items-center gap-2'>
-              <Link
+              <ButtonLink
                 to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
-                className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs'
+                variant='secondary'
+                size='sm'
+                leadingIcon={<Kanban className='w-3.5 h-3.5' aria-hidden='true' />}
               >
-                <Kanban className='w-3.5 h-3.5' />
-                <span>{t('producer.crew.workBoard', 'Bảng việc')}</span>
-              </Link>
-              <button
-                type='button'
+                {t('producer.crew.workBoard', 'Bảng việc')}
+              </ButtonLink>
+              <Button
+                variant='secondary'
+                size='sm'
                 onClick={() => setIsMembersModalOpen(true)}
-                className='focus-ring inline-flex items-center gap-1.5 text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition-colors shadow-2xs cursor-pointer'
+                leadingIcon={<Users className='w-3.5 h-3.5' aria-hidden='true' />}
               >
-                <Users className='w-3.5 h-3.5' />
-                <span>{t('producer.crew.manageMembers', 'Quản lý thành viên')}</span>
-              </button>
+                {t('producer.crew.manageMembers', 'Quản lý thành viên')}
+              </Button>
             </div>
           )
         }
@@ -145,20 +147,21 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
 
       {/* Panel 1: Danh sách thành viên series */}
       <Panel
+        flush
         title={t('producer.crew.membersListTitle', 'Danh sách nhân sự')}
         note={t(
           'producer.crew.membersCount',
           { count: seriesMembers.length },
           `${seriesMembers.length} thành viên`,
         )}
-        className='p-0 overflow-x-auto'
       >
         {isMembersLoading ? (
           <div className='py-8 text-center text-sm text-studio-ink-faint'>
             {t('common.loading', 'Đang tải dữ liệu...')}
           </div>
         ) : (
-          <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
+          <div className='overflow-x-auto'>
+            <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
             <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
               <tr>
                 <th scope='col' className='py-2.5 px-4'>
@@ -238,17 +241,16 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
                 })
               )}
             </tbody>
-          </table>
+            </table>
+          </div>
         )}
       </Panel>
 
       {/* Panel 2: Khối lượng theo người */}
       {!workloadForbidden && (
-        <Panel
-          title={t('producer.crew.workload.title', 'Khối lượng theo người')}
-          className='p-0 overflow-x-auto'
-        >
-          <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
+        <Panel flush title={t('producer.crew.workload.title', 'Khối lượng theo người')}>
+          <div className='overflow-x-auto'>
+            <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
             <thead className='text-xs font-semibold text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
               <tr>
                 <th scope='col' className='px-4 py-2.5 font-semibold'>
@@ -291,7 +293,7 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
                       {w.fullName}
                     </td>
                     <td className='px-4 py-2.5 text-studio-ink-muted dark:text-stone-400'>
-                      {w.role}
+                      {workRoleLabel(w.role, lang)}
                     </td>
                     <td className='px-4 py-2.5 text-right font-mono tabular-nums text-studio-ink-muted dark:text-stone-300'>
                       {numberFmt.format(w.open)}
@@ -315,7 +317,8 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
                 ))
               )}
             </tbody>
-          </table>
+            </table>
+          </div>
         </Panel>
       )}
 

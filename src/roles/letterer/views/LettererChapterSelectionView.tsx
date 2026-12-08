@@ -1,7 +1,7 @@
 // src/roles/letterer/views/LettererChapterSelectionView.tsx
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Type, LayoutTemplate, Lock, Clock, CheckCircle2 } from 'lucide-react';
+import { Type, LayoutTemplate, Lock, Clock, CheckCircle2, BookOpen } from 'lucide-react';
 import { PageContainer } from '@/shared/components/PageContainer';
 import { Button, PageHeader, StatusBadge } from '@/shared/ui';
 import {
@@ -11,6 +11,8 @@ import {
 } from '@/shared/features/chapter-list';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
+import { assignmentService } from '@/services/assignment.service';
+import { isOpenTaskLot } from '@/shared/lib/personalWork';
 import { useTranslation } from '@/lib/i18n';
 import { buildLettererDeskUrl } from '@/app/routePaths';
 
@@ -32,8 +34,26 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
 
   const [seriesDetail, setSeriesDetail] = useState<SeriesDetailDto | null>(null);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
+  const [assignedChapterIds, setAssignedChapterIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAssignedChapterIds(new Set());
+    if (!workspaceId || !seriesId) return;
+    let active = true;
+    void assignmentService
+      .getMyTaskLots(workspaceId, { seriesId, includeCompleted: false })
+      .then((lots) => {
+        if (active) {
+          setAssignedChapterIds(new Set(lots.filter(isOpenTaskLot).map((lot) => lot.chapterId)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [workspaceId, seriesId]);
 
   const loadData = useCallback(async () => {
     if (!seriesId) return;
@@ -103,7 +123,12 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
       onShowToast?.(t(`${K}.cannotOpenTitle`), blockReason);
       return;
     }
-    navigate(buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id }));
+    const targetUrl = buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id });
+    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+      (document as any).startViewTransition(() => navigate(targetUrl));
+    } else {
+      navigate(targetUrl);
+    }
   };
 
   // Chương đã nghiệm thu/phát hành ưu tiên nhãn chương; còn lại kịch bản đã khóa thắng trạng thái chương.
@@ -154,25 +179,54 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
         getBlockReason={getBlockReason}
         renderNote={(chapter) => {
           const blockReason = getBlockReason(chapter);
-          return blockReason ? (
-            <div className='truncate text-xs text-amber-800'>{blockReason}</div>
-          ) : null;
+          const mine = assignedChapterIds.has(chapter.id);
+          if (!blockReason && !mine) return null;
+          return (
+            <div className='truncate text-xs'>
+              {mine && (
+                <span className='font-semibold text-studio-accent-text'>
+                  {t('navigation.menu.myWork')}
+                </span>
+              )}
+              {mine && blockReason && <span className='text-studio-ink-faint'> · </span>}
+              {blockReason && <span className='text-amber-800'>{blockReason}</span>}
+            </div>
+          );
         }}
         onOpenChapter={handleSelectChapter}
         renderActions={(chapter) => {
           const blockReason = getBlockReason(chapter);
           return (
-            <Button
-              size='sm'
-              variant='secondary'
-              data-testid={`letterer-open-desk-btn-${chapter.chapterNumber}`}
-              disabled={Boolean(blockReason)}
-              title={blockReason || undefined}
-              leadingIcon={<LayoutTemplate />}
-              onClick={() => handleSelectChapter(chapter)}
-            >
-              {t(`${K}.openDesk`)}
-            </Button>
+            <>
+              <Button
+                size='sm'
+                variant='ghost'
+                data-testid={`letterer-read-chapter-btn-${chapter.chapterNumber}`}
+                title={t('navigation.readChapterTooltip')}
+                aria-label={t('navigation.readChapterBtn')}
+                leadingIcon={<BookOpen className='text-studio-accent-text' />}
+                onClick={() => {
+                  if (workspaceId && seriesId) {
+                    navigate(
+                      `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapter.id}/reader`,
+                    );
+                  }
+                }}
+              >
+                <span className='hidden @5xl:inline'>{t('navigation.readChapterBtn')}</span>
+              </Button>
+              <Button
+                size='sm'
+                variant='secondary'
+                data-testid={`letterer-open-desk-btn-${chapter.chapterNumber}`}
+                disabled={Boolean(blockReason)}
+                title={blockReason || undefined}
+                leadingIcon={<LayoutTemplate />}
+                onClick={() => handleSelectChapter(chapter)}
+              >
+                {t(`${K}.openDesk`)}
+              </Button>
+            </>
           );
         }}
         emptyTitle={t(`${K}.emptySeriesTitle`)}

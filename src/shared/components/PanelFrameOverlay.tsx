@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { AlertTriangle, Eye, ImagePlus, Trash2, UploadCloud } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
+import { Badge } from '@/shared/ui/Badge';
 import type { PanelDto } from '@/types/pipeline';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 
@@ -228,14 +229,17 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
               </button>
             )}
             {isFlagged && (
-              <span
+              <Badge
+                tone='danger'
+                appearance='solid'
+                size='sm'
+                icon={<AlertTriangle aria-hidden='true' />}
                 data-testid={`canvas-panel-flagged-badge-${panelNum}`}
                 title={t('panelFrame.flaggedTitle')}
-                className='absolute top-2 left-9 z-20 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white shadow-2xs pointer-events-none'
+                className='absolute top-2 left-9 z-20 pointer-events-none shadow-2xs'
               >
-                <AlertTriangle className='w-3 h-3 shrink-0' aria-hidden='true' />
-                <span>{t('panelFrame.flaggedBadge')}</span>
-              </span>
+                {t('panelFrame.flaggedBadge')}
+              </Badge>
             )}
             {needsBalloonCheck && (
               <span

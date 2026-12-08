@@ -24,6 +24,8 @@ export interface PanelProps extends Omit<CardProps, 'title'> {
   loading?: boolean;
   /** Số hàng khung xương khi `loading`. */
   skeletonRows?: number;
+  /** Bỏ đệm phần thân (dùng cho bảng tràn mép) nhưng vẫn giữ đệm chuẩn cho thanh tiêu đề. */
+  flush?: boolean;
 }
 
 export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
@@ -38,6 +40,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     tone,
     loading = false,
     skeletonRows = 3,
+    flush = false,
     className,
     children,
     ...props
@@ -53,7 +56,11 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
   let body = children;
   if (loading) {
     body = (
-      <div aria-hidden='true' className='flex flex-col gap-2.5' data-testid='panel-skeleton'>
+      <div
+        aria-hidden='true'
+        className={cn('flex flex-col gap-2.5', flush && 'p-4')}
+        data-testid='panel-skeleton'
+      >
         {Array.from({ length: skeletonRows }, (_, i) => (
           <SkeletonBone key={i} className={cn('h-4', i % 3 === 2 ? 'w-3/5' : 'w-full')} />
         ))}
@@ -68,7 +75,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
       ref={ref}
       tone={tone}
       className={cn(
-        'p-4 min-w-0',
+        flush ? 'p-0 min-w-0' : 'p-4 min-w-0',
         attention && 'border-t-[3px] border-t-studio-accent-dark',
         quiet && 'border-studio-line-soft bg-studio-zone shadow-none',
         className,
@@ -82,7 +89,13 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
         <div
           className={cn(
             'flex items-center justify-between gap-2',
-            quiet ? 'mb-3' : 'pf-panel-head mb-4 pb-3',
+            quiet
+              ? flush
+                ? 'px-4 py-3'
+                : 'mb-3'
+              : flush
+                ? 'pf-panel-head px-4 py-3'
+                : 'pf-panel-head mb-4 pb-3',
             headerClassName,
           )}
           data-emphasis={attention ? 'attention' : undefined}

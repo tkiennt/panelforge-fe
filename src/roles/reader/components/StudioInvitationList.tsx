@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Building2, Check, Clock, Mail, UserRound, X } from 'lucide-react';
-import { Alert, Button, Modal } from '@/shared/ui';
+import { Alert, Button, CountChip, Modal } from '@/shared/ui';
 import type { PendingInvitation } from '@/shared/views/WorkspaceShelfSections';
 import { useTranslation } from '@/lib/i18n';
 import { studioRoleMeta, toStudioRoleId, type StudioRoleId } from './studioRoles';
@@ -75,9 +75,9 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
           >
             <Mail className='w-4 h-4 text-studio-accent-hover' aria-hidden='true' />
             {t('workspace.reader.invitations.title')}
-            <span className='rounded-full bg-studio-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-studio-accent-hover tabular-nums'>
+            <CountChip className='font-mono tabular-nums'>
               {invitations.length}
-            </span>
+            </CountChip>
           </h2>
           <p className='mt-1 text-sm text-studio-ink-muted'>
             {t('workspace.reader.invitations.subtitle')}

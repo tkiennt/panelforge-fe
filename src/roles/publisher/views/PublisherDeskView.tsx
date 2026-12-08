@@ -37,7 +37,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import { Badge, Button, CountChip, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -208,14 +208,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
       <PageHeader
         variant='card'
         icon={<Send className='w-6 h-6' />}
-        title={
-          <span className='inline-flex items-center gap-2 flex-wrap'>
-            <span>{t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}</span>
-            <Badge tone='brand' size='sm' className='font-mono'>
-              STAGE: PUBLISHING
-            </Badge>
-          </span>
-        }
+        title={t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
         description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
           studio:
             workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ?? t('desk.thisStudio'),
@@ -419,9 +412,9 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                   ? t('desk.tableTitlePublished')
                   : t('desk.tableTitleAll')}
             </span>
-            <span className='px-2 py-0.5 rounded-full bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
+            <CountChip className='font-mono'>
               {filteredChapters.length}
-            </span>
+            </CountChip>
           </div>
 
           <SegTabs
@@ -545,28 +538,14 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                         )}
 
                         {chap.status === 'ChapterApproved' && (
-                          <span className='px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border flex items-center gap-1'>
-                            <Clock className='w-3 h-3 text-studio-accent-text' />
-                            <span>{t('desk.badgePending')}</span>
-                          </span>
+                          <Badge tone='brand' size='sm' dot>
+                            {t('desk.badgePending')}
+                          </Badge>
                         )}
                         {chap.status === 'HandedOffAndPublished' && (
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold border flex items-center gap-1 ${
-                              isScheduled
-                                ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            }`}
-                          >
-                            {isScheduled ? (
-                              <Calendar className='w-3 h-3 text-purple-600' />
-                            ) : (
-                              <Sparkles className='w-3 h-3 text-emerald-600' />
-                            )}
-                            <span>
-                              {isScheduled ? t('desk.badgeScheduled') : t('desk.badgePublished')}
-                            </span>
-                          </span>
+                          <Badge tone={isScheduled ? 'info' : 'success'} size='sm' dot>
+                            {isScheduled ? t('desk.badgeScheduled') : t('desk.badgePublished')}
+                          </Badge>
                         )}
                       </div>
 

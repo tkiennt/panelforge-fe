@@ -64,30 +64,30 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
       <div className='flex-1 flex flex-col p-6 overflow-hidden'>
         <div className='flex items-center justify-between mb-4'>
           <h3 className='font-display font-bold text-xl text-studio-ink flex items-center gap-2'>
-            <ImageIcon className='w-5 h-5 text-[#3B82F6]' />
+            <ImageIcon className='w-5 h-5 text-blue-500' />
             Artwork Canvas
           </h3>
           <div className='flex items-center gap-3'>
             {isReadOnly && (
-              <span className='px-2 py-1 bg-[#F3F3F3] text-studio-ink-subtle text-xs font-bold rounded uppercase'>
+              <span className='px-2 py-1 bg-studio-hover text-studio-ink-subtle text-xs font-bold rounded uppercase'>
                 Read-Only
               </span>
             )}
             <div className='flex bg-studio-paper-pure border border-studio-line-soft rounded p-1'>
               <button
                 onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}
-                className='p-1 hover:bg-[#F3F3F3] rounded'
+                className='p-1 hover:bg-studio-hover rounded'
               >
-                <ZoomOut className='w-4 h-4 text-[#555]' />
+                <ZoomOut className='w-4 h-4 text-studio-ink-muted' />
               </button>
               <span className='text-xs font-mono px-2 py-1 flex items-center'>
                 {Math.round(scale * 100)}%
               </span>
               <button
                 onClick={() => setScale((s) => Math.min(3, s + 0.25))}
-                className='p-1 hover:bg-[#F3F3F3] rounded'
+                className='p-1 hover:bg-studio-hover rounded'
               >
-                <ZoomIn className='w-4 h-4 text-[#555]' />
+                <ZoomIn className='w-4 h-4 text-studio-ink-muted' />
               </button>
             </div>
           </div>
@@ -102,7 +102,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
         />
 
         <div
-          className={`flex-1 relative border-2 border-dashed ${fileInfo ? 'border-transparent bg-[#E0E0E0] shadow-inner' : 'border-[#D4D4D4] bg-studio-paper-pure hover:border-[#3B82F6] hover:bg-[#EFF6FF] transition-colors cursor-pointer'} rounded-xl overflow-auto flex items-center justify-center`}
+          className={`flex-1 relative border-2 border-dashed ${fileInfo ? 'border-transparent bg-studio-track shadow-inner' : 'border-studio-line bg-studio-paper-pure hover:border-blue-500 hover:bg-blue-50 transition-colors cursor-pointer'} rounded-xl overflow-auto flex items-center justify-center`}
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           onClick={() => {
@@ -111,7 +111,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
         >
           {!fileInfo ? (
             <div className='flex flex-col items-center justify-center text-studio-ink-faint p-6 text-center'>
-              <div className='w-16 h-16 bg-[#F3F3F3] rounded-full flex items-center justify-center mb-4'>
+              <div className='w-16 h-16 bg-studio-hover rounded-full flex items-center justify-center mb-4'>
                 <UploadCloud className='w-8 h-8 text-studio-ink-muted' />
               </div>
               <p className='font-bold text-studio-ink text-lg mb-1'>
@@ -149,7 +149,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
       {/* Right Panel: Tools & Layers */}
       <div className='w-full md:w-[280px] shrink-0 bg-studio-paper-pure border-l border-studio-line-soft flex flex-col'>
         <div className='p-4 border-b border-studio-line-soft flex items-center gap-2'>
-          <Layers className='w-4 h-4 text-[#3B82F6]' />
+          <Layers className='w-4 h-4 text-blue-500' />
           <h4 className='font-bold text-sm uppercase tracking-wider text-studio-ink'>
             {t('artworkCanvas.artworkInfo')}
           </h4>
@@ -179,7 +179,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
               {!isReadOnly && (
                 <button
                   onClick={() => setFileInfo(null)}
-                  className='w-full py-2 flex items-center justify-center gap-1.5 bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#EF4444] rounded text-xs font-bold transition-colors cursor-pointer'
+                  className='w-full py-2 flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded text-xs font-bold transition-colors cursor-pointer'
                   title={t('artworkCanvas.removeTitle')}
                 >
                   <Trash2 className='w-3.5 h-3.5' /> {t('artworkCanvas.removeButton')}

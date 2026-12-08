@@ -506,7 +506,7 @@ export default function LettererTranslationMode({
         {desk.pageStatuses && !desk.isLoading && !desk.error && (
           <span
             data-testid='translation-chapter-progress'
-            className='rounded-full border border-studio-line-soft/80 bg-studio-paper-warm px-2 py-0.5 font-semibold text-studio-ink-muted'
+            className='text-xs font-medium text-studio-ink-muted'
             title={t('production.lettererTranslate.editionProgressTitle', { lang: langName })}
           >
             {t('production.lettererTranslate.chapterProgress', {
@@ -901,7 +901,8 @@ export default function LettererTranslationMode({
         </>
       )}
       {readOnly && (
-        <span className='inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'>
+        <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-ink-muted'>
+          <Eye className='h-3.5 w-3.5' aria-hidden='true' />
           {t('production.lettererDesk.viewOnly')}
         </span>
       )}

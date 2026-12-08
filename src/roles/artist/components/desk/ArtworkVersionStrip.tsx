@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'luci
 import { translate, useTranslation } from '@/lib/i18n';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
-import { EmptyState, Spinner } from '@/shared/ui';
+import { CountChip, EmptyState, Spinner } from '@/shared/ui';
 
 export interface ArtworkVersionStripProps {
   chapterId: string;
@@ -223,9 +223,9 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           <History className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
           <span>{t('artworkVersions.title')}</span>
           <span className='font-semibold text-studio-ink-subtle'>· {scopeLabel}</span>
-          <span className='px-1.5 py-0.5 rounded-full bg-studio-hover border border-studio-line-soft font-mono text-xs font-semibold text-studio-ink-muted'>
+          <CountChip className='font-mono'>
             {scopedVersions.length}
-          </span>
+          </CountChip>
         </div>
         {isApprovedCell && (
           <span

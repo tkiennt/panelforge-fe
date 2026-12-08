@@ -689,38 +689,40 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 note={t('producer.seriesSettings.languagesOriginalNote', {
                   lang: languageName(originalLang),
                 })}
-                className='p-5 space-y-4 flex flex-col justify-between'
+                className='p-5 flex flex-col'
               >
-                <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
-                  {otherLanguages.map(({ code, nativeName }) => {
-                    const token = getLanguageToken(code);
-                    const isChecked = releaseLangs.includes(code);
+                <div className='flex-1 flex flex-col justify-between gap-4'>
+                  <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
+                    {otherLanguages.map(({ code, nativeName }) => {
+                      const token = getLanguageToken(code);
+                      const isChecked = releaseLangs.includes(code);
 
-                    return (
-                      <label
-                        key={code}
-                        className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
-                      >
-                        <input
-                          type='checkbox'
-                          checked={isChecked}
-                          onChange={() => handleToggleLanguage(code)}
-                          disabled={updateLanguagesMutation.isPending}
-                          className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
-                        />
-                        <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                        <span>{nativeName}</span>
-                      </label>
-                    );
-                  })}
+                      return (
+                        <label
+                          key={code}
+                          className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
+                        >
+                          <input
+                            type='checkbox'
+                            checked={isChecked}
+                            onChange={() => handleToggleLanguage(code)}
+                            disabled={updateLanguagesMutation.isPending}
+                            className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
+                          />
+                          <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
+                          <span>{nativeName}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
+                    {t(
+                      'producer.seriesSettings.languagesDisclaimer',
+                      'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
+                    )}
+                  </p>
                 </div>
-
-                <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
-                  {t(
-                    'producer.seriesSettings.languagesDisclaimer',
-                    'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
-                  )}
-                </p>
               </Panel>
 
               {/* Panel 3: Lưu trữ ảnh */}
@@ -732,41 +734,43 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                     ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
                     : series?.title
                 }
-                className='p-5 space-y-3 flex flex-col justify-between'
+                className='p-5 flex flex-col'
               >
-                <div className='space-y-3'>
-                  <div className='flex items-baseline justify-between'>
-                    <div className='flex items-baseline gap-1.5'>
-                      <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                        {usedGb !== null ? `${usedGb} GB` : '—'}
-                      </span>
-                      <span className='text-xs text-studio-ink-subtle font-mono'>
-                        {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
-                      </span>
+                <div className='flex-1 flex flex-col justify-between gap-3'>
+                  <div className='space-y-3'>
+                    <div className='flex items-baseline justify-between'>
+                      <div className='flex items-baseline gap-1.5'>
+                        <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
+                          {usedGb !== null ? `${usedGb} GB` : '—'}
+                        </span>
+                        <span className='text-xs text-studio-ink-subtle font-mono'>
+                          {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
+                        </span>
+                      </div>
+                      {quotaGb !== null && isAlmostFull && (
+                        <Badge tone='warning'>
+                          {t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')}
+                        </Badge>
+                      )}
                     </div>
-                    {quotaGb !== null && isAlmostFull && (
-                      <Badge tone='warning'>
-                        {t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')}
-                      </Badge>
+
+                    {quotaGb !== null && (
+                      <ProgressBar
+                        value={storageRatioPct}
+                        max={100}
+                        tone={isAlmostFull ? 'warning' : 'info'}
+                        label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
+                      />
                     )}
                   </div>
 
-                  {quotaGb !== null && (
-                    <ProgressBar
-                      value={storageRatioPct}
-                      max={100}
-                      tone={isAlmostFull ? 'warning' : 'info'}
-                      label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-                    />
-                  )}
+                  <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                    {t(
+                      'producer.seriesSettings.storageHint',
+                      'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
+                    )}
+                  </p>
                 </div>
-
-                <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-                  {t(
-                    'producer.seriesSettings.storageHint',
-                    'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
-                  )}
-                </p>
               </Panel>
             </div>
 

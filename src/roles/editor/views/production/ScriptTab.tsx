@@ -29,6 +29,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { Badge } from '@/shared/ui/Badge';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useToast } from '@/shared/context/ToastContext';
 import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
@@ -579,17 +580,11 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                         <span className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
                           {char.name}
                         </span>
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
-                            hasCanon
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                          }`}
-                        >
+                        <Badge tone={hasCanon ? 'success' : 'warning'} size='sm'>
                           {hasCanon
                             ? t('production.scriptTab.canonReady', 'Đã có canon')
                             : t('production.scriptTab.canonMissing', 'Chưa canon')}
-                        </span>
+                        </Badge>
                       </button>
                     );
                   })}

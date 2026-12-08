@@ -24,7 +24,7 @@ import {
 } from '@/services/chapter.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
-import { Spinner } from '@/shared/ui';
+import { Badge, Spinner } from '@/shared/ui';
 
 interface ScriptVersionsDrawerProps {
   chapterId: string;
@@ -304,14 +304,14 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                             #{shortHash(v.contentHash)}
                           </code>
                           {isPushed && (
-                            <span className='rounded-full bg-orange-600 px-1.5 py-px text-xs font-bold text-white'>
+                            <Badge tone='brand' appearance='solid' size='sm'>
                               {t('scriptStudio.versions.pushedBadge')}
-                            </span>
+                            </Badge>
                           )}
                           {isHead && !isPushed && (
-                            <span className='rounded-full border border-studio-line px-1.5 py-px text-xs font-bold text-studio-ink-muted'>
+                            <Badge tone='neutral' size='sm'>
                               {t('scriptStudio.versions.head')}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>

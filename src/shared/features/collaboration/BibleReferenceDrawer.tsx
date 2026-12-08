@@ -16,7 +16,7 @@ import {
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
-import { Drawer, Spinner } from '@/shared/ui';
+import { Badge, Drawer, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface BibleReferenceDrawerProps {
@@ -357,12 +357,11 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
 
                       {/* Canon Locked Badge */}
                       <div className='absolute top-2.5 left-2.5 flex items-center gap-1.5'>
-                        <span className='px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1 shadow-xs'>
-                          <Lock className='w-3 h-3' />
-                          CANON LOCKED
-                        </span>
+                        <Badge tone='warning' size='sm' appearance='solid' icon={<Lock aria-hidden='true' />}>
+                          {t('bibleDrawer.canonLocked', 'Đã khóa chuẩn')}
+                        </Badge>
                         {entry.code && (
-                          <span className='px-2 py-0.5 rounded-full bg-black/80 backdrop-blur-xs text-white text-xs font-mono'>
+                          <span className='px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-white text-xs font-mono'>
                             {entry.code}
                           </span>
                         )}
