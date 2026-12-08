@@ -1,5 +1,6 @@
 {
   "aiAgents": {
+    "thumbnailPreviewAlt": "Thumbnail",
     "workflowMeta": {
       "FullScene": {
         "title": "Full scene",

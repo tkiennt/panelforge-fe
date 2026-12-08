@@ -675,7 +675,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
                     <div>
                       <label className='block font-semibold text-studio-ink mb-1'>
-                        Font Family
+                        {t('producer.seriesPresetsModal.fontFamilyLabel')}
                       </label>
                       <select
                         value={fontFamily}
@@ -730,10 +730,18 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         onChange={(e) => setFontWeight(parseInt(e.target.value, 10) || 400)}
                         className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       >
-                        <option value={400}>Regular (400)</option>
-                        <option value={600}>SemiBold (600)</option>
-                        <option value={700}>Bold (700)</option>
-                        <option value={800}>ExtraBold (800)</option>
+                        <option value={400}>
+                          {t('producer.seriesPresetsModal.fontWeightRegular')}
+                        </option>
+                        <option value={600}>
+                          {t('producer.seriesPresetsModal.fontWeightSemibold')}
+                        </option>
+                        <option value={700}>
+                          {t('producer.seriesPresetsModal.fontWeightBold')}
+                        </option>
+                        <option value={800}>
+                          {t('producer.seriesPresetsModal.fontWeightExtraBold')}
+                        </option>
                       </select>
                     </div>
 
@@ -852,7 +860,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         }}
                         className='p-2 bg-studio-paper-pure rounded-lg border border-studio-line-soft text-studio-ink truncate'
                       >
-                        Sample Manga Dialogue Text
+                        {t('producer.seriesPresetsModal.sampleDialogue')}
                       </div>
 
                       <div className='flex items-center justify-between pt-1 text-xs font-mono text-studio-ink-subtle'>

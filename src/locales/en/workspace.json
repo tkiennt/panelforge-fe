@@ -229,9 +229,9 @@
     "coverAlt": "Cover image for Studio {name}"
   },
   "createModal": {
-    "title": "Create new Studio / workspace",
+    "title": "Create studio",
     "subtitle": "Initialize comic production workspace",
-    "nameLabel": "Studio / Workspace Name",
+    "nameLabel": "Studio name",
     "namePlaceholder": "e.g. Tokyo Ghoul Production Studio",
     "quotaLabel": "Initial Storage Quota (GB)",
     "quotaOptions": {
@@ -270,8 +270,8 @@
       "recipientLabel": "Recipient:",
       "expiresLabel": "Expires:",
       "watermarkBadge": "CONFIDENTIAL & EXCLUSIVE (WATERMARKED)",
-      "handoffTitle": "Open on tablet",
-      "handoffLabel": "Open in App / Scan QR",
+      "handoffTitle": "Open in app",
+      "handoffLabel": "Scan QR for app",
       "feedbackToggleTitle": "Send feedback",
       "feedbackToggleLabel": "Feedback",
       "exitFullscreen": "Exit fullscreen",
@@ -915,6 +915,16 @@
     "openDesk": "Open Workspace"
   },
   "seriesModals": {
+    "formatMangaB5": "Manga B5",
+    "formatWebtoon": "Webtoon",
+    "genreAction": "Action",
+    "genreFantasy": "Fantasy",
+    "genreMystery": "Mystery",
+    "genreHorror": "Horror",
+    "genreSliceOfLife": "Slice of life",
+    "editFormatManga": "Manga (black and white)",
+    "editFormatWebtoon": "Webtoon (vertical scroll)",
+    "editFormatComic": "Comic (color)",
     "coverTitle": "Select cover image",
     "coverHeading": "Select cover for “{title}”",
     "coverDesc": "Choose a built-in system cover image (no upload needed).",
@@ -2468,6 +2478,7 @@
     "noSeriesHint": "The Producer adds you to a series when assigning work.",
     "chaptersInProduction": "{count} chapters in production",
     "myPart": "My part",
-    "openSeries": "Open series"
+    "openSeries": "Open series",
+    "noDue": "No due date"
   }
 }

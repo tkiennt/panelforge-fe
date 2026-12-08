@@ -103,7 +103,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
       </div>
 
       <div className='text-right text-studio-ink-muted dark:text-stone-300 font-medium tabular-nums'>
-        {total > 0 ? `${donePercent}%` : '-'}
+        {total > 0 ? `${donePercent}%` : ''}
       </div>
     </div>
   );

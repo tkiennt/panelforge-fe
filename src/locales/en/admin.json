@@ -1,4 +1,5 @@
 {
+  "optionalPlaceholder": "Optional",
   "translationProviders": {
     "quotaTitle": "Translation limits",
     "characterQuota": "Translation character limit",

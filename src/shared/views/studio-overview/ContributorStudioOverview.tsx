@@ -267,11 +267,13 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                       data-testid={`studio-series-bar-${row.seriesId}`}
                     />
                     <span className='w-24 text-right text-xs tabular-nums text-studio-ink-subtle'>
-                      {row.nextDueDate
-                        ? t('workspace.myWorkHub.due', {
-                            date: formatWorkDeadline(row.nextDueDate, lang),
-                          })
-                        : '—'}
+                      {row.myCells.total === 0
+                        ? null
+                        : row.nextDueDate
+                          ? t('workspace.myWorkHub.due', {
+                              date: formatWorkDeadline(row.nextDueDate, lang),
+                            })
+                          : t('workspace.contributorOverview.noDue')}
                     </span>
                     <ButtonLink
                       to={buildSeriesOverviewUrl(workspaceId, row.seriesId)}

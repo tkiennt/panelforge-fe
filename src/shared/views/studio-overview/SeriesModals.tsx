@@ -269,7 +269,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                   }`}
                 >
                   <div className='flex items-center justify-between'>
-                    <span className='font-semibold text-studio-ink'>Manga B5</span>
+                    <span className='font-semibold text-studio-ink'>
+                      {t('workspace.seriesModals.formatMangaB5')}
+                    </span>
                     <input
                       type='radio'
                       name='format_choice'
@@ -297,7 +299,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                   }`}
                 >
                   <div className='flex items-center justify-between'>
-                    <span className='font-semibold text-studio-ink'>Webtoon</span>
+                    <span className='font-semibold text-studio-ink'>
+                      {t('workspace.seriesModals.formatWebtoon')}
+                    </span>
                     <input
                       type='radio'
                       name='format_choice'
@@ -633,11 +637,21 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 onChange={(e) => onGenreChange(e.target.value)}
                 className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
               >
-                <option value='Action / Sci-Fi'>Action / Sci-Fi</option>
-                <option value='Fantasy / Isekai'>Fantasy / Isekai</option>
-                <option value='Mystery / Detective'>Mystery / Detective</option>
-                <option value='Horror / Supernatural'>Horror / Supernatural</option>
-                <option value='Slice of Life / Drama'>Slice of Life / Drama</option>
+                <option value='Action / Sci-Fi'>
+                  {t('workspace.seriesModals.genreAction')}
+                </option>
+                <option value='Fantasy / Isekai'>
+                  {t('workspace.seriesModals.genreFantasy')}
+                </option>
+                <option value='Mystery / Detective'>
+                  {t('workspace.seriesModals.genreMystery')}
+                </option>
+                <option value='Horror / Supernatural'>
+                  {t('workspace.seriesModals.genreHorror')}
+                </option>
+                <option value='Slice of Life / Drama'>
+                  {t('workspace.seriesModals.genreSliceOfLife')}
+                </option>
               </select>
             </div>
 
@@ -650,9 +664,15 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 onChange={(e) => onFormatChange(e.target.value)}
                 className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
               >
-                <option value='Manga (B&W Standard)'>Manga (B&W Standard)</option>
-                <option value='Webtoon (Vertical Scroll)'>Webtoon (Vertical Scroll)</option>
-                <option value='Comic (Color Format)'>Comic (Color Format)</option>
+                <option value='Manga (B&W Standard)'>
+                  {t('workspace.seriesModals.editFormatManga')}
+                </option>
+                <option value='Webtoon (Vertical Scroll)'>
+                  {t('workspace.seriesModals.editFormatWebtoon')}
+                </option>
+                <option value='Comic (Color Format)'>
+                  {t('workspace.seriesModals.editFormatComic')}
+                </option>
               </select>
             </div>
           </div>

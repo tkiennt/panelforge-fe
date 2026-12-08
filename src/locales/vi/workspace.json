@@ -42,7 +42,7 @@
     "pendingReviews": "{count} chờ duyệt",
     "noPendingReviews": "Chưa có bài chờ duyệt",
     "enterReview": "Vào duyệt",
-    "hubBadge": "Studio Hub",
+    "hubBadge": "Studio của bạn",
     "count": "{count} studio",
     "hint": "Mỗi studio là một Workspace độc lập: series, thành viên và vai trò của bạn được tách riêng.",
     "stats": {
@@ -109,7 +109,7 @@
     "seriesStatLabel": "Bộ truyện",
     "scaleStatLabel": "Quy mô",
     "featuredSeries": "Bộ truyện tiêu biểu:",
-    "enterHub": "Vào Studio Hub",
+    "enterHub": "Vào studio",
     "chapterProgress": {
       "title": "Tiến độ chương",
       "empty": "Chưa có chương đang làm.",
@@ -150,7 +150,7 @@
     "viewList": "Dạng danh sách",
     "viewMode": "Chế độ hiển thị"
   },
-  "hub": "Studio Hub",
+  "hub": "Studio của bạn",
   "loading": "Đang tải danh sách Workspace...",
   "emptyTitle": "Chào mừng đến với PanelForge",
   "emptyDesc": "Bạn chưa thuộc về Studio Workspace nào. Hãy tạo một Studio mới hoặc nhờ Producer gửi lời mời tham gia.",
@@ -229,9 +229,9 @@
     "coverAlt": "Ảnh bìa Studio {name}"
   },
   "createModal": {
-    "title": "Tạo Studio / Workspace mới",
+    "title": "Tạo studio mới",
     "subtitle": "Khởi tạo không gian làm việc sản xuất truyện",
-    "nameLabel": "Tên Studio / Workspace",
+    "nameLabel": "Tên studio",
     "namePlaceholder": "Ví dụ: Tokyo Ghoul Production Studio",
     "quotaLabel": "Dung lượng lưu trữ ban đầu (GB)",
     "quotaOptions": {
@@ -270,8 +270,8 @@
       "recipientLabel": "Người nhận:",
       "expiresLabel": "Hạn:",
       "watermarkBadge": "BẢO MẬT & ĐỘC QUYỀN (WATERMARKED)",
-      "handoffTitle": "Mở trên App / Tablet",
-      "handoffLabel": "Mở trên App / Quét QR",
+      "handoffTitle": "Mở trên ứng dụng",
+      "handoffLabel": "Quét QR mở ứng dụng",
       "feedbackToggleTitle": "Gửi phản hồi",
       "feedbackToggleLabel": "Phản Hồi",
       "exitFullscreen": "Thoát toàn màn hình",
@@ -915,6 +915,16 @@
     "openDesk": "Mở Bàn làm việc"
   },
   "seriesModals": {
+    "formatMangaB5": "Manga khổ B5",
+    "formatWebtoon": "Webtoon",
+    "genreAction": "Hành động",
+    "genreFantasy": "Giả tưởng",
+    "genreMystery": "Trinh thám",
+    "genreHorror": "Kinh dị",
+    "genreSliceOfLife": "Đời thường",
+    "editFormatManga": "Manga (đen trắng)",
+    "editFormatWebtoon": "Webtoon (cuộn dọc)",
+    "editFormatComic": "Comic (màu)",
     "coverTitle": "Chọn ảnh bìa",
     "coverHeading": "Chọn ảnh bìa cho “{title}”",
     "coverDesc": "Chọn một ảnh bìa có sẵn của hệ thống (không cần tải ảnh từ máy).",
@@ -1154,7 +1164,7 @@
       "storageLabel": "Lưu trữ: {used} / {quota}",
       "featuredSeries": "Bộ truyện tiêu biểu:",
       "currentStudio": "Studio đang chọn",
-      "enterStudio": "Vào Studio Hub",
+      "enterStudio": "Vào studio",
       "createNewCard": "Tạo studio mới",
       "createNewDesc": "Khởi tạo Studio riêng biệt với kho lưu trữ, ê-kíp và danh mục xuất bản độc lập",
       "startSetup": "Bắt đầu thiết lập",
@@ -2468,6 +2478,7 @@
     "noSeriesHint": "Producer sẽ thêm bạn vào series khi giao việc.",
     "chaptersInProduction": "{count} chương đang sản xuất",
     "myPart": "Phần của tôi",
-    "openSeries": "Vào series"
+    "openSeries": "Vào series",
+    "noDue": "Chưa có hạn"
   }
 }

@@ -45,6 +45,7 @@ import {
   traceRevision,
 } from './provenanceRules';
 import { PageHistoryPanel } from './PageHistoryPanel';
+import { workRoleLabel } from '@/shared/lib/workDisplay';
 
 type Tab = 'snapshots' | 'provenance' | 'runs' | 'pages';
 type RevisionKindFilter =
@@ -603,10 +604,14 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     <Info className='w-4 h-4 text-amber-600 shrink-0 mt-0.5' />
                     <div>
                       <span className='font-bold'>{t('provenance.report.stageBannerTitle')}</span>{' '}
-                      {t('provenance.report.stageBannerPart1')} <b>Writer</b>
-                      {t('provenance.report.stageBannerPart2')} <b>Artist</b>{' '}
-                      {t('provenance.report.stageBannerPart3')} <b>Letterer</b>{' '}
-                      {t('provenance.report.stageBannerPart4')} <b>Editor</b>{' '}
+                      {t('provenance.report.stageBannerPart1')}{' '}
+                      <b>{workRoleLabel('WRITER', lang)}</b>
+                      {t('provenance.report.stageBannerPart2')}{' '}
+                      <b>{workRoleLabel('ARTIST', lang)}</b>{' '}
+                      {t('provenance.report.stageBannerPart3')}{' '}
+                      <b>{workRoleLabel('LETTERER', lang)}</b>{' '}
+                      {t('provenance.report.stageBannerPart4')}{' '}
+                      <b>{workRoleLabel('EDITOR', lang)}</b>{' '}
                       {t('provenance.report.stageBannerPart5')}
                     </div>
                   </div>

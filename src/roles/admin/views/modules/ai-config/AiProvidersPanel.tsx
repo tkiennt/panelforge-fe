@@ -810,7 +810,7 @@ export const AiProvidersPanel: React.FC<{
                   maxLength={200}
                   value={imageFallbackModel}
                   onChange={(e) => setImageFallbackModel(e.target.value)}
-                  placeholder='Tuỳ chọn'
+                  placeholder={t('admin.optionalPlaceholder')}
                   className={cn(adminFieldClass, 'font-mono')}
                 />
               </AdminField>

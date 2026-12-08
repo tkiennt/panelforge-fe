@@ -366,7 +366,7 @@ export const SuggestionCard: React.FC<Props> = ({
                             ? `/api/series/${seriesId}/bible/assets/${(s.payload as ThumbnailSuggestion).sha256}`
                             : ''
                         }
-                        alt='Thumbnail Preview'
+                        alt={t('aiAgents.thumbnailPreviewAlt')}
                         className='max-w-full max-h-full object-contain'
                       />
                     </div>
