@@ -655,6 +655,8 @@ function AppContent() {
 
       markWorkspaceVerified(null);
       clearCachedWorkspaceState();
+      // Khoá query (['me','work'], ['workspaces','mine']...) không gắn user: bỏ cache để người đăng nhập sau không thấy dữ liệu cũ
+      queryClient.clear();
       localStorage.removeItem('user');
       localStorage.removeItem('userRole');
       localStorage.removeItem('pf_has_session');
@@ -696,7 +698,7 @@ function AppContent() {
     };
     window.addEventListener('auth:unauthorized', onUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
-  }, [navigate, showToast, isAuthenticated, currentUserInfo, t]);
+  }, [navigate, showToast, isAuthenticated, currentUserInfo, t, queryClient]);
 
   // Keyboard shortcut for Command Palette
   useEffect(() => {
@@ -783,6 +785,7 @@ function AppContent() {
     offlineQueueService.clearQueue();
     markWorkspaceVerified(null);
     clearCachedWorkspaceState();
+    queryClient.clear(); // không để dữ liệu của user này lộ sang user đăng nhập sau trên cùng tab
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('userRole');
@@ -818,6 +821,7 @@ function AppContent() {
   const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
     markWorkspaceVerified(null);
     clearCachedWorkspaceState();
+    queryClient.clear(); // phòng khi phiên trước kết thúc mà không qua đăng xuất / hết phiên
     setActiveWorkspace(null);
     setActiveProject(undefined);
     setCurrentWorkspaceRole(null);
