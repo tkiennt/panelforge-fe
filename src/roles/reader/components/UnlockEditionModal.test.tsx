@@ -61,6 +61,16 @@ describe('UnlockEditionModal', () => {
     expect(walletService.unlockChapter).not.toHaveBeenCalled();
   });
 
+  it('rechecks the balance on focus when the reader tops up on mobile', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(2000));
+    renderModal();
+    await screen.findByRole('button', { name: /Nạp thêm/ });
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(8000));
+    fireEvent.focus(window);
+    expect(await screen.findByRole('button', { name: /Mở khóa ·/ })).toBeEnabled();
+    expect(walletService.unlockChapter).not.toHaveBeenCalled();
+  });
+
   it('asks to reload when the price changed (409)', async () => {
     vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(8000));
     vi.mocked(walletService.unlockChapter).mockRejectedValue(

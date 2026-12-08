@@ -51,8 +51,11 @@ export const UnlockEditionModal: React.FC<UnlockEditionModalProps> = ({
       .getMyWallet()
       .then((w) => active && setBalance(w.balanceVnd))
       .catch((err: Error) => active && setError(err.message));
+    const onFocus = () => setBalanceKey((key) => key + 1);
+    window.addEventListener('focus', onFocus);
     return () => {
       active = false;
+      window.removeEventListener('focus', onFocus);
     };
   }, [target, isSignedIn, balanceKey]);
 
