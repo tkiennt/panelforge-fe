@@ -434,7 +434,9 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     )}
                   </div>
                   <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-accent-dark'>
-                    {plan.priceVnd === 0 ? t('workspace.reader.pricing.free') : money.format(plan.priceVnd)}
+                    {plan.priceVnd === 0
+                      ? t('workspace.reader.pricing.free')
+                      : money.format(plan.priceVnd)}
                   </p>
                   <p className='text-xs text-studio-ink-subtle'>
                     {t(
@@ -555,7 +557,9 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     [
                       'comparePrice',
                       (p: StudioPlanDto) =>
-                        p.priceVnd === 0 ? t('workspace.reader.pricing.free') : money.format(p.priceVnd),
+                        p.priceVnd === 0
+                          ? t('workspace.reader.pricing.free')
+                          : money.format(p.priceVnd),
                     ],
                     [
                       'compareStudios',

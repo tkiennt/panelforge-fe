@@ -3,15 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { HardDrive, Package, Sparkles, Wallet } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardBody, CardHeader } from '@/shared/ui';
-import {
-  walletService,
-  type StudioPlanDto,
-  type WalletApiError,
-} from '@/services/wallet.service';
+import { walletService, type StudioPlanDto, type WalletApiError } from '@/services/wallet.service';
 import { formatBytes } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
 
-export const TOP_UP_PLANS_QUERY_KEY = ['studioTopUpPlans'];
+const TOP_UP_PLANS_QUERY_KEY = ['studioTopUpPlans'];
 
 /**
  * OPS-43: gói mua thêm do Admin cấu hình (token AI kịch bản + dung lượng). Mua bằng Ví, tài nguyên cộng thật
@@ -81,7 +77,10 @@ export const TopUpPlansCard: React.FC<{
                 <ul className='flex flex-col gap-1.5 text-sm text-studio-ink-muted'>
                   {plan.storageBytes > 0 && (
                     <li className='flex items-center gap-2'>
-                      <HardDrive className='w-3.5 h-3.5 text-studio-ink-subtle' aria-hidden='true' />
+                      <HardDrive
+                        className='w-3.5 h-3.5 text-studio-ink-subtle'
+                        aria-hidden='true'
+                      />
                       {t('workspace.resources.topUpPlans.storage', {
                         amount: formatBytes(plan.storageBytes, lang),
                       })}
@@ -113,7 +112,9 @@ export const TopUpPlansCard: React.FC<{
                       size='sm'
                       className='w-full'
                       leadingIcon={<Wallet className='w-4 h-4' />}
-                      disabled={balanceVnd == null || (buy.isPending && buy.variables?.id !== plan.id)}
+                      disabled={
+                        balanceVnd == null || (buy.isPending && buy.variables?.id !== plan.id)
+                      }
                       loading={buy.isPending && buy.variables?.id === plan.id}
                       onClick={() => {
                         setMessage(null);

@@ -112,7 +112,8 @@ export const StudioPlansCard: React.FC<{
       !((isOpenStudio && price === 0) || (price >= minPrice && price <= maxPrice)),
     resources: !(storageGb >= 0 && tokenMillions >= 0) || storageGb + tokenMillions <= 0,
     studios:
-      isOpenStudio && !(Number.isInteger(maxStudios) && maxStudios >= 1 && maxStudios <= studiosMax),
+      isOpenStudio &&
+      !(Number.isInteger(maxStudios) && maxStudios >= 1 && maxStudios <= studiosMax),
     description: draft.description.trim().length > descMax,
   };
   const valid = !Object.values(errors).some(Boolean);
@@ -216,7 +217,9 @@ export const StudioPlansCard: React.FC<{
                       )}
                     </td>
                     <td className={`${adminTable.td} font-mono tabular-nums`}>
-                      {plan.priceVnd === 0 ? t('admin.studioPlans.free') : money.format(plan.priceVnd)}
+                      {plan.priceVnd === 0
+                        ? t('admin.studioPlans.free')
+                        : money.format(plan.priceVnd)}
                     </td>
                     <td className={`${adminTable.td} text-xs`}>
                       {plan.maxStudios != null && (

@@ -2175,7 +2175,11 @@
       "tokenMillions": "Token AI (triệu)",
       "shortageTitle": "Thiếu tài nguyên",
       "shortageDesc": "Giảm phần chia, thu bớt từ Studio khác hoặc mua thêm dung lượng và token.",
-      "reallocate": "Chia lại tài nguyên"
+      "reallocate": "Chia lại tài nguyên",
+      "limitTitle": "Đã tạo đủ số Studio của gói",
+      "limitDesc": "Gói hiện tại cho tạo tối đa {max} Studio. Nâng lên gói mở Studio cao hơn để tạo thêm.",
+      "limitDescUnknown": "Gói hiện tại không cho tạo thêm Studio. Nâng lên gói mở Studio cao hơn để tạo thêm.",
+      "upgradePlan": "Xem gói mở Studio"
     },
     "buy": {
       "title": "Mua thêm tài nguyên",

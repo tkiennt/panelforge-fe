@@ -2175,7 +2175,11 @@
       "tokenMillions": "AI tokens (millions)",
       "shortageTitle": "Not enough resources",
       "shortageDesc": "Lower the allocation, take some back from another studio, or buy more storage and tokens.",
-      "reallocate": "Reallocate resources"
+      "reallocate": "Reallocate resources",
+      "limitTitle": "Studio limit reached",
+      "limitDesc": "Your current plan allows up to {max} Studios. Move to a higher open Studio plan to create more.",
+      "limitDescUnknown": "Your current plan does not allow another Studio. Move to a higher open Studio plan to create more.",
+      "upgradePlan": "See open Studio plans"
     },
     "buy": {
       "title": "Buy more resources",

@@ -28,13 +28,19 @@ const plan = (over: Partial<StudioPlanDto>): StudioPlanDto => ({
   maxStudios: null,
   ...over,
 });
-const money = new Intl.NumberFormat('vi', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat('vi', {
+  style: 'currency',
+  currency: 'VND',
+  maximumFractionDigits: 0,
+});
 
 const renderCard = (balanceVnd: number | null) => {
   const onBought = vi.fn();
   render(
     <MemoryRouter>
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <TopUpPlansCard balanceVnd={balanceVnd} money={money} onBought={onBought} />
       </QueryClientProvider>
     </MemoryRouter>,
@@ -72,7 +78,9 @@ describe('TopUpPlansCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mua bằng Ví' }));
 
-    await waitFor(() => expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('combo', 50_000));
+    await waitFor(() =>
+      expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('combo', 50_000),
+    );
     expect(onBought).toHaveBeenCalledWith(10_000);
     expect(await screen.findByText(/kho đã được cộng/)).toBeInTheDocument();
   });

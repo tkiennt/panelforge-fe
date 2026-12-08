@@ -93,7 +93,9 @@ describe('StudioPlansCard', () => {
     expect(within(openSection).getByText('7')).toBeInTheDocument();
     expect(within(openSection).queryByText('Combo')).not.toBeInTheDocument();
     expect(within(topUpSection).getByText('Combo')).toBeInTheDocument();
-    expect(within(topUpSection).queryByText(/Studio$/, { selector: 'div' })).not.toBeInTheDocument();
+    expect(
+      within(topUpSection).queryByText(/Studio$/, { selector: 'div' }),
+    ).not.toBeInTheDocument();
   });
 
   it('creates a free open Studio plan with a studio count', async () => {
@@ -106,13 +108,20 @@ describe('StudioPlansCard', () => {
     fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Miễn phí' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '0' } });
     fireEvent.change(screen.getByLabelText(/Số Studio tối đa/), { target: { value: '1' } });
-    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), { target: { value: '0.2' } });
+    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), {
+      target: { value: '0.2' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
 
     await waitFor(() =>
       expect(adminService.saveStudioPlan).toHaveBeenCalledWith(
         null,
-        expect.objectContaining({ kind: 'OpenStudio', priceVnd: 0, maxStudios: 1, aiTokens: 200_000 }),
+        expect.objectContaining({
+          kind: 'OpenStudio',
+          priceVnd: 0,
+          maxStudios: 1,
+          aiTokens: 200_000,
+        }),
       ),
     );
   });
@@ -151,7 +160,9 @@ describe('StudioPlansCard', () => {
     fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Studio' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '499000' } });
     fireEvent.change(screen.getByLabelText('Lưu trữ (GB)'), { target: { value: '20' } });
-    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), {
+      target: { value: '5' },
+    });
     fireEvent.click(screen.getByLabelText('Đánh dấu Phổ biến'));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
 

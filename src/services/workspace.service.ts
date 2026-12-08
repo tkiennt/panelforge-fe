@@ -307,10 +307,9 @@ export const workspaceService = {
       const response = await axiosClient.post('/Workspaces', request);
       return response.data;
     } catch (error: any) {
-      if (error?.response?.data?.code === 'INSUFFICIENT_STUDIO_RESOURCES') {
-        throw Object.assign(new Error(error.response.data.message), {
-          code: 'INSUFFICIENT_STUDIO_RESOURCES',
-        });
+      const code = error?.response?.data?.code;
+      if (code === 'INSUFFICIENT_STUDIO_RESOURCES' || code === 'STUDIO_LIMIT_REACHED') {
+        throw Object.assign(new Error(error.response.data.message), { code });
       }
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.createFailed')),

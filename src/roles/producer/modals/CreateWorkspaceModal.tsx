@@ -5,6 +5,7 @@ import { workspaceService } from '@/services/workspace.service';
 import {
   BYTES_PER_GB,
   INSUFFICIENT_STUDIO_RESOURCES,
+  STUDIO_LIMIT_REACHED,
   TOKENS_PER_UNIT,
   studioResourcesService,
   type StudioResourcesDto,
@@ -36,6 +37,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   const [storageGb, setStorageGb] = useState<string | null>(null);
   const [tokenMillions, setTokenMillions] = useState<string | null>(null);
   const [shortage, setShortage] = useState(false);
+  // OPS-43: server trả STUDIO_LIMIT_REACHED khi đã đủ số Studio của gói (kho tải chậm hoặc vừa đổi ở tab khác).
+  const [limitHit, setLimitHit] = useState(false);
   // Hộp tạo Studio còn được mở từ GlobalModals (ngoài QueryClientProvider) nên tự tải, không dùng useQuery.
   const [resources, setResources] = useState<StudioResourcesDto | null>(null);
   const loadResources = useCallback(() => {
@@ -62,7 +65,10 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   const overPool =
     !!pool && (gbValue > remainingGb + 1e-9 || millionsValue > remainingMillions + 1e-9);
   const poolEmpty = !!pool && (remainingGb < 0.1 || remainingMillions < 0.1);
-  const showShortage = overPool || poolEmpty || shortage;
+  const maxStudios = pool?.maxStudios ?? null;
+  const limitReached =
+    limitHit || (maxStudios != null && (resources?.studios.length ?? 0) >= maxStudios);
+  const showShortage = !limitReached && (overPool || poolEmpty || shortage);
   const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +110,13 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       onClose();
     } catch (err: unknown) {
       console.error('Lỗi khi tạo Workspace:', err);
-      if ((err as { code?: string })?.code === INSUFFICIENT_STUDIO_RESOURCES) {
+      const code = (err as { code?: string })?.code;
+      if (code === STUDIO_LIMIT_REACHED) {
+        setLimitHit(true);
+        loadResources();
+        return;
+      }
+      if (code === INSUFFICIENT_STUDIO_RESOURCES) {
         setShortage(true);
         loadResources();
       }
@@ -133,6 +145,33 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           <div className='p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed'>
             {error}
           </div>
+        )}
+
+        {limitReached && (
+          <Alert
+            tone='warning'
+            className='text-xs'
+            data-testid='create-studio-limit'
+            title={t('workspace.resources.create.limitTitle')}
+          >
+            <p>
+              {maxStudios != null
+                ? t('workspace.resources.create.limitDesc', { max: maxStudios })
+                : t('workspace.resources.create.limitDescUnknown')}
+            </p>
+            <div className='mt-2'>
+              <button
+                type='button'
+                onClick={() => {
+                  onClose();
+                  navigate('/catalog/pricing');
+                }}
+                className='focus-ring px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold cursor-pointer'
+              >
+                {t('workspace.resources.create.upgradePlan')}
+              </button>
+            </div>
+          </Alert>
         )}
 
         <div className='flex flex-col gap-1'>
@@ -246,7 +285,9 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           </button>
           <button
             type='submit'
-            disabled={loading || !name.trim() || allocationInvalid || overPool || poolEmpty}
+            disabled={
+              loading || !name.trim() || limitReached || allocationInvalid || overPool || poolEmpty
+            }
             className='px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors'
           >
             {loading ? (

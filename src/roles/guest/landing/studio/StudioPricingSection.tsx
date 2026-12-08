@@ -214,10 +214,16 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                     </h3>
                     <p className='mt-2 flex flex-wrap items-baseline gap-x-2'>
                       <span className='font-serif text-3xl font-bold tabular-nums text-studio-accent-hover'>
-                        {plan.priceVnd === 0 ? t('portal.pricing.planFree') : money.format(plan.priceVnd)}
+                        {plan.priceVnd === 0
+                          ? t('portal.pricing.planFree')
+                          : money.format(plan.priceVnd)}
                       </span>
                       <span className='text-sm text-studio-ink-subtle'>
-                        {t(plan.priceVnd === 0 ? 'portal.pricing.planFreeOnce' : 'portal.pricing.oneTime')}
+                        {t(
+                          plan.priceVnd === 0
+                            ? 'portal.pricing.planFreeOnce'
+                            : 'portal.pricing.oneTime',
+                        )}
                       </span>
                     </p>
                     {plan.description && (
@@ -253,7 +259,11 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                         trailingIcon={<ChevronRight className='w-4 h-4' />}
                         onClick={() => onBuyPlan(plan.id)}
                       >
-                        {t(plan.priceVnd === 0 ? 'portal.pricing.planFreeCta' : 'portal.pricing.buyCta')}
+                        {t(
+                          plan.priceVnd === 0
+                            ? 'portal.pricing.planFreeCta'
+                            : 'portal.pricing.buyCta',
+                        )}
                       </Button>
                     </div>
                   </Reveal>

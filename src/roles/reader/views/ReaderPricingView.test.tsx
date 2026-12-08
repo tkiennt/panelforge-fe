@@ -37,7 +37,13 @@ const plan = (over: Partial<StudioPlanDto> = {}): StudioPlanDto => ({
   ...over,
 });
 const FREE = plan({ id: 'plan-free', name: 'Miễn phí', priceVnd: 0, maxStudios: 1, sortOrder: 0 });
-const TOPUP = plan({ id: 'plan-topup', name: 'Combo thêm', kind: 'TopUp', maxStudios: null, priceVnd: 50_000 });
+const TOPUP = plan({
+  id: 'plan-topup',
+  name: 'Combo thêm',
+  kind: 'TopUp',
+  maxStudios: null,
+  priceVnd: 50_000,
+});
 const PRO = plan({
   id: 'plan-pro',
   name: 'Chuyên nghiệp',
@@ -102,7 +108,13 @@ describe('ReaderPricingView', () => {
     vi.mocked(walletService.getStudioPlans).mockResolvedValue([FREE, plan(), TOPUP]);
     vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
     vi.mocked(walletService.purchaseStudioPlan).mockResolvedValue(
-      purchased({ planId: 'plan-free', priceVnd: 0, remainingBalanceVnd: 0, orderCode: '', maxStudios: 1 }),
+      purchased({
+        planId: 'plan-free',
+        priceVnd: 0,
+        remainingBalanceVnd: 0,
+        orderCode: '',
+        maxStudios: 1,
+      }),
     );
     const { onStudioUnlocked } = renderView();
 
@@ -114,7 +126,9 @@ describe('ReaderPricingView', () => {
     fireEvent.click(within(free).getByRole('button', { name: 'Dùng miễn phí' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Mua gói' }));
 
-    await waitFor(() => expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('plan-free', 0));
+    await waitFor(() =>
+      expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('plan-free', 0),
+    );
     await waitFor(() => expect(onStudioUnlocked).toHaveBeenCalled());
   });
 
