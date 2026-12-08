@@ -164,8 +164,8 @@
   },
   "serverConnectionError": "Không thể kết nối đến máy chủ.",
   "refresh": "Làm mới",
-  "clearFilter": "Xóa bộ lọc",
-  "errorTitle": "Đã xảy ra lỗi",
+  "clearFilter": "Xoá bộ lọc",
+  "errorTitle": "Thao tác chưa hoàn tất",
   "dashboard": {
     "status": {
       "todo": "Chưa làm",

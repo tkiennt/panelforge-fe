@@ -789,7 +789,7 @@
       "defaultContent": "Lời thoại mới...",
       "added": "Đã thêm bóng thoại",
       "cannotEditOriginal": "Không sửa được chữ gốc",
-      "cannotEditOriginalDesc": "Bóng này gắn với dòng kịch bản đã duyệt (BR-05). Hãy sửa trong kịch bản, hoặc chọn ngôn ngữ dịch để nhập bản dịch.",
+      "cannotEditOriginalDesc": "Bóng này gắn với dòng kịch bản đã duyệt. Hãy sửa trong kịch bản, hoặc chọn ngôn ngữ dịch để nhập bản dịch.",
       "reloaded": "Đã tải lại",
       "reloadedElementDesc": "Phần tử vừa được chỉnh sửa từ nơi khác.",
       "saveContentFailed": "Không lưu được nội dung",

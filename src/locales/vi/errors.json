@@ -14,7 +14,7 @@
   "ERR_CHAPTER_LOCKED": "Chương đã bị khóa hoặc đang chờ duyệt.",
   "CHAPTER_LOCKED": "Chương đã bị khóa hoặc đang chờ duyệt.",
   "ERR_CONFLICT": "Xung đột phiên bản. Dữ liệu bị người khác cập nhật, hãy tải lại trang.",
-  "CONFLICT": "Dữ liệu đã bị thay đổi bởi người khác, vui lòng tải lại.",
+  "CONFLICT": "Dữ liệu vừa được người khác cập nhật. Tải lại trang để tiếp tục.",
   "PAGE_APPROVED": "Trang đã được duyệt nên không sửa thẳng được. Cần Editor hoặc Producer mở lại trang trước.",
   "pageApproved": {
     "title": "Trang đã được duyệt",
@@ -35,15 +35,15 @@
   "NO_SCRIPT": "Phân cảnh chưa có kịch bản để xử lý.",
   "SCENE_HAS_PAGES": "Phân cảnh này đã được phân trang/khung trước đó.",
   "SCRIPT_FROZEN": "Kịch bản của chương đã đóng băng.",
-  "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu chưa lưu thành phiên bản. Hãy bấm Lưu (Ctrl+S) trước rồi gửi duyệt lại.",
+  "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu. Bấm Lưu (Ctrl+S) trước khi gửi duyệt.",
   "SCENE_LINES_LINKED": "Phân cảnh có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",
   "NO_LAYOUT": "Chưa có bố cục phân khung cho công đoạn này.",
   "NO_PANELS": "Chưa có khung tranh nào được tạo trên trang.",
   "NO_DIALOGUE": "Chưa có dòng lời thoại nào để xử lý bóng thoại.",
   "SCENE_REQUIRED": "Cần chọn một phân cảnh cụ thể.",
-  "RATE_LIMIT_EXCEEDED": "Quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.",
-  "ERR_INTERNAL_SERVER_ERROR": "Lỗi máy chủ nội bộ. Hệ thống gặp sự cố, hãy thử lại sau ít phút.",
-  "INTERNAL_SERVER_ERROR": "Đã xảy ra lỗi hệ thống, vui lòng thử lại sau.",
+  "RATE_LIMIT_EXCEEDED": "Quá nhiều yêu cầu. Chờ vài phút rồi thử lại.",
+  "ERR_INTERNAL_SERVER_ERROR": "Lỗi máy chủ nội bộ. Hệ thống gặp sự cố, thử lại sau ít phút.",
+  "INTERNAL_SERVER_ERROR": "Hệ thống đang gặp sự cố. Thử lại sau ít phút.",
   "unknown": "Lỗi ngoài dự kiến. Không thể hoàn tất thao tác, hãy tải lại trang.",
   "services": {
     "assignment": {
@@ -129,7 +129,7 @@
       "layerNarration": "Hộp dẫn chuyện (Narration)",
       "layerSfx": "Hiệu ứng âm thanh (SFX)",
       "layerKeyArt": "Vùng tranh chính (Key Art)",
-      "versionConflict": "Xung đột phiên bản phần tử (ELEMENT_VERSION_CONFLICT). Phần tử đã được chỉnh sửa bởi thao tác khác.",
+      "versionConflict": "Phần tử vừa bị chỉnh sửa bởi thao tác khác. Tải lại để lấy bản mới nhất.",
       "forbidden": "Phần này thuộc việc của người khác / đang chờ duyệt",
       "conflict": "Xung đột phiên bản (409 Conflict). Vui lòng tải lại dữ liệu.",
       "notFound": "Không tìm thấy Page hoặc Element.",
@@ -310,7 +310,7 @@
       "emailHealthLoadFailed": "Không tải được trạng thái gửi email."
     },
     "auth": {
-      "unauthorized": "Phiên đăng nhập đã hết hạn hoặc token không hợp lệ (401 Unauthorized). Vui lòng đăng nhập lại.",
+      "unauthorized": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
       "forbidden": "Bạn không có quyền thực hiện thao tác này (403 Forbidden).",
       "getMeFailed": "Không thể lấy thông tin người dùng hiện tại",
       "loginFailed": "Đăng nhập thất bại",

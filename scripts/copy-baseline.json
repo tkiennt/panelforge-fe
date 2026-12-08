@@ -19,9 +19,6 @@
     "en:admin:resources.validation.reasonRequired": [
       "filler"
     ],
-    "en:admin:users.assignModal.adminDesc": [
-      "internalCode"
-    ],
     "en:artist:chapterSelection.blockPreProduction": [
       "filler"
     ],
@@ -55,9 +52,6 @@
     "en:artist:keepOut.tryAgainLater": [
       "filler"
     ],
-    "en:artist:lettering.balloons.cannotEditOriginalDesc": [
-      "internalCode"
-    ],
     "en:artist:lettering.balloons.tryAgainLater": [
       "filler"
     ],
@@ -66,9 +60,6 @@
     ],
     "en:bible:addRevisionModal.uploadSuccessText": [
       "successWord"
-    ],
-    "en:bible:detailModal.gate1Warning": [
-      "internalCode"
     ],
     "en:bible:detailModal.replySuccessDesc": [
       "successWord"
@@ -94,75 +85,6 @@
     "en:bible:view.saveRevisionSuccessSupersede": [
       "successWord"
     ],
-    "en:bible:view.workflowNotice": [
-      "internalCode"
-    ],
-    "en:collaboration:artworkPanel.panelUploadNotAllowedError": [
-      "filler"
-    ],
-    "en:collaboration:myWork.artistOverview.noActiveProductionDesc": [
-      "filler"
-    ],
-    "en:collaboration:rules.chapterReadOnlyMessage": [
-      "internalCode"
-    ],
-    "en:collaboration:taskGrid.rejectCommentPlaceholder": [
-      "internalCode"
-    ],
-    "en:collaboration:taskGrid.selfReviewLocked": [
-      "internalCode"
-    ],
-    "en:common:auth.errEmailInvalid": [
-      "filler"
-    ],
-    "en:common:auth.errEmailRequired": [
-      "filler"
-    ],
-    "en:common:auth.errPasswordRequired": [
-      "filler"
-    ],
-    "en:common:components.errorBoundary.unknownError": [
-      "vagueError"
-    ],
-    "en:common:components.teamInvite.inviteError": [
-      "filler"
-    ],
-    "en:common:errorOccurred": [
-      "vagueError"
-    ],
-    "en:common:messages.saveSuccess": [
-      "successWord"
-    ],
-    "en:common:modals.autoAssign.toastSuccessTitle": [
-      "successWord"
-    ],
-    "en:common:modals.previewLinks.br09NoteTitle": [
-      "internalCode"
-    ],
-    "en:common:modals.previewLinks.createdBannerTitle": [
-      "successWord"
-    ],
-    "en:common:modals.previewLinks.tryAgainLater": [
-      "filler"
-    ],
-    "en:errors:CONFLICT": [
-      "filler"
-    ],
-    "en:errors:INTERNAL_SERVER_ERROR": [
-      "filler"
-    ],
-    "en:errors:RATE_LIMIT_EXCEEDED": [
-      "filler"
-    ],
-    "en:errors:services.aiAgents.busy": [
-      "filler"
-    ],
-    "en:errors:services.aiAgents.invalidOutput": [
-      "filler"
-    ],
-    "en:errors:services.auth.unauthorized": [
-      "filler"
-    ],
     "en:errors:services.element.conflict": [
       "filler"
     ],
@@ -183,9 +105,6 @@
     ],
     "en:features:aiAgents.suggestionCard.blockingFindingsWarning": [
       "filler"
-    ],
-    "en:features:productionWorkspace.taskEditor.submitBr19Title": [
-      "internalCode"
     ],
     "en:landing:auth.errConfirmPasswordRequired": [
       "filler"
@@ -241,20 +160,8 @@
     "en:members:studioInviteModal.toastSuccessTitle": [
       "successWord"
     ],
-    "en:navigation:app.loginSuccessTitle": [
-      "successWord"
-    ],
-    "en:navigation:app.sessionExpiredDesc": [
-      "filler"
-    ],
-    "en:notifications:types.ChapterPublished": [
-      "successWord"
-    ],
     "en:pipeline:dependencyGraph.rule1Prefix": [
       "filler"
-    ],
-    "en:pipeline:dependencyGraph.rulesTitle": [
-      "internalCode"
     ],
     "en:pipeline:pipelineConfig.errorEmptyName": [
       "filler"
@@ -264,9 +171,6 @@
     ],
     "en:pipeline:producer.seriesPipelineModal.stageNameRequired": [
       "filler"
-    ],
-    "en:pipeline:producer.seriesPipelineModal.trackLabel": [
-      "internalCode"
     ],
     "en:pipeline:producer.seriesPipelineModal.updateSuccessTitle": [
       "successWord"
@@ -282,9 +186,6 @@
     ],
     "en:pipeline:taskGridV3.requestChangesRequired": [
       "filler"
-    ],
-    "en:pipeline:taskGridV3.requestChangesTooltip": [
-      "internalCode"
     ],
     "en:production:contributorFrame.writerCanDraft": [
       "filler"
@@ -312,9 +213,6 @@
     ],
     "en:production:producer.chapterEditionsModal.reopenReasonRequiredDesc": [
       "filler"
-    ],
-    "en:production:producer.chapterEditionsModal.subtitle": [
-      "internalCode"
     ],
     "en:production:producer.createAssignmentModal.assigneeRequiredError": [
       "filler"
@@ -382,9 +280,6 @@
     "en:production:producer.seriesPipelineModal.stageNameRequired": [
       "filler"
     ],
-    "en:production:producer.seriesPipelineModal.trackLabel": [
-      "internalCode"
-    ],
     "en:production:producer.seriesPipelineModal.updateSuccessTitle": [
       "successWord"
     ],
@@ -394,9 +289,6 @@
     "en:production:producer.seriesPresetsModal.characterRequired": [
       "filler"
     ],
-    "en:production:producer.seriesPresetsModal.consistencyDesc": [
-      "internalCode"
-    ],
     "en:production:producer.seriesPresetsModal.legacyRuleTypeNotice": [
       "filler"
     ],
@@ -405,9 +297,6 @@
     ],
     "en:production:producer.seriesPresetsModal.patternRequired": [
       "filler"
-    ],
-    "en:production:producer.seriesPresetsModal.typographyDesc": [
-      "internalCode"
     ],
     "en:production:review.approveSuccessTitleWithPage": [
       "successWord"
@@ -420,9 +309,6 @@
     ],
     "en:production:review.taskGridErrorDesc": [
       "filler"
-    ],
-    "en:production:review.triageIgnorePrompt": [
-      "internalCode"
     ],
     "en:production:review.unsavedDraft.description": [
       "filler"
@@ -441,9 +327,6 @@
     ],
     "en:production:scriptStudio.lifecycle.submitConfirmBody": [
       "filler"
-    ],
-    "en:production:seriesChaptersModal.editionsTooltip": [
-      "internalCode"
     ],
     "en:production:seriesChaptersModal.genericErrorDesc": [
       "vagueError"
@@ -496,26 +379,11 @@
     "en:review:chapterReview.form.missingFields": [
       "filler"
     ],
-    "en:review:chapterReview.gate2GridCommentPlaceholder": [
-      "internalCode"
-    ],
-    "en:review:chapterReview.gate2GridSelfReviewLocked": [
-      "internalCode"
-    ],
-    "en:review:desk.antiSelfApproval": [
-      "internalCode"
-    ],
-    "en:review:desk.kpiFourEyes": [
-      "internalCode"
-    ],
     "en:review:desk.selfSubmissionNotice": [
       "filler"
     ],
     "en:review:desk.toast.fourEyesDesc": [
       "filler"
-    ],
-    "en:review:desk.toast.fourEyesTitle": [
-      "internalCode"
     ],
     "en:review:readerView.roles.writer.readOnlyNotice": [
       "filler"
@@ -525,9 +393,6 @@
     ],
     "en:review:scriptReview.lifecycle.draftNotice": [
       "filler"
-    ],
-    "en:review:seriesReader.reworkModal.reasonLabel": [
-      "internalCode"
     ],
     "en:review:seriesReader.toast.actionFailed": [
       "filler"
@@ -540,12 +405,6 @@
     ],
     "en:workspace:editorReviewQueue.loadErrorDesc": [
       "filler"
-    ],
-    "en:workspace:governance.auditTitle": [
-      "internalCode"
-    ],
-    "en:workspace:notices.adminBanner": [
-      "internalCode"
     ],
     "en:workspace:overviewView.updateSeriesSuccessTitle": [
       "successWord"
@@ -580,12 +439,6 @@
     "en:workspace:reader.welcome.stillReaderDesc": [
       "filler"
     ],
-    "en:workspace:seriesModals.multilingualHeading": [
-      "internalCode"
-    ],
-    "en:workspace:shelf.adminRestrictionDesc": [
-      "internalCode"
-    ],
     "en:workspace:shelf.loadError": [
       "filler"
     ],
@@ -598,14 +451,8 @@
     "en:workspace:studioHub.createStudio.successToastTitle": [
       "successWord"
     ],
-    "en:writer:editorView.conflictModalTitle": [
-      "internalCode"
-    ],
     "en:writer:editorView.lineAddSuccessTitle": [
       "successWord"
-    ],
-    "en:writer:editorView.lineModalCreateTitle": [
-      "internalCode"
     ],
     "en:writer:editorView.lineUpdateSuccessTitle": [
       "successWord"
@@ -613,22 +460,13 @@
     "en:writer:editorView.reorderSuccessDesc": [
       "successWord"
     ],
-    "en:writer:scriptEditor.addLineModalTitle": [
-      "internalCode"
-    ],
     "en:writer:scriptEditor.addSuccessTitle": [
       "successWord"
-    ],
-    "en:writer:scriptEditor.conflictModalTitle": [
-      "internalCode"
     ],
     "en:writer:scriptEditor.reorderSuccessDesc": [
       "successWord"
     ],
     "en:writer:scriptEditor.updateSuccessTitle": [
-      "successWord"
-    ],
-    "en:writer:scriptImport.fileLoadedDesc": [
       "successWord"
     ],
     "vi:admin:aiConfig.providers.validationApiKey": [
@@ -661,9 +499,6 @@
     "vi:admin:translationProviders.probeOk": [
       "successWord"
     ],
-    "vi:admin:users.assignModal.adminDesc": [
-      "internalCode"
-    ],
     "vi:artist:deskView.batchSubmitSuccessDesc": [
       "successWord"
     ],
@@ -682,9 +517,6 @@
     "vi:artist:keepOut.conflictTitle": [
       "filler"
     ],
-    "vi:artist:lettering.balloons.cannotEditOriginalDesc": [
-      "internalCode"
-    ],
     "vi:artist:pageDetailModal.approveToastTitle": [
       "successWord"
     ],
@@ -693,9 +525,6 @@
     ],
     "vi:bible:defineStub.detailAlertDescWriter": [
       "filler"
-    ],
-    "vi:bible:detailModal.gate1Warning": [
-      "internalCode"
     ],
     "vi:bible:detailModal.replySuccessDesc": [
       "successWord"
@@ -721,66 +550,8 @@
     "vi:bible:view.saveRevisionSuccessSupersede": [
       "successWord"
     ],
-    "vi:bible:view.workflowNotice": [
-      "internalCode"
-    ],
-    "vi:collaboration:rules.chapterReadOnlyMessage": [
-      "internalCode"
-    ],
-    "vi:collaboration:taskGrid.rejectCommentPlaceholder": [
-      "internalCode"
-    ],
-    "vi:collaboration:taskGrid.selfReviewLocked": [
-      "internalCode"
-    ],
-    "vi:common:auth.resetSuccessNotice": [
-      "successWord"
-    ],
-    "vi:common:components.errorBoundary.defaultTitle": [
-      "vagueError"
-    ],
-    "vi:common:components.errorBoundary.unknownError": [
-      "vagueError"
-    ],
-    "vi:common:errorOccurred": [
-      "vagueError"
-    ],
-    "vi:common:messages.saveSuccess": [
-      "successWord"
-    ],
-    "vi:common:modals.autoAssign.toastSuccessTitle": [
-      "successWord"
-    ],
-    "vi:common:modals.previewLinks.br09NoteTitle": [
-      "internalCode"
-    ],
-    "vi:common:modals.previewLinks.createdBannerTitle": [
-      "successWord"
-    ],
-    "vi:common:success": [
-      "successWord"
-    ],
-    "vi:errors:CONFLICT": [
-      "filler"
-    ],
-    "vi:errors:INTERNAL_SERVER_ERROR": [
-      "filler",
-      "vagueError"
-    ],
-    "vi:errors:RATE_LIMIT_EXCEEDED": [
-      "filler"
-    ],
-    "vi:errors:services.auth.unauthorized": [
-      "filler"
-    ],
     "vi:errors:services.element.conflict": [
       "filler"
-    ],
-    "vi:errors:UNSAVED_SCRIPT_DRAFT": [
-      "filler"
-    ],
-    "vi:features:productionWorkspace.taskEditor.submitBr19Title": [
-      "internalCode"
     ],
     "vi:landing:auth.errConfirmPasswordRequired": [
       "filler"
@@ -852,18 +623,6 @@
     "vi:members:studioInviteModal.toastSuccessTitle": [
       "successWord"
     ],
-    "vi:navigation:app.loginSuccessTitle": [
-      "successWord"
-    ],
-    "vi:navigation:app.registerSuccessTitle": [
-      "successWord"
-    ],
-    "vi:navigation:app.sessionExpiredDesc": [
-      "filler"
-    ],
-    "vi:notifications:types.ChapterPublished": [
-      "successWord"
-    ],
     "vi:payments:kpi.totalRevenueSub": [
       "successWord"
     ],
@@ -872,9 +631,6 @@
     ],
     "vi:pipeline:createAssignmentModal.planNotice": [
       "filler"
-    ],
-    "vi:pipeline:dependencyGraph.rulesTitle": [
-      "internalCode"
     ],
     "vi:pipeline:pipelineConfig.errorEmptyName": [
       "filler"
@@ -894,9 +650,6 @@
     "vi:pipeline:producer.seriesPipelineModal.stageNameRequired": [
       "filler"
     ],
-    "vi:pipeline:producer.seriesPipelineModal.trackLabel": [
-      "internalCode"
-    ],
     "vi:pipeline:producer.seriesPipelineModal.updateSuccessTitle": [
       "successWord"
     ],
@@ -911,9 +664,6 @@
     ],
     "vi:pipeline:taskGridV3.autoAssign.successTitle": [
       "successWord"
-    ],
-    "vi:pipeline:taskGridV3.requestChangesTooltip": [
-      "internalCode"
     ],
     "vi:production:contributorFrame.writerCanDraft": [
       "filler"
@@ -939,9 +689,6 @@
     ],
     "vi:production:producer.chapterEditionsModal.reopenReasonRequiredDesc": [
       "filler"
-    ],
-    "vi:production:producer.chapterEditionsModal.subtitle": [
-      "internalCode"
     ],
     "vi:production:producer.chapterManagement.coverUpdatedTitle": [
       "successWord"
@@ -1039,9 +786,6 @@
     "vi:production:producer.seriesPipelineModal.stageNameRequired": [
       "filler"
     ],
-    "vi:production:producer.seriesPipelineModal.trackLabel": [
-      "internalCode"
-    ],
     "vi:production:producer.seriesPipelineModal.updateSuccessTitle": [
       "successWord"
     ],
@@ -1050,9 +794,6 @@
     ],
     "vi:production:producer.seriesPresetsModal.characterRequired": [
       "filler"
-    ],
-    "vi:production:producer.seriesPresetsModal.consistencyDesc": [
-      "internalCode"
     ],
     "vi:production:producer.seriesPresetsModal.legacyRuleTypeOption": [
       "filler"
@@ -1075,9 +816,6 @@
     "vi:production:producer.seriesPresetsModal.ruleUpdatedTitle": [
       "successWord"
     ],
-    "vi:production:producer.seriesPresetsModal.typographyDesc": [
-      "internalCode"
-    ],
     "vi:production:producerTranslation.settings.probeOk": [
       "successWord"
     ],
@@ -1093,17 +831,11 @@
     "vi:production:review.taskGridErrorDesc": [
       "filler"
     ],
-    "vi:production:review.triageIgnorePrompt": [
-      "internalCode"
-    ],
     "vi:production:review.unsavedDraft.description": [
       "filler"
     ],
     "vi:production:scriptStudio.autosave.unsavedDraftSubmitError": [
       "filler"
-    ],
-    "vi:production:seriesChaptersModal.editionsTooltip": [
-      "internalCode"
     ],
     "vi:production:seriesChaptersModal.genericErrorDesc": [
       "vagueError"
@@ -1165,20 +897,8 @@
     "vi:review:chapterReview.form.missingFields": [
       "filler"
     ],
-    "vi:review:chapterReview.gate2GridCommentPlaceholder": [
-      "internalCode"
-    ],
-    "vi:review:chapterReview.gate2GridSelfReviewLocked": [
-      "internalCode"
-    ],
     "vi:review:chapterReview.toast.returnSuccessTitle": [
       "successWord"
-    ],
-    "vi:review:desk.antiSelfApproval": [
-      "internalCode"
-    ],
-    "vi:review:desk.kpiFourEyes": [
-      "internalCode"
     ],
     "vi:review:desk.selfSubmissionNotice": [
       "filler"
@@ -1186,23 +906,14 @@
     "vi:review:desk.toast.fourEyesDesc": [
       "filler"
     ],
-    "vi:review:desk.toast.fourEyesTitle": [
-      "internalCode"
-    ],
     "vi:review:readerView.emptyDraftDesc": [
       "filler"
     ],
     "vi:review:scriptReview.errors.generic": [
       "vagueError"
     ],
-    "vi:review:seriesReader.reworkModal.reasonLabel": [
-      "internalCode"
-    ],
     "vi:review:seriesReader.toast.actionFailed": [
       "filler"
-    ],
-    "vi:shared:errorTitle": [
-      "vagueError"
     ],
     "vi:workspace:automationTab.conflictMessage": [
       "filler"
@@ -1212,12 +923,6 @@
     ],
     "vi:workspace:editorReviewQueue.loadErrorDesc": [
       "filler"
-    ],
-    "vi:workspace:governance.auditTitle": [
-      "internalCode"
-    ],
-    "vi:workspace:notices.adminBanner": [
-      "internalCode"
     ],
     "vi:workspace:overviewView.createSeriesSuccessTitle": [
       "successWord"
@@ -1252,12 +957,6 @@
     "vi:workspace:reader.pricing.notOnSale": [
       "filler"
     ],
-    "vi:workspace:seriesModals.multilingualHeading": [
-      "internalCode"
-    ],
-    "vi:workspace:shelf.adminRestrictionDesc": [
-      "internalCode"
-    ],
     "vi:workspace:studioHub.createStudio.errorCreateFailed": [
       "filler"
     ],
@@ -1276,14 +975,8 @@
     "vi:writer:comicEditor.feedbackModalDesc": [
       "filler"
     ],
-    "vi:writer:editorView.conflictModalTitle": [
-      "internalCode"
-    ],
     "vi:writer:editorView.lineAddSuccessTitle": [
       "successWord"
-    ],
-    "vi:writer:editorView.lineModalCreateTitle": [
-      "internalCode"
     ],
     "vi:writer:editorView.lineUpdateSuccessTitle": [
       "successWord"
@@ -1294,14 +987,8 @@
     "vi:writer:editorView.successTitle": [
       "successWord"
     ],
-    "vi:writer:scriptEditor.addLineModalTitle": [
-      "internalCode"
-    ],
     "vi:writer:scriptEditor.addSuccessTitle": [
       "successWord"
-    ],
-    "vi:writer:scriptEditor.conflictModalTitle": [
-      "internalCode"
     ],
     "vi:writer:scriptEditor.reorderSuccessDesc": [
       "successWord"
@@ -1310,9 +997,6 @@
       "successWord"
     ],
     "vi:writer:scriptEditor.updateSuccessTitle": [
-      "successWord"
-    ],
-    "vi:writer:scriptImport.fileLoadedDesc": [
       "successWord"
     ]
   }

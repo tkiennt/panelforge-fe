@@ -187,7 +187,7 @@
       "userDesc": "Can only join Studios they are invited to.",
       "projectRolesNote": "Per-project roles (Writer, Artist, Editor…) are managed by the Studio Producer.",
       "adminLabel": "Administrator",
-      "adminDesc": "Full system administration. Must not be a member or owner of any Studio (BR-07)."
+      "adminDesc": "Full system administration. Cannot be a member or owner of any Studio."
     },
     "detailsModal": {
       "title": "Account Details",

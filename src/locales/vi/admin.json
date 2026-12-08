@@ -187,7 +187,7 @@
       "userDesc": "Chỉ tham gia các Studio được mời.",
       "projectRolesNote": "Vai trò trong từng dự án (Writer, Artist, Editor…) do Producer của Studio quản lý.",
       "adminLabel": "Administrator",
-      "adminDesc": "Toàn quyền quản trị hệ thống. Không được là thành viên hay chủ của Studio nào (BR-07)."
+      "adminDesc": "Toàn quyền quản trị hệ thống. Không làm thành viên hay chủ của Studio nào."
     },
     "detailsModal": {
       "title": "Chi tiết tài khoản",

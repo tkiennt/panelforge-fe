@@ -640,7 +640,7 @@
       "startWorkToastDesc": "Task status updated to InProgress.",
       "startWorkErrorTitle": "Unable to start",
       "startWorkErrorDesc": "Failed to start task.",
-      "submitBr19Title": "Workflow warning (BR-19)",
+      "submitBr19Title": "Workflow warning",
       "submitBr19Desc": "You must click \"Start Work\" (InProgress) before submitting to avoid a 409 Conflict!",
       "submittedToastTitle": "Submitted",
       "submittedToastDesc": "Task has been sent to the Editor for review.",

@@ -14,7 +14,7 @@
   "ERR_CHAPTER_LOCKED": "Chapter is locked or pending review.",
   "CHAPTER_LOCKED": "Chapter is locked or pending review.",
   "ERR_CONFLICT": "Version conflict. Data was updated by another user, please reload.",
-  "CONFLICT": "Data conflict detected. Please refresh and try again.",
+  "CONFLICT": "Data was updated by another user. Reload the page to continue.",
   "PAGE_APPROVED": "This page is approved and cannot be edited directly. An Editor or Producer must reopen it first.",
   "pageApproved": {
     "title": "Page already approved",
@@ -41,9 +41,9 @@
   "NO_PANELS": "No panels created on this page.",
   "NO_DIALOGUE": "No dialogue lines found for lettering.",
   "SCENE_REQUIRED": "A specific scene must be selected.",
-  "RATE_LIMIT_EXCEEDED": "Too many requests. Please try again in a few minutes.",
-  "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, please retry shortly.",
-  "INTERNAL_SERVER_ERROR": "An internal server error occurred. Please try again later.",
+  "RATE_LIMIT_EXCEEDED": "Too many requests. Wait a few minutes and try again.",
+  "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, retry shortly.",
+  "INTERNAL_SERVER_ERROR": "Server encountered an issue. Try again in a few minutes.",
   "unknown": "Unexpected error. Operation could not complete, please refresh page.",
   "services": {
     "assignment": {
@@ -129,7 +129,7 @@
       "layerNarration": "Narration Box",
       "layerSfx": "Sound Effect (SFX)",
       "layerKeyArt": "Key Artwork Region",
-      "versionConflict": "Element version conflict (ELEMENT_VERSION_CONFLICT). This element was modified by another action.",
+      "versionConflict": "This element was modified by another action. Reload to get the latest version.",
       "forbidden": "This item belongs to another user or is pending review",
       "conflict": "Version conflict (409 Conflict). Please reload data.",
       "notFound": "Page or element not found.",
@@ -170,8 +170,8 @@
       "getCandidatesFailed": "Failed to load workspace candidates"
     },
     "aiAgents": {
-      "busy": "AI assistant is busy or temporarily unavailable. Please try again in a few minutes; you can still continue manually.",
-      "invalidOutput": "AI could not generate a valid result. Please try again.",
+      "busy": "AI assistant is busy. Try again in a few minutes or continue manually.",
+      "invalidOutput": "AI couldn't generate a valid result. Try again.",
       "forbidden": "You do not have permission to perform this action.",
       "runWorkflowFailed": "Failed to run AI workflow.",
       "runCopilotFailed": "Failed to run AI Copilot.",
@@ -310,7 +310,7 @@
       "emailHealthLoadFailed": "Could not load the email status."
     },
     "auth": {
-      "unauthorized": "Session expired or invalid token (401 Unauthorized). Please sign in again.",
+      "unauthorized": "Your session has expired. Sign in again to continue.",
       "forbidden": "You do not have permission to perform this action (403 Forbidden).",
       "getMeFailed": "Failed to load current user info",
       "loginFailed": "Sign in failed",
@@ -338,7 +338,7 @@
       "assignSceneFailed": "Failed to assign scene to panel.",
       "assignScriptLinesFailed": "Failed to anchor script lines to panel.",
       "deleteFailed": "Failed to delete panel.",
-      "splitterUnavailable": "Panel detection service is temporarily unavailable. You can still upload artwork and try detecting later.",
+      "splitterUnavailable": "Panel detection is temporarily unavailable. You can still upload artwork and detect later.",
       "splitArtworkFailed": "Failed to split panels and speech balloons from page artwork."
     },
     "scriptLine": {

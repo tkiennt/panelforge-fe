@@ -789,7 +789,7 @@
       "defaultContent": "New dialogue...",
       "added": "Balloon added",
       "cannotEditOriginal": "Cannot edit original text",
-      "cannotEditOriginalDesc": "This balloon is linked to an approved script line (BR-05). Edit it in the script, or select a target language to enter a translation.",
+      "cannotEditOriginalDesc": "This balloon is linked to an approved script line. Edit it in the script, or select a target language to enter a translation.",
       "reloaded": "Reloaded",
       "reloadedElementDesc": "The element was recently modified elsewhere.",
       "saveContentFailed": "Could not save content",

@@ -640,7 +640,7 @@
       "startWorkToastDesc": "Nhiệm vụ đã chuyển sang trạng thái InProgress.",
       "startWorkErrorTitle": "Không thể bắt đầu",
       "startWorkErrorDesc": "Lỗi bắt đầu công việc.",
-      "submitBr19Title": "Cảnh báo quy trình (BR-19)",
+      "submitBr19Title": "Cảnh báo quy trình",
       "submitBr19Desc": "Phải bấm \"Bắt đầu làm\" (InProgress) trước khi nộp để tránh lỗi 409 Conflict!",
       "submittedToastTitle": "Đã nộp bài",
       "submittedToastDesc": "Nhiệm vụ đã được gửi tới Editor để xét duyệt.",
