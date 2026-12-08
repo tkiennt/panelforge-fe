@@ -11,6 +11,7 @@ import {
 } from '@/services/workspace.service';
 import { pipelineService, PipelineTemplateDto } from '@/services/pipeline.service';
 import { seriesService, SeriesDto, type SeriesColorMode } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { SeriesPipelineModal } from '@/roles/producer/modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '@/roles/producer/modals/SeriesPresetsModal';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
@@ -279,11 +280,23 @@ export const StudioOverviewView: React.FC = () => {
 
   const loadData = React.useCallback(async () => {
     if (inFlightLoadRef.current) return inFlightLoadRef.current;
+    const cachedFetch = <T,>(queryKey: readonly unknown[], queryFn: () => Promise<T>) =>
+      queryClient
+        ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 })
+        : queryFn();
+    const hasWarmCache = Boolean(
+      queryClient &&
+        workspaceId &&
+        queryClient.getQueryData(['workspaces', 'mine']) &&
+        queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
+    );
     const run = (async () => {
-      setLoading(true);
+      if (!hasWarmCache) setLoading(true);
       setLoadError(null);
       try {
-        const wsList = await workspaceService.getMyWorkspaces();
+        const wsList = await cachedFetch(['workspaces', 'mine'], () =>
+          workspaceService.getMyWorkspaces(),
+        );
         if (wsList && wsList.length > 0) {
           setWorkspaces(wsList);
           const fallbackId = activeWorkspaceIdRef.current;
@@ -295,13 +308,46 @@ export const StudioOverviewView: React.FC = () => {
           activeWorkspaceIdRef.current = cur.id;
           setActiveWorkspace(cur);
 
-          let memList: WorkspaceMemberDto[] = [];
-          try {
-            memList = await workspaceService.getMembers(cur.id);
-            setMembers(memList);
-          } catch {
-            setMembers([]);
+          const knownProducer =
+            !!cur.isOwner || normalizeWorkspaceRole(cur.currentUserRole) === 'PRODUCER';
+          if (knownProducer) {
+            setIsPendingUsage(true);
+            setIsErrorUsage(false);
           }
+
+          const fetchUsageAndStats = async (wsId: string) => {
+            const [usageRes, readerRes] = await Promise.allSettled([
+              cachedFetch(['workspace', wsId, 'usage'], () =>
+                workspaceService.getWorkspaceUsage(wsId),
+              ),
+              cachedFetch(['workspace', wsId, 'readerStats'], () =>
+                workspaceService.getReaderStats(wsId),
+              ),
+            ]);
+            if (usageRes.status === 'fulfilled') {
+              setWorkspaceUsage(usageRes.value);
+              setIsErrorUsage(false);
+            } else {
+              setWorkspaceUsage(null);
+              setIsErrorUsage(true);
+            }
+            setIsPendingUsage(false);
+            setReaderStats(readerRes.status === 'fulfilled' ? readerRes.value : null);
+          };
+
+          const [memRes, seriesRes] = await Promise.all([
+            cachedFetch(['workspace', cur.id, 'members'], () =>
+              workspaceService.getMembers(cur.id),
+            ).catch(() => [] as WorkspaceMemberDto[]),
+            cachedFetch(SERIES_QUERY_KEYS.all(cur.id), () =>
+              seriesService.getSeriesList(cur.id),
+            ).catch(() => [] as SeriesDto[]),
+            ...(knownProducer ? [fetchUsageAndStats(cur.id)] : []),
+          ]);
+
+          const memList = memRes;
+          setMembers(memList);
+          setSeriesList(seriesRes);
 
           const resolvedWsRole =
             normalizeWorkspaceRole(cur.currentUserRole) ||
@@ -328,40 +374,15 @@ export const StudioOverviewView: React.FC = () => {
           }
           const isCurrentProducer = !!cur.isOwner || resolvedWsRole === 'PRODUCER';
 
-          // Load Workspace Resource Usage (GET /api/workspaces/{id}/usage) — chỉ gọi khi role hiện tại là Producer
-          if (isCurrentProducer) {
+          if (isCurrentProducer && !knownProducer) {
             setIsPendingUsage(true);
             setIsErrorUsage(false);
-            try {
-              const usage = await workspaceService.getWorkspaceUsage(cur.id);
-              setWorkspaceUsage(usage);
-              setIsErrorUsage(false);
-            } catch {
-              setWorkspaceUsage(null);
-              setIsErrorUsage(true);
-            } finally {
-              setIsPendingUsage(false);
-            }
-
-            try {
-              const rStats = await workspaceService.getReaderStats(cur.id);
-              setReaderStats(rStats);
-            } catch {
-              setReaderStats(null);
-            }
-          } else {
+            await fetchUsageAndStats(cur.id);
+          } else if (!isCurrentProducer) {
             setWorkspaceUsage(null);
             setIsPendingUsage(false);
             setIsErrorUsage(false);
             setReaderStats(null);
-          }
-
-          // Load Series in workspace (UC-03)
-          try {
-            const sList = await seriesService.getSeriesList(cur.id);
-            setSeriesList(sList);
-          } catch {
-            setSeriesList([]);
           }
         } else {
           setWorkspaces([]);
@@ -388,7 +409,7 @@ export const StudioOverviewView: React.FC = () => {
     return run;
     // Chỉ nạp lại khi đổi workspaceId trên URL; tránh phụ thuộc activeWorkspace?.id gây gọi lặp.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId]);
+  }, [workspaceId, queryClient]);
 
   useEffect(() => {
     void loadData();
@@ -438,7 +459,7 @@ export const StudioOverviewView: React.FC = () => {
       setSeriesList((prev) => [created, ...prev]);
       setCreateSeriesModalOpen(false);
       void queryClient?.invalidateQueries({
-        queryKey: ['workspace', activeWorkspace.id, 'seriesList'],
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace.id),
       });
       setNewSeriesTitle('');
       setNewSeriesSynopsis('');
@@ -477,7 +498,7 @@ export const StudioOverviewView: React.FC = () => {
       const file = await systemImageToFile(img);
       setSeriesCover(target.id, await seriesService.setCover(target.id, file));
       void queryClient?.invalidateQueries({
-        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
       });
       showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${img.name}`);
       setCoverPickerSeries(null);
@@ -493,7 +514,7 @@ export const StudioOverviewView: React.FC = () => {
       await seriesService.clearCover(seriesId);
       setSeriesCover(seriesId, null);
       void queryClient?.invalidateQueries({
-        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
       });
       showToast(
         t('workspace.overviewView.coverClearedTitle'),
@@ -582,7 +603,7 @@ export const StudioOverviewView: React.FC = () => {
       setSeriesList((prev) => prev.map((s) => (s.id === finalSeries.id ? finalSeries : s)));
       setEditingSeries(null);
       void queryClient?.invalidateQueries({
-        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
       });
       showToast(
         t('workspace.overviewView.updateSeriesSuccessTitle'),
@@ -612,7 +633,7 @@ export const StudioOverviewView: React.FC = () => {
       await seriesService.deleteSeries(series.id);
       setSeriesList((prev) => prev.filter((s) => s.id !== series.id));
       void queryClient?.invalidateQueries({
-        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
       });
       toast.success(
         t('workspace.overviewView.deleteSeriesSuccessTitle'),
