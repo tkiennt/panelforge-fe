@@ -94,6 +94,7 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
     <PageHeader {...props} />
   );
 
+const ME_ASSIGNEE = 'me';
 const FILTER_KEYS = ['series', 'chapter', 'stage', 'assignee', 'flags', 'q', 'who', 'st'] as const;
 
 export const TaskBoard: React.FC<TaskBoardProps> = ({
@@ -278,9 +279,22 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           ? valid(rawFilters.chapterId, chapterOptions)
           : null,
       stage: valid(rawFilters.stage, stageOptions),
-      assigneeId: valid(rawFilters.assigneeId, assigneeOptions),
+      // `?assignee=me`: URL không mang id của chính người xem (TASK-63).
+      assigneeId: valid(
+        rawFilters.assigneeId === ME_ASSIGNEE ? (currentUserId ?? null) : rawFilters.assigneeId,
+        assigneeOptions,
+      ),
     };
-  }, [rawFilters, embedded, scope, data.isLoading, chapterOptions, stageOptions, assigneeOptions]);
+  }, [
+    rawFilters,
+    embedded,
+    scope,
+    data.isLoading,
+    chapterOptions,
+    stageOptions,
+    assigneeOptions,
+    currentUserId,
+  ]);
 
   const selectFiltered = useMemo(
     () => applySelectFilters(data.tasks, filters, currentUserId),
@@ -536,7 +550,12 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
             canClear={canClear}
             onChange={(patch) =>
               updateParams({
-                ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || null])),
+                ...Object.fromEntries(
+                  Object.entries(patch).map(([k, v]) => [
+                    k,
+                    k === 'assignee' && v && v === currentUserId ? ME_ASSIGNEE : v || null,
+                  ]),
+                ),
                 // Chọn một người cụ thể nghĩa là xem việc của họ, bỏ lọc "của tôi".
                 ...(creatorMode && patch.assignee ? { who: 'all' } : {}),
               })

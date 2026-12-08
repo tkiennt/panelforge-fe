@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioMembersView } from './StudioMembersView';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
@@ -109,6 +109,8 @@ describe('StudioMembersView (P03)', () => {
     });
   });
 
+  const BoardProbe = () => <div data-testid='board-url'>{useLocation().search}</div>;
+
   const renderComponent = (initialFilter = '') => {
     const url = `/workspaces/ws-1/members${initialFilter ? `?filter=${initialFilter}` : ''}`;
     return render(
@@ -116,6 +118,7 @@ describe('StudioMembersView (P03)', () => {
         <MemoryRouter initialEntries={[url]}>
           <Routes>
             <Route path='/workspaces/:workspaceId/members' element={<StudioMembersView />} />
+            <Route path='/workspaces/:workspaceId/board' element={<BoardProbe />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -272,6 +275,49 @@ describe('StudioMembersView (P03)', () => {
     // Target mark sits at 8 on the shared scale (max of 12 and the busiest member = 12).
     const marks = screen.getAllByTestId('bullet-bar-target');
     expect(marks.some((m) => m.style.left.startsWith('66.6'))).toBe(true);
+  });
+
+  it('links the viewer to their own board with ?assignee=me, not their user id (TASK-63)', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, mockOtherMember]);
+    vi.mocked(seriesService.getSeriesList).mockResolvedValue([mockSeries1]);
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
+      seriesId: 's1',
+      generatedAt: '2026-11-29T00:00:00Z',
+      chapters: [],
+      workload: [
+        {
+          userId: 'u-self',
+          fullName: 'Tôi',
+          role: 'Producer',
+          open: 1,
+          overdue: 1,
+          waitingReview: 0,
+          done: 0,
+        },
+        {
+          userId: 'u-other',
+          fullName: 'Minh Anh',
+          role: 'Artist',
+          open: 1,
+          overdue: 1,
+          waitingReview: 0,
+          done: 0,
+        },
+      ],
+      overdue: [],
+      burndown: [],
+    });
+
+    renderComponent();
+
+    const panel = await screen.findByTestId('panel-members-decide');
+    const selfRow = Array.from(panel.querySelectorAll('[data-severity]')).find((r) =>
+      r.textContent?.includes('Trung Kiên'),
+    );
+    fireEvent.click(within(selfRow as HTMLElement).getByRole('button'));
+    const search = (await screen.findByTestId('board-url')).textContent ?? '';
+    expect(search).toContain('assignee=me');
+    expect(search).not.toContain('u-self');
   });
 
   it('disables role select on current user row', async () => {
