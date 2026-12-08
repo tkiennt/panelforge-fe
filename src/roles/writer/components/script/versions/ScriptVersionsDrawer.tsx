@@ -159,9 +159,6 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
             <h3 className='truncate font-serif text-sm font-bold text-studio-ink'>
               {t('scriptStudio.versions.title')}
             </h3>
-            <p className='truncate text-xs text-studio-ink-muted'>
-              {t('scriptStudio.versions.drawerSubtitle')}
-            </p>
           </div>
         </div>
         <button

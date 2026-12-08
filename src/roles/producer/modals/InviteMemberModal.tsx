@@ -8,8 +8,6 @@ import type { ToastOptions } from '@/shared/context/ToastContext';
 export interface InviteMemberModalProps {
   isOpen: boolean;
   workspaceId: string;
-  workspaceName?: string;
-  initialMode?: 'interactive' | 'batch';
   onClose: () => void;
   onInvited: (newMember: WorkspaceMemberDto) => void;
   onShowToast: (title: string, desc: string, options?: ToastOptions) => void;

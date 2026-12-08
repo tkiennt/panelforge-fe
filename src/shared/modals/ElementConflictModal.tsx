@@ -38,7 +38,7 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='md'
       title={title || t('common.modals.elementConflict.title')}
-      description={subtitle || 'Optimistic Concurrency Control — ELEMENT_VERSION_CONFLICT'}
+      description={subtitle}
       footer={
         <button
           type='button'

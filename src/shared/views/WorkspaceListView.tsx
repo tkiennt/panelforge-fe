@@ -1069,7 +1069,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const groupHeader = (
     id: string,
     title: string,
-    hint: string,
     count: number,
     action?: React.ReactNode,
   ) => (
@@ -1079,7 +1078,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           {title}
         </h2>
         <p className='mt-0.5 text-xs text-studio-ink-subtle'>
-          {t('workspace.shelf.count', { count })} · {hint}
+          {t('workspace.shelf.count', { count })}
         </p>
       </div>
       {action}
@@ -1099,14 +1098,12 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       {
         id: 'owned',
         title: t('workspace.shelf.groups.owned'),
-        hint: t('workspace.shelf.groups.ownedHint'),
         items: ownedVisible,
         extra: canCreate ? createCard : null,
       },
       {
         id: 'joined',
         title: t('workspace.shelf.groups.joined'),
-        hint: t('workspace.shelf.groups.joinedHint'),
         items: joinedVisible,
         extra: null,
       },
@@ -1118,7 +1115,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             {groupHeader(
               g.id,
               g.title,
-              g.hint,
               g.items.length,
               g.id === 'owned' && canCreate ? (
                 <button

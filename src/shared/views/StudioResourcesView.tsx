@@ -494,7 +494,6 @@ const BuyMoreCard = React.forwardRef<
             {message.text}
           </Alert>
         )}
-        <p className='text-xs text-studio-ink-subtle'>{t('workspace.resources.buy.adminNote')}</p>
       </CardBody>
     </Card>
   );

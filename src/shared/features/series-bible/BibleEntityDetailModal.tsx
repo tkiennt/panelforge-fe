@@ -420,7 +420,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const { t, lang } = useTranslation();
   const referenceLimit = useUploadLimit('referenceImage');
   const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
-  const [activeArtTab, setActiveArtTab] = useState<'turnaround' | 'action'>('turnaround');
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [conceptDraft, setConceptDraft] = useState<{ file: File; target: string } | null>(null);
   const [isSubmittingConcept, setIsSubmittingConcept] = useState(false);
@@ -2732,30 +2731,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             {t('bible.detailModal.chooseArtworkInline')}
                           </button>
                         )}
-                        <div className='flex bg-studio-hover p-0.5 rounded-xl border border-studio-line-soft'>
-                          <button
-                            type='button'
-                            onClick={() => setActiveArtTab('turnaround')}
-                            className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
-                              activeArtTab === 'turnaround'
-                                ? 'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-xs font-bold'
-                                : 'border border-transparent text-studio-ink-subtle hover:text-studio-ink'
-                            }`}
-                          >
-                            {visualCardInfo.tab1}
-                          </button>
-                          <button
-                            type='button'
-                            onClick={() => setActiveArtTab('action')}
-                            className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
-                              activeArtTab === 'action'
-                                ? 'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-xs font-bold'
-                                : 'border border-transparent text-studio-ink-subtle hover:text-studio-ink'
-                            }`}
-                          >
-                            {visualCardInfo.tab2}
-                          </button>
-                        </div>
                       </div>
                     </div>
 

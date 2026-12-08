@@ -443,33 +443,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
     sections.push({ section: t('navigation.nav.groups.mine'), items: mine });
   }
 
-  const bibleBadge: SidebarNavItem['badge'] =
-    input.bible?.count !== undefined
-      ? input.bible.count > 0
-        ? {
-            type: 'count',
-            count: input.bible.count,
-            color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-          }
-        : undefined
-      : role === 'ARTIST' && input.bible?.needsDrawing
-        ? {
-            type: 'text',
-            text: t('navigation.badges.needsDrawing'),
-            color: 'bg-amber-100 text-amber-800',
-          }
-        : input.bible?.pending
-          ? {
-              type: 'text',
-              text: t(
-                role === 'PRODUCER' || role === 'EDITOR'
-                  ? 'navigation.badges.pendingReview'
-                  : 'navigation.badges.updating',
-              ),
-              color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-            }
-          : undefined;
-
   const resources: NavItem[] = [
     ...(role === 'PRODUCER' || role === 'EDITOR'
       ? [
@@ -488,7 +461,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       label: t('navigation.nav.items.bible'),
       href: series('bible'),
       isActive: pathname.startsWith(series('bible')),
-      badge: bibleBadge,
     },
     ...(input.aiImage && (role === 'PRODUCER' || role === 'EDITOR')
       ? [

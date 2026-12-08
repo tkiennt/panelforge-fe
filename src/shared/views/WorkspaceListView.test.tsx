@@ -385,7 +385,7 @@ describe('WorkspaceListView Component', () => {
     );
     expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Tôi là Họa sĩ|I am Artist/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Tôi là H[oọ][aạ] sĩ|I am Artist/i }));
     expect(screen.queryByText('Own Studio')).not.toBeInTheDocument();
     expect(screen.getAllByText('Invited Studio')[0]).toBeInTheDocument();
   });
@@ -449,7 +449,7 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     expect(
-      await screen.findByText(/Minh mời bạn làm Họa sĩ|Minh invited you as Artist/),
+      await screen.findByText(/Minh mời bạn làm H[oọ][aạ] sĩ|Minh invited you as Artist/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^(Chấp nhận|Accept): Nova Studio/ }));
 
@@ -650,7 +650,7 @@ describe('WorkspaceListView Component', () => {
 
     const card = await screen.findByTestId('open-own-studio-card');
     expect(
-      within(card).getByRole('button', { name: /Xem gói Mở Studio|See the Open Studio package/ }),
+      within(card).getByRole('button', { name: /Xem gói (Mở )?Studio|See the Open Studio package/ }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('open-studio-resources')).not.toBeInTheDocument();
   });

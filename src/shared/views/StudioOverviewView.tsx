@@ -124,7 +124,6 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
   const [newSeriesSynopsis, setNewSeriesSynopsis] = useState('');
-  const [newSeriesStoryArc, setNewSeriesStoryArc] = useState('');
   const [creatingSeries, setCreatingSeries] = useState(false);
 
   // Pipeline Templates (B1 / UC-03)
@@ -448,7 +447,6 @@ export const StudioOverviewView: React.FC = () => {
         readingDirection: Number(newSeriesDirection),
         genre: newSeriesGenre.trim() || undefined,
         synopsis: newSeriesSynopsis.trim() || undefined,
-        storyArc: newSeriesStoryArc.trim() || undefined,
         colorMode: newSeriesColorMode,
         colorFirstPageCount:
           newSeriesColorMode === 'ColorFirstPages' ? newSeriesColorFirstPageCount : undefined,
@@ -463,7 +461,6 @@ export const StudioOverviewView: React.FC = () => {
       });
       setNewSeriesTitle('');
       setNewSeriesSynopsis('');
-      setNewSeriesStoryArc('');
       setNewSeriesGenre('Shonen / Action');
       setNewSeriesFormat('WEBTOON');
       setNewSeriesDirection(2);
@@ -978,7 +975,6 @@ export const StudioOverviewView: React.FC = () => {
           <InviteMemberModal
             isOpen={inviteModalOpen}
             workspaceId={activeWorkspace.id}
-            workspaceName={activeWorkspace.name}
             onClose={() => setInviteModalOpen(false)}
             onInvited={async (newMember) => {
               markInviteEmailFailed(newMember.userId, newMember.invitationEmailSent === false);
@@ -1001,7 +997,6 @@ export const StudioOverviewView: React.FC = () => {
           onTitleChange={setNewSeriesTitle}
           format={newSeriesFormat}
           onFormatChange={setNewSeriesFormat}
-          direction={newSeriesDirection}
           onDirectionChange={setNewSeriesDirection}
           colorMode={newSeriesColorMode}
           onColorModeChange={setNewSeriesColorMode}
@@ -1011,8 +1006,6 @@ export const StudioOverviewView: React.FC = () => {
           onGenreChange={setNewSeriesGenre}
           synopsis={newSeriesSynopsis}
           onSynopsisChange={setNewSeriesSynopsis}
-          storyArc={newSeriesStoryArc}
-          onStoryArcChange={setNewSeriesStoryArc}
           pipelineTemplates={pipelineTemplates}
           templateId={newSeriesTemplateId}
           onTemplateIdChange={setNewSeriesTemplateId}

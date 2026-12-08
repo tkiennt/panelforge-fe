@@ -265,7 +265,7 @@ export const SeriesDetailView: React.FC = () => {
     );
   }
 
-  const synopsis = series.synopsis || t('workspace.reader.catalog.noSynopsisShort');
+  const synopsis = series.synopsis || '';
   const longSynopsis = synopsis.length > 280;
 
   return (
@@ -410,29 +410,31 @@ export const SeriesDetailView: React.FC = () => {
 
       <div className='mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]'>
         <div className='min-w-0 space-y-6'>
-          <section aria-labelledby='series-synopsis-title' className='space-y-2'>
-            <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-studio-ink'>
-              {t('workspace.reader.seriesPage.synopsis')}
-            </h2>
-            <p
-              className={`whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted ${
-                longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''
-              }`}
-            >
-              {synopsis}
-            </p>
-            {longSynopsis && (
-              <button
-                type='button'
-                onClick={() => setSynopsisOpen((v) => !v)}
-                className='rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+          {synopsis && (
+            <section aria-labelledby='series-synopsis-title' className='space-y-2'>
+              <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-studio-ink'>
+                {t('workspace.reader.seriesPage.synopsis')}
+              </h2>
+              <p
+                className={`whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted ${
+                  longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''
+                }`}
               >
-                {synopsisOpen
-                  ? t('workspace.reader.seriesPage.showLess')
-                  : t('workspace.reader.seriesPage.showMore')}
-              </button>
-            )}
-          </section>
+                {synopsis}
+              </p>
+              {longSynopsis && (
+                <button
+                  type='button'
+                  onClick={() => setSynopsisOpen((v) => !v)}
+                  className='rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+                >
+                  {synopsisOpen
+                    ? t('workspace.reader.seriesPage.showLess')
+                    : t('workspace.reader.seriesPage.showMore')}
+                </button>
+              )}
+            </section>
+          )}
 
           {(error || libraryError) && (
             <div className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700'>

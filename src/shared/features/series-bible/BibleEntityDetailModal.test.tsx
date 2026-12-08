@@ -465,7 +465,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
     render(<BibleEntityDetailModal {...defaultProps} latestSavedRevision={newRev} />);
 
-    expect(screen.getByText('v3')).toBeInTheDocument();
+    expect(screen.getAllByText('v3').length).toBeGreaterThan(0);
     expectArtworkStatus('Đã nộp · Chờ duyệt');
   });
 

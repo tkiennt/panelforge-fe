@@ -3597,10 +3597,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         }
       >
         <form onSubmit={handleSubmitScene} className='space-y-4'>
-          <div className='p-2.5 bg-studio-accent-soft/80 border border-orange-200/70 rounded-xl text-xs text-orange-950'>
-            {t('writer.scriptEditor.sceneNoteHint')}
-          </div>
-
           <div>
             <label className='block text-xs font-semibold text-studio-ink mb-1'>
               {t('writer.scriptEditor.sceneHeadingLabel')}
@@ -3716,7 +3712,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       <ElementConflictModal
         isOpen={conflictModalOpen}
         title={t('writer.scriptEditor.conflictModalTitle')}
-        subtitle='Optimistic Concurrency Control — SCRIPT_VERSION_CONFLICT'
         entityType={t('writer.scriptEditor.conflictEntityType')}
         elementId={conflictEntityId}
         errorMessage={conflictErrorMsg}
@@ -3770,9 +3765,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                   t('scriptStudio.scenes.scene', { n: sceneToDelete.sceneNumber })}
               </strong>
               ?
-            </p>
-            <p className='text-studio-ink-subtle bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft/80'>
-              {t('writer.scriptEditor.deleteSceneNote')}
             </p>
             <div className='flex justify-end gap-2 pt-2 border-t border-studio-line-soft'>
               <button

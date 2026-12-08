@@ -119,9 +119,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
     const [variantLabel, setVariantLabel] = useState(initialVariantLabel);
     const [entryName, setEntryName] = useState(revisionTarget?.name || initialName);
     const name = entryName || revisionTarget?.name || initialName;
-    const [subtitle, setSubtitle] = useState(initialSubtitle);
     const [summary, setSummary] = useState(initialSummary);
-    const [description, setDescription] = useState(initialDescription);
+    const description = initialDescription;
     const [referenceImageUrl, setReferenceImageUrl] = useState(initialReferenceImageUrl);
     const [specValues, setSpecValues] = useState<Record<string, string>>({});
     // Preserve legacy age data until it is manually moved into Artist Notes.
@@ -170,9 +169,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
             revisionTarget?.age ||
             '',
         );
-        setSubtitle(initialSubtitle);
         setSummary(initialSummary);
-        setDescription(initialDescription);
         setReferenceImageUrl(initialReferenceImageUrl);
         setVariantLabel(initialVariantLabel);
 

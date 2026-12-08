@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import {
@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   ArrowRight,
   ShieldCheck,
-  Send,
 } from 'lucide-react';
 import { KanbanCard, KanbanStageKey } from '@/types';
 import { Badge, Button, Modal } from '@/shared/ui';
@@ -39,8 +38,6 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
   onShowToast,
 }) => {
   const { t, lang } = useTranslation('artist');
-  const [noteText, setNoteText] = useState('');
-  const [comments, setComments] = useState<string[]>([]);
 
   if (!card) return null;
 
@@ -57,16 +54,6 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
   const initialComment = card.editorialNote
     ? t('pageDetailModal.editorialNote', { note: card.editorialNote })
     : t('pageDetailModal.initialComment');
-
-  const handleAddComment = () => {
-    if (!noteText.trim()) return;
-    setComments([...comments, noteText.trim()]);
-    setNoteText('');
-    onShowToast(
-      t('pageDetailModal.commentAddedTitle'),
-      t('pageDetailModal.commentAddedDescription'),
-    );
-  };
 
   const handleStageChange = (newStage: KanbanStageKey) => {
     onUpdateStage(card.id, newStage);
@@ -218,34 +205,8 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           <label className='block text-xs font-mono font-bold uppercase tracking-wider text-studio-ink-muted mb-2'>
             {t('pageDetailModal.editorialNotesLabel')}
           </label>
-          <div className='space-y-2 mb-3'>
-            {[initialComment, ...comments].map((c, i) => (
-              <div
-                key={i}
-                className='p-3 bg-studio-paper-card rounded-xl border border-studio-line text-xs text-studio-ink'
-              >
-                {c}
-              </div>
-            ))}
-          </div>
-
-          <div className='flex items-center gap-2'>
-            <input
-              type='text'
-              placeholder={t('pageDetailModal.notePlaceholder')}
-              value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) return;
-                  handleAddComment();
-                }
-              }}
-              className='flex-1 px-3 py-2 bg-studio-paper-card rounded-xl border border-studio-line text-xs text-studio-ink placeholder-[#57534E]/60 focus:outline-none focus:border-studio-accent'
-            />
-            <Button size='sm' variant='primary' onClick={handleAddComment} leadingIcon={<Send />}>
-              {t('pageDetailModal.send')}
-            </Button>
+          <div className='p-3 bg-studio-paper-card rounded-xl border border-studio-line text-xs text-studio-ink'>
+            {initialComment}
           </div>
         </div>
       </div>

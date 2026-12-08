@@ -22,7 +22,6 @@ describe('InviteMemberModal Component', () => {
       <InviteMemberModal
         isOpen={true}
         workspaceId='ws-123'
-        workspaceName='Manga Studio'
         onClose={vi.fn()}
         onInvited={vi.fn()}
         onShowToast={vi.fn()}
@@ -60,7 +59,6 @@ describe('InviteMemberModal Component', () => {
       <InviteMemberModal
         isOpen={true}
         workspaceId='ws-123'
-        workspaceName='Manga Studio'
         onClose={onClose}
         onInvited={onInvited}
         onShowToast={onShowToast}
@@ -104,7 +102,6 @@ describe('InviteMemberModal Component', () => {
       <InviteMemberModal
         isOpen={true}
         workspaceId='ws-123'
-        workspaceName='Manga Studio'
         onClose={vi.fn()}
         onInvited={onInvited}
         onShowToast={onShowToast}
@@ -128,7 +125,6 @@ describe('InviteMemberModal Component', () => {
       <InviteMemberModal
         isOpen={true}
         workspaceId='ws-123'
-        workspaceName='Manga Studio'
         onClose={vi.fn()}
         onInvited={vi.fn()}
         onShowToast={vi.fn()}

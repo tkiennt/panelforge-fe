@@ -104,9 +104,11 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                 )}
                 <span>{current.studioName}</span>
               </div>
-              <p className='pf-banner-synopsis'>
-                {current.synopsis || t('workspace.reader.catalog.noSynopsis')}
-              </p>
+              {current.synopsis && (
+                <p className='pf-banner-synopsis'>
+                  {current.synopsis}
+                </p>
+              )}
               <div className='pf-banner-actions'>
                 <button type='button' onClick={() => onOpen(current.id)} className='pf-banner-cta'>
                   {t('workspace.reader.catalog.readNow')}

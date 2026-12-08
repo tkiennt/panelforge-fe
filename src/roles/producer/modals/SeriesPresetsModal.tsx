@@ -104,9 +104,6 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
   const [fontFamily, setFontFamily] = useState('Anime Ace');
   const [fontSize, setFontSize] = useState(14);
   const [fontWeight, setFontWeight] = useState(400);
-  const [fontStyle, setFontStyle] = useState('Normal');
-  const [lineHeight, setLineHeight] = useState(1.2);
-  const [letterSpacing, setLetterSpacing] = useState(0);
   const [textAlign, setTextAlign] = useState('Center');
   const [usageType, setUsageType] = useState('Dialogue');
   const [isDefault, setIsDefault] = useState(false);
@@ -202,9 +199,9 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
         fontFamily,
         fontSize: Number(fontSize),
         fontWeight: Number(fontWeight),
-        fontStyle,
-        lineHeight: Number(lineHeight),
-        letterSpacing: Number(letterSpacing),
+        fontStyle: editingPreset?.fontStyle ?? 'Normal',
+        lineHeight: editingPreset?.lineHeight ?? 1.2,
+        letterSpacing: editingPreset?.letterSpacing ?? 0,
         textAlign,
         usageType,
         isDefault,
@@ -241,9 +238,6 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
     setFontFamily(p.fontFamily);
     setFontSize(p.fontSize);
     setFontWeight(p.fontWeight);
-    setFontStyle(p.fontStyle);
-    setLineHeight(p.lineHeight);
-    setLetterSpacing(p.letterSpacing);
     setTextAlign(p.textAlign);
     setUsageType(p.usageType);
     setIsDefault(p.isDefault);
@@ -281,9 +275,6 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
     setFontFamily('Anime Ace');
     setFontSize(14);
     setFontWeight(400);
-    setFontStyle('Normal');
-    setLineHeight(1.2);
-    setLetterSpacing(0);
     setTextAlign('Center');
     setUsageType('Dialogue');
     setIsDefault(false);
@@ -790,7 +781,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         fontFamily,
                         fontSize: `${fontSize}px`,
                         fontWeight,
-                        fontStyle: fontStyle.toLowerCase(),
+                        fontStyle: (editingPreset?.fontStyle ?? 'normal').toLowerCase(),
                         textAlign: textAlign.toLowerCase() as any,
                       }}
                       className='text-studio-ink truncate'
@@ -1335,9 +1326,11 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                               {configSummary}
                             </p>
                           )}
-                          <p className='text-xs text-studio-ink-muted leading-relaxed'>
-                            {r.description || t('producer.seriesPresetsModal.noDescription')}
-                          </p>
+                          {r.description && (
+                            <p className='text-xs text-studio-ink-muted leading-relaxed'>
+                              {r.description}
+                            </p>
+                          )}
                         </div>
 
                         <div className='flex items-center gap-2 shrink-0'>

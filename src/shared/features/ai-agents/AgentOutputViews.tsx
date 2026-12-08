@@ -33,8 +33,7 @@ export const ArtistPromptsView: React.FC<{
         <div>
           <b>{t('aiAgents.output.artistPromptsCount', { count: set.panels.length })}</b> —{' '}
           {t('aiAgents.output.artistPromptsOnlyDraft')}{' '}
-          <b>{t('aiAgents.output.artistPromptsNoImage')}</b>.{' '}
-          {t('aiAgents.output.artistPromptsRefNote')}
+          <b>{t('aiAgents.output.artistPromptsNoImage')}</b>.
           {set.styleSummary && (
             <div className='mt-0.5 font-normal'>
               {t('aiAgents.output.styleSummary', { style: set.styleSummary })}

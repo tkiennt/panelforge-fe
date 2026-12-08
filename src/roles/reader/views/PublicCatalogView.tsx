@@ -584,9 +584,11 @@ export const PublicCatalogView: React.FC = () => {
                         <p className='mt-1 truncate text-xs text-studio-ink-subtle'>
                           {item.studioName} · {item.genre}
                         </p>
-                        <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-studio-ink-muted'>
-                          {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
-                        </p>
+                        {item.synopsis && (
+                          <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-studio-ink-muted'>
+                            {item.synopsis}
+                          </p>
+                        )}
                         <p className='mt-2 text-xs font-medium text-studio-ink-muted'>
                           {t('workspace.reader.catalog.chapterUpTo', {
                             count: item.publishedChapterCount,

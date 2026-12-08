@@ -162,7 +162,6 @@ export interface CreateSeriesModalProps {
   onTitleChange: (v: string) => void;
   format: string;
   onFormatChange: (v: string) => void;
-  direction: number;
   onDirectionChange: (v: number) => void;
   colorMode: SeriesColorMode;
   onColorModeChange: (v: SeriesColorMode) => void;
@@ -172,8 +171,6 @@ export interface CreateSeriesModalProps {
   onGenreChange: (v: string) => void;
   synopsis: string;
   onSynopsisChange: (v: string) => void;
-  storyArc: string;
-  onStoryArcChange: (v: string) => void;
   pipelineTemplates: PipelineTemplateDto[];
   templateId: string;
   onTemplateIdChange: (v: string) => void;
@@ -193,7 +190,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onTitleChange,
   format,
   onFormatChange,
-  direction,
   onDirectionChange,
   colorMode,
   onColorModeChange,
@@ -203,8 +199,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onGenreChange,
   synopsis,
   onSynopsisChange,
-  storyArc,
-  onStoryArcChange,
   pipelineTemplates,
   templateId,
   onTemplateIdChange,
@@ -223,7 +217,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('workspace.seriesModals.createTitle')}
-      description={t('workspace.seriesModals.createSubtitle')}
     >
       <div className='flex flex-col text-xs'>
         <form onSubmit={onSubmit} className='flex flex-col gap-4 text-xs'>
@@ -476,9 +469,6 @@ const SeriesLanguagesSection: React.FC<
           <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
             {original ? contentLanguageLabel(original, lang) : (originalLanguage || 'vi').toUpperCase()}
           </p>
-          <p className='mt-1 text-xs text-studio-ink-subtle'>
-            {t('workspace.seriesModals.originalFixedHint')}
-          </p>
         </div>
 
         <div>
@@ -631,9 +621,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               placeholder={t('workspace.seriesModals.storyArcPlaceholder')}
               className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
             />
-            <p className='text-xs text-studio-ink-subtle mt-1'>
-              {t('workspace.seriesModals.storyArcHint')}
-            </p>
           </div>
 
           <div className='grid grid-cols-2 gap-3'>
@@ -708,9 +695,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 data-testid='edit-series-completed'
               />
               {t('workspace.seriesModals.completedLabel')}
-              <span className='font-normal text-xs text-studio-ink-subtle'>
-                {t('workspace.seriesModals.completedHint')}
-              </span>
             </label>
           </div>
 

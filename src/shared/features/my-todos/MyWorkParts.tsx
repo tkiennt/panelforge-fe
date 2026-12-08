@@ -62,8 +62,10 @@ export const StageBadge: React.FC<{ todo: MyTodo }> = ({ todo }) => {
   if (!label) return null;
   const color = todo.lot?.stageColorCode;
   return (
-    <span
-      className='inline-flex max-w-[12rem] shrink-0 items-center gap-1.5 rounded-md border border-studio-line bg-studio-paper px-1.5 py-0.5 text-[11px] font-semibold text-studio-ink'
+    <Badge
+      tone='neutral'
+      size='sm'
+      className='max-w-[12rem]'
       data-testid={`my-todo-stage-${todo.key}`}
     >
       <span
@@ -72,7 +74,7 @@ export const StageBadge: React.FC<{ todo: MyTodo }> = ({ todo }) => {
         aria-hidden='true'
       />
       <span className='truncate'>{label}</span>
-    </span>
+    </Badge>
   );
 };
 

@@ -318,9 +318,6 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
             />
           </label>
-          <p className='col-span-1 sm:col-span-2 text-xs text-studio-ink-subtle'>
-            {t('panelLayout.relayoutNote')}
-          </p>
           <button
             type='button'
             data-testid='layout-relayout-apply'

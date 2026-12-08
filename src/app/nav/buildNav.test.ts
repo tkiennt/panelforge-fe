@@ -312,14 +312,9 @@ describe('markActiveNavItem', () => {
 });
 
 describe('buildNav · badge Bible (TASK-44.4)', () => {
-  it('hiện số thẻ Bible của tôi khi có count, ẩn khi 0', () => {
-    expect(item(series('ARTIST', { bible: { count: 3 } }), 'bible')?.badge).toMatchObject({
-      type: 'count',
-      count: 3,
-    });
+  it('không hiển thị badge trên mục Series Bible', () => {
+    expect(item(series('ARTIST', { bible: { count: 3 } }), 'bible')?.badge).toBeUndefined();
     expect(item(series('EDITOR', { bible: { count: 0 } }), 'bible')?.badge).toBeUndefined();
-    expect(item(series('PRODUCER', { bible: { pending: true } }), 'bible')?.badge).toMatchObject({
-      type: 'text',
-    });
+    expect(item(series('PRODUCER', { bible: { pending: true } }), 'bible')?.badge).toBeUndefined();
   });
 });

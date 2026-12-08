@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Eye, Info, ScanSearch, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, ScanSearch, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button, CountChip, Spinner } from '@/shared/ui';
 import type {
@@ -113,10 +113,6 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
             </CountChip>
           )}
         </div>
-        <p className='mt-1 flex items-start gap-1 text-xs text-studio-ink-subtle'>
-          <Info className='mt-0.5 h-3 w-3 shrink-0 text-studio-ink-faint' aria-hidden='true' />
-          <span>{t('visualConsistency.warningOnlyNote')}</span>
-        </p>
       </header>
 
       <div className='space-y-3'>
