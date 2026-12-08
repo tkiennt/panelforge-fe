@@ -1,0 +1,1319 @@
+{
+  "$comment": "Chuỗi đang vi phạm luật cứng lúc lập UXC-01 (2026-12-08). Chỉ được thu nhỏ: sửa chuỗi rồi chạy npm run copy:check -- --prune. Không thêm dòng mới; chuỗi mới phải đạt luật.",
+  "entries": {
+    "en:admin:aiConfig.providers.validationApiKey": [
+      "filler"
+    ],
+    "en:admin:aiConfig.providers.validationName": [
+      "filler"
+    ],
+    "en:admin:aiConfig.providers.validationTextModel": [
+      "filler"
+    ],
+    "en:admin:details.user.confirmEmailReasonRequired": [
+      "filler"
+    ],
+    "en:admin:details.user.emailUnverifiedHint": [
+      "filler"
+    ],
+    "en:admin:resources.validation.reasonRequired": [
+      "filler"
+    ],
+    "en:admin:users.assignModal.adminDesc": [
+      "internalCode"
+    ],
+    "en:artist:chapterSelection.blockPreProduction": [
+      "filler"
+    ],
+    "en:artist:deskView.batchSubmitSuccessDesc": [
+      "successWord"
+    ],
+    "en:artist:deskView.cropOversizedWarningDesc": [
+      "filler"
+    ],
+    "en:artist:deskView.panelsSplitErrorDesc": [
+      "filler"
+    ],
+    "en:artist:deskView.preflightArtworkCorruptDesc": [
+      "filler"
+    ],
+    "en:artist:deskView.restoreSuccessTitle": [
+      "successWord"
+    ],
+    "en:artist:deskView.retryLater": [
+      "filler"
+    ],
+    "en:artist:deskView.saveLayoutSuccessDesc": [
+      "filler"
+    ],
+    "en:artist:deskView.stageLockedDesc": [
+      "filler"
+    ],
+    "en:artist:deskView.startCellSuccessDesc": [
+      "filler"
+    ],
+    "en:artist:keepOut.tryAgainLater": [
+      "filler"
+    ],
+    "en:artist:lettering.balloons.cannotEditOriginalDesc": [
+      "internalCode"
+    ],
+    "en:artist:lettering.balloons.tryAgainLater": [
+      "filler"
+    ],
+    "en:artist:pageArtwork.failedCropsError": [
+      "filler"
+    ],
+    "en:bible:addRevisionModal.uploadSuccessText": [
+      "successWord"
+    ],
+    "en:bible:detailModal.gate1Warning": [
+      "internalCode"
+    ],
+    "en:bible:detailModal.replySuccessDesc": [
+      "successWord"
+    ],
+    "en:bible:detailModal.requestInfoErrorDesc": [
+      "vagueError"
+    ],
+    "en:bible:view.artistOverview.queueEmptyBody": [
+      "filler"
+    ],
+    "en:bible:view.lockCanonSuccessDesc": [
+      "successWord"
+    ],
+    "en:bible:view.saveRevisionSuccessDraft": [
+      "successWord"
+    ],
+    "en:bible:view.saveRevisionSuccessProducer": [
+      "successWord"
+    ],
+    "en:bible:view.saveRevisionSuccessResubmit": [
+      "successWord"
+    ],
+    "en:bible:view.saveRevisionSuccessSupersede": [
+      "successWord"
+    ],
+    "en:bible:view.workflowNotice": [
+      "internalCode"
+    ],
+    "en:collaboration:artworkPanel.panelUploadNotAllowedError": [
+      "filler"
+    ],
+    "en:collaboration:myWork.artistOverview.noActiveProductionDesc": [
+      "filler"
+    ],
+    "en:collaboration:rules.chapterReadOnlyMessage": [
+      "internalCode"
+    ],
+    "en:collaboration:taskGrid.rejectCommentPlaceholder": [
+      "internalCode"
+    ],
+    "en:collaboration:taskGrid.selfReviewLocked": [
+      "internalCode"
+    ],
+    "en:common:auth.errEmailInvalid": [
+      "filler"
+    ],
+    "en:common:auth.errEmailRequired": [
+      "filler"
+    ],
+    "en:common:auth.errPasswordRequired": [
+      "filler"
+    ],
+    "en:common:components.errorBoundary.unknownError": [
+      "vagueError"
+    ],
+    "en:common:components.teamInvite.inviteError": [
+      "filler"
+    ],
+    "en:common:errorOccurred": [
+      "vagueError"
+    ],
+    "en:common:messages.saveSuccess": [
+      "successWord"
+    ],
+    "en:common:modals.autoAssign.toastSuccessTitle": [
+      "successWord"
+    ],
+    "en:common:modals.previewLinks.br09NoteTitle": [
+      "internalCode"
+    ],
+    "en:common:modals.previewLinks.createdBannerTitle": [
+      "successWord"
+    ],
+    "en:common:modals.previewLinks.tryAgainLater": [
+      "filler"
+    ],
+    "en:errors:CONFLICT": [
+      "filler"
+    ],
+    "en:errors:INTERNAL_SERVER_ERROR": [
+      "filler"
+    ],
+    "en:errors:RATE_LIMIT_EXCEEDED": [
+      "filler"
+    ],
+    "en:errors:services.aiAgents.busy": [
+      "filler"
+    ],
+    "en:errors:services.aiAgents.invalidOutput": [
+      "filler"
+    ],
+    "en:errors:services.auth.unauthorized": [
+      "filler"
+    ],
+    "en:errors:services.element.conflict": [
+      "filler"
+    ],
+    "en:errors:services.panel.splitterUnavailable": [
+      "filler"
+    ],
+    "en:features:aiAgents.assist.errors.aiDisabled": [
+      "filler"
+    ],
+    "en:features:aiAgents.assist.errors.aiUnavailable": [
+      "filler"
+    ],
+    "en:features:aiAgents.assist.errors.quotaExceeded": [
+      "filler"
+    ],
+    "en:features:aiAgents.assist.status.interrupted": [
+      "filler"
+    ],
+    "en:features:aiAgents.suggestionCard.blockingFindingsWarning": [
+      "filler"
+    ],
+    "en:features:productionWorkspace.taskEditor.submitBr19Title": [
+      "internalCode"
+    ],
+    "en:landing:auth.errConfirmPasswordRequired": [
+      "filler"
+    ],
+    "en:landing:auth.errGoogleLoginFailed": [
+      "filler"
+    ],
+    "en:landing:auth.errPinLength": [
+      "filler"
+    ],
+    "en:landing:auth.errRegisterFailed": [
+      "filler"
+    ],
+    "en:landing:auth.errResendPinFailed": [
+      "filler"
+    ],
+    "en:landing:auth.registerSuccessPinNotice": [
+      "filler"
+    ],
+    "en:landing:auth.verifySuccessRedirect": [
+      "successWord"
+    ],
+    "en:landing:portal.pricing.notOnSale": [
+      "filler"
+    ],
+    "en:landing:portal.terms.intro": [
+      "filler"
+    ],
+    "en:landing:portal.terms.sections.account.p1": [
+      "filler"
+    ],
+    "en:landing:portal.terms.sections.deletion.p1": [
+      "filler"
+    ],
+    "en:members:alerts.addSuccessTitle": [
+      "successWord"
+    ],
+    "en:members:alerts.updateRoleSuccessTitle": [
+      "successWord"
+    ],
+    "en:members:inviteResult.successTitle": [
+      "successWord"
+    ],
+    "en:members:studioInviteModal.errorEmptyEmail": [
+      "filler"
+    ],
+    "en:members:studioInviteModal.errorInvalidEmail": [
+      "filler"
+    ],
+    "en:members:studioInviteModal.errorSendFailed": [
+      "filler"
+    ],
+    "en:members:studioInviteModal.toastSuccessTitle": [
+      "successWord"
+    ],
+    "en:navigation:app.loginSuccessTitle": [
+      "successWord"
+    ],
+    "en:navigation:app.sessionExpiredDesc": [
+      "filler"
+    ],
+    "en:notifications:types.ChapterPublished": [
+      "successWord"
+    ],
+    "en:pipeline:dependencyGraph.rule1Prefix": [
+      "filler"
+    ],
+    "en:pipeline:dependencyGraph.rulesTitle": [
+      "internalCode"
+    ],
+    "en:pipeline:pipelineConfig.errorEmptyName": [
+      "filler"
+    ],
+    "en:pipeline:pipelineConfig.toastAddSuccess": [
+      "successWord"
+    ],
+    "en:pipeline:producer.seriesPipelineModal.stageNameRequired": [
+      "filler"
+    ],
+    "en:pipeline:producer.seriesPipelineModal.trackLabel": [
+      "internalCode"
+    ],
+    "en:pipeline:producer.seriesPipelineModal.updateSuccessTitle": [
+      "successWord"
+    ],
+    "en:pipeline:taskGridV3.autoAssign.description": [
+      "filler"
+    ],
+    "en:pipeline:taskGridV3.reassignSelectRequired": [
+      "filler"
+    ],
+    "en:pipeline:taskGridV3.reopenReasonRequired": [
+      "filler"
+    ],
+    "en:pipeline:taskGridV3.requestChangesRequired": [
+      "filler"
+    ],
+    "en:pipeline:taskGridV3.requestChangesTooltip": [
+      "internalCode"
+    ],
+    "en:production:contributorFrame.writerCanDraft": [
+      "filler"
+    ],
+    "en:production:dashboard.chapters.emptyHint": [
+      "filler"
+    ],
+    "en:production:dashboard.view.remindersToastErrorDesc": [
+      "filler"
+    ],
+    "en:production:errorLoadingDesc": [
+      "vagueError"
+    ],
+    "en:production:lettererProduction.l14Hint": [
+      "filler"
+    ],
+    "en:production:lettering.chapterSelection.blockPreProduction": [
+      "filler"
+    ],
+    "en:production:lettering.chapterSelection.emptySeriesDesc": [
+      "filler"
+    ],
+    "en:production:producer.chapterEditionsModal.reopenModalDescSuffix": [
+      "filler"
+    ],
+    "en:production:producer.chapterEditionsModal.reopenReasonRequiredDesc": [
+      "filler"
+    ],
+    "en:production:producer.chapterEditionsModal.subtitle": [
+      "internalCode"
+    ],
+    "en:production:producer.createAssignmentModal.assigneeRequiredError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.briefRequiredError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.bulkSelectPageError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.dryRunMissingFields": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.missingRoleWarning2": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.noPagesInChapterWarning": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.noPanelsWarning": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.noPipelineStagesError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.noValidStagesWarning": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.planMissingBriefError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.planSelectStageError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.selectPageError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.selectPanelError": [
+      "filler"
+    ],
+    "en:production:producer.createAssignmentModal.selectPanelPageError": [
+      "filler"
+    ],
+    "en:production:producer.createWorkspaceModal.createError": [
+      "filler"
+    ],
+    "en:production:producer.createWorkspaceModal.nameRequired": [
+      "filler"
+    ],
+    "en:production:producer.dependencySelector.dagTooltipBodySuffix": [
+      "filler"
+    ],
+    "en:production:producer.inviteMemberModal.atLeastOneEmail": [
+      "filler"
+    ],
+    "en:production:producer.inviteMemberModal.invalidEmailFormat": [
+      "filler"
+    ],
+    "en:production:producer.inviteMemberModal.inviteSuccessTitle": [
+      "successWord"
+    ],
+    "en:production:producer.inviteResultModal.sentSuccess": [
+      "successWord"
+    ],
+    "en:production:producer.seriesPipelineModal.stageNameRequired": [
+      "filler"
+    ],
+    "en:production:producer.seriesPipelineModal.trackLabel": [
+      "internalCode"
+    ],
+    "en:production:producer.seriesPipelineModal.updateSuccessTitle": [
+      "successWord"
+    ],
+    "en:production:producer.seriesPresetsModal.bibleEntryRequired": [
+      "filler"
+    ],
+    "en:production:producer.seriesPresetsModal.characterRequired": [
+      "filler"
+    ],
+    "en:production:producer.seriesPresetsModal.consistencyDesc": [
+      "internalCode"
+    ],
+    "en:production:producer.seriesPresetsModal.legacyRuleTypeNotice": [
+      "filler"
+    ],
+    "en:production:producer.seriesPresetsModal.legacyRuleTypeRequired": [
+      "filler"
+    ],
+    "en:production:producer.seriesPresetsModal.patternRequired": [
+      "filler"
+    ],
+    "en:production:producer.seriesPresetsModal.typographyDesc": [
+      "internalCode"
+    ],
+    "en:production:review.approveSuccessTitleWithPage": [
+      "successWord"
+    ],
+    "en:production:review.blockReasons.emptyComment": [
+      "filler"
+    ],
+    "en:production:review.gate.desc.finalAwaiting": [
+      "filler"
+    ],
+    "en:production:review.taskGridErrorDesc": [
+      "filler"
+    ],
+    "en:production:review.triageIgnorePrompt": [
+      "internalCode"
+    ],
+    "en:production:review.unsavedDraft.description": [
+      "filler"
+    ],
+    "en:production:scriptStudio.aiPanel.briefOverflow": [
+      "filler"
+    ],
+    "en:production:scriptStudio.cast.defineSuccess": [
+      "successWord"
+    ],
+    "en:production:scriptStudio.cast.selectChapterHint": [
+      "filler"
+    ],
+    "en:production:scriptStudio.lifecycle.inReviewBody": [
+      "filler"
+    ],
+    "en:production:scriptStudio.lifecycle.submitConfirmBody": [
+      "filler"
+    ],
+    "en:production:seriesChaptersModal.editionsTooltip": [
+      "internalCode"
+    ],
+    "en:production:seriesChaptersModal.genericErrorDesc": [
+      "vagueError"
+    ],
+    "en:production:seriesChaptersModal.startProductionModal.split.unassignedTitle": [
+      "filler"
+    ],
+    "en:production:seriesChaptersModal.toastHandoffSuccessDesc": [
+      "successWord"
+    ],
+    "en:production:seriesChaptersModal.toastUpdateSuccess": [
+      "successWord"
+    ],
+    "en:profile:changePasswordModal.changeFailed": [
+      "filler"
+    ],
+    "en:profile:changePasswordModal.otpSendError": [
+      "filler"
+    ],
+    "en:profile:changePasswordModal.successMsg": [
+      "successWord"
+    ],
+    "en:profile:changePasswordModal.twoFactorNotice": [
+      "filler"
+    ],
+    "en:profile:twoFactorModal.disabledDesc": [
+      "filler"
+    ],
+    "en:profile:twoFactorModal.successDesc": [
+      "filler"
+    ],
+    "en:profile:twoFactorModal.successTitle": [
+      "successWord"
+    ],
+    "en:profile:twoFactorModal.unknownError": [
+      "vagueError"
+    ],
+    "en:profile:twoFactorModal.verifyError": [
+      "filler"
+    ],
+    "en:publisher:scheduleModal.publishSuccessTitle": [
+      "successWord"
+    ],
+    "en:publisher:scheduleModal.scheduleSuccessTitle": [
+      "successWord"
+    ],
+    "en:review:bibleReview.writerNotEndorsedBanner": [
+      "filler"
+    ],
+    "en:review:chapterReview.form.missingFields": [
+      "filler"
+    ],
+    "en:review:chapterReview.gate2GridCommentPlaceholder": [
+      "internalCode"
+    ],
+    "en:review:chapterReview.gate2GridSelfReviewLocked": [
+      "internalCode"
+    ],
+    "en:review:desk.antiSelfApproval": [
+      "internalCode"
+    ],
+    "en:review:desk.kpiFourEyes": [
+      "internalCode"
+    ],
+    "en:review:desk.selfSubmissionNotice": [
+      "filler"
+    ],
+    "en:review:desk.toast.fourEyesDesc": [
+      "filler"
+    ],
+    "en:review:desk.toast.fourEyesTitle": [
+      "internalCode"
+    ],
+    "en:review:readerView.roles.writer.readOnlyNotice": [
+      "filler"
+    ],
+    "en:review:scriptReview.errors.generic": [
+      "vagueError"
+    ],
+    "en:review:scriptReview.lifecycle.draftNotice": [
+      "filler"
+    ],
+    "en:review:seriesReader.reworkModal.reasonLabel": [
+      "internalCode"
+    ],
+    "en:review:seriesReader.toast.actionFailed": [
+      "filler"
+    ],
+    "en:workspace:automationTab.conflictMessage": [
+      "filler"
+    ],
+    "en:workspace:editorOverview.loadQueueErrorDesc": [
+      "filler"
+    ],
+    "en:workspace:editorReviewQueue.loadErrorDesc": [
+      "filler"
+    ],
+    "en:workspace:governance.auditTitle": [
+      "internalCode"
+    ],
+    "en:workspace:notices.adminBanner": [
+      "internalCode"
+    ],
+    "en:workspace:overviewView.updateSeriesSuccessTitle": [
+      "successWord"
+    ],
+    "en:workspace:reader.catalog.appStripDesc": [
+      "filler"
+    ],
+    "en:workspace:reader.preview.errorDesc": [
+      "filler"
+    ],
+    "en:workspace:reader.preview.feedbackSubmitError": [
+      "filler"
+    ],
+    "en:workspace:reader.preview.feedbackSuccess": [
+      "successWord"
+    ],
+    "en:workspace:reader.preview.scopeHintPanelSelect": [
+      "filler"
+    ],
+    "en:workspace:reader.pricing.emptyHint": [
+      "filler"
+    ],
+    "en:workspace:reader.pricing.notOnSale": [
+      "filler"
+    ],
+    "en:workspace:reader.pricing.ownedButRedirectFailed": [
+      "filler"
+    ],
+    "en:workspace:reader.pricing.ownedChip": [
+      "filler"
+    ],
+    "en:workspace:reader.welcome.stillReaderDesc": [
+      "filler"
+    ],
+    "en:workspace:seriesModals.multilingualHeading": [
+      "internalCode"
+    ],
+    "en:workspace:shelf.adminRestrictionDesc": [
+      "internalCode"
+    ],
+    "en:workspace:shelf.loadError": [
+      "filler"
+    ],
+    "en:workspace:studioHub.createStudio.errorCreateFailed": [
+      "filler"
+    ],
+    "en:workspace:studioHub.createStudio.errorEmptyName": [
+      "filler"
+    ],
+    "en:workspace:studioHub.createStudio.successToastTitle": [
+      "successWord"
+    ],
+    "en:writer:editorView.conflictModalTitle": [
+      "internalCode"
+    ],
+    "en:writer:editorView.lineAddSuccessTitle": [
+      "successWord"
+    ],
+    "en:writer:editorView.lineModalCreateTitle": [
+      "internalCode"
+    ],
+    "en:writer:editorView.lineUpdateSuccessTitle": [
+      "successWord"
+    ],
+    "en:writer:editorView.reorderSuccessDesc": [
+      "successWord"
+    ],
+    "en:writer:scriptEditor.addLineModalTitle": [
+      "internalCode"
+    ],
+    "en:writer:scriptEditor.addSuccessTitle": [
+      "successWord"
+    ],
+    "en:writer:scriptEditor.conflictModalTitle": [
+      "internalCode"
+    ],
+    "en:writer:scriptEditor.reorderSuccessDesc": [
+      "successWord"
+    ],
+    "en:writer:scriptEditor.updateSuccessTitle": [
+      "successWord"
+    ],
+    "en:writer:scriptImport.fileLoadedDesc": [
+      "successWord"
+    ],
+    "vi:admin:aiConfig.providers.validationApiKey": [
+      "filler"
+    ],
+    "vi:admin:aiConfig.providers.validationName": [
+      "filler"
+    ],
+    "vi:admin:aiConfig.providers.validationTextModel": [
+      "filler"
+    ],
+    "vi:admin:aiConfig.reports.statCallsHint": [
+      "successWord"
+    ],
+    "vi:admin:details.studio.ongoing": [
+      "filler"
+    ],
+    "vi:admin:details.user.confirmEmailReasonRequired": [
+      "filler"
+    ],
+    "vi:admin:details.user.emailUnverifiedHint": [
+      "filler"
+    ],
+    "vi:admin:health.signal.exportsFailed24h.hint": [
+      "successWord"
+    ],
+    "vi:admin:resources.validation.reasonRequired": [
+      "filler"
+    ],
+    "vi:admin:translationProviders.probeOk": [
+      "successWord"
+    ],
+    "vi:admin:users.assignModal.adminDesc": [
+      "internalCode"
+    ],
+    "vi:artist:deskView.batchSubmitSuccessDesc": [
+      "successWord"
+    ],
+    "vi:artist:deskView.handoffSuccessTitle": [
+      "successWord"
+    ],
+    "vi:artist:deskView.restoreSuccessTitle": [
+      "successWord"
+    ],
+    "vi:artist:deskView.saveLayoutSuccessDesc": [
+      "filler"
+    ],
+    "vi:artist:deskView.startCellSuccessDesc": [
+      "filler"
+    ],
+    "vi:artist:keepOut.conflictTitle": [
+      "filler"
+    ],
+    "vi:artist:lettering.balloons.cannotEditOriginalDesc": [
+      "internalCode"
+    ],
+    "vi:artist:pageDetailModal.approveToastTitle": [
+      "successWord"
+    ],
+    "vi:bible:addRevisionModal.uploadSuccessText": [
+      "successWord"
+    ],
+    "vi:bible:defineStub.detailAlertDescWriter": [
+      "filler"
+    ],
+    "vi:bible:detailModal.gate1Warning": [
+      "internalCode"
+    ],
+    "vi:bible:detailModal.replySuccessDesc": [
+      "successWord"
+    ],
+    "vi:bible:detailModal.requestInfoErrorDesc": [
+      "vagueError"
+    ],
+    "vi:bible:view.artistOverview.queueEmptyBody": [
+      "filler"
+    ],
+    "vi:bible:view.deleteRevisionSuccessTitle": [
+      "successWord"
+    ],
+    "vi:bible:view.lockCanonSuccessDesc": [
+      "successWord"
+    ],
+    "vi:bible:view.saveRevisionSuccessProducer": [
+      "successWord"
+    ],
+    "vi:bible:view.saveRevisionSuccessResubmit": [
+      "successWord"
+    ],
+    "vi:bible:view.saveRevisionSuccessSupersede": [
+      "successWord"
+    ],
+    "vi:bible:view.workflowNotice": [
+      "internalCode"
+    ],
+    "vi:collaboration:rules.chapterReadOnlyMessage": [
+      "internalCode"
+    ],
+    "vi:collaboration:taskGrid.rejectCommentPlaceholder": [
+      "internalCode"
+    ],
+    "vi:collaboration:taskGrid.selfReviewLocked": [
+      "internalCode"
+    ],
+    "vi:common:auth.resetSuccessNotice": [
+      "successWord"
+    ],
+    "vi:common:components.errorBoundary.defaultTitle": [
+      "vagueError"
+    ],
+    "vi:common:components.errorBoundary.unknownError": [
+      "vagueError"
+    ],
+    "vi:common:errorOccurred": [
+      "vagueError"
+    ],
+    "vi:common:messages.saveSuccess": [
+      "successWord"
+    ],
+    "vi:common:modals.autoAssign.toastSuccessTitle": [
+      "successWord"
+    ],
+    "vi:common:modals.previewLinks.br09NoteTitle": [
+      "internalCode"
+    ],
+    "vi:common:modals.previewLinks.createdBannerTitle": [
+      "successWord"
+    ],
+    "vi:common:success": [
+      "successWord"
+    ],
+    "vi:errors:CONFLICT": [
+      "filler"
+    ],
+    "vi:errors:INTERNAL_SERVER_ERROR": [
+      "filler",
+      "vagueError"
+    ],
+    "vi:errors:RATE_LIMIT_EXCEEDED": [
+      "filler"
+    ],
+    "vi:errors:services.auth.unauthorized": [
+      "filler"
+    ],
+    "vi:errors:services.element.conflict": [
+      "filler"
+    ],
+    "vi:errors:UNSAVED_SCRIPT_DRAFT": [
+      "filler"
+    ],
+    "vi:features:productionWorkspace.taskEditor.submitBr19Title": [
+      "internalCode"
+    ],
+    "vi:landing:auth.errConfirmPasswordRequired": [
+      "filler"
+    ],
+    "vi:landing:auth.errGoogleLoginFailed": [
+      "filler"
+    ],
+    "vi:landing:auth.errPinLength": [
+      "filler"
+    ],
+    "vi:landing:auth.errRegisterFailed": [
+      "filler"
+    ],
+    "vi:landing:auth.errResendPinFailed": [
+      "filler"
+    ],
+    "vi:landing:auth.registerSuccessPinNotice": [
+      "successWord",
+      "filler"
+    ],
+    "vi:landing:auth.verifySuccessRedirect": [
+      "successWord"
+    ],
+    "vi:landing:faq.a2": [
+      "filler"
+    ],
+    "vi:landing:portal.pricing.notOnSale": [
+      "filler"
+    ],
+    "vi:landing:portal.terms.intro": [
+      "filler"
+    ],
+    "vi:landing:portal.terms.sections.account.p1": [
+      "filler"
+    ],
+    "vi:landing:portal.terms.sections.chapters.p3": [
+      "filler"
+    ],
+    "vi:landing:portal.terms.sections.deletion.p1": [
+      "filler"
+    ],
+    "vi:landing:portal.terms.sections.studio.p3": [
+      "filler"
+    ],
+    "vi:members:alerts.addSuccessTitle": [
+      "successWord"
+    ],
+    "vi:members:alerts.removeErrorTitle": [
+      "successWord"
+    ],
+    "vi:members:alerts.updateRoleSuccessTitle": [
+      "successWord"
+    ],
+    "vi:members:inviteResult.successText": [
+      "successWord"
+    ],
+    "vi:members:inviteResult.successTitle": [
+      "successWord"
+    ],
+    "vi:members:studioInviteModal.errorEmptyEmail": [
+      "filler"
+    ],
+    "vi:members:studioInviteModal.errorInvalidEmail": [
+      "filler"
+    ],
+    "vi:members:studioInviteModal.errorSendFailed": [
+      "filler"
+    ],
+    "vi:members:studioInviteModal.toastSuccessTitle": [
+      "successWord"
+    ],
+    "vi:navigation:app.loginSuccessTitle": [
+      "successWord"
+    ],
+    "vi:navigation:app.registerSuccessTitle": [
+      "successWord"
+    ],
+    "vi:navigation:app.sessionExpiredDesc": [
+      "filler"
+    ],
+    "vi:notifications:types.ChapterPublished": [
+      "successWord"
+    ],
+    "vi:payments:kpi.totalRevenueSub": [
+      "successWord"
+    ],
+    "vi:payments:toast.approvedDesc": [
+      "successWord"
+    ],
+    "vi:pipeline:createAssignmentModal.planNotice": [
+      "filler"
+    ],
+    "vi:pipeline:dependencyGraph.rulesTitle": [
+      "internalCode"
+    ],
+    "vi:pipeline:pipelineConfig.errorEmptyName": [
+      "filler"
+    ],
+    "vi:pipeline:pipelineConfig.toastAddSuccess": [
+      "successWord"
+    ],
+    "vi:pipeline:pipelineConfig.toastUpdateSuccess": [
+      "successWord"
+    ],
+    "vi:pipeline:producer.seriesPipelineModal.actionFailed": [
+      "successWord"
+    ],
+    "vi:pipeline:producer.seriesPipelineModal.addSuccessTitle": [
+      "successWord"
+    ],
+    "vi:pipeline:producer.seriesPipelineModal.stageNameRequired": [
+      "filler"
+    ],
+    "vi:pipeline:producer.seriesPipelineModal.trackLabel": [
+      "internalCode"
+    ],
+    "vi:pipeline:producer.seriesPipelineModal.updateSuccessTitle": [
+      "successWord"
+    ],
+    "vi:pipeline:taskGridV3.assignLotsSuccessTitle": [
+      "successWord"
+    ],
+    "vi:pipeline:taskGridV3.autoAssign.description": [
+      "filler"
+    ],
+    "vi:pipeline:taskGridV3.autoAssign.pastDueWarning": [
+      "filler"
+    ],
+    "vi:pipeline:taskGridV3.autoAssign.successTitle": [
+      "successWord"
+    ],
+    "vi:pipeline:taskGridV3.requestChangesTooltip": [
+      "internalCode"
+    ],
+    "vi:production:contributorFrame.writerCanDraft": [
+      "filler"
+    ],
+    "vi:production:errorLoadingDesc": [
+      "vagueError"
+    ],
+    "vi:production:lettering.chapterSelection.emptySeriesDesc": [
+      "filler"
+    ],
+    "vi:production:lettering.translate.batchPartial": [
+      "successWord",
+      "filler"
+    ],
+    "vi:production:postTab.inProductionDesc": [
+      "filler"
+    ],
+    "vi:production:producer.chapterEditionsModal.publishToastDesc": [
+      "successWord"
+    ],
+    "vi:production:producer.chapterEditionsModal.reopenModalDescSuffix": [
+      "filler"
+    ],
+    "vi:production:producer.chapterEditionsModal.reopenReasonRequiredDesc": [
+      "filler"
+    ],
+    "vi:production:producer.chapterEditionsModal.subtitle": [
+      "internalCode"
+    ],
+    "vi:production:producer.chapterManagement.coverUpdatedTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.chapterManagement.gate1SuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.createAssignmentModal.assigneeRequiredError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.briefRequiredError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.bulkSelectPageError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.bulkSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.createAssignmentModal.createSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.createAssignmentModal.dryRunMissingFields": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.noPagesInChapterWarning": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.noPanelsWarning": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.noPipelineStagesError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.noValidStagesWarning": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.planBannerBody1": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.planMissingBriefError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.planSelectStageError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.planSubmitSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.createAssignmentModal.selectPageError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.selectPanelError": [
+      "filler"
+    ],
+    "vi:production:producer.createAssignmentModal.selectPanelPageError": [
+      "filler"
+    ],
+    "vi:production:producer.createWorkspaceModal.createError": [
+      "filler"
+    ],
+    "vi:production:producer.createWorkspaceModal.nameRequired": [
+      "filler"
+    ],
+    "vi:production:producer.createWorkspaceModal.toastSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.dependencySelector.dagTooltipBodySuffix": [
+      "filler"
+    ],
+    "vi:production:producer.inviteMemberModal.atLeastOneEmail": [
+      "filler"
+    ],
+    "vi:production:producer.inviteMemberModal.invalidEmailFormat": [
+      "filler"
+    ],
+    "vi:production:producer.inviteMemberModal.inviteSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.inviteResultModal.copySuccess": [
+      "successWord"
+    ],
+    "vi:production:producer.inviteResultModal.sentSuccess": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesMembersModal.addSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPipelineModal.actionFailed": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPipelineModal.addSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPipelineModal.stageNameRequired": [
+      "filler"
+    ],
+    "vi:production:producer.seriesPipelineModal.trackLabel": [
+      "internalCode"
+    ],
+    "vi:production:producer.seriesPipelineModal.updateSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPresetsModal.bibleEntryRequired": [
+      "filler"
+    ],
+    "vi:production:producer.seriesPresetsModal.characterRequired": [
+      "filler"
+    ],
+    "vi:production:producer.seriesPresetsModal.consistencyDesc": [
+      "internalCode"
+    ],
+    "vi:production:producer.seriesPresetsModal.legacyRuleTypeOption": [
+      "filler"
+    ],
+    "vi:production:producer.seriesPresetsModal.legacyRuleTypeRequired": [
+      "filler"
+    ],
+    "vi:production:producer.seriesPresetsModal.patternRequired": [
+      "filler"
+    ],
+    "vi:production:producer.seriesPresetsModal.presetCreatedTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPresetsModal.presetUpdatedTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPresetsModal.ruleCreatedTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPresetsModal.ruleUpdatedTitle": [
+      "successWord"
+    ],
+    "vi:production:producer.seriesPresetsModal.typographyDesc": [
+      "internalCode"
+    ],
+    "vi:production:producerTranslation.settings.probeOk": [
+      "successWord"
+    ],
+    "vi:production:review.approveLetteringSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:review.approveSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:review.approveSuccessTitleWithPage": [
+      "successWord"
+    ],
+    "vi:production:review.taskGridErrorDesc": [
+      "filler"
+    ],
+    "vi:production:review.triageIgnorePrompt": [
+      "internalCode"
+    ],
+    "vi:production:review.unsavedDraft.description": [
+      "filler"
+    ],
+    "vi:production:scriptStudio.autosave.unsavedDraftSubmitError": [
+      "filler"
+    ],
+    "vi:production:seriesChaptersModal.editionsTooltip": [
+      "internalCode"
+    ],
+    "vi:production:seriesChaptersModal.genericErrorDesc": [
+      "vagueError"
+    ],
+    "vi:production:seriesChaptersModal.toastCreateSuccess": [
+      "successWord"
+    ],
+    "vi:production:seriesChaptersModal.toastHandoffSuccessDesc": [
+      "successWord"
+    ],
+    "vi:production:seriesChaptersModal.toastSuccessTitle": [
+      "successWord"
+    ],
+    "vi:production:seriesChaptersModal.toastUpdateSuccess": [
+      "successWord"
+    ],
+    "vi:production:writerChangeRequests.gateAwaitingVerify": [
+      "filler"
+    ],
+    "vi:profile:admin.events.login": [
+      "successWord"
+    ],
+    "vi:profile:changePasswordModal.changeFailed": [
+      "filler"
+    ],
+    "vi:profile:changePasswordModal.successMsg": [
+      "successWord"
+    ],
+    "vi:profile:changePasswordModal.twoFactorNotice": [
+      "filler"
+    ],
+    "vi:profile:changePasswordModal.twoFactorRequired": [
+      "filler"
+    ],
+    "vi:profile:security.events.LoginSucceeded": [
+      "successWord"
+    ],
+    "vi:profile:toastSuccess": [
+      "successWord"
+    ],
+    "vi:profile:twoFactorModal.forgetSuccess": [
+      "filler"
+    ],
+    "vi:profile:twoFactorModal.successTitle": [
+      "successWord"
+    ],
+    "vi:profile:twoFactorModal.unknownError": [
+      "vagueError"
+    ],
+    "vi:publisher:scheduleModal.publishSuccessTitle": [
+      "successWord"
+    ],
+    "vi:publisher:scheduleModal.scheduleSuccessTitle": [
+      "successWord"
+    ],
+    "vi:publisher:scheduleModal.utcNotice": [
+      "filler"
+    ],
+    "vi:review:chapterReview.form.missingFields": [
+      "filler"
+    ],
+    "vi:review:chapterReview.gate2GridCommentPlaceholder": [
+      "internalCode"
+    ],
+    "vi:review:chapterReview.gate2GridSelfReviewLocked": [
+      "internalCode"
+    ],
+    "vi:review:chapterReview.toast.returnSuccessTitle": [
+      "successWord"
+    ],
+    "vi:review:desk.antiSelfApproval": [
+      "internalCode"
+    ],
+    "vi:review:desk.kpiFourEyes": [
+      "internalCode"
+    ],
+    "vi:review:desk.selfSubmissionNotice": [
+      "filler"
+    ],
+    "vi:review:desk.toast.fourEyesDesc": [
+      "filler"
+    ],
+    "vi:review:desk.toast.fourEyesTitle": [
+      "internalCode"
+    ],
+    "vi:review:readerView.emptyDraftDesc": [
+      "filler"
+    ],
+    "vi:review:scriptReview.errors.generic": [
+      "vagueError"
+    ],
+    "vi:review:seriesReader.reworkModal.reasonLabel": [
+      "internalCode"
+    ],
+    "vi:review:seriesReader.toast.actionFailed": [
+      "filler"
+    ],
+    "vi:shared:errorTitle": [
+      "vagueError"
+    ],
+    "vi:workspace:automationTab.conflictMessage": [
+      "filler"
+    ],
+    "vi:workspace:editorOverview.loadQueueErrorDesc": [
+      "filler"
+    ],
+    "vi:workspace:editorReviewQueue.loadErrorDesc": [
+      "filler"
+    ],
+    "vi:workspace:governance.auditTitle": [
+      "internalCode"
+    ],
+    "vi:workspace:notices.adminBanner": [
+      "internalCode"
+    ],
+    "vi:workspace:overviewView.createSeriesSuccessTitle": [
+      "successWord"
+    ],
+    "vi:workspace:overviewView.deleteMemberSuccessTitle": [
+      "successWord"
+    ],
+    "vi:workspace:overviewView.deleteSeriesSuccessTitle": [
+      "successWord"
+    ],
+    "vi:workspace:overviewView.resendSuccessTitle": [
+      "successWord"
+    ],
+    "vi:workspace:overviewView.updateSeriesSuccessTitle": [
+      "successWord"
+    ],
+    "vi:workspace:reader.preview.errorDesc": [
+      "filler"
+    ],
+    "vi:workspace:reader.preview.feedbackSubmitError": [
+      "filler"
+    ],
+    "vi:workspace:reader.preview.feedbackSuccess": [
+      "successWord"
+    ],
+    "vi:workspace:reader.preview.scopeHintPanelSelect": [
+      "filler"
+    ],
+    "vi:workspace:reader.pricing.emptyHint": [
+      "filler"
+    ],
+    "vi:workspace:reader.pricing.notOnSale": [
+      "filler"
+    ],
+    "vi:workspace:seriesModals.multilingualHeading": [
+      "internalCode"
+    ],
+    "vi:workspace:shelf.adminRestrictionDesc": [
+      "internalCode"
+    ],
+    "vi:workspace:studioHub.createStudio.errorCreateFailed": [
+      "filler"
+    ],
+    "vi:workspace:studioHub.createStudio.errorEmptyName": [
+      "filler"
+    ],
+    "vi:workspace:studioHub.createStudio.successToastTitle": [
+      "successWord"
+    ],
+    "vi:writer:chapterSelection.createSuccessTitle": [
+      "successWord"
+    ],
+    "vi:writer:comicEditor.editor.feedbackModalDesc": [
+      "filler"
+    ],
+    "vi:writer:comicEditor.feedbackModalDesc": [
+      "filler"
+    ],
+    "vi:writer:editorView.conflictModalTitle": [
+      "internalCode"
+    ],
+    "vi:writer:editorView.lineAddSuccessTitle": [
+      "successWord"
+    ],
+    "vi:writer:editorView.lineModalCreateTitle": [
+      "internalCode"
+    ],
+    "vi:writer:editorView.lineUpdateSuccessTitle": [
+      "successWord"
+    ],
+    "vi:writer:editorView.reorderSuccessDesc": [
+      "successWord"
+    ],
+    "vi:writer:editorView.successTitle": [
+      "successWord"
+    ],
+    "vi:writer:scriptEditor.addLineModalTitle": [
+      "internalCode"
+    ],
+    "vi:writer:scriptEditor.addSuccessTitle": [
+      "successWord"
+    ],
+    "vi:writer:scriptEditor.conflictModalTitle": [
+      "internalCode"
+    ],
+    "vi:writer:scriptEditor.reorderSuccessDesc": [
+      "successWord"
+    ],
+    "vi:writer:scriptEditor.successTitle": [
+      "successWord"
+    ],
+    "vi:writer:scriptEditor.updateSuccessTitle": [
+      "successWord"
+    ],
+    "vi:writer:scriptImport.fileLoadedDesc": [
+      "successWord"
+    ]
+  }
+}

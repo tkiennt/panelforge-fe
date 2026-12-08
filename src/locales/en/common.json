@@ -25,7 +25,21 @@
     "submitting": "Submitting...",
     "viewDetails": "View details",
     "selectAll": "Select all",
-    "deselectAll": "Deselect all"
+    "deselectAll": "Deselect all",
+    "retry": "Try again",
+    "writeScript": "Write script",
+    "openScript": "Open script",
+    "sendForReview": "Send for review",
+    "approve": "Approve",
+    "requestChanges": "Request changes",
+    "requestRedraw": "Request redraw",
+    "lockCanon": "Lock Canon",
+    "reopen": "Reopen",
+    "startProduction": "Start production",
+    "handOff": "Hand off",
+    "publish": "Publish",
+    "assign": "Assign",
+    "reply": "Reply"
   },
   "confirm": {
     "title": "Confirm request"
