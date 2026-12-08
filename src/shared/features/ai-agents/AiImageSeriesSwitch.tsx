@@ -8,6 +8,8 @@ export interface AiImageSeriesSwitchProps {
   onChange: (next: boolean) => void;
   /** false = Studio chưa bật AI: khoá công tắc và nói lý do. null/undefined = chưa biết, không khoá. */
   studioAiEnabled?: boolean | null;
+  /** true = Administrator đã tắt sinh ảnh AI cho mọi Studio (plan 24): khoá công tắc và nói lý do. */
+  adminDisabled?: boolean;
   disabled?: boolean;
   testId?: string;
   className?: string;
@@ -21,13 +23,14 @@ export const AiImageSeriesSwitch: React.FC<AiImageSeriesSwitchProps> = ({
   checked,
   onChange,
   studioAiEnabled,
+  adminDisabled = false,
   disabled,
   testId = 'series-ai-image-switch',
   className,
 }) => {
   const { t } = useTranslation();
   const hintId = useId();
-  const locked = studioAiEnabled === false;
+  const locked = adminDisabled || studioAiEnabled === false;
   const isDisabled = Boolean(disabled) || (locked && !checked);
 
   return (
@@ -48,7 +51,11 @@ export const AiImageSeriesSwitch: React.FC<AiImageSeriesSwitchProps> = ({
             {t('features.aiStudio.switch.label')}
           </span>
           <span id={hintId} className='text-xs leading-relaxed text-studio-ink-muted'>
-            {locked ? t('features.aiStudio.switch.studioOff') : t('features.aiStudio.switch.hint')}
+            {adminDisabled
+              ? t('features.aiStudio.switch.adminOff')
+              : locked
+                ? t('features.aiStudio.switch.studioOff')
+                : t('features.aiStudio.switch.hint')}
           </span>
         </span>
       </span>

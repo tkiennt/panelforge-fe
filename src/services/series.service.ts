@@ -98,6 +98,8 @@ export interface SeriesDto {
   /** TASK-425.33: loại gói & số ngày lưu log của khoá sinh ảnh Studio đang dùng. */
   aiImageKeyDataUse?: AiKeyDataUse;
   aiImageKeyLogRetentionDays?: number | null;
+  /** Plan 24: Administrator đã tắt sinh ảnh AI cho mọi Studio. */
+  aiImageDisabledByAdmin?: boolean;
   /** TASK-425.34: model ảnh đã ghim cho Series (null = chưa ghim). */
   aiImageProvider?: string | null;
   aiImageModel?: string | null;

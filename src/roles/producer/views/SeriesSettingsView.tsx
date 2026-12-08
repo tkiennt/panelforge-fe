@@ -583,6 +583,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               <AiImageSeriesSwitch
                 checked={currentAiImageLevel === 'DraftPerStep'}
                 studioAiEnabled={workspaceUsage?.aiEnabled}
+                adminDisabled={series?.aiImageDisabledByAdmin === true}
                 disabled={updateAiLevelMutation.isPending}
                 onChange={(next) => updateAiLevelMutation.mutate(next ? 'DraftPerStep' : 'Off')}
               />

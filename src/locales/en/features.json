@@ -831,6 +831,7 @@
       "label": "Use AI image generation for this series",
       "hint": "When on, Editors generate text-free panel images from the script and Bible, then pick one as the main image. Producers review chapters as usual.",
       "studioOff": "AI is off for this studio. Turn it on under the studio's Storage & AI first.",
+      "adminOff": "An Administrator has turned AI image generation off for the whole platform. New images cannot be generated until it is turned back on.",
       "on": "On",
       "off": "Off",
       "legacySuggest": "This series uses the old \"Suggest only\" mode. Turn the switch on to move to AI image generation, or off to stop it.",

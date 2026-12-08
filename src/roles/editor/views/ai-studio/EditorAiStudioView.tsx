@@ -102,7 +102,9 @@ export const EditorAiStudioView: React.FC = () => {
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: !!seriesId,
   });
-  const aiOn = seriesQuery.data?.aiImageLevel != null && seriesQuery.data.aiImageLevel !== 'Off';
+  const adminOff = seriesQuery.data?.aiImageDisabledByAdmin === true;
+  const aiOn =
+    !adminOff && seriesQuery.data?.aiImageLevel != null && seriesQuery.data.aiImageLevel !== 'Off';
 
   const chaptersQuery = useQuery({
     queryKey: ['ai-studio', 'chapters', seriesId],
@@ -344,7 +346,11 @@ export const EditorAiStudioView: React.FC = () => {
           data-testid='ai-studio-off'
           icon={<Sparkles className='h-6 w-6' aria-hidden='true' />}
           title={t('features.aiStudio.editor.offTitle')}
-          description={t('features.aiStudio.editor.offDescription')}
+          description={
+            adminOff
+              ? t('features.aiStudio.switch.adminOff')
+              : t('features.aiStudio.editor.offDescription')
+          }
         />
       </div>
     );
