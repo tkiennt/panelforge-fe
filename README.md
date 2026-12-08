@@ -50,7 +50,8 @@ Configured in `.env` (all optional for local development; defaults to `http://lo
 | `npm run dev` | Start dev server at `http://localhost:3000` with HMR |
 | `npm run build` / `preview` | Production build into `dist/` / local preview |
 | `npm run typecheck` / `lint` / `format` | TypeScript checks / ESLint (zero warnings) / Prettier |
-| `npm run i18n:check` | Verify `vi` and `en` translation keys match |
+| `npm run i18n:check` | Verify `vi` and `en` translation keys match, then run `copy:check` |
+| `npm run copy:check` | Check UI copy against the `ux-microcopy` skill. Hard rules block new strings; length rules warn. Options: `-- --list <rule>`, `-- --labels`, `-- --prune` (see `scripts/check-copy.mjs`) |
 | `npm run test` / `test:e2e` | Vitest unit tests / Playwright E2E tests |
 | `npm run quality` | Pre-push verification (typecheck + lint + test) |
 

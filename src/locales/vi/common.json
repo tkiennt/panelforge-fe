@@ -25,7 +25,21 @@
     "submitting": "Đang nộp...",
     "viewDetails": "Xem chi tiết",
     "selectAll": "Chọn tất cả",
-    "deselectAll": "Bỏ chọn"
+    "deselectAll": "Bỏ chọn",
+    "retry": "Thử lại",
+    "writeScript": "Viết kịch bản",
+    "openScript": "Mở kịch bản",
+    "sendForReview": "Gửi duyệt",
+    "approve": "Duyệt",
+    "requestChanges": "Yêu cầu sửa",
+    "requestRedraw": "Yêu cầu vẽ lại",
+    "lockCanon": "Khoá Canon",
+    "reopen": "Mở lại",
+    "startProduction": "Bắt đầu sản xuất",
+    "handOff": "Bàn giao",
+    "publish": "Phát hành",
+    "assign": "Giao việc",
+    "reply": "Trả lời"
   },
   "confirm": {
     "title": "Xác nhận yêu cầu"
