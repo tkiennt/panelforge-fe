@@ -351,14 +351,14 @@ export function AppShell({
 
   // Q45: mục "AI sinh ảnh" chỉ hiện khi Series đang bật AI (cùng khoá cache với màn Cài đặt Series)
   const { data: currentSeriesDetail } = useQuery({
-    queryKey: ['series', seriesId],
+    queryKey: SERIES_QUERY_KEYS.detail(seriesId || ''),
     queryFn: () => seriesService.getSeriesById(seriesId!),
     enabled: Boolean(seriesId && (isProducer || isEditor)),
     staleTime: 60 * 1000,
   });
 
   const { data: allWorkspaceSeries = [] } = useQuery({
-    queryKey: ['app-shell-series-list', workspaceId],
+    queryKey: SERIES_QUERY_KEYS.all(workspaceId || ''),
     queryFn: () => seriesService.getSeriesList(workspaceId!),
     enabled: Boolean(workspaceId && isEditor),
     staleTime: 60 * 1000,
@@ -378,7 +378,7 @@ export function AppShell({
   }, [allWorkspaceSeries, currentUser, isEditor]);
 
   const { data: sidebarChaptersData } = useQuery({
-    queryKey: ['chapters', seriesId],
+    queryKey: ['series', seriesId, 'chapters'],
     queryFn: () => (seriesId ? chapterService.getChaptersBySeries(seriesId, 1, 100) : null),
     enabled: Boolean((isEditor || isCreatorRole) && isSeriesContext && seriesId),
   });
@@ -704,7 +704,10 @@ export function AppShell({
     }
     // No view transition here: React commits the route later than the snapshot callback, so the
     // whole screen (sidebar included) froze and cross-faded into the old frame before the page popped.
-    navigate(target.startsWith('/') ? target : `/${target}`);
+    // startTransition keeps the current page visible if a lazy route chunk is still loading.
+    React.startTransition(() => {
+      navigate(target.startsWith('/') ? target : `/${target}`);
+    });
   };
 
   const renderBadge = (badge: any) => {
