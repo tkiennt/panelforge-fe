@@ -543,7 +543,8 @@ describe('detectPanelsFromLuminance', () => {
     const bigBoxes = detectPanelsFromLuminance(bigLum, bigW, bigH);
     const elapsedMs = performance.now() - start;
     expect(bigBoxes).toHaveLength(4);
-    expect(elapsedMs).toBeLessThan(150);
+    // Ngưỡng rộng để chạy được cả khi bật coverage V8 và trên máy CI chậm; vẫn bắt được trường hợp thuật toán chậm đi hàng chục lần.
+    expect(elapsedMs).toBeLessThan(1000);
   });
 
   it('returns nothing for a blank or dark image', () => {
