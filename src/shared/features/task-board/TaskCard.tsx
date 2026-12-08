@@ -5,9 +5,24 @@ import '@/styles/modules/lucian/lucian-178.css';
 import '@/styles/modules/lucian/lucian-433.css';
 import { Badge } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
+import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { isDueSoon, type BoardTask } from './taskBoardModel';
 import { StageBadge } from './StageBadge';
-import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
+import { useBoardFormat } from './useBoardFormat';
+
+const STATUS_DOT_TEXT: Record<string, { dot: string; text: string }> = {
+  Unassigned: { dot: taskStatusTokens.todo.dot, text: taskStatusTokens.todo.text },
+  Assigned: {
+    dot: 'bg-violet-500 dark:bg-violet-400',
+    text: 'text-violet-600 dark:text-violet-400',
+  },
+  InProgress: { dot: taskStatusTokens.doing.dot, text: taskStatusTokens.doing.text },
+  Submitted: { dot: taskStatusTokens.review.dot, text: taskStatusTokens.review.text },
+  UnderReview: { dot: taskStatusTokens.review.dot, text: taskStatusTokens.review.text },
+  ReworkRequired: { dot: taskStatusTokens.fix.dot, text: taskStatusTokens.fix.text },
+  Approved: { dot: taskStatusTokens.done.dot, text: taskStatusTokens.done.text },
+  Cancelled: { dot: taskStatusTokens.todo.dot, text: taskStatusTokens.todo.text },
+};
 
 export interface TaskCardProps {
   task: BoardTask;
@@ -19,6 +34,8 @@ export interface TaskCardProps {
   selected?: boolean;
   /** Việc của người xem (bảng vai sáng tác): vạch cam bên trái và nhãn cho trình đọc màn hình. */
   mine?: boolean;
+  /** Ẩn badge công đoạn khi thẻ nằm trong cột đã phân theo đúng công đoạn đó. */
+  hideStage?: boolean;
 }
 
 export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now }) => {
@@ -53,10 +70,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onToggleSelect,
   selected = false,
   mine = false,
+  hideStage = false,
 }) => {
   const { t, cellLabel, statusLabel, formatShort } = useBoardFormat();
   const isWaiting =
     Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
+  const hasRework =
+    (task.openChangeRequests > 0 || (task.reworkRound ?? 0) > 0) && task.status !== 'Approved';
+  const showMetaRow = !hideStage || hasRework || task.isInputOutdated || isWaiting;
+  const statusStyle = STATUS_DOT_TEXT[task.status] ?? STATUS_DOT_TEXT.Unassigned;
   // TASK-44.4: thẻ Bible ghi loại việc thay cho trạng thái lưới, kèm số mục chặn Gate 1.
   const bibleStatus = task.bibleCell
     ? task.bibleCell.kind === 'GateBlock'
@@ -65,6 +87,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         ? t('taskBoard.bible.rework')
         : t(`myTodos.bible.kind.${task.bibleCell.kind}`)
     : null;
+  const resolvedStatus = bibleStatus ?? statusLabel(task.status);
 
   const card = (
     <button
@@ -72,44 +95,51 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       data-testid={`task-card-${task.taskId}`}
       onClick={(event) => onOpen(task, event.currentTarget)}
       className={cn(
-        'flex w-full min-w-0 flex-col gap-1 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
+        'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
         onToggleSelect && 'pl-8',
         mine && 'border-l-[3px] border-l-studio-accent-dark bg-studio-turn/35',
         selected &&
           'border-orange-400 bg-studio-accent-soft/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
       )}
     >
-      <span className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1'>
-        {showSeries && (
-          <>
-            <span
-              className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
-              aria-hidden='true'
-            />
-            <span className='sr-only'>{task.seriesTitle}</span>
-          </>
-        )}
-        <span className='shrink-0 font-mono text-xs font-semibold text-studio-ink dark:text-stone-100'>
-          {cellLabel(task)}
+      <span className='flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5'>
+        <span className='flex min-w-0 items-center gap-1.5'>
+          {showSeries && (
+            <>
+              <span
+                className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
+                aria-hidden='true'
+              />
+              <span className='sr-only'>{task.seriesTitle}</span>
+            </>
+          )}
+          <span className='shrink-0 font-mono text-xs font-semibold text-studio-ink dark:text-stone-100'>
+            {cellLabel(task)}
+          </span>
         </span>
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
-        <Badge
-          tone={STATUS_TONES[task.status] ?? 'neutral'}
-          className='ml-auto max-w-full px-1.5 whitespace-normal'
-          title={bibleStatus ?? statusLabel(task.status)}
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1 text-[11px] font-medium whitespace-nowrap',
+            statusStyle.text,
+          )}
+          title={resolvedStatus}
           data-testid={`task-card-status-${task.taskId}`}
         >
-          <span className='min-w-0'>{bibleStatus ?? statusLabel(task.status)}</span>
-        </Badge>
+          <span className={cn('size-1.5 shrink-0 rounded-full', statusStyle.dot)} aria-hidden='true' />
+          <span>{resolvedStatus}</span>
+        </span>
       </span>
-      <span className='flex min-w-0 flex-wrap items-center gap-1'>
-        <StageBadge
-          stageName={task.stageName}
-          kind={task.bibleCell ? 'bible' : task.languageCode ? 'translate' : undefined}
-          className='px-1.5'
-        />
-        {(task.openChangeRequests > 0 || (task.reworkRound ?? 0) > 0) &&
-          task.status !== 'Approved' && (
+      {showMetaRow && (
+        <span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
+          {!hideStage && (
+            <StageBadge
+              stageName={task.stageName}
+              kind={task.bibleCell ? 'bible' : task.languageCode ? 'translate' : undefined}
+              variant='inline'
+            />
+          )}
+          {hasRework && (
             <Badge
               tone='danger'
               icon={<GitPullRequestArrow className='size-3.5' />}
@@ -128,58 +158,53 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 .join(' · ')}
             </Badge>
           )}
-        {task.isInputOutdated && (
-          <Badge
-            tone='warning'
-            icon={<RefreshCcw className='size-3.5' />}
-            className='max-w-full rounded-md px-1.5 whitespace-normal'
-          >
-            {t('taskBoard.cell.outdated')}
-          </Badge>
-        )}
-        {isWaiting && (
-          // Cột hẹp: chỉ hiện đồng hồ cát + tên công đoạn đang chờ; câu đầy đủ ở title và cho trình đọc màn hình.
-          <Badge
-            tone='neutral'
-            icon={<Hourglass className='size-3.5' />}
-            className='max-w-full px-1.5'
-            title={t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
-          >
-            <span className='min-w-0 truncate' aria-hidden='true'>
-              {task.awaitingStageName}
+          {task.isInputOutdated && (
+            <span className='inline-flex max-w-full items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300'>
+              <RefreshCcw className='size-3 shrink-0' aria-hidden='true' />
+              <span className='truncate'>{t('taskBoard.cell.outdated')}</span>
             </span>
-            <span className='sr-only'>
-              {t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
+          )}
+          {isWaiting && (
+            // Cột hẹp: chỉ hiện đồng hồ cát + tên công đoạn đang chờ; câu đầy đủ ở title và cho trình đọc màn hình.
+            <span
+              className='inline-flex max-w-full items-center gap-1 text-[11px] text-studio-ink-muted dark:text-stone-400'
+              title={t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
+            >
+              <Hourglass className='size-3 shrink-0' aria-hidden='true' />
+              <span className='min-w-0 truncate' aria-hidden='true'>
+                {task.awaitingStageName}
+              </span>
+              <span className='sr-only'>
+                {t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
+              </span>
             </span>
-          </Badge>
-        )}
-      </span>
-      {/* Người làm và hạn tự xuống dòng khi cột hẹp, để tên không bị cắt cụt và hạn không gãy chữ. */}
-      <span className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5'>
-        <span className='flex min-w-0 flex-[1_1_5rem] items-center gap-1.5'>
+          )}
+        </span>
+      )}
+      {/* Người làm và hạn giữ trên cùng một hàng gọn gàng; tên dài tự rút gọn với tooltip đầy đủ. */}
+      <span className='flex min-w-0 items-center justify-between gap-1.5'>
+        <span className='flex min-w-0 items-center gap-1.5'>
           {task.assigneeName ? (
             <>
               <AvatarInitials
                 id={task.assigneeUserId ?? task.assigneeName}
                 name={task.assigneeName}
-                size={18}
+                size={16}
               />
               <span
-                className='line-clamp-2 min-w-0 text-xs leading-tight break-words text-studio-ink-muted dark:text-stone-300'
+                className='truncate text-xs leading-tight text-studio-ink-muted dark:text-stone-300'
                 title={task.assigneeName}
               >
                 {task.assigneeName}
               </span>
             </>
           ) : (
-            <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+            <span className='truncate text-xs text-studio-ink-subtle dark:text-stone-400'>
               {t('taskBoard.cell.unassigned')}
             </span>
           )}
         </span>
-        <span className='ml-auto'>
-          <DueChip task={task} now={now} />
-        </span>
+        <DueChip task={task} now={now} />
       </span>
     </button>
   );

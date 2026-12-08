@@ -15,7 +15,7 @@ export type BoardStageKind = StageKind | 'translate' | 'bible';
 const STAGE_KIND_CLASSES: Record<BoardStageKind, string> = {
   script: 'border-indigo-200 bg-indigo-50 text-indigo-800',
   pencil: 'border-cyan-200 bg-cyan-50 text-cyan-800',
-  ink: 'border-stone-700 bg-stone-800 text-stone-50',
+  ink: 'border-stone-300 bg-stone-100 text-stone-700 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200',
   color: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-800',
   letter: 'border-teal-200 bg-teal-50 text-teal-800',
   translate: 'border-lime-200 bg-lime-50 text-lime-800',
@@ -38,9 +38,25 @@ export const StageBadge: React.FC<{
   stageName: string;
   /** Ghi đè loại suy từ tên, cho việc không thuộc lưới công đoạn (dịch). */
   kind?: BoardStageKind;
+  /** 'inline': dot + text nhẹ cho thẻ hẹp; 'badge': pill có khung cho bảng/drawer. */
+  variant?: 'badge' | 'inline';
   className?: string;
-}> = ({ stageName, kind, className }) => {
+}> = ({ stageName, kind, variant = 'badge', className }) => {
   const resolved = kind ?? stageKindOf(stageName);
+  if (variant === 'inline') {
+    return (
+      <span
+        data-stage-kind={resolved}
+        className={cn(
+          'inline-flex max-w-full items-center gap-1 text-[11px] font-medium text-studio-ink-muted dark:text-stone-300',
+          className,
+        )}
+      >
+        <span className={cn('size-1.5 shrink-0 rounded-full', STAGE_KIND_DOTS[resolved])} aria-hidden='true' />
+        <span className='min-w-0 truncate'>{stageName}</span>
+      </span>
+    );
+  }
   return (
     <Badge
       data-stage-kind={resolved}

@@ -52,7 +52,7 @@ const renderBoard = (tasks: BoardTask[]) =>
   );
 
 describe('TaskBoardColumns', () => {
-  it('thẻ việc hiện badge trạng thái và badge công đoạn có màu theo loại công đoạn', () => {
+  it('thẻ việc hiện trạng thái gọn; ẩn badge công đoạn ở cột đơn công đoạn và giữ ở cột gộp', () => {
     renderBoard([
       makeTask({ taskId: 't-1', stageName: 'Pencil', status: 'InProgress' }),
       makeTask({ taskId: 't-2', stageName: 'Letter', status: 'Submitted' }),
@@ -60,10 +60,7 @@ describe('TaskBoardColumns', () => {
 
     const pencil = screen.getByTestId('task-card-t-1');
     expect(within(pencil).getByTestId('task-card-status-t-1')).toHaveTextContent('Đang làm');
-    expect(within(pencil).getByText('Pencil').closest('[data-stage-kind]')).toHaveAttribute(
-      'data-stage-kind',
-      'pencil',
-    );
+    expect(within(pencil).queryByText('Pencil')).not.toBeInTheDocument();
 
     const letter = screen.getByTestId('task-card-t-2');
     expect(within(letter).getByTestId('task-card-status-t-2')).toHaveTextContent('Đã nộp');

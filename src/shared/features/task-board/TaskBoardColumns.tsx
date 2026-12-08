@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CountChip, Skeleton } from '@/shared/ui';
-import { taskStatusTokens, type TaskStatus } from '@/shared/ui/dashboard/statusTokens';
+import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { STAGE_KIND_DOTS } from './StageBadge';
 import { TaskCard } from './TaskCard';
 import {
@@ -58,15 +58,24 @@ const columnDot = (id: BoardColumnId) =>
       ? taskStatusTokens.done.dot
       : STAGE_KIND_DOTS[id];
 
+/** Các cột đã đại diện cho một công đoạn cụ thể nên không cần lặp lại StageBadge trên từng thẻ. */
+const SINGLE_STAGE_COLUMNS: ReadonlySet<BoardColumnId> = new Set([
+  'bible',
+  'pencil',
+  'ink',
+  'color',
+  'letter',
+]);
+
 /** Trạng thái hiển thị trong tóm tắt làn, theo thứ tự tiến độ. */
-const SUMMARY_STATUSES: readonly { status: string; tone: TaskStatus }[] = [
-  { status: 'Unassigned', tone: 'todo' },
-  { status: 'Assigned', tone: 'doing' },
-  { status: 'InProgress', tone: 'doing' },
-  { status: 'Submitted', tone: 'review' },
-  { status: 'UnderReview', tone: 'review' },
-  { status: 'ReworkRequired', tone: 'fix' },
-  { status: 'Approved', tone: 'done' },
+const SUMMARY_STATUSES: readonly { status: string; dotClass: string }[] = [
+  { status: 'Unassigned', dotClass: taskStatusTokens.todo.dot },
+  { status: 'Assigned', dotClass: 'bg-violet-500 dark:bg-violet-400' },
+  { status: 'InProgress', dotClass: taskStatusTokens.doing.dot },
+  { status: 'Submitted', dotClass: taskStatusTokens.review.dot },
+  { status: 'UnderReview', dotClass: taskStatusTokens.review.dot },
+  { status: 'ReworkRequired', dotClass: taskStatusTokens.fix.dot },
+  { status: 'Approved', dotClass: taskStatusTokens.done.dot },
 ];
 
 const SkeletonCards: React.FC<{ count: number }> = ({ count }) => (
@@ -87,12 +96,9 @@ const LaneStatusSummary: React.FC<{ tasks: BoardTask[] }> = ({ tasks }) => {
   if (parts.length === 0) return null;
   return (
     <ul className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-studio-ink-muted dark:text-stone-400'>
-      {parts.map(({ status, tone, count }) => (
+      {parts.map(({ status, dotClass, count }) => (
         <li key={status} className='inline-flex items-center gap-1'>
-          <span
-            className={cn('size-2 shrink-0 rounded-full', taskStatusTokens[tone].dot)}
-            aria-hidden='true'
-          />
+          <span className={cn('size-2 shrink-0 rounded-full', dotClass)} aria-hidden='true' />
           <span className='font-semibold tabular-nums text-studio-ink dark:text-stone-200'>
             {count}
           </span>
@@ -146,6 +152,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 now={now}
                 showSeries={showSeries}
                 onOpen={onOpen}
+                hideStage={SINGLE_STAGE_COLUMNS.has(column)}
                 mine={viewerId ? isMine(task, viewerId) : undefined}
                 onToggleSelect={onToggleSelect && isAssignable(task) ? onToggleSelect : undefined}
                 selected={selectedIds?.has(task.taskId)}
