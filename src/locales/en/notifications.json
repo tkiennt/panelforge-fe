@@ -50,5 +50,55 @@
   "tabUnread": "Unread ({count})",
   "markAllRead": "Mark all as read",
   "empty": "No notifications yet.",
-  "defaultLabel": "Notification"
+  "defaultLabel": "Notification",
+  "viewAll": "View all notifications",
+  "center": {
+    "priorityFilter": "Filter by priority",
+    "completedGroup": "Completed",
+    "trash": "Trash",
+    "emptyTrash": "Trash is empty",
+    "moveToTrash": "Move to trash",
+    "restore": "Restore",
+    "trashError": "Could not move the notification to trash. Please try again.",
+    "restoreError": "Could not restore the notification. Please try again.",
+    "selectHint": "Select a notification to see details",
+    "selectHintDesc": "The assigned task, studio, chapter, due date and feedback appear here.",
+    "backToList": "Back to list",
+    "priority": {
+      "urgent": "Urgent",
+      "action": "To do",
+      "info": "Update"
+    },
+    "priorityGroup": {
+      "urgent": "Needs action now",
+      "action": "To do",
+      "info": "Updates"
+    },
+    "priorityHint": {
+      "urgent": "overdue, changes requested or reopened",
+      "action": "newly assigned, due soon, waiting for your review",
+      "info": "approved, published, comments"
+    },
+    "newCount": "{count} new",
+    "new": "New",
+    "chapterNo": "Chapter {number}",
+    "pagesValue": "Page {pages} ({count} pages)",
+    "fields": {
+      "studio": "Studio",
+      "series": "Series",
+      "chapter": "Chapter",
+      "stage": "Stage",
+      "pages": "Pages",
+      "due": "Due",
+      "releaseDate": "Release date",
+      "submittedAt": "Submitted",
+      "brief": "Brief",
+      "feedback": "Latest feedback"
+    },
+    "due": {
+      "overdue": "{count} days overdue",
+      "today": "due today",
+      "left": "{count} days left"
+    }
+  }
 }

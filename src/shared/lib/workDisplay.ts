@@ -39,6 +39,10 @@ export const formatWorkDeadline = (value?: Date | string | null, lang?: string) 
     lang,
   );
 
+/** Giờ hạn (HH:mm) theo múi giờ làm việc của studio. */
+export const formatWorkDeadlineTime = (value?: Date | string | null, lang?: string) =>
+  formatDate(value, { hour: '2-digit', minute: '2-digit', timeZone: workTimeZone }, lang);
+
 export const workDaysRemaining = (date: Date, now = new Date()) => dayNumber(date) - dayNumber(now);
 
 export const workDeadlineBucket = (value?: string | null, now = new Date()) => {

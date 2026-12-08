@@ -1,0 +1,78 @@
+import { matchesTodoKpi, type MyTodo } from '@/shared/lib/myTodos';
+import { workDaysRemaining } from '@/shared/lib/workDisplay';
+
+/** Cột Kanban của Bàn việc; chỉ có việc còn mở nên không có cột "Hoàn thành". */
+export type MyWorkColumn = 'todo' | 'doing' | 'review' | 'fix';
+export const MY_WORK_COLUMNS: readonly MyWorkColumn[] = ['todo', 'doing', 'review', 'fix'];
+
+export const todoColumn = (todo: MyTodo): MyWorkColumn => {
+  if (todo.bucket === 'rework') return 'fix';
+  if (todo.bucket === 'toReview' || todo.waitingReview) return 'review';
+  if (todo.isInProgress) return 'doing';
+  return 'todo';
+};
+
+/** Tiến độ các lô đang giao: ô đã duyệt / tổng ô (bỏ việc không phải lô lưới). */
+export const todoProgress = (todos: readonly MyTodo[]) => {
+  let done = 0;
+  let total = 0;
+  for (const todo of todos) {
+    for (const cell of todo.lot?.tasks ?? []) {
+      total += 1;
+      if (cell.status === 'Approved') done += 1;
+    }
+  }
+  return { done, total, percent: total > 0 ? Math.round((done / total) * 100) : 0 };
+};
+
+/** Việc nên làm ngay: quá hạn → cần sửa → có hạn gần nhất → đang làm → có thể bắt đầu. Bỏ việc chỉ chờ người khác duyệt. */
+export const pickFocusTodo = (todos: readonly MyTodo[]): MyTodo | null => {
+  const actionable = todos.filter((t) => todoColumn(t) !== 'review' || t.kind === 'review');
+  if (actionable.length === 0) return null;
+  const rank = (t: MyTodo) =>
+    t.isOverdue ? 0 : t.bucket === 'rework' ? 1 : t.dueDate ? 2 : t.isInProgress ? 3 : 4;
+  return [...actionable].sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      (a.dueDate ?? '￿').localeCompare(b.dueDate ?? '￿') ||
+      Number(matchesTodoKpi(b, 'startable')) - Number(matchesTodoKpi(a, 'startable')),
+  )[0];
+};
+
+export type TodoDeadline =
+  | { kind: 'none' }
+  | { kind: 'overdue'; days: number }
+  | { kind: 'today' }
+  | { kind: 'left'; days: number };
+
+/** Hạn tương đối theo ngày làm việc của studio: quá hạn N ngày / hôm nay / còn N ngày. */
+export const describeTodoDeadline = (dueDate: string | null, now = new Date()): TodoDeadline => {
+  if (!dueDate) return { kind: 'none' };
+  const date = new Date(dueDate);
+  if (Number.isNaN(date.getTime())) return { kind: 'none' };
+  const days = workDaysRemaining(date, now);
+  // days = 0 khi đã quá giờ hạn trong hôm nay.
+  if (days < 0 || date.getTime() < now.getTime())
+    return { kind: 'overdue', days: Math.max(0, -days) };
+  return days === 0 ? { kind: 'today' } : { kind: 'left', days };
+};
+
+/** Tiêu đề việc: series · chương (hoặc mục Bible). */
+export const todoTitle = (todo: MyTodo, chapterLabel: (n: number) => string) => {
+  const cell = todo.bibleCell;
+  if (cell)
+    return `${todo.seriesTitle} · ${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`;
+  return `${todo.seriesTitle} · ${chapterLabel(todo.chapterNumber)}${
+    todo.chapterTitle ? `: ${todo.chapterTitle}` : ''
+  }`;
+};
+
+/** Nhãn nút chính của một việc (khoá i18n workspace.myTodos.action.*). */
+export const todoActionKey = (todo: MyTodo): string => {
+  if (todo.kind === 'bible') return 'openBible';
+  if (todo.kind === 'edition') return 'openTranslation';
+  if (todo.kind === 'review') return 'review';
+  if (todo.bucket === 'rework') return 'fix';
+  if (todo.waitingReview) return 'view';
+  return todo.isInProgress ? 'continue' : 'start';
+};

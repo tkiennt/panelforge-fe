@@ -419,6 +419,21 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             })
           )}
         </ul>
+
+        <div className='border-t border-studio-line-soft p-2'>
+          <button
+            type='button'
+            data-testid='notification-view-all'
+            onClick={() => {
+              setOpen(false);
+              navigate('/notifications');
+            }}
+            className='focus-ring flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-studio-accent-hover transition-colors hover:bg-studio-hover'
+          >
+            {t('notifications.viewAll')}
+            <span aria-hidden='true'>→</span>
+          </button>
+        </div>
       </div>
     </div>
   );

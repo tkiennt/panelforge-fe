@@ -106,6 +106,12 @@
     "scaleStatLabel": "Team size",
     "featuredSeries": "Featured series:",
     "enterHub": "Enter Studio Hub",
+    "chapterProgress": {
+      "title": "Chapter progress",
+      "empty": "No chapters in progress.",
+      "loadError": "Could not load chapter progress.",
+      "more": "+{count} more chapters"
+    },
     "createCardTitle": "+ Create New Studio Space",
     "createCardDesc": "Initialize a dedicated Studio with independent storage, crew, and publishing catalog",
     "createCardCta": "Start setup",
@@ -1481,7 +1487,6 @@
       "startable": "Ready to start",
       "overdue": "Overdue"
     },
-    "kpiFiltering": "Filtering · click again to clear",
     "bible": {
       "chip": "Bible",
       "kind": {
@@ -1492,7 +1497,48 @@
       },
       "waitingChapters": "Waiting chapters: {chapters}",
       "reworkReason": "Rework reason: {reason}"
-    }
+    },
+    "deadline": {
+      "none": "No deadline",
+      "overdue": "{count} days overdue",
+      "overdueToday": "Past due today",
+      "todayAt": "Due {time} today",
+      "left": "{count} days left"
+    },
+    "column": {
+      "todo": "To do",
+      "doing": "In progress",
+      "review": "In review",
+      "fix": "Fixes"
+    },
+    "view": {
+      "label": "View",
+      "list": "List",
+      "board": "Kanban"
+    },
+    "progress": {
+      "title": "Progress on assigned work",
+      "summary": "{done}/{total} cells approved"
+    },
+    "focus": {
+      "title": "Do this first",
+      "empty": "Nothing needs you right now.",
+      "timeLeft": "Time left",
+      "overdueBy": "Late by",
+      "noDeadline": "No deadline"
+    },
+    "countdown": {
+      "dhm": "{d}d {h}h",
+      "hm": "{h}h {m}m",
+      "m": "{m}m"
+    },
+    "notes": {
+      "show": "View notes",
+      "hide": "Hide notes",
+      "brief": "Brief",
+      "feedback": "Latest feedback"
+    },
+    "boardEmpty": "Empty"
   },
   "editorOverview": {
     "greeting": "Hello {name}",
@@ -1590,6 +1636,68 @@
     "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
+    "dashboard": {
+      "title": "Detailed dashboard",
+      "note": "chapter progress · members · sales",
+      "loadError": "Could not load progress for some series.",
+      "tabs": {
+        "chapters": "Chapter progress",
+        "members": "Member progress",
+        "sales": "Purchases & revenue"
+      },
+      "chapters": {
+        "series": "Series",
+        "chapter": "Chapter",
+        "chapterNo": "Ch.{number}",
+        "status": "Status",
+        "pages": "Pages",
+        "progress": "Complete",
+        "progressLabel": "Chapter {number} is {percent}% complete",
+        "deadline": "Release date",
+        "overdue": "Overdue tasks",
+        "empty": "No chapters yet."
+      },
+      "members": {
+        "filterLabel": "Filter members",
+        "summary": {
+          "all": "All members",
+          "busy": "Have work",
+          "idle": "Free now",
+          "overdue": "Have overdue work"
+        },
+        "legend": {
+          "done": "Done",
+          "waitingReview": "In review",
+          "inProgress": "In progress",
+          "overdue": "Overdue",
+          "scale": "Bar length = total tasks"
+        },
+        "rowSummary": "{name}: {done} done, {waitingReview} in review, {inProgress} in progress, {overdue} overdue",
+        "overdueBadge": "{count} overdue",
+        "doneOfTotal": "{done}/{total} tasks",
+        "idle": "No work assigned",
+        "pending": "Invite pending",
+        "emptyFilter": "No members in this group."
+      },
+      "roles": {
+        "PRODUCER": "Producer",
+        "WRITER": "Writer",
+        "ARTIST": "Artist",
+        "LETTERER": "Letterer",
+        "EDITOR": "Editor",
+        "PUBLISHER": "Publisher",
+        "MEMBER": "Member"
+      },
+      "sales": {
+        "unlocks": "Chapter purchases",
+        "revenue": "Revenue",
+        "views": "Views",
+        "readers": "Readers",
+        "seriesChapter": "Series / chapter",
+        "empty": "No views or purchases yet.",
+        "loadError": "Could not load sales figures."
+      }
+    },
     "risks": {
       "title": "Series at risk",
       "overdueChapters": "{count} overdue chapters",

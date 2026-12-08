@@ -69,6 +69,7 @@ import {
   type SeriesCompactRow,
 } from '@/shared/features/series-list/SeriesCompactList';
 import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
+import { StudioDashboardTables } from '../components/StudioDashboardTables';
 
 const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
 
@@ -1133,6 +1134,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             )}
           </Panel>
         </div>
+      )}
+
+      {seriesList.length > 0 && (
+        <StudioDashboardTables workspaceId={workspaceId} seriesList={seriesList} />
       )}
 
       <section className='space-y-3 pt-1' aria-labelledby='studio-series-heading'>

@@ -39,6 +39,7 @@ import { WorkspaceCoverPickerDialog } from '@/shared/components/WorkspaceCoverPi
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { LucianInlineAlert } from '@/shared/components/lucian';
 import { BlankPageSketch } from '@/shared/components/BlankPageSketch';
+import { StudioChapterProgress } from './StudioChapterProgress';
 import './workspaceShelf.css';
 
 interface WorkspaceListViewProps {
@@ -770,6 +771,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               </span>
             </div>
           )}
+          {isProducer && <StudioChapterProgress workspaceId={ws.id} />}
           {pending > 0 && !isEditor && (
             <span className='sr-only'>
               {t('workspace.shelf.pendingForYou', { count: pending })}

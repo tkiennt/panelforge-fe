@@ -50,5 +50,55 @@
   "tabUnread": "Chưa đọc ({count})",
   "markAllRead": "Đánh dấu đã đọc tất cả",
   "empty": "Chưa có thông báo nào.",
-  "defaultLabel": "Thông báo"
+  "defaultLabel": "Thông báo",
+  "viewAll": "Xem tất cả thông báo",
+  "center": {
+    "priorityFilter": "Lọc theo mức ưu tiên",
+    "completedGroup": "Đã hoàn thành",
+    "trash": "Thùng rác",
+    "emptyTrash": "Thùng rác trống",
+    "moveToTrash": "Chuyển vào thùng rác",
+    "restore": "Khôi phục",
+    "trashError": "Không chuyển được thông báo vào thùng rác. Vui lòng thử lại.",
+    "restoreError": "Không khôi phục được thông báo. Vui lòng thử lại.",
+    "selectHint": "Chọn một thông báo để xem chi tiết",
+    "selectHintDesc": "Việc được giao, studio, chương, hạn và nhận xét sẽ hiện ở đây.",
+    "backToList": "Quay lại danh sách",
+    "priority": {
+      "urgent": "Khẩn",
+      "action": "Cần làm",
+      "info": "Cập nhật"
+    },
+    "priorityGroup": {
+      "urgent": "Cần xử lý ngay",
+      "action": "Việc cần làm",
+      "info": "Cập nhật"
+    },
+    "priorityHint": {
+      "urgent": "quá hạn, bị yêu cầu sửa hoặc mở lại",
+      "action": "việc mới giao, sắp đến hạn, chờ bạn duyệt",
+      "info": "đã duyệt, đã phát hành, bình luận"
+    },
+    "newCount": "{count} mới",
+    "new": "Mới",
+    "chapterNo": "Chương {number}",
+    "pagesValue": "Trang {pages} ({count} trang)",
+    "fields": {
+      "studio": "Studio",
+      "series": "Series",
+      "chapter": "Chương",
+      "stage": "Công đoạn",
+      "pages": "Trang",
+      "due": "Hạn",
+      "releaseDate": "Hạn phát hành",
+      "submittedAt": "Nộp lúc",
+      "brief": "Yêu cầu",
+      "feedback": "Nhận xét gần nhất"
+    },
+    "due": {
+      "overdue": "quá hạn {count} ngày",
+      "today": "hạn hôm nay",
+      "left": "còn {count} ngày"
+    }
+  }
 }

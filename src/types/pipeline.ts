@@ -340,6 +340,10 @@ export interface NotificationDto {
   bibleEntryId?: string | null;
   readAt?: string | null;
   createdAt: string;
+  /** BE: việc mà thông báo giao/nhắc đã xong (xét theo chương). */
+  isCompleted?: boolean;
+  /** BE: lúc bỏ vào thùng rác; chỉ có khi đọc thùng rác. */
+  deletedAt?: string | null;
 }
 
 export interface NotificationListDto {

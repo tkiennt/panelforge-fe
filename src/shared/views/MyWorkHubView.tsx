@@ -23,7 +23,8 @@ import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
-import { UnreadNotificationsPanel } from '@/shared/features/my-todos/UnreadNotificationsPanel';
+import { FocusTaskCard, MyWorkBoard, MyWorkProgress } from '@/shared/features/my-todos/MyWorkParts';
+import { pickFocusTodo, todoProgress } from '@/shared/features/my-todos/myWorkBoard';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -137,7 +138,11 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   };
 
   // Trong một studio cột phải chỉ có hạn: không có hạn thì danh sách chiếm hết bề ngang.
-  const hasAside = accountLevel || workQuery.isLoading || upcomingTodos(scoped).length > 0;
+  const hasAside =
+    accountLevel || workQuery.isLoading || scoped.length > 0 || upcomingTodos(scoped).length > 0;
+  const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
+  const progress = useMemo(() => todoProgress(scoped), [scoped]);
+  const focusTodo = useMemo(() => pickFocusTodo(scoped), [scoped]);
   const selectClass =
     'h-8 rounded-lg border border-studio-ink-subtle bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
@@ -194,88 +199,104 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
           onChange={(next) => setParam('bucket', next)}
         />
       )}
+      {!isError && <MyWorkProgress {...progress} loading={loading} />}
 
       <div className={hasAside ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]' : 'grid gap-5'}>
         <div className='min-w-0 space-y-5'>
-          {(editionTodos.length > 0 ||
-            (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
-            <section className='space-y-2' data-testid='my-translation-tasks'>
-              <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
-                <Languages className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
-                {t('production.translationEdition.myTasksTitle')}
-              </h2>
-              {editionQuery.isError ? (
-                <BlockError
-                  testId='edition-tasks-error'
-                  message={
-                    (editionQuery.error as Error)?.message ||
-                    t('workspace.myWorkHub.editionLoadError')
-                  }
-                  onRetry={() => void editionQuery.refetch()}
-                />
-              ) : (
-                <ul className='space-y-2'>
-                  {editionTodos.map((todo) => {
-                    const task = todo.edition!;
-                    const studioName = multiStudio ? todo.workspaceName : undefined;
-                    return (
-                      <li key={task.editionId}>
-                        <Card
-                          as='article'
-                          interactive
-                          role='link'
-                          tabIndex={0}
-                          onClick={() => navigate(todo.href)}
-                          onKeyDown={(e) =>
-                            e.key === 'Enter' && !e.nativeEvent.isComposing && navigate(todo.href)
-                          }
-                          className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer'
-                          data-testid={`my-translation-task-${task.editionId}`}
-                        >
-                          <div className='min-w-0 flex-1'>
-                            <p className='truncate text-sm font-bold text-studio-ink'>
-                              {task.seriesTitle} ·{' '}
-                              {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
-                              {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
-                            </p>
-                            <p className='text-xs text-studio-ink-subtle'>
-                              {studioName ? `${studioName} · ` : ''}
-                              {task.originalLanguage.toUpperCase()} →{' '}
-                              {task.languageCode.toUpperCase()} ·{' '}
-                              {t('production.translationEdition.pageCount', { n: task.pageCount })}
-                              {task.myPageNumbers.length > 0
-                                ? ` · ${t('production.lettererLoc.myPages', {
-                                    pages: formatPageRanges(task.myPageNumbers, ''),
-                                  })}`
-                                : ''}
-                              {task.lastReviewComment && task.status === 'Draft'
-                                ? ` · ${t('production.translationEdition.lastReview', {
-                                    comment: task.lastReviewComment,
-                                  })}`
-                                : ''}
-                            </p>
-                          </div>
-                          {task.isSourceOutdated && (
-                            <Badge tone='warning'>
-                              {t('production.translationEdition.sourceOutdatedShort')}
+          {viewMode === 'list' &&
+            (editionTodos.length > 0 ||
+              (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
+              <section className='space-y-2' data-testid='my-translation-tasks'>
+                <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
+                  <Languages className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
+                  {t('production.translationEdition.myTasksTitle')}
+                </h2>
+                {editionQuery.isError ? (
+                  <BlockError
+                    testId='edition-tasks-error'
+                    message={
+                      (editionQuery.error as Error)?.message ||
+                      t('workspace.myWorkHub.editionLoadError')
+                    }
+                    onRetry={() => void editionQuery.refetch()}
+                  />
+                ) : (
+                  <ul className='space-y-2'>
+                    {editionTodos.map((todo) => {
+                      const task = todo.edition!;
+                      const studioName = multiStudio ? todo.workspaceName : undefined;
+                      return (
+                        <li key={task.editionId}>
+                          <Card
+                            as='article'
+                            interactive
+                            role='link'
+                            tabIndex={0}
+                            onClick={() => navigate(todo.href)}
+                            onKeyDown={(e) =>
+                              e.key === 'Enter' && !e.nativeEvent.isComposing && navigate(todo.href)
+                            }
+                            className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer'
+                            data-testid={`my-translation-task-${task.editionId}`}
+                          >
+                            <div className='min-w-0 flex-1'>
+                              <p className='truncate text-sm font-bold text-studio-ink'>
+                                {task.seriesTitle} ·{' '}
+                                {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
+                                {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
+                              </p>
+                              <p className='text-xs text-studio-ink-subtle'>
+                                {studioName ? `${studioName} · ` : ''}
+                                {task.originalLanguage.toUpperCase()} →{' '}
+                                {task.languageCode.toUpperCase()} ·{' '}
+                                {t('production.translationEdition.pageCount', {
+                                  n: task.pageCount,
+                                })}
+                                {task.myPageNumbers.length > 0
+                                  ? ` · ${t('production.lettererLoc.myPages', {
+                                      pages: formatPageRanges(task.myPageNumbers, ''),
+                                    })}`
+                                  : ''}
+                                {task.lastReviewComment && task.status === 'Draft'
+                                  ? ` · ${t('production.translationEdition.lastReview', {
+                                      comment: task.lastReviewComment,
+                                    })}`
+                                  : ''}
+                              </p>
+                            </div>
+                            {task.isSourceOutdated && (
+                              <Badge tone='warning'>
+                                {t('production.translationEdition.sourceOutdatedShort')}
+                              </Badge>
+                            )}
+                            <Badge tone={EDITION_STEP_TONE[task.status]}>
+                              {t(`production.translationEdition.step.${task.status}`)}
                             </Badge>
-                          )}
-                          <Badge tone={EDITION_STEP_TONE[task.status]}>
-                            {t(`production.translationEdition.step.${task.status}`)}
-                          </Badge>
-                        </Card>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          )}
+                          </Card>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
 
           <section className='space-y-2' data-testid='my-work-list'>
-            <h2 className='text-sm font-bold text-studio-ink'>
-              {t('workspace.myWorkHub.todoTitle')}
-            </h2>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h2 className='text-sm font-bold text-studio-ink'>
+                {t('workspace.myWorkHub.todoTitle')}
+              </h2>
+              <SegTabs
+                aria-label={t('workspace.myTodos.view.label')}
+                value={viewMode}
+                onChange={(id) => setParam('view', id === 'board' ? 'board' : null)}
+                items={[
+                  { id: 'list', label: t('workspace.myTodos.view.list') },
+                  { id: 'board', label: t('workspace.myTodos.view.board') },
+                ]}
+                data-testid='my-work-view'
+              />
+            </div>
             {workQuery.isError ? (
               <EmptyState
                 title={t('workspace.myWorkHub.loadError')}
@@ -287,6 +308,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               <p className='text-xs text-studio-ink-subtle' role='status'>
                 {t('workspace.myWorkHub.loading')}
               </p>
+            ) : viewMode === 'board' ? (
+              <MyWorkBoard todos={shown} showStudio={multiStudio} />
             ) : standardTodos.length > 0 || editionTodos.length === 0 ? (
               <MyTodoList
                 todos={standardTodos}
@@ -302,6 +325,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
 
         {hasAside && (
           <aside className='min-w-0 space-y-5'>
+            <FocusTaskCard todo={focusTodo} loading={loading} />
             <UpcomingDeadlines
               todos={scoped}
               days={14}
@@ -311,7 +335,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               loading={loading}
               title={t('workspace.myWorkHub.next14Days')}
             />
-            {accountLevel && <UnreadNotificationsPanel />}
             {accountLevel && (
               <MyStudiosPanel
                 studios={studioSummaries}

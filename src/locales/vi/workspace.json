@@ -106,6 +106,12 @@
     "scaleStatLabel": "Quy mô",
     "featuredSeries": "Bộ truyện tiêu biểu:",
     "enterHub": "Vào Studio Hub",
+    "chapterProgress": {
+      "title": "Tiến độ chương",
+      "empty": "Chưa có chương đang làm.",
+      "loadError": "Chưa tải được tiến độ chương.",
+      "more": "+{count} chương khác"
+    },
     "createCardTitle": "+ Tạo Không Gian Studio Mới",
     "createCardDesc": "Khởi tạo Studio riêng biệt với kho lưu trữ, ê-kíp và danh mục xuất bản độc lập",
     "createCardCta": "Bắt đầu thiết lập",
@@ -1481,7 +1487,6 @@
       "startable": "Có thể bắt đầu",
       "overdue": "Quá hạn"
     },
-    "kpiFiltering": "Đang lọc · bấm lại để bỏ",
     "bible": {
       "chip": "Bible",
       "kind": {
@@ -1492,7 +1497,48 @@
       },
       "waitingChapters": "Chương chờ: {chapters}",
       "reworkReason": "Lý do vẽ lại: {reason}"
-    }
+    },
+    "deadline": {
+      "none": "Chưa có hạn",
+      "overdue": "Quá hạn {count} ngày",
+      "overdueToday": "Đã quá giờ hạn hôm nay",
+      "todayAt": "Hạn: {time} hôm nay",
+      "left": "Còn {count} ngày"
+    },
+    "column": {
+      "todo": "Cần làm",
+      "doing": "Đang làm",
+      "review": "Chờ duyệt",
+      "fix": "Sửa chữa"
+    },
+    "view": {
+      "label": "Chế độ xem",
+      "list": "Danh sách",
+      "board": "Kanban"
+    },
+    "progress": {
+      "title": "Tiến độ việc đang giao",
+      "summary": "{done}/{total} ô đã duyệt"
+    },
+    "focus": {
+      "title": "Ưu tiên làm ngay",
+      "empty": "Không có việc nào cần bạn làm ngay.",
+      "timeLeft": "Còn lại",
+      "overdueBy": "Trễ",
+      "noDeadline": "Chưa có hạn"
+    },
+    "countdown": {
+      "dhm": "{d} ngày {h} giờ",
+      "hm": "{h} giờ {m} phút",
+      "m": "{m} phút"
+    },
+    "notes": {
+      "show": "Xem ghi chú",
+      "hide": "Ẩn ghi chú",
+      "brief": "Brief",
+      "feedback": "Nhận xét gần nhất"
+    },
+    "boardEmpty": "Trống"
   },
   "editorOverview": {
     "greeting": "Chào {name}",
@@ -1590,6 +1636,68 @@
     "laneTitle": "{series} · {count}"
   },
   "producerStudioOverview": {
+    "dashboard": {
+      "title": "Bảng điều khiển chi tiết",
+      "note": "tiến độ chương · thành viên · bán hàng",
+      "loadError": "Chưa tải được tiến độ của một số series.",
+      "tabs": {
+        "chapters": "Tiến độ chương",
+        "members": "Tiến độ thành viên",
+        "sales": "Lượt mua & doanh thu"
+      },
+      "chapters": {
+        "series": "Series",
+        "chapter": "Chương",
+        "chapterNo": "Ch.{number}",
+        "status": "Trạng thái",
+        "pages": "Trang",
+        "progress": "Hoàn thành",
+        "progressLabel": "Chương {number} hoàn thành {percent}%",
+        "deadline": "Hạn phát hành",
+        "overdue": "Việc trễ",
+        "empty": "Chưa có chương nào."
+      },
+      "members": {
+        "filterLabel": "Lọc thành viên",
+        "summary": {
+          "all": "Tất cả thành viên",
+          "busy": "Đang có việc",
+          "idle": "Đang rảnh",
+          "overdue": "Có việc trễ hạn"
+        },
+        "legend": {
+          "done": "Đã xong",
+          "waitingReview": "Chờ duyệt",
+          "inProgress": "Đang làm",
+          "overdue": "Trễ hạn",
+          "scale": "Độ dài thanh = tổng số việc"
+        },
+        "rowSummary": "{name}: {done} xong, {waitingReview} chờ duyệt, {inProgress} đang làm, {overdue} trễ hạn",
+        "overdueBadge": "{count} trễ",
+        "doneOfTotal": "{done}/{total} việc",
+        "idle": "Chưa có việc được giao",
+        "pending": "Chờ nhận lời",
+        "emptyFilter": "Không có thành viên nào trong nhóm này."
+      },
+      "roles": {
+        "PRODUCER": "Producer",
+        "WRITER": "Biên kịch",
+        "ARTIST": "Họa sĩ",
+        "LETTERER": "Chèn chữ",
+        "EDITOR": "Biên tập",
+        "PUBLISHER": "Phát hành",
+        "MEMBER": "Thành viên"
+      },
+      "sales": {
+        "unlocks": "Lượt mua chương",
+        "revenue": "Doanh thu",
+        "views": "Lượt đọc",
+        "readers": "Độc giả",
+        "seriesChapter": "Series / chương",
+        "empty": "Chưa có lượt đọc hay lượt mua nào.",
+        "loadError": "Chưa tải được số liệu bán hàng."
+      }
+    },
     "risks": {
       "title": "Series có rủi ro",
       "overdueChapters": "{count} chương quá hạn",

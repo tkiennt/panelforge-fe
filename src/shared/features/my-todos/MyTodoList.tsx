@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { StickyNote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { groupTodosByDue, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/myTodos';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
-import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
+import { StageBadge, TodoDeadlineText } from './MyWorkParts';
+import { todoActionKey, todoTitle } from './myWorkBoard';
 import { Badge, Button, Card, EmptyState, type SurfaceTone } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 
@@ -86,93 +89,142 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
             </Badge>
           </h3>
           <ul className='space-y-2'>
-            {items.map((todo) => {
-              const state = stateOf(todo);
-              const cell = todo.bibleCell;
-              const meta = cell
-                ? [
-                    t(`workspace.myTodos.bible.kind.${cell.kind}`),
-                    cell.waitingChapterNumbers.length > 0
-                      ? t('workspace.myTodos.bible.waitingChapters', {
-                          chapters: cell.waitingChapterNumbers.join(', '),
-                        })
-                      : '',
-                  ].filter(Boolean)
-                : [
-                    todo.edition
-                      ? `${todo.edition.originalLanguage.toUpperCase()} → ${todo.edition.languageCode.toUpperCase()}`
-                      : workStageLabel(todo.stageName, lang),
-                    todo.pages.length > 0
-                      ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
-                      : '',
-                  ].filter(Boolean);
-              const title = cell
-                ? `${todo.seriesTitle} · ${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`
-                : `${todo.seriesTitle} · ${t('workspace.myWorkHub.chapter', { n: todo.chapterNumber })}${
-                    todo.chapterTitle ? `: ${todo.chapterTitle}` : ''
-                  }`;
-              return (
-                <li key={todo.key}>
-                  <Card
-                    as='article'
-                    className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3'
-                    data-testid={`my-todo-${todo.key}`}
-                  >
-                    <div className='min-w-0 flex-1'>
-                      <p className='truncate text-sm font-bold text-studio-ink'>{title}</p>
-                      <p className='text-xs text-studio-ink-subtle'>{meta.join(' · ')}</p>
-                      {cell && todo.note && (
-                        <p
-                          className='text-xs text-rose-700'
-                          data-testid={`my-todo-note-${todo.key}`}
-                        >
-                          {t('workspace.myTodos.bible.reworkReason', { reason: todo.note })}
-                        </p>
-                      )}
-                    </div>
-                    {cell && (
-                      <Badge tone='ai' size='sm' data-testid={`my-todo-bible-chip-${todo.key}`}>
-                        {t('workspace.myTodos.bible.chip')}
-                      </Badge>
-                    )}
-                    {renderExtra?.(todo)}
-                    {showStudio && todo.workspaceName && (
-                      <Badge tone='brand' size='sm' data-testid={`my-todo-studio-${todo.key}`}>
-                        {todo.workspaceName}
-                      </Badge>
-                    )}
-                    {showRole && (
-                      <Badge tone='neutral' size='sm'>
-                        {workRoleLabel(todo.role, lang)}
-                      </Badge>
-                    )}
-                    {state && (
-                      <Badge tone={state.tone} size='sm'>
-                        {t(`workspace.myTodos.state.${state.key}`)}
-                      </Badge>
-                    )}
-                    {todo.dueDate && (
-                      <span className={cn('text-xs', groupTone[group])}>
-                        {t('workspace.myWorkHub.due', {
-                          date: formatWorkDeadline(todo.dueDate, lang),
-                        })}
-                      </span>
-                    )}
-                    <Button
-                      size='sm'
-                      variant={todo.bucket === 'rework' ? 'primary' : 'secondary'}
-                      onClick={() => open(todo)}
-                      data-testid={`my-todo-open-${todo.key}`}
-                    >
-                      {t(`workspace.myTodos.action.${actionOf(todo)}`)}
-                    </Button>
-                  </Card>
-                </li>
-              );
-            })}
+            {items.map((todo) => (
+              <li key={todo.key}>
+                <TodoRow
+                  todo={todo}
+                  showStudio={showStudio}
+                  showRole={showRole}
+                  onOpen={open}
+                  extra={renderExtra?.(todo)}
+                />
+              </li>
+            ))}
           </ul>
         </section>
       ))}
     </div>
+  );
+};
+
+interface TodoRowProps {
+  todo: MyTodo;
+  showStudio: boolean;
+  showRole: boolean;
+  onOpen: (todo: MyTodo) => void;
+  extra?: React.ReactNode;
+}
+
+/** Một việc dạng gọn: công đoạn · tiêu đề · badge mỏng · hạn tương đối · nút chính; ghi chú mở khi cần. */
+const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, onOpen, extra }) => {
+  const { t, lang } = useTranslation();
+  const [notesOpen, setNotesOpen] = useState(false);
+  const state = stateOf(todo);
+  const cell = todo.bibleCell;
+  const pagesText =
+    !cell && todo.pages.length > 0
+      ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
+      : cell && cell.waitingChapterNumbers.length > 0
+        ? t('workspace.myTodos.bible.waitingChapters', {
+            chapters: cell.waitingChapterNumbers.join(', '),
+          })
+        : '';
+  // Bible: lý do vẽ lại luôn hiện; việc lưới: brief + nhận xét gần nhất mở bằng "Xem ghi chú".
+  const feedback = cell ? null : todo.note;
+  const hasNotes = Boolean(todo.brief || feedback);
+  return (
+    <Card
+      as='article'
+      className='group flex flex-col gap-2 px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
+      data-testid={`my-todo-${todo.key}`}
+    >
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
+        <div className='min-w-0 flex-1 space-y-1'>
+          <div className='flex min-w-0 items-center gap-2'>
+            <StageBadge todo={todo} />
+            <p className='truncate text-sm font-bold text-studio-ink'>
+              {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }))}
+            </p>
+          </div>
+          <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
+            {cell && (
+              <Badge tone='ai' size='sm' data-testid={`my-todo-bible-chip-${todo.key}`}>
+                {t('workspace.myTodos.bible.chip')}
+              </Badge>
+            )}
+            {showStudio && todo.workspaceName && (
+              <Badge tone='brand' size='sm' data-testid={`my-todo-studio-${todo.key}`}>
+                {todo.workspaceName}
+              </Badge>
+            )}
+            {showRole && (
+              <Badge tone='neutral' size='sm'>
+                {workRoleLabel(todo.role, lang)}
+              </Badge>
+            )}
+            {state && (
+              <Badge tone={state.tone} size='sm'>
+                {t(`workspace.myTodos.state.${state.key}`)}
+              </Badge>
+            )}
+            {extra}
+            {pagesText && <span>{pagesText}</span>}
+          </div>
+          {cell && todo.note && (
+            <p className='text-xs text-rose-700' data-testid={`my-todo-note-${todo.key}`}>
+              {t('workspace.myTodos.bible.reworkReason', { reason: todo.note })}
+            </p>
+          )}
+        </div>
+        <div className='flex shrink-0 flex-col items-end gap-0.5'>
+          <TodoDeadlineText todo={todo} />
+          {todo.dueDate && (
+            <span className='text-[11px] text-studio-ink-faint'>
+              {formatWorkDeadline(todo.dueDate, lang)}
+            </span>
+          )}
+        </div>
+        <div className='flex shrink-0 items-center gap-1.5'>
+          {hasNotes && (
+            // Thao tác phụ chỉ hiện khi rê chuột/focus (luôn hiện trên màn cảm ứng).
+            <Button
+              size='sm'
+              variant='ghost'
+              aria-expanded={notesOpen}
+              onClick={() => setNotesOpen((v) => !v)}
+              className='opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+              data-testid={`my-todo-notes-${todo.key}`}
+            >
+              <StickyNote className='size-3.5' aria-hidden='true' />
+              {t(notesOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
+            </Button>
+          )}
+          <Button
+            size='sm'
+            variant='primary'
+            onClick={() => onOpen(todo)}
+            data-testid={`my-todo-open-${todo.key}`}
+          >
+            {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
+          </Button>
+        </div>
+      </div>
+      {notesOpen && hasNotes && (
+        <div className='space-y-1.5 border-t border-studio-line-soft pt-2 text-xs'>
+          {todo.brief && (
+            <p className='text-studio-ink'>
+              <span className='font-semibold'>{t('workspace.myTodos.notes.brief')}:</span>{' '}
+              {todo.brief}
+            </p>
+          )}
+          {feedback && (
+            <p className='text-rose-800'>
+              <span className='font-semibold'>{t('workspace.myTodos.notes.feedback')}:</span>{' '}
+              {feedback}
+            </p>
+          )}
+        </div>
+      )}
+    </Card>
   );
 };

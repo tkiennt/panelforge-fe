@@ -6,12 +6,17 @@ import { NotificationCenterView } from './NotificationCenterView';
 import { notificationService } from '@/services/notification.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
+import { assignmentService } from '@/services/assignment.service';
+import { workspaceService } from '@/services/workspace.service';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/services/notification.service', () => ({
   notificationService: {
     getNotifications: vi.fn(),
     markAsRead: vi.fn(),
     markAllAsRead: vi.fn(),
+    moveToTrash: vi.fn(),
+    restore: vi.fn(),
   },
 }));
 
@@ -26,6 +31,30 @@ vi.mock('@/services/series.service', () => ({
     getSeriesById: vi.fn(),
   },
 }));
+
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: {
+    getMyWork: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('@/services/workspace.service', () => ({
+  workspaceService: {
+    getMyWorkspaces: vi.fn().mockResolvedValue([]),
+    getPendingInvitations: vi.fn().mockResolvedValue([]),
+    acceptInvitation: vi.fn().mockResolvedValue({}),
+    rejectInvitation: vi.fn().mockResolvedValue(undefined),
+  },
+}));
+
+const renderWithClient = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      {ui}
+    </QueryClientProvider>,
+  );
 
 describe('NotificationCenterView Component', () => {
   const mockNotifications = [
@@ -65,7 +94,7 @@ describe('NotificationCenterView Component', () => {
   });
 
   it('tải và hiển thị danh sách thông báo từ API khi mount', async () => {
-    render(
+    renderWithClient(
       <MemoryRouter>
         <NotificationCenterView />
       </MemoryRouter>,
@@ -80,27 +109,221 @@ describe('NotificationCenterView Component', () => {
     });
   });
 
-  it('đánh dấu một thông báo là đã đọc khi bấm nút Đã đọc', async () => {
-    render(
+  it('xếp việc khẩn lên đầu và hiện chi tiết việc được giao (studio, công đoạn, trang, hạn, nhận xét)', async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue({
+      items: [
+        {
+          id: 'n-info',
+          type: 'AssignmentApproved',
+          title: 'Tác vụ đã được duyệt',
+          message: '',
+          readAt: null,
+          createdAt: '2026-12-07T10:00:00Z',
+        },
+        {
+          id: 'n-fix',
+          type: 'AssignmentChangesRequested',
+          title: 'Cần sửa trang 6',
+          message: 'Editor yêu cầu sửa',
+          assignmentId: 't-6',
+          readAt: null,
+          createdAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+      totalCount: 2,
+      unreadCount: 2,
+      pageIndex: 1,
+      pageSize: 50,
+    });
+    vi.mocked(assignmentService.getMyWork).mockResolvedValueOnce([
+      {
+        workspaceId: 'ws',
+        workspaceName: 'Moon Studio',
+        reviewQueue: [],
+        lots: [
+          {
+            id: 'lot',
+            seriesId: 's',
+            seriesTitle: 'Moon',
+            chapterId: 'c',
+            chapterNumber: 3,
+            pipelineStageId: 'st',
+            stageName: 'Inking',
+            stageOrder: 1,
+            assignedRole: 'Artist',
+            dueDate: '2030-01-01',
+            status: 'InProgress',
+            isOverdue: false,
+            tasks: [
+              {
+                id: 't-6',
+                pageNumber: 6,
+                status: 'ReworkRequired',
+                isStartable: true,
+                isInputOutdated: false,
+                lastDecisionComment: 'Sửa tay nhân vật',
+              },
+            ],
+          },
+        ],
+      },
+    ] as any);
+
+    renderWithClient(
       <MemoryRouter>
         <NotificationCenterView />
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Phân công công việc mới')).toBeInTheDocument();
-    });
+    // Danh sách bên trái: việc khẩn đứng đầu; chi tiết chỉ hiện khi chọn.
+    await screen.findByTestId('notification-center-item-n-fix');
+    const cards = screen.getAllByTestId(/^notification-center-item-/);
+    expect(cards.map((c) => c.getAttribute('data-priority'))).toEqual(['urgent', 'info']);
+    expect(screen.getByTestId('notification-priority-urgent')).toHaveTextContent('1');
+    expect(screen.queryByTestId('notification-details-n-fix')).toBeNull();
 
-    const readBtn = screen.getByText('Đã đọc');
-    fireEvent.click(readBtn);
+    // Đợi "Việc của tôi" ghép xong (dòng hiện công đoạn) rồi mở chi tiết ở khung phải.
+    await waitFor(() => expect(cards[0]).toHaveTextContent('Inking'));
+    fireEvent.click(cards[0]);
+    const details = await screen.findByTestId('notification-details-n-fix');
+    expect(details).toHaveTextContent('Moon Studio');
+    expect(details).toHaveTextContent('Inking');
+    expect(details).toHaveTextContent(/Trang 6|Page 6/);
+    expect(screen.getByText(/Sửa tay nhân vật/)).toBeInTheDocument();
+  });
+
+  it('hiện lời mời vào Studio ở ngăn riêng trên cùng', async () => {
+    vi.mocked(workspaceService.getPendingInvitations).mockResolvedValueOnce([
+      {
+        workspaceId: 'ws-x',
+        workspaceName: 'X Studio',
+        ownerName: 'Minh',
+        ownerEmail: 'minh@example.com',
+        role: 'Artist',
+        invitedAt: '2026-12-07T00:00:00Z',
+      },
+    ]);
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView />
+      </MemoryRouter>,
+    );
+
+    const section = await screen.findByTestId('ws-invitations');
+    expect(section).toHaveTextContent('X Studio');
+    // Ngăn lời mời đứng trước danh sách thông báo.
+    const firstItem = await screen.findByTestId('notification-center-item-notif-1');
+    expect(
+      section.compareDocumentPosition(firstItem) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('chọn một thông báo thì mở chi tiết và đánh dấu đã đọc', async () => {
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('notification-center-item-notif-1'));
 
     await waitFor(() => {
       expect(notificationService.markAsRead).toHaveBeenCalledWith('notif-1');
     });
+    expect(screen.getByTestId('notification-pane-notif-1')).toHaveTextContent(
+      'Bạn được giao Inking Trang 12',
+    );
+  });
+
+  it('thông báo có việc đã hoàn thành được tick "Hoàn thành" và xếp xuống nhóm cuối', async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue({
+      items: [
+        { ...mockNotifications[0], id: 'done', type: 'AssignmentOverdue', isCompleted: true },
+        mockNotifications[1],
+      ],
+      totalCount: 2,
+      unreadCount: 1,
+      pageIndex: 1,
+      pageSize: 50,
+    });
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView />
+      </MemoryRouter>,
+    );
+
+    const done = await screen.findByTestId('notification-center-item-done');
+    expect(done).toHaveAttribute('data-completed', 'true');
+    const rows = screen.getAllByTestId(/^notification-center-item-/);
+    expect(rows[rows.length - 1]).toBe(done);
+    expect(screen.getByRole('heading', { name: /Đã hoàn thành/ })).toBeInTheDocument();
+  });
+
+  it('chip Đã hoàn thành chỉ hiện việc đã xong; bấm Tất cả thông báo thì hiện lại toàn bộ', async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue({
+      items: [{ ...mockNotifications[0], id: 'done', isCompleted: true }, mockNotifications[1]],
+      totalCount: 2,
+      unreadCount: 1,
+      pageIndex: 1,
+      pageSize: 50,
+    });
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('notification-priority-urgent'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('notification-center-item-done')).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByTestId('notification-priority-completed'));
+    expect(screen.getByTestId('notification-center-item-done')).toBeInTheDocument();
+    expect(screen.queryByTestId('notification-center-item-notif-2')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Tất cả thông báo/ }));
+    expect(screen.getByTestId('notification-center-item-done')).toBeInTheDocument();
+    expect(screen.getByTestId('notification-center-item-notif-2')).toBeInTheDocument();
+  });
+
+  it('chuyển thông báo vào thùng rác rồi khôi phục từ tab Thùng rác', async () => {
+    vi.mocked(notificationService.moveToTrash).mockResolvedValue();
+    vi.mocked(notificationService.restore).mockResolvedValue();
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('notification-center-item-notif-1'));
+    fireEvent.click(await screen.findByTestId('notification-trash-notif-1'));
+    await waitFor(() => {
+      expect(notificationService.moveToTrash).toHaveBeenCalledWith('notif-1');
+      expect(screen.queryByTestId('notification-center-item-notif-1')).not.toBeInTheDocument();
+    });
+
+    vi.mocked(notificationService.getNotifications).mockResolvedValue({
+      items: [{ ...mockNotifications[0], deletedAt: '2026-12-08T00:00:00Z' }],
+      totalCount: 1,
+      unreadCount: 0,
+      pageIndex: 1,
+      pageSize: 50,
+    });
+    fireEvent.click(screen.getByTestId('notification-tab-trash'));
+    await waitFor(() =>
+      expect(notificationService.getNotifications).toHaveBeenLastCalledWith(false, 1, 50, true),
+    );
+    fireEvent.click(await screen.findByTestId('notification-center-item-notif-1'));
+    fireEvent.click(await screen.findByTestId('notification-restore-notif-1'));
+    await waitFor(() => {
+      expect(notificationService.restore).toHaveBeenCalledWith('notif-1');
+      expect(screen.queryByTestId('notification-center-item-notif-1')).not.toBeInTheDocument();
+    });
   });
 
   it('đánh dấu tất cả thông báo là đã đọc khi bấm nút Đánh dấu đã đọc tất cả', async () => {
-    render(
+    renderWithClient(
       <MemoryRouter>
         <NotificationCenterView />
       </MemoryRouter>,
@@ -119,7 +342,7 @@ describe('NotificationCenterView Component', () => {
   });
 
   it('lọc chỉ xem thông báo chưa đọc khi chọn tab Chưa đọc', async () => {
-    render(
+    renderWithClient(
       <MemoryRouter>
         <NotificationCenterView />
       </MemoryRouter>,
@@ -133,7 +356,7 @@ describe('NotificationCenterView Component', () => {
     fireEvent.click(unreadTab);
 
     await waitFor(() => {
-      expect(notificationService.getNotifications).toHaveBeenCalledWith(true, 1, 50);
+      expect(notificationService.getNotifications).toHaveBeenCalledWith(true, 1, 50, false);
     });
   });
 
@@ -156,11 +379,11 @@ describe('NotificationCenterView Component', () => {
       pageIndex: 1,
       pageSize: 50,
     });
-    vi.mocked(chapterService.getChapterById).mockResolvedValueOnce({
+    vi.mocked(chapterService.getChapterById).mockResolvedValue({
       id: 'chap-5',
       seriesId: 'series-9',
     } as any);
-    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
       id: 'series-9',
       workspaceId: 'ws-9',
     } as any);
@@ -170,7 +393,7 @@ describe('NotificationCenterView Component', () => {
       return <div data-testid='center-location'>{loc.pathname + loc.search}</div>;
     };
 
-    render(
+    renderWithClient(
       <MemoryRouter initialEntries={['/notifications']}>
         <Routes>
           <Route path='/notifications' element={<NotificationCenterView />} />
@@ -181,6 +404,8 @@ describe('NotificationCenterView Component', () => {
 
     const cardTitle = await screen.findByText('Chương 5 sẵn sàng chốt');
     fireEvent.click(cardTitle);
+    // Chọn mở chi tiết ở khung phải, rồi bấm nút mở màn làm việc.
+    fireEvent.click(await screen.findByRole('button', { name: /Mở chi tiết công việc/ }));
 
     await waitFor(() => {
       expect(notificationService.markAsRead).toHaveBeenCalledWith('notif-lock');
@@ -211,7 +436,7 @@ describe('NotificationCenterView Component', () => {
       pageIndex: 1,
       pageSize: 50,
     });
-    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
       id: 'series-9',
       workspaceId: 'ws-9',
       currentUserRole: 'Editor',
@@ -222,7 +447,7 @@ describe('NotificationCenterView Component', () => {
       return <div data-testid='center-location'>{loc.pathname + loc.search}</div>;
     };
 
-    render(
+    renderWithClient(
       <MemoryRouter initialEntries={['/notifications']}>
         <Routes>
           <Route path='/notifications' element={<NotificationCenterView />} />
@@ -233,6 +458,7 @@ describe('NotificationCenterView Component', () => {
 
     expect(await screen.findByText('Bible đổi — kiểm tra nhất quán')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Bible thay đổi ảnh hưởng chương'));
+    fireEvent.click(await screen.findByRole('button', { name: /Mở chi tiết công việc/ }));
 
     await waitFor(() => {
       expect(screen.getByTestId('center-location')).toHaveTextContent(

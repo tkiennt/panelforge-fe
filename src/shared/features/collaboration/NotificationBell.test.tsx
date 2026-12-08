@@ -212,6 +212,18 @@ describe('NotificationBell', () => {
     expect(screen.getByText('Việc đã quá hạn')).toBeInTheDocument();
   });
 
+  it('nút Xem tất cả mở Trung tâm thông báo và đóng chuông', async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue(list([]));
+    const user = userEvent.setup();
+    renderBell();
+
+    await user.click(await screen.findByTestId('notification-bell'));
+    await user.click(screen.getByTestId('notification-view-all'));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/notifications');
+    expect(screen.getByTestId('notification-bell')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('danh sách rỗng hiện thông báo trống', async () => {
     vi.mocked(notificationService.getNotifications).mockResolvedValue(list([]));
     const user = userEvent.setup();

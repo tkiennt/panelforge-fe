@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { WorkspaceListView } from './WorkspaceListView';
 import { workspaceService } from '@/services/workspace.service';
 import { assignmentService } from '@/services/assignment.service';
+import { seriesService } from '@/services/series.service';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WorkspaceDto } from '@/types';
 
 const ws = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
@@ -25,9 +27,13 @@ const ws = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
 
 const renderView = (props: Partial<React.ComponentProps<typeof WorkspaceListView>> = {}) =>
   render(
-    <MemoryRouter>
-      <WorkspaceListView onSelectWorkspace={vi.fn()} {...props} />
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>
+        <WorkspaceListView onSelectWorkspace={vi.fn()} {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('WorkspaceListView Component', () => {
@@ -35,10 +41,61 @@ describe('WorkspaceListView Component', () => {
     vi.restoreAllMocks();
     vi.spyOn(workspaceService, 'getPendingInvitations').mockResolvedValue([]);
     vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+    vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue([]);
+  });
+
+  it('shows chapter progress of in-progress chapters on a producer studio card', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue([
+      { id: 's-1', title: 'Moon' },
+    ] as any);
+    vi.spyOn(seriesService, 'getSeriesProgress').mockResolvedValue({
+      seriesId: 's-1',
+      generatedAt: '',
+      workload: [],
+      overdue: [],
+      burndown: [],
+      chapters: [
+        {
+          chapterId: 'c-1',
+          chapterNumber: 3,
+          title: null,
+          status: 'InProduction',
+          targetReleaseDate: null,
+          pageCount: 10,
+          panelCount: 0,
+          percentComplete: 42,
+          stages: [],
+          assignmentsByStatus: {},
+          overdueAssignments: 0,
+        },
+        {
+          chapterId: 'c-2',
+          chapterNumber: 1,
+          title: null,
+          status: 'HandedOffAndPublished',
+          targetReleaseDate: null,
+          pageCount: 10,
+          panelCount: 0,
+          percentComplete: 100,
+          stages: [],
+          assignmentsByStatus: {},
+          overdueAssignments: 0,
+        },
+      ],
+    } as any);
+    renderView();
+
+    const strip = await screen.findByTestId('ws-card-chapter-progress-ws-1');
+    await waitFor(() => expect(within(strip).getByText('Moon · Ch.3')).toBeInTheDocument());
+    expect(within(strip).getByText('42%')).toBeInTheDocument();
+    expect(within(strip).queryByText('Moon · Ch.1')).not.toBeInTheDocument();
   });
 
   it('renders loading state initially and then displays real workspace cards', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    // Khi getMyWork trả về, số việc cá nhân thay pendingTasks của DTO; giữ nó chờ để kiểm số từ DTO.
+    vi.spyOn(assignmentService, 'getMyWork').mockReturnValue(new Promise(() => {}));
     const onSelectMock = vi.fn();
     renderView({ onSelectWorkspace: onSelectMock });
 
