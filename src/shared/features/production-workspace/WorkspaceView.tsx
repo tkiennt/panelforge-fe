@@ -36,7 +36,7 @@ import {
   SeriesProgressDto,
 } from '@/services/series.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
-import { Badge, Button, Card, CardHeader, EmptyState, ProgressBar } from '@/shared/ui';
+import { Badge, Button, Card, CardHeader, CountChip, EmptyState, ProgressBar } from '@/shared/ui';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { ProducerSharedHeader } from './ProducerSharedHeader';
 import { notifyChapterHubChanged, useChapterReadiness } from './useChapterProductionHub';
@@ -378,7 +378,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const completionPercent = totalPanels > 0 ? Math.round((approvedPanels / totalPanels) * 100) : 0;
 
   return (
-    <div className='w-full min-h-screen min-w-0 bg-studio-paper-warm font-sans text-studio-ink'>
+    <div className='w-full min-h-screen min-w-0 bg-studio-canvas font-sans text-studio-ink'>
       {/* Hidden Accessible Heading for Section Landmark */}
       <h1 className='sr-only'>{tf('productionWorkspace.workspace.workflowTitle')}</h1>
 
@@ -498,18 +498,19 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   <span className='text-studio-ink-subtle font-medium'>
                     {t('workbench.snapshot.scriptLabel')}
                   </span>
-                  <span
+                  <Badge
                     data-testid='readiness-script-status'
-                    className={`px-2 py-0.5 rounded-full font-semibold border ${
+                    size='sm'
+                    tone={
                       (chapterReadiness?.script.isScriptFrozen ?? currentChapter?.isScriptFrozen) ||
                       (chapterReadiness?.script.scriptStatus ?? currentChapter?.scriptStatus) ===
                         'Frozen'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}
+                        ? 'success'
+                        : 'warning'
+                    }
                   >
                     {scriptStatusLabel(currentChapter)}
-                  </span>
+                  </Badge>
                   {chapterReadiness?.script.productionVersionNumber && (
                     <span className='text-studio-ink-muted'>
                       v{chapterReadiness.script.productionVersionNumber}
@@ -673,9 +674,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       })}
                     </h3>
                     {seriesDetail?.format && (
-                      <span className='px-2.5 py-0.5 rounded-full bg-studio-accent-soft text-orange-700 border border-orange-200 text-xs font-semibold'>
+                      <Badge tone='brand' size='sm'>
                         {seriesDetail.format}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   <p className='text-xs text-studio-ink-subtle mt-0.5'>
@@ -865,18 +866,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                               : t('workbench.chaptersOverview.completedBadge')}
                           </Badge>
                         ) : isInProd ? (
-                          <span className='px-2 py-0.5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center gap-1'>
-                            <span className='w-1.5 h-1.5 rounded-full bg-studio-paper-pure' />
+                          <Badge tone='brand' appearance='solid' size='sm' dot>
                             {t('workbench.chaptersOverview.inProdSprint', 'Đang sản xuất (Sprint)')}
-                          </span>
+                          </Badge>
                         ) : (
                           <Badge tone='warning' size='sm'>
                             {t('workbench.chaptersOverview.reviewScriptBadge', 'Duyệt kịch bản')}
-                          </Badge>
-                        )}
-                        {isCurrent && (
-                          <Badge tone='brand' size='sm'>
-                            {t('workbench.chaptersOverview.currentBadge', 'Hiện tại')}
                           </Badge>
                         )}
                       </div>
@@ -1144,12 +1139,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         defaultValue: `Bảng phân bổ nhân sự Chapter ${currentChapter?.chapterNumber || '01'}`,
                       })}
                     </span>
-                    <span className='text-xs px-2 py-0.5 rounded-full bg-kraft text-kraft-ink font-mono font-semibold'>
+                    <CountChip className='font-mono'>
                       {t('workbench.crewOverview.rosterCount', {
                         count: filteredMembers.length,
                         defaultValue: `${filteredMembers.length} Thành viên`,
                       })}
-                    </span>
+                    </CountChip>
                   </div>
                 }
                 actions={

@@ -463,7 +463,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
   if (loading && !chapter) {
     return (
-      <div className='flex flex-1 flex-col gap-3 bg-studio-paper-warm p-6' aria-busy='true'>
+      <div className='flex flex-1 flex-col gap-3 bg-studio-canvas p-6' aria-busy='true'>
         <Skeleton className='h-6 w-64 bg-studio-track/70' />
         <Skeleton className='h-40 w-full max-w-3xl rounded-xl bg-studio-track/70' />
         <Skeleton className='h-40 w-full max-w-3xl rounded-xl bg-studio-track/70' />
@@ -473,8 +473,8 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
   if (loadError || !chapter) {
     return (
-      <div className='flex flex-1 items-center justify-center bg-studio-paper-warm p-6'>
-        <div className='max-w-md rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center shadow-xs'>
+      <div className='flex flex-1 items-center justify-center bg-studio-canvas p-6'>
+        <div className='max-w-md rounded-xl border border-studio-line-card bg-studio-raised p-6 text-center shadow-studio-1'>
           <AlertTriangle className='mx-auto h-8 w-8 text-rose-600' aria-hidden='true' />
           <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
             {t('scriptReview.errors.loadTitle')}
@@ -522,7 +522,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
         : t('scriptReview.tabs.versions');
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col bg-studio-paper-warm font-sans text-studio-ink'>
+    <div className='flex min-h-0 flex-1 flex-col bg-studio-canvas font-sans text-studio-ink'>
       <ProducerSharedHeader
         workspaceId={workspaceId}
         seriesId={seriesId}
@@ -639,7 +639,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
         </main>
 
         {!sidePanelCollapsed && (
-          <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-soft bg-studio-paper-pure lg:max-h-none lg:w-[25rem] xl:w-[27rem] lg:min-w-[320px] lg:max-w-[440px] lg:border-l lg:border-t-0 min-w-0'>
+          <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-card bg-studio-raised lg:max-h-none lg:w-[25rem] xl:w-[27rem] lg:min-w-[320px] lg:max-w-[440px] lg:border-l lg:border-t-0 min-w-0'>
             <Tabs
               aria-label={t('scriptReview.tabs.ariaLabel', 'Thẻ duyệt kịch bản')}
               value={tab}
@@ -941,11 +941,11 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                               {locateLabel(c.sceneId, c.scriptLineId)}
                             </span>
                             {stale && (
-                              <span className='rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800'>
+                              <Badge tone='info' size='sm'>
                                 {stale === 'removed'
                                   ? t('scriptReview.comments.staleRemoved')
                                   : t('scriptReview.comments.staleChanged')}
-                              </span>
+                              </Badge>
                             )}
                           </div>
                           <ScriptCommentItemCard

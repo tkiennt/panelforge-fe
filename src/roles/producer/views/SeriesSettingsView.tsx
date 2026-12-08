@@ -512,21 +512,29 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   className='flex flex-wrap items-center gap-2 text-stone-700'
                 >
                   <span className='font-semibold text-stone-900'>Gói dữ liệu khoá AI:</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  <Badge
+                    size='sm'
+                    tone={
                       series?.aiImageKeyDataUse === 'PaidNoTraining'
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        ? 'success'
                         : series?.aiImageKeyDataUse === 'FreeMayTrain'
-                          ? 'bg-amber-50 text-amber-900 border border-amber-200'
-                          : 'bg-stone-100 text-stone-700 border border-stone-200'
-                    }`}
+                          ? 'warning'
+                          : 'neutral'
+                    }
+                    title={
+                      series?.aiImageKeyDataUse === 'PaidNoTraining'
+                        ? t('seriesSettings.aiKeyPaidDesc', 'Gói trả phí (không huấn luyện)')
+                        : series?.aiImageKeyDataUse === 'FreeMayTrain'
+                          ? t('seriesSettings.aiKeyFreeDesc', 'Gói miễn phí (có thể huấn luyện)')
+                          : t('seriesSettings.aiKeyUnsetDesc', 'Admin chưa khai báo')
+                    }
                   >
                     {series?.aiImageKeyDataUse === 'PaidNoTraining'
-                      ? 'Gói trả phí (không huấn luyện)'
+                      ? t('seriesSettings.aiKeyPaidShort', 'Gói trả phí')
                       : series?.aiImageKeyDataUse === 'FreeMayTrain'
-                        ? 'Gói miễn phí (có thể huấn luyện)'
-                        : 'Admin chưa khai báo'}
-                  </span>
+                        ? t('seriesSettings.aiKeyFreeShort', 'Gói miễn phí')
+                        : t('seriesSettings.aiKeyUnsetShort', 'Chưa khai báo')}
+                  </Badge>
                   {series?.aiImageKeyLogRetentionDays != null && (
                     <span className='text-stone-600'>
                       · Lưu log: <strong>{series.aiImageKeyLogRetentionDays} ngày</strong>
@@ -644,7 +652,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                         className={`flex flex-col gap-1.5 rounded-xl border p-3.5 cursor-pointer transition-colors ${
                           selected
                             ? 'border-violet-500 bg-violet-50/70 dark:bg-violet-950/30 ring-1 ring-violet-400/50'
-                            : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700/50'
+                            : 'border-studio-line-card bg-studio-paper-pure hover:bg-studio-paper-warm/70'
                         }`}
                       >
                         <span className='flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100'>
@@ -736,11 +744,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                         {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
                       </span>
                     </div>
-                    {quotaGb !== null && (
-                      <Badge tone={isAlmostFull ? 'warning' : 'success'}>
-                        {isAlmostFull
-                          ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
-                          : t('producer.seriesSettings.storageNormal', 'Ổn')}
+                    {quotaGb !== null && isAlmostFull && (
+                      <Badge tone='warning'>
+                        {t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')}
                       </Badge>
                     )}
                   </div>

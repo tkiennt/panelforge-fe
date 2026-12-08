@@ -79,6 +79,7 @@ import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { CountChip } from '@/shared/ui';
 import { chapterStatusToPhase } from '@/shared/ui/dashboard/statusTokens';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { EditorBreadcrumb } from './editorBreadcrumb';
@@ -713,11 +714,7 @@ export function AppShell({
       if (badge === '›') {
         return <span className='pf-sb-muted text-xs select-none'>›</span>;
       }
-      return (
-        <span className='px-1.5 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted font-bold text-xs shrink-0'>
-          {badge}
-        </span>
-      );
+      return <CountChip className='shrink-0'>{badge}</CountChip>;
     }
     if (badge.type === 'count') {
       const colorClass = badge.className || badge.color || 'bg-studio-hover text-studio-ink-muted';
@@ -766,7 +763,7 @@ export function AppShell({
 
   return (
     <div
-      className={`h-screen w-full flex overflow-hidden text-studio-ink bg-studio-paper-warm${useProfileChrome ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
+      className={`h-screen w-full flex overflow-hidden text-studio-ink bg-studio-canvas${useProfileChrome ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
     >
       {/* --- MOBILE DRAWER (< md) --- */}
       {showSidebar && (
@@ -839,7 +836,7 @@ export function AppShell({
       )}
 
       {/* --- RIGHT WRAPPER --- */}
-      <div className='flex-1 flex flex-col min-w-0 h-full bg-studio-paper-warm relative overflow-hidden'>
+      <div className='flex-1 flex flex-col min-w-0 h-full bg-studio-canvas relative overflow-hidden'>
         <header
           className={`h-16 bg-studio-paper-pure border-b border-studio-line-soft flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 z-20 shadow-xs ${
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
@@ -908,9 +905,6 @@ export function AppShell({
                 <div className='flex items-center gap-2'>
                   <span className='text-studio-ink font-serif font-bold text-sm'>
                     {t('navigation.header.adminPortal')}
-                  </span>
-                  <span className='px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 text-xs font-mono font-bold'>
-                    ADMIN PORTAL
                   </span>
                 </div>
               </div>
@@ -1006,7 +1000,7 @@ export function AppShell({
                     })().map((item, idx) => (
                       <React.Fragment key={idx}>
                         <span
-                          className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                          className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                           aria-hidden='true'
                         >
                           ›
@@ -1032,7 +1026,7 @@ export function AppShell({
                     ))
                   : isSeriesContext && (
                       <>
-                        <span className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'>
+                        <span className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'>
                           /
                         </span>
                         {isCreatorRole && workspaceId && seriesId ? (
@@ -1069,7 +1063,7 @@ export function AppShell({
                         )}
                         {chapterNumberLabel && (
                           <>
-                            <span className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'>
+                            <span className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'>
                               /
                             </span>
                             <div
@@ -1245,7 +1239,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className='flex-1 overflow-y-auto custom-scrollbar flex flex-col relative min-h-0 bg-studio-paper-warm'>
+        <main className='flex-1 overflow-y-auto custom-scrollbar flex flex-col relative min-h-0 bg-studio-canvas'>
           <div className='relative z-10 w-full min-h-full flex-1 flex flex-col transition-opacity duration-200 animate-in fade-in'>
             <ErrorBoundary resetKey={location.pathname}>
               <Suspense fallback={<RouteFallback />}>{children || <Outlet />}</Suspense>

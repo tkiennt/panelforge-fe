@@ -7,6 +7,7 @@ export * from './DataTable';
 export * from './Drawer';
 export * from './EmptyState';
 export * from './Field';
+export * from './Layout';
 export * from './hooks';
 export * from './MemberSelect';
 export * from './Modal';

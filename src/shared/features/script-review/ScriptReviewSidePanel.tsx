@@ -91,7 +91,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   return (
     <aside
       data-testid='script-review-side-panel'
-      className={`flex flex-col h-full bg-studio-paper-pure border-l border-studio-line-soft shrink-0 w-full lg:w-[28rem] min-h-0 select-none ${className}`}
+      className={`flex flex-col h-full bg-studio-raised border-l border-studio-line-card shrink-0 w-full lg:w-[28rem] min-h-0 select-none ${className}`}
     >
       {/* Tab bar */}
       <div className='flex items-center justify-between border-b border-studio-line-soft px-2 shrink-0 bg-studio-paper-pure'>

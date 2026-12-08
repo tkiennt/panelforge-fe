@@ -25,6 +25,7 @@ import {
 import { BrandMark } from '@/shared/components/BrandMark';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
+import { CountChip } from '@/shared/ui';
 import { Spinner } from '@/shared/ui/Spinner';
 import { FocusResubmitControl } from './FocusResubmitControl';
 import { MangaProject } from '@/types';
@@ -413,7 +414,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                               ? 'text-emerald-600 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
                               : isAwaitingApproval
                                 ? 'text-amber-700 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
-                                : 'text-studio-ink-faint font-medium px-0.5 cursor-not-allowed'
+                                : 'text-studio-ink-subtle font-medium px-0.5 cursor-not-allowed'
                       }`}
                     >
                       {content}
@@ -850,18 +851,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   const renderBadge = useCallback((badge: any) => {
     if (!badge) return null;
     if (typeof badge === 'number' || typeof badge === 'string') {
-      return (
-        <span className='px-1.5 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted font-bold text-xs shrink-0'>
-          {badge}
-        </span>
-      );
+      return <CountChip className='shrink-0'>{badge}</CountChip>;
     }
     if (badge.type === 'count') {
-      return (
-        <span className='px-1.5 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted font-bold text-xs shrink-0'>
-          {badge.count}
-        </span>
-      );
+      return <CountChip className='shrink-0'>{badge.count}</CountChip>;
     }
     if (badge.type === 'dot') {
       return (
@@ -893,7 +886,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   return (
     <FocusHeaderContext.Provider value={contextValue}>
       <div
-        className={`h-screen w-full flex overflow-hidden bg-studio-paper-warm text-studio-ink select-none transition-all duration-200 ease-out ${
+        className={`h-screen w-full flex overflow-hidden bg-studio-canvas text-studio-ink select-none transition-all duration-200 ease-out ${
           isExiting
             ? 'opacity-0 scale-[0.995] filter blur-[0.5px] pointer-events-none'
             : 'opacity-100 scale-100 filter-none'
@@ -935,7 +928,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           />
         )}
 
-        <div className='flex-1 flex flex-col min-w-0 h-full bg-studio-paper-warm relative overflow-hidden'>
+        <div className='flex-1 flex flex-col min-w-0 h-full bg-studio-canvas relative overflow-hidden'>
           {!isZenMode && !isLettererDesk && (
             <FocusStudioHeaderBar
               workspaceId={workspaceId}

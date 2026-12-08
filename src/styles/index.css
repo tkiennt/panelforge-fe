@@ -32,6 +32,14 @@
   --color-studio-line-strong: var(--studio-line-strong, #a8a29e);
   --color-studio-hover: var(--studio-hover, #f5f5f4);
   --color-studio-track: var(--studio-track, #e7e5e4);
+  --color-studio-canvas: var(--studio-canvas);
+  --color-studio-zone: var(--studio-zone);
+  --color-studio-raised: var(--studio-raised);
+  --color-studio-overlay: var(--studio-overlay);
+  --color-studio-turn: var(--studio-turn);
+  --color-studio-turn-line: var(--studio-turn-line);
+  --color-studio-line-card: var(--studio-line-card);
+  --color-studio-line-control: var(--studio-line-control);
 
   --color-studio-accent: var(--studio-accent, #f97316);
   --color-studio-accent-hover: var(--studio-accent-hover, #ea580c);
@@ -1156,5 +1164,23 @@ body {
       opacity: 0;
       translate: 0 0.2rem;
     }
+  }
+}
+
+/* VHC-02: Panel header band. Full-bleed whatever padding the panel uses: a box-shadow
+   does not add scroll overflow, the card clips it, and clip-path keeps only the 1px rule below. */
+@layer components {
+  .pf-panel-head {
+    --pf-head-bg: var(--studio-head-wash);
+    --pf-head-rule: var(--studio-head-line);
+    background: var(--pf-head-bg);
+    box-shadow:
+      0 0 0 100vmax var(--pf-head-bg),
+      0 1px 0 100vmax var(--pf-head-rule);
+    clip-path: inset(-100vmax -100vmax -1px -100vmax);
+  }
+  .pf-panel-head[data-emphasis='attention'] {
+    --pf-head-bg: var(--studio-turn);
+    --pf-head-rule: var(--studio-turn-line);
   }
 }

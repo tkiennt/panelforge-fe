@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
 import { LoaderCircle } from 'lucide-react';
+import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
 export type ButtonVariant =
@@ -10,7 +11,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)] shadow-soft-sm hover:bg-[var(--studio-action-hover)] active:scale-[0.98] focus-visible:outline-[var(--studio-focus-ring)]',
   secondary:
-    'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
+    'border border-studio-line-control bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
   ai: 'bg-violet-600 text-white shadow-soft-sm hover:bg-violet-700 focus-visible:outline-violet-600',
   success:
     'bg-emerald-700 text-white shadow-soft-sm hover:bg-emerald-800 focus-visible:outline-emerald-700',
@@ -26,6 +27,9 @@ const sizeClasses: Record<ButtonSize, string> = {
   sm: 'min-h-8 px-3 py-1 text-xs',
   md: 'min-h-9 px-4 py-1.5 text-sm',
 };
+
+const buttonBase =
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -57,18 +61,39 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-variant={variant}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4',
-        variantClasses[variant],
-        sizeClasses[size],
-        className,
-      )}
+      className={cn(buttonBase, variantClasses[variant], sizeClasses[size], className)}
       {...props}
     >
       {loading ? <LoaderCircle aria-hidden='true' className='animate-spin' /> : leadingIcon}
       {children}
       {!loading && trailingIcon}
     </button>
+  );
+});
+
+export interface ButtonLinkProps extends LinkProps {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  leadingIcon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
+}
+
+/** Điều hướng trông như nút (vd "Mở trình soạn" trong bảng): `<Link>` thật, không phải `<button>` + navigate. */
+export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
+  { variant = 'secondary', size = 'md', leadingIcon, trailingIcon, className, children, ...props },
+  ref,
+) {
+  return (
+    <Link
+      ref={ref}
+      data-variant={variant}
+      className={cn(buttonBase, variantClasses[variant], sizeClasses[size], className)}
+      {...props}
+    >
+      {leadingIcon}
+      {children}
+      {trailingIcon}
+    </Link>
   );
 });
 

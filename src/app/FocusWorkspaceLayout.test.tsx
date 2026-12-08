@@ -52,7 +52,7 @@ describe('FocusWorkspaceLayout Component', () => {
     renderLayout();
 
     const layout = screen.getByTestId('focus-workspace-layout');
-    expect(layout).toHaveClass('bg-studio-paper-warm', 'text-studio-ink');
+    expect(layout).toHaveClass('bg-studio-canvas', 'text-studio-ink');
 
     const header = screen.getByTestId('focus-studio-header');
     expect(header).toHaveClass('bg-studio-paper-pure', 'border-studio-line-soft');
