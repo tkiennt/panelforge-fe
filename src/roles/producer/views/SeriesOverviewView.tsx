@@ -32,6 +32,7 @@ import {
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import {
   chapterService,
   type ChapterDto,
@@ -199,7 +200,7 @@ export const SeriesOverviewView: React.FC = () => {
     errorUpdateCount: seriesErrorCount,
     refetch: refetchSeries,
   } = useQuery({
-    queryKey: ['series', seriesId, 'detail'],
+    queryKey: SERIES_QUERY_KEYS.detail(seriesId),
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });

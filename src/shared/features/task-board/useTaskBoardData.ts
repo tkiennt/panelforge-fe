@@ -9,6 +9,7 @@ import {
   type PageTranslationStatus,
 } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import type { SeriesActiveTaskDto, StageTaskStatus } from '@/types/pipeline';
 import {
   boardTaskFromBibleCell,
@@ -138,7 +139,7 @@ export function useTaskBoardData(
   { creator = false }: TaskBoardDataOptions = {},
 ): TaskBoardData {
   const seriesListQuery = useQuery({
-    queryKey: ['workspace', workspaceId, 'seriesList'],
+    queryKey: SERIES_QUERY_KEYS.all(workspaceId),
     queryFn: () => seriesService.fetchSeriesList(workspaceId),
     enabled: Boolean(workspaceId),
   });

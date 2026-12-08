@@ -34,6 +34,7 @@ import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
 import { startSessionKeepAlive } from './api/sessionKeepAlive';
 import { isForbiddenError, seriesService } from './services/series.service';
+import { SERIES_QUERY_KEYS } from './hooks/queries/useSeries';
 import { workspaceService } from './services/workspace.service';
 import { offlineQueueService } from './services/offlineQueue.service';
 import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupModal';
@@ -453,8 +454,12 @@ function AppContent() {
     if (match && match[2]) {
       const seriesId = match[2];
       if (activeProject?.id !== seriesId) {
-        seriesService
-          .getSeriesById(seriesId)
+        queryClient
+          .fetchQuery({
+            queryKey: SERIES_QUERY_KEYS.detail(seriesId),
+            queryFn: () => seriesService.getSeriesById(seriesId),
+            staleTime: 30 * 1000,
+          })
           .then((firstSeries) => {
             const adaptedProject: MangaProject = {
               id: firstSeries.id,
@@ -482,7 +487,7 @@ function AppContent() {
           });
       }
     }
-  }, [location.pathname, activeProject?.id]);
+  }, [location.pathname, activeProject?.id, queryClient]);
 
   // Tự nạp thông tin và vai trò trong Workspace từ API mỗi khi vào /workspaces/:id/... hoặc F5 (không tin cache)
   useEffect(() => {
@@ -573,10 +578,25 @@ function AppContent() {
       return;
     }
     let cancelled = false;
-    setCheckedSeries(null);
-    seriesRoleAppliedForRef.current = null;
-    seriesService
-      .getSeriesById(seriesIdInPath)
+    const cachedSeries = queryClient.getQueryData<{ currentUserRole?: string | number | null }>(
+      SERIES_QUERY_KEYS.detail(seriesIdInPath),
+    );
+    if (cachedSeries) {
+      const cachedRole = normalizeWorkspaceRole(cachedSeries.currentUserRole);
+      setCheckedSeries({ id: seriesIdInPath, role: cachedRole });
+      seriesRoleAppliedForRef.current = seriesIdInPath;
+      setCurrentWorkspaceRole(cachedRole);
+      setActiveProjectRoles(cachedRole ? [cachedRole] : []);
+    } else {
+      setCheckedSeries(null);
+      seriesRoleAppliedForRef.current = null;
+    }
+    queryClient
+      .fetchQuery({
+        queryKey: SERIES_QUERY_KEYS.detail(seriesIdInPath),
+        queryFn: () => seriesService.getSeriesById(seriesIdInPath),
+        staleTime: 30 * 1000,
+      })
       .then((detail) => {
         if (cancelled) return;
         const seriesRole = normalizeWorkspaceRole(detail?.currentUserRole);

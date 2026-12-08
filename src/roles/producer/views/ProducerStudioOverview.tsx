@@ -20,6 +20,7 @@ import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { cn } from '@/lib/utils';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { seriesService, type SeriesDto } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import {
   chapterService,
   type ChapterDto,
@@ -164,7 +165,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     errorUpdateCount: seriesListErrorCount,
     refetch: refetchSeriesList,
   } = useQuery({
-    queryKey: ['workspace', workspaceId, 'seriesList'],
+    queryKey: SERIES_QUERY_KEYS.all(workspaceId),
     queryFn: () => seriesService.fetchSeriesList(workspaceId),
     enabled: Boolean(workspaceId),
   });
