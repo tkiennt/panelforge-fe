@@ -145,6 +145,7 @@ export const StudioMembersView: React.FC = () => {
     members.forEach((m) => {
       if (isMemberPending(m)) return;
       const wl = memberWorkloadMap.get(m.userId);
+      const assigneeId = m.userId === currentUserId ? 'me' : m.userId;
       if (!wl) return;
       const name = m.fullName || m.email;
       if (wl.overdue > 0) {
@@ -154,7 +155,7 @@ export const StudioMembersView: React.FC = () => {
           title: t('producer.members.decide.lateTitle', { name, count: wl.overdue }),
           description: t('producer.members.decide.lateDesc', { open: wl.open }),
           actionLabel: t('producer.members.decide.lateAction'),
-          href: buildStudioBoardUrl(workspaceId, { assigneeId: m.userId, flags: 'overdue' }),
+          href: buildStudioBoardUrl(workspaceId, { assigneeId, flags: 'overdue' }),
         });
       }
       if (wl.open > OVERLOAD_THRESHOLD) {
@@ -167,12 +168,12 @@ export const StudioMembersView: React.FC = () => {
             limit: OVERLOAD_THRESHOLD,
           }),
           actionLabel: t('producer.members.decide.overloadAction'),
-          href: buildStudioBoardUrl(workspaceId, { assigneeId: m.userId }),
+          href: buildStudioBoardUrl(workspaceId, { assigneeId }),
         });
       }
     });
     return items.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'bad' ? -1 : 1));
-  }, [members, memberWorkloadMap, workspaceId, t]);
+  }, [members, memberWorkloadMap, workspaceId, currentUserId, t]);
   // Stay mounted once shown, so clearing the last item plays the "all done" line.
   const [decideShown, setDecideShown] = useState(false);
   if (decideItems.length > 0 && !decideShown) setDecideShown(true);

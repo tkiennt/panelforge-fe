@@ -2,6 +2,8 @@
 <html lang="vi" data-theme="light">
   <head>
     <meta charset="UTF-8" />
+    <!-- Không gửi đường dẫn (id studio/series, token preview) sang trang khác; giữ origin cho Firebase/API key. TASK-63 -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <script>
       // Đặt chế độ màu trước khi React chạy để không nháy nền sáng (khoá giống src/app/colorMode.ts).
       (function () {
