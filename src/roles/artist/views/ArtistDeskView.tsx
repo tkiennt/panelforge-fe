@@ -9,7 +9,7 @@ import {
 } from '@/app/routePaths';
 import { isPageApprovedError } from '@/lib/api-error';
 import { translate } from '@/lib/i18n';
-import { AlertTriangle, Flag, Loader2 } from 'lucide-react';
+import { AlertTriangle, Flag, Loader2, MessageSquare, RotateCcw } from 'lucide-react';
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
@@ -3797,101 +3797,119 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       )}
 
       {isViewingPreviousStage && (
-        <div
+        <Alert
+          tone='warning'
+          announce
           data-testid='artist-viewing-previous-stage-banner'
-          role='status'
-          className='shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 flex items-center justify-between'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => setViewStageIndex(null)}
+              className='h-7 text-xs'
+            >
+              {t('artist.deskView.backToCurrentStage', {
+                current: artistStages[currentStageIndex]?.label ?? '',
+              })}
+            </Button>
+          }
         >
-          <span>
+          <span className='font-semibold'>
             {t('artist.deskView.viewingPreviousStageNotice', {
               stage: currentStage?.label ?? '',
             })}
           </span>
-          <Button
-            size='sm'
-            variant='secondary'
-            onClick={() => setViewStageIndex(null)}
-            className='h-7 text-xs'
-          >
-            {t('artist.deskView.backToCurrentStage', {
-              current: artistStages[currentStageIndex]?.label ?? '',
-            })}
-          </Button>
-        </div>
+        </Alert>
       )}
 
       {isPageReadOnly && !isViewingPreviousStage && (
-        <div
+        <Alert
+          tone='warning'
+          announce
           data-testid='artist-page-readonly-banner'
-          role='status'
-          className='shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          {startableCurrentCell
-            ? t('artist.deskView.readyToStartBanner', { stage: currentStage?.label ?? '' })
-            : t('artist.deskView.readOnlyBanner')}
-          {startableCurrentCell && isStartingCell && (
-            <span className='ml-3'>{t('artist.deskView.startingCell')}</span>
-          )}
-        </div>
+          <span className='font-semibold'>
+            {startableCurrentCell
+              ? t('artist.deskView.readyToStartBanner', { stage: currentStage?.label ?? '' })
+              : t('artist.deskView.readOnlyBanner')}
+            {startableCurrentCell && isStartingCell && (
+              <span className='ml-3'>{t('artist.deskView.startingCell')}</span>
+            )}
+          </span>
+        </Alert>
       )}
 
       {activeReworkDisplay && (
-        <div
+        <Alert
+          tone='danger'
+          announce
           data-testid='artist-rework-banner'
-          role='status'
-          className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 whitespace-pre-line break-words flex flex-wrap items-center gap-2'
+          className='shrink-0 rounded-none border-x-0 border-t-0 whitespace-pre-line break-words'
         >
-          <span>
-            {activeReworkDisplay.kind === 'reopen' ? (
-              <>
-                🔄{' '}
-                <span className='font-semibold'>
-                  {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
-                </span>{' '}
-                <span>{activeReworkDisplay.text}</span>
-              </>
-            ) : (
-              <>
-                💬{' '}
-                <span className='font-semibold'>
-                  {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
-                </span>{' '}
-                <span>{activeReworkDisplay.text}</span>
-              </>
-            )}
-          </span>
-          {flaggedPanelNumbers.length > 0 && (
-            <span
-              data-testid='artist-flagged-panels-summary'
-              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
-            >
-              {t('artist.artworkVersions.flaggedPanelsSummary', {
-                panels: flaggedPanelNumbers.join(', '),
-              })}
+          <div className='flex flex-wrap items-center gap-2'>
+            <span>
+              {activeReworkDisplay.kind === 'reopen' ? (
+                <>
+                  <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                  <span className='font-semibold'>
+                    {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
+                  </span>{' '}
+                  <span>{activeReworkDisplay.text}</span>
+                </>
+              ) : (
+                <>
+                  <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                  <span className='font-semibold'>
+                    {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
+                  </span>{' '}
+                  <span>{activeReworkDisplay.text}</span>
+                </>
+              )}
             </span>
-          )}
-        </div>
+            {flaggedPanelNumbers.length > 0 && (
+              <Badge
+                tone='danger'
+                size='sm'
+                appearance='solid'
+                data-testid='artist-flagged-panels-summary'
+              >
+                {t('artist.artworkVersions.flaggedPanelsSummary', {
+                  panels: flaggedPanelNumbers.join(', '),
+                })}
+              </Badge>
+            )}
+          </div>
+        </Alert>
       )}
 
       {!activeReworkDisplay &&
         flaggedPanelNumbers.length > 0 &&
         (activeFlaggedCell?.status === 'ReworkRequired' || activeFlaggedCell?.isInputOutdated) && (
-          <div
+          <Alert
+            tone='danger'
+            announce
             data-testid='artist-flagged-panels-banner'
-            role='status'
-            className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 flex flex-wrap items-center gap-2'
+            icon={<AlertTriangle className='size-4' aria-hidden='true' />}
+            className='shrink-0 rounded-none border-x-0 border-t-0'
           >
-            <AlertTriangle className='w-4 h-4 text-rose-600 shrink-0' aria-hidden='true' />
-            <span
-              data-testid='artist-flagged-panels-summary'
-              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
-            >
-              {t('artist.artworkVersions.flaggedPanelsSummary', {
-                panels: flaggedPanelNumbers.join(', '),
-              })}
-            </span>
-            {activeFlaggedCell.outdatedReason && <span>{activeFlaggedCell.outdatedReason}</span>}
-          </div>
+            <div className='flex flex-wrap items-center gap-2'>
+              <Badge
+                tone='danger'
+                size='sm'
+                appearance='solid'
+                data-testid='artist-flagged-panels-summary'
+              >
+                {t('artist.artworkVersions.flaggedPanelsSummary', {
+                  panels: flaggedPanelNumbers.join(', '),
+                })}
+              </Badge>
+              {activeFlaggedCell.outdatedReason && (
+                <span>{activeFlaggedCell.outdatedReason}</span>
+              )}
+            </div>
+          </Alert>
         )}
 
       <div className='flex-1 min-h-0 w-full flex flex-row overflow-hidden relative'>

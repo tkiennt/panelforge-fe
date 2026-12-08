@@ -1,4 +1,5 @@
 import React from 'react';
+import { Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 
 const formatVnd = (amount: number) => `${amount.toLocaleString('vi-VN')}đ`;
@@ -34,7 +35,8 @@ export const ChapterPriceBadge: React.FC<{
       className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200'
       title={t('payments.chapterPricing.paidTitle', { price: formatVnd(price) })}
     >
-      🔒 {formatVnd(price)}
+      <Lock className='w-3 h-3 shrink-0' aria-hidden='true' />
+      <span>{formatVnd(price)}</span>
     </span>
   );
 };

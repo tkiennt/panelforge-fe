@@ -7,6 +7,7 @@ import {
   Check,
   History,
   Lock,
+  MessageSquare,
   Palette,
   PenTool,
   Play,
@@ -295,7 +296,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
             <span className='px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-white text-xs font-bold'>
               {lot.stageOrder}. {workStageLabel(lot.stageName, lang)}
             </span>
-            <span className='px-2 py-0.5 rounded-md bg-studio-paper border border-studio-line text-xs font-mono font-semibold text-studio-ink'>
+            <span className='text-xs font-mono text-studio-ink-muted'>
               {t('collaboration.taskGrid.approvedCells', {
                 approved: approvedCount,
                 total: lot.tasks.length,
@@ -493,7 +494,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                     >
                       {reworkDisplay.kind === 'reopen' ? (
                         <>
-                          🔄{' '}
+                          <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                           <span className='font-semibold'>
                             {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
                           </span>{' '}
@@ -501,7 +502,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         </>
                       ) : (
                         <>
-                          💬{' '}
+                          <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                           <span className='font-semibold'>
                             {t('taskGridV3.lastDecisionPrefix', 'Nhận xét gần nhất:')}
                           </span>{' '}
@@ -791,30 +792,32 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             <span className='px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-white text-xs font-bold'>
               {workStageLabel(item.stageName, lang)}
             </span>
-            <span className='px-2 py-0.5 rounded-md bg-studio-hover border border-studio-line text-xs font-semibold text-studio-ink'>
+            <Badge tone='neutral' size='sm'>
               {scope}
-            </span>
+            </Badge>
             <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${metaCls}`}>
               {metaLabel}
             </span>
             {item.status === 'Submitted' &&
               Boolean(currentUserId && item.reviewerUserId === currentUserId) && (
-                <span
+                <Badge
+                  tone='brand'
+                  size='sm'
+                  dot
                   data-testid={`grid-review-assigned-to-you-${item.taskId}`}
-                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-orange-200 bg-studio-accent-soft text-xs font-semibold text-studio-accent-text'
                 >
-                  <User className='w-3 h-3 text-studio-accent-hover shrink-0' />
-                  <span>{t('taskGridV3.assignedToYouChip', 'Được phân cho bạn')}</span>
-                </span>
+                  {t('taskGridV3.assignedToYouChip', 'Được phân cho bạn')}
+                </Badge>
               )}
             {item.isInputOutdated && (
-              <span
+              <Badge
+                tone='warning'
+                size='sm'
+                icon={<AlertTriangle aria-hidden='true' />}
                 data-testid={`grid-review-input-outdated-${item.taskId}`}
-                className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-300 bg-amber-100 text-xs font-semibold text-amber-900'
               >
-                <AlertTriangle className='w-3 h-3 text-amber-700 shrink-0' />
-                <span>{t('taskGridV3.inputOutdatedBadge', 'Đầu vào đã đổi')}</span>
-              </span>
+                {t('taskGridV3.inputOutdatedBadge', 'Đầu vào đã đổi')}
+              </Badge>
             )}
             {item.attemptNumber != null && (
               <span className='text-xs font-mono text-studio-ink-muted'>
