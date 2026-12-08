@@ -10,7 +10,6 @@ import {
   RotateCcw,
   BookOpen,
   History,
-  Sparkles,
   Layers,
   ArrowRight,
   Filter,
@@ -335,9 +334,10 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
 
       {/* Metric Cards */}
       <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-        <div
+        <button
+          type='button'
           onClick={() => setActiveTab('approved')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
             activeTab === 'approved'
               ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
               : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
@@ -353,11 +353,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
           <p className='text-xs text-studio-accent-text mt-1 font-medium'>
             {t('desk.waitingApprovalDesc')}
           </p>
-        </div>
+        </button>
 
-        <div
+        <button
+          type='button'
           onClick={() => setActiveTab('published')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
             activeTab === 'published'
               ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
               : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
@@ -365,7 +366,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         >
           <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
             <span className='font-semibold'>{t('desk.publishedAndScheduled')}</span>
-            <Sparkles className='w-4 h-4 text-studio-accent-text' />
+            <CheckCircle2 className='w-4 h-4 text-studio-accent-text' />
           </div>
           <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
             {publishedChapters.length}
@@ -373,11 +374,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
           <p className='text-xs text-studio-ink-muted mt-1 font-medium'>
             {t('desk.publishedAndScheduledDesc')}
           </p>
-        </div>
+        </button>
 
-        <div
+        <button
+          type='button'
           onClick={() => setActiveTab('all')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
             activeTab === 'all'
               ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
               : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
@@ -397,7 +399,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                 : `${handedOffChapters.length} chương gốc · ${totalLoadedEditions} ấn bản theo ngôn ngữ`
               : t('desk.totalHandedOffDesc')}
           </p>
-        </div>
+        </button>
       </div>
 
       {/* Chapters Table */}
@@ -464,7 +466,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                         className='w-11 h-15 object-cover rounded-lg border border-studio-line shadow-2xs shrink-0 bg-studio-hover'
                         fallback={
                           <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                            <span className='text-[8px] text-studio-ink-faint font-bold'>
+                            <span className='text-xs text-studio-ink-faint font-bold'>
                               {t('desk.chapterShortUpper')}
                             </span>
                             <span className='text-xs font-bold text-studio-accent'>
@@ -475,7 +477,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                       />
                     ) : (
                       <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                        <span className='text-[8px] text-studio-ink-faint font-bold'>
+                        <span className='text-xs text-studio-ink-faint font-bold'>
                           {t('desk.chapterShortUpper')}
                         </span>
                         <span className='text-xs font-bold text-studio-accent'>

@@ -1604,7 +1604,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           {/* 3-Step Stepper in Header */}
           <div className='hidden 2xl:flex items-center gap-1.5 px-3 py-1 bg-head-wash border border-head-line rounded-full text-xs font-semibold shrink-0'>
             <span className='inline-flex items-center gap-1 text-studio-ink'>
-              <span className='w-5 h-5 rounded-full bg-stone-900 text-white inline-flex items-center justify-center text-[11px]'>
+              <span className='w-5 h-5 rounded-full bg-stone-900 text-white inline-flex items-center justify-center text-xs'>
                 1
               </span>
               <span>{t('chapterReview.stepper.editor')}</span>
@@ -2380,7 +2380,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 {st?.name || 'Stage'}
                               </div>
                               <div className='text-xs text-studio-ink-subtle truncate'>
-                                👤 {assigneeLabel}
+                                {assigneeLabel}
                               </div>
                             </div>
                             <div className='flex items-center gap-1.5 flex-wrap'>

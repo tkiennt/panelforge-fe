@@ -13,6 +13,7 @@ import {
   GitBranch,
   Info,
   Layers,
+  Search,
   ShieldCheck,
   Sparkles,
   User,
@@ -91,7 +92,7 @@ const RUN_STATUS_STYLE: Record<string, string> = {
   Failed: 'text-rose-700 bg-rose-50 border-rose-200',
   Interrupted: 'text-rose-700 bg-rose-50 border-rose-200',
   Running: 'text-indigo-700 bg-indigo-50 border-indigo-200 animate-pulse',
-  Queued: 'text-neutral-700 bg-neutral-50 border-neutral-200',
+  Queued: 'text-stone-700 bg-stone-50 border-stone-200',
 };
 
 const KIND_ROLE_LABEL: Record<string, { role: string; color: string }> = {
@@ -694,7 +695,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     <div className='flex items-center justify-between gap-2 flex-wrap border-b border-studio-line-soft pb-3'>
                       <div className='flex items-center gap-2'>
                         <div className='w-6 h-6 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-xs'>
-                          🔍
+                          <Search className='w-3.5 h-3.5' />
                         </div>
                         <h4 className='text-xs font-bold text-studio-ink'>
                           {t('provenance.report.traceTitle')}

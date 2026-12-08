@@ -953,7 +953,7 @@
         "hint": "Cảnh báo khi có yêu cầu chờ quá 3 ngày."
       }
     },
-    "openEmailSettings": "Mở cấu hình email"
+    "openEmailSettings": "Cấu hình email"
   },
   "studioPackage": {
     "notOnSale": "Chưa bán",
@@ -1162,7 +1162,7 @@
     "notConfiguredBody": "Chưa có cấu hình SMTP dùng được, nên người dùng sẽ không nhận được mã xác thực, mã đặt lại mật khẩu hay lời mời Studio.",
     "lastFailedTitle": "Gửi email đang bị lỗi",
     "lastFailedBody": "Lần gửi gần nhất ({date}) bị lỗi. {failed}/{total} email lỗi trong {hours} giờ qua.",
-    "openSettings": "Mở Cấu hình email",
+    "openSettings": "Cấu hình email",
     "openLogs": "Xem Lịch sử email"
   }
 }

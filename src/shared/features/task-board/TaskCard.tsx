@@ -120,7 +120,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
         <span
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 text-[11px] font-medium whitespace-nowrap',
+            'inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap',
             statusStyle.text,
           )}
           title={resolvedStatus}
@@ -159,7 +159,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             </Badge>
           )}
           {task.isInputOutdated && (
-            <span className='inline-flex max-w-full items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300'>
+            <span className='inline-flex max-w-full items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300'>
               <RefreshCcw className='size-3 shrink-0' aria-hidden='true' />
               <span className='truncate'>{t('taskBoard.cell.outdated')}</span>
             </span>
@@ -167,7 +167,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           {isWaiting && (
             // Cột hẹp: chỉ hiện đồng hồ cát + tên công đoạn đang chờ; câu đầy đủ ở title và cho trình đọc màn hình.
             <span
-              className='inline-flex max-w-full items-center gap-1 text-[11px] text-studio-ink-muted dark:text-stone-400'
+              className='inline-flex max-w-full items-center gap-1 text-xs text-studio-ink-muted dark:text-stone-400'
               title={t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
             >
               <Hourglass className='size-3 shrink-0' aria-hidden='true' />

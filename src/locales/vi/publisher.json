@@ -183,7 +183,7 @@
     "publishPartialTitle": "Đã phát hành chương, còn ấn bản lỗi"
   },
   "catalog": {
-    "openReleaseQueue": "Mở hàng chờ phát hành",
+    "openReleaseQueue": "Hàng chờ phát hành",
     "openEditionPricing": "Mở ấn bản và giá",
     "loadErrorTitle": "Không thể tải danh mục bộ truyện",
     "title": "Bộ Truyện Xuất Bản",
@@ -209,6 +209,6 @@
     "statusPending": "Chờ duyệt",
     "statusPublished": "Đã phát hành",
     "noChaptersYet": "Chưa có chương nào",
-    "manageAndReview": "Quản lý & Duyệt chương"
+    "manageAndReview": "Duyệt chương"
   }
 }

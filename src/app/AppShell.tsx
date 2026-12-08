@@ -845,7 +845,7 @@ export function AppShell({
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
           }`}
         >
-          <div className='flex items-center gap-2 min-w-0'>
+          <div className='flex flex-1 items-center gap-2 min-w-0'>
             {isStudioHome && !isProducer && (
               <div className='flex items-center shrink-0'>
                 <button
@@ -1147,7 +1147,7 @@ export function AppShell({
 
               {userMenuOpen && (
                 <>
-                  <div className='fixed inset-0 z-40' onClick={() => setUserMenuOpen(false)} />
+                  <div className='fixed inset-x-0 inset-y-0 z-40' onClick={() => setUserMenuOpen(false)} />
                   <div className='app-shell-user-menu absolute right-0 mt-2 w-56 bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
                     <div className='px-3 py-2 border-b border-studio-line-soft mb-1'>
                       <p className='font-semibold text-studio-ink'>{currentUser.name}</p>

@@ -917,20 +917,20 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     <div
                       className={`w-14 h-20 bg-studio-paper-pure rounded-md border shrink-0 flex flex-col items-center justify-between p-1 shadow-2xs transition-opacity ${
                         page.isVisible ? 'opacity-100' : 'opacity-30'
-                      } ${isSelected ? 'border-[var(--sb-accent)]' : 'border-neutral-300'}`}
+                      } ${isSelected ? 'border-[var(--sb-accent)]' : 'border-stone-300'}`}
                     >
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-t border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-t border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-t border-l border-stone-600' />
+                        <div className='w-1 h-1 border-t border-r border-stone-600' />
                       </div>
-                      <div className='w-full flex-1 my-0.5 border border-dashed border-neutral-400/70 rounded-xs flex items-center justify-center'>
-                        <span className='text-xs font-mono font-bold text-neutral-600'>
+                      <div className='w-full flex-1 my-0.5 border border-dashed border-stone-400/70 rounded-xs flex items-center justify-center'>
+                        <span className='text-xs font-mono font-bold text-stone-600'>
                           P{page.pageNumber}
                         </span>
                       </div>
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-b border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-b border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-b border-l border-stone-600' />
+                        <div className='w-1 h-1 border-b border-r border-stone-600' />
                       </div>
                     </div>
 

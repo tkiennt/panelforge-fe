@@ -127,7 +127,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
 
     // Kiểm tra xem văn bản đã có cấu trúc Trang/Panel rõ ràng chưa
     const hasExplicitMarkers =
-      /^(?:[!#📄]?\s*(?:Trang|Page)\s*\d+|(?:[-"”]\s*)?(?:Panel|Khung)\s*[\d.]+)/imu.test(trimmed);
+      /^(?:[!#\u{1F4C4}]?\s*(?:Trang|Page)\s*\d+|(?:[-"”]\s*)?(?:Panel|Khung)\s*[\d.]+)/imu.test(trimmed);
 
     let bibleCtx = seriesBibleContext;
     if (!bibleCtx && characters && characters.length > 0) {
@@ -565,7 +565,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                                 })}
                               </span>
                               {block.cameraAngle && (
-                                <span className='rounded bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-800'>
+                                <span className='rounded bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800'>
                                   {block.cameraAngle}
                                 </span>
                               )}

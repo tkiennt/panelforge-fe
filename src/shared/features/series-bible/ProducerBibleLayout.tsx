@@ -13,7 +13,7 @@ import {
   Wrench,
   FileText,
   Palette,
-  Sparkles,
+  Milestone,
   Image as ImageIcon,
   ArrowLeft,
   BookOpen,
@@ -110,7 +110,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       {
         key: 'plot',
         label: t('producer.bible.categories.plot', 'Sự kiện cốt truyện'),
-        icon: Sparkles,
+        icon: Milestone,
       },
     ],
     [t],

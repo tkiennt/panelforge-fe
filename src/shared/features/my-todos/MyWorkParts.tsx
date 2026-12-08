@@ -181,7 +181,7 @@ export const FocusTaskCard: React.FC<{ todo: MyTodo | null; loading?: boolean }>
           >
             <Timer className='size-5 shrink-0' aria-hidden='true' />
             <div className='min-w-0'>
-              <p className='text-[11px] uppercase tracking-wide text-studio-ink-subtle'>
+              <p className='text-xs uppercase tracking-wide text-studio-ink-subtle'>
                 {countdown
                   ? countdown.late
                     ? t('workspace.myTodos.focus.overdueBy')

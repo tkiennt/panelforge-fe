@@ -20,7 +20,7 @@
       "contentHash": "Mã băm SHA-256 (CAS)",
       "originalImage": "Bản vẽ chính thức",
       "storageCode": "Định danh đối tượng (ID)",
-      "canonLocked": "🔒 Canon Locked (Bất biến)",
+      "canonLocked": "Canon Locked (Bất biến)",
       "supersedeRevision": "Thay thế bản khoá (Supersede)",
       "supersedeExplanation": "Kích hoạt phiên bản sửa đổi v(N+1) bảo toàn chuỗi lịch sử nguồn gốc.",
       "versionVector": "Phiên bản đồng thời (Version Vector)",

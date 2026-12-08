@@ -354,18 +354,18 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         s.genres.map((g, idx) => (
                           <span
                             key={idx}
-                            className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-[10.5px] font-medium border border-studio-line-soft/60'
+                            className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-xs font-medium border border-studio-line-soft/60'
                           >
                             {g}
                           </span>
                         ))
                       ) : (
-                        <span className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-[10.5px] font-medium border border-studio-line-soft/60'>
+                        <span className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-xs font-medium border border-studio-line-soft/60'>
                           {s.genre || 'Manga'}
                         </span>
                       )}
 
-                      <span className='px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[10.5px] font-mono font-bold border border-amber-200'>
+                      <span className='px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-mono font-bold border border-amber-200'>
                         {s.ageRating || 'All'}
                       </span>
                     </div>
@@ -412,7 +412,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                           <span className='font-mono font-bold text-studio-ink bg-studio-paper-pure border border-studio-line px-1.5 py-0.5 rounded text-xs shrink-0'>
                             #{s.latestChapter.chapterNumber}
                           </span>
-                          <span className='font-medium text-studio-ink-muted truncate text-[11.5px]'>
+                          <span className='font-medium text-studio-ink-muted truncate text-xs'>
                             {s.latestChapter.title || t('catalog.finalVersion')}
                           </span>
                           <span
@@ -432,7 +432,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                           </span>
                         </div>
                         {s.latestChapter.updatedAt && (
-                          <span className='text-[10.5px] text-studio-ink-faint shrink-0 font-mono'>
+                          <span className='text-xs text-studio-ink-faint shrink-0 font-mono'>
                             {new Date(s.latestChapter.updatedAt).toLocaleDateString(
                               lang === 'en' ? 'en-US' : 'vi-VN',
                             )}

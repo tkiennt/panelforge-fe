@@ -99,9 +99,9 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
       default:
         return {
           label: action,
-          color: 'text-neutral-700 bg-neutral-50 border-neutral-200',
-          dotBg: 'bg-neutral-500',
-          icon: <Clock className='w-4 h-4 text-neutral-600' />,
+          color: 'text-stone-700 bg-stone-50 border-stone-200',
+          dotBg: 'bg-stone-500',
+          icon: <Clock className='w-4 h-4 text-stone-600' />,
           desc: t('common.modals.chapterReviews.actions.defaultDesc'),
         };
     }
@@ -138,7 +138,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
         <button
           type='button'
           onClick={onClose}
-          className='px-4 py-1.5 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
+          className='px-4 py-1.5 bg-stone-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
         >
           {t('common.actions.close')}
         </button>
@@ -175,7 +175,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
                     className={`absolute -left-[27px] top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-xs ${config.dotBg}`}
                   />
 
-                  <div className='bg-studio-paper-warm border border-studio-line-soft rounded-xl p-3.5 space-y-2 group-hover:border-neutral-400 transition-colors'>
+                  <div className='bg-studio-paper-warm border border-studio-line-soft rounded-xl p-3.5 space-y-2 group-hover:border-stone-400 transition-colors'>
                     <div className='flex items-center justify-between gap-2 flex-wrap'>
                       <div className='flex items-center gap-2'>
                         <span

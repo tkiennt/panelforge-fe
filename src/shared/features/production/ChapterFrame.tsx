@@ -204,7 +204,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
             id={rail.id}
             inert={!rail.open}
             aria-hidden={!rail.open || undefined}
-            className='u040c-aside min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'
+            className='u040c-aside min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto'
           >
             {rail.content}
           </aside>

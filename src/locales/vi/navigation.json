@@ -245,7 +245,7 @@
     "quickSearchTooltip": "Tìm kiếm nhanh (Ctrl+K)",
     "exitZenTooltip": "Thoát chế độ tập trung (Phím F hoặc Escape)",
     "exitZenBtn": "Thoát (F)",
-    "readChapterBtn": "Đọc demo",
+    "readChapterBtn": "Đọc thử",
     "readChapterTooltip": "Đọc thử toàn bộ chương"
   },
   "guard": {

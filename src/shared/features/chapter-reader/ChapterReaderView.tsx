@@ -432,7 +432,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
           </div>
 
           {/* 3-Column Reader Canvas Layout */}
-          <div className='flex h-[calc(100vh-13rem)] min-h-[680px] overflow-hidden rounded-2xl border border-studio-line-soft bg-studio-paper-pure shadow-xs'>
+          <div className='flex h-[calc(100dvh-13rem)] min-h-[680px] overflow-hidden rounded-2xl border border-studio-line-soft bg-studio-paper-pure shadow-xs'>
             {/* Column 1: Left (w-80): Kịch bản đối chiếu */}
             <div className='w-80 shrink-0 bg-studio-paper-warm border-r border-studio-line-soft flex flex-col justify-between overflow-y-auto'>
               <div className='p-3.5 space-y-3'>

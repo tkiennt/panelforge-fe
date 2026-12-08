@@ -327,7 +327,7 @@
       "statusOngoing": "Đang ra",
       "viewsCount": "{count} lượt đọc",
       "ratingSummary": "{average} ({count} đánh giá)",
-      "readFirst": "Đọc từ chương đầu",
+      "readFirst": "Đọc chương 1",
       "readLatest": "Đọc chương mới nhất ({number})",
       "contentLanguage": "Ngôn ngữ đọc",
       "sortNewest": "Mới nhất trước",
@@ -1546,7 +1546,7 @@
   "editorOverview": {
     "greeting": "Chào {name}",
     "pendingSubtitle": "Hôm nay có {count} mục cần bạn xem",
-    "openQueue": "Mở hàng chờ duyệt",
+    "openQueue": "Hàng chờ duyệt",
     "allHandled": "Đã xử lý hết",
     "loadQueueErrorTitle": "Không tải được hàng đợi",
     "loadQueueErrorDesc": "Không nạp được dữ liệu duyệt bài. Thử lại sau.",
@@ -2078,8 +2078,8 @@
     }
   },
   "quota": {
-    "requestButton": "Xin tăng hạn mức",
-    "modalTitle": "Xin tăng hạn mức",
+    "requestButton": "Tăng hạn mức",
+    "modalTitle": "Tăng hạn mức",
     "modalDescription": "Admin nền tảng xem xét và duyệt. Bạn nhận thông báo khi có kết quả.",
     "typeLabel": "Loại hạn mức",
     "current": "Đang cấp: {value}",

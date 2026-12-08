@@ -60,7 +60,7 @@ const Frame: React.FC<{
           src={url}
           alt={alt}
           draggable={false}
-          style={{ height: `calc((100vh - 13rem) * ${zoom})` }}
+          style={{ height: `calc((100dvh - 13rem) * ${zoom})` }}
           className='w-auto max-w-none border border-studio-line-soft bg-studio-paper-pure object-contain shadow-xs'
         />
       ) : (

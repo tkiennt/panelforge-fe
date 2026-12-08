@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 
 export interface CheckRowProps {
@@ -32,7 +33,7 @@ export const CheckRow: React.FC<CheckRowProps> = ({
         className={`size-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${markClass(passed, mandatory)}`}
         aria-hidden='true'
       >
-        {passed ? '✓' : '!'}
+        {passed ? <Check className='w-3.5 h-3.5' /> : '!'}
       </span>
     </div>
     <div className='min-w-0'>

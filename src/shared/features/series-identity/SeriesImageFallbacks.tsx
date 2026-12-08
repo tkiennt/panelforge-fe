@@ -24,7 +24,7 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
 
       {/* Top Manga Studio Stamp */}
       <div className='relative z-10 flex items-center justify-between pl-2'>
-        <span className='text-[8px] font-mono font-bold tracking-widest text-studio-accent-hover uppercase'>
+        <span className='text-xs font-mono font-bold tracking-widest text-studio-accent-hover uppercase'>
           MANGA VOL.1
         </span>
         <span className='w-1.5 h-1.5 rounded-full bg-studio-accent/70' />
@@ -46,7 +46,7 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
 
       {/* Bottom Manga Edition Stamp */}
       <div className='relative z-10 text-center pl-1'>
-        <span className='text-[7.5px] font-mono font-semibold tracking-widest text-[#9A3412]/80 uppercase block border-t border-orange-200/60 pt-0.5'>
+        <span className='text-xs font-mono font-semibold tracking-widest text-[#9A3412]/80 uppercase block border-t border-orange-200/60 pt-0.5'>
           STUDIO EDITION
         </span>
       </div>

@@ -13,7 +13,6 @@ import {
   Layers,
   FileText,
   User,
-  Sparkles,
   Send,
   RotateCcw,
   History,
@@ -368,7 +367,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
             {detail.logline && (
               <div className='p-3.5 rounded-xl bg-studio-accent-soft border border-studio-accent-border text-xs text-[#9A3412] dark:text-studio-accent-text leading-relaxed space-y-1'>
                 <div className='font-bold flex items-center gap-1.5'>
-                  <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
+                  <CheckCircle2 className='w-3.5 h-3.5 text-studio-accent-text' />
                   <span>{t('detail.loglineTitle')}</span>
                 </div>
                 <p className='text-studio-ink'>{detail.logline}</p>
@@ -725,7 +724,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                     <span className='font-mono font-bold text-xs text-orange-700 bg-studio-accent-soft border border-orange-200 px-2 py-0.5 rounded'>
                       {entry.code}
                     </span>
-                    <span className='text-[10.5px] font-medium text-studio-ink-subtle bg-studio-hover px-2 py-0.5 rounded'>
+                    <span className='text-xs font-medium text-studio-ink-subtle bg-studio-hover px-2 py-0.5 rounded'>
                       {String(entry.category)}
                     </span>
                   </div>

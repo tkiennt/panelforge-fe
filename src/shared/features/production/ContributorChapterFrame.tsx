@@ -412,7 +412,10 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           )
         }
         actions={
-          !todosLoading && !todosError && (todoCountsByChapter[selectedChapter.id] ?? 0) > 0 ? (
+          visibleChapters.length <= 4 &&
+          !todosLoading &&
+          !todosError &&
+          (todoCountsByChapter[selectedChapter.id] ?? 0) > 0 ? (
             <Badge tone='brand' data-testid='chapter-my-work-count'>
               {t('production.lettererProduction.myWorkCount', {
                 count: todoCountsByChapter[selectedChapter.id],

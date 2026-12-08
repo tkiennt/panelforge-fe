@@ -104,7 +104,12 @@ export const SeriesDetailView: React.FC = () => {
   }, [seriesId]);
 
   useEffect(() => {
-    if (series?.title) document.title = `${series.title} · PanelForge`;
+    if (!series?.title) return;
+    const previousTitle = document.title;
+    document.title = `${series.title} · PanelForge`;
+    return () => {
+      document.title = previousTitle;
+    };
   }, [series?.title]);
 
   useEffect(() => {

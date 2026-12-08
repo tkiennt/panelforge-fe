@@ -168,13 +168,13 @@ export const NotificationListRow: React.FC<RowProps> = ({
       </span>
       <span className='flex shrink-0 flex-col items-end gap-0.5'>
         <span
-          className='whitespace-nowrap font-mono text-[11px] text-studio-ink-subtle'
+          className='whitespace-nowrap font-mono text-xs text-studio-ink-subtle'
           title={formatDateTime(n.createdAt)}
         >
           {formatRelativeTime(n.createdAt)}
         </span>
         {dueInfo.text && !completed && (
-          <span className={cn('whitespace-nowrap text-[11px] font-semibold', dueInfo.tone)}>
+          <span className={cn('whitespace-nowrap text-xs font-semibold', dueInfo.tone)}>
             {dueInfo.text}
           </span>
         )}
@@ -320,7 +320,7 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
             <div className='flex flex-wrap items-center gap-1.5'>
               <span
                 className={cn(
-                  'rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide',
+                  'rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide',
                   PRIORITY_STYLE[priority].chip,
                 )}
               >

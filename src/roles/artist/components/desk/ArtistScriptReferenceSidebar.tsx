@@ -153,7 +153,7 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
         </div>
 
         <div className='flex items-center gap-0.5 shrink-0'>
-          <div className='flex items-center bg-studio-paper-warm border border-studio-line-soft p-0.5 rounded text-[10.5px]'>
+          <div className='flex items-center bg-studio-paper-warm border border-studio-line-soft p-0.5 rounded text-xs'>
             <button
               type='button'
               data-testid='artist-script-ref-filter-all'

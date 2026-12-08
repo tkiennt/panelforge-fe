@@ -145,13 +145,13 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                       {m.roles.map((r) => (
                         <span
                           key={r}
-                          className='rounded bg-studio-hover px-1 text-[11px] font-medium text-studio-ink-muted'
+                          className='rounded bg-studio-hover px-1 text-xs font-medium text-studio-ink-muted'
                         >
                           {roleLabel(r)}
                         </span>
                       ))}
                       {m.isPending && (
-                        <span className='rounded bg-amber-50 px-1 text-[11px] font-medium text-amber-800'>
+                        <span className='rounded bg-amber-50 px-1 text-xs font-medium text-amber-800'>
                           {k('pending')}
                         </span>
                       )}
@@ -161,7 +161,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
 
                 <div className='max-md:col-span-2 max-md:row-start-2'>
                   {m.total === 0 ? (
-                    <div className='flex h-5 items-center rounded border border-dashed border-studio-line-soft px-2 text-[11px] text-studio-ink-subtle'>
+                    <div className='flex h-5 items-center rounded border border-dashed border-studio-line-soft px-2 text-xs text-studio-ink-subtle'>
                       {k('idle')}
                     </div>
                   ) : (
@@ -178,7 +178,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                             <span
                               key={s.key}
                               className={cn(
-                                'grid min-w-[1.25rem] place-items-center text-[11px] font-bold text-white tabular-nums',
+                                'grid min-w-[1.25rem] place-items-center text-xs font-bold text-white tabular-nums',
                                 s.token.dot,
                               )}
                               style={{ flexGrow: m[s.key] }}
@@ -189,7 +189,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                         )}
                       </div>
                       {m.overdue > 0 && (
-                        <span className='inline-flex shrink-0 items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold text-rose-700'>
+                        <span className='inline-flex shrink-0 items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-bold text-rose-700'>
                           <AlertTriangle className='size-3' aria-hidden='true' />
                           {k('overdueBadge', { count: m.overdue })}
                         </span>
@@ -211,7 +211,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                       >
                         {m.completionPercent}%
                       </p>
-                      <p className='text-[11px] text-studio-ink-subtle tabular-nums'>
+                      <p className='text-xs text-studio-ink-subtle tabular-nums'>
                         {k('doneOfTotal', { done: m.done, total: m.total })}
                       </p>
                     </>

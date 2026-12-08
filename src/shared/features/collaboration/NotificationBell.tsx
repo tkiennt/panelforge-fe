@@ -1,7 +1,7 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 // Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -284,14 +284,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
                     aria-hidden='true'
                   >
-                    ✉
+                    <Mail className='w-4 h-4' />
                   </span>
                   <div className='u074-tx' style={{ flex: 1 }}>
                     <div className='flex items-center justify-between text-xs mb-0.5'>
                       <span className='text-orange-700 font-bold'>
                         {t('notifications.types.WorkspaceInvitation')}
                       </span>
-                      <small className='font-mono text-[10.5px] text-studio-ink-subtle'>
+                      <small className='font-mono text-xs text-studio-ink-subtle'>
                         {formatRelativeTime(inv.invitedAt)}
                       </small>
                     </div>
@@ -382,7 +382,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                               ? t(`notifications.types.${String(n.type)}`)
                               : t('notifications.defaultLabel')}
                           </span>
-                          <small className='font-mono text-[10.5px] text-studio-ink-subtle'>
+                          <small className='font-mono text-xs text-studio-ink-subtle'>
                             {formatRelativeTime(n.createdAt)}
                           </small>
                         </div>

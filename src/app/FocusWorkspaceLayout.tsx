@@ -457,7 +457,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           >
             <BookOpen className='w-3.5 h-3.5 text-orange-600' />
             <span className='hidden sm:inline'>
-              {t('navigation.focus.readChapterBtn', 'Đọc demo')}
+              {t('navigation.focus.readChapterBtn', 'Đọc thử')}
             </span>
           </Link>
         )}

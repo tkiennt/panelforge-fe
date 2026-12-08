@@ -2766,7 +2766,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   };
 
   return (
-    <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100vh-64px)] overflow-hidden text-studio-ink'>
+    <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
       <h1 className='sr-only'>
         {isArtistReference
           ? t('writer.scriptEditor.referenceSrHeading')
@@ -3071,19 +3071,17 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         )}
 
         {activeLeftDrawer !== 'scenes' && (
-          <div
+          <button
+            type='button'
             id='scene-collapsed-tab'
             data-testid='scene-collapsed-tab'
             onClick={() => toggleLeftDrawer('scenes')}
             title={t('scriptStudio.scenes.openListTitle')}
             className='w-11 bg-studio-paper border-r border-studio-line-soft flex flex-col items-center py-3 gap-3 shrink-0 cursor-pointer hover:bg-studio-hover transition-colors select-none'
           >
-            <button
-              type='button'
-              className='w-7 h-7 rounded flex items-center justify-center text-studio-accent-hover bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors cursor-pointer'
-            >
+            <span className='w-7 h-7 rounded flex items-center justify-center text-studio-accent-hover bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors'>
               <PanelLeft className='w-4 h-4' />
-            </button>
+            </span>
             <CountChip className='font-mono'>
               {filteredScenes.length}
             </CountChip>
@@ -3091,7 +3089,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               <Clapperboard className='w-3.5 h-3.5 text-studio-accent-hover rotate-90' />
               <span>{t('scriptStudio.scenes.title', 'Phân cảnh')}</span>
             </div>
-          </div>
+          </button>
         )}
 
         <div className='flex-1 flex flex-col overflow-hidden min-w-0 bg-studio-paper-warm'>

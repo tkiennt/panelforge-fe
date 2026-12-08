@@ -325,7 +325,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
       aria-modal='true'
       aria-label={zoomed.alt}
       data-testid='artwork-zoom'
-      className='fixed inset-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col select-none'
+      className='fixed inset-x-0 inset-y-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col select-none'
     >
       {/* Top Header Toolbar */}
       <div
@@ -441,7 +441,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             }}
             className={
               zoomMode === 'fit'
-                ? 'max-h-[calc(100vh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded shadow-2xl'
+                ? 'max-h-[calc(100dvh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded shadow-2xl'
                 : 'w-full h-full object-contain block rounded shadow-2xl'
             }
           />

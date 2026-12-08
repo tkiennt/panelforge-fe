@@ -219,7 +219,7 @@ const PageStage: React.FC<PageStageProps> = ({
               {selected && (
                 <span
                   aria-hidden='true'
-                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-[11px] font-bold text-white shadow-xs'
+                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-xs font-bold text-white shadow-xs'
                 >
                   {balloons.findIndex((item) => item.id === b.id) + 1}
                 </span>
@@ -628,7 +628,10 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                       />
                     )}
                     {done ? (
-                      <CheckCircle2 className='h-3.5 w-3.5 text-emerald-600' aria-label='✓' />
+                      <CheckCircle2
+                        className='h-3.5 w-3.5 text-emerald-600'
+                        aria-label={t('common.done', 'Hoàn thành')}
+                      />
                     ) : (
                       <span className='h-2 w-2 rounded-full bg-amber-500' aria-hidden='true' />
                     )}
@@ -846,7 +849,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                             }`}
                           >
                             <div className='flex items-center gap-2 text-xs'>
-                              <span className='font-mono text-[11px] font-bold text-stone-400 dark:text-stone-500'>
+                              <span className='font-mono text-xs font-bold text-stone-400 dark:text-stone-500'>
                                 #{elIdx + 1}
                               </span>
                               <span

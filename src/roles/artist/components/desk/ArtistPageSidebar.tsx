@@ -516,18 +516,18 @@ export const ArtistPageSidebar: React.FC<ArtistPageSidebarProps> = ({
                     <div className='w-full h-full p-1 flex flex-col justify-between'>
                       {/* Dấu định vị góc vẽ (Registration Marks) */}
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-t border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-t border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-t border-l border-stone-600' />
+                        <div className='w-1 h-1 border-t border-r border-stone-600' />
                       </div>
                       {/* Minh hoạ khung panel */}
-                      <div className='w-full flex-1 my-0.5 border border-dashed border-neutral-400/80 rounded-2xs flex items-center justify-center'>
-                        <span className='text-[8px] font-mono font-bold text-neutral-500'>
+                      <div className='w-full flex-1 my-0.5 border border-dashed border-stone-400/80 rounded-2xs flex items-center justify-center'>
+                        <span className='text-xs font-mono font-bold text-stone-500'>
                           P{page.pageNumber}
                         </span>
                       </div>
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-b border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-b border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-b border-l border-stone-600' />
+                        <div className='w-1 h-1 border-b border-r border-stone-600' />
                       </div>
                     </div>
                   )}

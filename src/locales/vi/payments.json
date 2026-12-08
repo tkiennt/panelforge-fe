@@ -239,7 +239,7 @@
     "backToSeries": "Dashboard bộ truyện",
     "pagesCount": "{count} trang",
     "generalHint": "Số liệu riêng chương này; chọn ngôn ngữ để lọc.",
-    "ratingSeriesOnly": "Đánh giá tính theo cả bộ truyện: {avg}★ ({count} lượt).",
+    "ratingSeriesOnly": "Đánh giá tính theo cả bộ truyện: {avg} ({count} lượt).",
     "saved": "Đã lưu",
     "saveError": "Không lưu được",
     "edition": "Bản phát hành",

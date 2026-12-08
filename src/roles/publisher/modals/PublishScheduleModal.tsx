@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Send, Calendar, Clock, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Send, Calendar, Clock, CheckCircle2 } from 'lucide-react';
 import { chapterService } from '@/services/chapter.service';
 import {
   monetizationService,
@@ -239,7 +239,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               }`}
             >
               <div className='flex items-center gap-1.5 font-bold text-xs text-studio-ink'>
-                <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
+                <CheckCircle2 className='w-3.5 h-3.5 text-studio-accent-text' />
                 <span>{t('scheduleModal.publishNow')}</span>
               </div>
               <span className='text-xs text-studio-ink-muted leading-relaxed'>

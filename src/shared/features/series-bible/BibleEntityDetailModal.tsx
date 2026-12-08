@@ -20,6 +20,9 @@ import {
   CornerDownRight,
   Check,
   Users,
+  MapPin,
+  Wrench,
+  Zap,
 } from 'lucide-react';
 import { BibleEntity, normalizeWorkspaceRole } from '@/types';
 import {
@@ -62,32 +65,16 @@ export type { CharacterVariant } from './revisionVariants';
 
 const getVariantIcon = (name?: string | null, category?: string | number) => {
   const cat = String(category || '').toLowerCase();
-  if (cat.includes('loc') || cat === '2') return '🗺️';
-  if (cat.includes('prop') || cat === '3') return '🗡️';
-  if (cat.includes('term') || cat.includes('lore') || cat === '4' || cat === '6') return '📜';
-  if (cat.includes('style') || cat.includes('rule') || cat === '5') return '🎨';
+  if (cat.includes('loc') || cat === '2') return <MapPin className='w-3.5 h-3.5 shrink-0' />;
+  if (cat.includes('prop') || cat === '3') return <Wrench className='w-3.5 h-3.5 shrink-0' />;
+  if (cat.includes('term') || cat.includes('lore') || cat === '4' || cat === '6') {
+    return <FileText className='w-3.5 h-3.5 shrink-0' />;
+  }
+  if (cat.includes('style') || cat.includes('rule') || cat === '5') {
+    return <Palette className='w-3.5 h-3.5 shrink-0' />;
+  }
 
   const lower = (name || '').toLowerCase();
-  if (
-    lower.includes('nhỏ') ||
-    lower.includes('bé') ||
-    lower.includes('child') ||
-    lower.includes('kid') ||
-    lower.includes('thiếu nhi')
-  ) {
-    return '🧒';
-  }
-  if (
-    lower.includes('lớn') ||
-    lower.includes('trưởng thành') ||
-    lower.includes('adult') ||
-    lower.includes('thanh niên')
-  ) {
-    return '🧑';
-  }
-  if (lower.includes('già') || lower.includes('lão') || lower.includes('old')) {
-    return '🧓';
-  }
   if (
     lower.includes('biến hình') ||
     lower.includes('ma hóa') ||
@@ -95,9 +82,9 @@ const getVariantIcon = (name?: string | null, category?: string | number) => {
     lower.includes('chiến đấu') ||
     lower.includes('awakening')
   ) {
-    return '⚡';
+    return <Zap className='w-3.5 h-3.5 shrink-0' />;
   }
-  return '👤';
+  return <User className='w-3.5 h-3.5 shrink-0' />;
 };
 
 export interface DefineStubModalProps {
@@ -2800,7 +2787,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               ) : null}
                             </div>
                           </div>
-                          <div
+                          <button
+                            type='button'
                             className='group relative flex h-[clamp(14rem,32dvh,20rem)] w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-stone-700 bg-stone-800 p-4 shadow-inner'
                             data-testid='artwork-preview'
                             onClick={() =>
@@ -2809,6 +2797,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 title: artworkImageTitle || entity.name,
                               })
                             }
+                            aria-label={t('bible.detailModal.zoomImageTitle', 'Phóng to ảnh')}
                           >
                             <AuthenticatedImage
                               src={artworkImageUrl}
@@ -2817,21 +2806,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               errorText={t('bible.detailModal.artworkLoadFailed')}
                               retryLabel={t('bible.detailModal.artworkRetry')}
                             />
-                            <button
-                              type='button'
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onZoomImage({
-                                  url: artworkImageUrl,
-                                  title: artworkImageTitle || entity.name,
-                                });
-                              }}
-                              className='absolute right-3 top-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure/90 p-2 text-studio-ink-muted shadow-xs transition hover:bg-studio-paper-pure hover:text-studio-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40'
-                              title={t('bible.detailModal.zoomImageTitle', 'Phóng to ảnh')}
-                              aria-label={t('bible.detailModal.zoomImageTitle', 'Phóng to ảnh')}
+                            <span
+                              className='absolute right-3 top-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure/90 p-2 text-studio-ink-muted shadow-xs transition group-hover:bg-studio-paper-pure group-hover:text-studio-ink'
+                              aria-hidden='true'
                             >
                               <Eye className='h-4 w-4' />
-                            </button>
+                            </span>
                             <div className='absolute inset-0 flex items-center justify-center gap-1.5 bg-stone-900/35 text-xs font-semibold text-white opacity-0 backdrop-blur-[1px] transition-opacity group-hover:opacity-100'>
                               <Eye className='w-4 h-4' />
                               <span>
@@ -2841,7 +2821,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 )}
                               </span>
                             </div>
-                          </div>
+                          </button>
 
                           {/* Character Sheet Gallery Strip */}
                           {showArtworkGallery && entity.gallery && entity.gallery.length > 0 && (

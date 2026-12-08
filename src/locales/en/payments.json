@@ -239,7 +239,7 @@
     "backToSeries": "Series dashboard",
     "pagesCount": "{count} pages",
     "generalHint": "Figures for this chapter only; pick a language to filter.",
-    "ratingSeriesOnly": "Ratings are per series: {avg}★ ({count} ratings).",
+    "ratingSeriesOnly": "Ratings are per series: {avg} ({count} ratings).",
     "saved": "Saved",
     "saveError": "Could not save",
     "edition": "Edition",

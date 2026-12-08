@@ -178,7 +178,7 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
                           <span>{node.contextText || t('dependencyGraph.chapterFallback')}</span>
                           {node.assigneeName && (
                             <span className='font-medium text-studio-ink-muted'>
-                              👤 {node.assigneeName}
+                              {node.assigneeName}
                             </span>
                           )}
                           <span className='font-mono text-xs text-studio-ink-faint'>

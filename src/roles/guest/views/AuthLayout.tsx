@@ -37,7 +37,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   return (
     <div className='relative min-h-screen w-full overflow-hidden'>
       <div
-        className='fixed inset-0 z-0 select-none overflow-y-auto pointer-events-none'
+        className='absolute inset-0 z-0 select-none overflow-y-auto pointer-events-none'
         aria-hidden='true'
         tabIndex={-1}
       >

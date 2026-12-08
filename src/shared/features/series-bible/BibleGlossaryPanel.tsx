@@ -366,7 +366,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                   </span>
                   <div className='flex shrink-0 items-center gap-1'>
                     <span
-                      className={`rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${getCategoryBadgeStyle(row.category)}`}
+                      className={`rounded-full border px-1.5 py-0.5 text-xs font-medium ${getCategoryBadgeStyle(row.category)}`}
                     >
                       {categoryLabel(row.category)}
                     </span>

@@ -767,9 +767,6 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                   ? t('notifications.center.emptyTrash')
                   : t('notifications.emptyAll')}
             </h3>
-            <p className='text-xs text-studio-ink-subtle max-w-sm mx-auto'>
-              {t('notifications.emptyDesc')}
-            </p>
           </div>
         </div>
       ) : (

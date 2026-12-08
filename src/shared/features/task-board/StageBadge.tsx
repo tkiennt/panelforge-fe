@@ -48,7 +48,7 @@ export const StageBadge: React.FC<{
       <span
         data-stage-kind={resolved}
         className={cn(
-          'inline-flex max-w-full items-center gap-1 text-[11px] font-medium text-studio-ink-muted dark:text-stone-300',
+          'inline-flex max-w-full items-center gap-1 text-xs font-medium text-studio-ink-muted dark:text-stone-300',
           className,
         )}
       >

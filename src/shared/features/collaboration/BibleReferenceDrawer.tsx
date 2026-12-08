@@ -326,7 +326,8 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                     {/* Visual Reference Image */}
                     <div className='relative w-full h-52 bg-stone-950 overflow-hidden flex items-center justify-center border-b border-studio-line-soft'>
                       {entry.referenceImageUrl ? (
-                        <div
+                        <button
+                          type='button'
                           className='w-full h-full relative cursor-pointer group'
                           onClick={() =>
                             setSelectedImageModal({
@@ -345,7 +346,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                             <Eye className='w-4 h-4' />
                             <span>{t('bibleDrawer.zoomOverlayLabel')}</span>
                           </div>
-                        </div>
+                        </button>
                       ) : (
                         <div className='w-full h-full flex flex-col items-center justify-center bg-stone-950 text-stone-500 p-4 text-center'>
                           <BookOpen className='w-8 h-8 mb-1.5 opacity-40' />

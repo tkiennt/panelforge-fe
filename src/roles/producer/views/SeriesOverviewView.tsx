@@ -7,7 +7,7 @@ import {
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, Plus } from 'lucide-react';
+import { AlertCircle, Check, Plus } from 'lucide-react';
 import { Card, PageHeader } from '@/shared/ui/Surface';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
@@ -153,7 +153,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
           <div className='flex flex-wrap items-center gap-1.5 mt-1'>
             {conditions.map((cond) => {
               const chipTone = cond.passed ? toneTokens.ok : toneTokens.warn;
-              const mark = cond.passed ? '✓' : '!';
+              const mark = cond.passed ? <Check className='w-3 h-3' /> : '!';
               return (
                 <span
                   key={cond.id}

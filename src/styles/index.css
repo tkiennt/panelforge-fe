@@ -1044,7 +1044,6 @@ body {
 /* ============================================================== */
 @media (min-width: 1024px) {
   .hero-desktop-screen {
-    min-height: calc(100vh - 4rem);
     min-height: calc(100svh - 4rem);
   }
 

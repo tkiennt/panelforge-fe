@@ -646,9 +646,9 @@ export const StudioMembersView: React.FC = () => {
                           {t('producer.members.overloaded', 'Quá tải')}
                         </Badge>
                       ) : (
-                        <Badge tone='success' size='sm'>
+                        <span className='text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                           {t('producer.members.active', 'Đang hoạt động')}
-                        </Badge>
+                        </span>
                       )}
                     </td>
 
