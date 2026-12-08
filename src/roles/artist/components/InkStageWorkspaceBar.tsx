@@ -83,7 +83,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
         className='sr-only'
         title={t('inkBar.stageBadgeTitle')}
       >
-        <span>Upload Line-art</span>
+        <span>{t('inkBar.stageLabel')}</span>
       </div>
 
       {/* =========================================================================

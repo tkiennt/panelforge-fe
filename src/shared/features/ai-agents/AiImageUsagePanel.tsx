@@ -375,19 +375,21 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                 data-testid='ai-usage-deviation-metric'
                 className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'
               >
-                <div className='text-xs text-stone-500'>Tỷ lệ lệch bước trước</div>
+                <div className='text-xs text-stone-500'>{t('aiAgents.aiImage.deviationLabel')}</div>
                 <div
                   data-testid='ai-usage-deviation-rate'
                   className='mt-0.5 font-mono text-sm font-bold tabular-nums text-rose-700 dark:text-rose-400'
                 >
                   {data.deviationRate != null
                     ? `${Math.round(data.deviationRate * 100)}%`
-                    : 'Chưa có dữ liệu'}
+                    : t('aiAgents.aiImage.deviationNoData')}
                 </div>
                 {typeof data.aiTransformUsed === 'number' && data.aiTransformUsed > 0 && (
                   <div className='mt-0.5 text-xs text-stone-500'>
-                    {fmt(data.deviatesFromPreviousStage ?? 0)} / {fmt(data.aiTransformUsed)} bản
-                    chuyển bước AI
+                    {t('aiAgents.aiImage.deviationCount', {
+                      count: fmt(data.deviatesFromPreviousStage ?? 0),
+                      total: fmt(data.aiTransformUsed),
+                    })}
                   </div>
                 )}
               </div>

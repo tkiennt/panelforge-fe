@@ -1,5 +1,6 @@
 import React, { forwardRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import {
   getStatusFillClass,
   toneTokens,
@@ -27,6 +28,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
   { data, goal, formatValue, height = 150, className, ...props },
   ref,
 ) {
+  const { t } = useTranslation('common');
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   if (!data || data.length === 0) {
@@ -37,7 +39,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
         style={{ height }}
         {...props}
       >
-        Chưa có số liệu
+        {t('charts.noData')}
       </div>
     );
   }
@@ -70,7 +72,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className='w-full h-auto overflow-visible'
-        aria-label='Biểu đồ cột'
+        aria-label={t('charts.barAria')}
       >
         {/* Bottom baseline */}
         <line

@@ -166,7 +166,7 @@
     "errPinLength": "Nhập đủ mã PIN gồm 6 chữ số.",
     "verifySuccessRedirect": "Đã xác thực tài khoản. Đang vào studio…",
     "errPinInvalid": "Mã PIN không chính xác hoặc đã hết hạn.",
-    "resendPinSuccess": "Mã PIN mới đã được gửi tới email của bạn!",
+    "resendPinSuccess": "Đã gửi mã PIN mới tới email của bạn.",
     "errResendPinFailed": "Không gửi lại được mã PIN. Thử lại sau."
   },
   "features": {
@@ -259,12 +259,12 @@
     },
     "kanban": {
       "tag": "04 / Quy trình sản xuất",
-      "titleLead": "Tiến độ liền mạch theo",
+      "titleLead": "Nhìn tiến độ theo",
       "titleEm": "từng công đoạn.",
       "desc": "Theo dõi phân cảnh qua các bước kịch bản, đi nét, xét duyệt và hoàn tất để cả đội ngũ cùng nắm rõ tiến độ mà không cần trao đổi thủ công dồn dập.",
       "bullet1Bold": "Bảng tiến độ trực quan",
       "bullet1Rest": "nắm bắt số lượng phân cảnh và trang trong từng khâu sản xuất.",
-      "bullet2Bold": "Phối hợp liền mạch giữa các khâu",
+      "bullet2Bold": "Bàn giao rõ giữa các khâu",
       "bullet2Rest": "chuyển giao kịch bản sang bản vẽ và xét duyệt thuận tiện.",
       "bullet3Bold": "Giảm bớt trao đổi rời rạc",
       "bullet3Rest": "kiểm tra trạng thái trên bảng thay vì hỏi dồn qua tin nhắn.",

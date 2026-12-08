@@ -157,8 +157,8 @@ describe('RequireWorkspaceRole', () => {
       expect(screen.queryByTestId('protected-content')).not.toBeInTheDocument();
       const forbidden = screen.getByTestId('workspace-role-forbidden');
       expect(forbidden).toBeInTheDocument();
-      expect(screen.getByText(/403 - Không có quyền truy cập/i)).toBeInTheDocument();
-      expect(screen.getByText(/ARTIST/)).toBeInTheDocument();
+      expect(screen.getByText(/Không có quyền truy cập/i)).toBeInTheDocument();
+      expect(screen.getByText(/Vai trò Hoạ sĩ/)).toBeInTheDocument();
     });
 
     it('hoạt động như layout route với <Outlet /> khi được phép', () => {

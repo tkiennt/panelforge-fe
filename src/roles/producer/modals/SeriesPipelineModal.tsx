@@ -483,7 +483,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                 </div>
                 <div className='text-xs font-semibold text-emerald-700 mt-1 flex items-center gap-1'>
                   <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' />
-                  <span>Active (Backend Engine)</span>
+                  <span>{tPipe('pipelineConfig.autoActive')}</span>
                 </div>
               </div>
             </div>

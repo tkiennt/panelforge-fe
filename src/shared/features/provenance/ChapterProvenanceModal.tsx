@@ -325,7 +325,6 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
             <div>
               <div className='flex items-center gap-2'>
                 <h3 className='font-bold text-sm text-studio-ink'>{t('provenance.modalTitle')}</h3>
-                <span className='text-xs font-mono text-studio-ink-muted'>CF4</span>
               </div>
               <p className='text-xs text-studio-ink-subtle font-medium'>
                 {chapterNumber === undefined

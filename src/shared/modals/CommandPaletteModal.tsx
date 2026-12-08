@@ -283,7 +283,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             <strong>Enter</strong>
             {t('common.modals.commandPalette.footerToSelect')}
           </span>
-          <span className='text-studio-accent-text font-bold'>PanelForge Studio Global</span>
         </div>
       }
     >

@@ -399,7 +399,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                   <div className='text-xs'>
                     <strong>{t('common.modals.previewLinks.br09NoteTitle')}</strong>{' '}
                     {t('common.modals.previewLinks.br09NoteBefore')}
-                    <code>Approved</code>
+                    <strong>{t('common.status.approved')}</strong>
                     {t('common.modals.previewLinks.br09NoteAfter')}
                   </div>
                 </div>

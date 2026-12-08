@@ -630,7 +630,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                     {done ? (
                       <CheckCircle2
                         className='h-3.5 w-3.5 text-emerald-600'
-                        aria-label={t('common.done', 'Hoàn thành')}
+                        aria-label={t('common.status.completed')}
                       />
                     ) : (
                       <span className='h-2 w-2 rounded-full bg-amber-500' aria-hidden='true' />

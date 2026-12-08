@@ -696,7 +696,11 @@
     "cancelReplacementErrorTitle": "Không thể huỷ bản thay thế",
     "imageTooLargeDesc": "Ảnh phải nhỏ hơn hoặc bằng {max} MB.",
     "artworkLoadFailed": "Không tải được bản vẽ",
-    "artworkRetry": "Thử lại"
+    "artworkRetry": "Thử lại",
+    "invalidImageDesc": "Chỉ nhận PNG, JPG hoặc WebP.",
+    "invalidImageTitle": "Tệp không hợp lệ",
+    "submitArtworkInline": "Nộp bản vẽ",
+    "supersededBadge": "Đã thay thế"
   },
   "view": {
     "canonHub": "Kho Canon",

@@ -103,7 +103,7 @@
       "reviews": "Duyệt bài: {pending} đang chờ, {approved} đã duyệt, {changesRequested} yêu cầu sửa"
     }
   },
-  "email": "Địa chỉ Email",
+  "email": "Email",
   "changeAvatar": "Đổi ảnh đại diện",
   "changePassword": "Đổi mật khẩu",
   "saveChanges": "Lưu thay đổi",

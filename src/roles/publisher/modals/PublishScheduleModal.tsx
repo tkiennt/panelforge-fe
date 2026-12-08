@@ -465,7 +465,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
 
         <div className='p-3 bg-amber-50/60 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed'>
           <strong>{t('scheduleModal.importantNoteLabel')}</strong>{' '}
-          {t('scheduleModal.importantNoteBefore')} <code>Published</code>{' '}
+          {t('scheduleModal.importantNoteBefore')} <strong>{t('scheduleModal.publishedLabel')}</strong>{' '}
           {t('scheduleModal.importantNoteAfter')}
         </div>
 

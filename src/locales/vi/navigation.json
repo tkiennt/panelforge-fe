@@ -193,7 +193,8 @@
     "scriptReadOnlyTooltip": "Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)",
     "seriesLevel": "SERIES",
     "chapterLevel": "CHƯƠNG",
-    "chapterLevelNumbered": "CHƯƠNG {number}"
+    "chapterLevelNumbered": "CHƯƠNG {number}",
+    "mainMenuAria": "Menu chính"
   },
   "focus": {
     "workspaceTitle": {
@@ -252,8 +253,8 @@
     "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",
     "seriesUnavailable": "Hiện không thể mở bộ truyện này.",
     "backToStudio": "Quay lại studio",
-    "forbiddenTitle": "403 - Không có quyền truy cập",
-    "forbiddenDesc": "Bạn không có quyền truy cập vào khu vực này với vai trò hiện tại ({role})."
+    "forbiddenTitle": "Không có quyền truy cập",
+    "forbiddenDesc": "Vai trò {role} không mở được trang này."
   },
   "app": {
     "openEntityDetail": "Mở chi tiết {name}",
@@ -266,9 +267,9 @@
     "loggedOutDesc": "Bạn đã đăng xuất khỏi PanelForge.",
     "defaultUserDisplay": "bạn",
     "loginSuccessTitle": "Đã đăng nhập",
-    "welcomeBack": "Chào mừng {name}!",
+    "welcomeBack": "Chào {name}",
     "registerSuccessTitle": "Đã đăng ký",
-    "welcomeNew": "Chào mừng {name} đến với PanelForge!",
+    "welcomeNew": "Chào {name}, đây là PanelForge",
     "twoFactorUpdatedTitle": "Đã cập nhật bảo mật 2FA",
     "twoFactorEnabledDesc": "Xác thực 2 bước đã được bật.",
     "twoFactorDisabledDesc": "Xác thực 2 bước đã được tắt."
@@ -351,5 +352,6 @@
       "studioOverview": "Tổng quan studio",
       "allStudios": "Tất cả studio"
     }
-  }
+  },
+  "breadcrumbAria": "Đường dẫn"
 }

@@ -319,7 +319,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
           <div className='u011-item-inner'>
             <ShieldAlert className='w-4 h-4' />
           </div>
-          <span className='u011-item-label'>Safe Zone</span>
+          <span className='u011-item-label'>{t('radialMenu.safeZoneLabel')}</span>
         </button>
       ) : null}
 

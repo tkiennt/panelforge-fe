@@ -405,7 +405,10 @@
       "usageColFailed": "Lỗi",
       "usageColCost": "Ước tính (USD)",
       "usageEmpty": "Chưa có lượt sinh ảnh AI trong khoảng thời gian này.",
-      "usageRetry": "Thử lại"
+      "usageRetry": "Thử lại",
+      "deviationLabel": "Tỷ lệ lệch bước trước",
+      "deviationNoData": "Chưa có số liệu",
+      "deviationCount": "{count}/{total} lượt chuyển bước bằng AI"
     },
     "editorReview": {
       "button": "Review bằng AI",
@@ -640,11 +643,11 @@
       "taskInStatusNote": "Task đang ở trạng thái {stage}.",
       "goToReview": "Chuyển tới màn hình Review",
       "startWorkToastTitle": "Bắt đầu làm việc",
-      "startWorkToastDesc": "Nhiệm vụ đã chuyển sang trạng thái InProgress.",
+      "startWorkToastDesc": "Việc đã chuyển sang Đang làm.",
       "startWorkErrorTitle": "Không thể bắt đầu",
       "startWorkErrorDesc": "Lỗi bắt đầu công việc.",
       "submitBr19Title": "Cảnh báo quy trình",
-      "submitBr19Desc": "Phải bấm \"Bắt đầu làm\" (InProgress) trước khi nộp để tránh lỗi 409 Conflict!",
+      "submitBr19Desc": "Bấm \"Bắt đầu làm\" trước khi nộp bài.",
       "submittedToastTitle": "Đã nộp bài",
       "submittedToastDesc": "Nhiệm vụ đã được gửi tới Editor để xét duyệt.",
       "submitErrorTitle": "Không thể nộp bài",
@@ -652,7 +655,7 @@
       "assigneeLabel": "Người làm: {name}",
       "dueLabel": "Hạn: {date}",
       "historyProvenance": "Lịch sử & nguồn gốc",
-      "startWorkTooltip": "Bắt đầu làm việc (InProgress) trước khi nộp bài",
+      "startWorkTooltip": "Bắt đầu làm trước khi nộp bài",
       "startReworkBtn": "Bắt đầu sửa lại",
       "startWorkBtn": "Bắt đầu làm",
       "saveDraftToastTitle": "Lưu bản nháp",
@@ -662,7 +665,9 @@
       "submitTooltip": "Nộp bài để chuyển sang xét duyệt Review",
       "submitBtn": "Nộp",
       "editorFeedbackLabel": "Yêu cầu sửa từ Editor:"
-    }
+    },
+    "tabBoard": "Bảng sản xuất",
+    "tabCrew": "Ê-kíp và tải việc"
   },
   "scriptReview": {
     "generalComment": "Góp ý chung",
@@ -725,9 +730,9 @@
     "bannerRuleHint": "Ảnh ngang khoảng 3:1, chủ thể nên ở bên trái",
     "applyHint": "Bấm “Áp dụng” mới lưu.",
     "displayModeLabel": "Chế độ hiển thị:",
-    "fitContain": "Vừa khung (Trọn vẹn ảnh)",
+    "fitContain": "Vừa khung (giữ đủ ảnh)",
     "fitCover": "Lấp đầy (Cắt tuỳ chỉnh)",
-    "fitContainDesc": "Giữ trọn vẹn 100% hình ảnh không bị cắt mép hay mất góc. Phần viền thừa được bổ sung nền mờ đồng màu tinh tế.",
+    "fitContainDesc": "Giữ đủ ảnh, không cắt mép. Phần thừa hai bên lấp bằng nền mờ cùng màu ảnh.",
     "zoomLabel": "Thu phóng:",
     "zoomOutAria": "Thu nhỏ",
     "zoomSliderAria": "Thanh trượt thu phóng",

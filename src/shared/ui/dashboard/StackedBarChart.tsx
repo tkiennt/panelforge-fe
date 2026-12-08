@@ -1,5 +1,6 @@
 import React, { forwardRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import {
   getStatusFillClass,
   toneTokens,
@@ -30,6 +31,7 @@ export interface StackedBarChartProps extends React.HTMLAttributes<HTMLDivElemen
 
 export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
   function StackedBarChart({ data, series, formatValue, height = 150, className, ...props }, ref) {
+    const { t } = useTranslation('common');
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
     if (!data || data.length === 0) {
@@ -43,7 +45,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
           style={{ height }}
           {...props}
         >
-          Chưa có số liệu
+          {t('charts.noData')}
         </div>
       );
     }
@@ -78,7 +80,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className='w-full h-auto overflow-visible'
-          aria-label='Biểu đồ cột chồng'
+          aria-label={t('charts.stackedAria')}
         >
           {/* Baseline */}
           <line

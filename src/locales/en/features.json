@@ -405,7 +405,10 @@
       "usageColFailed": "Failed",
       "usageColCost": "Est. Cost (USD)",
       "usageEmpty": "No AI image generations recorded in this period.",
-      "usageRetry": "Retry"
+      "usageRetry": "Retry",
+      "deviationLabel": "Off from previous stage",
+      "deviationNoData": "No data yet",
+      "deviationCount": "{count}/{total} AI stage transforms"
     },
     "editorReview": {
       "button": "AI review",
@@ -640,11 +643,11 @@
       "taskInStatusNote": "Task is currently in {stage} status.",
       "goToReview": "Go to Review screen",
       "startWorkToastTitle": "Work started",
-      "startWorkToastDesc": "Task status updated to InProgress.",
+      "startWorkToastDesc": "Task moved to In progress.",
       "startWorkErrorTitle": "Unable to start",
       "startWorkErrorDesc": "Failed to start task.",
       "submitBr19Title": "Workflow warning",
-      "submitBr19Desc": "You must click \"Start Work\" (InProgress) before submitting to avoid a 409 Conflict!",
+      "submitBr19Desc": "Press \"Start work\" before you submit.",
       "submittedToastTitle": "Submitted",
       "submittedToastDesc": "Task has been sent to the Editor for review.",
       "submitErrorTitle": "Unable to submit",
@@ -652,7 +655,7 @@
       "assigneeLabel": "Assignee: {name}",
       "dueLabel": "Due: {date}",
       "historyProvenance": "History & Provenance",
-      "startWorkTooltip": "Start work (InProgress) before submitting",
+      "startWorkTooltip": "Start work before you submit",
       "startReworkBtn": "Start rework",
       "startWorkBtn": "Start work",
       "saveDraftToastTitle": "Draft saved",
@@ -662,7 +665,9 @@
       "submitTooltip": "Submit work for Editorial Review",
       "submitBtn": "Submit",
       "editorFeedbackLabel": "Editor revision request:"
-    }
+    },
+    "tabBoard": "Production board",
+    "tabCrew": "Crew and workload"
   },
   "scriptReview": {
     "generalComment": "General comment",
@@ -725,9 +730,9 @@
     "bannerRuleHint": "Wide ~3:1 image; keep main subject on the left",
     "applyHint": "Click “Apply” to save.",
     "displayModeLabel": "Display mode:",
-    "fitContain": "Fit frame (Full image)",
+    "fitContain": "Fit frame (whole image)",
     "fitCover": "Fill frame (Custom crop)",
-    "fitContainDesc": "Preserves 100% of the image without cropping edges or corners. Extra margins are filled with a subtle color-matched blur.",
+    "fitContainDesc": "Keeps the whole image with no cropping. Empty space is filled with a blurred backdrop in the image's colors.",
     "zoomLabel": "Zoom:",
     "zoomOutAria": "Zoom out",
     "zoomSliderAria": "Zoom slider",

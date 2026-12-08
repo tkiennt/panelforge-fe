@@ -718,7 +718,10 @@
           "XL": "Extra large"
         }
       },
-      "keyboardHint": "Enter: next line · Tab: character / ( ) · Ctrl+1..7: change line type · Ctrl+S: save"
+      "keyboardHint": "Enter: next line · Tab: character / ( ) · Ctrl+1..7: change line type · Ctrl+S: save",
+      "reloadLatest": "Load latest version",
+      "saveTooltip": "Save script (Ctrl+S)",
+      "saving": "Saving…"
     },
     "scenes": {
       "title": "Scenes",
@@ -913,7 +916,8 @@
     "comments": {
       "title": "Open comments ({count})",
       "resolve": "Mark resolved",
-      "resolveFailed": "Could not mark the comment"
+      "resolveFailed": "Could not mark the comment",
+      "withdrawFailed": "Could not withdraw the comment"
     },
     "versions": {
       "title": "Script versions",
@@ -977,7 +981,8 @@
       "mutedSectionTitle": "Muted ({count})",
       "staleLabel": "Stale – needs recheck",
       "gutterTooltip": "Consistency issue: {message}"
-    }
+    },
+    "protectedPagesTitle": "Pages with artwork or work in progress can't be deleted."
   },
   "createProjectModal": {
     "title": "Add new Series",
@@ -1275,7 +1280,7 @@
       "approvedPanelsUnit": "approved panels"
     },
     "tabs": {
-      "all": "Comprehensive Overview",
+      "all": "Overview",
       "chapters": "Chapters & Stages",
       "team": "Team & Assignments",
       "reports": "Burndown Report",
@@ -2107,7 +2112,7 @@
       "saveChapterErrorTitle": "Save error",
       "saveChapterErrorDesc": "Unable to update chapter.",
       "reopenedScriptTitle": "Script reopened",
-      "reopenedScriptDesc": "Chapter {number} (Draft)",
+      "reopenedScriptDesc": "Chapter {number} · draft",
       "reopenScriptErrorTitle": "Reopen error",
       "reopenScriptErrorDesc": "Unable to reopen script.",
       "deletedPermanently": "Permanently deleted",
@@ -2149,7 +2154,7 @@
       "glanceComments": "Comments:",
       "glanceCommentsOpen": "{count} open",
       "glanceDue": "Due: {date}",
-      "unfreezeTitle": "Reopen script (draft)",
+      "unfreezeTitle": "Reopen script",
       "unfreezeDesc": "The script will be unlocked for the Writer to edit. Enter a reason for the Audit Log:",
       "scriptSectionAria": "Script content",
       "scriptSectionTitle": "Chapter script ({count} lines)",
@@ -2355,7 +2360,7 @@
       "scriptDraftNotSubmitted": "Script is currently Draft, not yet submitted by Writer.",
       "scriptSubmittedLabel": "Script submitted for review",
       "scriptStatusSubmitted": "Submitted for review",
-      "scriptStatusDraft": "Drafting (Draft)",
+      "scriptStatusDraft": "Drafting",
       "bibleCanonLockedLabel": "Required references are locked canon",
       "noRequiredEntities": "No required entities",
       "entitiesReadyCount": "{ready}/{required} ready",
@@ -2485,7 +2490,7 @@
       "planDryRunDescPrefix": "All stages and dependencies are valid. Click ",
       "planDryRunDescStrong": "Submit Full Chapter Plan",
       "planDryRunDescSuffix": " below to save.",
-      "scopeOverlapPrefix": "Scope overlap conflict (409 Conflict):",
+      "scopeOverlapPrefix": "Overlaps an existing assignment:",
       "loadingInitial": "Loading team members, stages, and pages...",
       "entityTypeLabel": "Scope (Entity Type) *",
       "entityChapter": "Full Chapter (Chapter)",
@@ -2599,7 +2604,14 @@
         "colOverdue": "Overdue",
         "colWaitingReview": "In Review",
         "colDone": "Done"
-      }
+      },
+      "colActions": "Actions",
+      "colEmail": "Email",
+      "colName": "Name",
+      "colPhone": "Phone",
+      "colRole": "Role",
+      "removeConfirmTitle": "Remove member from series?",
+      "removeError": "Could not remove the member"
     },
     "seriesRevenue": {
       "subtitle": "Revenue and reader statistics by language and chapter",
@@ -2685,7 +2697,11 @@
       "aiReviewModePassTitle": "Pass with AI mark",
       "aiReviewModePassDesc": "Cells advance automatically with an AI mark when a downstream approval gate remains; Editor acknowledges marks before approving the next gate.",
       "aiReviewModeSavedToast": "Updated AI review mode: {mode}",
-      "aiReviewModeSaveError": "Could not save AI review mode"
+      "aiReviewModeSaveError": "Could not save AI review mode",
+      "aiKeyPolicyLabel": "AI key tier:",
+      "unpinModelTitle": "After unpinning, the next AI images use the Studio's current model, so the style may change.",
+      "unpinModelBtn": "Unpin model",
+      "unpinModelConfirmTitle": "Unpin the AI image model?"
     },
     "bible": {
       "title": "Series Bible",
@@ -3060,7 +3076,8 @@
       "glossaryJumpHint": "Click to jump to a balloon with a glossary warning",
       "glossaryPageWarnAria": "Page has glossary warnings",
       "glossaryWarningsTitle": "Glossary warnings ({count}) — click to jump",
-      "pageShort": "P.{n}"
+      "pageShort": "P.{n}",
+      "itemsCount": "items"
     },
     "leadAssignee": "Lead: {name}",
     "reassignLeadBtn": "Change lead",
@@ -3104,8 +3121,11 @@
       "sentBackReason": "Reason: {reason}",
       "handOverBtn": "Hand over edition",
       "handOverAgainBtn": "Hand over again",
-      "handedOverToast": "Edition handed over"
-    }
+      "handedOverToast": "Edition handed over",
+      "notApprovedYet": "The translation must be finished and accepted in the Translations tab before handover."
+    },
+    "originalHint": "Pick a target language above to open, assign or accept it.",
+    "originalSubtitle": "Source language: produced, reviewed and handed over in the main flow."
   },
   "scriptTab": {
     "rowPage": "Page {n}",
@@ -3221,7 +3241,11 @@
     "oldVersionNotice": "Viewing an older submission · comments only on the latest one.",
     "checksTitle": "Checks · {count} open",
     "checksTitlePlain": "Consistency check",
-    "findingsError": "Could not load check results"
+    "findingsError": "Could not load check results",
+    "canonMissing": "No Canon yet",
+    "canonReady": "Canon ready",
+    "dialogue": "Dialogue",
+    "viewBibleWhileWaiting": "View Series Bible"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",
@@ -3506,7 +3530,8 @@
     "grid": "Assignments",
     "read": "Read chapter",
     "postproduction": "Post-production",
-    "languages": "Languages"
+    "languages": "Languages",
+    "translations": "Translations"
   },
   "productionStepper": {
     "pre": "Pre-production",
@@ -3574,7 +3599,8 @@
     "eraSourceWriter": "Writer pick",
     "eraTitle": "Eras ({locked}/{total})",
     "crowdCanonExempt": "Crowd entries exempt from Canon Lock: {names}.",
-    "eraColSource": "Source"
+    "eraColSource": "Source",
+    "viewLockedScriptBtn": "View script"
   },
   "gridTab": {
     "notStartedTitle": "Chapter {number} has not started production.",
@@ -3707,7 +3733,9 @@
       "sentToast": "Comment pinned",
       "sendError": "Could not send the comment",
       "pinAria": "Comment #{index} by {author}: {message}"
-    }
+    },
+    "viewBoardBtn": "View assignment board",
+    "viewPreBtn": "View pre-production"
   },
   "historyDrawer": {
     "title": "History · Ch.{number}",
@@ -3778,7 +3806,10 @@
     "revokedToast": "Link revoked",
     "revokeError": "Could not revoke link",
     "exportTitle": "Export",
-    "exportBtn": "Create package"
+    "exportBtn": "Create package",
+    "openReaderBtn": "Open reader",
+    "viewBoardBtn": "View assignment board",
+    "waitingLockChip": "Waiting to lock"
   },
   "langTab": {
     "singleLangTitle": "This series is single-language only.",
@@ -3860,7 +3891,8 @@
       "bibleGateBlockChapterNoTitle": "Ch.{number}",
       "bibleGateBlockCount_one": "{count} entry blocking",
       "bibleGateBlockCount_other": "{count} entries blocking",
-      "bibleGateBlockError": "Could not load chapters blocked by the Bible."
+      "bibleGateBlockError": "Could not load chapters blocked by the Bible.",
+      "selectStageChapter": "Choose a chapter to see progress"
     },
     "table": {
       "waitCr": "{count} change requests",
@@ -4522,5 +4554,16 @@
     "openWriterDesk": "Open script editor",
     "currentStage": "Current stage",
     "writerCanDraft": "Draft this chapter's script now. No work assigned yet."
+  },
+  "presets": {
+    "defaultBadge": "Default"
+  },
+  "seriesSettings": {
+    "aiKeyFreeDesc": "Free tier (may be used for training)",
+    "aiKeyFreeShort": "Free tier",
+    "aiKeyPaidDesc": "Paid tier (not used for training)",
+    "aiKeyPaidShort": "Paid tier",
+    "aiKeyUnsetDesc": "Not set by Admin",
+    "aiKeyUnsetShort": "Not set"
   }
 }

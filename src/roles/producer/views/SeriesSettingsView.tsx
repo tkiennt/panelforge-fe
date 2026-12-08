@@ -13,6 +13,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { Badge, EmptyState, Alert, ProgressBar, Spinner, ConfirmDialog } from '@/shared/ui';
@@ -44,7 +45,8 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     workspaceId: string;
     seriesId: string;
   }>();
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
+  const { t: tf } = useTranslation('features');
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
@@ -451,11 +453,11 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   {pipelineStages.map((stage, idx) => (
                     <React.Fragment key={stage.id}>
                       <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800'>
-                        <span>{stage.name}</span>
+                        <span>{workStageLabel(stage.name, lang)}</span>
                         {stage.aiImageTool && stage.aiImageTool !== 'None' && (
                           <span className='inline-flex items-center gap-0.5 rounded bg-violet-100 px-1 py-0.2 text-xs font-semibold text-violet-800'>
                             <Sparkles className='w-2.5 h-2.5' aria-hidden='true' />
-                            {stage.aiImageTool}
+                            {tf(`aiAgents.aiImage.tool${stage.aiImageTool}`, stage.aiImageTool)}
                           </span>
                         )}
                       </span>
@@ -511,7 +513,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   data-testid='series-ai-key-policy'
                   className='flex flex-wrap items-center gap-2 text-stone-700'
                 >
-                  <span className='font-semibold text-stone-900'>Gói dữ liệu khoá AI:</span>
+                  <span className='font-semibold text-stone-900'>{t('producer.seriesSettings.aiKeyPolicyLabel')}</span>
                   <Badge
                     size='sm'
                     tone={
@@ -563,11 +565,11 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                         type='button'
                         data-testid='series-reset-ai-model-pin-btn'
                         disabled={resetAiModelPinMutation.isPending}
-                        title='Bỏ ghim sẽ khiến ảnh AI kế tiếp dùng model hiện tại của Studio; phong cách ảnh có thể đổi.'
+                        title={t('producer.seriesSettings.unpinModelTitle')}
                         onClick={() => setConfirmResetAiModelPin(true)}
                         className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50'
                       >
-                        Bỏ ghim model
+                        {t('producer.seriesSettings.unpinModelBtn')}
                       </button>
                     </>
                   ) : (
@@ -823,9 +825,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
       <ConfirmDialog
         isOpen={confirmResetAiModelPin}
         variant='danger'
-        title='Bỏ ghim model ảnh AI?'
-        description='Ảnh AI kế tiếp sẽ ghim theo model hiện tại của Studio và phong cách ảnh có thể thay đổi.'
-        confirmLabel='Bỏ ghim model'
+        title={t('producer.seriesSettings.unpinModelConfirmTitle')}
+        description={t('producer.seriesSettings.unpinModelTitle')}
+        confirmLabel={t('producer.seriesSettings.unpinModelBtn')}
         cancelLabel={t('common.actions.cancel')}
         closeLabel={t('common.actions.close')}
         confirmDisabled={resetAiModelPinMutation.isPending}

@@ -270,7 +270,8 @@
     "lockedVersion": "Locked v{version}",
     "variant": "Variant: {label}",
     "defaultVariant": "Default",
-    "footerCanon": "Canon Standard Reference"
+    "footerCanon": "Canon Standard Reference",
+    "canonLocked": "Canon locked"
   },
   "changeRequest": {
     "status": {
@@ -314,7 +315,8 @@
     "rejectBtn": "Reject request",
     "rejectTitle": "Close request without fixing (creator or producer only)",
     "objectionReason": "Objection reason:",
-    "acceptObjection": "Dismiss"
+    "acceptObjection": "Dismiss",
+    "deviatesBadge": "Off from previous stage"
   },
   "taskGrid": {
     "status": {
@@ -596,5 +598,9 @@
     "refresh": "Refresh (F5)",
     "aiDraftBtn": "Draft script",
     "aiStoryboardBtn": "AI split panels"
+  },
+  "notificationBell": {
+    "listAria": "Notification list",
+    "typeAria": "Notification type"
   }
 }

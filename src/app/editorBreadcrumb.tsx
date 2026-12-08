@@ -113,7 +113,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
   return (
     <nav
       className='flex items-center text-xs font-semibold text-studio-ink min-w-0'
-      aria-label='Editor breadcrumb'
+      aria-label={t('navigation.breadcrumbAria')}
       data-testid='editor-breadcrumb'
     >
       <StudioSwitcher

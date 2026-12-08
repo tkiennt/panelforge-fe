@@ -297,7 +297,7 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
               <li>
                 {t('dependencyGraph.rule1Prefix')}{' '}
                 <strong>{t('dependencyGraph.rule1Action')}</strong>{' '}
-                {t('dependencyGraph.rule1Middle')} <em>InProgress</em>.
+                {t('dependencyGraph.rule1Middle')} <em>{t('dependencyGraph.rule1Status')}</em>.
               </li>
               <li>
                 {t('dependencyGraph.rule2Prefix')}{' '}

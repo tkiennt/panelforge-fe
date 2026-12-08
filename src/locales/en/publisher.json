@@ -1,7 +1,7 @@
 {
   "gate": {
     "title": "Publishing Gate",
-    "subtitle": "Comprehensive quality assurance before releasing chapter releases",
+    "subtitle": "Check the chapter before release",
     "ready": "Ready for Publication",
     "notReady": "Not Ready for Publication",
     "checklist": "Quality Assurance Checklist",
@@ -120,7 +120,9 @@
       "Terminology": "Terminology",
       "StyleRule": "Style Rules",
       "PlotFact": "Plot Facts"
-    }
+    },
+    "ageAll": "All ages",
+    "defaultGenre": "Manga"
   },
   "currency": {
     "vnd": "{amount} VND"
@@ -180,7 +182,8 @@
     "editionNeedsPricing": "No pricing yet, set it under Editions & pricing",
     "editionScheduleNote": "Scheduling applies to the original edition only; release translations later under Editions & pricing",
     "editionPublishFailed": "Could not release the {language} edition: {reason}.",
-    "publishPartialTitle": "Chapter released, some editions failed"
+    "publishPartialTitle": "Chapter released, some editions failed",
+    "publishedLabel": "Published"
   },
   "catalog": {
     "openReleaseQueue": "Open release queue",

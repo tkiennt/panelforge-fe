@@ -65,7 +65,7 @@
     "transitions": "Transitions",
     "transitionsCount": "{count} transitions",
     "autoTransition": "Auto Transitions",
-    "autoActive": "Active (Backend Engine)",
+    "autoActive": "Running automatically",
     "stageListTitle": "Pipeline stages",
     "stageListDesc": "Stages are executed sequentially from top to bottom.",
     "addStageBtn": "Add new stage",
@@ -148,7 +148,7 @@
     "planStageBriefPlaceholder": "Uses general plan brief",
     "planDryRunComplete": "Plan check complete: Ready to create {count} tasks.",
     "planDryRunDesc": "All stages and dependencies are valid. Click Submit Full Chapter Plan below to confirm.",
-    "conflictPrefix": "Scope overlap conflict (409 Conflict):",
+    "conflictPrefix": "Overlaps an existing assignment:",
     "loading": "Loading team members, stages, and pages...",
     "entityTypeLabel": "Scope (Entity Type) *",
     "entityTypeChapter": "Full Chapter (Chapter)",
@@ -395,7 +395,7 @@
     "assignLotsErrorTitle": "Lot assignment failed",
     "assignLotsErrorFallback": "Could not assign task lots.",
     "startSuccessTitle": "Task cell started",
-    "startSuccessDesc": "Status changed to InProgress.",
+    "startSuccessDesc": "Task cell moved to In progress.",
     "startErrorTitle": "Cannot start",
     "startErrorFallback": "Could not start task cell.",
     "submitSuccessTitle": "Task cell submitted",
@@ -408,7 +408,7 @@
     "approveBatchSuccessDesc": "Approved {count} task cells.",
     "approveErrorTitle": "Approval failed",
     "approveErrorFallback": "Could not approve task cell.",
-    "withdrawSuccessDesc": "Task cell returned to InProgress status.",
+    "withdrawSuccessDesc": "Task cell is back to In progress.",
     "withdrawErrorFallback": "Could not withdraw submission.",
     "releaseReviewSuccessDesc": "Task cell returned to Submitted status.",
     "releaseReviewErrorTitle": "Failed to release review lock",
@@ -578,7 +578,12 @@
     "latestPreviewLoading": "Rendering preview…",
     "latestPreviewEmpty": "This submission has no images to preview.",
     "latestPreviewOpenAria": "Open the latest submission full screen",
-    "latestPreviewPageCount": "{count} pages"
+    "latestPreviewPageCount": "{count} pages",
+    "filterOutdated": "Outdated",
+    "filterReview": "In review",
+    "filterRework": "Needs changes",
+    "statusFilterAria": "Filter by cell status",
+    "waitingPrerequisiteLock": "Waiting for the previous stage"
   },
   "boardColumns": {
     "Assigned": {
@@ -695,7 +700,8 @@
     "rule2Prefix": "Each prerequisite task is only considered complete when it reaches",
     "rule2Status": "Approved",
     "rule3": "Circular dependencies between tasks are not allowed.",
-    "closeBtn": "Close graph"
+    "closeBtn": "Close graph",
+    "rule1Status": "In progress"
   },
   "producer": {
     "seriesPipelineModal": {

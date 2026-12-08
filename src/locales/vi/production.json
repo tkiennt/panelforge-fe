@@ -718,7 +718,10 @@
           "XL": "Rất lớn"
         }
       },
-      "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu"
+      "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu",
+      "reloadLatest": "Tải bản mới nhất",
+      "saveTooltip": "Lưu kịch bản (Ctrl+S)",
+      "saving": "Đang lưu…"
     },
     "scenes": {
       "title": "Phân cảnh",
@@ -907,13 +910,14 @@
       "cancel": "Huỷ",
       "inReviewDirty": "Bạn đã lưu thay đổi sau lần gửi duyệt gần nhất. Producer chỉ bắt đầu sản xuất được khi bạn gửi duyệt lại.",
       "resubmitConfirmTitle": "Gửi duyệt lại kịch bản Chương {n}?",
-      "recallConfirmBody": "Kịch bản sẽ chuyển về trạng thái Bản thảo (Draft). Các góp ý và ghi chú đánh giá của Editor vẫn được lưu giữ.",
+      "recallConfirmBody": "Kịch bản về lại bản nháp. Góp ý và ghi chú của Editor vẫn giữ nguyên.",
       "recallConfirmTitle": "Rút kịch bản Chương {n} về sửa?"
     },
     "comments": {
       "title": "Góp ý chưa xử lý ({count})",
       "resolve": "Đã xử lý",
-      "resolveFailed": "Không đánh dấu được góp ý"
+      "resolveFailed": "Không đánh dấu được góp ý",
+      "withdrawFailed": "Không rút được góp ý"
     },
     "versions": {
       "title": "Phiên bản kịch bản",
@@ -977,7 +981,8 @@
       "mutedSectionTitle": "Đã bỏ qua ({count})",
       "staleLabel": "Ảnh cũ",
       "gutterTooltip": "Lỗi nhất quán: {message}"
-    }
+    },
+    "protectedPagesTitle": "Trang đã có bản vẽ hoặc đang sản xuất nên không xoá được."
   },
   "createProjectModal": {
     "title": "Thêm Bộ Truyện Mới",
@@ -1275,7 +1280,7 @@
       "approvedPanelsUnit": "panel đã duyệt"
     },
     "tabs": {
-      "all": "Tổng quan toàn diện",
+      "all": "Tổng quan",
       "chapters": "Chương & Công đoạn",
       "team": "Đội ngũ & Phân công",
       "reports": "Báo cáo Burndown",
@@ -1551,7 +1556,7 @@
       "cancelError": "Không huỷ được",
       "back": "Quay lại",
       "title": "Xuất chương",
-      "subtitle": "Chỉ chương đã được Producer duyệt (Approved) hoặc đã phát hành mới xuất được. Nội dung chương đã duyệt là chỉ đọc, nên file luôn đúng bản đã duyệt.",
+      "subtitle": "Chỉ xuất được chương Producer đã duyệt hoặc đã phát hành. Chương đã duyệt chỉ đọc, nên file luôn đúng bản đã duyệt.",
       "noSeriesNotice": "Mở màn này từ trong một Series để chọn chương xuất bản.",
       "noApprovedChapters": "Series chưa có chương nào được Producer duyệt (ChapterApproved) hoặc phát hành để xuất bản.",
       "approveBtn": "Duyệt chương",
@@ -1662,7 +1667,7 @@
       "footerNoteSuffix": " mới hiển thị trên Reader công khai.",
       "reopenModalTitle": "Mở lại ấn bản {lang}",
       "reopenModalDescPrefix": "Ấn bản sẽ quay về trạng thái ",
-      "reopenModalDescStrong": "Bản nháp (Draft)",
+      "reopenModalDescStrong": "Bản nháp",
       "reopenModalDescSuffix": " để dịch giả chỉnh sửa lại. Nhập lý do mở lại:",
       "reopenPlaceholder": "Ví dụ: Cần sửa lại lời thoại trang 3 và kiểm tra tràn khung...",
       "cancel": "Huỷ",
@@ -1787,7 +1792,7 @@
       "today": "Hôm nay",
       "title": "Tiến độ theo thời gian",
       "subtitleBadge": "(Biểu Đồ Burndown)",
-      "definitionTooltip": "Định nghĩa: Số việc còn lại = Tổng nhiệm vụ trừ đi các nhiệm vụ đã được duyệt (Approved) tính đến cuối mỗi ngày (UTC).",
+      "definitionTooltip": "Việc còn lại = tổng số việc trừ số việc đã duyệt, tính đến cuối mỗi ngày (UTC).",
       "description": "Toàn bộ bộ truyện · Số công việc chưa hoàn tất",
       "filterAll": "Tất cả",
       "filter30d": "30 ngày",
@@ -1964,7 +1969,7 @@
       "dagAriaLabel": "Tìm hiểu về quy tắc phụ thuộc công việc",
       "dagTooltipTitle": "Đồ thị phụ thuộc (DAG):",
       "dagTooltipBodyPrefix": "Phân công này sẽ ở trạng thái chờ cho đến khi tất cả các công việc được chọn tại đây đạt trạng thái ",
-      "dagTooltipBodyStrong": "Đã duyệt (Approved)",
+      "dagTooltipBodyStrong": "Đã duyệt",
       "dagTooltipBodySuffix": ". Chọn nhiều công việc tiền đề mà không bắt buộc theo thứ tự tuyến tính.",
       "headerDesc": "Chọn những công việc phải được duyệt trước khi công việc này có thể bắt đầu.",
       "viewGraphBtn": "Xem sơ đồ",
@@ -2107,7 +2112,7 @@
       "saveChapterErrorTitle": "Lỗi lưu chương",
       "saveChapterErrorDesc": "Không thể cập nhật chương.",
       "reopenedScriptTitle": "Đã mở lại kịch bản",
-      "reopenedScriptDesc": "Chương {number} (Draft)",
+      "reopenedScriptDesc": "Chương {number} · bản nháp",
       "reopenScriptErrorTitle": "Lỗi mở lại",
       "reopenScriptErrorDesc": "Không thể mở lại kịch bản.",
       "deletedPermanently": "Đã xoá vĩnh viễn",
@@ -2125,8 +2130,8 @@
       "statusPublished": "Đã phát hành",
       "statusPreProduction": "Tiền kỳ",
       "scriptFrozen": "Đã khoá kịch bản",
-      "scriptInReview": "Chờ duyệt (InReview)",
-      "scriptDraft": "Bản thảo (Draft)",
+      "scriptInReview": "Chờ duyệt",
+      "scriptDraft": "Bản nháp",
       "gate1CtaTitle": "Duyệt kịch bản, gán hoạ sĩ và chuyển sang sản xuất",
       "gate1Cta": "Bắt đầu sản xuất",
       "blockersCount": "{count} chặn",
@@ -2149,7 +2154,7 @@
       "glanceComments": "Góp ý:",
       "glanceCommentsOpen": "{count} mở",
       "glanceDue": "Hạn: {date}",
-      "unfreezeTitle": "Mở lại kịch bản (Draft)",
+      "unfreezeTitle": "Mở lại kịch bản",
       "unfreezeDesc": "Kịch bản sẽ được mở khoá để Writer sửa. Nhập lý do vào Audit Log:",
       "scriptSectionAria": "Nội dung kịch bản",
       "scriptSectionTitle": "Kịch bản chương ({count} dòng)",
@@ -2355,7 +2360,7 @@
       "scriptDraftNotSubmitted": "Kịch bản đang ở trạng thái Draft, chưa được Writer gửi duyệt.",
       "scriptSubmittedLabel": "Kịch bản đã gửi duyệt",
       "scriptStatusSubmitted": "Đã gửi duyệt",
-      "scriptStatusDraft": "Đang soạn (Draft)",
+      "scriptStatusDraft": "Đang soạn",
       "bibleCanonLockedLabel": "Tài liệu tham khảo bắt buộc đã khoá chuẩn",
       "noRequiredEntities": "Không có tài liệu tham chiếu bắt buộc",
       "entitiesReadyCount": "{ready}/{required} đã sẵn sàng",
@@ -2485,7 +2490,7 @@
       "planDryRunDescPrefix": "Các công đoạn và phụ thuộc đều hợp lệ. Bấm ",
       "planDryRunDescStrong": "Giao Kế Hoạch Toàn Chương",
       "planDryRunDescSuffix": " bên dưới để lưu chính thức.",
-      "scopeOverlapPrefix": "Trùng lặp phạm vi giao việc (409 Conflict):",
+      "scopeOverlapPrefix": "Phạm vi trùng với việc đã giao:",
       "loadingInitial": "Đang tải thông tin thành viên, công đoạn và danh sách trang...",
       "entityTypeLabel": "Phạm vi giao việc (Entity Type) *",
       "entityChapter": "Toàn bộ Chương (Chapter)",
@@ -2599,7 +2604,14 @@
         "colOverdue": "Trễ hạn",
         "colWaitingReview": "Chờ duyệt",
         "colDone": "Đã xong"
-      }
+      },
+      "colActions": "Thao tác",
+      "colEmail": "Email",
+      "colName": "Tên",
+      "colPhone": "SĐT",
+      "colRole": "Vai trò",
+      "removeConfirmTitle": "Xoá thành viên khỏi series?",
+      "removeError": "Không xoá được thành viên"
     },
     "seriesRevenue": {
       "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",
@@ -2685,7 +2697,11 @@
       "aiReviewModePassTitle": "Cho qua kèm dấu AI",
       "aiReviewModePassDesc": "Ô tự chuyển sang bước sau và gắn dấu AI nếu phía sau còn cổng duyệt; Editor xác nhận gộp dấu AI trước khi duyệt cổng kế tiếp.",
       "aiReviewModeSavedToast": "Đã cập nhật chế độ duyệt AI: {mode}",
-      "aiReviewModeSaveError": "Không thể lưu chế độ duyệt ảnh AI"
+      "aiReviewModeSaveError": "Không thể lưu chế độ duyệt ảnh AI",
+      "aiKeyPolicyLabel": "Gói khoá AI:",
+      "unpinModelTitle": "Bỏ ghim thì ảnh AI tiếp theo dùng model hiện tại của Studio, nét ảnh có thể đổi.",
+      "unpinModelBtn": "Bỏ ghim model",
+      "unpinModelConfirmTitle": "Bỏ ghim model ảnh AI?"
     },
     "bible": {
       "title": "Series Bible",
@@ -3060,7 +3076,8 @@
       "glossaryJumpHint": "Bấm để chuyển tới bóng có cảnh báo thuật ngữ",
       "glossaryPageWarnAria": "Trang có cảnh báo thuật ngữ",
       "glossaryWarningsTitle": "Cảnh báo thuật ngữ ({count}) — bấm để tới bóng",
-      "pageShort": "Tr.{n}"
+      "pageShort": "Tr.{n}",
+      "itemsCount": "mục"
     },
     "leadAssignee": "Phụ trách chính: {name}",
     "reassignLeadBtn": "Đổi người chính",
@@ -3104,8 +3121,11 @@
       "sentBackReason": "Lý do: {reason}",
       "handOverBtn": "Bàn giao ấn bản",
       "handOverAgainBtn": "Bàn giao lại",
-      "handedOverToast": "Đã bàn giao ấn bản"
-    }
+      "handedOverToast": "Đã bàn giao ấn bản",
+      "notApprovedYet": "Bản dịch phải xong và được nghiệm thu ở tab Bản dịch trước khi bàn giao."
+    },
+    "originalHint": "Chọn ngôn ngữ dịch ở trên để mở, giao việc hoặc nghiệm thu.",
+    "originalSubtitle": "Ngôn ngữ gốc: sản xuất, đọc duyệt và bàn giao ở luồng chính."
   },
   "scriptTab": {
     "rowPage": "Trang {n}",
@@ -3221,7 +3241,11 @@
     "oldVersionNotice": "Đang xem bản nộp cũ · chỉ góp ý trên bản nộp mới nhất.",
     "checksTitle": "Nhất quán · {count} mở",
     "checksTitlePlain": "Kiểm tra nhất quán",
-    "findingsError": "Không tải được kết quả kiểm tra"
+    "findingsError": "Không tải được kết quả kiểm tra",
+    "canonMissing": "Chưa có Canon",
+    "canonReady": "Đã có Canon",
+    "dialogue": "Thoại",
+    "viewBibleWhileWaiting": "Xem Series Bible"
   },
   "scriptBible": {
     "castError": "Không tải được nhân vật của chương",
@@ -3506,7 +3530,8 @@
     "grid": "Phân công",
     "read": "Đọc chương",
     "postproduction": "Bàn giao",
-    "languages": "Đa ngôn ngữ"
+    "languages": "Đa ngôn ngữ",
+    "translations": "Bản dịch"
   },
   "productionStepper": {
     "pre": "Tiền sản xuất",
@@ -3574,7 +3599,8 @@
     "eraSourceWriter": "Writer chọn",
     "eraTitle": "Thời kỳ ({locked}/{total})",
     "crowdCanonExempt": "Quần chúng được miễn khoá Canon: {names}.",
-    "eraColSource": "Nguồn"
+    "eraColSource": "Nguồn",
+    "viewLockedScriptBtn": "Xem kịch bản"
   },
   "gridTab": {
     "notStartedTitle": "Chương {number} chưa bắt đầu sản xuất.",
@@ -3707,7 +3733,9 @@
       "sentToast": "Đã ghim góp ý",
       "sendError": "Không thể gửi góp ý",
       "pinAria": "Góp ý #{index} của {author}: {message}"
-    }
+    },
+    "viewBoardBtn": "Xem bảng phân công",
+    "viewPreBtn": "Xem tiền kỳ"
   },
   "historyDrawer": {
     "title": "Lịch sử · Ch.{number}",
@@ -3778,7 +3806,10 @@
     "revokedToast": "Đã thu hồi link",
     "revokeError": "Không thu hồi được link",
     "exportTitle": "Xuất file",
-    "exportBtn": "Tạo gói"
+    "exportBtn": "Tạo gói",
+    "openReaderBtn": "Mở trình đọc",
+    "viewBoardBtn": "Xem bảng phân công",
+    "waitingLockChip": "Chờ chốt"
   },
   "langTab": {
     "singleLangTitle": "Series chỉ phát hành một ngôn ngữ.",
@@ -3860,7 +3891,8 @@
       "bibleGateBlockChapterNoTitle": "Ch.{number}",
       "bibleGateBlockCount_one": "{count} mục đang chặn",
       "bibleGateBlockCount_other": "{count} mục đang chặn",
-      "bibleGateBlockError": "Không tải được chương bị Bible chặn."
+      "bibleGateBlockError": "Không tải được chương bị Bible chặn.",
+      "selectStageChapter": "Chọn chương để xem tiến độ"
     },
     "table": {
       "waitCr": "{count} yêu cầu sửa",
@@ -4522,5 +4554,16 @@
     "openWriterDesk": "Mở bàn viết",
     "currentStage": "Công đoạn hiện tại",
     "writerCanDraft": "Soạn kịch bản cho chương này ngay. Chưa có việc được giao."
+  },
+  "presets": {
+    "defaultBadge": "Mặc định"
+  },
+  "seriesSettings": {
+    "aiKeyFreeDesc": "Gói miễn phí (có thể dùng để huấn luyện)",
+    "aiKeyFreeShort": "Gói miễn phí",
+    "aiKeyPaidDesc": "Gói trả phí (không dùng để huấn luyện)",
+    "aiKeyPaidShort": "Gói trả phí",
+    "aiKeyUnsetDesc": "Admin chưa khai báo",
+    "aiKeyUnsetShort": "Chưa khai báo"
   }
 }

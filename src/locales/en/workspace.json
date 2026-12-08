@@ -82,7 +82,11 @@
       "noDue": "No due date",
       "more": "{count} more tasks in My work",
       "error": "Could not load your tasks.",
-      "pageShort": "Page"
+      "pageShort": "Page",
+      "outdatedShort": "input changed",
+      "overdueShort": "overdue",
+      "reworkShort": "needs changes",
+      "startableShort": "ready"
     },
     "search": {
       "placeholder": "Search by studio or owner name",
@@ -138,7 +142,13 @@
       "pendingEyebrow": "Studio with work waiting for you"
     },
     "createdOn": "Created {date}",
-    "waitingBadge": "{count} waiting"
+    "waitingBadge": "{count} waiting",
+    "filterHasWork": "Has tasks",
+    "filterUrgent": "Urgent",
+    "filterWork": "Filter by tasks",
+    "viewGrid": "Grid",
+    "viewList": "List",
+    "viewMode": "View"
   },
   "hub": "Studio Hub",
   "loading": "Loading Workspaces...",
@@ -1145,7 +1155,7 @@
       "featuredSeries": "Featured Series:",
       "currentStudio": "Selected Studio",
       "enterStudio": "Enter Studio Hub",
-      "createNewCard": "Create New Studio Workspace",
+      "createNewCard": "Create studio",
       "createNewDesc": "Initialize an isolated Studio with dedicated storage, crew, and publication catalog",
       "startSetup": "Start Setup",
       "filterArtist": "I am Artist ({count})",
@@ -1188,7 +1198,8 @@
     },
     "tabsLabel": "Studio navigation",
     "tabsMore": "More",
-    "tabsMoreAria": "More Studio navigation sections"
+    "tabsMoreAria": "More Studio navigation sections",
+    "brandTagline": "Comic studio"
   },
   "automationTab": {
     "eyebrow": "Studio Automation",
@@ -1927,7 +1938,8 @@
         "overloadTitle": "{name} is overloaded",
         "overloadDesc": "{open} open · limit {limit}",
         "overloadAction": "Review to reassign"
-      }
+      },
+      "publisherRole": "Publisher"
     },
     "revenue": {
       "title": "Studio revenue",

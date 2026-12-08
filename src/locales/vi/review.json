@@ -110,7 +110,7 @@
     "totalSubmissions": "Tổng: {count} bài nộp",
     "filterStatusAria": "Lọc theo trạng thái",
     "filterStatusAll": "Tất cả trạng thái",
-    "filterStatusSubmitted": "Chờ mở duyệt (Submitted)",
+    "filterStatusSubmitted": "Chờ mở duyệt",
     "filterStatusUnderReview": "Đang thẩm định (UnderReview)",
     "scopeFilterAria": "Lọc theo người được phân",
     "scopeAll": "Tất cả",
@@ -189,7 +189,8 @@
       "changes": "Thay đổi",
       "entities": "Tài liệu tham chiếu",
       "references": "Tài liệu tham chiếu",
-      "versions": "Phiên bản"
+      "versions": "Phiên bản",
+      "ariaLabel": "Thẻ duyệt"
     },
     "sidePanel": {
       "expand": "Mở bảng tham chiếu",
@@ -776,7 +777,7 @@
       "approvedGate2Title": "Đã duyệt trang",
       "approvedGate2Desc": "Công đoạn kiểm duyệt trang artwork đã hoàn tất.",
       "approveErrorDesc": "Không thể duyệt công đoạn Review.",
-      "approveBlockedTitle": "Duyệt bị chặn (409 Conflict)",
+      "approveBlockedTitle": "Chưa duyệt được",
       "triagedTitle": "Đã phân loại",
       "triageErrorDesc": "Không thể phân loại lỗi",
       "consistencyDoneTitle": "Kiểm tra hoàn tất",
@@ -829,7 +830,7 @@
     },
     "title": "Ch.{number}: {title}",
     "pageIndicator": "Trang {current} / {total}",
-    "readingModeBtn": "Đọc liền mạch",
+    "readingModeBtn": "Đọc cuộn dọc",
     "readingModeTitle": "Đọc dạng truyện",
     "readingModeClose": "Thoát chế độ đọc",
     "readingModePrev": "Trang trước",
@@ -905,7 +906,7 @@
     "readinessReady": "Đã sẵn sàng xuất bản."
   },
   "seriesReader": {
-    "headerSubtitle": "Đọc liền mạch các chương đã có bản vẽ và ghim góp ý trực tiếp lên trang.",
+    "headerSubtitle": "Đọc các chương đã có bản vẽ và ghim góp ý lên trang.",
     "close": "Đóng",
     "cancel": "Huỷ",
     "loadErrorTitle": "Không tải được bộ truyện",
@@ -1319,8 +1320,8 @@
   },
   "queue": {
     "bibleDefaultTitle": "Mục thiết lập",
-    "bibleDefaultSubtitle": "Thiết lập Bible",
-    "bibleCategorySubtitle": "Thiết lập {category}",
+    "bibleDefaultSubtitle": "Bible",
+    "bibleCategorySubtitle": "Bible · {category}",
     "bibleCategory": {
       "char": "Nhân vật",
       "loc": "Bối cảnh",

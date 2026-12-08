@@ -47,7 +47,7 @@
   "unknown": "Lỗi ngoài dự kiến. Không thể hoàn tất thao tác, hãy tải lại trang.",
   "services": {
     "assignment": {
-      "conflict": "Xung đột dữ liệu (409 Conflict).",
+      "conflict": "Dữ liệu đã đổi ở nơi khác. Tải lại rồi thử lại.",
       "resolveChangeRequestFailed": "Không thể đánh dấu đã sửa yêu cầu",
       "verifyChangeRequestFailed": "Không thể xác minh yêu cầu",
       "reopenChangeRequestFailed": "Không thể mở lại yêu cầu",
@@ -80,7 +80,8 @@
       "resolveStageTaskImpactFailed": "Không thể xử lý ảnh hưởng ô công việc",
       "unassignStageTasksFailed": "Không thể bỏ gán ô công việc",
       "getMyTaskLotsFailed": "Không thể tải danh sách lô công việc của bạn",
-      "getTaskGridReviewQueueFailed": "Không thể tải hàng đợi xét duyệt Lưới V3"
+      "getTaskGridReviewQueueFailed": "Không thể tải hàng đợi xét duyệt Lưới V3",
+      "getSeriesActiveTasksFailed": "Không tải được danh sách việc đang làm."
     },
     "chapter": {
       "getBySeriesFailed": "Không thể tải danh sách chương của Series.",
@@ -241,8 +242,8 @@
       "deleteGlossaryTermFailed": "Không thể xoá thuật ngữ dịch."
     },
     "workspace": {
-      "unauthorized": "Chưa xác thực danh tính (401 Unauthorized).",
-      "forbidden": "Bạn không có quyền thực hiện thao tác này (403 Forbidden).",
+      "unauthorized": "Bạn cần đăng nhập lại.",
+      "forbidden": "Bạn không có quyền làm việc này.",
       "notFound": "Không tìm thấy Workspace hoặc thành viên.",
       "createFailed": "Tạo Workspace thất bại.",
       "getByIdFailed": "Không thể lấy thông tin Workspace.",
@@ -266,11 +267,11 @@
       "getAutomationSettingsFailed": "Không thể tải cấu hình Automation của Studio.",
       "getAutomationActivityFailed": "Không thể tải hoạt động Automation gần đây của Studio.",
       "updateAutomationSettingsFailed": "Không thể lưu cấu hình Automation của Studio.",
-      "conflict": "Thao tác bị xung đột với trạng thái hiện tại (409 Conflict)."
+      "conflict": "Thao tác không khớp với trạng thái hiện tại. Tải lại rồi thử lại."
     },
     "admin": {
-      "unauthorized": "Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập (401 Unauthorized).",
-      "forbidden": "Bạn không có quyền quản trị viên để thực hiện thao tác này (403 Forbidden).",
+      "unauthorized": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
+      "forbidden": "Việc này cần quyền Admin.",
       "assignRoleFailed": "Không thể phân quyền cho người dùng.",
       "createUserFailed": "Không thể tạo người dùng mới.",
       "updateUserFailed": "Không thể cập nhật thông tin người dùng.",
@@ -313,7 +314,7 @@
     },
     "auth": {
       "unauthorized": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
-      "forbidden": "Bạn không có quyền thực hiện thao tác này (403 Forbidden).",
+      "forbidden": "Bạn không có quyền làm việc này.",
       "getMeFailed": "Không thể lấy thông tin người dùng hiện tại",
       "loginFailed": "Đăng nhập thất bại",
       "externalLoginFailed": "Đăng nhập bằng mạng xã hội thất bại",

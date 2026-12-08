@@ -39,7 +39,8 @@
     "handOff": "Hand off",
     "publish": "Publish",
     "assign": "Assign",
-    "reply": "Reply"
+    "reply": "Reply",
+    "clear": "Clear"
   },
   "confirm": {
     "title": "Proceed with this action?"
@@ -96,7 +97,8 @@
     "yourTurn": "Your turn",
     "waitingReview": "In review",
     "waitingStage": "Waiting stage",
-    "noWaiting": "None"
+    "noWaiting": "None",
+    "loading": "Loading…"
   },
   "messages": {
     "loading": "Loading data...",
@@ -417,7 +419,7 @@
     "previewLinks": {
       "toastCreatedTitle": "Preview link created",
       "toastCreatedDesc": "Copy the link now. The token is only shown once.",
-      "createErrorFallback": "Unable to create preview link. Only available when the chapter is Approved.",
+      "createErrorFallback": "Could not create the preview link. The chapter must be approved first.",
       "toastCreateErrorTitle": "Failed to create link",
       "toastCopiedTitle": "Copied",
       "toastCopiedDesc": "Preview link copied to clipboard.",
@@ -564,7 +566,7 @@
       "mockPanel2": "Panel 2",
       "sliderAria": "Drag slider to adjust panel gutter",
       "presetsLabel": "Presets:",
-      "presetSeamless": "Seamless (0%)",
+      "presetSeamless": "No gap (0%)",
       "presetTight": "Tight (1%)",
       "presetMedium": "Medium (2%)",
       "presetWide": "Wide",
@@ -684,5 +686,16 @@
     "letter": "Letter",
     "review": "Review",
     "approved": "Approved"
+  },
+  "all": "All",
+  "multilingual": {
+    "currencyVnd": "Currency: VND",
+    "sourceLanguage": "Source language",
+    "sourceShort": "Source"
+  },
+  "charts": {
+    "noData": "No data yet",
+    "barAria": "Bar chart",
+    "stackedAria": "Stacked bar chart"
   }
 }

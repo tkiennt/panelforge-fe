@@ -110,7 +110,7 @@
     "totalSubmissions": "Total: {count} submissions",
     "filterStatusAria": "Filter by status",
     "filterStatusAll": "All statuses",
-    "filterStatusSubmitted": "Pending review (Submitted)",
+    "filterStatusSubmitted": "Waiting for review",
     "filterStatusUnderReview": "Under review (UnderReview)",
     "scopeFilterAria": "Filter by assigned reviewer",
     "scopeAll": "All",
@@ -189,7 +189,8 @@
       "changes": "Changes",
       "entities": "Entities",
       "references": "References",
-      "versions": "Versions"
+      "versions": "Versions",
+      "ariaLabel": "Review tabs"
     },
     "sidePanel": {
       "expand": "Expand reference panel",
@@ -829,7 +830,7 @@
     },
     "title": "Ch.{number}: {title}",
     "pageIndicator": "Page {current} / {total}",
-    "readingModeBtn": "Read through",
+    "readingModeBtn": "Scroll reading",
     "readingModeTitle": "Comic reading mode",
     "readingModeClose": "Exit reading mode",
     "readingModePrev": "Previous page",
@@ -905,7 +906,7 @@
     "readinessReady": "Ready for publication export."
   },
   "seriesReader": {
-    "headerSubtitle": "Read chapters continuously and pin page-level feedback directly on artwork.",
+    "headerSubtitle": "Read chapters that have artwork and pin feedback on the page.",
     "close": "Close",
     "cancel": "Cancel",
     "loadErrorTitle": "Failed to load series",
@@ -1319,8 +1320,8 @@
   },
   "queue": {
     "bibleDefaultTitle": "Bible entry",
-    "bibleDefaultSubtitle": "Bible Configuration",
-    "bibleCategorySubtitle": "{category} Configuration",
+    "bibleDefaultSubtitle": "Bible",
+    "bibleCategorySubtitle": "Bible · {category}",
     "bibleCategory": {
       "char": "Character",
       "loc": "Location",

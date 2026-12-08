@@ -138,7 +138,6 @@ describe('SeriesSettingsView (P10)', () => {
     expect(await screen.findByText('Phác thảo')).toBeInTheDocument();
     expect(screen.getByText('Đi nét')).toBeInTheDocument();
     expect(screen.getByText('45 GB')).toBeInTheDocument();
-    expect(screen.getByText('Ổn')).toBeInTheDocument();
   });
 
   it('toggles release languages and calls seriesService.updateSeriesLanguages', async () => {
