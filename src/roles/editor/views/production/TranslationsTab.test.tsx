@@ -198,14 +198,14 @@ describe('E12 · TranslationsTab', () => {
       edition({ languageCode: 'en', status: 'InReview' }),
     ]);
     renderTab();
-    const send = await screen.findByRole('button', { name: 'Gửi yêu cầu sửa', hidden: true });
+    const send = await screen.findByRole('button', { name: 'Yêu cầu sửa', hidden: true });
     expect(send).toBeDisabled();
     expect(send).toHaveAccessibleDescription('Chọn ít nhất một bóng cần sửa.');
 
     // Bóng 2 chưa dịch: bấm thẳng trên ảnh để chọn.
     fireEvent.click(screen.getByRole('button', { name: 'Bóng 2', pressed: false }));
     expect(screen.getByRole('checkbox', { name: 'Bóng 2', hidden: true })).toBeChecked();
-    const sendOne = screen.getByRole('button', { name: 'Gửi yêu cầu sửa 1 bóng', hidden: true });
+    const sendOne = screen.getByRole('button', { name: 'Yêu cầu sửa 1 bóng', hidden: true });
     expect(sendOne).toBeDisabled();
     expect(sendOne).toHaveAccessibleDescription('Còn 1 bóng chưa có nhận xét.');
 
@@ -242,7 +242,7 @@ describe('E12 · TranslationsTab', () => {
     fireEvent.change(screen.getByPlaceholderText('Ghi chú chung cho cả trang'), {
       target: { value: 'Soát lại giọng nhân vật' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu sửa 1 bóng', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yêu cầu sửa 1 bóng', hidden: true }));
     await waitFor(() =>
       expect(chapterEditionService.reviewEditionPage).toHaveBeenCalledWith('ch-12', 'en', 'p-1', {
         action: 'ReworkRequired',

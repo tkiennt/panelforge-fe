@@ -116,6 +116,19 @@ const RULES = {
     test: (s, x) => /!\s*$/.test(s) && !/(sample|placeholder|dialogue|preview|example|balloon)/i.test(x.key),
     hint: 'màn làm việc không dùng dấu "!" cuối câu',
   },
+  viTitleCase: {
+    test: (s, x) =>
+      x.lang === 'vi' &&
+      !/(sample|example|placeholder|name$|defaultSeriesTitle)/i.test(x.key) &&
+      /^\p{L}/u.test(s) &&
+      !/[.?!:;,{}]/.test(s) &&
+      s.split(/\s+/).length <= 8 &&
+      s
+        .split(/\s+/)
+        .slice(1)
+        .filter((w) => /^\(?\p{Lu}\p{Ll}+\)?$/u.test(w) && /[^\x00-\x7F]/.test(w)).length >= 2,
+    hint: 'tiếng Việt viết hoa chữ đầu câu, không viết hoa từng chữ ("Lưu thay đổi", không "Lưu Thay Đổi")',
+  },
   slashJoin: { test: (s) => / \/ /.test(s), hint: 'không ghép hai ý bằng " / "' },
   emptyPrefix: { test: (s, x) => x.lang === 'vi' && isTitle(x.key) && /^(Danh sách|Quản lý|Thông tin|Trang) /i.test(s), hint: 'bỏ tiền tố rỗng ở tiêu đề' },
   longTitle: {
@@ -141,7 +154,7 @@ const AI_VOCAB = {
 };
 // Phân biệt hoa thường: "Approved" trong câu en là chữ tiếng Anh; "(Approved)" sau nhãn vi là tên enum lộ ra.
 const TECH_LEAK =
-  /\b(40[0-9]|50[0-9])\s+(Conflict|Forbidden|Not Found|Bad Request|Unauthorized)\b|\((InProgress|NotStarted|ChangesRequested|InReview|PendingReview|Submitted|Approved|Draft|DRAFT|APPROVED|IN_REVIEW)\)|\b(InProgress|NotStarted|ChangesRequested|InReview|DRAFT|APPROVED|IN_REVIEW)\b|Backend Engine|\b[Pp]ayload\b|\b[Ee]ndpoint\b/;
+  /\b(40[0-9]|50[0-9])\s+(Conflict|Forbidden|Not Found|Bad Request|Unauthorized)\b|\((InProgress|NotStarted|ChangesRequested|InReview|PendingReview|Submitted|Approved|Draft|DRAFT|APPROVED|IN_REVIEW)\)|\((Active|NeedsChange|SUBMIT|APPROVE|REJECT)\)|\b(InProgress|NotStarted|ChangesRequested|InReview|DRAFT|APPROVED|IN_REVIEW)\b|^Đã (Accept|Reject)$|Backend Engine|\b[Pp]ayload\b|\b[Ee]ndpoint\b/;
 
 // Gộp từ lint_creative_copy.cjs: thuật ngữ kỹ thuật cấm ở màn Writer, Artist, Letterer.
 const JARGON = [

@@ -25,8 +25,8 @@
       "assigned": "Open tasks",
       "inProgress": "In progress",
       "designRequests": "Design requests",
-      "pendingReview": "Pending review",
-      "revisions": "Needs revision",
+      "pendingReview": "Awaiting review",
+      "revisions": "Rework required",
       "continueProduction": "Continue production",
       "chapterTitle": "Chapter {number}: {title}",
       "productionScope": "Pages {pages} · {stage}",
@@ -58,7 +58,7 @@
     "tabs": {
       "mine": "Mine",
       "mineTooltip": "Tasks assigned to you in this series",
-      "review": "Pending Review",
+      "review": "Awaiting review",
       "reviewTooltip": "Panels/artwork awaiting review or quality assurance",
       "all": "All",
       "allTooltip": "All tasks across this series",
@@ -138,7 +138,7 @@
   },
   "stageStatus": {
     "Approved": "Approved",
-    "InReview": "Pending Review",
+    "InReview": "Awaiting review",
     "InProgress": "In Progress",
     "ChangesRequested": "Rework Required",
     "NotStarted": "Not Started",
@@ -198,9 +198,9 @@
       "AssignmentAssigned": "New Task",
       "AssignmentUnassigned": "Unassigned",
       "AssignmentUpdated": "Task Updated",
-      "AssignmentSubmitted": "Pending Review",
+      "AssignmentSubmitted": "Awaiting review",
       "AssignmentApproved": "Approved",
-      "AssignmentChangesRequested": "Changes Requested",
+      "AssignmentChangesRequested": "Rework required",
       "ChangeRequestResolved": "Fixed",
       "ChangeRequestReopened": "Reopened",
       "ChangeRequestObjected": "Change Request Objected",
@@ -323,10 +323,10 @@
       "Unassigned": "Unassigned",
       "Assigned": "Assigned",
       "InProgress": "In Progress",
-      "Submitted": "Pending Review",
+      "Submitted": "Awaiting review",
       "UnderReview": "Under Review",
       "Approved": "Approved",
-      "ReworkRequired": "Rework Required"
+      "ReworkRequired": "Rework required"
     },
     "scopePage": "Page {page}",
     "scopeWholeChapter": "Whole Chapter",
@@ -519,7 +519,7 @@
     "designStatus": {
       "Draft": "Collaborating",
       "ConceptSubmitted": "Awaiting feedback",
-      "ReworkRequired": "Revision needed",
+      "ReworkRequired": "Rework required",
       "CanonLocked": "Canon locked"
     },
     "mangaSpace": "Manga Creation Space",

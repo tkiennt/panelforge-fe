@@ -228,7 +228,7 @@ describe('AppShell Component', () => {
 
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cổng duyệt xuất bản')).not.toBeInTheDocument();
   });
 
   it('breadcrumb Editor không ghép id chương dạng UUID thành Ch.<uuid>', () => {
@@ -394,7 +394,7 @@ describe('AppShell Component', () => {
     expect(within(sidebar).queryByText('Quy trình sản xuất')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Bàn vẽ & Khung trang')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Cổng duyệt xuất bản')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Series Dashboard')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Quản lý chương')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('AI Multi-Agent')).not.toBeInTheDocument();
@@ -448,7 +448,7 @@ describe('AppShell Component', () => {
     renderInRouter(adminUser, '/admin?tab=users');
 
     // Header Admin Portal giống Publisher Portal
-    expect(screen.getByTestId('admin-portal-header')).toHaveTextContent('Cổng Quản Trị');
+    expect(screen.getByTestId('admin-portal-header')).toHaveTextContent('Cổng quản trị');
     // Đủ các mục quản trị, mục đang mở được đánh dấu
     for (const label of [
       'Tổng quan',

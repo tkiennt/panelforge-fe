@@ -4,7 +4,7 @@
       "contentHash": "Integrity Code",
       "originalImage": "Original Art",
       "storageCode": "Storage Code",
-      "canonLocked": "Canon Locked",
+      "canonLocked": "Canon locked",
       "supersedeRevision": "Create New Standard",
       "supersedeExplanation": "Create the next inherited revision without overwriting the locked canon version.",
       "versionVector": "Sync Milestone",

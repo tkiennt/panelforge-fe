@@ -184,7 +184,7 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     ]);
     renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid');
     expect(await screen.findByTestId('chapter-my-work-count')).toHaveTextContent('Việc của bạn: 1');
-    await userEvent.click(await screen.findByRole('button', { name: /Mở trình soạn kịch bản/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /Viết kịch bản/i }));
     const target = new URL(screen.getByTestId('location').textContent ?? '', 'http://localhost');
     expect(target.pathname).toContain('/script/editor');
     expect(target.searchParams.get('chapterId')).toBe('chap-1');
@@ -199,7 +199,7 @@ describe('ContributorChapterFrame (CTR-05)', () => {
 
     renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
     expect(await screen.findByText(/Bạn có thể soạn kịch bản/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Mở trình soạn kịch bản/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Viết kịch bản/i })).toBeEnabled();
     expect(screen.getByText(/Công đoạn hiện tại/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Công đoạn của chương' })).not.toBeInTheDocument();
 

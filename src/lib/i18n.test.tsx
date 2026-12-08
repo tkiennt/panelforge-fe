@@ -13,14 +13,14 @@ describe('i18n core engine', () => {
     expect(translate('common.actions.cancel', undefined, 'vi')).toBe('Huỷ');
     expect(translate('bible.canonLock.badge', undefined, 'vi')).toBe('Đã khoá Canon');
     expect(translate('production.canvas.title', undefined, 'vi')).toBe(
-      'Bố Cục Khung Tranh (Panels)',
+      'Bố cục khung tranh (Panels)',
     );
   });
 
   it('dịch chuỗi tiếng Anh chính xác', () => {
     expect(translate('common.actions.save', undefined, 'en')).toBe('Save');
     expect(translate('common.actions.cancel', undefined, 'en')).toBe('Cancel');
-    expect(translate('bible.canonLock.badge', undefined, 'en')).toBe('Canon Locked');
+    expect(translate('bible.canonLock.badge', undefined, 'en')).toBe('Canon locked');
     expect(translate('production.canvas.title', undefined, 'en')).toBe('Panel Layout');
   });
 

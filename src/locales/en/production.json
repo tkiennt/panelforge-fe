@@ -101,7 +101,7 @@
     "approve": "Approve translation",
     "requestFix": "Request text fix…",
     "commentPlaceholder": "Which bubble, what to fix?",
-    "sendFix": "Send fix request",
+    "sendFix": "Request changes",
     "balloonFix": {
       "pickAtLeastOne": "Pick at least one balloon to fix.",
       "missingComments": "{count} picked balloon(s) still need a comment.",
@@ -154,7 +154,7 @@
   "author": {
     "artwork": "Artwork",
     "openArtist": "Open drawing desk",
-    "openWriter": "Open script editor",
+    "openWriter": "Write script",
     "myTasks": "Your assignments",
     "noTasks": "You have no assignments in this chapter.",
     "page": "Page {page}",
@@ -1382,7 +1382,7 @@
       "panelsUnit": "panels",
       "inProdTitle": "In production",
       "inProdUnit": "panels",
-      "inReviewTitle": "Under review",
+      "inReviewTitle": "Awaiting review",
       "changeRequestTitle": "Changes requested",
       "approvedTitle": "Approved",
       "noStages": "No stages configured for this series.",
@@ -2082,7 +2082,7 @@
       "trackBadge": "Track {track}",
       "disabledBadge": "Disabled",
       "initialBadge": "Initial",
-      "terminalBadge": "Terminal",
+      "terminalBadge": "Final stage",
       "assignedRole": "Role: {role}",
       "anyRole": "Any role",
       "approvalGateBadge": "Approval Gate (Approve/Reject)",
@@ -2347,7 +2347,7 @@
         "bibleNoRequiredShort": "None required",
         "bibleLockedLabel": "Canon-locked",
         "bibleMissingLabel": "Missing art / def",
-        "biblePendingLabel": "Pending review",
+        "biblePendingLabel": "Awaiting review",
         "bibleCrowdLabel": "Crowd",
         "bibleNeedsLockHeading": "Needs Canon lock",
         "bibleMoreMissing": "+{count}",
@@ -2972,7 +2972,7 @@
       "awaitingBranch": "Waiting for {stage}",
       "openProductionGrid": "Open board",
       "closeChapter": "Approve chapter",
-      "handoff": "Handoff",
+      "handoff": "Hand off",
       "readOnly": "View only"
     },
     "pre": {
@@ -3000,7 +3000,7 @@
     "step": {
       "notOpened": "Not opened",
       "Draft": "Translating",
-      "InReview": "In review",
+      "InReview": "Awaiting review",
       "EditorApproved": "Editor approved",
       "Approved": "Accepted",
       "Published": "Published"
@@ -3327,7 +3327,7 @@
     "approvedLabel": "approved",
     "finalReviewSub": "Review all pages",
     "producerSignOffSub": "Sign-off & handoff",
-    "handOffBtn": "Handoff",
+    "handOffBtn": "Hand off",
     "signOffBtn": "Sign off",
     "waitingReviewComplete": "Awaiting reviews",
     "parallelArrowTitle": "Lettering runs in parallel with art",
@@ -4530,7 +4530,7 @@
     "artistHint": "Pencil → Ink → Color; lettering is done by the Letterer on their own desk",
     "writerHint": "freeze the script so the chapter can move into production",
     "openArtistDesk": "Open art desk · Page {page}",
-    "openScriptEditor": "Open script editor",
+    "openScriptEditor": "Write script",
     "writer": {
       "scriptState": "Script",
       "frozen": "Frozen",
@@ -4551,7 +4551,7 @@
       "read": "Read chapter"
     },
     "openDeskAtPage": "Open desk at page {page}",
-    "openWriterDesk": "Open script editor",
+    "openWriterDesk": "Write script",
     "currentStage": "Current stage",
     "writerCanDraft": "Draft this chapter's script now. No work assigned yet."
   },

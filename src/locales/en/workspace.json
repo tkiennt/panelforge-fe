@@ -291,7 +291,7 @@
       "nextPage": "Next",
       "emptyChapter": "This preview chapter has no page content.",
       "readingHint": "Use ← → arrow keys to turn pages. Click on a panel to anchor feedback.",
-      "feedbackHeading": "Submit feedback",
+      "feedbackHeading": "Feedback",
       "scopeLabel": "Feedback scope:",
       "scopeBtnChapter": "Whole Chapter",
       "scopeBtnPage": "Page #{number}",
@@ -1446,7 +1446,7 @@
       "empty": "No scripts to write.",
       "toWrite": "To write and submit",
       "submitted": "Submitted, awaiting review",
-      "write": "Write",
+      "write": "Write script",
       "view": "View",
       "feedback": "Revision requests"
     },

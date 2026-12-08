@@ -340,7 +340,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     // Open Templates tab
     fireEvent.click(screen.getByTestId('canva-tab-templates'));
     expect(screen.getByTestId('canva-drawer-templates')).toBeInTheDocument();
-    expect(screen.getByText('Mẫu Khung Tranh Tham Khảo')).toBeInTheDocument();
+    expect(screen.getByText('Mẫu khung tranh tham khảo')).toBeInTheDocument();
 
     // Select a different template (4-Koma Classic)
     fireEvent.click(screen.getByTestId('canva-template-card-f0000000-0000-0000-0000-00000000000c'));

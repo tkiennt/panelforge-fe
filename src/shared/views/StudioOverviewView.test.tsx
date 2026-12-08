@@ -1116,16 +1116,16 @@ describe('StudioOverviewView Library UX/UI', () => {
       const expandBtn = screen.getByRole('button', { name: /Chi tiết tài nguyên/i });
       fireEvent.click(expandBtn);
 
-      expect(screen.getByText('Dung Lượng Lưu Trữ')).toBeInTheDocument();
+      expect(screen.getByText('Dung lượng lưu trữ')).toBeInTheDocument();
       expect(screen.getByText('Hạn Mức AI Tokens')).toBeInTheDocument();
-      expect(screen.getByText('Hạn Mức Sinh Ảnh AI')).toBeInTheDocument();
+      expect(screen.getByText('Hạn mức sinh ảnh AI')).toBeInTheDocument();
       expect(screen.getByText('Đã dùng 25%')).toBeInTheDocument();
       expect(screen.getByText('Token AI không giới hạn')).toBeInTheDocument();
       expect(screen.getByText('Đã dùng 15%')).toBeInTheDocument();
 
       // OPS-24: lượt gọi AI theo tháng và giới hạn mỗi phút
       const requestMeter = screen.getByTestId('ai-request-meter');
-      expect(requestMeter).toHaveTextContent('Hạn Mức Lượt Gọi AI');
+      expect(requestMeter).toHaveTextContent('Hạn mức lượt gọi AI');
       expect(requestMeter).toHaveTextContent('40 / 200 lượt');
       expect(requestMeter).toHaveTextContent('Đã dùng 20%');
       expect(requestMeter).toHaveTextContent('Tối đa 10 lượt/phút');

@@ -64,8 +64,8 @@
   },
   "pipelineHeader": {
     "regionAriaLabel": "Tiến độ công đoạn và bàn giao",
-    "expandLeftColumn": "Mở cột Trang / Kịch bản",
-    "collapseLeftColumn": "Thu gọn cột Trang / Kịch bản",
+    "expandLeftColumn": "Mở cột trang / kịch bản",
+    "collapseLeftColumn": "Thu gọn cột trang / kịch bản",
     "backToChaptersTitle": "Quay lại màn hình danh sách chọn chương",
     "switchChapter": "Đổi chương",
     "statusNotStarted": "Chưa bắt đầu",
@@ -93,7 +93,7 @@
     "handoffLetteringDisabled": "Hoàn thiện bản vẽ & thoại trước khi nộp duyệt",
     "handoffLetteringReady": "Nộp bản thảo hoàn chỉnh cho Editor ở Gate 2",
     "submitting": "Đang nộp...",
-    "submitForReview": "Submit for Review"
+    "submitForReview": "Nộp"
   },
   "radialMenu": {
     "aiTitle": "Tạo mô tả vẽ cho tất cả khung trong phân cảnh (Bước 1)",
@@ -212,7 +212,7 @@
     "nextPage": "Trang kế tiếp",
     "panelMode": "Chế độ Khung (Panel)",
     "fullPageMode": "Cả Trang (Full-Page)",
-    "submitReview": "Nộp kiểm duyệt"
+    "submitReview": "Nộp"
   },
   "panelLayout": {
     "presetVertical": "Xếp dọc (mỗi khung 1 dải)",
@@ -609,7 +609,7 @@
     "templatesBadge": "Mẫu Khung",
     "templatesLoading": "Đang nạp...",
     "templatesApplying": "Đang áp dụng...",
-    "templatesTitle": "Mẫu Khung Tranh Tham Khảo",
+    "templatesTitle": "Mẫu khung tranh tham khảo",
     "templatesSubtitle": "Chọn mẫu để áp dụng trực tiếp vào Trang {page}",
     "matchesScript": "Khớp {count} khung",
     "suggestedHint": "Trang này có {count} khung trong kịch bản, mẫu khớp được đưa lên đầu.",
@@ -676,11 +676,11 @@
   "artworkCanvas": {
     "serverSize": "Máy chủ",
     "emptyReadOnly": "Chưa có bản vẽ nào",
-    "dropHere": "Kéo & Thả Bản Vẽ Vào Đây",
+    "dropHere": "Kéo & thả bản vẽ vào đây",
     "orClickToSelect": "hoặc nhấp để chọn tệp từ máy tính",
     "fileFormatsLimit": "PNG, JPG, WEBP (Tối đa 50MB)",
-    "artworkInfo": "Thông Tin Bản Vẽ",
-    "fileDetails": "Chi Tiết Tệp",
+    "artworkInfo": "Thông tin bản vẽ",
+    "fileDetails": "Chi tiết tệp",
     "fileName": "Tên tệp",
     "fileSize": "Dung lượng",
     "removeTitle": "Xoá bản vẽ",
@@ -938,7 +938,7 @@
     "pageTypeSpread": "Trang đôi / tràn trang",
     "sceneTitleLabel": "Tiêu đề cảnh",
     "sceneTitlePlaceholder": "Ví dụ: Zor đột nhập qua cửa sổ trần tầng áp mái",
-    "initialStageLabel": "Công Đoạn Ban Đầu",
+    "initialStageLabel": "Công đoạn ban đầu",
     "stages": {
       "script": "1. Kịch bản",
       "pencil": "2. Phác thảo",
@@ -948,9 +948,9 @@
       "review": "6. Duyệt",
       "approved": "7. Đã duyệt"
     },
-    "assigneeLabel": "Người Phụ Trách",
+    "assigneeLabel": "Người phụ trách",
     "cancel": "Huỷ",
-    "submit": "Tạo Thẻ Trang"
+    "submit": "Tạo thẻ trang"
   },
   "pageDetailModal": {
     "pageNumber": "Trang {number}",
@@ -970,9 +970,9 @@
     "stageAssignee": "Công đoạn: {stage} • Phụ trách: {assignee}",
     "overdue": "Trễ Hạn: {dueText}",
     "pipelineStageLabel": "Chuyển công đoạn",
-    "assigneeLabel": "Người Phụ Trách:",
-    "dueDateLabel": "Hạn Hoàn Tất:",
-    "aiAssistLabel": "Chế Độ Hỗ Trợ AI:",
+    "assigneeLabel": "Người phụ trách:",
+    "dueDateLabel": "Hạn hoàn tất:",
+    "aiAssistLabel": "Chế độ hỗ trợ AI:",
     "artworkStatusLabel": "Trạng thái bản vẽ:",
     "artworkSaved": "Đã lưu an toàn",
     "editorialNotesLabel": "Ghi Chú Biên Tập & Yêu Cầu Chỉnh Sửa",

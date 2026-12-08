@@ -210,8 +210,8 @@
     "suggestionCard": {
       "status": {
         "Pending": "Chờ quyết định",
-        "Accepted": "Đã Accept",
-        "Rejected": "Đã Reject",
+        "Accepted": "Đã nhận",
+        "Rejected": "Đã bỏ",
         "ChangesRequested": "Yêu cầu sửa"
       },
       "impactDecision": {
@@ -353,7 +353,7 @@
       "graphClose": "Đóng",
       "graphLoading": "Đang tải đồ thị phiên bản AI...",
       "graphEmpty": "Chưa có dữ liệu phiên bản hoặc nháp AI cho khung này.",
-      "graphManualLane": "Dòng chính (Thủ công & Đã dùng)",
+      "graphManualLane": "Dòng chính (thủ công & đã dùng)",
       "graphAiLane": "Dòng nháp AI",
       "graphReferencesTitle": "Ảnh tham khảo (không gắn bước)",
       "graphPixelsInFinal": "Vào bản cuối",
@@ -476,7 +476,7 @@
     },
     "filterAll": "Tất cả",
     "userFallback": "Người dùng ({id}…)",
-    "modalTitle": "Lịch Sử & Nguồn Gốc Nội Dung",
+    "modalTitle": "Lịch sử & nguồn gốc nội dung",
     "closeLabel": "Đóng",
     "currentChapter": "Chương hiện tại",
     "chapterHeader": "Chương {number}: {title}",
@@ -956,7 +956,7 @@
       "imagesLabel": "Ảnh chính của từng panel",
       "noteLabel": "Lý do trả sửa",
       "approve": "Duyệt trang",
-      "requestChanges": "Trả sửa",
+      "requestChanges": "Yêu cầu sửa",
       "approvedToast": "Đã duyệt ảnh AI trang {page}",
       "returnedToast": "Đã trả sửa trang {page}",
       "failed": "Không lưu được quyết định",
@@ -975,7 +975,7 @@
       "submittedHint": "Editor nộp lúc {at}. Duyệt từng trang, hoặc \"Duyệt cả chương\" để duyệt hết và khoá chương.",
       "showPanels": "Xem {count} ảnh panel riêng",
       "notePlaceholder": "Ví dụ: tóc Mai phải màu cam như Model Sheet",
-      "sendReturn": "Gửi trả sửa",
+      "sendReturn": "Yêu cầu sửa",
       "langLabel": "Xem theo ngôn ngữ",
       "langOriginal": "Bản gốc",
       "compositeLabelLang": "Trang hoàn chỉnh, bản {lang}",

@@ -193,7 +193,7 @@
     "subtitle": "Monitor system-wide publishing progress: review completed chapters from Studios, control release schedules, and inspect Series Bibles.",
     "publicCatalog": "Public Catalog",
     "tabAll": "All Series",
-    "tabNeedsReview": "Awaiting Review",
+    "tabNeedsReview": "Awaiting review",
     "tabScheduled": "Scheduled",
     "searchPlaceholder": "Search by series title or Studio...",
     "studioOption": "{name} ({count} series)",

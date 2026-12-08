@@ -219,7 +219,7 @@ describe('App Integration Smoke Test', () => {
     // Phải render Admin Console và System Admin Zone
     await waitFor(
       () => {
-        expect(screen.getByText('PanelForge // Cổng Quản Trị')).toBeInTheDocument();
+        expect(screen.getByText('PanelForge // Cổng quản trị')).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
         // Menu của Admin phải hiện đầy đủ
         expect(screen.getAllByText('Tổng quan').length).toBeGreaterThan(0);

@@ -207,7 +207,7 @@ describe('SeriesPipelineModal - Bật/Tắt stage (Line 210)', () => {
     const trackSelect = await screen.findByLabelText(/Nhánh song song/i);
     fireEvent.change(trackSelect, { target: { value: 'A' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Thay Đổi/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }));
 
     await waitFor(() => {
       expect(pipelineService.updateStage).toHaveBeenCalledWith(

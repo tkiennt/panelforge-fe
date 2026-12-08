@@ -93,7 +93,7 @@
     "handoffLetteringDisabled": "Finish artwork & lettering before submitting for review",
     "handoffLetteringReady": "Submit final draft to Editor at Gate 2",
     "submitting": "Submitting...",
-    "submitForReview": "Submit for Review"
+    "submitForReview": "Submit"
   },
   "radialMenu": {
     "aiTitle": "Generate drawing descriptions for all panels in scene (step 1)",
@@ -212,7 +212,7 @@
     "nextPage": "Next page",
     "panelMode": "Panel Mode",
     "fullPageMode": "Full-Page",
-    "submitReview": "Submit for Review"
+    "submitReview": "Submit"
   },
   "panelLayout": {
     "presetVertical": "Vertical stack (1 strip per panel)",

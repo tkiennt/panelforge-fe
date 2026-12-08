@@ -270,7 +270,7 @@ describe('ReadTab Component', () => {
     expect(objectionEl.className).toContain('border-rose-500');
   });
 
-  it('trạng thái Verified là "Đã xác nhận" và Rejected là "Đã bác"', async () => {
+  it('trạng thái Verified là "Đã xác nhận" và Rejected là "Đã trả về"', async () => {
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
       {
         id: 'cr-verified',
@@ -302,7 +302,7 @@ describe('ReadTab Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Đã xác nhận')).toBeInTheDocument();
-      expect(screen.getByText('Đã bác')).toBeInTheDocument();
+      expect(screen.getByText('Đã trả về')).toBeInTheDocument();
     });
   });
 

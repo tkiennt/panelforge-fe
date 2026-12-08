@@ -120,7 +120,7 @@ describe('PreProductionTab (P11)', () => {
           label: 'Phân công',
           passed: false,
           mandatory: true,
-          statusText: 'Chưa phân công',
+          statusText: 'Chưa giao',
         },
       ],
       blockers: [{

@@ -155,7 +155,7 @@
     "activeTitle": "2FA is active and protecting your account",
     "activeDesc": "Your account is linked with Google / Microsoft Authenticator. Whenever you sign in on a new device, a 6-digit code from the app will be required.",
     "securityStatusLabel": "Security status:",
-    "securityStatusActive": "Enabled (Active)",
+    "securityStatusActive": "On",
     "trustedDeviceLabel": "Trusted device duration:",
     "trustedDeviceValue": "30 days (1 month)",
     "supportedAppsLabel": "Supported apps:",

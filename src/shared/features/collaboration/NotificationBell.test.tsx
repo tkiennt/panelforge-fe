@@ -180,7 +180,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-bell'));
 
     expect(await screen.findByText('Việc của bạn bị trả về')).toBeInTheDocument();
-    expect(screen.getByText('Trả về sửa')).toBeInTheDocument();
+    expect(screen.getByText('Cần sửa')).toBeInTheDocument();
     expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
   });
 

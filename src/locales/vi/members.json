@@ -197,7 +197,7 @@
       "producerTitle": "Producer",
       "producerDesc": "Quản lý Studio: tạo bộ truyện, mời người và giao việc"
     },
-    "cancelBtn": "Huỷ bỏ",
+    "cancelBtn": "Huỷ",
     "submitBtn": "Gửi lời mời",
     "submitting": "Đang gửi...",
     "toastSuccessTitle": "Đã gửi lời mời",

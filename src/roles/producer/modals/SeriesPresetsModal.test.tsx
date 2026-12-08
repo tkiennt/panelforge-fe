@@ -117,7 +117,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     });
     expect(screen.getByText(/chặn duyệt chương/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -148,7 +148,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     fireEvent.change(screen.getByLabelText(/Số ký tự tối đa/i), {
       target: { value: '120' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -182,7 +182,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     fireEvent.change(charSelect, { target: { value: 'char-1' } });
     fireEvent.change(screen.getByLabelText(/Chương chết/i), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText(/Chương hồi sinh/i), { target: { value: '12' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -218,7 +218,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
     fireEvent.change(entrySelect, { target: { value: 'prop-1' } });
     fireEvent.change(screen.getByLabelText(/Xuất hiện từ chương/i), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -270,7 +270,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     fireEvent.click(editButtons[1]);
     expect(screen.getByRole('status')).toHaveTextContent(/Terminology/);
 
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
     expect(screen.getByRole('alert')).toHaveTextContent(/chọn một trong 4 loại luật hợp lệ/i);
     expect(seriesService.updateConsistencyRule).not.toHaveBeenCalled();
   });
@@ -284,7 +284,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
     fireEvent.change(screen.getByLabelText(/Tên Quy Tắc/i), { target: { value: 'Regex sai' } });
     fireEvent.change(screen.getByLabelText(/Mẫu cấm/i), { target: { value: '[abc' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Biểu thức regex không hợp lệ.');

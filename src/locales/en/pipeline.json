@@ -603,7 +603,7 @@
       "description": "Editor or Producer is reviewing and checking against the Bible"
     },
     "ReworkRequired": {
-      "label": "Rework Required",
+      "label": "Rework required",
       "description": "Returned with requested changes (Change Requests)"
     },
     "Approved": {
@@ -620,7 +620,7 @@
       "needs-me": "Needs my action",
       "all": "All",
       "in-progress": "In progress",
-      "review": "Pending review",
+      "review": "Awaiting review",
       "rework": "Rework",
       "blocked": "Blocked",
       "done": "Completed"
@@ -765,7 +765,7 @@
       "trackBadge": "Track {track}",
       "disabledBadge": "Disabled",
       "initialBadge": "Initial",
-      "terminalBadge": "Terminal",
+      "terminalBadge": "Final stage",
       "assignedRole": "Role: {role}",
       "anyRole": "Any role",
       "approvalGateBadge": "Approval Gate (Approve/Reject)",
@@ -795,7 +795,7 @@
       "reader": "Reader & Review",
       "handoff": "Handoff"
     },
-    "startProduction": "Start Production",
+    "startProduction": "Start production",
     "startProductionHint": "Only available when Script and Gate 1 are approved",
     "readiness": {
       "scriptTitle": "Script status",

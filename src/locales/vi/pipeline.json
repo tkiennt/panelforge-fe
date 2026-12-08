@@ -14,7 +14,7 @@
     "title": "Nhiệm vụ",
     "create": "Giao việc mới",
     "assignee": "Người thực hiện",
-    "target": "Mục tiêu (Trang / Khung)",
+    "target": "Mục tiêu (trang / khung)",
     "stage": "Công đoạn phụ trách",
     "dueDate": "Hạn chót",
     "brief": "Yêu cầu chi tiết",
@@ -60,11 +60,11 @@
     "systemNotice": "Thông báo hệ thống",
     "totalStages": "Tổng số Stage",
     "stagesCount": "{count} công đoạn",
-    "approvalGates": "Cổng Phê Duyệt",
+    "approvalGates": "Cổng phê duyệt",
     "gatesCount": "{count} Gate",
     "transitions": "Bước Chuyển (Transitions)",
     "transitionsCount": "{count} luồng",
-    "autoTransition": "Tự Động Sinh Transition",
+    "autoTransition": "Tự động sinh Transition",
     "autoActive": "Đang chạy tự động",
     "stageListTitle": "Các công đoạn",
     "stageListDesc": "Các công đoạn sẽ được thực thi tuần tự từ trên xuống dưới.",
@@ -173,8 +173,8 @@
     "deselectConflicting": "Bỏ chọn các trang bị xung đột",
     "pageOptionAssigned": "— (Đã giao việc ở stage này)",
     "noPagesWarning": "Chương chưa có trang nào. Tạo trang ở Bàn làm việc Artist trước khi giao việc.",
-    "step1SelectPage": "Bước 1: Chọn Trang *",
-    "step2SelectPanel": "Bước 2: Chọn Khung hình *",
+    "step1SelectPage": "Bước 1: chọn trang *",
+    "step2SelectPanel": "Bước 2: chọn khung hình *",
     "panelsCount": "{count} panel",
     "loadingPanels": "Đang tải panel...",
     "noPanelsWarning": "Trang chưa có panel nào. Tạo panel trước khi giao việc.",
@@ -314,7 +314,7 @@
     "inputOutdatedBadge": "Đầu vào đã đổi",
     "reworkRoundWarning": "Ô này đã qua {count} vòng trả sửa",
     "reworkRoundBanner": "Vòng sửa {count}",
-    "boardTitle": "Lưới Giao Việc",
+    "boardTitle": "Lưới giao việc",
     "filterAll": "Tất cả",
     "filterMine": "Của tôi",
     "automationChip": {
@@ -603,7 +603,7 @@
       "description": "Editor hoặc Producer đang xem xét và so sánh với Bible"
     },
     "ReworkRequired": {
-      "label": "Cần sửa đổi",
+      "label": "Cần sửa",
       "description": "Bị trả về kèm yêu cầu sửa (Change Requests)"
     },
     "Approved": {
@@ -620,7 +620,7 @@
       "needs-me": "Cần tôi xử lý",
       "all": "Tất cả",
       "in-progress": "Đang làm",
-      "review": "Chờ xét duyệt",
+      "review": "Chờ duyệt",
       "rework": "Cần sửa",
       "blocked": "Bị chặn",
       "done": "Hoàn tất"
@@ -661,7 +661,7 @@
   },
   "dependencyGraph": {
     "closeLabel": "Đóng sơ đồ phụ thuộc",
-    "title": "Sơ Đồ Quan Hệ Phụ Thuộc",
+    "title": "Sơ đồ quan hệ phụ thuộc",
     "subtitle": "Đồ thị phụ thuộc công việc",
     "legend": "Chú thích:",
     "legendApproved": "Đã duyệt (Đáp ứng)",
@@ -695,7 +695,7 @@
     "blockedDesc": "Chờ {count} việc trước được duyệt.",
     "rulesTitle": "Nguyên tắc xử lý phụ thuộc:",
     "rule1Prefix": "Bạn vẫn có thể",
-    "rule1Action": "Tạo & Giao Việc",
+    "rule1Action": "Tạo & giao việc",
     "rule1Middle": "ngay cả khi tiền đề chưa duyệt, công việc sẽ ở trạng thái chờ và không thể chuyển sang",
     "rule2Prefix": "Mỗi công việc tiền đề chỉ được coi là hoàn tất khi đạt trạng thái",
     "rule2Status": "Đã duyệt",
@@ -733,12 +733,12 @@
       "notFound": "Không tìm thấy cấu hình Pipeline cho Series này.",
       "totalStagesLabel": "Tổng số Stage",
       "stagesCount": "{count} công đoạn",
-      "approvalGatesLabel": "Cổng Phê Duyệt",
+      "approvalGatesLabel": "Cổng phê duyệt",
       "transitionsLabel": "Bước Chuyển (Transitions)",
       "transitionsCount": "{count} luồng",
-      "autoTransitionLabel": "Tự Động Sinh Transition",
+      "autoTransitionLabel": "Tự động sinh Transition",
       "stagesListTitle": "Các công đoạn",
-      "addStageBtn": "Thêm Công Đoạn Mới",
+      "addStageBtn": "Thêm công đoạn mới",
       "thumbnailHint": "Gợi ý: Muốn bỏ Thumbnail: tắt công đoạn rồi bấm Sinh / Đồng bộ ô việc ở lưới.",
       "editStageHeading": "Chỉnh sửa công đoạn: {name}",
       "addStageHeading": "Thêm công đoạn mới vào Pipeline",
@@ -758,14 +758,14 @@
       "enabledLabel": "Bật công đoạn này (Enabled)",
       "enabledHint": "Gợi ý: Truyện trắng đen → tắt Color (hoặc tắt bất kỳ công đoạn không cần thiết mà không phải xoá).",
       "cancelBtn": "Huỷ",
-      "saveChangesBtn": "Lưu Thay Đổi",
-      "confirmAddBtn": "Xác Nhận Thêm",
+      "saveChangesBtn": "Lưu thay đổi",
+      "confirmAddBtn": "Xác nhận thêm",
       "moveUpTitle": "Di chuyển lên trước",
       "moveDownTitle": "Di chuyển xuống sau",
       "trackBadge": "Nhánh {track}",
       "disabledBadge": "Đã tắt",
       "initialBadge": "Khởi Tạo",
-      "terminalBadge": "Hoàn Thành",
+      "terminalBadge": "Bước cuối",
       "assignedRole": "Phụ trách: {role}",
       "anyRole": "Mọi vai trò",
       "approvalGateBadge": "Approval Gate (Duyệt/Từ chối)",
@@ -970,6 +970,6 @@
     }
   },
   "workspace": {
-    "backToOverviewStart": "Về Tổng quan để Bắt đầu SX"
+    "backToOverviewStart": "Về tổng quan để bắt đầu SX"
   }
 }

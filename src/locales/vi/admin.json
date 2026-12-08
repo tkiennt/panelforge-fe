@@ -6,7 +6,7 @@
     "quotaHint": "Để trống để giữ nguyên. Nhập 0 để cấp không giới hạn."
   },
   "dashboard": {
-    "title": "Quản Trị Hệ Thống",
+    "title": "Quản trị hệ thống",
     "subtitle": "Quản lý người dùng, phân quyền vai trò và giám sát tài nguyên",
     "usersTab": "Người dùng",
     "studiosTab": "Danh sách Studio",

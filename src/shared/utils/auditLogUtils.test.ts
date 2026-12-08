@@ -21,7 +21,7 @@ describe('auditLogUtils', () => {
     });
 
     it('chuyển đổi các hành động CRUD cơ bản và ghép tiền tố', () => {
-      expect(formatActionLabel('CREATE')).toBe('Tạo mới');
+      expect(formatActionLabel('CREATE')).toBe('Tạo');
       expect(formatActionLabel('UPDATE')).toBe('Chỉnh sửa');
       expect(formatActionLabel('DELETE')).toBe('Xóa');
       expect(formatActionLabel('ASSIGN_PRODUCER')).toBe('Cấp quyền tạo Studio');

@@ -265,7 +265,7 @@
       "confirmReject": "Confirm Reject",
       "confirmRequestChanges": "Confirm Request Changes",
       "cancel": "Cancel",
-      "requestChanges": "Request Changes",
+      "requestChanges": "Request changes",
       "fallbackUsed": "Answered by the fallback API"
     },
     "panelTools": {
@@ -333,7 +333,7 @@
       "statusQueued": "Queued (#{pos})",
       "statusQueuedNoPos": "Queued",
       "statusRunning": "Generating…",
-      "statusReady": "Pending review",
+      "statusReady": "Awaiting review",
       "statusFailed": "Failed",
       "statusUsed": "Used",
       "statusDiscarded": "Discarded",
@@ -975,7 +975,7 @@
       "submittedHint": "Submitted by the Editor at {at}. Review each page, or \"Approve whole chapter\" to approve all and lock the chapter.",
       "showPanels": "Show {count} separate panel images",
       "notePlaceholder": "For example: Mai's hair must be orange as on the model sheet",
-      "sendReturn": "Send back",
+      "sendReturn": "Request changes",
       "langLabel": "View by language",
       "langOriginal": "Original",
       "compositeLabelLang": "Full page, {lang} edition",
