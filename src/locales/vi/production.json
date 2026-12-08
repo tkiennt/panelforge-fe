@@ -3740,8 +3740,8 @@
       "sendError": "Không thể gửi góp ý",
       "pinAria": "Góp ý #{index} của {author}: {message}"
     },
-    "viewBoardBtn": "Xem bảng phân công",
-    "viewPreBtn": "Xem tiền kỳ"
+    "viewBoardBtn": "Xem bảng việc",
+    "viewPreBtn": "Xem tiền sản xuất"
   },
   "historyDrawer": {
     "title": "Lịch sử · Ch.{number}",
@@ -3814,7 +3814,7 @@
     "exportTitle": "Xuất file",
     "exportBtn": "Tạo gói",
     "openReaderBtn": "Mở trình đọc",
-    "viewBoardBtn": "Xem bảng phân công",
+    "viewBoardBtn": "Xem bảng việc",
     "waitingLockChip": "Chờ chốt"
   },
   "langTab": {

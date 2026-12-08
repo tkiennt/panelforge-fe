@@ -289,7 +289,7 @@
       "pageBadge": "Trang #{number}",
       "description": "Gom dòng chỉ dẫn & thoại theo sau thành cụm, gán lần lượt vào các khung theo thứ tự đọc",
       "sourceScene": "Phân cảnh nguồn:",
-      "analyzingTitle": "Đang phân tích cấu trúc kịch bản và khung trang...",
+      "analyzingTitle": "Đang phân tích kịch bản...",
       "analyzingDesc": "Hệ thống đang rà soát các dòng chỉ dẫn và thoại để gom cụm tối ưu cho trang.",
       "assignedPanelsLabel": "Khung được phân bổ",
       "assignedPanelsCount": "{assigned} / {total} khung",
@@ -305,7 +305,7 @@
       "dialogueFallback": "Lời thoại",
       "directionBadge": "Chỉ dẫn",
       "directionFallback": "(Chỉ dẫn diễn xuất)",
-      "unassignedHeading": "Dòng kịch bản chưa thể gán (vượt số lượng khung)",
+      "unassignedHeading": "Dòng chưa thể gán",
       "applying": "Đang áp dụng...",
       "applyBtn": "Áp dụng phân bổ"
     },

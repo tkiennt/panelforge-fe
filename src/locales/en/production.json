@@ -3740,8 +3740,8 @@
       "sendError": "Could not send the comment",
       "pinAria": "Comment #{index} by {author}: {message}"
     },
-    "viewBoardBtn": "View assignment board",
-    "viewPreBtn": "View pre-production"
+    "viewBoardBtn": "Assignment board",
+    "viewPreBtn": "Pre-production"
   },
   "historyDrawer": {
     "title": "History · Ch.{number}",
@@ -3814,7 +3814,7 @@
     "exportTitle": "Export",
     "exportBtn": "Create package",
     "openReaderBtn": "Open reader",
-    "viewBoardBtn": "View assignment board",
+    "viewBoardBtn": "Assignment board",
     "waitingLockChip": "Waiting to lock"
   },
   "langTab": {

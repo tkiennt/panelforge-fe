@@ -319,7 +319,7 @@
     "headerArtistSubmit": "Submit Concept Art: {name}",
     "headerProducerNewVer": "Create new version: {name}",
     "headerDraftNewVer": "Create new draft: {name}",
-    "titleSubmit": "Submit Concept Art (Model Sheet)",
+    "titleSubmit": "Submit Concept Art",
     "titleResubmit": "Resubmit Concept Art",
     "titleSupersede": "Create Supersede Revision",
     "titleDefault": "Create New Revision",

@@ -289,7 +289,7 @@
       "pageBadge": "Page #{number}",
       "description": "Group stage directions and following dialogue into clusters, then assign sequentially to panels in reading order",
       "sourceScene": "Source scene:",
-      "analyzingTitle": "Analyzing script structure and page panels...",
+      "analyzingTitle": "Analyzing script...",
       "analyzingDesc": "Reviewing stage directions and dialogue lines to group them optimally for the page.",
       "assignedPanelsLabel": "Assigned panels",
       "assignedPanelsCount": "{assigned} / {total} panels",
@@ -305,7 +305,7 @@
       "dialogueFallback": "Dialogue",
       "directionBadge": "Direction",
       "directionFallback": "(Stage direction)",
-      "unassignedHeading": "Unassigned script lines (exceeds panel count)",
+      "unassignedHeading": "Unassigned lines",
       "applying": "Applying...",
       "applyBtn": "Apply assignment"
     },
