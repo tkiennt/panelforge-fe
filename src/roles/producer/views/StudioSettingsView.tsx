@@ -20,6 +20,7 @@ import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota
 import { StudioPublishersPanel } from '../components/StudioPublishersPanel';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
+import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
 
 const SETTINGS_SECTIONS = ['info', 'automation', 'ai', 'publishers', 'audit'] as const;
 type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -446,50 +447,13 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
 
       {section === 'ai' && workspaceId && (
         <div className='space-y-2'>
-          {/* Cấu hình AI sinh ảnh của Studio: loại gói khoá + từ cấm (TASK-425.32 & TASK-425.33) */}
+          {/* AI của Studio: API nhận dữ liệu theo tuyến (plan 24) + từ cấm prompt ảnh (TASK-425.32) */}
           <Panel
             title={t('producer.settings.aiImage.title')}
             note={t('producer.settings.aiImage.note')}
             className='p-4 space-y-3'
           >
-            <div
-              data-testid='studio-ai-key-policy'
-              className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-3 py-2 text-xs text-studio-ink-muted'
-            >
-              <span className='font-semibold text-studio-ink'>
-                {t('producer.settings.aiImage.keyPolicyLabel')}
-              </span>
-              <Badge
-                size='sm'
-                tone={
-                  studioAiConfig?.imageKeyDataUse === 'PaidNoTraining'
-                    ? 'success'
-                    : studioAiConfig?.imageKeyDataUse === 'FreeMayTrain'
-                      ? 'warning'
-                      : 'neutral'
-                }
-                title={
-                  studioAiConfig?.imageKeyDataUse === 'PaidNoTraining'
-                    ? t('producer.settings.aiImage.keyPaidNoTraining')
-                    : studioAiConfig?.imageKeyDataUse === 'FreeMayTrain'
-                      ? t('producer.settings.aiImage.keyFreeMayTrain')
-                      : t('producer.settings.aiImage.keyUndeclared')
-                }
-              >
-                {studioAiConfig?.imageKeyDataUse === 'PaidNoTraining'
-                  ? t('producer.settings.aiImage.keyPaidShort', 'Gói trả phí')
-                  : studioAiConfig?.imageKeyDataUse === 'FreeMayTrain'
-                    ? t('producer.settings.aiImage.keyFreeShort', 'Gói miễn phí')
-                    : t('producer.settings.aiImage.keyUndeclaredShort', 'Chưa khai báo')}
-              </Badge>
-              {studioAiConfig?.imageKeyLogRetentionDays != null && (
-                <span className='text-studio-ink-subtle'>
-                  {t('producer.settings.aiImage.logRetention', {
-                    days: studioAiConfig.imageKeyLogRetentionDays,
-                  })}
-                </span>
-              )}
-            </div>
+            <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
 
             <div className='space-y-1.5'>
               <label

@@ -107,7 +107,9 @@
         "checkAvailFailed": "Không thể kiểm tra điều kiện chạy Trợ lý AI.",
         "pollFailed": "Không thể tải trạng thái lượt chạy.",
         "runFailed": "Không thể chạy Trợ lý AI.",
-        "decideFailed": "Không thể ghi quyết định."
+        "decideFailed": "Không thể ghi quyết định.",
+        "aiNotConfigured": "Admin chưa đặt API AI cho loại việc này. Bạn vẫn có thể soạn tay bình thường.",
+        "providersUnavailable": "API AI chính và dự phòng đều không phản hồi. Hãy thử lại sau ít phút."
       },
       "status": {
         "queued": "Đang xếp hàng…",
@@ -263,7 +265,8 @@
       "confirmReject": "Xác nhận Reject",
       "confirmRequestChanges": "Xác nhận Yêu cầu sửa",
       "cancel": "Huỷ",
-      "requestChanges": "Yêu cầu sửa"
+      "requestChanges": "Yêu cầu sửa",
+      "fallbackUsed": "Đã dùng API dự phòng"
     },
     "panelTools": {
       "title": "AI cho Panel đang chọn",

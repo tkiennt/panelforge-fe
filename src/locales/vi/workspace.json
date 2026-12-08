@@ -2038,7 +2038,18 @@
         "saveBlockedTerms": "Lưu từ cấm",
         "savedToast": "Đã lưu danh sách từ cấm sinh ảnh AI",
         "savedToastDesc": "{count} từ/cụm từ",
-        "saveError": "Không thể lưu danh sách từ cấm"
+        "saveError": "Không thể lưu danh sách từ cấm",
+        "routes": {
+          "title": "API AI mà Studio đang dùng",
+          "primary": "Chính: {name}",
+          "fallback": "Dự phòng: {name}",
+          "notConfigured": "Admin chưa đặt tuyến này",
+          "capability": {
+            "Text": "Chữ",
+            "Image": "Ảnh",
+            "Translation": "Dịch"
+          }
+        }
       }
     }
   },

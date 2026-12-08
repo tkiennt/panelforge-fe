@@ -10,10 +10,10 @@ import { useLocale } from '../resources/resourceFormat';
 import { InfoRow } from './DetailUi';
 import { formatDateTime } from './detailFormat';
 
+// Spec Q50: dịch chỉ qua LLM của tuyến Dịch, tính theo token.
 const providers: { name: TranslationProvider; defaultMeter?: TranslationMeterType }[] = [
-  { name: 'Azure', defaultMeter: 'TranslationCharacters' },
   { name: 'Gemini', defaultMeter: 'TranslationTokens' },
-  { name: 'OpenAI' },
+  { name: 'OpenAI', defaultMeter: 'TranslationTokens' },
 ];
 
 type TranslationResources = Pick<

@@ -535,6 +535,12 @@ export const SuggestionCard: React.FC<Props> = ({
         </div>
       )}
 
+      {s.isFallbackUsed && (
+        <p className='mt-2 text-xs text-studio-ink-subtle'>
+          {t('aiAgents.suggestionCard.fallbackUsed')}
+        </p>
+      )}
+
       {s.hasBlockingFindings && (
         <div className='mt-2 flex items-start gap-1.5 rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700'>
           <MessageSquareWarning size={13} className='mt-0.5 shrink-0' />

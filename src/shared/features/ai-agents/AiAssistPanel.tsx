@@ -229,6 +229,16 @@ function toUiError(e: unknown, fallback: string): UiError {
         message: translate('features.aiAgents.assist.errors.aiDisabled'),
         lockAi: true,
       };
+    case 'AI_NOT_CONFIGURED':
+      return {
+        message: translate('features.aiAgents.assist.errors.aiNotConfigured'),
+        lockAi: true,
+      };
+    case 'AI_PROVIDERS_UNAVAILABLE':
+      return {
+        message: translate('features.aiAgents.assist.errors.providersUnavailable'),
+        lockAi: false,
+      };
     case 'FORBIDDEN':
       return { message: msg, lockAi: false };
     case 'AI_QUOTA_EXCEEDED':

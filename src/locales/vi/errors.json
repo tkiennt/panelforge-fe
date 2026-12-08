@@ -307,7 +307,9 @@
       "emailTemplateSaveFailed": "Không lưu được mẫu email.",
       "emailTemplatePreviewFailed": "Không dựng được bản xem trước.",
       "emailLogsLoadFailed": "Không tải được nhật ký gửi email.",
-      "emailHealthLoadFailed": "Không tải được trạng thái gửi email."
+      "emailHealthLoadFailed": "Không tải được trạng thái gửi email.",
+      "getAiRoutesFailed": "Không thể tải tuyến API AI.",
+      "updateAiRouteFailed": "Không thể lưu tuyến API AI."
     },
     "auth": {
       "unauthorized": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
