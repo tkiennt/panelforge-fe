@@ -456,7 +456,7 @@ describe('NotificationCenterView Component', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Bible đổi — kiểm tra nhất quán')).toBeInTheDocument();
+    expect(await screen.findByText('Bible đổi: kiểm tra nhất quán')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Bible thay đổi ảnh hưởng chương'));
     fireEvent.click(await screen.findByRole('button', { name: /Mở chi tiết công việc/ }));
 

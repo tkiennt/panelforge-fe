@@ -298,7 +298,7 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
       <button
         type='button'
         onClick={onBack}
-        className='focus-ring inline-flex items-center gap-1 rounded text-xs font-semibold text-studio-ink-muted hover:text-studio-ink lg:hidden'
+        className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded text-xs font-semibold text-studio-ink-muted hover:text-studio-ink lg:hidden'
       >
         <ArrowLeft className='size-3.5' aria-hidden='true' />
         {c('backToList')}
@@ -378,7 +378,12 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
           })}
         </dl>
       ) : contextLoading ? (
-        <div className='h-24 animate-pulse rounded-xl bg-studio-paper-warm' aria-hidden='true' />
+        <div
+          role='status'
+          className='h-24 animate-pulse rounded-xl bg-studio-paper-warm'
+        >
+          <span className='sr-only'>{t('common.status.loading', 'Loading details...')}</span>
+        </div>
       ) : null}
 
       {context?.brief && (

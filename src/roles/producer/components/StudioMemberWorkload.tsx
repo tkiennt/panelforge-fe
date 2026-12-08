@@ -200,7 +200,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
 
                 <div className='text-right max-md:col-start-2 max-md:row-start-1'>
                   {m.completionPercent === null ? (
-                    <span className='text-xs text-studio-ink-subtle'>—</span>
+                    <span className='text-xs text-studio-ink-subtle'>-</span>
                   ) : (
                     <>
                       <p

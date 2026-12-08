@@ -280,7 +280,7 @@
       "prevPageRtl": "Prev (RTL)",
       "nextPage": "Next",
       "emptyChapter": "This preview chapter has no page content.",
-      "readingHint": "💡 Use ← → arrow keys to turn pages. Click on a panel to anchor feedback.",
+      "readingHint": "Use ← → arrow keys to turn pages. Click on a panel to anchor feedback.",
       "feedbackHeading": "Submit feedback",
       "scopeLabel": "Feedback scope:",
       "scopeBtnChapter": "Whole Chapter",
@@ -304,7 +304,7 @@
       "feedbackMessagePlaceholder": "e.g., Great character expressions; dialogue in this panel should be placed at the top right...",
       "charCount": "{count} / 2000 characters",
       "submitFeedback": "Send Feedback",
-      "sentFeedbackTitle": "Sent in this session ({count}) — received by Studio"
+      "sentFeedbackTitle": "Sent in this session ({count}), received by Studio"
     },
     "catalog": {
       "genreAll": "All",
@@ -2222,7 +2222,7 @@
     "todos": {
       "reworkLettering": "Rework lettering per Editor request",
       "inProgressLettering": "Lettering in progress",
-      "readyLettering": "Layout approved — ready for lettering",
+      "readyLettering": "Layout approved, ready for lettering",
       "reworkEdition": "Rework {lang} translation per Editor",
       "translateEdition": "Translate {lang}",
       "actionOpen": "Open",

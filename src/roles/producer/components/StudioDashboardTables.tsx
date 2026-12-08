@@ -137,7 +137,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
                   </div>
                 </td>
                 <td className='whitespace-nowrap tabular-nums'>
-                  {r.targetReleaseDate ? formatDate(r.targetReleaseDate) : '—'}
+                  {r.targetReleaseDate ? formatDate(r.targetReleaseDate) : '-'}
                 </td>
                 <td
                   className={`text-right tabular-nums ${r.overdueAssignments > 0 ? 'font-bold text-rose-700' : 'text-studio-ink-subtle'}`}

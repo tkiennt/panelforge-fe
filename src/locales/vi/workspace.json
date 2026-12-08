@@ -280,7 +280,7 @@
       "prevPageRtl": "Trước (RTL)",
       "nextPage": "Tiếp",
       "emptyChapter": "Chương xem thử không có nội dung trang.",
-      "readingHint": "💡 Dùng phím mũi tên ← → trên bàn phím để lật trang. Bấm vào khung tranh để khoanh vùng phản hồi.",
+      "readingHint": "Dùng phím mũi tên ← → trên bàn phím để lật trang. Bấm vào khung tranh để khoanh vùng phản hồi.",
       "feedbackHeading": "Đóng Góp Ý Kiến",
       "scopeLabel": "Phạm vi nhận xét:",
       "scopeBtnChapter": "Toàn Chương",
@@ -304,7 +304,7 @@
       "feedbackMessagePlaceholder": "Ví dụ: Nét vẽ biểu cảm nhân vật rất tốt; Khung này thoại nên đặt góc trên bên phải...",
       "charCount": "{count} / 2000 ký tự",
       "submitFeedback": "Gửi Nhận Xét",
-      "sentFeedbackTitle": "Đã gửi trong phiên này ({count}) — Studio đã nhận"
+      "sentFeedbackTitle": "Đã gửi trong phiên này ({count}), Studio đã nhận"
     },
     "catalog": {
       "genreAll": "Tất cả",
@@ -2222,7 +2222,7 @@
     "todos": {
       "reworkLettering": "Sửa chữ theo yêu cầu của Editor",
       "inProgressLettering": "Đặt chữ đang làm",
-      "readyLettering": "Trang đã duyệt bố cục — có thể đặt chữ",
+      "readyLettering": "Trang đã duyệt bố cục, có thể đặt chữ",
       "reworkEdition": "Sửa bản dịch {lang} theo Editor",
       "translateEdition": "Dịch {lang}",
       "actionOpen": "Mở",
