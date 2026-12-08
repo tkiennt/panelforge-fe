@@ -188,7 +188,7 @@ export interface UpdateWorkspaceSessionPolicyRequest {
   maxConcurrentSessions?: number | null;
 }
 
-export type AiProviderType = 'Gemini' | 'Cloudflare' | 'OpenAI';
+export type AiProviderType = 'Gemini' | 'OpenAI';
 
 export type AiCapability = 'Text' | 'Image' | 'Translation';
 export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
@@ -203,7 +203,6 @@ export interface AiProviderCredentialDto {
   id: string;
   name: string;
   providerType: AiProviderType | string;
-  accountId?: string | null;
   keyHint: string;
   textModel: string;
   imageModel?: string | null;
@@ -263,7 +262,6 @@ export class AiRouteSaveError extends Error {
 export interface CreateAiProviderCredentialRequest {
   name: string;
   providerType: AiProviderType;
-  accountId?: string | null;
   apiKey: string;
   textModel: string;
   imageModel?: string | null;
@@ -274,7 +272,6 @@ export interface CreateAiProviderCredentialRequest {
 
 export interface UpdateAiProviderCredentialRequest {
   name: string;
-  accountId?: string | null;
   apiKey?: string | null;
   textModel: string;
   imageModel?: string | null;
@@ -282,13 +279,6 @@ export interface UpdateAiProviderCredentialRequest {
   dataUse?: AiKeyDataUse | null;
   logRetentionDays?: number | null;
   imageFallbackModel?: string | null;
-}
-
-export interface AiProviderModelDto {
-  id: string;
-  kind: 'text' | 'image' | string;
-  free: boolean;
-  description?: string | null;
 }
 
 /** Cấu hình AI của Studio: công tắc, hạn mức, từ cấm. API theo tuyến nền tảng, Studio chỉ xem `routes`. */
@@ -818,17 +808,6 @@ export const adminService = {
     } catch (error) {
       throw new Error(
         extractError(error, translate('errors.services.admin.deleteAiProviderFailed')),
-      );
-    }
-  },
-
-  getAiProviderModels: async (id: string): Promise<AiProviderModelDto[]> => {
-    try {
-      const response = await axiosClient.get(`/Admin/ai-providers/${id}/models`);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.getAiProviderModelsFailed')),
       );
     }
   },

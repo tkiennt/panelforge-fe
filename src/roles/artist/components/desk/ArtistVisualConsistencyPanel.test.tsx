@@ -104,7 +104,7 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('hiển thị nút Tự kiểm thiết kế với cảnh báo quota 108 neuron, kết quả theo characters[] và lỗi 403', () => {
+  it('hiển thị nút Tự kiểm thiết kế với cảnh báo tốn lượt AI, kết quả theo characters[] và lỗi 403', () => {
     const onSelfCheck = vi.fn();
     const result: ImageConsistencyResultDto = {
       panelId: 'panel-1',
@@ -155,7 +155,7 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
 
     // Không tự chạy
     expect(onSelfCheck).not.toHaveBeenCalled();
-    expect(screen.getByText(/108 neuron Cloudflare/i)).toBeInTheDocument();
+    expect(screen.getByText(/tốn một lượt AI của Studio/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('artist-self-check-vision-btn'));
     expect(onSelfCheck).toHaveBeenCalledWith('panel-1');

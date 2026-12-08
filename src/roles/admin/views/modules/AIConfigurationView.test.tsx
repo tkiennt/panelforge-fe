@@ -20,7 +20,6 @@ vi.mock('@/services/admin.service', async () => {
       createAiProvider: vi.fn(),
       updateAiProvider: vi.fn(),
       deleteAiProvider: vi.fn(),
-      getAiProviderModels: vi.fn(),
       testAiProvider: vi.fn(),
       getAiRoutes: vi.fn(),
       updateAiRoute: vi.fn(),
@@ -37,7 +36,6 @@ const MOCK_PROVIDERS = [
     id: 'cred-gemini-1',
     name: 'Gemini Chính',
     providerType: 'Gemini',
-    accountId: null,
     keyHint: '••••9a1f',
     textModel: 'gemini-3.8-flash',
     imageModel: 'gemini-2.5-flash-image',
@@ -46,13 +44,12 @@ const MOCK_PROVIDERS = [
     createdAt: '2026-11-25T00:00:00Z',
   },
   {
-    id: 'cred-cf-1',
-    name: 'Cloudflare Dự phòng',
-    providerType: 'Cloudflare',
-    accountId: 'cf-acc-123',
+    id: 'cred-oa-1',
+    name: 'OpenAI Dự phòng',
+    providerType: 'OpenAI',
     keyHint: '••••77bc',
-    textModel: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-    imageModel: null,
+    textModel: 'gpt-5-mini',
+    imageModel: 'gpt-image-2',
     isEnabled: true,
     routeUses: [],
     createdAt: '2026-11-25T00:00:00Z',
@@ -127,7 +124,9 @@ describe('AIConfigurationView', () => {
     await screen.findByTestId('ai-studio-daily-image-quota');
     expect(screen.queryByLabelText(/API cho chữ|Text API/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/API cho ảnh|Image API/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/API mặc định cho chữ|Default text API/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/API mặc định cho chữ|Default text API/i),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/Nhà cung cấp dịch/i)).not.toBeInTheDocument();
   });
 
@@ -137,8 +136,7 @@ describe('AIConfigurationView', () => {
 
     expect(await screen.findByText('Gemini Chính')).toBeInTheDocument();
     expect(screen.getByText('••••9a1f')).toBeInTheDocument();
-    expect(screen.getByText('Cloudflare Dự phòng')).toBeInTheDocument();
-    expect(screen.getByText('cf-acc-123')).toBeInTheDocument();
+    expect(screen.getByText('OpenAI Dự phòng')).toBeInTheDocument();
 
     const testButtons = screen.getAllByRole('button', { name: /Kiểm tra|Test/i });
     fireEvent.click(testButtons[0]);
@@ -148,43 +146,39 @@ describe('AIConfigurationView', () => {
     });
   });
 
-  it('bắt buộc Account ID khi thêm API Cloudflare và hiện lỗi 400 nếu key sai', async () => {
+  it('chỉ cho chọn Gemini hoặc OpenAI, OpenAI gửi kèm model ảnh và hiện lỗi 400 nếu key sai', async () => {
     vi.mocked(adminService.createAiProvider).mockRejectedValue(
-      new Error('Cloudflare token không hợp lệ.'),
+      new Error('OpenAI không xác nhận được API key.'),
     );
     renderView();
 
     await screen.findByText('Gemini Chính');
     fireEvent.click(screen.getByRole('button', { name: /Thêm API|Add API/i }));
 
+    const type = screen.getByLabelText(/Loại nhà cung cấp|Provider type/i);
+    expect(Array.from((type as HTMLSelectElement).options).map((o) => o.value)).toEqual([
+      'Gemini',
+      'OpenAI',
+    ]);
     fireEvent.change(screen.getByLabelText(/Tên hiển thị|Display name/i), {
-      target: { value: 'CF Workers Mới' },
+      target: { value: 'OpenAI Mới' },
     });
-    fireEvent.change(screen.getByLabelText(/Loại nhà cung cấp|Provider type/i), {
-      target: { value: 'Cloudflare' },
-    });
+    fireEvent.change(type, { target: { value: 'OpenAI' } });
     fireEvent.change(screen.getByLabelText(/API Key \/ Token/i), {
-      target: { value: 'bad-cf-token' },
+      target: { value: 'bad-oa-key' },
     });
-
-    // Chưa nhập Account ID -> chặn tại client
-    fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
-    expect(adminService.createAiProvider).not.toHaveBeenCalled();
-
-    // Nhập Account ID rồi gửi -> gọi BE và hiện lỗi 400 trong modal
-    fireEvent.change(screen.getByLabelText(/Cloudflare Account ID/i), {
-      target: { value: 'acc-999' },
+    fireEvent.change(screen.getByLabelText(/Model sinh ảnh|Image model/i), {
+      target: { value: 'gpt-image-2' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
 
-    expect(await screen.findByText('Cloudflare token không hợp lệ.')).toBeInTheDocument();
+    expect(await screen.findByText('OpenAI không xác nhận được API key.')).toBeInTheDocument();
     expect(adminService.createAiProvider).toHaveBeenCalledWith({
-      name: 'CF Workers Mới',
-      providerType: 'Cloudflare',
-      accountId: 'acc-999',
-      apiKey: 'bad-cf-token',
-      textModel: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-      imageModel: '@cf/black-forest-labs/flux-1-schnell',
+      name: 'OpenAI Mới',
+      providerType: 'OpenAI',
+      apiKey: 'bad-oa-key',
+      textModel: 'gpt-4.1-mini',
+      imageModel: 'gpt-image-2',
     });
   });
 
@@ -227,80 +221,27 @@ describe('AIConfigurationView', () => {
       target: { value: '   ' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
-    expect(await screen.findByText(/API đang làm tuyến Ảnh nên phải có model ảnh/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/API đang làm tuyến Ảnh nên phải có model ảnh/i),
+    ).toBeInTheDocument();
     expect(adminService.updateAiProvider).not.toHaveBeenCalled();
   });
 
-  it('Modal Sửa API Cloudflare tải model từ GET /models, nhóm Miễn phí (@cf) trước Cần credit, tìm kiếm được và tự rơi về gõ tay khi lỗi', async () => {
-    vi.mocked(adminService.getAiProviderModels).mockResolvedValueOnce([
+  it('đánh dấu API Cloudflare cũ là không còn hỗ trợ', async () => {
+    vi.mocked(adminService.getAiProviders).mockResolvedValue([
+      MOCK_PROVIDERS[0],
       {
-        id: '@hf/nousresearch/hermes-2-pro-mistral-7b',
-        kind: 'text',
-        free: false,
-        description: 'Partner model needing credit',
-      },
-      {
-        id: '@cf/qwen/qwen2.5-coder-32b-instruct',
-        kind: 'text',
-        free: true,
-        description: 'Qwen free coder',
-      },
-      {
-        id: '@cf/black-forest-labs/flux-1-schnell',
-        kind: 'image',
-        free: true,
-        description: 'Fast FLUX image model',
+        ...MOCK_PROVIDERS[1],
+        id: 'cred-cf-old',
+        name: 'Cloudflare cũ',
+        providerType: 'Cloudflare',
       },
     ]);
-    vi.mocked(adminService.updateAiProvider).mockResolvedValue({
-      ...MOCK_PROVIDERS[1],
-      textModel: '@cf/qwen/qwen2.5-coder-32b-instruct',
-      imageModel: '@cf/black-forest-labs/flux-1-schnell',
-    });
-
     renderView();
 
-    await screen.findByText('Cloudflare Dự phòng');
-    const editButtons = screen.getAllByRole('button', { name: /^Sửa$|^Edit$/i });
-    fireEvent.click(editButtons[1]); // Sửa Cloudflare Dự phòng
-
-    await waitFor(() => {
-      expect(adminService.getAiProviderModels).toHaveBeenCalledWith('cred-cf-1');
-    });
-
-    // Mở ô chọn Model văn bản (role=combobox)
-    const textCombo = await screen.findByRole('combobox', { name: /Model văn bản|Text model/i });
-    fireEvent.click(textCombo);
-
-    // Nhóm Miễn phí (@cf) đứng trước nhóm Cần credit trong DOM
-    const listbox = screen.getByRole('listbox');
-    const html = listbox.innerHTML;
-    expect(html.indexOf('Miễn phí (@cf)')).toBeGreaterThan(-1);
-    expect(html.indexOf('Cần credit')).toBeGreaterThan(html.indexOf('Miễn phí (@cf)'));
-
-    // Tìm kiếm theo từ khoá "qwen" và chọn model
-    fireEvent.change(screen.getByPlaceholderText(/Tìm theo mã|Search by model/i), {
-      target: { value: 'qwen' },
-    });
-    expect(screen.queryByText('@hf/nousresearch/hermes-2-pro-mistral-7b')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('option', { name: /qwen2\.5-coder-32b-instruct/i }));
-
-    fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
-    await waitFor(() => {
-      expect(adminService.updateAiProvider).toHaveBeenCalledWith(
-        'cred-cf-1',
-        expect.objectContaining({ textModel: '@cf/qwen/qwen2.5-coder-32b-instruct' }),
-      );
-    });
-
-    // Mở lại khi GET /models lỗi -> vẫn cho gõ tay qua input text
-    vi.mocked(adminService.getAiProviderModels).mockRejectedValueOnce(new Error('Network error'));
-    fireEvent.click(screen.getAllByRole('button', { name: /^Sửa$|^Edit$/i })[1]);
-    expect(
-      await screen.findByText(/Không tải được danh sách model|Could not load model list/i),
-    ).toBeInTheDocument();
-    const fallbackInput = screen.getByLabelText(/Model văn bản|Text model/i);
-    expect(fallbackInput.tagName).toBe('INPUT');
+    await screen.findByText('Cloudflare cũ');
+    expect(screen.getByText(/Cloudflare không còn được hỗ trợ/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/không còn được hỗ trợ/i)).toHaveLength(1);
   });
 
   it('hiển thị cảnh báo đỏ "Lỗi giải mã khóa" khi API mất key ring Data Protection (keyDecryptable = false)', async () => {
@@ -495,6 +436,17 @@ describe('AIConfigurationView', () => {
         createdAt: '2026-11-25T00:00:00Z',
       },
       {
+        id: 'cred-cf-old',
+        name: 'Cloudflare cũ',
+        providerType: 'Cloudflare',
+        keyHint: '••••1111',
+        textModel: '@cf/meta/llama',
+        imageModel: '@cf/flux',
+        isEnabled: true,
+        routeUses: [],
+        createdAt: '2026-11-25T00:00:00Z',
+      },
+      {
         id: 'cred-off',
         name: 'OpenAI Tắt',
         providerType: 'OpenAI',
@@ -513,17 +465,22 @@ describe('AIConfigurationView', () => {
 
     const textPrimary = within(textRow).getByLabelText(/API chính|Primary API/i);
     expect((textPrimary as HTMLSelectElement).value).toBe('cred-gemini-1');
-    expect(optionValues(textPrimary)).toEqual(['', 'cred-gemini-1', 'cred-cf-1']);
-    expect(within(textRow).getByText(/3 lần trong 24 giờ|3 times in 24 hours/i)).toBeInTheDocument();
+    expect(optionValues(textPrimary)).toEqual(['', 'cred-gemini-1', 'cred-oa-1']);
+    expect(
+      within(textRow).getByText(/3 lần trong 24 giờ|3 times in 24 hours/i),
+    ).toBeInTheDocument();
 
-    // Ảnh cần model ảnh; Dịch chỉ nhận Gemini/OpenAI; API hỏng key hoặc đang tắt không xuất hiện
+    // Chỉ Gemini/OpenAI (Cloudflare cũ bị loại); API hỏng key hoặc đang tắt không xuất hiện
     expect(optionValues(within(imageRow).getByLabelText(/API chính|Primary API/i))).toEqual([
       '',
       'cred-gemini-1',
+      'cred-oa-1',
     ]);
-    expect(
-      optionValues(within(translationRow).getByLabelText(/API chính|Primary API/i)),
-    ).toEqual(['', 'cred-gemini-1']);
+    expect(optionValues(within(translationRow).getByLabelText(/API chính|Primary API/i))).toEqual([
+      '',
+      'cred-gemini-1',
+      'cred-oa-1',
+    ]);
     expect(within(imageRow).getByText(/Chưa đặt|Not set/i)).toBeInTheDocument();
   });
 
@@ -555,7 +512,9 @@ describe('AIConfigurationView', () => {
       target: { value: 'cred-gemini-1' },
     });
     fireEvent.click(within(imageRow).getByRole('button', { name: /Lưu tuyến|Save route/i }));
-    expect(await within(imageRow).findByText(/Hãy chọn API chính|Choose a primary API/i)).toBeInTheDocument();
+    expect(
+      await within(imageRow).findByText(/Hãy chọn API chính|Choose a primary API/i),
+    ).toBeInTheDocument();
     expect(adminService.updateAiRoute).not.toHaveBeenCalled();
   });
 
@@ -572,8 +531,14 @@ describe('AIConfigurationView', () => {
     fireEvent.click(within(textRow).getByRole('button', { name: /Lưu tuyến|Save route/i }));
 
     expect(
-      await screen.findByText(/vừa được người khác sửa|Someone else just changed/i, {}, { timeout: 5000 }),
+      await screen.findByText(
+        /vừa được người khác sửa|Someone else just changed/i,
+        {},
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
-    await waitFor(() => expect(adminService.getAiRoutes).toHaveBeenCalledTimes(2), { timeout: 5000 });
+    await waitFor(() => expect(adminService.getAiRoutes).toHaveBeenCalledTimes(2), {
+      timeout: 5000,
+    });
   });
 });

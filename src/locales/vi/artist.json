@@ -1084,7 +1084,7 @@
       "title": "Tự kiểm khung đang chọn",
       "button": "Tự kiểm thiết kế",
       "running": "Đang kiểm Vision...",
-      "quotaHint": "Mỗi lần kiểm tốn quota AI của Studio (~108 neuron Cloudflare), hệ thống không tự chạy — chỉ chạy khi bạn bấm.",
+      "quotaHint": "Mỗi lần kiểm tốn một lượt AI của Studio, hệ thống không tự chạy — chỉ chạy khi bạn bấm.",
       "passedBadge": "Đạt thiết kế",
       "failedBadge": "Phát hiện lệch",
       "skippedBadge": "Bỏ qua",

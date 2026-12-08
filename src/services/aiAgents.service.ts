@@ -250,7 +250,7 @@ export interface ThumbnailSuggestion {
   sha256: string;
   imagePromptRevisionId: string;
   prompt: string;
-  provider: 'Gemini' | 'Cloudflare' | string;
+  provider: 'Gemini' | 'OpenAI' | string;
   model: string;
   referenceEntryIds: string[];
 }
