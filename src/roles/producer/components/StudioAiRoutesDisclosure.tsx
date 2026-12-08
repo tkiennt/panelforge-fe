@@ -20,13 +20,13 @@ export function StudioAiRoutesDisclosure({ routes }: { routes: AiRouteDto[] | un
       <span className='text-studio-ink'>
         {t(fallback ? `${key}.fallback` : `${key}.primary`, { name: api.name })}
       </span>
-      <Badge size='sm' tone={dataUseTone(api)}>
+      <span className='text-xs font-medium text-studio-ink-muted'>
         {api.dataUse === 'PaidNoTraining'
           ? t('producer.settings.aiImage.keyPaidNoTraining')
           : api.dataUse === 'FreeMayTrain'
             ? t('producer.settings.aiImage.keyFreeMayTrain')
             : t('producer.settings.aiImage.keyUndeclared')}
-      </Badge>
+      </span>
       {api.logRetentionDays != null && (
         <span className='text-studio-ink-subtle'>
           {t('producer.settings.aiImage.logRetention', { days: api.logRetentionDays })}

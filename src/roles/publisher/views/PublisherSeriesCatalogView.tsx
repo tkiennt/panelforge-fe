@@ -313,7 +313,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
                     {/* Floating Orange Badge if Chapters need review */}
                     {s.approvedChaptersCount > 0 && (
-                      <div className='absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-studio-accent-hover text-studio-accent-ink font-bold text-xs tracking-wide shadow-md flex items-center gap-1 backdrop-blur-xs'>
+                      <div className='absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-studio-accent-hover text-studio-accent-ink font-bold text-xs tracking-wide shadow-md flex items-center gap-1'>
                         <Clock className='w-3 h-3' />
                         <span>{t('catalog.pendingBadge', { count: s.approvedChaptersCount })}</span>
                       </div>

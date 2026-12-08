@@ -408,9 +408,9 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                             {t('provenance.snapshots.itemTitle', { number: s.snapshotNumber })}
                           </span>
                           {s.isLatest && (
-                            <Badge tone='success' size='sm'>
+                            <span className='text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
                               {t('provenance.snapshots.latestBadge')}
-                            </Badge>
+                            </span>
                           )}
                         </div>
                         <div className='text-xs text-studio-ink-subtle mt-1 flex items-center gap-1.5'>

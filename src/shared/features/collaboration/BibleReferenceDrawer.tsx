@@ -342,7 +342,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                             alt={entry.name}
                             className='w-full h-full object-contain group-hover:scale-102 transition-transform duration-200'
                           />
-                          <div className='absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1.5 backdrop-blur-[1px]'>
+                          <div className='absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1.5'>
                             <Eye className='w-4 h-4' />
                             <span>{t('bibleDrawer.zoomOverlayLabel')}</span>
                           </div>

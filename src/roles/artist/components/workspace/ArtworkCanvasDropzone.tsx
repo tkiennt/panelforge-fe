@@ -211,13 +211,13 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
 
                     {/* Version Badge */}
                     <div className='absolute bottom-2 left-2 z-20'>
-                      <span className='text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-stone-900/80 text-white backdrop-blur-xs'>
+                      <span className='text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-stone-900/80 text-white'>
                         {panel.imageVersion || 'v1.0'}
                       </span>
                     </div>
 
                     {/* Floating Hover Action Bar */}
-                    <div className='absolute inset-0 bg-stone-950/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-1.5 backdrop-blur-2xs z-30'>
+                    <div className='absolute inset-0 bg-stone-950/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-1.5 z-30'>
                       <button
                         type='button'
                         title={t('artworkDropzone.replaceImageTitle')}
@@ -327,7 +327,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
       <div
         data-testid='canvas-zoom-control-bar'
         onClick={(e) => e.stopPropagation()}
-        className='absolute bottom-5 right-5 bg-studio-paper-pure/95 backdrop-blur-xs border border-studio-line rounded-xl p-1.5 shadow-lg flex items-center gap-1 text-studio-ink-muted z-40'
+        className='absolute bottom-5 right-5 bg-studio-paper-pure/95 border border-studio-line rounded-xl p-1.5 shadow-lg flex items-center gap-1 text-studio-ink-muted z-40'
       >
         <button
           type='button'

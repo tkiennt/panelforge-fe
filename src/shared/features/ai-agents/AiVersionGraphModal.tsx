@@ -521,9 +521,9 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                       </span>
                                       <div className='flex flex-wrap items-center gap-1'>
                                         {v.isCurrent && (
-                                          <Badge tone='success' size='sm'>
+                                          <span className='text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
                                             {t('aiAgents.aiImage.graphCurrentBadge')}
-                                          </Badge>
+                                          </span>
                                         )}
                                         {isDirectAi && (
                                           <Badge tone='ai' size='sm'>

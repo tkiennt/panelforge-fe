@@ -241,7 +241,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             }}
             placeholder={t('bible.defineStub.subtitlePlaceholder')}
             data-testid='define-entity-subtitle-input'
-            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus:border-studio-accent disabled:opacity-60'
+            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
           />
         </div>
 
@@ -275,7 +275,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             }}
             placeholder={t('bible.defineStub.descriptionPlaceholder')}
             data-testid='define-entity-description-input'
-            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus:border-studio-accent disabled:opacity-60'
+            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
           />
         </div>
 
@@ -2539,7 +2539,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                                     [field.key]: e.target.value,
                                                   })),
                                                 className:
-                                                  'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line rounded-lg focus:outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-400/20 transition disabled:opacity-60',
+                                                  'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-stone-500 focus:ring-2 focus:ring-stone-400/20 transition disabled:opacity-60',
                                               };
                                               return field.multiline ? (
                                                 <textarea
@@ -2601,7 +2601,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         placeholder: getFieldPlaceholder(field, t) || fieldLabel,
                                         'data-testid': inputId,
                                         className:
-                                          'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line-soft rounded-lg placeholder:text-studio-ink-subtle hover:border-studio-line focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-500/15 transition disabled:opacity-60',
+                                          'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line-soft rounded-lg placeholder:text-studio-ink-subtle hover:border-studio-line focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-orange-400 focus:ring-2 focus:ring-orange-500/15 transition disabled:opacity-60',
                                       };
                                       const onChange = (
                                         e: React.ChangeEvent<
@@ -2812,7 +2812,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             >
                               <Eye className='h-4 w-4' />
                             </span>
-                            <div className='absolute inset-0 flex items-center justify-center gap-1.5 bg-stone-900/35 text-xs font-semibold text-white opacity-0 backdrop-blur-[1px] transition-opacity group-hover:opacity-100'>
+                            <div className='absolute inset-0 flex items-center justify-center gap-1.5 bg-stone-900/35 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100'>
                               <Eye className='w-4 h-4' />
                               <span>
                                 {t(
@@ -3450,7 +3450,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         'bible.detailModal.replyPlaceholder',
                                         'Viết câu trả lời...',
                                       )}
-                                      className='min-w-0 flex-1 px-3 py-1.5 text-xs bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:ring-1 focus:ring-studio-accent'
+                                      className='min-w-0 flex-1 px-3 py-1.5 text-xs bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent'
                                       data-testid={`reply-input-${c.id}`}
                                     />
                                     <button
@@ -3490,7 +3490,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               'bible.detailModal.newCommentPlaceholder',
                               'Thêm nhận xét về bản vẽ Concept Art...',
                             )}
-                            className='min-w-0 flex-1 px-3 py-2 text-xs bg-studio-paper-warm hover:bg-studio-paper-pure border border-studio-line-soft rounded-xl focus:outline-none focus:ring-1 focus:ring-studio-accent transition'
+                            className='min-w-0 flex-1 px-3 py-2 text-xs bg-studio-paper-warm hover:bg-studio-paper-pure border border-studio-line-soft rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent transition'
                             data-testid='create-concept-comment-input'
                           />
                           <button
@@ -3649,7 +3649,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   e.target.value as 'desc' | 'name' | 'subtitle' | 'attributes' | 'all',
                 )
               }
-              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus:border-amber-500'
+              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-amber-500'
             >
               <option value='desc'>{t('bible.detailModal.requestInfoFieldDesc')}</option>
               <option value='name'>{t('bible.detailModal.requestInfoFieldName')}</option>
@@ -3669,7 +3669,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               value={requestInfoNote}
               onChange={(e) => setRequestInfoNote(e.target.value)}
               placeholder={t('bible.detailModal.requestInfoNotePlaceholder')}
-              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus:border-amber-500'
+              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-amber-500'
             />
           </div>
         </div>

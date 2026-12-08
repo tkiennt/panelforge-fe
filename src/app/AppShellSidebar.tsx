@@ -612,7 +612,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     for (const candidate of candidates) {
       if (!candidate) continue;
       const lower = String(candidate).trim().toLowerCase();
-      if (profileAppearance && lower === 'administrator') return 'admin';
+      if (lower === 'administrator') return 'admin';
       if (KNOWN_ROLE_KEYS.has(lower)) return lower;
     }
     if (location.pathname.includes('/artist')) return 'artist';

@@ -508,9 +508,9 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 <span className='font-mono text-studio-ink'>
                   {h.bankName} • {h.accountNo} • {h.accountName}
                   {i === 0 && (
-                    <Badge tone='success' className='ml-2 font-sans font-semibold'>
+                    <span className='ml-2 font-sans text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
                       {t('bank.historyCurrent')}
-                    </Badge>
+                    </span>
                   )}
                 </span>
                 <span className='text-studio-ink-subtle'>

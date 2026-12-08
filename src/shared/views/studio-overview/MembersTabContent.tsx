@@ -199,9 +199,10 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                           {t('members.crewTab.statusPending')}
                         </Badge>
                       ) : (
-                        <Badge tone='success' size='sm' dot>
+                        <span className='inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                          <span className='size-1.5 rounded-full bg-emerald-500' aria-hidden='true' />
                           {t('members.crewTab.statusActive')}
-                        </Badge>
+                        </span>
                       )}
                       {member.invitationEmailSent === false && (
                         <Badge
