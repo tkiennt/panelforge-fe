@@ -96,8 +96,8 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(seriesService.getMySeries).toHaveBeenCalledWith('w1');
     const s1 = await screen.findByTestId('studio-series-s1');
     const s2 = screen.getByTestId('studio-series-s2');
-    expect(within(s1).getByTestId('studio-series-role-s1')).toHaveTextContent(/Artist|Họa sĩ/i);
-    expect(within(s2).getByTestId('studio-series-role-s2')).not.toHaveTextContent(/Artist|Họa sĩ/i);
+    expect(within(s1).getByTestId('studio-series-role-s1')).toHaveTextContent(/Artist|H(ọa|oạ) sĩ/i);
+    expect(within(s2).getByTestId('studio-series-role-s2')).not.toHaveTextContent(/Artist|H(ọa|oạ) sĩ/i);
     expect(within(s1).getByTestId('stage-stack-track')).toBeInTheDocument();
     expect(screen.getByTestId('studio-my-roles').textContent?.match(/×1/g)).toHaveLength(2);
 
