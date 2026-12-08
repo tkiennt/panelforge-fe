@@ -13,14 +13,14 @@ import type { ShowToast } from './AiProvidersPanel';
 
 const CAPABILITIES: AiCapability[] = ['Text', 'Image', 'Translation'];
 
-/** Tuyến Dịch chỉ chạy qua LLM Gemini/OpenAI (spec Q50, bỏ Azure). */
-const TRANSLATION_PROVIDER_TYPES = new Set(['Gemini', 'OpenAI']);
+/** Nền tảng chỉ dùng Gemini (chính) và OpenAI (dự phòng); API Cloudflare cũ không đặt vào tuyến được (plan 24). */
+const ROUTE_PROVIDER_TYPES = new Set(['Gemini', 'OpenAI']);
 
-/** API dùng được cho tuyến: đang bật, key giải mã được, có model đúng loại việc. Khớp kiểm tra 400 của BE. */
+/** API dùng được cho tuyến: đang bật, key giải mã được, đúng nhà cung cấp, có model đúng loại việc. Khớp kiểm tra 400 của BE. */
 export function isEligibleForRoute(p: AiProviderCredentialDto, capability: AiCapability): boolean {
-  if (!p.isEnabled || p.keyDecryptable === false) return false;
+  if (!p.isEnabled || p.keyDecryptable === false || !ROUTE_PROVIDER_TYPES.has(p.providerType))
+    return false;
   if (capability === 'Image') return !!p.imageModel?.trim();
-  if (capability === 'Translation') return TRANSLATION_PROVIDER_TYPES.has(p.providerType);
   return !!p.textModel?.trim();
 }
 
@@ -125,7 +125,11 @@ const RouteRow: React.FC<{
       </p>
 
       <div className='mt-3 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 items-end'>
-        <AdminField label={t('admin.aiConfig.routes.primaryLabel')} htmlFor={primarySelectId} required>
+        <AdminField
+          label={t('admin.aiConfig.routes.primaryLabel')}
+          htmlFor={primarySelectId}
+          required
+        >
           <select
             id={primarySelectId}
             value={primaryId}

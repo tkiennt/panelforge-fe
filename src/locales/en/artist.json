@@ -1084,7 +1084,7 @@
       "title": "Self-check selected panel",
       "button": "Self-check design",
       "running": "Running Vision check...",
-      "quotaHint": "Each check uses Studio AI quota (~108 Cloudflare neurons). It never auto-runs — only when you click.",
+      "quotaHint": "Each check uses one Studio AI call. It never auto-runs — only when you click.",
       "passedBadge": "Matches design",
       "failedBadge": "Mismatch detected",
       "skippedBadge": "Skipped",

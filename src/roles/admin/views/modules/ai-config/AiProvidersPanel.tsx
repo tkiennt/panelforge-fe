@@ -1,11 +1,10 @@
-import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react';
-import { AlertCircle, ChevronDown, FlaskConical, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { AlertCircle, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   adminService,
   type AiCapability,
   type AiKeyDataUse,
   type AiProviderCredentialDto,
-  type AiProviderModelDto,
   type AiProviderType,
   type CreateAiProviderCredentialRequest,
 } from '@/services/admin.service';
@@ -28,183 +27,17 @@ const usesRoute = (p: AiProviderCredentialDto, capability: AiCapability) =>
 
 const DEFAULT_TEXT_MODEL: Record<AiProviderType, string> = {
   Gemini: 'gemini-3.8-flash',
-  Cloudflare: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
   OpenAI: 'gpt-4.1-mini',
 };
 
 const DEFAULT_IMAGE_PLACEHOLDER: Record<AiProviderType, string> = {
   Gemini: 'gemini-2.5-flash-image',
-  Cloudflare: '@cf/black-forest-labs/flux-1-schnell',
-  OpenAI: '',
+  OpenAI: 'gpt-image-2',
 };
 
-const ModelCostTag: React.FC<{ modelId: string }> = ({ modelId }) => {
-  const { t } = useTranslation();
-  const isFree = modelId.startsWith('@cf/');
-  return (
-    <AdminBadge tone={isFree ? 'success' : 'warning'} className='shrink-0 whitespace-nowrap'>
-      {isFree
-        ? t('admin.aiConfig.providers.modelBadgeFree')
-        : t('admin.aiConfig.providers.modelBadgePaid')}
-    </AdminBadge>
-  );
-};
-
-const CloudflareModelPicker: React.FC<{
-  id: string;
-  value: string;
-  options: AiProviderModelDto[];
-  allowEmpty?: boolean;
-  placeholder?: string;
-  onChange: (next: string) => void;
-}> = ({ id, value, options, allowEmpty, placeholder, onChange }) => {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const wrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onMouseDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onMouseDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
-
-  const q = query.trim().toLowerCase();
-  const matches = options.filter(
-    (m) =>
-      !q ||
-      m.id.toLowerCase().includes(q) ||
-      (m.description && m.description.toLowerCase().includes(q)),
-  );
-  const freeList = matches.filter((m) => m.free);
-  const paidList = matches.filter((m) => !m.free);
-  const trimmedCustom = query.trim();
-  const hasExactMatch = options.some((m) => m.id === trimmedCustom);
-
-  const pick = (next: string) => {
-    onChange(next);
-    setOpen(false);
-    setQuery('');
-  };
-
-  const renderGroup = (label: string, items: AiProviderModelDto[]) =>
-    items.length > 0 ? (
-      <div>
-        <div className='px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-admin-muted bg-admin-subtle border-y border-admin-line'>
-          {label}
-        </div>
-        {items.map((m) => (
-          <button
-            key={m.id}
-            type='button'
-            role='option'
-            aria-selected={value === m.id}
-            onClick={() => pick(m.id)}
-            className={cn(
-              'w-full text-left px-3 py-2 text-xs hover:bg-admin-hover transition-colors cursor-pointer',
-              value === m.id && 'bg-admin-accent-soft',
-            )}
-          >
-            <div className='flex items-center justify-between gap-2'>
-              <span className='font-mono font-medium text-admin-ink-strong break-all'>{m.id}</span>
-              <AdminBadge
-                tone={m.free ? 'success' : 'warning'}
-                className='shrink-0 whitespace-nowrap'
-              >
-                {m.free
-                  ? t('admin.aiConfig.providers.modelBadgeFree')
-                  : t('admin.aiConfig.providers.modelBadgePaid')}
-              </AdminBadge>
-            </div>
-            {m.description && (
-              <div className='mt-0.5 text-admin-muted line-clamp-1'>{m.description}</div>
-            )}
-          </button>
-        ))}
-      </div>
-    ) : null;
-
-  return (
-    <div ref={wrapRef} className='relative'>
-      <button
-        id={id}
-        type='button'
-        role='combobox'
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className={cn(
-          adminFieldClass,
-          'flex items-center justify-between gap-2 text-left cursor-pointer',
-        )}
-      >
-        <span className={cn('truncate font-mono text-xs', !value && 'text-admin-muted font-sans')}>
-          {value || placeholder || t('admin.aiConfig.providers.modelClearImage')}
-        </span>
-        <ChevronDown className='w-4 h-4 shrink-0 text-admin-muted' aria-hidden />
-      </button>
-
-      {open && (
-        <div className='absolute left-0 right-0 z-30 mt-1 rounded-xl border border-admin-line bg-admin-card shadow-lg overflow-hidden'>
-          <div className='p-2 border-b border-admin-line flex items-center gap-2 bg-admin-field'>
-            <Search className='w-4 h-4 text-admin-muted shrink-0' aria-hidden />
-            <input
-              type='text'
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('admin.aiConfig.providers.modelSearchPlaceholder')}
-              className='w-full bg-transparent text-xs text-admin-ink focus:outline-none'
-            />
-          </div>
-          <div role='listbox' className='max-h-60 overflow-y-auto'>
-            {allowEmpty && !q && (
-              <button
-                type='button'
-                role='option'
-                aria-selected={value === ''}
-                onClick={() => pick('')}
-                className={cn(
-                  'w-full text-left px-3 py-2 text-xs text-admin-muted hover:bg-admin-hover cursor-pointer',
-                  value === '' && 'bg-admin-accent-soft text-admin-ink-strong font-medium',
-                )}
-              >
-                {t('admin.aiConfig.providers.modelClearImage')}
-              </button>
-            )}
-            {renderGroup(t('admin.aiConfig.providers.modelGroupFree'), freeList)}
-            {renderGroup(t('admin.aiConfig.providers.modelGroupPaid'), paidList)}
-            {freeList.length === 0 && paidList.length === 0 && (
-              <div className='px-3 py-3 text-xs text-admin-muted text-center'>
-                {t('admin.aiConfig.providers.modelNoMatch')}
-              </div>
-            )}
-            {trimmedCustom && !hasExactMatch && (
-              <button
-                type='button'
-                onClick={() => pick(trimmedCustom)}
-                className='w-full text-left px-3 py-2 text-xs font-mono border-t border-admin-line text-admin-accent-text hover:bg-admin-hover cursor-pointer'
-              >
-                {t('admin.aiConfig.providers.modelUseCustom', { value: trimmedCustom })}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
+/** API Cloudflare khai báo trước khi nền tảng chỉ còn Gemini/OpenAI: tuyến bỏ qua, Admin chỉ còn xoá được. */
+const isLegacyProvider = (p: AiProviderCredentialDto) =>
+  p.providerType !== 'Gemini' && p.providerType !== 'OpenAI';
 
 /* API AI dùng chung của nền tảng: thêm, sửa, thử key, xoá. Tuyến đặt ở tab Tuyến & dự phòng. */
 export const AiProvidersPanel: React.FC<{
@@ -225,7 +58,6 @@ export const AiProvidersPanel: React.FC<{
 
   const [name, setName] = useState('');
   const [providerType, setProviderType] = useState<AiProviderType>('Gemini');
-  const [accountId, setAccountId] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [textModel, setTextModel] = useState(DEFAULT_TEXT_MODEL.Gemini);
   const [imageModel, setImageModel] = useState('');
@@ -235,7 +67,6 @@ export const AiProvidersPanel: React.FC<{
   const [isEnabled, setIsEnabled] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
-    accountId?: string;
     apiKey?: string;
     textModel?: string;
     imageModel?: string;
@@ -243,29 +74,9 @@ export const AiProvidersPanel: React.FC<{
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const [cfModels, setCfModels] = useState<AiProviderModelDto[]>([]);
-  const [cfModelsLoading, setCfModelsLoading] = useState(false);
-  const [cfModelsError, setCfModelsError] = useState(false);
-
-  const loadCloudflareModels = useCallback(async (credentialId: string) => {
-    if (!adminService.getAiProviderModels) return;
-    setCfModelsLoading(true);
-    setCfModelsError(false);
-    try {
-      const list = await adminService.getAiProviderModels(credentialId);
-      setCfModels(list || []);
-    } catch {
-      setCfModels([]);
-      setCfModelsError(true);
-    } finally {
-      setCfModelsLoading(false);
-    }
-  }, []);
-
   const openAdd = () => {
     setName('');
     setProviderType('Gemini');
-    setAccountId('');
     setApiKey('');
     setTextModel(DEFAULT_TEXT_MODEL.Gemini);
     setImageModel('');
@@ -275,19 +86,12 @@ export const AiProvidersPanel: React.FC<{
     setIsEnabled(true);
     setFieldErrors({});
     setSubmitError(null);
-    setCfModels([]);
-    setCfModelsError(false);
     setModal({ kind: 'add' });
   };
 
   const openEdit = (item: AiProviderCredentialDto) => {
-    const type =
-      item.providerType === 'Cloudflare' || item.providerType === 'OpenAI'
-        ? item.providerType
-        : 'Gemini';
     setName(item.name);
-    setProviderType(type);
-    setAccountId(item.accountId ?? '');
+    setProviderType(item.providerType === 'OpenAI' ? 'OpenAI' : 'Gemini');
     setApiKey('');
     setTextModel(item.textModel);
     setImageModel(item.imageModel ?? '');
@@ -297,12 +101,7 @@ export const AiProvidersPanel: React.FC<{
     setIsEnabled(item.isEnabled);
     setFieldErrors({});
     setSubmitError(null);
-    setCfModels([]);
-    setCfModelsError(false);
     setModal({ kind: 'edit', item });
-    if (type === 'Cloudflare' && item.keyDecryptable !== false) {
-      loadCloudflareModels(item.id);
-    }
   };
 
   const handleTypeChange = (next: AiProviderType) => {
@@ -312,13 +111,7 @@ export const AiProvidersPanel: React.FC<{
     if (!textModel.trim() || textModel === prevDefaultText) {
       setTextModel(DEFAULT_TEXT_MODEL[next]);
     }
-    if (next === 'OpenAI') {
-      setImageModel('');
-    } else if (next === 'Cloudflare' && (!imageModel.trim() || imageModel === prevDefaultImg)) {
-      setImageModel(DEFAULT_IMAGE_PLACEHOLDER.Cloudflare);
-    } else if (next === 'Gemini' && imageModel === DEFAULT_IMAGE_PLACEHOLDER.Cloudflare) {
-      setImageModel('');
-    }
+    if (imageModel === prevDefaultImg) setImageModel('');
   };
 
   const handleSubmitModal = async (e: React.FormEvent) => {
@@ -328,9 +121,6 @@ export const AiProvidersPanel: React.FC<{
     const errs: typeof fieldErrors = {};
     if (!name.trim() || name.trim().length > 100) {
       errs.name = t('admin.aiConfig.providers.validationName');
-    }
-    if (providerType === 'Cloudflare' && !accountId.trim()) {
-      errs.accountId = t('admin.aiConfig.providers.validationAccountId');
     }
     const trimmedKey = apiKey.trim();
     if (modal.kind === 'add' && !trimmedKey) {
@@ -352,10 +142,8 @@ export const AiProvidersPanel: React.FC<{
 
     setSubmitting(true);
     try {
-      const cleanAccount = providerType === 'Cloudflare' ? accountId.trim() || null : null;
-      // OpenAI chỉ dùng cho văn bản/dịch: không gửi model ảnh hay model ảnh dự phòng.
-      const cleanImage = providerType === 'OpenAI' ? null : imageModel.trim() || null;
-      const cleanFallback = providerType === 'OpenAI' ? null : imageFallbackModel.trim() || null;
+      const cleanImage = imageModel.trim() || null;
+      const cleanFallback = imageFallbackModel.trim() || null;
       const parsedRetention =
         logRetentionDays.trim() !== '' && Number.isFinite(Number(logRetentionDays))
           ? Math.max(0, Math.floor(Number(logRetentionDays)))
@@ -364,7 +152,6 @@ export const AiProvidersPanel: React.FC<{
         const createPayload: CreateAiProviderCredentialRequest = {
           name: name.trim(),
           providerType,
-          accountId: cleanAccount,
           apiKey: apiKey.trim(),
           textModel: textModel.trim(),
           imageModel: cleanImage,
@@ -374,14 +161,13 @@ export const AiProvidersPanel: React.FC<{
         };
         const created = await adminService.createAiProvider(createPayload);
         setApiKey('');
-            setModal(null);
+        setModal(null);
 
         showToast(t('admin.aiConfig.providers.createSuccess', { name: created.name }));
         onMutated();
       } else {
         const updated = await adminService.updateAiProvider(modal.item.id, {
           name: name.trim(),
-          accountId: cleanAccount,
           apiKey: apiKey.trim() || null,
           textModel: textModel.trim(),
           imageModel: cleanImage,
@@ -499,15 +285,12 @@ export const AiProvidersPanel: React.FC<{
                       </div>
                     </td>
                     <td className={adminTable.td}>
-                      <AdminBadge tone={p.providerType === 'Cloudflare' ? 'info' : 'accent'}>
+                      <AdminBadge tone={isLegacyProvider(p) ? 'warning' : 'accent'}>
                         {p.providerType}
                       </AdminBadge>
-                      {p.accountId && (
-                        <div
-                          className='mt-1 text-xs text-admin-muted font-mono truncate max-w-[160px]'
-                          title={p.accountId}
-                        >
-                          {p.accountId}
+                      {isLegacyProvider(p) && (
+                        <div className='mt-1 text-xs text-admin-muted'>
+                          {t('admin.aiConfig.providers.legacyProvider')}
                         </div>
                       )}
                     </td>
@@ -533,7 +316,9 @@ export const AiProvidersPanel: React.FC<{
                                 u.isFallback
                                   ? 'admin.aiConfig.providers.routeUseFallback'
                                   : 'admin.aiConfig.providers.routeUsePrimary',
-                                { capability: t(`admin.aiConfig.routes.capability.${u.capability}`) },
+                                {
+                                  capability: t(`admin.aiConfig.routes.capability.${u.capability}`),
+                                },
                               )}
                             </AdminBadge>
                           ))}
@@ -665,30 +450,10 @@ export const AiProvidersPanel: React.FC<{
                   className={adminFieldClass}
                 >
                   <option value='Gemini'>Gemini</option>
-                  <option value='Cloudflare'>Cloudflare</option>
                   <option value='OpenAI'>OpenAI (ChatGPT)</option>
                 </select>
               </AdminField>
             </div>
-
-            {providerType === 'Cloudflare' && (
-              <AdminField
-                label={t('admin.aiConfig.providers.fieldAccountId')}
-                htmlFor='aip-account-id'
-                required
-                hint={t('admin.aiConfig.providers.fieldAccountIdHint')}
-                error={fieldErrors.accountId}
-              >
-                <input
-                  id='aip-account-id'
-                  type='text'
-                  maxLength={100}
-                  value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                  className={cn(adminFieldClass, 'font-mono')}
-                />
-              </AdminField>
-            )}
 
             <AdminField
               label={t('admin.aiConfig.providers.fieldApiKey')}
@@ -716,18 +481,6 @@ export const AiProvidersPanel: React.FC<{
               />
             </AdminField>
 
-            {modal.kind === 'edit' && providerType === 'Cloudflare' && cfModelsLoading && (
-              <p className='text-xs text-admin-muted'>
-                {t('admin.aiConfig.providers.modelLoading')}
-              </p>
-            )}
-
-            {modal.kind === 'edit' && providerType === 'Cloudflare' && cfModelsError && (
-              <p className='text-xs text-amber-800'>
-                {t('admin.aiConfig.providers.modelLoadFallback')}
-              </p>
-            )}
-
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <AdminField
                 label={t('admin.aiConfig.providers.fieldTextModel')}
@@ -735,65 +488,34 @@ export const AiProvidersPanel: React.FC<{
                 required
                 error={fieldErrors.textModel}
               >
-                {modal.kind === 'edit' &&
-                providerType === 'Cloudflare' &&
-                !cfModelsLoading &&
-                !cfModelsError &&
-                cfModels.some((m) => m.kind === 'text') ? (
-                  <CloudflareModelPicker
-                    id='aip-text-model'
-                    value={textModel}
-                    options={cfModels.filter((m) => m.kind === 'text')}
-                    placeholder={DEFAULT_TEXT_MODEL.Cloudflare}
-                    onChange={setTextModel}
-                  />
-                ) : (
-                  <input
-                    id='aip-text-model'
-                    type='text'
-                    maxLength={200}
-                    value={textModel}
-                    onChange={(e) => setTextModel(e.target.value)}
-                    placeholder={DEFAULT_TEXT_MODEL[providerType]}
-                    className={cn(adminFieldClass, 'font-mono')}
-                  />
-                )}
+                <input
+                  id='aip-text-model'
+                  type='text'
+                  maxLength={200}
+                  value={textModel}
+                  onChange={(e) => setTextModel(e.target.value)}
+                  placeholder={DEFAULT_TEXT_MODEL[providerType]}
+                  className={cn(adminFieldClass, 'font-mono')}
+                />
               </AdminField>
 
-              {providerType !== 'OpenAI' && (
-                <AdminField
-                  label={t('admin.aiConfig.providers.fieldImageModel')}
-                  htmlFor='aip-image-model'
-                  required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
-                  hint={t('admin.aiConfig.providers.fieldImageModelHint')}
-                  error={fieldErrors.imageModel}
-                >
-                  {modal.kind === 'edit' &&
-                  providerType === 'Cloudflare' &&
-                  !cfModelsLoading &&
-                  !cfModelsError &&
-                  cfModels.some((m) => m.kind === 'image') ? (
-                    <CloudflareModelPicker
-                      id='aip-image-model'
-                      value={imageModel}
-                      allowEmpty={!usesRoute(modal.item, 'Image')}
-                      options={cfModels.filter((m) => m.kind === 'image')}
-                      placeholder={DEFAULT_IMAGE_PLACEHOLDER.Cloudflare}
-                      onChange={setImageModel}
-                    />
-                  ) : (
-                    <input
-                      id='aip-image-model'
-                      type='text'
-                      maxLength={200}
-                      value={imageModel}
-                      onChange={(e) => setImageModel(e.target.value)}
-                      placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
-                      className={cn(adminFieldClass, 'font-mono')}
-                    />
-                  )}
-                </AdminField>
-              )}
+              <AdminField
+                label={t('admin.aiConfig.providers.fieldImageModel')}
+                htmlFor='aip-image-model'
+                required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
+                hint={t('admin.aiConfig.providers.fieldImageModelHint')}
+                error={fieldErrors.imageModel}
+              >
+                <input
+                  id='aip-image-model'
+                  type='text'
+                  maxLength={200}
+                  value={imageModel}
+                  onChange={(e) => setImageModel(e.target.value)}
+                  placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
+                  className={cn(adminFieldClass, 'font-mono')}
+                />
+              </AdminField>
             </div>
 
             {/* TASK-425.33 & TASK-425.34: Model dự phòng + Loại gói dữ liệu (NDA) + Số ngày lưu log */}
@@ -831,7 +553,9 @@ export const AiProvidersPanel: React.FC<{
                 >
                   <option value='Unknown'>{t('admin.aiConfig.providers.dataUseUnknown')}</option>
                   <option value='FreeMayTrain'>{t('admin.aiConfig.providers.dataUseFree')}</option>
-                  <option value='PaidNoTraining'>{t('admin.aiConfig.providers.dataUsePaid')}</option>
+                  <option value='PaidNoTraining'>
+                    {t('admin.aiConfig.providers.dataUsePaid')}
+                  </option>
                 </select>
               </AdminField>
 
@@ -853,13 +577,6 @@ export const AiProvidersPanel: React.FC<{
                 />
               </AdminField>
             </div>
-
-            {providerType === 'Cloudflare' && (
-              <div className='space-y-1 text-xs text-admin-muted'>
-                {modal.kind === 'add' && <p>{t('admin.aiConfig.providers.cfAddDefaultNote')}</p>}
-                <p>{t('admin.aiConfig.providers.cfNeuronNote')}</p>
-              </div>
-            )}
 
             {modal.kind === 'edit' &&
               (() => {
