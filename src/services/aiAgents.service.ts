@@ -404,6 +404,8 @@ export interface AiSuggestionDto {
   canDecide?: boolean;
   /** BE tính: vai trò của người đang xem được phép Accept loại đề xuất này (còn Pending). */
   canAccept?: boolean;
+  /** Plan 24: lượt AI này do API dự phòng trả lời (API chính lỗi hoặc hết hạn mức). */
+  isFallbackUsed?: boolean;
 }
 export interface AiRunDto {
   id: string;
@@ -655,7 +657,7 @@ function toError(error: any, fallback: string): AiApiError {
   const code =
     data?.code || (status === 403 ? 'FORBIDDEN' : status === 409 ? 'CONFLICT' : undefined);
   // Lỗi kỹ thuật của provider/model không có ích cho người dùng; riêng lỗi rút gọn đã có hướng dẫn cụ thể.
-  if (code === 'AI_UNAVAILABLE') {
+  if (code === 'AI_UNAVAILABLE' || code === 'AI_PROVIDERS_UNAVAILABLE') {
     return new AiApiError(translate('errors.services.aiAgents.busy'), code, status);
   }
   if (code === 'AI_INVALID_OUTPUT' && !serverMsg.startsWith('AI chưa rút gọn')) {

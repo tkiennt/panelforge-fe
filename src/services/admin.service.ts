@@ -1,16 +1,6 @@
 // src/services/admin.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
-import type { TranslationMeterType, TranslationProvider } from './quota.service';
-import type { TranslationProviderHealthDto } from './series.service';
-
-export interface AdminTranslationProviderDto {
-  provider: TranslationProvider;
-  enabled: boolean;
-  secretConfigured: boolean;
-  available: boolean;
-  meter: TranslationMeterType | null;
-}
 
 export interface AdminUserItem {
   id: string;
@@ -200,6 +190,15 @@ export interface UpdateWorkspaceSessionPolicyRequest {
 
 export type AiProviderType = 'Gemini' | 'Cloudflare' | 'OpenAI';
 
+export type AiCapability = 'Text' | 'Image' | 'Translation';
+export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+
+/** Tuyến đang dùng một API (plan 24). API còn trong tuyến thì không tắt hay xoá được. */
+export interface AiRouteUseDto {
+  capability: AiCapability;
+  isFallback: boolean;
+}
+
 export interface AiProviderCredentialDto {
   id: string;
   name: string;
@@ -209,17 +208,56 @@ export interface AiProviderCredentialDto {
   textModel: string;
   imageModel?: string | null;
   isEnabled: boolean;
-  workspaceCount: number;
+  routeUses: AiRouteUseDto[];
   createdAt: string;
   updatedAt?: string | null;
-  isDefaultText?: boolean;
-  isDefaultImage?: boolean;
   keyDecryptable?: boolean;
   /** TASK-425.33: loại gói & số ngày lưu log. */
-  dataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+  dataUse?: AiKeyDataUse;
   logRetentionDays?: number | null;
   /** TASK-425.34: model ảnh dự phòng cùng nhà cung cấp. */
   imageFallbackModel?: string | null;
+}
+
+/** Một API trong tuyến, không có key. Model là model chữ (Chữ, Dịch) hoặc model ảnh (Ảnh). */
+export interface AiRouteApiDto {
+  id: string;
+  name: string;
+  providerType: AiProviderType | string;
+  model?: string | null;
+  fallbackModel?: string | null;
+  isEnabled: boolean;
+  dataUse: AiKeyDataUse;
+  logRetentionDays?: number | null;
+}
+
+/** Tuyến của một loại việc AI. primary null = chưa đặt, gọi AI loại này trả AI_NOT_CONFIGURED. */
+export interface AiRouteDto {
+  capability: AiCapability;
+  primary: AiRouteApiDto | null;
+  fallback: AiRouteApiDto | null;
+  lastFallbackAt?: string | null;
+  fallbackCount24h: number;
+  /** xmin; gửi lại khi đổi tuyến, lệch thì BE trả 409. */
+  version?: number | null;
+  updatedAtUtc?: string | null;
+}
+
+export interface UpdateAiRouteRequest {
+  primaryCredentialId: string;
+  fallbackCredentialId: string | null;
+  version: number | null;
+}
+
+/** Lỗi lưu tuyến; status 409 nghĩa là tuyến vừa bị Admin khác đổi. */
+export class AiRouteSaveError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'AiRouteSaveError';
+  }
 }
 
 export interface CreateAiProviderCredentialRequest {
@@ -229,7 +267,7 @@ export interface CreateAiProviderCredentialRequest {
   apiKey: string;
   textModel: string;
   imageModel?: string | null;
-  dataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+  dataUse?: AiKeyDataUse;
   logRetentionDays?: number | null;
   imageFallbackModel?: string | null;
 }
@@ -241,7 +279,7 @@ export interface UpdateAiProviderCredentialRequest {
   textModel: string;
   imageModel?: string | null;
   isEnabled: boolean;
-  dataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining' | null;
+  dataUse?: AiKeyDataUse | null;
   logRetentionDays?: number | null;
   imageFallbackModel?: string | null;
 }
@@ -253,23 +291,13 @@ export interface AiProviderModelDto {
   description?: string | null;
 }
 
+/** Cấu hình AI của Studio: công tắc, hạn mức, từ cấm. API theo tuyến nền tảng, Studio chỉ xem `routes`. */
 export interface WorkspaceAiConfigDto {
   id: string;
   workspaceId: string;
-  /** TASK-350/355: loại API chữ thực sự dùng (Studio tự chọn hoặc mặc định; rỗng nếu chưa có). */
-  provider: string;
-  /** TASK-350/355: có API chữ dùng được (Studio tự chọn hoặc mặc định). */
-  hasApiKey: boolean;
-  /** TASK-350/355: API chữ thực sự dùng đang bật (isEnabled). */
-  apiKeyUsable?: boolean;
-  /** Lựa chọn riêng của Studio; null = theo API mặc định. */
-  providerCredentialId?: string | null;
-  /** Lựa chọn ảnh riêng của Studio; null = theo API mặc định. */
-  imageProviderCredentialId?: string | null;
   isEnabled: boolean;
   monthlyTokenQuota: number;
   usedTokensCurrentMonth: number;
-  allowedModels: string[];
   lastResetAt?: string | null;
   createdAt: string;
   updatedAt?: string | null;
@@ -282,15 +310,14 @@ export interface WorkspaceAiConfigDto {
   imageQuotaWarning?: boolean;
   /** TASK-425.32: danh sách từ cấm cho prompt sinh ảnh của Studio. */
   imageBlockedTerms?: string[] | null;
-  /** TASK-425.33: loại gói & số ngày lưu log của khoá sinh ảnh Studio đang dùng. */
-  imageKeyDataUse?: 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
-  imageKeyLogRetentionDays?: number | null;
+  /** Plan 24: tuyến Chữ, Ảnh, Dịch đang nhận dữ liệu của Studio (kèm khai báo dữ liệu từng API). */
+  routes: AiRouteDto[];
 }
 
-/** Hạn mức token/ảnh/lượt gọi đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
+/** Hạn mức token/ảnh đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
 export interface UpdateWorkspaceAiConfigRequest {
   isEnabled: boolean;
-  allowedModels: string[];
+  monthlyTokenQuota?: number | null;
   monthlyImageQuota?: number | null;
   /** Hạn mức ảnh mỗi ngày UTC (null = giữ nguyên, 0 = không giới hạn). */
   dailyImageQuota?: number | null;
@@ -524,21 +551,6 @@ export interface UpdateEmailSettingsRequest {
 }
 
 export const adminService = {
-  getTranslationProviders: async () =>
-    (await axiosClient.get<AdminTranslationProviderDto[]>('/admin/translation-providers')).data,
-  setTranslationProviderEnabled: async (provider: TranslationProvider, enabled: boolean) =>
-    (
-      await axiosClient.put<AdminTranslationProviderDto>(
-        `/admin/translation-providers/${provider}`,
-        { enabled },
-      )
-    ).data,
-  testTranslationProvider: async (provider: TranslationProvider) =>
-    (
-      await axiosClient.post<TranslationProviderHealthDto>(
-        `/admin/translation-providers/${provider}/test`,
-      )
-    ).data,
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
     const currentRole = localStorage.getItem('userRole');
     if (
@@ -830,56 +842,33 @@ export const adminService = {
     }
   },
 
-  setDefaultAiProvider: async (
-    kind: 'text' | 'image',
-    providerCredentialId: string | null,
-  ): Promise<AiProviderCredentialDto[]> => {
+  /** GET /api/admin/ai-routes: ba tuyến Chữ, Ảnh, Dịch kèm số lần dùng API dự phòng 24 giờ. */
+  getAiRoutes: async (): Promise<AiRouteDto[]> => {
     try {
-      const response = await axiosClient.put('/Admin/ai-providers/default', {
-        kind,
-        providerCredentialId,
-      });
+      const response = await axiosClient.get<AiRouteDto[]>('/Admin/ai-routes');
       return response.data;
     } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.setDefaultAiProviderFailed')),
+      throw new Error(extractError(error, translate('errors.services.admin.getAiRoutesFailed')));
+    }
+  },
+
+  /** PUT /api/admin/ai-routes/{capability}: 400 khi API không hợp lệ cho tuyến, 409 khi version cũ. */
+  updateAiRoute: async (
+    capability: AiCapability,
+    data: UpdateAiRouteRequest,
+  ): Promise<AiRouteDto> => {
+    try {
+      const response = await axiosClient.put<AiRouteDto>(`/Admin/ai-routes/${capability}`, data);
+      return response.data;
+    } catch (error: any) {
+      throw new AiRouteSaveError(
+        extractError(error, translate('errors.services.admin.updateAiRouteFailed')),
+        error?.response?.status,
       );
     }
   },
 
-  setWorkspaceAiProvider: async (
-    workspaceId: string,
-    providerCredentialId: string | null,
-  ): Promise<WorkspaceAiConfigDto> => {
-    try {
-      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/ai-provider`, {
-        providerCredentialId,
-      });
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.setWorkspaceAiProviderFailed')),
-      );
-    }
-  },
-
-  setWorkspaceAiImageProvider: async (
-    workspaceId: string,
-    providerCredentialId: string | null,
-  ): Promise<WorkspaceAiConfigDto> => {
-    try {
-      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/ai-image-provider`, {
-        providerCredentialId,
-      });
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.setWorkspaceAiImageProviderFailed')),
-      );
-    }
-  },
-
-  /** GET /api/workspaces/{id}/ai-config — Producer xem cấu hình AI Studio (imageBlockedTerms, imageKeyDataUse, imageKeyLogRetentionDays). */
+  /** GET /api/workspaces/{id}/ai-config: Producer xem cấu hình AI Studio, từ cấm và tuyến đang dùng. */
   getProducerWorkspaceAiConfig: async (workspaceId: string): Promise<WorkspaceAiConfigDto> => {
     try {
       const response = await axiosClient.get<WorkspaceAiConfigDto>(

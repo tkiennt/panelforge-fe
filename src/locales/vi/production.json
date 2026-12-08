@@ -8,25 +8,15 @@
       "strategy": "Chiến lược",
       "strategies": {
         "Manual": "Dịch tay",
-        "Machine": "Dịch nhanh",
-        "Ai": "Tinh chỉnh AI"
+        "Ai": "Dịch bằng AI"
       },
-      "primary": "Nhà cung cấp chính",
-      "choose": "Chọn nhà cung cấp",
-      "autoFallback": "Tự chuyển sang nhà cung cấp dự phòng",
-      "fallback": "Nhà cung cấp dự phòng",
       "context": "Dùng ngữ cảnh Bible",
       "balloonFit": "Ưu tiên vừa bóng thoại",
-      "advanced": "Nâng cao",
-      "timeout": "Thời gian chờ (giây)",
-      "retries": "Số lần thử lại",
       "conflict": "Cấu hình trên máy chủ đã đổi. Tải lại trước khi lưu.",
       "saveError": "Không lưu được cấu hình dịch",
       "saved": "Đã lưu cấu hình dịch",
-      "probeError": "Nhà cung cấp không trả được bản dịch mẫu",
-      "probeOk": "Đã dịch mẫu · {ms} ms",
       "save": "Lưu cấu hình dịch",
-      "probe": "Kiểm tra nhà cung cấp"
+      "routeHint": "AI dịch đi qua tuyến Dịch do Admin đặt (API chính và dự phòng)."
     },
     "quota": {
       "title": "Quota dịch của Studio",

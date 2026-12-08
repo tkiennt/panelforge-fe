@@ -229,6 +229,16 @@ function toUiError(e: unknown, fallback: string): UiError {
         message: translate('features.aiAgents.assist.errors.aiDisabled'),
         lockAi: true,
       };
+    case 'AI_NOT_CONFIGURED':
+      return {
+        message: translate('features.aiAgents.assist.errors.aiNotConfigured'),
+        lockAi: true,
+      };
+    case 'AI_PROVIDERS_UNAVAILABLE':
+      return {
+        message: translate('features.aiAgents.assist.errors.providersUnavailable'),
+        lockAi: false,
+      };
     case 'FORBIDDEN':
       return { message: msg, lockAi: false };
     case 'AI_QUOTA_EXCEEDED':
@@ -1668,21 +1678,27 @@ export const AiAssistPanel: React.FC<Props> = ({
               {tf('aiAgents.assist.suggestionsSection')}
             </h3>
             {suggestions.map((s) => (
-              <SuggestionCard
-                key={s.id}
-                seriesId={seriesId}
-                // chỉ cho quyết định / áp dụng khi BE xác nhận canDecide / canAccept = true
-                suggestion={{
-                  ...s,
-                  canDecide: s.canDecide === true,
-                  canAccept: s.canAccept === true,
-                }}
-                busy={deciding}
-                nameById={nameById}
-                hasPanels={hasPanels}
-                lines={lines}
-                onDecide={(decision, reason) => handleDecide(s, decision, reason)}
-              />
+              <React.Fragment key={s.id}>
+                <SuggestionCard
+                  seriesId={seriesId}
+                  // chỉ cho quyết định / áp dụng khi BE xác nhận canDecide / canAccept = true
+                  suggestion={{
+                    ...s,
+                    canDecide: s.canDecide === true,
+                    canAccept: s.canAccept === true,
+                  }}
+                  busy={deciding}
+                  nameById={nameById}
+                  hasPanels={hasPanels}
+                  lines={lines}
+                  onDecide={(decision, reason) => handleDecide(s, decision, reason)}
+                />
+                {s.isFallbackUsed && (
+                  <p className='text-xs text-studio-ink-subtle'>
+                    {tf('aiAgents.suggestionCard.fallbackUsed')}
+                  </p>
+                )}
+              </React.Fragment>
             ))}
           </section>
         )}

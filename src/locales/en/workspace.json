@@ -2038,7 +2038,18 @@
         "saveBlockedTerms": "Save blocked terms",
         "savedToast": "AI image blocked terms saved",
         "savedToastDesc": "{count} terms",
-        "saveError": "Could not save blocked terms"
+        "saveError": "Could not save blocked terms",
+        "routes": {
+          "title": "AI APIs this Studio uses",
+          "primary": "Primary: {name}",
+          "fallback": "Fallback: {name}",
+          "notConfigured": "Admin has not set this route",
+          "capability": {
+            "Text": "Text",
+            "Image": "Image",
+            "Translation": "Translation"
+          }
+        }
       }
     }
   },

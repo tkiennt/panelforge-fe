@@ -1,0 +1,262 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  adminService,
+  AiRouteSaveError,
+  type AiCapability,
+  type AiProviderCredentialDto,
+  type AiRouteDto,
+} from '@/services/admin.service';
+import { useTranslation } from '@/lib/i18n';
+import { AdminBadge, AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
+import { adminFieldClass } from '../../components/adminUiStyles';
+import type { ShowToast } from './AiProvidersPanel';
+
+const CAPABILITIES: AiCapability[] = ['Text', 'Image', 'Translation'];
+
+/** Tuyến Dịch chỉ chạy qua LLM Gemini/OpenAI (spec Q50, bỏ Azure). */
+const TRANSLATION_PROVIDER_TYPES = new Set(['Gemini', 'OpenAI']);
+
+/** API dùng được cho tuyến: đang bật, key giải mã được, có model đúng loại việc. Khớp kiểm tra 400 của BE. */
+export function isEligibleForRoute(p: AiProviderCredentialDto, capability: AiCapability): boolean {
+  if (!p.isEnabled || p.keyDecryptable === false) return false;
+  if (capability === 'Image') return !!p.imageModel?.trim();
+  if (capability === 'Translation') return TRANSLATION_PROVIDER_TYPES.has(p.providerType);
+  return !!p.textModel?.trim();
+}
+
+const RouteRow: React.FC<{
+  route: AiRouteDto;
+  providers: AiProviderCredentialDto[];
+  onSaved: (next: AiRouteDto) => void;
+  onConflict: () => void;
+  showToast: ShowToast;
+}> = ({ route, providers, onSaved, onConflict, showToast }) => {
+  const { t, lang } = useTranslation();
+  const capability = route.capability;
+  const [primaryId, setPrimaryId] = useState(route.primary?.id ?? '');
+  const [fallbackId, setFallbackId] = useState(route.fallback?.id ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPrimaryId(route.primary?.id ?? '');
+    setFallbackId(route.fallback?.id ?? '');
+    setError(null);
+  }, [route]);
+
+  const eligible = providers.filter((p) => isEligibleForRoute(p, capability));
+  const optionLabel = (p: AiProviderCredentialDto) => {
+    const model = capability === 'Image' ? p.imageModel : p.textModel;
+    return `${p.name} (${p.providerType}${model ? ` · ${model}` : ''})`;
+  };
+  // API đang trong tuyến mà không còn hợp lệ (bị tắt, hỏng key) vẫn hiện để Admin thấy và đổi.
+  const staleOption = (id: string, name?: string) =>
+    id && !eligible.some((p) => p.id === id) ? (
+      <option value={id} disabled>
+        {t('admin.aiConfig.routes.staleOption', { name: name ?? id })}
+      </option>
+    ) : null;
+
+  const dirty =
+    primaryId !== (route.primary?.id ?? '') || fallbackId !== (route.fallback?.id ?? '');
+
+  const handleSave = async () => {
+    if (saving) return;
+    if (!primaryId) {
+      setError(t('admin.aiConfig.routes.validationPrimary'));
+      return;
+    }
+    if (fallbackId && fallbackId === primaryId) {
+      setError(t('admin.aiConfig.routes.validationSame'));
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      const next = await adminService.updateAiRoute(capability, {
+        primaryCredentialId: primaryId,
+        fallbackCredentialId: fallbackId || null,
+        version: route.version ?? null,
+      });
+      onSaved(next);
+      showToast(
+        t('admin.aiConfig.routes.saveSuccess', {
+          capability: t(`admin.aiConfig.routes.capability.${capability}`),
+        }),
+      );
+    } catch (err) {
+      if (err instanceof AiRouteSaveError && err.status === 409) {
+        showToast(t('admin.aiConfig.routes.conflict'), 'warning');
+        onConflict();
+        return;
+      }
+      setError(err instanceof Error ? err.message : t('admin.aiConfig.routes.saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fallbackNote =
+    route.fallbackCount24h > 0 && route.lastFallbackAt
+      ? t('admin.aiConfig.routes.fallbackUsed', {
+          count: route.fallbackCount24h,
+          at: new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'vi-VN', {
+            dateStyle: 'short',
+            timeStyle: 'short',
+          }).format(new Date(route.lastFallbackAt)),
+        })
+      : t('admin.aiConfig.routes.fallbackNotUsed');
+
+  const primarySelectId = `ai-route-${capability}-primary`;
+  const fallbackSelectId = `ai-route-${capability}-fallback`;
+
+  return (
+    <li className='py-5 first:pt-0 last:pb-0' data-testid={`ai-route-${capability}`}>
+      <div className='flex flex-wrap items-center gap-2'>
+        <h3 className='text-sm font-semibold text-admin-ink-strong'>
+          {t(`admin.aiConfig.routes.capability.${capability}`)}
+        </h3>
+        {!route.primary && (
+          <AdminBadge tone='warning'>{t('admin.aiConfig.routes.notConfigured')}</AdminBadge>
+        )}
+      </div>
+      <p className='mt-0.5 text-sm text-admin-muted'>
+        {t(`admin.aiConfig.routes.capabilityHint.${capability}`)}
+      </p>
+
+      <div className='mt-3 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 items-end'>
+        <AdminField label={t('admin.aiConfig.routes.primaryLabel')} htmlFor={primarySelectId} required>
+          <select
+            id={primarySelectId}
+            value={primaryId}
+            disabled={saving}
+            onChange={(e) => setPrimaryId(e.target.value)}
+            className={adminFieldClass}
+          >
+            <option value=''>{t('admin.aiConfig.routes.primaryNone')}</option>
+            {staleOption(primaryId, route.primary?.name)}
+            {eligible.map((p) => (
+              <option key={p.id} value={p.id}>
+                {optionLabel(p)}
+              </option>
+            ))}
+          </select>
+        </AdminField>
+        <AdminField label={t('admin.aiConfig.routes.fallbackLabel')} htmlFor={fallbackSelectId}>
+          <select
+            id={fallbackSelectId}
+            value={fallbackId}
+            disabled={saving}
+            onChange={(e) => setFallbackId(e.target.value)}
+            className={adminFieldClass}
+          >
+            <option value=''>{t('admin.aiConfig.routes.fallbackNone')}</option>
+            {staleOption(fallbackId, route.fallback?.name)}
+            {eligible
+              .filter((p) => p.id !== primaryId)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {optionLabel(p)}
+                </option>
+              ))}
+          </select>
+        </AdminField>
+        <AdminButton variant='primary' onClick={handleSave} isLoading={saving} disabled={!dirty}>
+          {t('admin.aiConfig.routes.save')}
+        </AdminButton>
+      </div>
+
+      {error ? (
+        <p role='alert' className='mt-2 text-xs text-red-700'>
+          {error}
+        </p>
+      ) : (
+        <p className='mt-2 text-xs text-admin-muted'>{fallbackNote}</p>
+      )}
+      {eligible.length === 0 && (
+        <p className='mt-1 text-xs text-admin-muted'>
+          {t(`admin.aiConfig.routes.noEligible.${capability}`)}
+        </p>
+      )}
+    </li>
+  );
+};
+
+/** Tuyến Chữ, Ảnh, Dịch của nền tảng: mỗi tuyến một API chính và tối đa một API dự phòng (plan 24). */
+export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
+  const { t } = useTranslation();
+  const [routes, setRoutes] = useState<AiRouteDto[]>([]);
+  const [providers, setProviders] = useState<AiProviderCredentialDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const [nextRoutes, nextProviders] = await Promise.all([
+        adminService.getAiRoutes(),
+        adminService.getAiProviders(),
+      ]);
+      setRoutes(nextRoutes);
+      setProviders(nextProviders);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const routeFor = (capability: AiCapability): AiRouteDto =>
+    routes.find((r) => r.capability === capability) ?? {
+      capability,
+      primary: null,
+      fallback: null,
+      fallbackCount24h: 0,
+      version: null,
+    };
+
+  return (
+    <AdminCard
+      title={t('admin.aiConfig.routes.cardTitle')}
+      description={t('admin.aiConfig.routes.cardDesc')}
+    >
+      {loading ? (
+        <p className='py-6 text-center text-sm text-admin-muted'>
+          {t('admin.aiConfig.routes.loading')}
+        </p>
+      ) : error ? (
+        <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-700'>
+          {t('admin.aiConfig.routes.loadError')}
+          <AdminButton size='sm' onClick={load}>
+            {t('admin.aiConfig.routes.retry')}
+          </AdminButton>
+        </div>
+      ) : (
+        <>
+          <ul className='divide-y divide-admin-line'>
+            {CAPABILITIES.map((c) => (
+              <RouteRow
+                key={c}
+                route={routeFor(c)}
+                providers={providers}
+                showToast={showToast}
+                onConflict={load}
+                onSaved={(next) =>
+                  setRoutes((prev) => [...prev.filter((r) => r.capability !== c), next])
+                }
+              />
+            ))}
+          </ul>
+          <p className='mt-5 pt-4 border-t border-admin-line text-xs text-admin-muted'>
+            {t('admin.aiConfig.routes.rulesNote')}
+          </p>
+        </>
+      )}
+    </AdminCard>
+  );
+};

@@ -8,25 +8,15 @@
       "strategy": "Strategy",
       "strategies": {
         "Manual": "Manual translation",
-        "Machine": "Quick translation",
-        "Ai": "AI refinement"
+        "Ai": "AI translation"
       },
-      "primary": "Primary provider",
-      "choose": "Select provider",
-      "autoFallback": "Automatically use the fallback provider",
-      "fallback": "Fallback provider",
       "context": "Use Bible context",
       "balloonFit": "Prefer fitting the balloon",
-      "advanced": "Advanced",
-      "timeout": "Timeout (seconds)",
-      "retries": "Retries",
       "conflict": "Settings changed on the server. Reload before saving.",
       "saveError": "Could not save translation settings",
       "saved": "Translation settings saved",
-      "probeError": "The provider could not translate the sample",
-      "probeOk": "Sample translated · {ms} ms",
       "save": "Save translation settings",
-      "probe": "Test provider"
+      "routeHint": "AI translation uses the Translation route set by Admin (primary and fallback API)."
     },
     "quota": {
       "title": "Studio translation quota",

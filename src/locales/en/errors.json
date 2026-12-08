@@ -307,7 +307,9 @@
       "emailTemplateSaveFailed": "Could not save the email template.",
       "emailTemplatePreviewFailed": "Could not build the preview.",
       "emailLogsLoadFailed": "Could not load the email delivery log.",
-      "emailHealthLoadFailed": "Could not load the email status."
+      "emailHealthLoadFailed": "Could not load the email status.",
+      "getAiRoutesFailed": "Could not load AI API routes.",
+      "updateAiRouteFailed": "Could not save the AI API route."
     },
     "auth": {
       "unauthorized": "Your session has expired. Sign in again to continue.",

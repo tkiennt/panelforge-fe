@@ -107,7 +107,9 @@
         "checkAvailFailed": "Unable to check AI Assistant eligibility.",
         "pollFailed": "Unable to fetch run status.",
         "runFailed": "Unable to run AI Assistant.",
-        "decideFailed": "Unable to record decision."
+        "decideFailed": "Unable to record decision.",
+        "aiNotConfigured": "Admin has not set an AI API for this task type. Manual writing works as usual.",
+        "providersUnavailable": "Both the primary and fallback AI APIs are not responding. Try again in a few minutes."
       },
       "status": {
         "queued": "Queued…",
@@ -263,7 +265,8 @@
       "confirmReject": "Confirm Reject",
       "confirmRequestChanges": "Confirm Request Changes",
       "cancel": "Cancel",
-      "requestChanges": "Request Changes"
+      "requestChanges": "Request Changes",
+      "fallbackUsed": "Answered by the fallback API"
     },
     "panelTools": {
       "title": "AI for selected panel",

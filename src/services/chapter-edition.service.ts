@@ -74,7 +74,7 @@ export interface TextStyleDto {
 
 /** Bóng chữ trên lớp bản dịch. sourceElementId null = bóng thêm mới ở bản dịch. */
 export type TranslationDisposition = 'Pending' | 'Translated' | 'KeepOriginal' | 'NotApplicable';
-export type TranslationStrategy = 'Manual' | 'Machine' | 'Ai';
+export type TranslationStrategy = 'Manual' | 'Ai';
 
 export interface TranslationElementDto {
   elementId: string;
@@ -95,7 +95,7 @@ export interface TranslationElementDto {
   version: number;
   disposition?: TranslationDisposition;
   dispositionReason?: string | null;
-  providerUsed?: 'Azure' | 'Gemini' | 'OpenAI' | null;
+  providerUsed?: 'Gemini' | 'OpenAI' | null;
   isFallbackUsed?: boolean | null;
   isHumanEdited?: boolean | null;
   /** SFX giữ gốc: chú thích nhỏ ≤ 40 ký tự; toạ độ px trang (tâm cạnh trên), null = ngay dưới SFX. */
