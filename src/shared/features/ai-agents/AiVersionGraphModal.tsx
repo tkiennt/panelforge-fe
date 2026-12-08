@@ -533,24 +533,26 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                           </Badge>
                                         )}
                                         {isAiDownload && (
-                                          <span
+                                          <Badge
+                                            tone='ai'
+                                            size='sm'
                                             data-testid={`graph-version-ai-download-${v.id}`}
-                                            className='rounded-full bg-indigo-100 px-1.5 py-0.2 text-xs font-bold text-indigo-800'
                                           >
                                             {downloadRefs
                                               ? t('aiAgents.aiImage.basedOnAiBadge', {
                                                   refs: downloadRefs,
                                                 })
                                               : t('aiAgents.aiImage.basedOnAiFallback')}
-                                          </span>
+                                          </Badge>
                                         )}
                                         {isDeclinedDownload && (
-                                          <span
+                                          <Badge
+                                            tone='warning'
+                                            size='sm'
                                             data-testid={`graph-version-ai-declined-${v.id}`}
                                             title={t(
                                               'aiAgents.aiImage.previouslyDownloadedAiTitle',
                                             )}
-                                            className='rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.2 text-xs font-medium text-amber-800'
                                           >
                                             {downloadRefs
                                               ? t('aiAgents.aiImage.previouslyDownloadedAiBadge', {
@@ -559,7 +561,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                               : t(
                                                   'aiAgents.aiImage.previouslyDownloadedAiFallback',
                                                 )}
-                                          </span>
+                                          </Badge>
                                         )}
                                       </div>
                                     </div>

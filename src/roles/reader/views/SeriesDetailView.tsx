@@ -32,7 +32,7 @@ import {
 } from '@/services/readerLibrary.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import { EmptyState, Skeleton } from '@/shared/ui';
+import { Badge, EmptyState, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useReaderContext } from '../layout/readerContext';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
@@ -187,24 +187,22 @@ export const SeriesDetailView: React.FC = () => {
   const accessBadge = (chap: PublicChapterDto) => {
     if (chap.isFree !== false) {
       return (
-        <span className='rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700'>
+        <Badge tone='success' size='sm'>
           {t('workspace.reader.catalog.free')}
-        </span>
+        </Badge>
       );
     }
     if (chap.isUnlocked) {
       return (
-        <span className='inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700'>
-          <Unlock className='w-3.5 h-3.5' aria-hidden='true' />
+        <Badge tone='success' size='sm' icon={<Unlock aria-hidden='true' />}>
           {t('workspace.reader.catalog.unlocked')}
-        </span>
+        </Badge>
       );
     }
     return (
-      <span className='inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800'>
-        <Lock className='w-3.5 h-3.5' aria-hidden='true' />
+      <Badge tone='warning' size='sm' icon={<Lock aria-hidden='true' />}>
         {priceFormat.format(chap.priceVnd ?? 0)}
-      </span>
+      </Badge>
     );
   };
 
@@ -294,22 +292,13 @@ export const SeriesDetailView: React.FC = () => {
             />
             <div className='min-w-0 flex-1 space-y-3'>
               <div className='flex flex-wrap items-center gap-2 text-xs'>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                    series.isCompleted
-                      ? 'bg-emerald-500/20 text-emerald-200'
-                      : 'bg-blue-500/20 text-blue-200'
-                  }`}
-                >
+                <Badge tone={series.isCompleted ? 'success' : 'info'} size='sm'>
                   {series.isCompleted
                     ? t('workspace.reader.catalog.statusCompleted')
                     : t('workspace.reader.catalog.statusOngoing')}
-                </span>
-                <span className='rounded-full bg-white/10 px-2.5 py-0.5 text-white/80'>
-                  {series.genre}
-                </span>
-                <span className='rounded-full bg-white/10 px-2.5 py-0.5 text-white/80'>
-                  {directionLabel(series.readingDirection)}
+                </Badge>
+                <span className='text-white/80'>
+                  {series.genre} · {directionLabel(series.readingDirection)}
                 </span>
               </div>
               <h1 className='font-serif text-3xl font-bold leading-tight sm:text-4xl'>

@@ -1,5 +1,5 @@
 {
-  "title": "Notification Center",
+  "title": "Notification center",
   "subtitle": "Track assignments, chapter progress, and revision requests from the production team.",
   "refresh": "Refresh",
   "refreshTooltip": "Refresh list",
@@ -29,7 +29,7 @@
     "ChangeRequestReopened": "Request Reopened",
     "ChapterReadyForPublication": "Ready for Publication",
     "ChapterReopened": "Chapter Reopened",
-    "ChapterPublished": "Published Successfully",
+    "ChapterPublished": "Published",
     "AssignmentDueSoon": "Due Soon",
     "AssignmentOverdue": "Overdue",
     "ChangeRequestDueSoon": "Revision Due Soon",

@@ -513,7 +513,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  <span className='text-xs font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink-subtle font-semibold border border-studio-line-soft shrink-0'>
+                  <span className='text-xs font-mono text-studio-ink-subtle font-semibold shrink-0'>
                     {tProd('producer.seriesMembersModal.personCount', {
                       count: availableWorkspaceMembers.length,
                     })}
@@ -618,9 +618,9 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                 {displayName}
                               </span>
                               {candidate.role && (
-                                <span className='text-xs font-mono px-1.5 py-0.5 rounded-md bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted font-semibold shrink-0'>
+                                <Badge tone='neutral' size='sm' className='font-mono shrink-0'>
                                   {formatRoleLabel(candidate.role)}
-                                </span>
+                                </Badge>
                               )}
                             </div>
                             <span
@@ -699,7 +699,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  <span className='text-xs font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink font-bold border border-studio-line-soft shrink-0'>
+                  <span className='text-xs font-mono text-studio-ink font-semibold shrink-0'>
                     {tProd('producer.seriesMembersModal.memberCount', {
                       count: seriesMembers.length,
                     })}

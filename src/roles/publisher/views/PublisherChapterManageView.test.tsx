@@ -108,13 +108,13 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     renderView();
     await openEditions(user);
 
-    expect(screen.getByText('1 trang đầu xem trước · 2 trang khóa')).toBeInTheDocument();
+    expect(screen.getByText('1 trang đầu xem trước · 2 trang khoá')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Trang 2' }));
-    expect(screen.getByText('2 trang đầu xem trước · 1 trang khóa')).toBeInTheDocument();
+    expect(screen.getByText('2 trang đầu xem trước · 1 trang khoá')).toBeInTheDocument();
 
     // Bấm trang cuối (3) vẫn chừa ít nhất một trang khóa.
     await user.click(screen.getByRole('button', { name: 'Trang 3' }));
-    expect(screen.getByText('2 trang đầu xem trước · 1 trang khóa')).toBeInTheDocument();
+    expect(screen.getByText('2 trang đầu xem trước · 1 trang khoá')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
     await waitFor(() =>
@@ -242,7 +242,7 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     renderView();
     await openEditions(user);
 
-    const price = screen.getByLabelText(/Giá mở khóa/i);
+    const price = screen.getByLabelText(/Giá mở khoá/i);
     await user.clear(price);
     await user.type(price, '500');
 

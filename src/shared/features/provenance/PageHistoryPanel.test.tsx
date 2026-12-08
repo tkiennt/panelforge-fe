@@ -75,7 +75,7 @@ describe('PageHistoryPanel (CF4 4.3)', () => {
     await userEvent.click(screen.getAllByRole('button', { name: /So với hiện tại/ })[1]);
 
     expect(pageService.comparePageVersions).toHaveBeenCalledWith('p1', 1, 3);
-    expect(await screen.findByTestId('page-compare')).toHaveTextContent('+1 / −0 / ~0');
+    expect(await screen.findByTestId('page-compare')).toHaveTextContent('So sánh v1 → v3');
     expect(screen.getByText('SPEECH_BALLOON')).toBeInTheDocument();
     // Writer chỉ xem, không khôi phục
     expect(screen.queryByRole('button', { name: /Khôi phục/ })).not.toBeInTheDocument();

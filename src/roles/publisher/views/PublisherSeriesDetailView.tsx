@@ -311,18 +311,15 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               </div>
 
               <div className='flex items-center gap-1.5'>
-                <span className='px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1'>
-                  <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' />
-                  <span>
-                    {detail.status === 'Ongoing'
-                      ? t('publisher.detail.ongoing', 'Đang sản xuất')
-                      : detail.status}
-                  </span>
-                </span>
+                <Badge tone='success' size='sm' dot>
+                  {detail.status === 'Ongoing'
+                    ? t('publisher.detail.ongoing', 'Đang sản xuất')
+                    : detail.status}
+                </Badge>
 
-                <span className='px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200'>
-                  {detail.ageRating || 'All'}
-                </span>
+                <Badge tone='warning' size='sm'>
+                  {detail.ageRating || t('detail.ageAll', 'Mọi lứa tuổi')}
+                </Badge>
               </div>
             </div>
 
@@ -358,24 +355,13 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
             </div>
 
             {/* Thể loại */}
-            <div className='flex items-center gap-1.5 flex-wrap pt-1'>
-              <span className='text-xs font-bold text-studio-ink-subtle'>
-                {t('detail.genres')}:
+            <div className='flex items-center gap-1.5 flex-wrap pt-1 text-xs text-studio-ink-muted'>
+              <span className='font-bold text-studio-ink-subtle'>{t('detail.genres')}:</span>
+              <span>
+                {detail.genres && detail.genres.length > 0
+                  ? detail.genres.join(' · ')
+                  : detail.genre || t('detail.defaultGenre', 'Manga')}
               </span>
-              {detail.genres && detail.genres.length > 0 ? (
-                detail.genres.map((g, idx) => (
-                  <span
-                    key={idx}
-                    className='px-2.5 py-0.5 rounded-md bg-studio-hover text-studio-ink text-xs font-medium border border-studio-line-soft/70'
-                  >
-                    {g}
-                  </span>
-                ))
-              ) : (
-                <span className='px-2.5 py-0.5 rounded-md bg-studio-hover text-studio-ink text-xs font-medium border border-studio-line-soft/70'>
-                  {detail.genre || 'Manga'}
-                </span>
-              )}
             </div>
 
             {/* Logline */}

@@ -15,6 +15,7 @@ export type StatusIconName =
 export type StatusKind =
   | 'assignment'
   | 'chapter'
+  | 'chapterWaiting'
   | 'script'
   | 'stageTask'
   | 'stageProgress'
@@ -55,6 +56,12 @@ export const STATUS_TONES: Record<StatusKind, StatusToneMap> = {
     InProduction: common('info', 'clock', 'inProduction'),
     ChapterApproved: common('success', 'circle-check', 'approved'),
     HandedOffAndPublished: common('success', 'circle-check', 'handedOffPublished'),
+  },
+  chapterWaiting: {
+    mine: common('brand', 'clock', 'yourTurn'),
+    review: common('warning', 'clock', 'waitingReview'),
+    stage: common('neutral', 'clock', 'waitingStage'),
+    none: common('neutral', 'circle', 'noWaiting'),
   },
   script: {
     Draft: common('neutral', 'circle', 'draft'),

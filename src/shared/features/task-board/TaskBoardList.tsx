@@ -27,7 +27,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
   const { t, cellLabel, statusLabel } = useBoardFormat();
 
   return (
-    <div className='overflow-x-auto rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure shadow-xs dark:border-stone-700 dark:bg-stone-900'>
+    <div className='overflow-x-auto rounded-xl border border-studio-line-card bg-studio-raised shadow-studio-1'>
       <table className='w-full min-w-[48rem] border-collapse text-sm' data-testid='task-board-list'>
         <caption className='sr-only'>{t('taskBoard.list.caption')}</caption>
         <thead className='border-b border-head-line bg-head-wash text-xs tracking-wide text-kraft-ink uppercase'>

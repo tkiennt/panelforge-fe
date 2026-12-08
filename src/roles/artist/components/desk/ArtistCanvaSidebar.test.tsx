@@ -63,7 +63,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(drawer).toHaveAttribute('aria-hidden', 'false');
     expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Quản Lý Trang (2)')).toBeInTheDocument();
+    expect(screen.getByText('Trang (2)')).toBeInTheDocument();
   });
 
   it('switches to Script tab and displays scene slugline, character dialogue and stage directions', () => {
@@ -492,7 +492,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(screen.queryByTestId('btn-navigate-cr-cr-2')).toBeNull();
 
     // Inline artist resolution note textarea is rendered directly in open cards (Stitch design)
-    const input = screen.getByPlaceholderText('Ghi chú đã sửa của Họa sĩ...');
+    const input = screen.getByPlaceholderText('Ghi chú đã sửa của Hoạ sĩ...');
     expect(input).toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'Đã xoay góc kiếm 15 độ' } });
     fireEvent.click(screen.getByTestId('btn-resolve-cr-cr-1'));

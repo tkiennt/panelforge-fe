@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, GitPullRequestArrow, Hourglass, RefreshCcw } from 'lucide-react';
+import { Check, Clock, GitPullRequestArrow, Hourglass, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import '@/styles/modules/lucian/lucian-178.css';
 import '@/styles/modules/lucian/lucian-433.css';
@@ -72,9 +72,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       data-testid={`task-card-${task.taskId}`}
       onClick={(event) => onOpen(task, event.currentTarget)}
       className={cn(
-        'flex w-full min-w-0 flex-col gap-1 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
+        'flex w-full min-w-0 flex-col gap-1 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
         onToggleSelect && 'pl-8',
-        mine && 'border-l-[3px] border-l-orange-500 dark:border-l-orange-400',
+        mine && 'border-l-[3px] border-l-studio-accent-dark bg-studio-turn/35',
         selected &&
           'border-orange-400 bg-studio-accent-soft/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
       )}
@@ -201,9 +201,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           className='u433-in peer'
         />
         <span className='u433-cb' aria-hidden='true'>
-          <svg viewBox='0 0 12 12'>
-            <path d='M2.2 6.3 4.9 9 9.8 3.2' />
-          </svg>
+          <Check aria-hidden='true' />
         </span>
       </span>
     </div>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Info, Lock, RefreshCw, Star, X } from 'lucide-react';
 import { Spinner } from '@/shared/ui/Spinner';
+import { Badge } from '@/shared/ui/Badge';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { LandingCover } from './LandingCover';
@@ -119,16 +120,12 @@ export const SeriesDetailPanel: React.FC<SeriesDetailPanelProps> = ({
           aria-labelledby={`${tabId('info')}-tab`}
           className='space-y-3 py-4 text-sm text-studio-ink-muted'
         >
-          <div className='flex flex-wrap gap-1.5'>
-            <span className='rounded-full border border-studio-line-soft px-2 py-0.5 text-xs'>
-              {series.genreLabel}
-            </span>
-            <span className='rounded-full border border-studio-line-soft px-2 py-0.5 font-mono text-xs'>
-              {t(`format.${series.format}`)}
-            </span>
-            <span className='rounded-full border border-studio-line-soft px-2 py-0.5 font-mono text-xs'>
-              {t('chapters', { count: series.chapterCount })}
-            </span>
+          <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-muted'>
+            <span>{series.genreLabel}</span>
+            <span aria-hidden='true'>·</span>
+            <span className='font-mono'>{t(`format.${series.format}`)}</span>
+            <span aria-hidden='true'>·</span>
+            <span className='font-mono'>{t('chapters', { count: series.chapterCount })}</span>
           </div>
           {series.synopsis && <p className='leading-relaxed'>{series.synopsis}</p>}
         </div>
@@ -176,9 +173,9 @@ export const SeriesDetailPanel: React.FC<SeriesDetailPanelProps> = ({
                   </span>
                   {c.isFree ? (
                     <>
-                      <span className='shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700'>
+                      <Badge tone='success' size='sm' className='shrink-0'>
                         {t('drawer.freeTag')}
-                      </span>
+                      </Badge>
                       <button
                         type='button'
                         onClick={() => onRead(c)}
@@ -189,9 +186,9 @@ export const SeriesDetailPanel: React.FC<SeriesDetailPanelProps> = ({
                     </>
                   ) : (
                     <>
-                      <span className='shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700'>
+                      <Badge tone='warning' size='sm' className='shrink-0'>
                         {c.priceVnd > 0 ? price.format(c.priceVnd) : t('drawer.locked')}
-                      </span>
+                      </Badge>
                       {series.source === 'api' && (
                         <button
                           type='button'

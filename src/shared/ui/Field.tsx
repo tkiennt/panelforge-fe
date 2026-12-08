@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const controlClasses =
-  'w-full min-h-9 rounded-lg border border-studio-line bg-studio-paper-pure px-3 py-2 text-sm text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-orange-500 focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle aria-[invalid=true]:border-rose-500 aria-[invalid=true]:ring-rose-100';
+  'w-full min-h-9 rounded-lg border border-studio-line-control bg-studio-paper-pure px-3 py-2 text-sm text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-orange-500 focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle aria-[invalid=true]:border-rose-500 aria-[invalid=true]:ring-rose-100';
 
 export interface FieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
   label: React.ReactNode;

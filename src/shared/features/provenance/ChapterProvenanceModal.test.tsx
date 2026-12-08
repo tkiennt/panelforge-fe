@@ -327,7 +327,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     expect(screen.getByText('page1_ink_v1.png')).toBeInTheDocument();
 
     // Kiểm tra nhãn tiếng Việt cho các loại sự kiện timeline mới
-    expect(screen.getByText('Họa sĩ tải artwork')).toBeInTheDocument();
+    expect(screen.getByText('Hoạ sĩ tải artwork')).toBeInTheDocument();
     expect(screen.getByText('Letterer chỉnh sửa chữ')).toBeInTheDocument();
     expect(screen.getByText('Nộp công đoạn')).toBeInTheDocument();
     expect(screen.getByText('Biên tập viên thẩm định')).toBeInTheDocument();

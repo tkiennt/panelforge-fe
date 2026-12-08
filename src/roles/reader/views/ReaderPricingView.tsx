@@ -628,10 +628,9 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                       <p className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
                         {t(`workspace.shelf.role.${id}`)}
                         {id === 'producer' && (
-                          <span className='inline-flex items-center gap-1 rounded-full bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-accent-dark ring-1 ring-head-line'>
-                            <Check className='w-3 h-3' aria-hidden='true' />
+                          <Badge tone='brand' size='sm'>
                             {t('workspace.reader.pricing.youBecome')}
-                          </span>
+                          </Badge>
                         )}
                       </p>
                       <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-muted'>

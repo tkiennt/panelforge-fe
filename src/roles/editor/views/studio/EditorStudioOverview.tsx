@@ -37,6 +37,7 @@ import {
 } from '@/shared/ui/dashboard';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
+import { Badge } from '@/shared/ui/Badge';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { getAvatarColor } from '@/shared/ui/dashboard/AvatarInitials';
@@ -295,12 +296,9 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       openCr: null,
       attention:
         waiting > 0 ? (
-          <span
-            className='inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
-            data-testid={`series-waiting-${idx}`}
-          >
+          <Badge tone='warning' size='sm' data-testid={`series-waiting-${idx}`}>
             {t('editorOverview.waitingYou', { count: waiting }, 'Chờ bạn {count}')}
-          </span>
+          </Badge>
         ) : (
           <span className='text-emerald-700 dark:text-emerald-300'>
             {t('editorOverview.allHandled', 'Đã xử lý hết')}

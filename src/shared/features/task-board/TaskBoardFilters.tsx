@@ -55,7 +55,7 @@ const chipClass = (pressed: boolean) =>
   );
 
 const fieldClass =
-  'h-8 min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200';
+  'h-8 min-w-0 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle';
 
 const FilterSelect: React.FC<{
   label: string;
@@ -116,7 +116,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
     <div
       role='search'
       aria-label={t('taskBoard.filters.aria')}
-      className='flex flex-col gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 shadow-xs dark:border-stone-700 dark:bg-stone-900'
+      className='flex flex-col gap-3 rounded-xl border border-studio-line-card bg-studio-zone p-3'
     >
       <div className='flex flex-wrap items-end gap-3'>
         {creator && (

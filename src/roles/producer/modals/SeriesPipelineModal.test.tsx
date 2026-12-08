@@ -407,12 +407,12 @@ describe('SeriesPipelineModal - Bật/Tắt stage (Line 210)', () => {
     conflictDelete.status = 409;
     vi.mocked(pipelineService.deleteStage).mockRejectedValueOnce(conflictDelete);
 
-    const deleteButtons = screen.getAllByTitle('Xóa công đoạn');
+    const deleteButtons = screen.getAllByTitle('Xoá công đoạn');
     fireEvent.click(deleteButtons[0]);
 
     expect(await screen.findByText(/Gợi ý: Tắt công đoạn thay vì xoá\./i)).toBeInTheDocument();
     expect(onShowToast).toHaveBeenCalledWith(
-      'Không thể xóa công đoạn',
+      'Không thể xoá công đoạn',
       expect.stringContaining('Tắt công đoạn thay vì xoá'),
     );
   });

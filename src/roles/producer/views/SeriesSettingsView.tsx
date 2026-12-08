@@ -512,21 +512,29 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   className='flex flex-wrap items-center gap-2 text-stone-700'
                 >
                   <span className='font-semibold text-stone-900'>Gói dữ liệu khoá AI:</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  <Badge
+                    size='sm'
+                    tone={
                       series?.aiImageKeyDataUse === 'PaidNoTraining'
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        ? 'success'
                         : series?.aiImageKeyDataUse === 'FreeMayTrain'
-                          ? 'bg-amber-50 text-amber-900 border border-amber-200'
-                          : 'bg-stone-100 text-stone-700 border border-stone-200'
-                    }`}
+                          ? 'warning'
+                          : 'neutral'
+                    }
+                    title={
+                      series?.aiImageKeyDataUse === 'PaidNoTraining'
+                        ? t('seriesSettings.aiKeyPaidDesc', 'Gói trả phí (không huấn luyện)')
+                        : series?.aiImageKeyDataUse === 'FreeMayTrain'
+                          ? t('seriesSettings.aiKeyFreeDesc', 'Gói miễn phí (có thể huấn luyện)')
+                          : t('seriesSettings.aiKeyUnsetDesc', 'Admin chưa khai báo')
+                    }
                   >
                     {series?.aiImageKeyDataUse === 'PaidNoTraining'
-                      ? 'Gói trả phí (không huấn luyện)'
+                      ? t('seriesSettings.aiKeyPaidShort', 'Gói trả phí')
                       : series?.aiImageKeyDataUse === 'FreeMayTrain'
-                        ? 'Gói miễn phí (có thể huấn luyện)'
-                        : 'Admin chưa khai báo'}
-                  </span>
+                        ? t('seriesSettings.aiKeyFreeShort', 'Gói miễn phí')
+                        : t('seriesSettings.aiKeyUnsetShort', 'Chưa khai báo')}
+                  </Badge>
                   {series?.aiImageKeyLogRetentionDays != null && (
                     <span className='text-stone-600'>
                       · Lưu log: <strong>{series.aiImageKeyLogRetentionDays} ngày</strong>
@@ -644,7 +652,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                         className={`flex flex-col gap-1.5 rounded-xl border p-3.5 cursor-pointer transition-colors ${
                           selected
                             ? 'border-violet-500 bg-violet-50/70 dark:bg-violet-950/30 ring-1 ring-violet-400/50'
-                            : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700/50'
+                            : 'border-studio-line-card bg-studio-paper-pure hover:bg-studio-paper-warm/70'
                         }`}
                       >
                         <span className='flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100'>
@@ -681,38 +689,40 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 note={t('producer.seriesSettings.languagesOriginalNote', {
                   lang: languageName(originalLang),
                 })}
-                className='p-5 space-y-4 flex flex-col justify-between'
+                className='p-5 flex flex-col'
               >
-                <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
-                  {otherLanguages.map(({ code, nativeName }) => {
-                    const token = getLanguageToken(code);
-                    const isChecked = releaseLangs.includes(code);
+                <div className='flex-1 flex flex-col justify-between gap-4'>
+                  <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
+                    {otherLanguages.map(({ code, nativeName }) => {
+                      const token = getLanguageToken(code);
+                      const isChecked = releaseLangs.includes(code);
 
-                    return (
-                      <label
-                        key={code}
-                        className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
-                      >
-                        <input
-                          type='checkbox'
-                          checked={isChecked}
-                          onChange={() => handleToggleLanguage(code)}
-                          disabled={updateLanguagesMutation.isPending}
-                          className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
-                        />
-                        <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                        <span>{nativeName}</span>
-                      </label>
-                    );
-                  })}
+                      return (
+                        <label
+                          key={code}
+                          className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
+                        >
+                          <input
+                            type='checkbox'
+                            checked={isChecked}
+                            onChange={() => handleToggleLanguage(code)}
+                            disabled={updateLanguagesMutation.isPending}
+                            className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
+                          />
+                          <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
+                          <span>{nativeName}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
+                    {t(
+                      'producer.seriesSettings.languagesDisclaimer',
+                      'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
+                    )}
+                  </p>
                 </div>
-
-                <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
-                  {t(
-                    'producer.seriesSettings.languagesDisclaimer',
-                    'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
-                  )}
-                </p>
               </Panel>
 
               {/* Panel 3: Lưu trữ ảnh */}
@@ -724,43 +734,43 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                     ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
                     : series?.title
                 }
-                className='p-5 space-y-3 flex flex-col justify-between'
+                className='p-5 flex flex-col'
               >
-                <div className='space-y-3'>
-                  <div className='flex items-baseline justify-between'>
-                    <div className='flex items-baseline gap-1.5'>
-                      <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                        {usedGb !== null ? `${usedGb} GB` : '—'}
-                      </span>
-                      <span className='text-xs text-studio-ink-subtle font-mono'>
-                        {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
-                      </span>
+                <div className='flex-1 flex flex-col justify-between gap-3'>
+                  <div className='space-y-3'>
+                    <div className='flex items-baseline justify-between'>
+                      <div className='flex items-baseline gap-1.5'>
+                        <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
+                          {usedGb !== null ? `${usedGb} GB` : '—'}
+                        </span>
+                        <span className='text-xs text-studio-ink-subtle font-mono'>
+                          {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
+                        </span>
+                      </div>
+                      {quotaGb !== null && isAlmostFull && (
+                        <Badge tone='warning'>
+                          {t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')}
+                        </Badge>
+                      )}
                     </div>
+
                     {quotaGb !== null && (
-                      <Badge tone={isAlmostFull ? 'warning' : 'success'}>
-                        {isAlmostFull
-                          ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
-                          : t('producer.seriesSettings.storageNormal', 'Ổn')}
-                      </Badge>
+                      <ProgressBar
+                        value={storageRatioPct}
+                        max={100}
+                        tone={isAlmostFull ? 'warning' : 'info'}
+                        label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
+                      />
                     )}
                   </div>
 
-                  {quotaGb !== null && (
-                    <ProgressBar
-                      value={storageRatioPct}
-                      max={100}
-                      tone={isAlmostFull ? 'warning' : 'info'}
-                      label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-                    />
-                  )}
+                  <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                    {t(
+                      'producer.seriesSettings.storageHint',
+                      'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
+                    )}
+                  </p>
                 </div>
-
-                <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-                  {t(
-                    'producer.seriesSettings.storageHint',
-                    'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
-                  )}
-                </p>
               </Panel>
             </div>
 

@@ -146,8 +146,8 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               ? `1 canonical series · ${chapters.length} source chapters · ${releaseLanguages.length} language editions`
               : `1 bộ truyện gốc · ${chapters.length} chương gốc · ${releaseLanguages.length} ấn bản ngôn ngữ`}
           </span>
-          <span className='px-2.5 py-0.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted font-medium'>
-            {isEn ? 'Currency: VND' : 'Đơn vị tiền tệ hiện tại: VND'}
+          <span className='text-xs text-studio-ink-muted'>
+            {t('multilingual.currencyVnd', 'Tiền tệ: VND')}
           </span>
         </div>
 
@@ -168,7 +168,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                       </h3>
                       {card.isOriginal && (
                         <Badge tone='brand' size='sm'>
-                          {isEn ? 'Source Language' : 'Ngôn ngữ gốc'}
+                          {t('multilingual.sourceLanguage', 'Ngôn ngữ gốc')}
                         </Badge>
                       )}
                     </div>
@@ -442,8 +442,8 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                   <div className='flex items-center gap-1.5'>
                     <span>{formatContentLanguageName(langCode, uiLang)}</span>
                     {langCode === originalLanguage && (
-                      <Badge tone='brand' size='sm' className='font-bold uppercase'>
-                        {isEn ? 'Source' : 'Gốc'}
+                      <Badge tone='brand' size='sm'>
+                        {t('multilingual.sourceShort', 'Gốc')}
                       </Badge>
                     )}
                   </div>

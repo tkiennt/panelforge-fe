@@ -3,6 +3,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { SURFACE } from '../cta';
 import { LandingCover } from './LandingCover';
+import { Badge } from '@/shared/ui/Badge';
 import { latestUpdated, topOfWeek, type LandingSeries } from './landingSeries';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -124,9 +125,9 @@ export const LatestRow: React.FC<RailProps> = ({ series, loading, onOpenSeries }
                       series={s}
                       className='rounded-xl border border-studio-line-soft shadow-studio-2 transition-[transform,box-shadow] motion-safe:group-hover:-translate-y-1 group-hover:shadow-studio-3'
                     />
-                    <span className='absolute left-2 top-2 rounded-md bg-studio-accent px-2 py-0.5 text-xs font-semibold text-studio-accent-ink'>
+                    <Badge tone='brand' appearance='solid' size='sm' className='absolute left-2 top-2'>
                       {t('catalog.latest', { number: s.chapterCount })}
-                    </span>
+                    </Badge>
                   </span>
                   <span className='mt-2 block truncate text-sm font-bold text-studio-ink'>
                     {s.title}

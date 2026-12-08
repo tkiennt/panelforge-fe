@@ -276,7 +276,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       expect(screen.getByText('Aka Akasaka')).toBeInTheDocument();
     });
 
-    const deleteBtn = screen.getByTitle(/Xóa thành viên/i);
+    const deleteBtn = screen.getByTitle(/Xoá thành viên/i);
     fireEvent.click(deleteBtn);
 
     await waitFor(() => {
@@ -320,12 +320,12 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     // Makoto Shinkai có badge Quản trị và lock icon
     expect(screen.getByText('Quản trị')).toBeInTheDocument();
     expect(
-      screen.getByTitle('Producer là thành viên quản trị mặc định (không thể sửa hoặc xóa)'),
+      screen.getByTitle('Producer là thành viên quản trị mặc định (không thể sửa hoặc xoá)'),
     ).toBeInTheDocument();
 
     // Không còn đổi vai trò trong Series (vai trò theo Workspace); chỉ Aka Akasaka có nút xoá
     expect(screen.queryAllByTitle(/Đổi vai trò/i)).toHaveLength(0);
-    expect(screen.getAllByTitle(/Xóa thành viên/i)).toHaveLength(1);
+    expect(screen.getAllByTitle(/Xoá thành viên/i)).toHaveLength(1);
   });
 
   it('hiển thị chính xác tên Workspace khi toàn bộ thành viên đã được gán vào Series (không để lộ {workspaceName})', async () => {

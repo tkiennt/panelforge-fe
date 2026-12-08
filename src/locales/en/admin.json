@@ -20,7 +20,7 @@
     "quotaHint": "Leave blank to keep the current limit. Enter 0 for unlimited."
   },
   "dashboard": {
-    "title": "System Administration",
+    "title": "System administration",
     "subtitle": "User administration, role assignment, and resource monitoring",
     "usersTab": "Users",
     "studiosTab": "Studios List",
@@ -31,7 +31,7 @@
     "createStudioPermission": "Producer Studio Creation Privilege"
   },
   "overview": {
-    "title": "System Overview",
+    "title": "System overview",
     "updatedAt": "Updated at {time}",
     "errorLoading": "Failed to load system statistics.",
     "totalUsers": "Total Users",
@@ -43,7 +43,7 @@
     "admins": "Administrators",
     "studios": "Studios",
     "membersCount": "{count} members",
-    "actionsTitle": "Admin Actions",
+    "actionsTitle": "Admin actions",
     "shortcuts": {
       "users": {
         "label": "Users & Roles",
@@ -134,7 +134,7 @@
     }
   },
   "users": {
-    "title": "Users & Roles",
+    "title": "Users & roles",
     "description": "Grant Studio creation permission to users who need to start new projects.",
     "refresh": "Refresh",
     "searchPlaceholder": "Search by name, email, or phone",
@@ -176,7 +176,7 @@
       "unit": "accounts"
     },
     "assignModal": {
-      "title": "Assign Account Role",
+      "title": "Assign account role",
       "currentRolePrefix": "Current:",
       "cancel": "Cancel",
       "save": "Save changes",
@@ -187,10 +187,10 @@
       "userDesc": "Can only join Studios they are invited to.",
       "projectRolesNote": "Per-project roles (Writer, Artist, Editor…) are managed by the Studio Producer.",
       "adminLabel": "Administrator",
-      "adminDesc": "Full system administration. Must not be a member or owner of any Studio (BR-07)."
+      "adminDesc": "Full system administration. Cannot be a member or owner of any Studio."
     },
     "detailsModal": {
-      "title": "Account Details",
+      "title": "Account details",
       "close": "Close",
       "fullName": "Full name",
       "email": "Email",
@@ -218,12 +218,12 @@
     }
   },
   "auditLog": {
-    "title": "System Audit Logs",
+    "title": "System audit logs",
     "description": "History of data changes across the entire system.",
     "refresh": "Refresh",
     "exportCsv": "Export CSV",
     "exporting": "Exporting…",
-    "exportTitle": "Export up to 10,000 rows matching current filters",
+    "exportTitle": "Export filtered logs",
     "filterAriaLabel": "Audit log filters",
     "systemActor": "System",
     "studioPrefix": "Studio: {name}",
@@ -245,7 +245,7 @@
       "entityId": "Entity ID",
       "entityIdPlaceholder": "Enter ID to search",
       "hideSystem": "Hide system activity",
-      "hideSystemTitle": "Hide automated system records (show user-initiated actions only)",
+      "hideSystemTitle": "Hide system records",
       "resetFilter": "Reset filters",
       "applyFilter": "Apply",
       "pageSize": "Rows per page"
@@ -263,12 +263,12 @@
       "all": "All actions",
       "login": "Sign in (LOGIN)",
       "logout": "Sign out (LOGOUT)",
-      "sessionsRevoked": "Bulk revoke sessions (SESSIONS_REVOKED)",
-      "revokeSession": "Revoke session (REVOKE_SESSION)",
+      "sessionsRevoked": "Revoke sessions",
+      "revokeSession": "Revoke session",
       "create": "Create (CREATE)",
       "update": "Update (UPDATE)",
       "delete": "Delete (DELETE)",
-      "assignProducer": "Grant Studio creation permission"
+      "assignProducer": "Grant Studio"
     },
     "table": {
       "colTime": "Time",
@@ -285,7 +285,7 @@
       "unit": "records"
     },
     "detailModal": {
-      "title": "Record Details",
+      "title": "Record details",
       "close": "Close",
       "time": "Time",
       "actor": "Actor",
@@ -300,12 +300,12 @@
     }
   },
   "sessionPolicy": {
-    "title": "Session Policy",
+    "title": "Session policy",
     "description": "Limit login duration and concurrent devices for members of each Studio.",
     "refresh": "Refresh",
     "empty": "No Studios available to configure.",
     "reload": "Reload",
-    "cardTitle": "Session Limits",
+    "cardTitle": "Session limits",
     "selectStudioAria": "Select Studio",
     "loadingOption": "Loading…",
     "loadingPolicy": "Loading policy…",
@@ -334,13 +334,13 @@
       "approxHours": "≈ {hours} hours"
     },
     "idle": {
-      "title": "Idle timeout auto sign-out",
+      "title": "Idle session timeout",
       "description": "Sessions are revoked if the user is inactive for this duration.",
       "unit": "minutes",
       "delayNote": "Values under 30 minutes may take up to 30 minutes to take effect."
     },
     "maxSessions": {
-      "title": "Concurrent signed-in devices",
+      "title": "Max active sessions",
       "description": "When exceeded, the oldest session is signed out.",
       "unit": "devices"
     },
@@ -390,7 +390,7 @@
     }
   },
   "aiConfig": {
-    "title": "AI Configuration",
+    "title": "AI configuration",
     "description": "AI provider, models, and quotas per Studio.",
     "refresh": "Refresh",
     "tabs": {
@@ -407,7 +407,7 @@
       "disabled": "AI disabled"
     },
     "providers": {
-      "cardTitle": "AI API Providers",
+      "cardTitle": "AI API providers",
       "cardDesc": "Configure multiple Gemini or Cloudflare Workers AI credentials to share across Studios.",
       "addButton": "Add API",
       "colName": "Name",
@@ -484,13 +484,13 @@
       "deleteModalTitle": "Delete AI API",
       "deleteModalConfirm": "Are you sure you want to delete API \"{name}\"? This is only allowed when no Studios are using it.",
       "deleteConfirmButton": "Delete API",
-      "validationName": "Please enter a name (max 100 characters).",
+      "validationName": "API name is required (max 100 characters).",
       "validationAccountId": "Account ID is required for Cloudflare.",
-      "validationApiKey": "Please enter an API key / token.",
-      "validationTextModel": "Please enter a text model."
+      "validationApiKey": "API key is required.",
+      "validationTextModel": "Text model is required."
     },
     "studio": {
-      "cardTitle": "Studio Configuration",
+      "cardTitle": "Studio configuration",
       "selectStudioAria": "Select Studio",
       "loadStudiosError": "Failed to load Studios.",
       "retry": "Retry",
@@ -531,7 +531,7 @@
       "saveFailed": "Failed to save AI configuration."
     },
     "summary": {
-      "title": "This Month",
+      "title": "This month",
       "status": "Status",
       "aiEnabled": "AI enabled",
       "aiDisabled": "AI disabled",
@@ -576,7 +576,7 @@
       "empty": "No AI calls yet.",
       "tokensBreakdown": "{prompt} in · {completion} out",
       "unit": "calls",
-      "quotaChartTitle": "AI quota usage by Studio",
+      "quotaChartTitle": "AI quota by Studio",
       "quotaChartSubtitle": "Top 10 studios with highest usage in period",
       "quotaChartValueLabel": "Usage rate",
       "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios"
@@ -654,7 +654,7 @@
       "openDetail": "View studio {name}"
     },
     "configure": {
-      "title": "Configure Resource Allocation",
+      "title": "Configure resource allocation",
       "zeroHint": "Enter 0 for unlimited.",
       "storageLegend": "Storage Quota",
       "aiLegend": "AI Quota",
@@ -705,7 +705,7 @@
       "approve": "Approve",
       "reject": "Reject",
       "approveTitle": "Approve resource increase",
-      "rejectTitle": "Reject resource increase",
+      "rejectTitle": "Reject resource request",
       "approveHint": "Grants the requested amount by default; you can grant less. Approving applies the new quota now, notifies the Producer and writes the audit log.",
       "note": "Note",
       "approved": "Approved the request of {name}.",
@@ -720,7 +720,7 @@
       "nonNegative": "Enter a non-negative number.",
       "nonNegativeInt": "Enter a non-negative whole number.",
       "threshold": "Threshold must be between 1 and 99.",
-      "reasonRequired": "Please enter a reason.",
+      "reasonRequired": "Reason is required.",
       "rejectNoteRequired": "A reason is required to reject.",
       "positive": "Enter a number greater than 0.",
       "positiveInt": "Enter a whole number greater than 0.",
@@ -759,7 +759,7 @@
       "deleteConfirm": "Delete permanently"
     },
     "uploadLimits": {
-      "title": "Upload file size limits",
+      "title": "File upload limits",
       "description": "Applies to every Studio from the next upload. Files already stored are not affected.",
       "notConfigured": "Not saved yet: using server defaults (artwork 25 MB, reference images 10 MB, cover images 5 MB).",
       "artwork": "Page / panel artwork (MB)",
@@ -811,7 +811,7 @@
       "noSessions": "No open sessions.",
       "unknownDevice": "Unknown device",
       "emailUnverifiedTitle": "Email not verified",
-      "emailUnverifiedHint": "The user has not entered the OTP sent to {email}. You can resend the code, or verify the email manually once you have confirmed their identity.",
+      "emailUnverifiedHint": "The user has not entered the OTP sent to {email}. Resend the code or verify manually after confirming their identity.",
       "emailUnverifiedInvitationHint": "This account was invited to a studio and has not accepted yet. The email is verified when the invitation is accepted, so it is not handled here.",
       "emailUnverifiedLockedHint": "This account is locked. Unlock it before resending the verification code.",
       "resendVerification": "Resend verification code",
@@ -821,7 +821,7 @@
       "confirmEmailDescription": "{email} will be treated as verified and can sign in right away. This action is written to the audit log with your reason.",
       "confirmEmailReason": "Reason",
       "confirmEmailReasonHint": "For example: the user contacted support and account ownership was confirmed.",
-      "confirmEmailReasonRequired": "Please enter a reason.",
+      "confirmEmailReasonRequired": "Reason is required.",
       "confirmEmailSubmit": "Verify email",
       "confirmEmailCancel": "Cancel",
       "confirmEmailDone": "{email} is now marked as verified."
@@ -968,7 +968,7 @@
     "save": "Save price"
   },
   "studioResources": {
-    "title": "Studio resources sold to producers",
+    "title": "Studio resources",
     "description": "One-time storage and AI tokens. Producers buy them from their wallet at the prices below and split them between their studios; they buy more when they run out.",
     "perGb": "Price per GB",
     "perMillion": "Price per 1M tokens",
@@ -1165,7 +1165,7 @@
     "pageDescription": "Every system email sent (verification OTP, password reset, Studio invitations, test emails) and why a send failed."
   },
   "emailHealth": {
-    "notConfiguredTitle": "System email is not configured",
+    "notConfiguredTitle": "Email not configured",
     "notConfiguredBody": "There are no usable SMTP settings, so users will not receive verification codes, password reset codes or Studio invitations.",
     "lastFailedTitle": "Email sending is failing",
     "lastFailedBody": "The last send ({date}) failed. {failed}/{total} emails failed in the last {hours} hours.",

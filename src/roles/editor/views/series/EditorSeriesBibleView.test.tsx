@@ -312,7 +312,7 @@ describe('E05 · EditorSeriesBibleView', () => {
 
   it.each([
     { role: 'WRITER', label: /^Cần định nghĩa\s*\(1\)$/, name: 'Mục nháp' },
-    { role: 'LETTERER', label: /^Đã khóa Canon\s*\(1\)$/, name: 'Minh Anh' },
+    { role: 'LETTERER', label: /^Đã khoá Canon\s*\(1\)$/, name: 'Minh Anh' },
   ])('shows only the relevant quick filter for $role', async ({ role, label, name }) => {
     const bible = await bibleService.getSeriesBible('ser-ksg');
     vi.mocked(bibleService.getSeriesBible).mockResolvedValue({

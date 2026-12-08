@@ -658,7 +658,7 @@ export const StudioMembersView: React.FC = () => {
                           <button
                             type='button'
                             onClick={() => handleResend(member)}
-                            className='px-2.5 py-1 text-xs font-semibold rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-semibold rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             {t('producer.members.resendBtn', 'Gửi lại')}
                           </button>
@@ -670,7 +670,7 @@ export const StudioMembersView: React.FC = () => {
                                 buildStudioBoardUrl(workspaceId, { assigneeId: member.userId }),
                               )
                             }
-                            className='px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             {t('producer.members.viewWorkBtn', 'Xem việc')}
                           </button>
@@ -681,7 +681,7 @@ export const StudioMembersView: React.FC = () => {
                             type='button'
                             onClick={() => handleDelete(member)}
                             title={t('producer.members.deleteMember', 'Xóa thành viên')}
-                            className='p-1 text-studio-ink-faint hover:text-rose-600 rounded-md transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center shrink-0 p-1 text-studio-ink-faint hover:text-rose-600 rounded-md transition-colors cursor-pointer'
                           >
                             <Trash2 className='w-3.5 h-3.5' />
                           </button>
@@ -717,7 +717,7 @@ export const StudioMembersView: React.FC = () => {
                   </td>
                   <td className='py-3 px-3'>
                     <Badge tone='neutral' size='sm'>
-                      Publisher
+                      {t('producer.members.publisherRole', 'Nhà phát hành')}
                     </Badge>
                   </td>
                   <td className='py-3 px-3 text-xs text-studio-ink-muted dark:text-stone-400'>

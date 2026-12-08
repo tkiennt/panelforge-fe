@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   RotateCcw,
   AlertTriangle,
+  Lightbulb,
   MessageSquare,
   Clock,
   Mail,
@@ -28,7 +29,7 @@ import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { WorkspaceRole } from '@/types';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Button, EmptyState, Modal, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState, Modal, Spinner } from '@/shared/ui';
 
 export interface PreviewLinksModalProps {
   isOpen: boolean;
@@ -517,9 +518,12 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                     </button>
                   </div>
 
-                  <div className='text-xs text-amber-800 bg-amber-100/60 p-2.5 rounded-lg border border-amber-200/80'>
-                    ⚠️ <strong>{t('common.modals.previewLinks.securityWarningLabel')}</strong>{' '}
-                    {t('common.modals.previewLinks.securityWarningText')}
+                  <div className='text-xs text-amber-800 bg-amber-100/60 p-2.5 rounded-lg border border-amber-200/80 flex items-start gap-2'>
+                    <AlertTriangle className='w-4 h-4 shrink-0 mt-0.5 text-amber-700' aria-hidden='true' />
+                    <div>
+                      <strong>{t('common.modals.previewLinks.securityWarningLabel')}</strong>{' '}
+                      {t('common.modals.previewLinks.securityWarningText')}
+                    </div>
                   </div>
                 </div>
               )}
@@ -787,14 +791,15 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                           </div>
 
                           <div className='flex items-center gap-2'>
-                            <span
-                              className={`px-2 py-0.5 rounded-full border text-xs font-mono font-bold ${
+                            <Badge
+                              size='sm'
+                              tone={
                                 fb.status === 'New'
-                                  ? 'bg-amber-50 text-amber-700 border-amber-300'
+                                  ? 'warning'
                                   : fb.status === 'Noted'
-                                    ? 'bg-blue-50 text-blue-700 border-blue-300'
-                                    : 'bg-red-50 text-red-700 border-red-300'
-                              }`}
+                                    ? 'info'
+                                    : 'danger'
+                              }
                               data-testid={`feedback-status-${fb.id}`}
                             >
                               {fb.status === 'New'
@@ -802,7 +807,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 : fb.status === 'Noted'
                                   ? t('common.modals.previewLinks.feedbackStatusNoted')
                                   : t('common.modals.previewLinks.feedbackStatusNeedsChange')}
-                            </span>
+                            </Badge>
                             <span className='text-xs text-studio-ink-subtle font-mono'>
                               {new Date(fb.createdAt).toLocaleString('vi-VN')}
                             </span>
@@ -898,8 +903,9 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                           isApproved &&
                           onReopenChapter && (
                             <div className='p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg flex items-center justify-between gap-3 text-amber-900'>
-                              <span className='text-xs'>
-                                💡 {t('common.modals.previewLinks.reopenHint')}
+                              <span className='text-xs inline-flex items-center gap-1.5'>
+                                <Lightbulb className='w-3.5 h-3.5 shrink-0 text-amber-700' aria-hidden='true' />
+                                <span>{t('common.modals.previewLinks.reopenHint')}</span>
                               </span>
                               <button
                                 type='button'

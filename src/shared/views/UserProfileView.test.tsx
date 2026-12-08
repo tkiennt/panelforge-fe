@@ -215,7 +215,7 @@ describe('UserProfileView', () => {
 
     await renderView({ role: 'Admin' });
     const activity = within(screen.getByRole('region', { name: 'Hoạt động tài khoản' }));
-    expect(await activity.findByText('Đăng nhập thành công')).toBeVisible();
+    expect(await activity.findByText('Đã đăng nhập')).toBeVisible();
     expect(activity.queryByText('Đổi mật khẩu')).toBeNull();
     expect(adminService.getAuditLogs).toHaveBeenCalledWith({
       userId: profile.id,

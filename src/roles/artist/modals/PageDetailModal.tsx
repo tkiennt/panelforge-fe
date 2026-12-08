@@ -13,7 +13,7 @@ import {
   Send,
 } from 'lucide-react';
 import { KanbanCard, KanbanStageKey } from '@/types';
-import { Button, Modal } from '@/shared/ui';
+import { Badge, Button, Modal } from '@/shared/ui';
 
 interface PageDetailModalProps {
   card: KanbanCard | null;
@@ -121,7 +121,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
       <div className='space-y-5 max-h-[75vh] overflow-y-auto'>
         {/* Top Banner Image or Wireframe */}
         {card.imageUrl ? (
-          <div className='relative w-full h-56 bg-[#1C1917] rounded-xl overflow-hidden border border-studio-line'>
+          <div className='relative w-full h-56 bg-stone-900 rounded-xl overflow-hidden border border-studio-line'>
             <img src={card.imageUrl} alt={card.title} className='w-full h-full object-cover' />
             <div className='absolute top-2.5 right-2.5 bg-black/80 backdrop-blur-xs text-white font-mono text-xs px-2.5 py-1 rounded-md shadow-2xs'>
               {t('pageDetailModal.printBadge')}
@@ -147,9 +147,9 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
         <div>
           <h3 className='text-lg font-bold font-serif text-studio-ink'>{card.title}</h3>
           {card.subTitle && (
-            <span className='inline-block mt-1.5 px-2.5 py-0.5 rounded-md bg-studio-accent-soft text-studio-accent-text font-mono text-xs font-semibold border border-studio-accent-border'>
+            <p className='mt-0.5 font-mono text-xs text-studio-ink-muted'>
               {card.subTitle}
-            </span>
+            </p>
           )}
         </div>
 
@@ -160,9 +160,9 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
               <AlertTriangle className='w-4 h-4 text-rose-600' />
               <span>{t('pageDetailModal.overdue', { dueText: dueText || '—' })}</span>
             </div>
-            <span className='text-xs font-mono font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md'>
+            <Badge tone='danger' size='sm' className='font-mono'>
               {card.overdueText}
-            </span>
+            </Badge>
           </div>
         )}
 

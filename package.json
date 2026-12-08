@@ -12,7 +12,9 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives",
     "format": "prettier --write \"{src,e2e}/**/*.{ts,tsx,css,json}\" \"*.ts\"",
     "typecheck": "tsc --noEmit",
-    "i18n:check": "node scripts/check-i18n-parity.mjs",
+    "i18n:check": "node scripts/check-i18n-parity.mjs && node scripts/check-copy.mjs",
+    "badge:check": "node scripts/check-badges.mjs",
+    "copy:check": "node scripts/check-copy.mjs",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -28,11 +30,11 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
-    "quality": "npm run typecheck && npm run lint && npm run test:run",
+    "quality": "npm run typecheck && npm run i18n:check && npm run lint && npm run test:run",
     "security:routes": "node scripts/check-routes.mjs",
     "security:deps": "node scripts/check-deps.mjs",
     "security": "npm run security:routes && npm run security:deps",
-    "prepare": "husky install"
+    "prepare": "husky"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -81,6 +83,7 @@
     "@types/node": "^22.14.0",
     "@typescript-eslint/eslint-plugin": "^8.70.0",
     "@typescript-eslint/parser": "^8.70.0",
+    "@vitest/coverage-v8": "5.0.1",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "eslint": "^8.57.0",

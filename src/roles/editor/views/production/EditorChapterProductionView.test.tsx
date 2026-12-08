@@ -1147,7 +1147,7 @@ describe('EditorChapterProductionView', () => {
     fireEvent.change(textarea, { target: { value: 'Sửa cả 2 khung này' } });
 
     // Bấm Gửi yêu cầu sửa
-    const submitBtn = screen.getByRole('button', { name: /Yêu cầu sửa 2 khung/i });
+    const submitBtn = screen.getByRole('button', { name: /Sửa 2 khung/i });
     expect(submitBtn).not.toBeDisabled();
     fireEvent.click(submitBtn);
 
@@ -1194,7 +1194,7 @@ describe('EditorChapterProductionView', () => {
     fireEvent.change(textarea, { target: { value: 'Nội dung nhận xét không có khung' } });
 
     // Nút bị disabled
-    const submitBtn = screen.getByRole('button', { name: /Yêu cầu sửa 0 khung/i });
+    const submitBtn = screen.getByRole('button', { name: /Sửa 0 khung/i });
     expect(submitBtn).toBeDisabled();
 
     fireEvent.click(submitBtn);

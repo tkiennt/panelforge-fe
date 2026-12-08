@@ -123,7 +123,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
         {/* =========================================================================
           REFERENCE TOOLS: LỚP CHÌ NỀN (PENCIL UNDERLAY GHOST REFERENCE)
          ========================================================================= */}
-        <div className='flex items-center gap-1 bg-[#F3EFE6] px-2 py-0.5 rounded-lg border border-[#DDD6C8] text-xs h-7'>
+        <div className='flex items-center gap-1 bg-studio-paper-warm px-2 py-0.5 rounded-lg border border-studio-line text-xs h-7'>
           <button
             type='button'
             data-testid='btn-toggle-pencil-underlay'
@@ -170,7 +170,7 @@ export const InkStageWorkspaceBar: React.FC<Props> = ({
           className={`h-7 flex items-center gap-1 px-2.5 rounded-lg border font-semibold text-xs cursor-pointer transition-colors ${
             safeZoneVisible
               ? 'bg-emerald-50 text-emerald-900 border-emerald-300 font-bold'
-              : 'bg-[#F3EFE6] text-stone-700 border-[#DDD6C8] hover:bg-studio-hover'
+              : 'bg-studio-paper-warm text-studio-ink border-studio-line hover:bg-studio-hover'
           }`}
         >
           <ShieldCheck className='w-3 h-3 text-emerald-600' />

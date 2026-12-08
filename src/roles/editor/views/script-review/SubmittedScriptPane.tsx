@@ -16,7 +16,7 @@ import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
-import { EmptyState } from '@/shared/ui';
+import { Badge, EmptyState } from '@/shared/ui';
 
 /**
  * Hiển thị nội dung lời thoại/SFX không lặp lại tiền tố tên nhân vật ("GOKU: GOKU: ...")
@@ -332,15 +332,16 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
 
                       <div className='flex shrink-0 items-center gap-1.5 pt-0.5'>
                         {(m?.comments ?? 0) > 0 && (
-                          <span
-                            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-medium text-studio-ink-muted shadow-2xs'
+                          <Badge
+                            tone='neutral'
+                            size='sm'
                             title={t('scriptReview.manuscript.noteCount', {
                               count: m!.comments,
                             })}
                           >
                             <MessageSquare className='h-3 w-3 text-orange-600' aria-hidden='true' />
                             {m!.comments}
-                          </span>
+                          </Badge>
                         )}
                         {canComment && (
                           <button
@@ -421,11 +422,9 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                 {t('scriptReview.manuscript.viewerTitle', 'Bản thảo kịch bản')}
               </h3>
               {writerName && (
-                <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-studio-hover text-studio-ink-muted border border-studio-line-soft'>
-                  <span className='text-studio-ink-faint font-normal'>
-                    {t('scriptReview.manuscript.writerLabel')}
-                  </span>
-                  <span className='text-studio-ink font-bold'>{writerName}</span>
+                <span className='text-xs text-studio-ink-muted'>
+                  {t('scriptReview.manuscript.writerLabel')}{' '}
+                  <span className='font-semibold text-studio-ink'>{writerName}</span>
                 </span>
               )}
             </div>

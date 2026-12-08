@@ -552,7 +552,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
         )}
         <span className='ml-auto flex flex-wrap items-center gap-2'>
           {!canEdit && (
-            <span className='inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'>
+            <span className='text-xs font-medium text-studio-ink-muted'>
               {t('production.lettererDesk.viewOnly', 'Chỉ xem')}
             </span>
           )}

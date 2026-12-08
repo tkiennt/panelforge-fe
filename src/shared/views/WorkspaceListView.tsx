@@ -25,7 +25,7 @@ import { formatBytes } from './studio-overview/formatters';
 import { PendingInvitations, TodayTasks, type PendingInvitation } from './WorkspaceShelfSections';
 import { flattenMyWork } from './myWorkItems';
 import { workStageLabel } from '@/shared/lib/workDisplay';
-import { Alert, Card, CardBody, PageHeader } from '@/shared/ui';
+import { Alert, Badge, Card, CardBody, PageHeader } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
 import { studioToneMap, toneTitleLength } from './studio-overview/studioTones';
 import { WorkspaceDto, WorkspaceRole, normalizeWorkspaceRole } from '@/types';
@@ -755,20 +755,16 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             </div>
           )}
 
-          {(reviews > 0 || isEditor) && (
+          {reviews > 0 && (
             <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                  reviews > 0
-                    ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted'
-                }`}
+              <Badge
+                tone='warning'
+                size='sm'
+                icon={<ShieldCheck aria-hidden='true' />}
+                className='tabular-nums'
               >
-                <ShieldCheck className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
-                {reviews > 0
-                  ? t('workspace.shelf.pendingReviews', { count: reviews })
-                  : t('workspace.shelf.noPendingReviews')}
-              </span>
+                {t('workspace.shelf.pendingReviews', { count: reviews })}
+              </Badge>
             </div>
           )}
           {isProducer && <StudioChapterProgress workspaceId={ws.id} />}
@@ -871,16 +867,24 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         </div>
         <div className='flex flex-wrap items-center gap-2.5 shrink-0'>
           {(ws.pendingTasks ?? 0) > 0 && !isEditor && (
-            <span className='inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 tabular-nums'>
-              <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
+            <Badge
+              tone='warning'
+              size='sm'
+              icon={<ListTodo aria-hidden='true' />}
+              className='tabular-nums'
+            >
               {t('workspace.shelf.pendingForYou', { count: ws.pendingTasks ?? 0 })}
-            </span>
+            </Badge>
           )}
           {(ws.pendingEditorReviews ?? 0) > 0 && (
-            <span className='inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 tabular-nums'>
-              <ShieldCheck className='w-3.5 h-3.5' aria-hidden='true' />
+            <Badge
+              tone='warning'
+              size='sm'
+              icon={<ShieldCheck aria-hidden='true' />}
+              className='tabular-nums'
+            >
               {t('workspace.shelf.pendingReviews', { count: ws.pendingEditorReviews ?? 0 })}
-            </span>
+            </Badge>
           )}
           <button
             type='button'
@@ -1024,17 +1028,15 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         </div>
         <div className='flex items-center gap-2 shrink-0'>
           {waiting > 0 && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${
-                isUrgentWs
-                  ? 'border border-rose-200 bg-rose-50 text-rose-800'
-                  : 'border border-amber-200 bg-amber-50 text-amber-800'
-              }`}
+            <Badge
+              tone={isUrgentWs ? 'danger' : 'warning'}
+              size='sm'
+              icon={<ListTodo aria-hidden='true' />}
+              className='tabular-nums'
               data-testid='ws-card-waiting'
             >
-              <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
               {t('workspace.shelf.waitingBadge', { count: waiting })}
-            </span>
+            </Badge>
           )}
           <button
             type='button'
@@ -1238,7 +1240,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                     <span>{t('workspace.shelf.title')}</span>
                     <span
                       id='dir-total-badge'
-                      className='px-2.5 py-0.5 rounded-full bg-kraft text-kraft-ink font-sans font-semibold text-xs tabular-nums'
+                      className='text-xs font-sans font-semibold text-studio-ink-muted tabular-nums'
                     >
                       {t('workspace.shelf.count', { count: workspaces.length })}
                     </span>
@@ -1257,22 +1259,26 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                     {(pendingTotal > 0 || reviewTotal > 0) && (
                       <div className='flex flex-wrap items-center gap-2'>
                         {pendingTotal > 0 && (
-                          <span
-                            className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold tabular-nums'
+                          <Badge
+                            tone='warning'
+                            size='sm'
+                            icon={<ListTodo aria-hidden='true' />}
+                            className='tabular-nums'
                             data-testid='ws-chip-pending'
                           >
-                            <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
                             {t('workspace.shelf.pendingForYou', { count: pendingTotal })}
-                          </span>
+                          </Badge>
                         )}
                         {reviewTotal > 0 && (
-                          <span
-                            className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold tabular-nums'
+                          <Badge
+                            tone='warning'
+                            size='sm'
+                            icon={<ShieldCheck aria-hidden='true' />}
+                            className='tabular-nums'
                             data-testid='ws-chip-reviews'
                           >
-                            <ShieldCheck className='w-3.5 h-3.5' aria-hidden='true' />
                             {t('workspace.shelf.pendingReviews', { count: reviewTotal })}
-                          </span>
+                          </Badge>
                         )}
                       </div>
                     )}

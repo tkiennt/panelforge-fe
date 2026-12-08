@@ -108,10 +108,10 @@ describe('WorkspaceListView Component', () => {
     });
     expect(screen.getByText(/^(Owner|Chủ Studio)$/i)).toBeInTheDocument();
     expect(
-      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByText(
-        /2 (tasks waiting|việc đang chờ)/i,
+      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByTestId(
+        'ws-card-waiting',
       ),
-    ).toBeInTheDocument();
+    ).toHaveTextContent(/2 (pending|việc chờ)/i);
     expect(screen.getByText(/5\s+(Members|Thành viên)/i)).toBeInTheDocument();
     // Không còn nhãn "Hoàn tất" gây hiểu nhầm
     expect(screen.queryByText(/Hoàn tất|Completed/i)).not.toBeInTheDocument();
@@ -351,7 +351,7 @@ describe('WorkspaceListView Component', () => {
       expect(screen.getByText('Mappa Japan Studio')).toBeInTheDocument();
     });
     const card = within(screen.getByRole('article', { name: 'Mappa Japan Studio' }));
-    expect(await card.findByText('4 bài chờ duyệt')).toBeInTheDocument();
+    expect(await card.findByText('4 chờ duyệt')).toBeInTheDocument();
     expect(card.getByText('Vào duyệt')).toBeInTheDocument();
 
     fireEvent.click(card.getByRole('button', { name: /Mappa Japan Studio/ }));

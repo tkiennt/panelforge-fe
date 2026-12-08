@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
+import { Badge, CountChip } from '@/shared/ui';
 import { SceneDetailDto } from '@/services/scriptLine.service';
 import type { NextLineKind } from '@/services/aiAgents.service';
 import { PageDto } from '@/services/page.service';
@@ -957,14 +958,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               )}
               <span>{t('scriptStudio.consistency.toolbarLabel')}</span>
               {(openFindingsCount ?? 0) > 0 && (
-                <span
-                  data-testid='toolbar-consistency-count'
-                  className={`px-1.5 py-0.2 rounded-full text-xs font-bold font-mono ${
-                    blockingFindingsCount > 0 ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
-                  }`}
-                >
+                <CountChip data-testid='toolbar-consistency-count' className='font-mono'>
                   {openFindingsCount}
-                </span>
+                </CountChip>
               )}
             </button>
           </div>
@@ -1007,9 +1003,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               <div className='flex items-center gap-2 shrink-0'>
                 {autosaveStatusNode}
                 {isDirty && (
-                  <span className='px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium'>
+                  <Badge tone='warning' size='sm'>
                     {t('collaboration.writerStudio.unsavedBadge', 'Chưa lưu')}
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>

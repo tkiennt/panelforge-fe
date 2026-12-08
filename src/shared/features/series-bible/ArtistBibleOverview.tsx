@@ -22,7 +22,7 @@ import type {
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Button } from '@/shared/ui';
+import { Badge, Button } from '@/shared/ui';
 import { BibleAssignDesignModal, formatDueDate } from './BibleDesignAssignment';
 
 interface ArtistBibleOverviewProps {
@@ -203,22 +203,25 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                       <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
                         <h3 className='text-base font-bold text-studio-ink'>{primaryItem.name}</h3>
                         {needsRework && (
-                          <span
-                            className='inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white'
+                          <Badge
+                            tone='danger'
+                            appearance='solid'
+                            size='sm'
+                            icon={<AlertTriangle aria-hidden='true' />}
                             data-testid={`queue-priority-rework-${primaryItem.revisionId || entryId}`}
                           >
-                            <AlertTriangle className='size-3.5' aria-hidden='true' />
                             {t('bible.view.queuePriorityRework')}
-                          </span>
+                          </Badge>
                         )}
                         {items.map((item) => (
-                          <span
+                          <Badge
                             key={item.revisionId}
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                            size='sm'
+                            tone={
                               item.isPriorityRework || item.reviewStatus === 'ReworkRequired'
-                                ? 'border-rose-300 bg-studio-paper-pure text-rose-800'
-                                : 'border-studio-line bg-studio-paper-pure text-studio-ink'
-                            }`}
+                                ? 'danger'
+                                : 'neutral'
+                            }
                           >
                             {item.variantLabel || item.stageName || copy('defaultVariant')}
                             {item.versionNumber ? ` · v${item.versionNumber}` : ''}
@@ -236,14 +239,14 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                                   : ''}
                               </span>
                             )}
-                          </span>
+                          </Badge>
                         ))}
                         {primaryItem.waitingChapterNumbers?.length ? (
-                          <span className='rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900'>
+                          <Badge tone='warning' size='sm'>
                             {t('bible.view.queueWaitingChapters', {
                               chapters: primaryItem.waitingChapterNumbers.join(', '),
                             })}
-                          </span>
+                          </Badge>
                         ) : null}
                       </div>
                       {primaryItem.reworkFeedback && (
@@ -351,29 +354,31 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                       />
                     </span>
                     {revision?.stageName || variants > 1 || entity.latestDraftVersionNumber ? (
-                      <span className='flex flex-wrap gap-1'>
+                      <span className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-muted'>
                         {revision?.stageName ? (
                           <span
-                            className='inline-flex max-w-full rounded-full border border-studio-line bg-studio-paper-warm px-2 py-0.5 text-xs font-semibold text-studio-ink'
+                            className='truncate max-w-full font-medium'
                             data-testid={`bible-card-variant-${entity.id}`}
                           >
-                            <span className='truncate'>{revision.stageName}</span>
+                            {revision.stageName}
                           </span>
                         ) : null}
                         {variants > 1 ? (
-                          <span className='rounded-full border border-studio-line bg-studio-paper-warm px-2 py-0.5 text-xs font-semibold text-studio-ink'>
+                          <span className='text-studio-ink-subtle'>
+                            {revision?.stageName ? '· ' : ''}
                             {copy('variantCount', { count: variants })}
                           </span>
                         ) : null}
                         {entity.latestDraftVersionNumber ? (
-                          <span
-                            className='rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900'
+                          <Badge
+                            tone='warning'
+                            size='sm'
                             data-testid={`pending-draft-badge-${entity.id}`}
                           >
                             {t('bible.view.pendingDraftBadge', {
                               n: entity.latestDraftVersionNumber,
                             })}
-                          </span>
+                          </Badge>
                         ) : null}
                       </span>
                     ) : null}

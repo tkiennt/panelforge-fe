@@ -1498,7 +1498,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                 ) : (
                   <div className='flex items-center gap-2'>
                     <span>{t('bible.view.pageTitle', 'Hồ sơ thiết kế & Model Sheets')}</span>
-                    <span className='text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-kraft text-kraft-ink'>
+                    <span className='text-xs font-mono text-studio-ink-muted'>
                       {t(
                         'bible.view.knowledgeEntries',
                         { count: localEntities.length },
@@ -1529,7 +1529,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         }
                       }}
                       aria-label={t('bible.view.selectSeriesAria', 'Chọn Series')}
-                      className='px-2.5 py-1.5 bg-studio-paper-warm border border-studio-line-soft/80 rounded-lg text-xs font-semibold text-studio-ink-muted focus:outline-none focus:border-orange-500 cursor-pointer'
+                      className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-control rounded-lg text-xs font-semibold text-studio-ink-muted focus:outline-none focus:border-orange-500 cursor-pointer'
                     >
                       {availableSeries.map((x) => (
                         <option key={x.id} value={x.id}>
@@ -1568,7 +1568,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
             {/* CATEGORY & FILTER TOOLBAR */}
             <div
-              className={`select-none p-3 ${isArtist || isWriter || isEditor ? '' : 'rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm'}`}
+              className={`select-none p-3 ${isArtist || isWriter || isEditor ? '' : 'rounded-xl border border-studio-line-card bg-studio-zone'}`}
             >
               <div className='flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3'>
                 {/* Segmented Tabs (acts as sidebar for test assertions) */}
@@ -1787,7 +1787,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   return (
                     <div
                       key={queueKey}
-                      className='bg-studio-paper-pure rounded-xl border border-amber-200 p-3 flex items-center justify-between gap-2 shadow-xs'
+                      className='bg-studio-raised rounded-xl border border-amber-300 dark:border-amber-700 p-3 flex items-center justify-between gap-2 shadow-studio-1'
                     >
                       <div className='min-w-0 flex-1'>
                         <div className='flex items-center gap-1.5 flex-wrap'>
@@ -1917,7 +1917,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
                 <div className='space-y-2.5' id='master-entities-list'>
                   {filteredEntities.length === 0 ? (
-                    <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-6 text-center text-xs text-studio-ink-subtle'>
+                    <div className='bg-studio-zone border border-studio-line-card rounded-xl p-6 text-center text-xs text-studio-ink-subtle'>
                       {t('bible.view.emptyTitle', 'Không tìm thấy mục tri thức nào')}
                     </div>
                   ) : (
@@ -1938,10 +1938,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         <div
                           key={entity.id}
                           onClick={() => setSelectedEntity(entity)}
-                          className={`rounded-xl p-3 shadow-xs cursor-pointer space-y-2 transition-all ${
+                          className={`rounded-xl p-3 cursor-pointer space-y-2 transition-all ${
                             isSelected
-                              ? 'bg-studio-paper-pure border-2 border-orange-500'
-                              : 'bg-studio-paper-pure border border-studio-line-soft/80 hover:border-studio-accent-border'
+                              ? 'bg-studio-turn/35 border-2 border-studio-accent-dark shadow-studio-1'
+                              : 'bg-studio-raised border border-studio-line-card shadow-studio-1 hover:border-studio-accent-border'
                           }`}
                           data-testid={`bible-card-${entity.id}`}
                         >
@@ -2131,13 +2131,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               {/* CỘT PHẢI (65% - lg:col-span-8): Chi tiết Inspector Pane */}
               <div className='lg:col-span-8 min-w-0'>
                 {!selectedEntity ? (
-                  <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-12 text-center text-studio-ink-subtle shadow-xs'>
+                  <div className='bg-studio-raised border border-studio-line-card rounded-xl p-12 text-center text-studio-ink-subtle shadow-studio-1'>
                     <p className='text-sm'>
                       {t('bible.drawer.selectToView', 'Chọn một mục để xem chi tiết.')}
                     </p>
                   </div>
                 ) : (
-                  <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-6 shadow-xs space-y-6 min-w-0'>
+                  <div className='bg-studio-raised border border-studio-line-card rounded-xl p-6 shadow-studio-1 space-y-6 min-w-0'>
                     {/* Header Chi tiết */}
                     <div className='flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-studio-line-soft/80 min-w-0'>
                       <div className='flex items-start gap-4 min-w-0 flex-1'>

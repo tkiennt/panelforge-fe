@@ -1,6 +1,7 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 // Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -210,9 +211,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         className={`u074-bell ${isRinging ? 'ring' : ''}`}
         style={{ width: '36px', height: '36px' }}
       >
-        <svg viewBox='0 0 22 22' aria-hidden='true'>
-          <path d='M5.5 15V10a5.5 5.5 0 0 1 11 0v5l1.5 1.5h-14zM9 18.5a2 2 0 0 0 4 0' />
-        </svg>
+        <Bell aria-hidden='true' />
         {unreadCount > 0 && (
           <span
             data-testid='notification-badge'

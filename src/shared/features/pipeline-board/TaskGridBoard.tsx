@@ -14,6 +14,7 @@ import {
   Grid,
   History,
   Lock,
+  MessageSquare,
   Pencil,
   Play,
   RefreshCw,
@@ -2304,7 +2305,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           )}
           {grid && (
             <div className='flex flex-wrap items-center gap-1.5 text-xs'>
-              <span className='rounded-full bg-kraft px-2.5 py-0.5 font-mono font-semibold text-kraft-ink tabular-nums'>
+              <span className='font-mono font-semibold text-studio-ink-muted tabular-nums'>
                 {t('taskGridV3.approvedSummary', {
                   approved: approvedCount,
                   total: activeTasks.length,
@@ -4026,8 +4027,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                 )}
                               </div>
                               {sub.decisionComment && (
-                                <div className='text-rose-800 bg-rose-50/70 rounded px-2 py-1 mt-0.5'>
-                                  💬 {sub.decisionComment}
+                                <div className='text-rose-800 bg-rose-50/70 rounded px-2 py-1 mt-0.5 flex items-start gap-1.5'>
+                                  <MessageSquare className='w-3.5 h-3.5 shrink-0 mt-0.5' aria-hidden='true' />
+                                  <span>{sub.decisionComment}</span>
                                 </div>
                               )}
                             </div>

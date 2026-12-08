@@ -236,7 +236,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
     expect(screen.queryByTestId('bible-card-entry-loc-1')).toBeNull();
 
     // Reset filter button appears
-    const clearBtn = screen.getByText('Xóa bộ lọc');
+    const clearBtn = screen.getByText('Xoá bộ lọc');
     fireEvent.click(clearBtn);
 
     // Both entries restored
@@ -848,7 +848,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(readonlyName.tagName.toLowerCase()).not.toBe('input');
 
       // Request AI draft from script
-      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp/i }));
       await waitFor(() => {
         expect(runStubSpy).toHaveBeenCalledWith('series-123', 'stub-1', undefined);
       });
@@ -908,7 +908,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
           callsBeforeResolve,
         );
         expect(onShowToast).toHaveBeenCalledWith(
-          'Đã định nghĩa tài liệu tham chiếu',
+          'Đã định nghĩa',
           expect.stringContaining('Hắc Y Nhân'),
         );
       });
@@ -938,7 +938,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.click(await screen.findByTestId('bible-card-stub-1'));
       fireEvent.click(await screen.findByTestId('detail-define-stub-btn'));
 
-      const draftBtn = screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i });
+      const draftBtn = screen.getByRole('button', { name: /Soạn nháp/i });
       fireEvent.click(draftBtn);
       expect(
         await screen.findByText('Chỉ Writer của Workspace mới được xin hồ sơ nháp.'),
@@ -981,7 +981,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.click(screen.getByTestId('bible-card-entry-chr-1'));
       expect(screen.queryByTestId('detail-define-stub-btn')).toBeNull();
       expect(
-        screen.queryByRole('button', { name: /Soạn nháp từ kịch bản/i }),
+        screen.queryByRole('button', { name: /Soạn nháp/i }),
       ).not.toBeInTheDocument();
       writerRender.unmount();
 
@@ -998,7 +998,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
         expect(screen.queryByTestId('define-stub-btn-stub-1')).toBeNull();
         expect(screen.queryByTestId('add-revision-btn-stub-1')).toBeNull();
         expect(
-          screen.queryByRole('button', { name: /Soạn nháp từ kịch bản/i }),
+          screen.queryByRole('button', { name: /Soạn nháp/i }),
         ).not.toBeInTheDocument();
         unmount();
       }
@@ -1091,7 +1091,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.change(descInput, { target: { value: 'Mô tả tự viết ban đầu.' } });
 
       // 1. Request AI draft then Reject -> form remains untouched and defineBibleEntry is NOT called
-      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp/i }));
       await screen.findByText('Đề xuất không phù hợp.');
 
       fireEvent.click(screen.getByRole('button', { name: /^Reject$/i }));
@@ -1105,7 +1105,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 
       // 2. Request another AI draft with subtitle: null -> accepting updates description but preserves Writer's subtitle
-      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp/i }));
       await screen.findByText('Nhân vật áo đen xuất hiện dưới mưa.');
       expect(runStubSpy).toHaveBeenCalledTimes(2);
 

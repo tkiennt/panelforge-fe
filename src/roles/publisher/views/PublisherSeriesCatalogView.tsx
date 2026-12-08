@@ -21,7 +21,9 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import {
   Alert,
+  Badge,
   Button,
+  ButtonLink,
   EmptyState,
   PageHeader,
   Panel,
@@ -130,12 +132,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           loading={releaseQueue.isPending}
           emphasis={releaseQueue.data?.items.length ? 'attention' : 'default'}
           actions={
-            <Link
-              to={publisherPaths.queue(selectedWorkspaceId)}
-              className='focus-ring rounded-sm font-semibold text-studio-accent-text hover:underline'
-            >
+            <ButtonLink to={publisherPaths.queue(selectedWorkspaceId)} size='sm' variant='ghost'>
               {t('catalog.openReleaseQueue')}
-            </Link>
+            </ButtonLink>
           }
           data-testid='publisher-studio-release-queue'
         >
@@ -169,12 +168,13 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         })}`}
                     </p>
                   </div>
-                  <Link
+                  <ButtonLink
                     to={`${publisherPaths.chapter(selectedWorkspaceId, chapter.seriesId, chapter.id)}?section=editions`}
-                    className='focus-ring rounded-sm text-xs font-semibold text-studio-accent-text hover:underline'
+                    size='sm'
+                    variant='secondary'
                   >
                     {t('catalog.openEditionPricing')}
-                  </Link>
+                  </ButtonLink>
                 </li>
               ))}
             </ul>
@@ -185,7 +185,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       )}
 
       {/* Filter Tabs and Search Bar */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs space-y-4'>
+      <div className='bg-studio-zone border border-studio-line-card rounded-2xl p-4 space-y-4'>
         {/* Tabs */}
         <SegTabs
           aria-label={t('catalog.title')}
@@ -233,7 +233,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[140px]'
+                className='text-xs font-medium bg-studio-paper-pure border border-studio-line-control rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[140px]'
               >
                 <option value='latest'>{t('catalog.sortLatest')}</option>
                 <option value='az'>{t('catalog.sortAZ')}</option>
@@ -332,10 +332,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         <span>{s.workspaceName}</span>
                       </span>
 
-                      <span className='px-2 py-0.5 rounded-full text-[10.5px] font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1'>
-                        <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' />
-                        <span>{s.status === 'Ongoing' ? t('detail.ongoing') : s.status}</span>
-                      </span>
+                      <Badge tone='success' size='sm' dot>
+                        {s.status === 'Ongoing' ? t('detail.ongoing') : s.status}
+                      </Badge>
                     </div>
 
                     {/* Title */}

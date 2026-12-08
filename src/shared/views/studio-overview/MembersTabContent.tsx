@@ -1,6 +1,7 @@
 import React from 'react';
 import { Lock, MailWarning, Send, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Badge } from '@/shared/ui';
 
 export interface MembersTabContentProps {
   filteredMembers: any[];
@@ -194,21 +195,23 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
 
                     <td className='py-3 px-4'>
                       {isPending ? (
-                        <span className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold'>
-                          <span className='w-1.5 h-1.5 rounded-full bg-amber-600' />
+                        <Badge tone='warning' size='sm' dot>
                           {t('members.crewTab.statusPending')}
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold'>
-                          <span className='w-1.5 h-1.5 rounded-full bg-emerald-600' />
+                        <Badge tone='success' size='sm' dot>
                           {t('members.crewTab.statusActive')}
-                        </span>
+                        </Badge>
                       )}
                       {member.invitationEmailSent === false && (
-                        <span className='ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold'>
-                          <MailWarning className='w-3.5 h-3.5' aria-hidden='true' />
+                        <Badge
+                          tone='danger'
+                          size='sm'
+                          icon={<MailWarning aria-hidden='true' />}
+                          className='ml-1.5'
+                        >
                           {t('members.crewTab.emailNotSentBadge')}
-                        </span>
+                        </Badge>
                       )}
                     </td>
 

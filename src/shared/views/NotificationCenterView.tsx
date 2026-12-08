@@ -47,6 +47,7 @@ import { Spinner } from '@/shared/ui/Spinner';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { formatRelativeTime } from '@/shared/features/collaboration/collaborationRules';
 import { PendingInvitations, type PendingInvitation } from './WorkspaceShelfSections';
+import { CountChip } from '@/shared/ui/CountChip';
 
 interface NotificationCenterViewProps {
   onClose?: () => void;
@@ -567,9 +568,9 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                   {t('notifications.title')}
                 </h1>
                 {unreadCount > 0 && (
-                  <span className='px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-accent/15 text-studio-accent-text border border-studio-accent/30'>
+                  <CountChip className='font-mono'>
                     {t('notifications.unread', { count: unreadCount })}
-                  </span>
+                  </CountChip>
                 )}
               </div>
               <p className='text-xs sm:text-sm text-studio-ink-muted mt-0.5'>
@@ -639,17 +640,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
           }`}
         >
           <span>{t('notifications.unreadTab')}</span>
-          {unreadCount > 0 && (
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-xs font-mono font-bold ${
-                filter === 'unread'
-                  ? 'bg-studio-accent text-studio-accent-ink'
-                  : 'bg-studio-accent/20 text-studio-accent-text'
-              }`}
-            >
-              {unreadCount}
-            </span>
-          )}
+          {unreadCount > 0 && <CountChip className='font-mono'>{unreadCount}</CountChip>}
         </button>
         <button
           type='button'

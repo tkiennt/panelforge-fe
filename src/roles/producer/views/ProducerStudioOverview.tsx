@@ -20,6 +20,7 @@ import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { cn } from '@/lib/utils';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { seriesService, type SeriesDto } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import {
   chapterService,
   type ChapterDto,
@@ -165,7 +166,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     errorUpdateCount: seriesListErrorCount,
     refetch: refetchSeriesList,
   } = useQuery({
-    queryKey: ['workspace', workspaceId, 'seriesList'],
+    queryKey: SERIES_QUERY_KEYS.all(workspaceId),
     queryFn: () => seriesService.fetchSeriesList(workspaceId),
     enabled: Boolean(workspaceId),
   });
@@ -1011,6 +1012,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           <Panel
             data-testid='panel-work-status'
             className='lg:col-span-4'
+            emphasis='quiet'
             title={t('producerStudioOverview.status.panelTitle')}
             note={t('producerStudioOverview.status.panelNote')}
           >
@@ -1149,12 +1151,12 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             >
               {t('producerStudioOverview.series.sectionTitle')}
             </h2>
-            <CountChip className='tabular-nums'>
+            <span className='text-xs font-medium text-studio-ink-muted tabular-nums'>
               {t('workspace.studioHub.series.metaContent', {
                 series: numberFmt.format(seriesList.length),
                 chapters: numberFmt.format(totalChapters),
               })}
-            </CountChip>
+            </span>
             <Link
               to={`/workspaces/${workspaceId}/members`}
               data-testid='studio-hub-members-link'

@@ -3,7 +3,7 @@ import { Check, Download, Eye, ImageOff, Loader2, PanelsTopLeft, Trash2 } from '
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import type { PanelArtworkData } from './PanelFrameOverlay';
-import { Spinner } from '@/shared/ui';
+import { Badge, Spinner } from '@/shared/ui';
 
 interface SplitPanelStripProps {
   panels: PanelDto[];
@@ -84,7 +84,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             <PanelsTopLeft className='h-4 w-4 text-orange-600' aria-hidden='true' />
             {t('splitStrip.title')}
           </h2>
-          <span className='rounded-full bg-studio-hover px-2 py-0.5 text-xs font-semibold text-studio-ink-muted'>
+          <span className='font-mono text-xs font-semibold text-studio-ink-muted'>
             {filled}/{ordered.length}
           </span>
         </div>
@@ -189,12 +189,15 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                   {selected.artwork?.fileName || t('splitStrip.empty')}
                 </p>
                 {selected.isFlagged && (
-                  <span
+                  <Badge
+                    tone='danger'
+                    appearance='solid'
+                    size='sm'
                     data-testid={`split-strip-flagged-${selected.panelNum}`}
-                    className='mt-1 inline-block rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white'
+                    className='mt-1'
                   >
                     {t('panelFrame.flaggedBadge')}
-                  </span>
+                  </Badge>
                 )}
               </div>
               {selected.artwork && (

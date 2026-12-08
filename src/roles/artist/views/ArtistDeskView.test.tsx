@@ -189,7 +189,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
       </MemoryRouter>,
     );
 
-    fireEvent.click(within(screen.getByTestId('canva-page-card-1')).getByTitle('Xóa trang'));
+    fireEvent.click(within(screen.getByTestId('canva-page-card-1')).getByTitle('Xoá trang'));
 
     await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith('page-default-1'));
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 5');
@@ -944,16 +944,16 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
 
       // The rollback sits in the header's ⋯ menu, away from the submit button.
       fireEvent.click(await screen.findByTestId('focus-stage-menu-btn'));
-      const btn = await screen.findByRole('button', { name: /Quay lại sửa Pencil/ });
+      const btn = await screen.findByRole('button', { name: /Sửa lại Pencil/ });
       fireEvent.click(btn);
-      const confirm = (await screen.findAllByRole('button', { name: 'Quay lại sửa Pencil' })).at(
+      const confirm = (await screen.findAllByRole('button', { name: 'Sửa lại Pencil' })).at(
         -1,
       )!;
       expect(confirm).toBeDisabled();
       fireEvent.change(screen.getByTestId('rollback-pencil-reason'), {
         target: { value: 'Sai phối cảnh' },
       });
-      fireEvent.click(screen.getAllByRole('button', { name: 'Quay lại sửa Pencil' }).at(-1)!);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Sửa lại Pencil' }).at(-1)!);
       await waitFor(() =>
         expect(rollbackSpy).toHaveBeenCalledWith('chap-1', 'c-pencil', 'Sai phối cảnh'),
       );
@@ -2230,7 +2230,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(submitSpy).not.toHaveBeenCalled();
 
         // Closing drawer via Cancel does not submit anything
-        fireEvent.click(within(drawer).getByRole('button', { name: 'Hủy' }));
+        fireEvent.click(within(drawer).getByRole('button', { name: 'Huỷ' }));
         await waitFor(() => {
           expect(screen.queryByTestId('batch-submit-drawer')).not.toBeInTheDocument();
         });

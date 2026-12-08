@@ -802,14 +802,15 @@ const PreviewGrid: React.FC<{
                     </span>
                   )}
                   {isPaid && (
-                    <span
-                      className={`absolute top-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold text-studio-accent-ink ${
-                        isPreview ? 'bg-emerald-600' : 'bg-studio-accent'
-                      }`}
+                    <Badge
+                      tone={isPreview ? 'success' : 'brand'}
+                      appearance='solid'
+                      size='sm'
+                      icon={isPreview ? <Eye aria-hidden='true' /> : <Lock aria-hidden='true' />}
+                      className='absolute top-1 right-1'
                     >
-                      {isPreview ? <Eye className='w-3 h-3' /> : <Lock className='w-3 h-3' />}
                       {isPreview ? t('manage.previewBadge') : t('manage.lockedBadge')}
-                    </span>
+                    </Badge>
                   )}
                 </button>
                 <span className='text-xs font-medium text-studio-ink-muted'>{p.pageNumber}</span>

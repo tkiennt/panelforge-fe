@@ -1078,7 +1078,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                 >
                   <div className='flex items-center justify-between gap-2 flex-wrap'>
                     <div className='flex items-center gap-2 flex-wrap min-w-0'>
-                      <span className='font-mono font-bold px-2 py-0.5 rounded-md bg-studio-hover text-studio-ink text-xs border border-studio-line-soft'>
+                      <span className='font-mono font-bold text-studio-ink text-xs'>
                         {t('artworkPanel.scopePanel', { number: p.panelNumber })}
                       </span>
                       <span className='text-studio-ink-subtle font-mono text-xs'>

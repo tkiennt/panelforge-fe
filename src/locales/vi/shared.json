@@ -6,13 +6,13 @@
       "storageCode": "Mã lưu trữ",
       "canonLocked": "Đã khoá Canon",
       "supersedeRevision": "Tạo bản chuẩn mới",
-      "supersedeExplanation": "Tạo phiên bản kế thừa tiếp theo mà không ghi đè bản gốc đã khóa chuẩn.",
+      "supersedeExplanation": "Tạo phiên bản kế thừa tiếp theo mà không ghi đè bản gốc đã khoá chuẩn.",
       "versionVector": "Mốc đồng bộ",
       "carveOutAssignment": "Tách giao việc riêng",
       "changeRequest": "Yêu cầu chỉnh sửa",
       "consistencyFinding": "Lỗi rà soát",
       "staleDialogue": "Lời thoại đã đổi",
-      "staleAction": "Cập nhật theo kịch bản",
+      "staleAction": "Theo kịch bản",
       "frameTemplate": "Mẫu khung trang",
       "compositePage": "Trang dựng hoàn chỉnh"
     },
@@ -21,14 +21,14 @@
       "originalImage": "Bản vẽ chính thức",
       "storageCode": "Định danh đối tượng (ID)",
       "canonLocked": "🔒 Canon Locked (Bất biến)",
-      "supersedeRevision": "Thay thế bản khóa (Supersede)",
+      "supersedeRevision": "Thay thế bản khoá (Supersede)",
       "supersedeExplanation": "Kích hoạt phiên bản sửa đổi v(N+1) bảo toàn chuỗi lịch sử nguồn gốc.",
       "versionVector": "Phiên bản đồng thời (Version Vector)",
       "carveOutAssignment": "Ủy thác khung độc lập (Carve-out)",
       "changeRequest": "Yêu cầu sửa đổi (Change Request)",
       "consistencyFinding": "Lỗi bất nhất (Consistency Finding)",
       "staleDialogue": "Sai lệch văn bản (Stale Dialogue)",
-      "staleAction": "Đồng bộ lại lời thoại kịch bản",
+      "staleAction": "Đồng bộ thoại",
       "frameTemplate": "Khung lưới toạ độ (Frame Layout)",
       "compositePage": "Bản ghép Composite 1200×1800"
     },
@@ -42,16 +42,16 @@
         "description": "Còn lỗi bất nhất mức Chặn. Rà soát lại kịch bản hoặc bản vẽ."
       },
       "CHARACTER_NOT_LOCKED": {
-        "title": "Thiết lập chưa khóa chuẩn",
-        "description": "Nhân vật chưa có bản thiết kế Canon được khóa duyệt. Hãy hoàn thiện trước khi đưa vào sản xuất."
+        "title": "Thiết lập chưa khoá chuẩn",
+        "description": "Nhân vật chưa có bản thiết kế Canon được khoá duyệt. Hãy hoàn thiện trước khi đưa vào sản xuất."
       },
       "SCRIPT_FROZEN": {
         "title": "Kịch bản đã đóng băng",
         "description": "Chương truyện này đã chuyển sang giai đoạn vẽ, kịch bản được niêm phong để tránh sai lệch."
       },
       "CANON_LOCKED_CANNOT_MODIFY": {
-        "title": "Thiết kế đã khóa chuẩn (Canon)",
-        "description": "Không thể sửa thiết kế đã khóa chuẩn. Dùng lệnh \"Thay thế bản khóa (Supersede)\"."
+        "title": "Thiết kế đã khoá chuẩn (Canon)",
+        "description": "Không thể sửa thiết kế đã khoá chuẩn. Dùng lệnh \"Thay thế bản khoá (Supersede)\"."
       }
     }
   },
@@ -90,15 +90,15 @@
     "actions": {
       "login": "Đăng nhập",
       "logout": "Đăng xuất",
-      "sessionsRevoked": "Thu hồi phiên hàng loạt",
+      "sessionsRevoked": "Thu hồi phiên",
       "revokeSession": "Thu hồi phiên",
       "createRefreshToken": "Cấp mã phiên (cũ)",
       "updateRefreshToken": "Gia hạn phiên (cũ)",
-      "assignProducer": "Cấp quyền tạo Studio",
+      "assignProducer": "Cấp quyền Studio",
       "assignRole": "Phân quyền",
       "create": "Tạo mới",
       "update": "Chỉnh sửa",
-      "delete": "Xóa",
+      "delete": "Xoá",
       "submit": "Nộp bài",
       "approve": "Phê duyệt",
       "reject": "Từ chối",
@@ -107,7 +107,7 @@
       "export": "Xuất dữ liệu",
       "createEntity": "Tạo {entity}",
       "updateEntity": "Sửa {entity}",
-      "deleteEntity": "Xóa {entity}"
+      "deleteEntity": "Xoá {entity}"
     },
     "entities": {
       "session": "Phiên đăng nhập",
@@ -164,8 +164,8 @@
   },
   "serverConnectionError": "Không thể kết nối đến máy chủ.",
   "refresh": "Làm mới",
-  "clearFilter": "Xóa bộ lọc",
-  "errorTitle": "Đã xảy ra lỗi",
+  "clearFilter": "Xoá bộ lọc",
+  "errorTitle": "Thao tác chưa hoàn tất",
   "dashboard": {
     "status": {
       "todo": "Chưa làm",

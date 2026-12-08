@@ -16,9 +16,8 @@ import {
   type MyTodoKpi,
 } from '@/shared/lib/myTodos';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
-import { Badge, Card, EmptyState, PageHeader } from '@/shared/ui';
+import { Badge, Card, EmptyState, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { PageContainer } from '@/shared/components/PageContainer';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
@@ -144,73 +143,86 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const progress = useMemo(() => todoProgress(scoped), [scoped]);
   const focusTodo = useMemo(() => pickFocusTodo(scoped), [scoped]);
   const selectClass =
-    'h-8 rounded-lg border border-studio-ink-subtle bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
+    'h-8 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
   return (
-    <PageContainer className='max-w-[1440px] mx-auto space-y-5 py-6 md:py-8'>
-      <PageHeader
-        icon={<ClipboardList className='h-5 w-5' aria-hidden='true' />}
-        title={t('workspace.myWorkHub.title')}
-        description={
-          loading || isError
-            ? t('workspace.myWorkHub.description')
-            : t('workspace.myWorkHub.needsYou', { count: scoped.length })
-        }
-      />
-
-      <div className='flex flex-wrap items-center gap-2'>
-        {multiStudio && (
-          <SegTabs
-            aria-label={t('workspace.myWorkHub.filterStudio')}
-            value={studioFilter}
-            onChange={(id) => setParam('studio', id || null)}
-            items={[
-              { id: '', label: t('workspace.myWorkHub.allStudios'), count: roleScoped.length },
-              ...studios.map((s) => ({
-                id: s.workspaceId,
-                label: s.workspaceName,
-                count: roleScoped.filter((i) => i.workspaceId === s.workspaceId).length,
-              })),
-            ]}
-          />
-        )}
-        {roles.length >= 2 && (
-          <select
-            aria-label={t('workspace.myWorkHub.filterRole')}
-            value={roleFilter}
-            onChange={(e) => setParam('role', e.target.value || null)}
-            className={`${selectClass} ml-auto`}
-          >
-            <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {workRoleLabel(r, lang)}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      {!isError && (
-        <MyTodoKpiRow
-          todos={scoped}
-          active={kpi}
-          loading={loading}
-          onChange={(next) => setParam('bucket', next)}
+    <OverviewLayout
+      className='mx-auto w-full max-w-[1440px]'
+      header={
+        <PageHeader
+          icon={<ClipboardList className='h-5 w-5' aria-hidden='true' />}
+          title={t('workspace.myWorkHub.title')}
+          description={
+            loading || isError
+              ? t('workspace.myWorkHub.description')
+              : t('workspace.myWorkHub.needsYou', { count: scoped.length })
+          }
         />
-      )}
-      {!isError && <MyWorkProgress {...progress} loading={loading} />}
+      }
+      turn={
+        <>
+          {(multiStudio || roles.length >= 2) && (
+            <div className='flex flex-wrap items-center gap-2'>
+              {multiStudio && (
+                <SegTabs
+                  aria-label={t('workspace.myWorkHub.filterStudio')}
+                  value={studioFilter}
+                  onChange={(id) => setParam('studio', id || null)}
+                  items={[
+                    {
+                      id: '',
+                      label: t('workspace.myWorkHub.allStudios'),
+                      count: roleScoped.length,
+                    },
+                    ...studios.map((s) => ({
+                      id: s.workspaceId,
+                      label: s.workspaceName,
+                      count: roleScoped.filter((i) => i.workspaceId === s.workspaceId).length,
+                    })),
+                  ]}
+                />
+              )}
+              {roles.length >= 2 && (
+                <select
+                  aria-label={t('workspace.myWorkHub.filterRole')}
+                  value={roleFilter}
+                  onChange={(e) => setParam('role', e.target.value || null)}
+                  className={`${selectClass} ml-auto`}
+                >
+                  <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
+                  {roles.map((r) => (
+                    <option key={r} value={r}>
+                      {workRoleLabel(r, lang)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
 
-      <div className={hasAside ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]' : 'grid gap-5'}>
-        <div className='min-w-0 space-y-5'>
+          {!isError && (
+            <MyTodoKpiRow
+              todos={scoped}
+              active={kpi}
+              loading={loading}
+              onChange={(next) => setParam('bucket', next)}
+            />
+          )}
+          {!isError && <MyWorkProgress {...progress} loading={loading} />}
+        </>
+      }
+      main={
+        <>
           {viewMode === 'list' &&
             (editionTodos.length > 0 ||
               (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
-              <section className='space-y-2' data-testid='my-translation-tasks'>
-                <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
-                  <Languages className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
-                  {t('production.translationEdition.myTasksTitle')}
-                </h2>
+              <Panel
+                icon={Languages}
+                title={t('production.translationEdition.myTasksTitle')}
+                count={editionQuery.isError ? undefined : editionTodos.length}
+                emphasis={editionTodos.length > 0 ? 'attention' : 'default'}
+                data-testid='my-translation-tasks'
+              >
                 {editionQuery.isError ? (
                   <BlockError
                     testId='edition-tasks-error'
@@ -278,14 +290,15 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                     })}
                   </ul>
                 )}
-              </section>
+              </Panel>
             )}
 
-          <section className='space-y-2' data-testid='my-work-list'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <h2 className='text-sm font-bold text-studio-ink'>
-                {t('workspace.myWorkHub.todoTitle')}
-              </h2>
+          <Panel
+            icon={ClipboardList}
+            title={t('workspace.myWorkHub.todoTitle')}
+            count={loading || workQuery.isError ? undefined : standardTodos.length}
+            emphasis={standardTodos.length > 0 ? 'attention' : 'default'}
+            actions={
               <SegTabs
                 aria-label={t('workspace.myTodos.view.label')}
                 value={viewMode}
@@ -296,7 +309,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 ]}
                 data-testid='my-work-view'
               />
-            </div>
+            }
+            data-testid='my-work-list'
+          >
             {workQuery.isError ? (
               <EmptyState
                 title={t('workspace.myWorkHub.loadError')}
@@ -320,11 +335,12 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 }
               />
             ) : null}
-          </section>
-        </div>
-
-        {hasAside && (
-          <aside className='min-w-0 space-y-5'>
+          </Panel>
+        </>
+      }
+      aside={
+        hasAside ? (
+          <>
             <FocusTaskCard todo={focusTodo} loading={loading} />
             <UpcomingDeadlines
               todos={scoped}
@@ -343,9 +359,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 onRetry={() => void seriesQuery.refetch()}
               />
             )}
-          </aside>
-        )}
-      </div>
-    </PageContainer>
+          </>
+        ) : undefined
+      }
+    />
   );
 };

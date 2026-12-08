@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Eye, Info, ScanSearch, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Spinner } from '@/shared/ui';
+import { Badge, Button, CountChip, Spinner } from '@/shared/ui';
 import type {
   ImageConsistencyDeviationDto,
   ImageConsistencyResultDto,
@@ -108,9 +108,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
             <span>{t('visualConsistency.panelTitle')}</span>
           </h3>
           {visibleDeviations.length > 0 && (
-            <span className='rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800'>
+            <CountChip>
               {visibleDeviations.length}
-            </span>
+            </CountChip>
           )}
         </div>
         <p className='mt-1 flex items-start gap-1 text-xs text-studio-ink-subtle'>

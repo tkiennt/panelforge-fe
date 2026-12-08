@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { WorkspaceDto, WorkspaceUsageDto } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
-import { ProgressBar } from '@/shared/ui';
+import { Badge, ProgressBar } from '@/shared/ui';
 import { formatBytes, formatTokens } from './formatters';
 
 export interface StudioGovernanceBarProps {
@@ -235,9 +235,9 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                     : `${formatTokens(aiTokens.quota)}`}
                 </div>
               ) : (
-                <span className='whitespace-nowrap px-2 py-0.5 text-xs font-medium rounded-full text-amber-700 bg-amber-50 border border-amber-200 font-mono shrink-0'>
+                <Badge tone='warning' size='sm' className='font-mono shrink-0'>
                   {t('workspace.governance.noQuota')}
-                </span>
+                </Badge>
               )}
             </div>
 
@@ -303,9 +303,9 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                       })}
                 </div>
               ) : (
-                <span className='whitespace-nowrap px-2 py-0.5 text-xs font-medium rounded-full text-purple-700 bg-purple-50 border border-purple-200 font-mono shrink-0'>
+                <Badge tone='ai' size='sm' className='font-mono shrink-0'>
                   {t('workspace.governance.noQuota')}
-                </span>
+                </Badge>
               )}
             </div>
 
@@ -380,9 +380,9 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                       })}
                 </div>
               ) : (
-                <span className='whitespace-nowrap px-2 py-0.5 text-xs font-medium rounded-full text-amber-700 bg-amber-50 border border-amber-200 font-mono shrink-0'>
+                <Badge tone='warning' size='sm' className='font-mono shrink-0'>
                   {t('workspace.governance.noQuota')}
-                </span>
+                </Badge>
               )}
             </div>
 
