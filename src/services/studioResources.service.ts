@@ -67,6 +67,7 @@ const normalize = (data: any): StudioResourcesDto => ({
   suggestedTokens: data?.suggestedTokens ?? 0,
   pricePerGbVnd: data?.pricePerGbVnd ?? null,
   pricePerMillionTokensVnd: data?.pricePerMillionTokensVnd ?? null,
+  maxStudios: data?.maxStudios ?? null,
 });
 
 export const studioResourcesService = {
