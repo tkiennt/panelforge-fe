@@ -95,7 +95,7 @@ describe('ChapterReaderModal Component', () => {
     );
     await waitFor(() => expect(screen.getByAltText('Trang 1')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /Tới trang 2/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Mở khóa/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Mở khoá/i }));
     expect(onUnlock).toHaveBeenCalledWith({ chapterId: 'chap-2', language: 'vi', priceVnd: 5000 });
     // Chưa mở khóa thì không ghi lượt đọc (server cũng trả 403).
     expect(catalogService.recordChapterView).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 {
-  "title": "Payments & Revenue (VietQR)",
+  "title": "Payments & revenue",
   "subtitle": "Track revenue from Mobile readers, reconcile VietQR bank transfers, and configure the Studio's payout bank account.",
   "refresh": "Refresh",
   "refreshing": "Loading...",
@@ -99,7 +99,7 @@
   },
   "bank": {
     "notConfigured": "Payout account not configured",
-    "modalTitle": "VietQR Payout Bank Account",
+    "modalTitle": "VietQR bank account",
     "modalSubtitle": "The platform bank account. Every wallet top-up and chapter unlock paid by VietQR, for every studio, goes into this account.",
     "bankLabel": "Bank",
     "accountNoLabel": "Account number",

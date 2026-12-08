@@ -273,7 +273,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     );
 
     await screen.findByText('1. Phác thảo');
-    fireEvent.click(screen.getByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Đồng bộ ô việc/i }));
 
     await waitFor(() => {
       expect(assignmentService.generateTaskGrid).toHaveBeenCalledWith('chap-1');
@@ -302,7 +302,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
 
     expect(await screen.findByTestId('task-grid-before-gate1')).toHaveTextContent('Gate 1');
     expect(
-      screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
+      screen.queryByRole('button', { name: /Đồng bộ ô việc/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Chọn ô Phác thảo')).not.toBeInTheDocument();
   });
@@ -326,7 +326,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByLabelText('Chọn ô Phác thảo'));
     fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ A'));
-    fireEvent.click(screen.getByRole('button', { name: /Kiểm tra thử \(Dry Run\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Kiểm tra thử/i }));
 
     await waitFor(() => {
       expect(assignmentService.assignTaskGridLots).toHaveBeenCalledWith('chap-1', {
@@ -845,9 +845,9 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     await screen.findByText('1. Phác thảo');
 
     expect(
-      screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
+      screen.queryByRole('button', { name: /Đồng bộ ô việc/i }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Chọn cột/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Chọn \(\d+ ô\)/i })).not.toBeInTheDocument();
 
     // Chỉ thấy Bắt đầu / Nộp trên đúng ô của mình khi mở chi tiết ô
     fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-2'));
@@ -1634,7 +1634,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         expect(screen.queryByText('Xem trước Giao tự động')).not.toBeInTheDocument();
       });
       expect(onShowToast).toHaveBeenCalledWith(
-        'Giao tự động thành công',
+        'Đã giao tự động',
         expect.stringContaining('6'),
       );
       expect(vi.mocked(assignmentService.getTaskGrid).mock.calls.length).toBeGreaterThan(
@@ -2033,7 +2033,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
 
       // Ẩn các hành động chỉ dành cho Producer
       expect(
-        screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
+        screen.queryByRole('button', { name: /Đồng bộ ô việc/i }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Bỏ gán$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Giữ kết quả/i })).not.toBeInTheDocument();
@@ -2049,7 +2049,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
 
       // Vẫn thấy Giao tự động, chọn giao thủ công ô Unassigned, sửa lô và duyệt bài
       expect(screen.getByRole('button', { name: /Giao tự động/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Chọn cột/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Chọn \(\d+ ô\)/i })).toBeInTheDocument();
       expect(screen.getByLabelText('Chọn ô Phác thảo')).toBeInTheDocument();
       fireEvent.click(screen.getByTestId('toggle-assigned-lots-btn'));
       expect(screen.getByTestId('edit-lot-btn-lot-1')).toBeInTheDocument();
@@ -2059,7 +2059,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
 
       // Mở bảng giao thủ công khi chọn ô Unassigned
       fireEvent.click(screen.getByLabelText('Chọn ô Phác thảo'));
-      expect(screen.getByText(/Giao lô cho 1 ô đang chọn/i)).toBeInTheDocument();
+      expect(screen.getByText(/Giao 1 ô/i)).toBeInTheDocument();
     });
 
     it('Đổi người ô InProgress yêu cầu xác nhận: huỷ không gửi request, xác nhận gửi confirmStartedWork + expectedRowVersions, 409 hiện nguyên văn và cho tải lại lưới', async () => {
@@ -2300,10 +2300,10 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       );
 
       await screen.findByText('1. Phác thảo');
-      fireEvent.click(screen.getByRole('button', { name: /Chọn cột \(6 ô trống\)/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Chọn \(6 ô\)/i }));
       fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ A'));
       fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ B'));
-      fireEvent.click(screen.getByRole('button', { name: /Chia đều & Giao \(2 người\)/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Chia \(2 ng\.\)/i }));
 
       await waitFor(() => {
         expect(assignmentService.assignTaskGridLots).toHaveBeenCalledWith('chap-1', {

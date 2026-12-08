@@ -58,7 +58,7 @@ describe('UnlockEditionModal', () => {
       remainingBalanceVnd: 3000,
     });
     const props = renderModal();
-    const button = await screen.findByRole('button', { name: /Mở khóa ·/ });
+    const button = await screen.findByRole('button', { name: /Mở khoá ·/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     await waitFor(() =>
@@ -85,7 +85,7 @@ describe('UnlockEditionModal', () => {
       new WalletApiError('Giá vừa thay đổi', 409, 'PRICE_CHANGED'),
     );
     const props = renderModal();
-    const button = await screen.findByRole('button', { name: /Mở khóa ·/ });
+    const button = await screen.findByRole('button', { name: /Mở khoá ·/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     fireEvent.click(await screen.findByRole('button', { name: /Tải lại giá mới/ }));
@@ -95,7 +95,7 @@ describe('UnlockEditionModal', () => {
 
   it('asks a guest to log in', () => {
     const props = renderModal({ isSignedIn: false });
-    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập để mở khóa/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập để mở khoá/ }));
     expect(props.onLogin).toHaveBeenCalled();
     expect(walletService.getMyWallet).not.toHaveBeenCalled();
   });

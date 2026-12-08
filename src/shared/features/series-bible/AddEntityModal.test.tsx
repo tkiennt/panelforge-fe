@@ -184,7 +184,7 @@ describe('AddEntityModal UX/UI improvements', () => {
     render(<AddEntityModal {...defaultProps} isArtist={false} />);
 
     expect(screen.getByTestId('artist-role-separation-banner')).toBeInTheDocument();
-    expect(screen.getByText(/Chỉ Họa sĩ \(Artist\) mới tải ảnh lên/i)).toBeInTheDocument();
+    expect(screen.getByText(/Chỉ Artist được tải ảnh/i)).toBeInTheDocument();
     expect(screen.queryByText(/Kéo thả ảnh reference sheet vào đây/i)).toBeNull();
   });
 });

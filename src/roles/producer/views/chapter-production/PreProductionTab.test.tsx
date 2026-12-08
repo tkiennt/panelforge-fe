@@ -77,9 +77,9 @@ describe('PreProductionTab (P11)', () => {
 
     expect(screen.getByText('Đã hoàn tất')).toBeInTheDocument();
     expect(screen.getByText('Kịch bản')).toBeInTheDocument();
-    expect(screen.getByText('Đã khóa')).toBeInTheDocument();
+    expect(screen.getByText('Đã khoá')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    expect(screen.getByText('Canon đã khóa')).toBeInTheDocument();
+    expect(screen.getByText('Canon đã khoá')).toBeInTheDocument();
     expect(screen.getByText('Phân công')).toBeInTheDocument();
     expect(screen.getByText('Đủ công đoạn')).toBeInTheDocument();
     expect(screen.getByText(/Bắt đầu sản xuất/)).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe('PreProductionTab (P11)', () => {
     // Câu liệt kê điều kiện chưa đạt
     expect(screen.getByText(/điều kiện chưa đạt/)).toBeInTheDocument();
     expect(await screen.findByText(/Hãy cập nhật lên v2/)).toBeInTheDocument();
-    expect(screen.getByText(/Quần chúng được miễn khóa Canon: Dân làng/)).toBeInTheDocument();
+    expect(screen.getByText(/Quần chúng được miễn khoá Canon: Dân làng/)).toBeInTheDocument();
     expect(screen.getByText('0/3 đạt')).toBeInTheDocument();
   });
 
@@ -300,7 +300,7 @@ describe('PreProductionTab (P11)', () => {
 
     expect(
       screen.getByText(
-        'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khóa kịch bản và tạo việc cho từng trang.',
+        'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khoá kịch bản và tạo việc cho từng trang.',
       ),
     ).toBeInTheDocument();
   });

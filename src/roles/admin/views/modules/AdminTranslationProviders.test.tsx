@@ -38,7 +38,7 @@ it('updates provider state and tests with server credentials without rendering a
   expect(await screen.findByRole('button', { name: 'Tắt' })).toBeInTheDocument();
   expect(toggle).toHaveBeenCalledWith('Azure', true);
   fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra' }));
-  expect(await screen.findByText(/Dịch mẫu thành công · 12 ms/)).toBeInTheDocument();
+  expect(await screen.findByText(/Đã dịch mẫu · 12 ms/)).toBeInTheDocument();
   expect(test).toHaveBeenCalledWith('Azure');
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
 });

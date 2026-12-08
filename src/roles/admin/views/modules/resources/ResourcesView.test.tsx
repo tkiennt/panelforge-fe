@@ -157,7 +157,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
     expect(within(dialog).getByText(/thấp hơn dung lượng đang dùng/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
-    expect(await within(dialog).findByText('Vui lòng nhập lý do.')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Lý do không được trống.')).toBeInTheDocument();
     expect(quotaService.updateResources).not.toHaveBeenCalled();
 
     fireEvent.change(within(dialog).getByLabelText(/Lý do điều chỉnh/), {

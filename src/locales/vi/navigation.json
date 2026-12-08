@@ -2,7 +2,7 @@
   "roles": {
     "producer": "Điều phối",
     "writer": "Biên kịch",
-    "artist": "Họa sĩ",
+    "artist": "Hoạ sĩ",
     "letterer": "Thoại & chữ",
     "editor": "Biên tập",
     "publisher": "Phát hành",
@@ -197,7 +197,7 @@
   },
   "focus": {
     "workspaceTitle": {
-      "artist": "Bàn vẽ họa sĩ",
+      "artist": "Bàn vẽ hoạ sĩ",
       "scriptReview": "Duyệt kịch bản",
       "script": "Biên soạn kịch bản",
       "letterer": "Chèn chữ & bóng thoại",
@@ -244,7 +244,7 @@
     "zenModeBtn": "Tập trung",
     "quickSearchTooltip": "Tìm kiếm nhanh (Ctrl+K)",
     "exitZenTooltip": "Thoát chế độ tập trung (Phím F hoặc Escape)",
-    "exitZenBtn": "Thoát toàn màn hình (F)",
+    "exitZenBtn": "Thoát (F)",
     "readChapterBtn": "Đọc demo",
     "readChapterTooltip": "Đọc thử toàn bộ chương"
   },

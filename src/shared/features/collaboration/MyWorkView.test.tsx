@@ -378,7 +378,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(screen.getByText('Sửa phối cảnh khung 2')).toBeInTheDocument();
     expect(document.querySelector('a[href*="taskId=cell-rework"]')).toBeInTheDocument();
     expect(document.querySelector('a[href*="bible?workbench=goku"]')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Danh sách công việc' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Công việc' })).toBeInTheDocument();
   });
 
   it('Editor đọc hàng chờ duyệt từ getTaskGridReviewQueue và khoá tự duyệt theo BR-06', async () => {

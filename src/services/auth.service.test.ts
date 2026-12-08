@@ -97,7 +97,7 @@ describe('authService', () => {
     post.mockRejectedValue({ response: { status: 401, data: '' } });
 
     await expect(authService.enableTwoFactor('invalid-token')).rejects.toThrow(
-      'Phiên đăng nhập đã hết hạn hoặc token không hợp lệ (401 Unauthorized). Vui lòng đăng nhập lại.',
+      'Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.',
     );
   });
 

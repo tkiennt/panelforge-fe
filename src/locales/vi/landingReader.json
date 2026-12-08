@@ -17,7 +17,7 @@
   "hero": {
     "freePreview": "Đọc thử miễn phí",
     "readFirst": "Đọc thử Chương 1",
-    "unlockAll": "Mở khóa trọn bộ",
+    "unlockAll": "Mở khoá trọn bộ",
     "viewChapters": "Xem danh sách chương",
     "switcherLabel": "Studio và truyện nổi bật",
     "show": "Xem {title}",
@@ -39,7 +39,7 @@
     "formatWebtoon": "Webtoon",
     "previewOnly": "Có chương đọc thử",
     "searchResult": "Kết quả cho “{query}”",
-    "clearSearch": "Xóa tìm kiếm",
+    "clearSearch": "Xoá tìm kiếm",
     "empty": "Chưa có truyện khớp bộ lọc.",
     "resetFilters": "Bỏ lọc",
     "badgeFree": "Miễn phí",
@@ -65,13 +65,13 @@
     "empty": "Bộ này chưa có chương phát hành.",
     "chapter": "Ch.{number}",
     "readNow": "Đọc ngay",
-    "unlock": "Mở khóa",
+    "unlock": "Mở khoá",
     "locked": "Chương trả phí",
     "freeTag": "Miễn phí",
     "previewPages": "Đọc thử vài trang đầu",
     "info": "Thông tin",
     "loginLink": "Đăng nhập",
-    "loginNote": "để mở khóa chương, lưu tiến độ đọc và quản lý tủ truyện của bạn."
+    "loginNote": "để mở khoá chương, lưu tiến độ đọc và quản lý tủ truyện của bạn."
   },
   "reader": {
     "close": "Đóng trình đọc",

@@ -131,7 +131,7 @@
       "layerKeyArt": "Key Artwork Region",
       "versionConflict": "This element was modified by another action. Reload to get the latest version.",
       "forbidden": "This item belongs to another user or is pending review",
-      "conflict": "Version conflict (409 Conflict). Please reload data.",
+      "conflict": "Element version is outdated. Reload data and try again.",
       "notFound": "Page or element not found.",
       "addFailed": "Failed to add element.",
       "moveFailed": "Failed to move element.",
@@ -338,7 +338,7 @@
       "assignSceneFailed": "Failed to assign scene to panel.",
       "assignScriptLinesFailed": "Failed to anchor script lines to panel.",
       "deleteFailed": "Failed to delete panel.",
-      "splitterUnavailable": "Panel detection is temporarily unavailable. You can still upload artwork and detect later.",
+      "splitterUnavailable": "Panel detection is temporarily unavailable. Upload artwork now and detect later.",
       "splitArtworkFailed": "Failed to split panels and speech balloons from page artwork."
     },
     "scriptLine": {

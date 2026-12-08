@@ -29,66 +29,41 @@ vi.mock('@/services/auth.service', () => ({
   },
 }));
 
-describe('AuthLayout and VersionedBlueprintVisual', () => {
-  it('render dialog card nổi với role="dialog", aria-modal="true" và đủ 3 tờ bản thảo', () => {
+describe('AuthLayout (unified AuthGateModal)', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+  });
+
+  it('render modal đăng nhập thống nhất với role="dialog", aria-modal="true" và tab Đăng nhập / Đăng ký', () => {
     render(
       <MemoryRouter>
-        <AuthLayout mode='login'>
-          <div>Test Form Content</div>
-        </AuthLayout>
+        <AuthLayout mode='login' />
       </MemoryRouter>,
     );
 
-    // Kiểm tra card có role="dialog", aria-modal="true"
-    const dialog = screen.getByRole('dialog');
+    const dialog = screen.getByTestId('auth-gate-modal');
     expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveAttribute('role', 'dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAttribute('aria-labelledby', 'auth-dialog-title');
-
-    // Một lối thoát duy nhất: nút đóng (X)
-    expect(screen.getByTestId('auth-close-btn')).toHaveAttribute('aria-label', 'Đóng');
-    expect(screen.queryByText('Về trang chủ')).not.toBeInTheDocument();
-
-    // Kiểm tra 3 tờ giấy bản thảo manga với các asset thực tế
-    const manuscriptRegion = screen.getByRole('region', {
-      name: /Bản thảo manga hoàn thiện/i,
-    });
-    expect(manuscriptRegion).toBeInTheDocument();
-    expect(screen.getByAltText(/Bản thảo manga hoàn thiện/i)).toBeInTheDocument();
-
-    const imgs = Array.from(dialog.querySelectorAll('img'));
-    const imgSources = imgs.map((img) => img.getAttribute('src'));
-    expect(imgSources).toContain('/images/auth-manga-script.jpg');
-    expect(imgSources).toContain('/images/auth-manga-sketch.jpg');
-    expect(imgSources).toContain('/images/auth-manga-finished.jpg');
+    expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument();
+    expect(screen.getByTestId('auth-gate-tab-login')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-gate-tab-register')).toBeInTheDocument();
   });
 
-  it('đóng dialog khi bấm phím Escape hoặc nút đóng (X)', async () => {
+  it('đóng dialog khi bấm nút đóng (X)', async () => {
     const user = userEvent.setup();
 
     render(
       <MemoryRouter initialEntries={['/', '/login']} initialIndex={1}>
         <Routes>
           <Route path='/' element={<div>Trang chủ Landing</div>} />
-          <Route
-            path='/login'
-            element={
-              <AuthLayout mode='login'>
-                <div>Form Login</div>
-              </AuthLayout>
-            }
-          />
+          <Route path='/login' element={<AuthLayout mode='login' />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-
-    // Bấm nút đóng (X)
-    const closeBtn = screen.getByTestId('auth-close-btn');
-    await user.click(closeBtn);
-
-    // Dialog đóng và điều hướng về trang trước
+    expect(screen.getByTestId('auth-gate-modal')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đóng' }));
     expect(screen.getByText('Trang chủ Landing')).toBeInTheDocument();
   });
 
@@ -97,23 +72,13 @@ describe('AuthLayout and VersionedBlueprintVisual', () => {
       <MemoryRouter initialEntries={['/', '/login']} initialIndex={1}>
         <Routes>
           <Route path='/' element={<div>Trang chủ Landing</div>} />
-          <Route
-            path='/login'
-            element={
-              <AuthLayout mode='login'>
-                <div>Form Login</div>
-              </AuthLayout>
-            }
-          />
+          <Route path='/login' element={<AuthLayout mode='login' />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-
-    // Gửi sự kiện phím Escape
-    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
-
+    expect(screen.getByTestId('auth-gate-modal')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
     expect(screen.getByText('Trang chủ Landing')).toBeInTheDocument();
   });
 
@@ -124,68 +89,32 @@ describe('AuthLayout and VersionedBlueprintVisual', () => {
       <MemoryRouter initialEntries={['/login']} initialIndex={0}>
         <Routes>
           <Route path='/' element={<div>Trang chủ Landing</div>} />
-          <Route
-            path='/login'
-            element={
-              <AuthLayout mode='login'>
-                <div>Form Login</div>
-              </AuthLayout>
-            }
-          />
+          <Route path='/login' element={<AuthLayout mode='login' />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    const closeBtn = screen.getByTestId('auth-close-btn');
-    await user.click(closeBtn);
-
+    await user.click(screen.getByRole('button', { name: 'Đóng' }));
     expect(screen.getByText('Trang chủ Landing')).toBeInTheDocument();
   });
 
-  it('click trong card không đóng dialog; click vào backdrop thì đóng', async () => {
+  it('click trong modal không đóng dialog; click vào backdrop (<dialog>) thì đóng', async () => {
     const user = userEvent.setup();
 
     render(
       <MemoryRouter initialEntries={['/', '/login']} initialIndex={1}>
         <Routes>
           <Route path='/' element={<div>Trang chủ Landing</div>} />
-          <Route
-            path='/login'
-            element={
-              <AuthLayout mode='login'>
-                <div data-testid='inside-card'>Nội dung Form</div>
-              </AuthLayout>
-            }
-          />
+          <Route path='/login' element={<AuthLayout mode='login' />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    // 1. Click bên trong card: dialog không bị đóng
-    const insideCard = screen.getByTestId('inside-card');
-    await user.click(insideCard);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByTestId('auth-gate-tab-register'));
+    expect(screen.getByTestId('auth-gate-modal')).toBeInTheDocument();
 
-    // 2. Click vào backdrop: dialog đóng
-    const backdrop = screen.getByTestId('auth-backdrop');
-    await user.click(backdrop);
+    fireEvent.mouseDown(screen.getByTestId('auth-gate-modal'));
     expect(screen.getByText('Trang chủ Landing')).toBeInTheDocument();
-  });
-
-  it('tự động focus vào ô nhập đầu tiên khi mở', async () => {
-    render(
-      <MemoryRouter>
-        <AuthLayout mode='login'>
-          <input data-testid='first-input' type='text' />
-          <input data-testid='second-input' type='text' />
-        </AuthLayout>
-      </MemoryRouter>,
-    );
-
-    const firstInput = screen.getByTestId('first-input');
-    await waitFor(() => {
-      expect(document.activeElement).toBe(firstInput);
-    });
   });
 });
 
@@ -410,6 +339,6 @@ describe('RegisterPage Component', () => {
 
     expect(await screen.findByText('Kiểm tra email để kích hoạt')).toBeInTheDocument();
     expect(container.querySelector('#register-pin')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Xác thực & Vào Studio/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Xác thực/i })).toBeInTheDocument();
   });
 });

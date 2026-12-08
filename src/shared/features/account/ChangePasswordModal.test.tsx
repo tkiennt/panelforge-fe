@@ -54,7 +54,7 @@ describe('ChangePasswordModal Component', () => {
 
     expect(
       screen.getByText(
-        '2FA is enabled. Please enter the 6-digit code from your Authenticator app.',
+        '2FA is enabled. Enter the 6-digit Authenticator code.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Authenticator Code (6 digits)')).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('ChangePasswordModal Component', () => {
     const user = userEvent.setup();
     vi.mocked(authService.changePassword).mockResolvedValueOnce({
       success: true,
-      message: 'Password changed successfully.',
+      message: 'Password changed.',
     });
 
     renderModal(

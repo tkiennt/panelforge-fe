@@ -267,7 +267,7 @@ describe('StudioMembersView (P03)', () => {
     const panel = await screen.findByTestId('panel-members-decide');
     const rows = panel.querySelectorAll('[data-severity]');
     expect(Array.from(rows).map((r) => r.getAttribute('data-severity'))).toEqual(['bad', 'warn']);
-    expect(rows[0].textContent).toContain('Minh Anh có 2 việc trễ');
+    expect(rows[0].textContent).toContain('Minh Anh: 2 việc trễ');
     expect(rows[1].textContent).toContain('Minh Anh đang quá tải');
     // Target mark sits at 8 on the shared scale (max of 12 and the busiest member = 12).
     const marks = screen.getAllByTestId('bullet-bar-target');

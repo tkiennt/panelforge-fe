@@ -117,7 +117,7 @@
   "header": {
     "searchPlaceholder": "Search frames, dialogues, assets...",
     "workspaces": "Workspaces",
-    "menuTitle": "Navigation Menu",
+    "menuTitle": "Navigation menu",
     "chapter": "Chapter",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
@@ -244,7 +244,7 @@
     "zenModeBtn": "Focus",
     "quickSearchTooltip": "Quick search (Ctrl+K)",
     "exitZenTooltip": "Exit focus mode (Key F or Escape)",
-    "exitZenBtn": "Exit fullscreen (F)",
+    "exitZenBtn": "Exit (F)",
     "readChapterBtn": "Read demo",
     "readChapterTooltip": "Read full chapter demo"
   },
@@ -252,7 +252,7 @@
     "noSeriesRole": "You have not been assigned a role in this series.",
     "seriesUnavailable": "This series could not be opened.",
     "backToStudio": "Back to studio",
-    "forbiddenTitle": "403 - Access Denied",
+    "forbiddenTitle": "403 - Access denied",
     "forbiddenDesc": "You do not have permission to access this area with your current role ({role})."
   },
   "app": {

@@ -742,7 +742,7 @@ describe('ArtworkPanel Component', () => {
     fireEvent.click(screen.getByText(/Xem 1 phiên bản của khung đã xoá/));
 
     // Tiêu đề chính không hiển thị nguyên chuỗi UUID mà hiển thị tên trung thực
-    expect(screen.getByText('Ảnh của khung đã xóa (v1)')).toBeInTheDocument();
+    expect(screen.getByText('Ảnh của khung đã xoá (v1)')).toBeInTheDocument();
 
     // Mở Chi tiết để kiểm tra tên file UUID gốc được lưu giữ
     fireEvent.click(screen.getByRole('button', { name: /Chi tiết/i }));

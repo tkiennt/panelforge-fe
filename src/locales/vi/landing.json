@@ -1,6 +1,6 @@
 {
   "pageTitle": "PanelForge — Đọc truyện tranh và mở Studio của bạn",
-  "pageMetaDesc": "Đọc thử manga và webtoon miễn phí trên PanelForge. Mở khóa chương bằng Ví, hoặc mở Studio để sản xuất và phát hành truyện của riêng bạn.",
+  "pageMetaDesc": "Đọc thử manga và webtoon miễn phí trên PanelForge. Mở khoá chương bằng Ví, hoặc mở Studio để sản xuất và phát hành truyện của riêng bạn.",
   "nav": {
     "workflow": "Quy trình",
     "features": "Tính năng",
@@ -30,7 +30,7 @@
     "badgeVersion": "Truy vết phiên bản",
     "marginGuideline": "01 / Bắt đầu một câu chuyện",
     "manuscriptRegionAria": "Bản thảo manga PanelForge: Trắng đen và Truyện màu",
-    "manuscriptImageAlt": "Bản thảo truyện tranh PanelForge phân chia chéo trắng đen và truyện màu hoàn chỉnh. Lời thoại: Câu chuyện vẫn tiếp diễn. Họa sĩ: v3",
+    "manuscriptImageAlt": "Bản thảo truyện tranh PanelForge phân chia chéo trắng đen và truyện màu hoàn chỉnh. Lời thoại: Câu chuyện vẫn tiếp diễn. Hoạ sĩ: v3",
     "stickyNoteText": "Biên tập · Giữ ánh sáng nhất quán ở khung 3",
     "editorPinTitle": "Góp ý theo khung",
     "editorPinLabel": "Biên tập · Góp ý khung",
@@ -79,7 +79,7 @@
     },
     "roles": {
       "writer": "Biên kịch",
-      "artist": "Họa sĩ",
+      "artist": "Hoạ sĩ",
       "editor": "Biên tập & Màu"
     },
     "images": {
@@ -101,7 +101,7 @@
     "docketDialogue": "« Bản thảo này... câu chuyện bắt đầu ở đây. »",
     "docketSfx": "SFX: xoẹt nhẹ ngòi bút G-Pen",
     "docketStatus": "Trạng thái: Đã duyệt thoại",
-    "step1Desc": "Soạn kịch bản phân khung có cấu trúc, gắn lời thoại, SFX và ghi chú mỹ thuật cho họa sĩ.",
+    "step1Desc": "Soạn kịch bản phân khung có cấu trúc, gắn lời thoại, SFX và ghi chú mỹ thuật cho hoạ sĩ.",
     "step2Desc": "Dựng bố cục khung tranh thô, góc nhìn phối cảnh và cử chỉ nhân vật theo mạch kịch bản.",
     "step3Desc": "Đi nét mực đen chi tiết, tả chất liệu vải áo, nếp gấp, tóc và các đường speedline manga.",
     "step4Desc": "Đổ màu, chiếu sáng ấm áp góc đèn bàn, trau chuốt biểu cảm và kiểm tra tính nhất quán.",
@@ -112,14 +112,14 @@
       "dragRight": "Kéo sang phải (xem phác thảo) →",
       "tag": "Đối chiếu công đoạn",
       "title": "Thanh so sánh: Phác thảo & Hoàn thiện",
-      "desc": "Kéo con trượt để trực tiếp quan sát sự chuyển dịch từ nét vẽ phác thảo thô sơ sang bản màu hoàn thiện. Hai công đoạn minh họa cùng một phân cảnh với ánh sáng và chi tiết được trau chuốt tỉ mỉ.",
+      "desc": "Kéo con trượt để trực tiếp quan sát sự chuyển dịch từ nét vẽ phác thảo thô sơ sang bản màu hoàn thiện. Hai công đoạn minh hoạ cùng một phân cảnh với ánh sáng và chi tiết được trau chuốt tỉ mỉ.",
       "viewModeLabel": "Chế độ xem:",
       "presetSketch": "100% Phác thảo",
       "presetSplit": "50 / 50 Đối chiếu",
       "presetColor": "100% Hoàn thiện",
       "bullet1": "Bản phác thảo định hình chuyển động nhân vật và góc nhìn phối cảnh ban đầu.",
       "bullet2": "Bản hoàn thiện phủ màu điện ảnh, ánh sáng vàng ấm và tả chất liệu chi tiết.",
-      "bullet3": "Trực quan hóa tiến trình sáng tác, giúp biên tập viên đối chiếu nhanh khi xét duyệt."
+      "bullet3": "Trực quan hoá tiến trình sáng tác, giúp biên tập viên đối chiếu nhanh khi xét duyệt."
     }
   },
   "sections": {
@@ -127,7 +127,7 @@
     "featuresAria": "Tính năng nổi bật",
     "workflowAria": "Quy trình sản xuất",
     "showcaseAria": "Trưng bày không gian làm việc",
-    "workspaceIlloAria": "Không gian làm việc minh họa",
+    "workspaceIlloAria": "Không gian làm việc minh hoạ",
     "faqAria": "Hỏi đáp thường gặp",
     "ctaAria": "Bắt đầu sáng tác"
   },
@@ -151,7 +151,7 @@
     "close": "Đóng",
     "closeEsc": "Đóng (Esc)",
     "blueprintAria": "Bản thảo manga hoàn thiện: phân chia trắng đen và màu",
-    "errGoogleLoginFailed": "Đăng nhập Google thất bại. Vui lòng thử lại.",
+    "errGoogleLoginFailed": "Đăng nhập Google thất bại. Thử lại sau.",
     "errGoogleRegisterFailed": "Đăng ký qua Google thất bại.",
     "errFullNameRequired": "Họ và tên là bắt buộc.",
     "errFullNameMaxLength": "Họ và tên không được vượt quá 100 ký tự.",
@@ -159,15 +159,15 @@
     "errEmailInvalid": "Email không đúng định dạng.",
     "errPasswordRequired": "Mật khẩu là bắt buộc.",
     "errPasswordCriteria": "Mật khẩu chưa đáp ứng đủ 3 tiêu chuẩn bên dưới.",
-    "errConfirmPasswordRequired": "Vui lòng xác nhận mật khẩu.",
+    "errConfirmPasswordRequired": "Cần xác nhận mật khẩu.",
     "errPhoneInvalid": "Số điện thoại không hợp lệ.",
-    "registerSuccessPinNotice": "Đăng ký thành công! Vui lòng nhập mã PIN 6 số đã được gửi đến email.",
-    "errRegisterFailed": "Đăng ký tài khoản thất bại. Vui lòng thử lại.",
-    "errPinLength": "Vui lòng nhập đầy đủ mã PIN gồm 6 chữ số.",
-    "verifySuccessRedirect": "Xác thực tài khoản thành công! Đang chuyển hướng vào studio…",
+    "registerSuccessPinNotice": "Đã đăng ký. Nhập mã PIN 6 số vừa gửi đến email.",
+    "errRegisterFailed": "Chưa đăng ký được tài khoản. Thử lại sau.",
+    "errPinLength": "Nhập đủ mã PIN gồm 6 chữ số.",
+    "verifySuccessRedirect": "Đã xác thực tài khoản. Đang vào studio…",
     "errPinInvalid": "Mã PIN không chính xác hoặc đã hết hạn.",
     "resendPinSuccess": "Mã PIN mới đã được gửi tới email của bạn!",
-    "errResendPinFailed": "Không thể gửi lại mã PIN. Vui lòng thử lại sau."
+    "errResendPinFailed": "Không gửi lại được mã PIN. Thử lại sau."
   },
   "features": {
     "tag": "02 / Vì sao chọn PanelForge",
@@ -188,7 +188,7 @@
       "bullet3Bold": "Phân công trách nhiệm rõ ràng",
       "bullet3Rest": "nắm rõ ai đang phụ trách bản vẽ và khâu nào cần xét duyệt.",
       "previewTitle": "Mô hình phân cấp truyện",
-      "previewBadge": "Minh họa cấu trúc",
+      "previewBadge": "Minh hoạ cấu trúc",
       "nodeSeries": "Bộ truyện: Biên Niên Sử Aria",
       "nodeSeriesCount": "1 bộ",
       "nodeVolume": "Tập 3: Hoàng Hôn Thành Phố",
@@ -203,8 +203,8 @@
       "sampleDialogue": "« Câu chuyện vẫn tiếp diễn. »",
       "labelSfx": "Âm thanh (SFX)",
       "sampleSfx": "vút nhẹ",
-      "labelArtist": "Họa sĩ",
-      "sampleArtist": "An (Họa sĩ)"
+      "labelArtist": "Hoạ sĩ",
+      "sampleArtist": "An (Hoạ sĩ)"
     },
     "versioning": {
       "tag": "02 / Lịch sử phiên bản",
@@ -219,11 +219,11 @@
       "bullet3Rest": "hạn chế thất lạc ý tưởng hoặc ghi đè nhầm bản vẽ.",
       "previewTitle": "Nhật ký thay đổi",
       "previewPath": "Chương 14 / Phân cảnh 04",
-      "previewBadge": "DỮ LIỆU MINH HỌA",
+      "previewBadge": "DỮ LIỆU MINH HOẠ",
       "ev1Time": "14:42 · Jiro (Biên tập)",
       "ev1Title": "Đã xét duyệt trang 14.1",
       "ev1Desc": "Đối chiếu hồ sơ bộ truyện · 4 khung truyện đạt chuẩn",
-      "ev2Time": "14:38 · An (Họa sĩ)",
+      "ev2Time": "14:38 · An (Hoạ sĩ)",
       "ev2Title": "Hoàn thành bản đi nét trang 14.3",
       "ev2Desc": "Cập nhật 3 khung truyện · Đã gắn tài liệu tham chiếu",
       "ev3Time": "14:21 · AI Trợ lý",
@@ -245,7 +245,7 @@
       "bullet3Bold": "Giảm thiểu sai sót tiếp nối",
       "bullet3Rest": "giúp thành viên mới nắm bắt nhanh thiết lập thế giới truyện.",
       "previewTitle": "Hồ sơ bộ truyện",
-      "previewSubtitle": "Biên Niên Sử Aria · Dữ liệu minh họa",
+      "previewSubtitle": "Biên Niên Sử Aria · Dữ liệu minh hoạ",
       "linkedBadge": "Đã liên kết",
       "charRoleBadge": "NHÂN VẬT CHÍNH",
       "charDesc": "Trầm tĩnh, kiên định · Vết sẹo mày trái giấu kín từ Tập 1 · Thoại ngắn gọn · Luôn mang huy hiệu studio.",
@@ -269,7 +269,7 @@
       "bullet3Bold": "Giảm bớt trao đổi rời rạc",
       "bullet3Rest": "kiểm tra trạng thái trên bảng thay vì hỏi dồn qua tin nhắn.",
       "previewTitle": "Chương 14 · Bảng tiến độ",
-      "previewBadge": "Minh họa 4 công đoạn",
+      "previewBadge": "Minh hoạ 4 công đoạn",
       "colScript": "Kịch bản",
       "scriptScene1": "Cảnh 04: Studio",
       "scriptScene2": "Cảnh 05: Phố đêm",
@@ -295,8 +295,8 @@
   "showcase": {
     "tag": "04 / Không gian làm việc",
     "title": "Một không gian cho mọi vai trò.",
-    "subtitle": "Biên kịch, họa sĩ, biên tập viên và đội ngũ quản lý cùng làm việc trên một nguồn dữ liệu có cấu trúc.",
-    "sampleDataBadge": "Dữ liệu minh họa",
+    "subtitle": "Biên kịch, hoạ sĩ, biên tập viên và đội ngũ quản lý cùng làm việc trên một nguồn dữ liệu có cấu trúc.",
+    "sampleDataBadge": "Dữ liệu minh hoạ",
     "tabs": {
       "pipeline": "Quy trình sản xuất",
       "script": "Kịch bản phân khung",
@@ -310,7 +310,7 @@
       "scene05Title": "Cảnh 05: Phố mưa",
       "scene05Desc": "« Hành động: An nhìn lại »",
       "drawingBadge": "Đang vẽ",
-      "artistProgress": "Họa sĩ: An · 3/4 khung hoàn tất",
+      "artistProgress": "Hoạ sĩ: An · 3/4 khung hoàn tất",
       "waitingPerspective": "Chờ dựng phối cảnh",
       "aiScarCheck": "AI: Kiểm tra vết sẹo",
       "colApproved": "Đã duyệt",
@@ -335,10 +335,10 @@
       "panel3Sfx": "SFX: xoẹt nhẹ"
     },
     "bible": {
-      "headerTitle": "Hồ sơ bộ truyện đã khóa",
+      "headerTitle": "Hồ sơ bộ truyện đã khoá",
       "headerMeta": "· Chuẩn mực tác phẩm",
       "headerBadge": "Quy tắc nhất quán v3.2",
-      "charTitle": "Nhân vật: An (Họa sĩ chính)",
+      "charTitle": "Nhân vật: An (Hoạ sĩ chính)",
       "charSubtitle": "Đặc điểm nhận diện & trang phục",
       "charRule1": "Trang phục: Áo khoác xám dài có ghim cài studio ở vạt trái.",
       "charRule2": "Tóc đen đánh rối tự nhiên, ánh mắt tập trung cao độ.",
@@ -357,7 +357,7 @@
       "ev1Action": "Đã phê duyệt trang 14.1",
       "ev1Detail": "Đối chiếu hồ sơ nhân vật An đạt chuẩn",
       "ev1Tag": "Phê duyệt",
-      "ev2Time": "14:38 · An (Họa sĩ)",
+      "ev2Time": "14:38 · An (Hoạ sĩ)",
       "ev2Action": "Nộp bản vẽ v3 cho khung #02 và #03",
       "ev2Detail": "Bổ sung màu và ánh sáng đổ bóng",
       "ev2Tag": "Cập nhật",
@@ -393,11 +393,11 @@
     "supportTitle": "Hỗ trợ studio trực tiếp",
     "supportDesc": "Bạn đang xây dựng quy trình sáng tác cho đội ngũ lớn? Các quản trị viên có thể thiết lập phân quyền và lưu vết theo yêu cầu của từng bộ truyện.",
     "q1": "Ai có thể sử dụng PanelForge?",
-    "a1": "PanelForge được thiết kế cho các đội ngũ sáng tác truyện tranh, studio và nhóm tác giả độc lập gồm biên kịch, họa sĩ, biên tập viên và trưởng dự án. Nền tảng phân quyền rõ ràng theo từng vai trò công việc để việc cộng tác luôn trật tự.",
+    "a1": "PanelForge được thiết kế cho các đội ngũ sáng tác truyện tranh, studio và nhóm tác giả độc lập gồm biên kịch, hoạ sĩ, biên tập viên và trưởng dự án. Nền tảng phân quyền rõ ràng theo từng vai trò công việc để việc cộng tác luôn trật tự.",
     "q2": "Tài khoản mới có thể tự tạo studio không?",
-    "a2": "Có. Sau khi đăng ký tài khoản, bạn có thể tự khởi tạo studio sản xuất mới của riêng mình hoặc được thêm vào studio của đội ngũ khác qua email mời của thành viên quản trị.",
+    "a2": "Có. Sau khi đăng ký, bạn tự tạo studio riêng hoặc vào studio khác qua email mời từ quản trị viên.",
     "q3": "AI hỗ trợ đội ngũ ở bước nào?",
-    "a3": "AI đóng vai trò như một trợ lý rà soát kịch bản và phân cảnh, đối chiếu các chi tiết trong kịch bản với thông tin đã thiết lập trong Hồ sơ bộ truyện (đặc điểm nhân vật, trang phục, quy tắc thế giới) để nhắc nhở đội ngũ giữ tính nhất quán.",
+    "a3": "AI đóng vai trò trợ lý rà soát kịch bản và phân cảnh. Nó đối chiếu kịch bản với Hồ sơ bộ truyện để nhắc đội ngũ giữ tính nhất quán.",
     "q4": "Các phiên bản cũ được quản lý thế nào?",
     "a4": "Mỗi lượt cập nhật kịch bản hoặc gửi bản vẽ mới đều được hệ thống ghi nhận thành các mốc riêng kèm thời gian và người thực hiện. Đội ngũ có thể xem lại lịch sử các lần nộp để đối chiếu và theo dõi tiến độ hoàn thiện của từng trang."
   },
@@ -429,7 +429,7 @@
       },
       "publish": {
         "title": "Xuất bản & Chia sẻ doanh thu",
-        "desc": "Đưa truyện đến độc giả ngay trên PanelForge và nhận doanh thu từ lượt mở khóa."
+        "desc": "Đưa truyện đến độc giả ngay trên PanelForge và nhận doanh thu từ lượt mở khoá."
       }
     },
     "pricing": {
@@ -447,7 +447,7 @@
       "storage": "{amount} lưu trữ tranh",
       "aiTokens": "{amount} token AI",
       "buyCta": "Mua gói & Mở Studio",
-      "notOnSale": "Hiện chưa có gói Studio nào đang bán. Vui lòng quay lại sau.",
+      "notOnSale": "Hiện chưa có gói Studio nào đang bán. Quay lại sau nhé.",
       "loadFailed": "Chưa tải được danh sách gói Studio.",
       "retry": "Thử lại",
       "notePay": "Thanh toán bằng Ví PanelForge, nạp Ví qua VietQR.",
@@ -470,7 +470,7 @@
       "addOn": "Mua thêm dung lượng, token AI khi cần"
     },
     "footer": {
-      "desc": "Cổng đọc manga & webtoon, kết nối độc giả, họa sĩ và các Studio sáng tạo.",
+      "desc": "Cổng đọc manga & webtoon, kết nối độc giả, hoạ sĩ và các Studio sáng tạo.",
       "groupExplore": "Khám phá truyện",
       "groupStudio": "Mở Studio",
       "groupPricing": "Bảng giá",
@@ -503,9 +503,9 @@
         "body": "Theo dõi bộ truyện yêu thích, nhận thông báo chương mới và giữ lịch sử đọc của bạn."
       },
       "chapter": {
-        "title": "Đăng nhập để mở khóa chương",
-        "lead": "Đăng nhập để mở khóa chương và lưu tủ truyện của bạn.",
-        "body": "Chương đã mở khóa thuộc về bạn vĩnh viễn. Đăng nhập xong, bạn quay lại đúng chương đang đọc để thanh toán bằng Ví."
+        "title": "Đăng nhập để mở khoá chương",
+        "lead": "Đăng nhập để mở khoá chương và lưu tủ truyện của bạn.",
+        "body": "Chương đã mở khoá thuộc về bạn vĩnh viễn. Đăng nhập xong, bạn quay lại đúng chương đang đọc để thanh toán bằng Ví."
       },
       "studio": {
         "title": "Đăng nhập để mở Studio",
@@ -513,7 +513,7 @@
         "body": "Sau khi đăng nhập, bạn chuyển thẳng tới bước thanh toán gói đã chọn rồi tạo Studio đầu tiên."
       },
       "benefits": {
-        "unlock": "Mở khóa các chương trả phí",
+        "unlock": "Mở khoá các chương trả phí",
         "progress": "Lưu tiến độ đọc trên mọi thiết bị",
         "library": "Quản lý tủ truyện yêu thích",
         "studio": "Kích hoạt và dùng gói Studio"
@@ -524,24 +524,24 @@
       "back": "Về trang chủ",
       "title": "Điều khoản sử dụng",
       "updated": "Cập nhật ngày {date}",
-      "intro": "Khi tạo tài khoản hoặc sử dụng PanelForge, bạn đồng ý với các điều khoản dưới đây. Vui lòng đọc kỹ trước khi nạp Ví, mở khóa chương hoặc mua gói Studio.",
+      "intro": "Khi tạo tài khoản hoặc sử dụng PanelForge, bạn đồng ý với các điều khoản dưới đây. Đọc kỹ trước khi nạp Ví, mở khoá chương hoặc mua gói Studio.",
       "tocTitle": "Mục lục",
       "sections": {
         "service": {
           "title": "Dịch vụ",
-          "p1": "PanelForge là nền tảng đọc và sản xuất truyện tranh. Độc giả tìm, đọc và mở khóa các chương đã được Studio phát hành. Studio dùng PanelForge để viết kịch bản, quản lý Series Bible, điều phối sản xuất và phát hành truyện.",
+          "p1": "PanelForge là nền tảng đọc và sản xuất truyện tranh. Độc giả tìm, đọc và mở khoá các chương đã được Studio phát hành. Studio dùng PanelForge để viết kịch bản, quản lý Series Bible, điều phối sản xuất và phát hành truyện.",
           "p2": "Nội dung truyện do các Studio sản xuất và phát hành. PanelForge cung cấp hạ tầng đọc, thanh toán, lưu trữ và bảo vệ bản quyền."
         },
         "account": {
           "title": "Tài khoản",
-          "p1": "Bạn có thể xem danh sách truyện, chi tiết truyện và đọc thử chương miễn phí mà không cần đăng nhập. Mở khóa chương, nạp Ví và mua gói Studio cần tài khoản đã xác thực email.",
-          "p2": "Bạn chịu trách nhiệm giữ bí mật mật khẩu và mã xác thực hai lớp. Không chia sẻ, mua bán hoặc cho thuê tài khoản. Tài khoản vi phạm có thể bị giới hạn quyền hoặc vô hiệu hóa."
+          "p1": "Bạn xem được danh sách truyện, chi tiết truyện và đọc thử chương miễn phí mà không cần đăng nhập. Mở khoá chương, nạp Ví và mua gói Studio cần tài khoản đã xác thực email.",
+          "p2": "Bạn chịu trách nhiệm giữ bí mật mật khẩu và mã xác thực hai lớp. Không chia sẻ, mua bán hoặc cho thuê tài khoản. Tài khoản vi phạm có thể bị giới hạn quyền hoặc vô hiệu hoá."
         },
         "chapters": {
           "title": "Chương miễn phí, trả phí và trang xem trước",
           "p1": "Mỗi chương được phát hành theo từng ấn bản ngôn ngữ. Loại Miễn phí hoặc Trả phí, giá và số trang xem trước của từng ấn bản do Nhà phát hành quy định.",
-          "p2": "Với ấn bản trả phí chưa mở khóa, bạn được đọc các trang xem trước. Các trang còn lại chỉ hiện sau khi mở khóa cả chương.",
-          "p3": "Giá áp dụng là giá hiển thị tại thời điểm bạn xác nhận thanh toán. Nếu giá vừa thay đổi, hệ thống sẽ báo để bạn xác nhận lại."
+          "p2": "Với ấn bản trả phí chưa mở khoá, bạn được đọc các trang xem trước. Các trang còn lại chỉ hiện sau khi mở khoá cả chương.",
+          "p3": "Giá áp dụng là giá hiển thị tại thời điểm bạn xác nhận thanh toán. Nếu giá vừa đổi, màn hình sẽ báo để bạn xác nhận lại."
         },
         "wallet": {
           "title": "Ví PanelForge và thanh toán",
@@ -550,15 +550,15 @@
           "p3": "Mọi giao dịch được ghi vào sổ giao dịch chỉ ghi thêm, không sửa và không xoá, để bảo đảm minh bạch."
         },
         "unlock": {
-          "title": "Mở khóa chương",
-          "p1": "Mở khóa bằng Ví trừ đúng giá hiện hành của ấn bản. Nếu số dư không đủ, giao dịch bị từ chối và bạn được báo số tiền còn thiếu.",
-          "p2": "Quyền đọc sau khi mở khóa là vĩnh viễn cho ấn bản ngôn ngữ đã mua. Mở lại ấn bản đã mua không bị trừ thêm tiền."
+          "title": "Mở khoá chương",
+          "p1": "Mở khoá bằng Ví trừ đúng giá hiện hành của ấn bản. Nếu số dư không đủ, giao dịch bị từ chối và bạn được báo số tiền còn thiếu.",
+          "p2": "Quyền đọc sau khi mở khoá là vĩnh viễn cho ấn bản ngôn ngữ đã mua. Mở lại ấn bản đã mua không bị trừ thêm tiền."
         },
         "studio": {
           "title": "Gói Studio và tài nguyên",
           "p1": "Gói Studio được thanh toán một lần bằng Ví, không gia hạn theo tháng hay theo năm. Lần mua đầu tiên mở quyền tạo Studio cho tài khoản của bạn.",
           "p2": "Mỗi gói cộng dung lượng lưu trữ và token AI vào kho tài nguyên của bạn. Tài nguyên trong kho không hết hạn theo tháng; bạn tự chia cho từng Studio mình sở hữu.",
-          "p3": "Khi dùng hết, bạn mua thêm gói dung lượng hoặc token AI. Nếu tài nguyên còn lại không đủ để tạo hoặc mở rộng Studio, hệ thống sẽ cảnh báo trước.",
+          "p3": "Khi dùng hết, bạn mua thêm gói dung lượng hoặc token AI. Nếu tài nguyên còn lại không đủ để tạo hoặc mở rộng Studio, màn hình sẽ cảnh báo trước.",
           "p4": "Giá và nội dung gói do PanelForge công bố tại trang Bảng giá và có thể thay đổi. Gói đã mua giữ nguyên tài nguyên đã cộng."
         },
         "content": {
@@ -570,19 +570,19 @@
         },
         "refund": {
           "title": "Hoàn tiền",
-          "p1": "Do nội dung số và tài nguyên được cấp ngay sau khi thanh toán, giao dịch mở khóa chương và mua gói Studio đã hoàn tất không được hoàn tiền, trừ trường hợp lỗi hệ thống (ví dụ bị trừ tiền nhưng không nhận được chương hoặc tài nguyên).",
+          "p1": "Nội dung số và tài nguyên được cấp ngay sau thanh toán nên giao dịch đã hoàn tất không hoàn tiền. Ngoại lệ chỉ áp dụng cho lỗi hệ thống khi bị trừ tiền nhưng không nhận được quyền.",
           "p2": "Nếu đã chuyển khoản VietQR nhưng Ví chưa được cộng sau thời gian hợp lý, hãy liên hệ hỗ trợ kèm mã đơn trong Lịch sử giao dịch."
         },
         "copyright": {
           "title": "Bản quyền và sử dụng nội dung",
           "p1": "Truyện và hình ảnh thuộc bản quyền của Studio sáng tác. Độc giả chỉ được đọc cho mục đích cá nhân, phi thương mại trên PanelForge.",
-          "p2": "Nghiêm cấm sao chép, chụp hoặc quay màn hình để phát tán, tải lại lên nơi khác, bán lại hoặc dùng nội dung để huấn luyện mô hình AI khi chưa có sự cho phép bằng văn bản của chủ sở hữu.",
+          "p2": "Cấm sao chép, chụp màn hình để phát tán, đăng lại, bán lại hay huấn luyện AI nếu chưa có văn bản cho phép từ chủ sở hữu.",
           "p3": "Bản thảo xem qua link xem trước là nội dung chưa phát hành, có hình mờ mang danh tính người xem và chỉ có hiệu lực trong thời hạn của lời mời."
         },
         "deletion": {
           "title": "Xoá tài khoản",
-          "p1": "Bạn có thể xoá tài khoản trong phần cài đặt. Tài khoản bị vô hiệu hóa và không đăng nhập được nữa. Số dư Ví, tài nguyên Studio còn lại và quyền đọc đã mua không được hoàn lại hay chuyển sang tài khoản khác.",
-          "p2": "Lịch sử giao dịch và nhật ký kiểm toán được lưu giữ theo quy định kế toán và đối soát, kể cả sau khi tài khoản bị vô hiệu hóa."
+          "p1": "Bạn xoá được tài khoản trong phần cài đặt. Tài khoản bị vô hiệu hoá và không đăng nhập được nữa. Số dư Ví, tài nguyên Studio còn lại và quyền đọc đã mua không được hoàn lại hay chuyển sang tài khoản khác.",
+          "p2": "Lịch sử giao dịch và nhật ký kiểm toán được lưu giữ theo quy định kế toán và đối soát, kể cả sau khi tài khoản bị vô hiệu hoá."
         },
         "changes": {
           "title": "Thay đổi điều khoản",
@@ -602,7 +602,7 @@
     "reader": {
       "label": "Cho độc giả",
       "fallbackTitle": "Truyện đang mở đọc thử",
-      "desc": "Chương đầu mở đọc thử, không cần tài khoản. Chương trả phí mở khóa bằng Ví.",
+      "desc": "Chương đầu mở đọc thử, không cần tài khoản. Chương trả phí mở khoá bằng Ví.",
       "cta": "Đọc thử Chương 1",
       "browse": "Xem cả danh mục"
     },

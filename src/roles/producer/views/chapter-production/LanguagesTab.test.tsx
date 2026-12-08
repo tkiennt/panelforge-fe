@@ -144,7 +144,7 @@ describe('LanguagesTab (P17/P18)', () => {
         /Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ\./i,
       ),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Thêm ngôn ngữ phát hành/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thêm ngôn ngữ/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/series-1/settings');
   });
 

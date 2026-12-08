@@ -713,7 +713,7 @@ describe('AIConfigurationView', () => {
     renderView();
 
     await waitFor(() => {
-      expect(screen.getAllByText(/Lỗi giải mã khóa/i).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText(/Lỗi giải mã khoá/i).length).toBeGreaterThanOrEqual(2);
     });
   });
 
@@ -812,7 +812,7 @@ describe('AIConfigurationView', () => {
       (o) => o.value === 'cred-cf-broken',
     );
     expect(brokenDefaultOpt?.disabled).toBe(true);
-    expect(brokenDefaultOpt?.textContent).toMatch(/lỗi giải mã khóa/i);
+    expect(brokenDefaultOpt?.textContent).toMatch(/lỗi giải mã khoá/i);
 
     const studioTextSelect = (await screen.findByLabelText(
       /API cho chữ|Text API/i,
@@ -839,7 +839,7 @@ describe('AIConfigurationView', () => {
     const editButtons = screen.getAllByRole('button', { name: /^Sửa$|^Edit$/i });
     fireEvent.click(editButtons[1]);
     expect(
-      screen.getByText(/Khóa hiện tại không giải mã được — hãy nhập lại API key mới để khôi phục/i),
+      screen.getByText(/Khoá hiện tại không giải mã được — hãy nhập lại API key mới để khôi phục/i),
     ).toBeInTheDocument();
     expect(adminService.getAiProviderModels).not.toHaveBeenCalled();
   });
@@ -876,7 +876,7 @@ describe('AIConfigurationView', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Báo cáo sử dụng|Usage reports/i }));
 
     expect(
-      await screen.findByText(/Tỷ lệ sử dụng quota AI theo Studio|AI quota usage by Studio/i),
+      await screen.findByText(/Mức dùng AI theo Studio|AI quota by Studio/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
