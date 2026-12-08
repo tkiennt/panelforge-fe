@@ -13,6 +13,7 @@
     "format": "prettier --write \"{src,e2e}/**/*.{ts,tsx,css,json}\" \"*.ts\"",
     "typecheck": "tsc --noEmit",
     "i18n:check": "node scripts/check-i18n-parity.mjs",
+    "badge:check": "node scripts/check-badges.mjs",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",

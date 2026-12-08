@@ -51,6 +51,7 @@ Configured in `.env` (all optional for local development; defaults to `http://lo
 | `npm run build` / `preview` | Production build into `dist/` / local preview |
 | `npm run typecheck` / `lint` / `format` | TypeScript checks / ESLint (zero warnings) / Prettier |
 | `npm run i18n:check` | Verify `vi` and `en` translation keys match |
+| `npm run badge:check` | Check badges against DESIGN_RULES §4.11 (no glyphs, caps, hardcoded text or hand-rolled pills); `-- --prune` after fixing baseline spots |
 | `npm run test` / `test:e2e` | Vitest unit tests / Playwright E2E tests |
 | `npm run quality` | Pre-push verification (typecheck + lint + test) |
 
