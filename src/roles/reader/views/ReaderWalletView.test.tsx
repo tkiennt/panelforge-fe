@@ -59,6 +59,8 @@ describe('ReaderWalletView', () => {
         aiTokens: 0,
         isHighlighted: true,
         sortOrder: 1,
+        kind: 'OpenStudio',
+        maxStudios: 3,
       },
     ]);
   });

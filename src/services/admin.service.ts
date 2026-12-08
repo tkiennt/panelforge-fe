@@ -350,9 +350,15 @@ export interface AdminStudioResourcePriceDto {
   maxPriceVnd: number;
 }
 
-/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua. */
+/** OPS-43: gói mở Studio (có thể 0đ, kèm số Studio) hoặc gói mua thêm token AI + dung lượng. */
+export type StudioPlanKind = 'OpenStudio' | 'TopUp';
+
+/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua (gồm lượt nhận gói Miễn phí). */
 export interface AdminStudioPlanDto {
   id: string;
+  kind: StudioPlanKind;
+  /** Số Studio tối đa; chỉ gói mở Studio có, gói mua thêm là null. */
+  maxStudios: number | null;
   name: string;
   description: string | null;
   priceVnd: number;
@@ -372,9 +378,13 @@ export interface AdminStudioPlansDto {
   maxPriceVnd: number;
   nameMaxLength: number;
   descriptionMaxLength: number;
+  maxStudiosLimit: number;
 }
 
 export interface SaveStudioPlanRequest {
+  /** Chỉ dùng khi tạo; loại gói đã có không đổi được. */
+  kind: StudioPlanKind;
+  maxStudios: number | null;
   name: string;
   description: string | null;
   priceVnd: number;

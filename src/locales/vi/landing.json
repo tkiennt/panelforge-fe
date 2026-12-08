@@ -467,7 +467,12 @@
       "oncePay": "Mua một lần",
       "yes": "Có",
       "no": "Không",
-      "addOn": "Mua thêm dung lượng, token AI khi cần"
+      "addOn": "Mua thêm dung lượng, token AI khi cần",
+      "planFree": "Miễn phí",
+      "planFreeOnce": "nhận một lần",
+      "planFreeCta": "Dùng miễn phí",
+      "maxStudios_one": "Mở {count} Studio",
+      "maxStudios_other": "Mở tối đa {count} Studio"
     },
     "footer": {
       "desc": "Cổng đọc manga & webtoon, kết nối độc giả, hoạ sĩ và các Studio sáng tạo.",

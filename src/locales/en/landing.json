@@ -467,7 +467,12 @@
       "oncePay": "One-time purchase",
       "yes": "Yes",
       "no": "No",
-      "addOn": "Buy more storage and AI tokens when needed"
+      "addOn": "Buy more storage and AI tokens when needed",
+      "planFree": "Free",
+      "planFreeOnce": "claim once",
+      "planFreeCta": "Use for free",
+      "maxStudios_one": "Open {count} Studio",
+      "maxStudios_other": "Open up to {count} Studios"
     },
     "footer": {
       "desc": "A manga & webtoon portal connecting readers, artists and creative studios.",

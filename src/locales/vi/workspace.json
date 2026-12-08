@@ -411,7 +411,8 @@
       "viewsShort": "{count} lượt đọc",
       "appStripTitle": "PanelForge trên điện thoại",
       "appStripDesc": "Ứng dụng đọc truyện PanelForge cho di động đang được hoàn thiện. Bạn vẫn có thể đọc ngay trên trình duyệt.",
-      "appStripSoon": "Sắp ra mắt"
+      "appStripSoon": "Sắp ra mắt",
+      "creatorDescFree": "Mở Studio miễn phí, mời biên kịch, hoạ sĩ, người chèn chữ và biên tập viên cùng làm từng chương."
     },
     "layout": {
       "backToStudio": "Về Studio",
@@ -602,7 +603,7 @@
       "popular": "Phổ biến",
       "oneTime": "Trả một lần, không gia hạn",
       "storage": "{amount} lưu trữ",
-      "aiTokens": "{amount} token AI",
+      "aiTokens": "{amount} token AI kịch bản",
       "studioRight": "Quyền tạo Studio, làm Producer",
       "loginToBuy": "Đăng nhập để mua",
       "topup": "Nạp thêm {amount}",
@@ -643,7 +644,14 @@
       "confirmDescMore": "Tài nguyên của gói được cộng vào kho của bạn. Gói không hoàn tiền.",
       "confirm": "Mua gói",
       "cancel": "Huỷ",
-      "reload": "Tải lại bảng giá"
+      "reload": "Tải lại bảng giá",
+      "free": "Miễn phí",
+      "freeOnce": "Nhận một lần để mở Studio đầu tiên",
+      "useFree": "Dùng miễn phí",
+      "freeUsed": "Gói Miễn phí chỉ dùng để mở Studio đầu tiên.",
+      "maxStudios_one": "Mở {count} Studio",
+      "maxStudios_other": "Mở tối đa {count} Studio",
+      "compareStudios": "Số Studio"
     },
     "seriesPage": {
       "back": "Quay lại",
@@ -2183,6 +2191,16 @@
       "submit": "Mua bằng Ví",
       "done": "Đã mua, trừ {total} từ Ví. Kho đã được cộng thêm.",
       "adminNote": "Cần số lượng lớn hoặc xuất hoá đơn? Liên hệ Administrator để được cộng trực tiếp vào kho."
+    },
+    "studioLimit": "Đã tạo {used}/{max} Studio theo gói",
+    "topUpPlans": {
+      "title": "Gói mua thêm",
+      "subtitle": "Mua bằng Ví, token AI kịch bản và dung lượng cộng vào kho để chia cho các Studio.",
+      "popular": "Phổ biến",
+      "storage": "+{amount} lưu trữ",
+      "tokens": "+{amount} token AI kịch bản",
+      "buy": "Mua bằng Ví",
+      "done": "Đã mua {name} ({total}), kho đã được cộng."
     }
   },
   "letterer": {

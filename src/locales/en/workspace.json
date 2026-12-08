@@ -411,7 +411,8 @@
       "viewsShort": "{count} views",
       "appStripTitle": "PanelForge on your phone",
       "appStripDesc": "The mobile reading app is on its way. Keep reading in your browser meanwhile.",
-      "appStripSoon": "Coming soon"
+      "appStripSoon": "Coming soon",
+      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter."
     },
     "layout": {
       "backToStudio": "Back to Studio",
@@ -602,7 +603,7 @@
       "popular": "Popular",
       "oneTime": "One-time payment, no renewal",
       "storage": "{amount} storage",
-      "aiTokens": "{amount} AI tokens",
+      "aiTokens": "{amount} script AI tokens",
       "studioRight": "Right to create a Studio as Producer",
       "loginToBuy": "Sign in to buy",
       "topup": "Top up {amount}",
@@ -643,7 +644,14 @@
       "confirmDescMore": "The plan's resources are added to your pool. Plans are non-refundable.",
       "confirm": "Buy plan",
       "cancel": "Cancel",
-      "reload": "Reload prices"
+      "reload": "Reload prices",
+      "free": "Free",
+      "freeOnce": "Claim once to open your first Studio",
+      "useFree": "Use for free",
+      "freeUsed": "The Free plan only opens your first Studio.",
+      "maxStudios_one": "Open {count} Studio",
+      "maxStudios_other": "Open up to {count} Studios",
+      "compareStudios": "Studios"
     },
     "seriesPage": {
       "back": "Back",
@@ -2183,6 +2191,16 @@
       "submit": "Pay from wallet",
       "done": "Purchased: {total} taken from your wallet and added to your pool.",
       "adminNote": "Need a large amount or an invoice? Contact the administrator to have it added to your pool directly."
+    },
+    "studioLimit": "{used}/{max} Studios created under your plan",
+    "topUpPlans": {
+      "title": "Top-up plans",
+      "subtitle": "Pay from your Wallet; script AI tokens and storage go into your pool to share across Studios.",
+      "popular": "Popular",
+      "storage": "+{amount} storage",
+      "tokens": "+{amount} script AI tokens",
+      "buy": "Buy with Wallet",
+      "done": "Bought {name} ({total}); your pool has been topped up."
     }
   },
   "letterer": {

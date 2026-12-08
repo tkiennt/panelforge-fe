@@ -14,8 +14,9 @@ export const CreatorPlansBanner: React.FC = () => {
     walletService
       .getStudioPlans()
       .then((plans) => {
-        if (active && plans.length > 0) {
-          setLowestPrice(Math.min(...plans.map((p) => p.priceVnd)));
+        const openStudio = plans.filter((p) => p.kind !== 'TopUp');
+        if (active && openStudio.length > 0) {
+          setLowestPrice(Math.min(...openStudio.map((p) => p.priceVnd)));
         }
       })
       // Không tải được giá thì banner vẫn hiện, chỉ bỏ dòng "từ ... ₫".
@@ -51,9 +52,11 @@ export const CreatorPlansBanner: React.FC = () => {
             {t('workspace.reader.catalog.creatorTitle')}
           </h2>
           <p className='mt-1 text-sm text-studio-ink-faint'>
-            {priceText
-              ? t('workspace.reader.catalog.creatorDescFrom', { price: priceText })
-              : t('workspace.reader.catalog.creatorDesc')}
+            {lowestPrice === 0
+              ? t('workspace.reader.catalog.creatorDescFree')
+              : priceText
+                ? t('workspace.reader.catalog.creatorDescFrom', { price: priceText })
+                : t('workspace.reader.catalog.creatorDesc')}
           </p>
         </div>
       </div>
