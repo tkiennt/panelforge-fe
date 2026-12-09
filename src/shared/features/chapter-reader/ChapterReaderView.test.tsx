@@ -37,12 +37,15 @@ vi.mock('@/services/assignment.service', () => ({
     getChangeRequests: vi.fn().mockResolvedValue([]),
     getTaskGrid: vi.fn(),
     requestStageTaskChanges: vi.fn(),
+    approveStageTask: vi.fn(),
   },
 }));
 
 vi.mock('@/shared/features/series-reader/useChapterPagesLoader', () => ({
   useChapterPagesLoader: () => ({ chapterDataMap: {}, loadChapter: vi.fn() }),
 }));
+
+const showToast = vi.fn();
 
 const renderReader = () =>
   render(
@@ -51,7 +54,7 @@ const renderReader = () =>
         <Route
           path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/read'
           element={
-            <ChapterReaderView currentUserId='u-editor' readerRole='editor' onShowToast={vi.fn()} />
+            <ChapterReaderView currentUserId='u-editor' readerRole='editor' onShowToast={showToast} />
           }
         />
       </Routes>
@@ -92,5 +95,34 @@ describe('ChapterReaderView – trả sửa theo khung (Q35 / BR-39)', () => {
         reworkDueDate: expect.any(String),
       }),
     );
+  });
+});
+
+describe('ChapterReaderView – duyệt trang', () => {
+  beforeEach(() => {
+    showToast.mockReset();
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      tasks: [{ id: 'task-1', pageId: 'page-1', status: 'Submitted', currentSubmissionId: 'sub-1' }],
+      stages: [],
+      lots: [],
+    } as any);
+  });
+
+  it('gửi đúng lần nộp đang xem và báo lý do chặn từ API thay vì báo thành công', async () => {
+    vi.mocked(assignmentService.approveStageTask).mockRejectedValue(
+      new Error('Artist đã nộp bản mới, hãy xem bản mới trước khi duyệt.'),
+    );
+    renderReader();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Duyệt đạt trang này/ }));
+
+    await waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith(
+        expect.anything(),
+        'Artist đã nộp bản mới, hãy xem bản mới trước khi duyệt.',
+      ),
+    );
+    expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'task-1', 'sub-1');
+    expect(showToast).toHaveBeenCalledTimes(1);
   });
 });

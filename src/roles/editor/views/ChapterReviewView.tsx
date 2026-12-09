@@ -958,7 +958,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     setGridCellBusyId(`approve:${cell.id}`);
     setBackendBlockError(null);
     try {
-      await assignmentService.approveStageTask(chapterId, cell.id);
+      await assignmentService.approveStageTask(chapterId, cell.id, cell.currentSubmissionId);
       const st = stageMap.get(cell.pipelineStageId);
       toast(
         t('chapterReview.toast.cellApprovedTitle'),
@@ -1292,7 +1292,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     setBackendBlockError(null);
     try {
       if (!isGridMode || !gridReviewTask) return;
-      await assignmentService.approveStageTask(chapterId, gridReviewTask.id);
+      await assignmentService.approveStageTask(
+        chapterId,
+        gridReviewTask.id,
+        gridReviewTask.currentSubmissionId,
+      );
       onDecisionMade?.();
       toast(
         t('chapterReview.toast.approvedGate2Title'),
