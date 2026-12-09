@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { I18nProvider } from '@/lib/i18n';
 import { AuthLayout } from './AuthLayout';
 
 vi.mock('./LandingPageView', () => ({ LandingPageView: () => <div /> }));
@@ -12,23 +13,34 @@ const Where = () => <div data-testid='where'>{useLocation().pathname + useLocati
 const renderAt = (entries: string[]) =>
   render(
     <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
-      <Routes>
-        <Route
-          path='/login'
-          element={
-            <AuthLayout mode='login'>
-              <div>form</div>
-            </AuthLayout>
-          }
-        />
-        <Route path='*' element={<Where />} />
-      </Routes>
+      <I18nProvider>
+        <Routes>
+          <Route
+            path='/login'
+            element={
+              <AuthLayout mode='login'>
+                <div>form</div>
+              </AuthLayout>
+            }
+          />
+          <Route path='*' element={<Where />} />
+        </Routes>
+      </I18nProvider>
     </MemoryRouter>,
   );
 
 describe('AuthLayout đóng dialog', () => {
   beforeEach(() => {
     document.body.style.overflow = '';
+    localStorage.removeItem('panelforge_lang');
+  });
+
+  it('đổi ngôn ngữ ngay trong hộp thoại đăng nhập', async () => {
+    renderAt(['/login']);
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.click(dialog.getByTestId('lang-btn-en'));
+    expect(dialog.getByTestId('lang-btn-en')).toHaveAttribute('aria-pressed', 'true');
+    expect(localStorage.getItem('panelforge_lang')).toBe('en');
   });
 
   it('bị đẩy từ trang cần đăng nhập (?redirect) thì đóng về trang chủ, không quay lại trang riêng tư', async () => {

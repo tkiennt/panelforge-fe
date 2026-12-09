@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { VersionedBlueprintVisual } from '../components/VersionedBlueprintVisual';
 import { LandingPageView } from './LandingPageView';
-import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 
 export interface AuthLayoutProps {
   mode: 'login' | 'register';
@@ -122,6 +122,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ mode, children }) => {
           className='pointer-events-auto relative w-full max-w-[1060px] h-[calc(100dvh-24px)] md:h-[min(680px,calc(100dvh-64px))] rounded-2xl border border-[#D6CCBC] shadow-2xl shadow-black/20 bg-[#FAF8F5] overflow-hidden flex flex-col md:flex-row animate-auth-dialog-in'
           onClick={(e) => e.stopPropagation()}
         >
+          <LanguageSwitcher className='absolute right-12 top-3 z-40 sm:top-3.5' />
+
           {/* Close button (X) at corner of card */}
           <button
             type='button'
@@ -137,7 +139,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ mode, children }) => {
           {/* ============================================================== */}
           {/* LEFT COLUMN: AUTH FORM (45% on desktop, 100% on mobile)       */}
           {/* ============================================================== */}
-          <div className='w-full md:w-[45%] h-full min-h-0 max-h-full flex flex-col p-5 sm:p-6 lg:p-8 overflow-y-auto overflow-x-hidden custom-scrollbar bg-[#FAF8F5] relative z-20'>
+          <div className='w-full md:w-[45%] h-full min-h-0 max-h-full flex flex-col p-5 pt-12 sm:p-6 sm:pt-12 md:pt-6 lg:p-8 overflow-y-auto overflow-x-hidden custom-scrollbar bg-[#FAF8F5] relative z-20'>
             {/* my-auto (not justify-center) so short viewports scroll instead of clipping the top */}
             <div className='w-full max-w-[380px] mx-auto my-auto py-4'>{children}</div>
           </div>
