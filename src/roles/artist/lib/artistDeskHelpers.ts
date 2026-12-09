@@ -186,36 +186,3 @@ export function extractBibleVisualDetails(entry: BibleEntryDto): {
 
   return { visualNotes: notes, gallery };
 }
-
-export interface PageMissingPanelInfo {
-  isMissing: boolean;
-  noPanels: boolean;
-  missingCount: number;
-}
-
-/**
- * Checks whether a page has panels and artwork for every panel in stages that require complete artwork.
- */
-export function getPageMissingPanelInfo(
-  pageId: string | null | undefined,
-  stageKey: string | undefined,
-  panelsByPageId: Record<string, Array<{ id: string }>>,
-  panelArtworksByPageId: Record<string, Record<string, unknown>>,
-): PageMissingPanelInfo {
-  const requiresCompletePageArtwork =
-    stageKey === 'pencil' || stageKey === 'ink' || stageKey === 'color';
-  if (!requiresCompletePageArtwork || !pageId) {
-    return { isMissing: false, noPanels: false, missingCount: 0 };
-  }
-  const pagePanels = panelsByPageId[pageId] ?? [];
-  if (pagePanels.length === 0) {
-    return { isMissing: true, noPanels: true, missingCount: 0 };
-  }
-  const pageArtworks = panelArtworksByPageId[pageId] ?? {};
-  const missingCount = pagePanels.filter((panel) => !pageArtworks[panel.id]).length;
-  return {
-    isMissing: missingCount > 0,
-    noPanels: false,
-    missingCount,
-  };
-}
