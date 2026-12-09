@@ -66,7 +66,12 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       { replace: true },
     );
 
-  const { todos: allTodos, workQuery, editionQuery, isLoading: loading, isError } = useMyTodos();
+  const { todos, workQuery, editionQuery, isLoading: loading, isError } = useMyTodos();
+  const allTodos = useMemo(
+    () => todos.filter((todo) =>
+      todo.bibleCell?.kind !== 'ArtistDesign' || Boolean(todo.bibleCell.assignedArtistUserId)),
+    [todos],
+  );
   const seriesQuery = useQuery({
     queryKey: ['me', 'series', workspaceId ?? null],
     queryFn: () => workspaceId ? seriesService.getMySeries(workspaceId) : seriesService.getMySeries(),
@@ -101,13 +106,13 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
 
   const studios = useMemo(() => workQuery.data ?? [], [workQuery.data]);
   const scoped = useMemo(
-    () => filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter }),
-    [allTodos, studioFilter, roleFilter],
+    () => filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter })
+      .filter((todo) => workKind !== 'chapter' || todo.kind !== 'bible'),
+    [allTodos, studioFilter, roleFilter, workKind],
   );
   const shown = useMemo(
-    () => scoped.filter((todo) =>
-      (workKind !== 'chapter' || todo.kind !== 'bible') && (!kpi || matchesTodoKpi(todo, kpi))),
-    [scoped, kpi, workKind],
+    () => (kpi ? scoped.filter((todo) => matchesTodoKpi(todo, kpi)) : scoped),
+    [scoped, kpi],
   );
   const roles = useMemo(() => [...new Set(allTodos.map((i) => i.role))].sort(), [allTodos]);
   const roleScoped = useMemo(
@@ -212,7 +217,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                   ]}
                 />
               )}
-              {roles.length >= 2 && (
+              {!isBibleTab && roles.length >= 2 && (
                 <select
                   aria-label={t('workspace.myWorkHub.filterRole')}
                   value={roleFilter}

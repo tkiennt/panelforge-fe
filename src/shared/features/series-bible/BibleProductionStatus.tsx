@@ -22,5 +22,9 @@ export function bibleProductionStatus(item: BibleDesignQueueItemDto) {
 export function BibleProductionStatus({ item }: { item: BibleDesignQueueItemDto }) {
   const { t } = useTranslation();
   const status = bibleProductionStatus(item);
-  return <Badge size='sm' tone={tones[status]}>{t(`bible.productionBoard.status.${status}`)}</Badge>;
+  return (
+    <Badge size='sm' tone={tones[status]}>
+      {t(`bible.productionBoard.status.${status}`)}
+    </Badge>
+  );
 }

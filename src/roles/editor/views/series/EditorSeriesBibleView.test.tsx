@@ -16,7 +16,7 @@ vi.mock('@/services/auth.service', () => ({
   authService: { getMe: vi.fn() },
 }));
 vi.mock('@/services/series.service', () => ({
-  seriesService: { getSeriesById: vi.fn() },
+  seriesService: { getSeriesById: vi.fn(), getSeriesMembers: vi.fn().mockResolvedValue([]) },
 }));
 vi.mock('@/services/bible.service', () => ({
   bibleService: {
@@ -104,6 +104,30 @@ const renderView = (url = '/workspaces/ws-1/series/ser-ksg/bible') =>
   );
 
 describe('E05 · EditorSeriesBibleView', () => {
+  it('opens the production table and shows the current work alongside locked Canon', async () => {
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([{
+      ...queueItem('kai', []),
+      stageName: 'Trưởng thành',
+      reviewStatus: 'Draft',
+      assignedArtistUserId: 'artist-1',
+      assignedArtistName: 'Artist A',
+      inheritsAssignment: true,
+      productionStarted: true,
+      hasLockedCanon: true,
+    }]);
+    renderView();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Quản lý sản xuất' }));
+    const table = await screen.findByRole('table', { name: 'Quản lý sản xuất' });
+    fireEvent.click(within(table).getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' }));
+    const era = within(table).getByRole('row', { name: /Trưởng thành/ });
+    expect(era).toHaveTextContent('Artist A');
+    expect(era).toHaveTextContent('Kế thừa từ nhân vật');
+    expect(era).toHaveTextContent('Đang vẽ');
+    expect(era).toHaveTextContent('Đã khóa Canon');
+    fireEvent.click(within(era).getByRole('button', { name: 'Sửa phân công' }));
+    expect(within(era).getByTestId('production-assignee-rev-kai-2-due')).toBeInTheDocument();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(authService.getMe).mockResolvedValue({

@@ -14,7 +14,10 @@ export interface BibleArtistAssignment {
   item: BibleDesignQueueItemDto;
 }
 
-export function BibleArtistAssignments({ assignments, onChanged }: {
+export function BibleArtistAssignments({
+  assignments,
+  onChanged,
+}: {
   assignments: BibleArtistAssignment[];
   onChanged: () => void;
 }) {
@@ -46,8 +49,11 @@ export function BibleArtistAssignments({ assignments, onChanged }: {
       {error && <Alert tone='danger'>{error}</Alert>}
       <p className='text-sm text-studio-ink-muted'>
         {t(`${label}.workSummary`, {
-          todo: assignments.filter(({ item }) => ['ready', 'inProgress'].includes(bibleProductionStatus(item))).length,
-          submitted: assignments.filter(({ item }) => bibleProductionStatus(item) === 'submitted').length,
+          todo: assignments.filter(({ item }) =>
+            ['ready', 'inProgress'].includes(bibleProductionStatus(item)),
+          ).length,
+          submitted: assignments.filter(({ item }) => bibleProductionStatus(item) === 'submitted')
+            .length,
           rework: assignments.filter(({ item }) => bibleProductionStatus(item) === 'rework').length,
         })}
       </p>
@@ -55,7 +61,10 @@ export function BibleArtistAssignments({ assignments, onChanged }: {
         {assignments.map((assignment) => {
           const { workspaceId, seriesId, seriesTitle, item } = assignment;
           const status = bibleProductionStatus(item);
-          const href = buildBibleUrl(workspaceId, seriesId, { workbench: item.entryId, revisionId: item.revisionId });
+          const href = buildBibleUrl(workspaceId, seriesId, {
+            workbench: item.entryId,
+            revisionId: item.revisionId,
+          });
           const era = item.variantLabel || item.stageName;
           return (
             <li key={item.revisionId}>
@@ -63,20 +72,40 @@ export function BibleArtistAssignments({ assignments, onChanged }: {
                 <CardBody className='flex flex-wrap items-start justify-between gap-3'>
                   <div className='space-y-1'>
                     <p className='text-xs text-studio-ink-muted'>{seriesTitle}</p>
-                    <h3 className='font-semibold text-studio-ink'>{item.name}{era ? ` · ${era}` : ''}</h3>
-                    {item.assignmentDueDate && <p className='text-sm'>{t(`${label}.dueOn`, { date: formatDueDate(item.assignmentDueDate) })}</p>}
-                    {item.assignedByName && <p className='text-xs text-studio-ink-muted'>{t(`${label}.assignedBy`, { name: item.assignedByName })}</p>}
+                    <h3 className='font-semibold text-studio-ink'>
+                      {item.name}
+                      {era ? ` · ${era}` : ''}
+                    </h3>
+                    {item.assignmentDueDate && (
+                      <p className='text-sm'>
+                        {t(`${label}.dueOn`, { date: formatDueDate(item.assignmentDueDate) })}
+                      </p>
+                    )}
+                    {item.assignedByName && (
+                      <p className='text-xs text-studio-ink-muted'>
+                        {t(`${label}.assignedBy`, { name: item.assignedByName })}
+                      </p>
+                    )}
                   </div>
                   <BibleProductionStatus item={item} />
                   <div className='w-full'>
                     {status === 'ready' ? (
-                      <Button size='sm' variant='primary' disabled={starting !== null}
-                        onClick={() => void start(assignment, href)}>
+                      <Button
+                        size='sm'
+                        variant='primary'
+                        disabled={starting !== null}
+                        onClick={() => void start(assignment, href)}
+                      >
                         {t(`${label}.start`)}
                       </Button>
                     ) : (
-                      <Link className='text-sm font-semibold text-accent-dark hover:underline' to={href}>
-                        {t(`${label}.${status === 'submitted' || status === 'completed' ? 'viewSubmission' : 'continue'}`)}
+                      <Link
+                        className='text-sm font-semibold text-accent-dark hover:underline'
+                        to={href}
+                      >
+                        {t(
+                          `${label}.${status === 'submitted' || status === 'completed' ? 'viewSubmission' : 'continue'}`,
+                        )}
                       </Link>
                     )}
                   </div>

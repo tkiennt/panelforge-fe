@@ -143,7 +143,8 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       try {
         const queue = await bibleService.getBibleDesignQueue(seriesId, { assignedToMe: true, includeCompleted: true });
         if (!cancelled) {
-          setArtistDesignQueue((queue ?? []).filter((item) => item.assignedArtistUserId === currentUserId));
+          setArtistDesignQueue((queue ?? []).filter((item) => item.assignedArtistUserId &&
+            (!currentUserId || item.assignedArtistUserId === currentUserId)));
           setArtistDesignError(false);
         }
       } catch {

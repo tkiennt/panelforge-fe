@@ -10,6 +10,7 @@ import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-e
 import { seriesService } from '@/services/series.service';
 import { notificationService } from '@/services/notification.service';
 import { bibleCell } from '@/test/bibleCells';
+import { bibleService } from '@/services/bible.service';
 
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
 vi.mock('@/services/panel.service', () => ({
@@ -372,6 +373,36 @@ describe('MyWorkHubView', () => {
     });
   });
 
+  it('loads assigned Bible work for Artist series in the account-level tab', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      { seriesId: 's1', workspaceId: 'w1', title: 'Dragon Ball', myRole: 'Artist' },
+      { seriesId: 's2', workspaceId: 'w1', title: 'Another series', myRole: 'Editor' },
+    ] as Awaited<ReturnType<typeof seriesService.getMySeries>>);
+    const queue = vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([{
+      entryId: 'goku',
+      revisionId: 'r2',
+      code: 'GOKU',
+      name: 'Goku',
+      stageName: 'Trưởng thành',
+      category: 'Character',
+      reviewStatus: 'ConceptSubmitted',
+      assignedArtistUserId: 'artist-1',
+      updatedAt: '2026-12-09T00:00:00Z',
+    }]);
+    try {
+      renderHub();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Series Bible' }));
+      expect(await screen.findByRole('heading', { name: 'Goku · Trưởng thành' })).toBeInTheDocument();
+      expect(queue).toHaveBeenCalledExactlyOnceWith('s1', { includeCompleted: true, assignedToMe: true });
+      expect(screen.getByRole('link', { name: 'Xem bản đã nộp' })).toHaveAttribute(
+        'href', '/workspaces/w1/series/s1/bible?workbench=goku&revisionId=r2',
+      );
+    } finally {
+      queue.mockRestore();
+    }
+  });
+
   it('TASK-44.3: hiện ô việc Bible của Artist, Editor, Writer xuyên studio, có chip Bible và mở đúng mục', async () => {
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([
@@ -385,6 +416,7 @@ describe('MyWorkHubView', () => {
             workspaceId: 'w1',
             status: 'ReworkRequired',
             reworkFeedback: 'Tóc sai màu',
+            assignedArtistUserId: 'artist-1',
           }),
           bibleCell({
             workspaceId: 'w1',

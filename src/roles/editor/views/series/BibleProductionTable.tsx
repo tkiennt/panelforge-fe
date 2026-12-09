@@ -2,11 +2,21 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { bibleService, type BibleDesignQueueItemDto, type BibleEntryDto } from '@/services/bible.service';
-import { Alert, Badge, Button, Card, DataTable, EmptyState, Skeleton } from '@/shared/ui';
-import { BibleAssigneeRow, formatDueDate } from '@/shared/features/series-bible/BibleDesignAssignment';
+import {
+  bibleService,
+  type BibleDesignQueueItemDto,
+  type BibleEntryDto,
+} from '@/services/bible.service';
+import { Alert, Badge, Button, Card, CardBody, DataTable, EmptyState, Skeleton } from '@/shared/ui';
+import {
+  BibleAssigneeRow,
+  formatDueDate,
+} from '@/shared/features/series-bible/BibleDesignAssignment';
 import { useSeriesArtists } from '@/shared/features/series-bible/bibleDesignAssignee';
-import { BibleProductionStatus } from '@/shared/features/series-bible/BibleProductionStatus';
+import {
+  BibleProductionStatus,
+  bibleProductionStatus,
+} from '@/shared/features/series-bible/BibleProductionStatus';
 import { indexBibleDesignQueue } from '@/shared/features/series-bible/BibleOverviewQuickFilters';
 
 interface Props {
@@ -28,7 +38,12 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     refetchInterval: 30_000,
   });
 
-  async function save(entryId: string, revisionId: string | null, artistUserId: string | null, dueDate: string | null) {
+  async function save(
+    entryId: string,
+    revisionId: string | null,
+    artistUserId: string | null,
+    dueDate: string | null,
+  ) {
     setError(null);
     try {
       await bibleService.assignDesign(seriesId, [{ entryId, revisionId, artistUserId, dueDate }]);
@@ -46,39 +61,68 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
   }
 
   if (query.isLoading) return <Skeleton className='h-48 w-full rounded-xl' />;
-  if (query.isError) return (
-    <Alert tone='danger' title={t('production.scriptBible.bibleError')} action={
-      <Button size='sm' variant='secondary' onClick={() => void query.refetch()}>{t('production.retry')}</Button>
-    } />
-  );
+  if (query.isError)
+    return (
+      <Alert
+        tone='danger'
+        title={t('production.scriptBible.bibleError')}
+        action={
+          <Button size='sm' variant='secondary' onClick={() => void query.refetch()}>
+            {t('production.retry')}
+          </Button>
+        }
+      />
+    );
   if (!entries.length) return <EmptyState title={t('production.seriesBible.emptyCategory')} />;
 
   const stagesByEntry = indexBibleDesignQueue(query.data ?? []);
   const label = 'bible.productionBoard';
+  const visibleStages = entries.flatMap((entry) => stagesByEntry.get(entry.id) ?? []);
 
-  function renderRow(entry: BibleEntryDto, stages: BibleDesignQueueItemDto[], stage?: BibleDesignQueueItemDto) {
+  function renderRow(
+    entry: BibleEntryDto,
+    stages: BibleDesignQueueItemDto[],
+    stage?: BibleDesignQueueItemDto,
+  ) {
     const rowId = stage?.revisionId ?? entry.id;
     const artistId = stage ? stage.assignedArtistUserId : entry.assignedArtistUserId;
     const due = stage ? stage.assignmentDueDate : entry.assignmentDueDate;
-    const submitted = stages.filter((item) => ['ConceptSubmitted', 'CanonLocked'].includes(item.reviewStatus)).length;
-    const canAssign = !entry.isStub && (!stage || ['Draft', 'ReworkRequired'].includes(stage.reviewStatus));
-    const name = stage ? stage.variantLabel || stage.stageName || t(`${label}.defaultEra`) : entry.name;
-    const hasCanon = stage ? stage.hasLockedCanon : stages.some((item) => item.hasLockedCanon);
+    const submitted = stages.filter((item) =>
+      ['ConceptSubmitted', 'CanonLocked'].includes(item.reviewStatus),
+    ).length;
+    const canAssign =
+      !entry.isStub && (!stage || ['Draft', 'ReworkRequired'].includes(stage.reviewStatus));
+    const name = stage
+      ? stage.variantLabel || stage.stageName || t(`${label}.defaultEra`)
+      : entry.name;
+    const hasCanon = stage
+      ? stage.hasLockedCanon
+      : entry.effectiveRevision?.isLocked || stages.some((item) => item.hasLockedCanon);
 
     return (
       <tr key={rowId}>
         <td>
           <div className={stage ? 'pl-8' : 'flex items-center gap-1'}>
             {!stage && stages.length > 0 && (
-              <Button size='sm' variant='ghost' aria-expanded={open.has(entry.id)}
+              <Button
+                size='sm'
+                variant='ghost'
+                aria-expanded={open.has(entry.id)}
                 aria-label={t(`${label}.toggleEras`, { name: entry.name })}
-                onClick={() => setOpen((previous) => {
-                  const next = new Set(previous);
-                  if (next.has(entry.id)) next.delete(entry.id);
-                  else next.add(entry.id);
-                  return next;
-                })}>
-                {open.has(entry.id) ? <ChevronDown className='size-4' /> : <ChevronRight className='size-4' />}
+                onClick={() =>
+                  setOpen((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(entry.id)) next.delete(entry.id);
+                    else next.add(entry.id);
+                    return next;
+                  })
+                }
+              >
+                {open.has(entry.id) ? (
+                  <ChevronDown className='size-4' />
+                ) : (
+                  <ChevronRight className='size-4' />
+                )}
               </Button>
             )}
             <Button size='sm' variant='ghost' onClick={() => onOpen(entry.id, stage?.revisionId)}>
@@ -88,11 +132,16 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
         </td>
         {editing === rowId ? (
           <td colSpan={2}>
-            <BibleAssigneeRow key={rowId} label={name} artists={artists} disabled={loadingArtists}
+            <BibleAssigneeRow
+              key={rowId}
+              label={name}
+              artists={artists}
+              disabled={loadingArtists}
               initialUserId={stage?.inheritsAssignment ? null : artistId}
               initialDueDate={stage?.inheritsAssignment ? null : due}
               testId={`production-assignee-${rowId}`}
-              onSave={(id, date) => save(entry.id, stage?.revisionId ?? null, id, date)} />
+              onSave={(id, date) => save(entry.id, stage?.revisionId ?? null, id, date)}
+            />
           </td>
         ) : (
           <>
@@ -106,17 +155,35 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
           </>
         )}
         <td>
-          {stage ? <BibleProductionStatus item={stage} /> :
-            stages.length ? t(`${label}.progress`, { submitted, total: stages.length }) :
-            <Badge size='sm'>{t(`${label}.status.${entry.isStub ? 'undefined' : 'unassigned'}`)}</Badge>}
+          {stage ? (
+            <BibleProductionStatus item={stage} />
+          ) : stages.length ? (
+            t(`${label}.progress`, { submitted, total: stages.length })
+          ) : (
+            <Badge size='sm'>
+              {t(`${label}.status.${entry.isStub ? 'undefined' : 'unassigned'}`)}
+            </Badge>
+          )}
         </td>
-        <td>{hasCanon ? <Badge size='sm' tone='success'>{t(`${label}.locked`)}</Badge> : '—'}</td>
+        <td>
+          {hasCanon ? (
+            <Badge size='sm' tone='success'>
+              {t(`${label}.locked`)}
+            </Badge>
+          ) : (
+            '—'
+          )}
+        </td>
         <td>
           {canAssign && (
-            <Button size='sm' variant='secondary' onClick={() => {
-              setError(null);
-              setEditing(editing === rowId ? null : rowId);
-            }}>
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => {
+                setError(null);
+                setEditing(editing === rowId ? null : rowId);
+              }}
+            >
               {t(`${label}.${editing === rowId ? 'cancel' : artistId ? 'edit' : 'assign'}`)}
             </Button>
           )}
@@ -128,16 +195,36 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
   return (
     <Card>
       {error && <Alert tone='danger'>{error}</Alert>}
+      <CardBody className='flex flex-wrap gap-x-6 gap-y-2 text-sm text-studio-ink-muted'>
+        <span>
+          {t(`${label}.total`)} <strong className='text-studio-ink'>{visibleStages.length}</strong>
+        </span>
+        {(['unassigned', 'inProgress', 'submitted'] as const).map((status) => (
+          <span key={status}>
+            {t(`${label}.status.${status}`)}{' '}
+            <strong className='text-studio-ink'>
+              {visibleStages.filter((stage) => bibleProductionStatus(stage) === status).length}
+            </strong>
+          </span>
+        ))}
+      </CardBody>
       <DataTable density='compact' minWidth={700} aria-label={t(`${label}.title`)}>
-        <thead><tr>
-          {['item', 'artist', 'deadline', 'progressColumn', 'canon', 'assignment'].map((key) => (
-            <th key={key} scope='col'>{t(`${label}.${key}`)}</th>
-          ))}
-        </tr></thead>
+        <thead>
+          <tr>
+            {['item', 'artist', 'deadline', 'progressColumn', 'canon', 'assignment'].map((key) => (
+              <th key={key} scope='col'>
+                {t(`${label}.${key}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
         <tbody>
           {entries.map((entry) => {
             const stages = stagesByEntry.get(entry.id) ?? [];
-            return [renderRow(entry, stages), ...(open.has(entry.id) ? stages.map((stage) => renderRow(entry, stages, stage)) : [])];
+            return [
+              renderRow(entry, stages),
+              ...(open.has(entry.id) ? stages.map((stage) => renderRow(entry, stages, stage)) : []),
+            ];
           })}
         </tbody>
       </DataTable>
