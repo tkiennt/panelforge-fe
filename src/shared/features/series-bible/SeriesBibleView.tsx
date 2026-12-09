@@ -206,21 +206,6 @@ const safeHidePopover = (menu: HTMLElement | null) => {
   }
 };
 
-const readSnapshot = (
-  json?: string,
-): {
-  Name?: string;
-  Subtitle?: string | null;
-  Description?: string;
-  ReferenceImageUrl?: string | null;
-} => {
-  try {
-    return JSON.parse(json || '{}') ?? {};
-  } catch {
-    return {};
-  }
-};
-
 export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   activeProject,
   workspaceId,
@@ -693,7 +678,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   const [targetEntityVariants, setTargetEntityVariants] = useState<CharacterVariant[]>([]);
   const [isArtistConceptSubmit, setIsArtistConceptSubmit] = useState(false);
   const [revisionTarget, setRevisionTarget] = useState<BibleEntity | null>(null);
-  const [supersedeTarget, setSupersedeTarget] = useState<BibleEntryRevisionDto | null>(null);
   const [revisionSummary, setRevisionSummary] = useState('');
   const [revisionName, setRevisionName] = useState('');
   const [revisionSubtitle, setRevisionSubtitle] = useState('');
@@ -726,7 +710,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   const handleOpenAddRevision = async (
     entity: BibleEntity,
-    supersede: BibleEntryRevisionDto | null = null,
     fromQueue: boolean = false,
     reworkFeedback?: string,
     isResubmit: boolean = false,
@@ -740,9 +723,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       return;
     }
     setTargetQueueRevisionId(queueRevisionId || null);
-    const snapshot = supersede ? readSnapshot(supersede.snapshotJson) : {};
     setRevisionTarget(entity);
-    setSupersedeTarget(supersede);
     setRevisionReworkFeedback(reworkFeedback || null);
     setIsArtistResubmit(isResubmit);
     setIsNewVariantRequested(isNewVariant);
@@ -762,18 +743,16 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               : '',
     );
     setRevisionName(entity.name);
-    setRevisionSubtitle(snapshot.Subtitle ?? entity.subtitle ?? '');
-    setRevisionDescription(snapshot.Description ?? entity.description ?? '');
-    setRevisionReferenceImageUrl(snapshot.ReferenceImageUrl ?? entity.imageUrl ?? '');
+    setRevisionSubtitle(entity.subtitle ?? '');
+    setRevisionDescription(entity.description ?? '');
+    setRevisionReferenceImageUrl(entity.imageUrl ?? '');
     setRevisionAssetSha256('');
     setRevisionVariantLabel(
       isNewVariant
         ? ''
-        : supersede
-          ? getRevisionVariantLabel(supersede)
-          : rawEntries[entity.id]?.effectiveRevision
-            ? getRevisionVariantLabel(rawEntries[entity.id]?.effectiveRevision)
-            : '',
+        : rawEntries[entity.id]?.effectiveRevision
+          ? getRevisionVariantLabel(rawEntries[entity.id]?.effectiveRevision)
+          : '',
     );
     setExpectedVersionNumber(1);
     setIsArtistConceptSubmit(fromQueue);
@@ -835,22 +814,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         };
         const summaryText = submittedContent ? submittedContent.summary : revisionSummary.trim();
 
-        if (supersedeTarget) {
-          await bibleService.supersedeRevision(
-            effectiveSeries.id,
-            revisionTarget.id,
-            supersedeTarget.id,
-            {
-              expectedVersionNumber: content.expectedVersionNumber,
-              name: content.name,
-              subtitle: content.subtitle,
-              description: content.description,
-              referenceImageUrl: content.referenceImageUrl,
-              detailsJson: submittedContent?.detailsJson,
-              reason: summaryText,
-            },
-          );
-        } else if (isArtistConceptSubmit && isArtist) {
+        if (isArtistConceptSubmit && isArtist) {
           await bibleService.submitConceptArt(effectiveSeries.id, revisionTarget.id, {
             ...content,
             assetSha256: revisionAssetSha256 || undefined,
@@ -874,41 +838,33 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       }
       const displayName = revisionTarget.name;
       onShowToast(
-        supersedeTarget
-          ? t('bible.view.saveRevisionSuccessSupersede', 'Đã thay thế bản khoá')
-          : isArtistConceptSubmit && isArtist
-            ? isArtistResubmit
-              ? t(
-                  'bible.view.saveRevisionSuccessResubmit',
-                  'Đã nộp lại bản vẽ Concept Art thành công',
-                )
-              : t('bible.view.saveRevisionSuccessConcept', 'Đã nộp bản vẽ Concept Art')
-            : isProducer
-              ? t('bible.view.saveRevisionSuccessProducer', 'Tạo phiên bản mới thành công')
-              : t('bible.view.saveRevisionSuccessDraft', 'Đã tạo bản nháp mới'),
-        supersedeTarget
-          ? t(
-              'bible.view.saveRevisionDescSupersede',
-              { name: displayName },
-              'Đã tạo biến thể thiết kế mới cho {name}.',
-            )
-          : isArtistConceptSubmit && isArtist
+        isArtistConceptSubmit && isArtist
+          ? isArtistResubmit
             ? t(
-                'bible.view.saveRevisionDescConcept',
-                { name: displayName },
-                'Đã gửi bản vẽ Concept Art cho {name} – chờ Writer/Editor duyệt.',
+                'bible.view.saveRevisionSuccessResubmit',
+                'Đã nộp lại bản vẽ Concept Art thành công',
               )
-            : isProducer
-              ? t(
-                  'bible.view.saveRevisionDescProducer',
-                  { name: displayName },
-                  'Đã ghi nhận phiên bản mới cho {name}.',
-                )
-              : t(
-                  'bible.view.saveRevisionDescDraft',
-                  { name: displayName },
-                  'Đã gửi bản nháp mới cho {name} – chờ Writer/Editor xác nhận.',
-                ),
+            : t('bible.view.saveRevisionSuccessConcept', 'Đã nộp bản vẽ Concept Art')
+          : isProducer
+            ? t('bible.view.saveRevisionSuccessProducer', 'Tạo phiên bản mới thành công')
+            : t('bible.view.saveRevisionSuccessDraft', 'Đã tạo bản nháp mới'),
+        isArtistConceptSubmit && isArtist
+          ? t(
+              'bible.view.saveRevisionDescConcept',
+              { name: displayName },
+              'Đã gửi bản vẽ Concept Art cho {name} – chờ Writer/Editor duyệt.',
+            )
+          : isProducer
+            ? t(
+                'bible.view.saveRevisionDescProducer',
+                { name: displayName },
+                'Đã ghi nhận phiên bản mới cho {name}.',
+              )
+            : t(
+                'bible.view.saveRevisionDescDraft',
+                { name: displayName },
+                'Đã gửi bản nháp mới cho {name} – chờ Writer/Editor xác nhận.',
+              ),
       );
       setRefreshTrigger((prev) => prev + 1);
       setAddRevModalOpen(false);
@@ -936,9 +892,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           (err.message.toLowerCase().includes('khoá') ||
             err.message.toLowerCase().includes('khoa') ||
             err.message.toLowerCase().includes('locked') ||
-            err.message.toLowerCase().includes('canon') ||
-            err.message.toLowerCase().includes('supersede') ||
-            err.message.toLowerCase().includes('thay thế'));
+            err.message.toLowerCase().includes('canon'));
 
         onShowToast(
           isLockedConflict
@@ -948,7 +902,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             ? err.message ||
                 t(
                   'bible.view.conflictDescLocked',
-                  'Phiên bản hiện tại đã khoá Canon. Cần sử dụng thao tác Thay thế bản khóa (Supersede) để kích hoạt phiên bản sửa đổi v(N+1).',
+                  'Phiên bản hiện tại đã khoá Canon. Muốn đổi thiết kế hãy tạo thời kỳ mới.',
                 )
             : err.message ||
                 t(
@@ -1069,8 +1023,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         catPayload = 'StyleRule';
 
       const artistNotes = newEntity.artistNotes?.trim() || newEntity.description.trim();
-      const detailsPayload =
-        newEntity.detailsJson || JSON.stringify({ artistNotes });
+      const detailsPayload = newEntity.detailsJson || JSON.stringify({ artistNotes });
 
       const created = await bibleService.createBibleEntry(effectiveSeries.id, {
         category: catPayload,
@@ -1220,6 +1173,21 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         t('bible.view.deleteRevisionError', 'Lỗi xóa phiên bản'),
         err.message || t('bible.view.deleteRevisionErrorDesc', 'Không thể xóa phiên bản này.'),
       );
+      throw err;
+    }
+  };
+
+  const handleSetDefaultStage = async (entity: BibleEntity, stageName: string) => {
+    if (!effectiveSeries?.id) return;
+    try {
+      await bibleService.setDefaultStage(effectiveSeries.id, entity.id, stageName);
+      onShowToast(
+        t('bible.view.setDefaultStageSuccess'),
+        t('bible.view.setDefaultStageSuccessDesc', { era: stageName, name: entity.name }),
+      );
+      setRefreshTrigger((prev) => prev + 1);
+    } catch (err: any) {
+      onShowToast(t('bible.view.setDefaultStageError'), err.message || '');
       throw err;
     }
   };
@@ -1405,7 +1373,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             onAddEra={
               canCreateDraft
                 ? (ent) => {
-                    void handleOpenAddRevision(ent, null, false, undefined, false, true);
+                    void handleOpenAddRevision(ent, false, undefined, false, true);
                   }
                 : undefined
             }
@@ -1834,7 +1802,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             if (matchedEntity) {
                               void handleOpenAddRevision(
                                 matchedEntity,
-                                null,
                                 true,
                                 item.reworkFeedback ?? undefined,
                                 item.reviewStatus === 'ConceptSubmitted' ||
@@ -2053,7 +2020,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 type='button'
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  void handleOpenAddRevision(entity, null, true, undefined, true);
+                                  void handleOpenAddRevision(entity, true, undefined, true);
                                 }}
                                 className='px-2 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold'
                                 data-testid={`artist-resubmit-btn-${entity.id}`}
@@ -2334,7 +2301,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                     () =>
                                       void handleOpenAddRevision(
                                         selectedEntity,
-                                        null,
                                         false,
                                         undefined,
                                         false,
@@ -2372,23 +2338,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                   </span>
                                 </button>
                               )}
-
-                            {activeEffRev?.reviewStatus === 'CanonLocked' && isWriter && (
-                              <button
-                                type='button'
-                                onClick={() =>
-                                  runEntityMenuAction(
-                                    () => void handleOpenAddRevision(selectedEntity, activeEffRev),
-                                  )
-                                }
-                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink hover:bg-studio-paper-warm flex items-center gap-2 transition-colors cursor-pointer'
-                              >
-                                <Lock className='w-3.5 h-3.5 text-studio-ink-muted shrink-0' />
-                                <span>
-                                  {t('bible.canonLock.supersedeAction', 'Thay thế bản khoá')}
-                                </span>
-                              </button>
-                            )}
                           </div>
                         </div>
                       </div>
@@ -2574,22 +2523,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onOpenHistory={(e) => {
             void handleOpenHistory(e);
           }}
-          onOpenAddRevision={(
-            e,
-            supersede,
-            fromQueue,
-            reworkFeedback,
-            isResubmit,
-            isNewVariant,
-          ) => {
-            void handleOpenAddRevision(
-              e,
-              supersede,
-              fromQueue,
-              reworkFeedback,
-              isResubmit,
-              isNewVariant,
-            );
+          onOpenAddRevision={(e, fromQueue, reworkFeedback, isResubmit, isNewVariant) => {
+            void handleOpenAddRevision(e, fromQueue, reworkFeedback, isResubmit, isNewVariant);
           }}
           onOpenDefineStub={(ent) => setDefineTarget(ent)}
           onRequestRework={(ent, rev) => handleOpenReworkModal(rev, ent)}
@@ -2597,7 +2532,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onShowToast={onShowToast}
           onToggleCrowd={isWriter ? handleToggleCrowd : undefined}
           onZoomImage={(img) => setSelectedImageZoom(img)}
-          onDeleteRevision={(ent, rev) => handleDeleteRevision(ent, rev)}
+          onDeleteRevision={isWriter ? (ent, rev) => handleDeleteRevision(ent, rev) : undefined}
+          onSetDefaultStage={isWriter ? handleSetDefaultStage : undefined}
           onSubmitConceptFile={handleSubmitConceptFile}
           onSaveSpecFields={handleSaveSpecFields}
           onRefreshBible={() => setRefreshTrigger((prev) => prev + 1)}
@@ -2624,7 +2560,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       <AddRevisionModal
         isOpen={addRevModalOpen}
         revisionTarget={revisionTarget}
-        supersedeTarget={supersedeTarget}
         isNewVariantInitial={isNewVariantRequested}
         existingVariants={targetEntityVariants}
         isArtistConceptSubmit={isArtistConceptSubmit}

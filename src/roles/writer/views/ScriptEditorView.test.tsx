@@ -96,7 +96,6 @@ vi.mock('@/services/chapterCast.service', () => ({
     setChapterCastRevision: vi.fn(),
     setBibleEntryCrowd: vi.fn(),
     defineBibleEntry: vi.fn(),
-    cancelReplacementRevision: vi.fn(),
   },
 }));
 

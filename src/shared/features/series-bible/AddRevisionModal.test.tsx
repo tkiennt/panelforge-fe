@@ -34,7 +34,6 @@ const renderArtistSubmit = (stageName: string | null) => {
     <AddRevisionModal
       isOpen
       revisionTarget={entity}
-      supersedeTarget={null}
       existingVariants={existingVariants}
       isArtistConceptSubmit
       isArtistResubmit={false}
@@ -91,7 +90,6 @@ describe('AddRevisionModal – tạo biến thể mới', () => {
       <AddRevisionModal
         isOpen
         revisionTarget={currentCharacter}
-        supersedeTarget={null}
         existingVariants={[]}
         isNewVariantInitial
         isArtistConceptSubmit={false}
@@ -161,7 +159,6 @@ describe('AddRevisionModal – Artist chỉ đọc trường nội dung của Wr
       <AddRevisionModal
         isOpen
         revisionTarget={currentCharacter}
-        supersedeTarget={null}
         existingVariants={groupRevisionsIntoVariants([revision('Thiếu niên')])}
         isArtistConceptSubmit={false}
         isArtistResubmit={false}
