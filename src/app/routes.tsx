@@ -295,7 +295,6 @@ const ReaderNotificationsView = lazy(() =>
 const PublicPreviewView = lazy(() =>
   import('@/roles/reader/views/PublicPreviewView').then((m) => ({ default: m.PublicPreviewView })),
 );
-import { LandingPageView } from '@/roles/guest/views/LandingPageView';
 import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
@@ -687,22 +686,34 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     canCreateStudio: currentUserInfo?.canCreateStudio,
   };
 
+  const readerLoginHandler = () => {
+    const target = location.pathname + location.search;
+    navigate(
+      target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login',
+    );
+  };
+
+  const readerLayoutElement = (
+    <ReaderLayout
+      userName={
+        isAuthenticated
+          ? currentUserInfo?.name || firebaseUser?.displayName || undefined
+          : undefined
+      }
+      onLogin={readerLoginHandler}
+      onLogout={handleLogout}
+      onBackToStudio={
+        isAuthenticated && isReader === false ? () => navigate(defaultRedirectPath) : undefined
+      }
+    />
+  );
+
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
-        <Route
-          path='/'
-          element={
-            !isAuthenticated ? (
-              <LandingPageView
-                onLoginSuccess={onApiLoginSuccess}
-                onRegisterSuccess={onRegisterSuccess}
-              />
-            ) : (
-              <Navigate to={defaultRedirectPath} replace />
-            )
-          }
-        />
+        <Route path='/' element={readerLayoutElement}>
+          <Route index element={<PublicCatalogView />} />
+        </Route>
 
         <Route path='/terms' element={<TermsPage />} />
 
@@ -755,30 +766,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           }
         />
 
-        {/* Khu độc giả (marketplace). Catalog công khai cho khách (BR-24); hồ sơ & thông báo cần đăng nhập. */}
-        <Route
-          path='/catalog'
-          element={
-            <ReaderLayout
-              userName={
-                isAuthenticated
-                  ? currentUserInfo?.name || firebaseUser?.displayName || undefined
-                  : undefined
-              }
-              onLogin={() =>
-                navigate(
-                  `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`,
-                )
-              }
-              onLogout={handleLogout}
-              onBackToStudio={
-                isAuthenticated && isReader === false
-                  ? () => navigate(defaultRedirectPath)
-                  : undefined
-              }
-            />
-          }
-        >
+        {/* Khu độc giả (marketplace). Công khai cho khách (BR-24); Producer và các vai Studio cũng vào đọc truyện bình thường. */}
+        <Route path='/catalog' element={readerLayoutElement}>
           <Route index element={<PublicCatalogView />} />
           <Route path='series/:seriesId' element={<SeriesDetailView />} />
           <Route

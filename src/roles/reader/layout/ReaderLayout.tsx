@@ -88,7 +88,13 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
             aria-label={t('workspace.reader.layout.mainNav')}
             className='ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-1'
           >
-            <NavLink to='/catalog' end className={navClass}>
+            <NavLink
+              to='/catalog'
+              end
+              className={({ isActive }) =>
+                navClass({ isActive: isActive || pathname === '/' })
+              }
+            >
               <BookOpen className='w-4 h-4' aria-hidden='true' />
               <span className='max-sm:sr-only'>{t('workspace.reader.layout.navCatalog')}</span>
             </NavLink>
