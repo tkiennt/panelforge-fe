@@ -54,7 +54,6 @@
     "badgeScheduled": "Scheduled",
     "badgePublished": "Published",
     "scopeLabel": "Scope",
-    "scenesUnit": "scenes",
     "pagesUnit": "pages",
     "targetReleaseDate": "Target date: {date}",
     "publishedAt": "Release time: {date}",

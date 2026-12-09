@@ -3,8 +3,8 @@
     "thumbnailPreviewAlt": "Thumbnail",
     "workflowMeta": {
       "FullScene": {
-        "title": "Full scene",
-        "short": "Full scene"
+        "title": "Full chapter",
+        "short": "Full chapter"
       },
       "Script": {
         "title": "Write script",
@@ -43,12 +43,12 @@
       "Script": {
         "title": "Script",
         "applyLabel": "Accept (apply script)",
-        "applyNote": "Replaces the scene's script lines with the AI version; previous lines remain in revision/baseline."
+        "applyNote": "Replaces the chapter's script lines with the AI version; previous lines remain in revision/baseline."
       },
       "Layout": {
         "title": "Layout (Page/Panel)",
         "applyLabel": "Accept (create Page/Panel)",
-        "applyNote": "Creates new Pages and Panels for a scene without existing pages; does not overwrite existing data."
+        "applyNote": "Creates new Pages and Panels for a chapter without pages; does not overwrite existing data."
       },
       "ImagePrompt": {
         "title": "Image prompt",
@@ -122,8 +122,8 @@
       },
       "closeAria": "Close AI Assistant",
       "cannotRunTitle": "Cannot run AI yet",
-      "storyboardHasPanelsTitle": "Scene already has panels",
-      "storyboardHasPanelsDescPrefix": "Storyboard only applies to scenes without panels. To redistribute dialogue across existing panels, open",
+      "storyboardHasPanelsTitle": "Chapter already has panels",
+      "storyboardHasPanelsDescPrefix": "Storyboard only applies to chapters without panels. To redistribute dialogue across existing panels, open",
       "artistDesk": "Artist Desk",
       "andUse": "and use",
       "autoAllocateScript": "Auto-allocate Script",
@@ -242,7 +242,7 @@
         "alreadyDecided": "Suggestion has already been decided",
         "blockingFindings": "Blocking Continuity findings remain — only Reject or Request Changes allowed",
         "needsParentScript": "Accept the Script suggestion first",
-        "hasPanels": "Scene already has panels; AI layout cannot be applied. Use Auto-allocate on Artist Desk."
+        "hasPanels": "Chapter already has panels; AI layout cannot be applied. Use Auto-allocate on Artist Desk."
       },
       "titlePrefix": "{title} Suggestion",
       "hideContent": "Hide suggestion content",
@@ -273,7 +273,6 @@
       "imagePrompt": "AI drawing prompt",
       "thumbnail": "AI thumbnail",
       "thumbnailRunning": "Generating image…",
-      "noScene": "This panel is not linked to a scene, so a drawing prompt cannot be drafted yet.",
       "hint": "AI only suggests. The thumbnail becomes a new artwork version when you accept it; older artwork is kept.",
       "promptTitle": "Drawing prompt for panel",
       "promptBriefLabel": "Notes for the AI (optional)",
@@ -412,13 +411,11 @@
     },
     "editorReview": {
       "button": "AI review",
-      "sceneLabel": "Scene",
       "title": "AI editorial review",
       "briefLabel": "What the AI should focus on (optional)",
       "briefPlaceholder": "e.g. dialogue pacing, forms of address, names against the Bible",
       "runLabel": "Run review",
-      "hint": "The report is for reference only and does not change the script. Leave comments for the Writer as usual.",
-      "noScenes": "This chapter has no scenes to review yet."
+      "hint": "The report is for reference only and does not change the script. Leave comments for the Writer as usual."
     },
     "metadata": {
       "menuLabel": "Suggest release metadata (AI)",
@@ -755,7 +752,7 @@
   "scriptList": {
     "pageTitle": "Scripts — {title}",
     "pageTitleBare": "Scripts",
-    "editorSubtitle": "Open an assigned chapter to write its script, scenes and dialogue.",
+    "editorSubtitle": "Open an assigned chapter to write its script and dialogue.",
     "referenceSubtitle": "Select a chapter to read and compare the script with artwork.",
     "filterAll": "All",
     "filterInProgress": "In progress",

@@ -32,7 +32,7 @@
   "ROLE_NOT_ALLOWED": "Your role is not permitted to perform this operation.",
   "ASSIGNMENT_REQUIRED": "You must be assigned to this task before performing this operation.",
   "NO_BIBLE": "Series Bible information is required but missing.",
-  "NO_SCRIPT": "Scene has no script content to process.",
+  "NO_SCRIPT": "The chapter has no script content to process.",
   "SCRIPT_FROZEN": "This chapter's script is frozen.",
   "UNSAVED_SCRIPT_DRAFT": "There is an unsaved autosave draft. Press Save (Ctrl+S) first, then submit for review again.",
   "SCRIPT_LINES_LINKED": "This chapter script has lines linked to panels; replacing the entire script with AI is blocked.",

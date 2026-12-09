@@ -519,13 +519,13 @@
         "firstStep3": "Lập chương 1 và giao việc cho từng người."
       },
       "writer": {
-        "summary": "Viết kịch bản theo cảnh và lời thoại, gắn nhân vật với Series Bible để giữ nhất quán.",
-        "duty1": "Soạn kịch bản theo cảnh, khung và lời thoại.",
+        "summary": "Viết kịch bản theo trang, khung và lời thoại, gắn nhân vật với Series Bible để giữ nhất quán.",
+        "duty1": "Soạn kịch bản theo trang, khung và lời thoại.",
         "duty2": "Liên kết nhân vật, địa danh với Series Bible.",
         "duty3": "Gửi kịch bản để Editor duyệt rồi khoá kịch bản.",
         "firstStep1": "Mở mục Việc của tôi để xem chương được giao.",
         "firstStep2": "Đọc Series Bible để nắm nhân vật và thế giới truyện.",
-        "firstStep3": "Viết kịch bản cảnh đầu tiên rồi gửi duyệt."
+        "firstStep3": "Viết kịch bản chương được giao rồi gửi duyệt."
       },
       "artist": {
         "summary": "Dựng khung trang và vẽ phác thảo, đi nét, tô màu cho từng khung theo kịch bản đã khoá.",

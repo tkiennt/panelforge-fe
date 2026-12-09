@@ -96,8 +96,8 @@
     "submitForReview": "Nộp"
   },
   "radialMenu": {
-    "aiTitle": "Tạo mô tả vẽ cho tất cả khung trong phân cảnh (Bước 1)",
-    "aiLabel": "Tạo mô tả vẽ (cả cảnh)",
+    "aiTitle": "Tạo mô tả vẽ cho các khung (Bước 1)",
+    "aiLabel": "Tạo mô tả vẽ",
     "storyboardShowHideTitle": "Ẩn / hiện lớp Storyboard để so sánh nét chì",
     "storyboardEmptyTitle": "Chưa có ảnh Storyboard phân cảnh",
     "storyboardAriaLabel": "Lớp Storyboard",
@@ -239,7 +239,6 @@
     "splitTypeLabel": "Kiểu chia",
     "marginLabel": "Lề trang (%)",
     "gapLabel": "Khoảng cách giữa khung (%)",
-    "relayoutNote": "Khung đã có giữ nguyên ảnh, Scene và thứ tự đọc; khung mới được thêm vào cuối và cần tải ảnh riêng.",
     "applying": "Đang áp dụng…",
     "applyRelayout": "Chia lại thành {count} khung",
     "straightenTitle": "Gom các cạnh lệch nhẹ về cùng một đường",
@@ -729,7 +728,6 @@
     "readOnly": "Chỉ xem"
   },
   "scriptRefSidebar": {
-    "sceneNumbered": "Phân cảnh {sceneNumber}",
     "openTitle": "Mở kịch bản tham chiếu",
     "verticalLabel": "Kịch bản · Trang {pageNumber}",
     "asideAria": "Kịch bản tham chiếu cho Hoạ sĩ",
@@ -746,7 +744,6 @@
     "loading": "Đang tải kịch bản...",
     "emptyPage": "Trang {pageNumber} chưa có dòng kịch bản nào.",
     "unpagedFallback": "Các dòng kịch bản của chương (chưa gán khung vào Trang {pageNumber}):",
-    "sceneDescriptionTag": "[Mô tả cảnh]",
     "shortDescriptionTag": "[Mô tả]",
     "noPanelHeading": "Chưa gán khung"
   },
@@ -917,8 +914,6 @@
     "pageTypeAction": "Cảnh hành động",
     "pageTypeDialogue": "Cảnh hội thoại",
     "pageTypeSpread": "Trang đôi / tràn trang",
-    "sceneTitleLabel": "Tiêu đề cảnh",
-    "sceneTitlePlaceholder": "Ví dụ: Zor đột nhập qua cửa sổ trần tầng áp mái",
     "initialStageLabel": "Công đoạn ban đầu",
     "stages": {
       "script": "1. Kịch bản",

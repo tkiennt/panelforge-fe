@@ -519,13 +519,13 @@
         "firstStep3": "Set up chapter 1 and assign work to each member."
       },
       "writer": {
-        "summary": "Writes the script by scene and dialogue, linking characters to the Series Bible to stay consistent.",
-        "duty1": "Write the script by scene, panel and dialogue.",
+        "summary": "Writes the script by page, panel and dialogue, linking characters to the Series Bible to stay consistent.",
+        "duty1": "Write the script by page, panel and dialogue.",
         "duty2": "Link characters and places to the Series Bible.",
         "duty3": "Send the script for Editor review, then lock it.",
         "firstStep1": "Open My work to see your assigned chapters.",
         "firstStep2": "Read the Series Bible to learn the cast and world.",
-        "firstStep3": "Write the first scene and send it for review."
+        "firstStep3": "Write the assigned chapter script and send it for review."
       },
       "artist": {
         "summary": "Lays out pages and draws pencils, inks and colors for each panel from the locked script.",

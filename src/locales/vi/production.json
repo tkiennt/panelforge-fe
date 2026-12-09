@@ -437,10 +437,7 @@
     "hasAssignedTask": "Bạn đã được giao việc cho {target}. Bắt đầu ngay:"
   },
   "script": {
-    "anchoredLines": "Dòng kịch bản phân cảnh",
     "linesCount": "{count} dòng",
-    "selectScenePrompt": "Chọn Phân cảnh trước khi neo các dòng thoại vào khung này.",
-    "noLines": "Phân cảnh này chưa có dòng kịch bản nào.",
     "characterLabel": "Nhân vật",
     "stageDirection": "(Chỉ dẫn diễn xuất)"
   },
@@ -563,7 +560,6 @@
       "Rejected": "Đã huỷ"
     },
     "jumpLine": "Tới dòng",
-    "jumpScene": "Tới phân cảnh",
     "quotedAt": "Lúc Editor nhận xét",
     "yourNote": "Ghi chú của bạn:",
     "editorReply": "Editor phản hồi:",
@@ -575,9 +571,7 @@
     "confirmResolve": "Xác nhận đã sửa",
     "resolvedToastTitle": "Đã đánh dấu sửa xong",
     "resolvedToastDesc": "Yêu cầu chuyển sang chờ Editor xác nhận.",
-    "resolveFailed": "Không thể đánh dấu đã sửa",
-    "sceneMissingTitle": "Không tìm thấy phân cảnh",
-    "sceneMissingDesc": "Phân cảnh Editor nhận xét không còn trong chương này."
+    "resolveFailed": "Không thể đánh dấu đã sửa"
   },
   "scriptStudio": {
     "deleteChapter": "Xoá chương này",
@@ -633,7 +627,7 @@
       },
       "optionsToggle": "Tuỳ chọn định hướng",
       "optionsActiveCount": "{count} mục",
-      "fieldSceneGoal": "Mục tiêu phân cảnh",
+      "fieldSceneGoal": "Mục tiêu đoạn viết",
       "fieldSceneGoalPlaceholder": "Ví dụ: Hé lộ bí mật của nhân vật, tạo bước ngoặt...",
       "fieldTone": "Giọng điệu",
       "fieldTonePlaceholder": "Ví dụ: Căng thẳng, hài hước, trầm lắng...",
@@ -725,10 +719,6 @@
       "reloadLatest": "Tải bản mới nhất",
       "saveTooltip": "Lưu kịch bản (Ctrl+S)",
       "saving": "Đang lưu…"
-    },
-    "scenes": {
-      "untitled": "Chưa đặt tiêu đề",
-      "close": "Đóng"
     },
     "save": {
       "unlistedTitle": "Trang ngoài kịch bản",
@@ -949,7 +939,6 @@
       "noMessage": "(không ghi chú)",
       "back": "Danh sách phiên bản",
       "viewChanges": "Xem thay đổi của bản này",
-      "sceneRevisionsTitle": "Phiên bản phân cảnh",
       "restoreBtn": "Khôi phục",
       "restoring": "Đang khôi phục…",
       "currentBadge": "HIỆN TẠI",
@@ -1035,7 +1024,6 @@
     "outlineLabel": "Đề cương chương",
     "aiWriterBadge": "Đầu vào AI Writer Agent",
     "outlinePlaceholder": "Tóm tắt diễn biến, cốt truyện chính và các tình tiết của chương này...",
-    "outlineHint": "Đề cương sẽ được chụp vào snapshot và cung cấp trực tiếp cho AI Writer khi viết kịch bản phân cảnh.",
     "cancel": "Huỷ",
     "addBtn": "Thêm Chương",
     "editTitle": "Chỉnh Sửa Chương {number}",
@@ -1044,7 +1032,6 @@
     "thTitle": "Tiêu Đề",
     "thStatus": "Trạng Thái",
     "thRelease": "Lịch phát hành (Target Date)",
-    "thScenesPages": "Phân cảnh",
     "thActions": "Thao Tác",
     "loading": "Đang tải danh sách chương...",
     "emptyTitle": "Chưa có chương nào",
@@ -1059,7 +1046,6 @@
     "frozenBadge": "Kịch bản đóng băng",
     "frozenTooltip": "Kịch bản đã đóng băng",
     "frozenTooltipWithHash": "Kịch bản đã đóng băng (SHA-256: {hash})",
-    "scenesAndPages": "{scenes} Cảnh • {pages} Trang",
     "assign": "Giao việc",
     "assignTooltip": "Giao việc & Xem tiến độ phân công",
     "approve": "Nghiệm thu & Duyệt",
@@ -1170,7 +1156,7 @@
     "toastReopenSuccessDesc": "Chương {number} đã mở lại sản xuất.",
     "toastReopenError": "Không thể mở lại chương",
     "deleteConfirmTitle": "Xác nhận xoá chương",
-    "deleteConfirmDesc": "Toàn bộ phân cảnh và trang Chương {number} sẽ bị xoá. Nhập tên chương để xác nhận:",
+    "deleteConfirmDesc": "Toàn bộ kịch bản và trang của Chương {number} sẽ bị xoá. Nhập tên chương để xác nhận:",
     "lockGateCodes": {
       "NO_PAGES": "Chưa có trang",
       "ASSIGNMENTS_NOT_APPROVED": "Việc chưa duyệt",
@@ -1395,7 +1381,7 @@
       "roleBadgeProducer": "PRODUCER // TOÀN QUYỀN ĐIỀU PHỐI",
       "roleBadgeEditor": "EDITOR // THẨM ĐỊNH & KIỂM SOÁT",
       "scriptTitle": "Kịch bản & Góp ý",
-      "scriptDesc": "Soạn thảo kịch bản phân cảnh, soát thoại và kiểm duyệt trước khi đưa vào khâu vẽ.",
+      "scriptDesc": "Soạn kịch bản, soát thoại và kiểm duyệt trước khi đưa vào khâu vẽ.",
       "openScriptEditor": "Mở soạn thảo kịch bản",
       "reviewScript": "Duyệt Kịch bản",
       "chapterNumber": "Chương {number}",
@@ -2313,7 +2299,6 @@
         "submittedVersion": "Bản gửi duyệt",
         "productionVersion": "Bản sản xuất",
         "notFrozen": "Chưa chốt",
-        "scenesLabel": "Cảnh",
         "pagesPanelsLabel": "Trang / Khung",
         "openCommentsLabel": "Góp ý mở",
         "consistencyAlertsLabel": "Cảnh báo nhất quán",
@@ -2531,7 +2516,6 @@
       "requiredBadge": "Bắt buộc",
       "briefPlaceholder": "Mô tả chi tiết công việc cần làm, quy chuẩn phong cách hoặc phân đoạn kịch bản...",
       "refNotesLabel": "Tài liệu tham chiếu",
-      "refNotesPlaceholder": "Đường dẫn moodboard, ảnh mẫu hoặc ghi chú phân cảnh...",
       "priorityLabel": "Mức độ ưu tiên (Priority)",
       "dueDateLabel": "Hạn hoàn thành (Due Date)",
       "quickPresetLabel": "Gợi ý nhanh:",

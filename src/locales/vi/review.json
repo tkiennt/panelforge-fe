@@ -174,14 +174,9 @@
       "title": "Chương {number}",
       "submission": "Bản nộp lần {attempt} · {date}",
       "noSubmission": "Chưa có bản nộp",
-      "scenes": "{count} phân cảnh",
       "backToChaptersTitle": "Quay lại danh sách chương",
       "chapterList": "Danh sách chương",
       "selectChapter": "Chọn chương để xem"
-    },
-    "nav": {
-      "label": "Mục lục phân cảnh",
-      "title": "Phân cảnh"
     },
     "tabs": {
       "notes": "Nhận xét ({count})",
@@ -209,9 +204,6 @@
       "noteCount": "{count} nhận xét",
       "commentLine": "Nhận xét",
       "commentLineTitle": "Góp ý dòng này",
-      "commentScene": "Nhận xét cảnh",
-      "sceneLabel": "CẢNH {number}",
-      "emptyScene": "Phân cảnh chưa có dòng kịch bản.",
       "emptyTitle": "Chưa có kịch bản",
       "emptyBody": "Bản đã gửi duyệt chưa có dòng nào.",
       "viewerTitle": "Kịch bản & Góp ý",
@@ -232,9 +224,6 @@
       "defaultWriter": "Writer"
     },
     "location": {
-      "line": "Cảnh {scene} · dòng {line}",
-      "removedLine": "Cảnh {scene} · dòng đã xoá",
-      "scene": "Cảnh {scene}",
       "general": "Nhận xét chung",
       "row": "Trang {page} · Panel {panel}",
       "page": "Trang {page}"
@@ -711,7 +700,7 @@
     "submissionsModalTitle": "Lịch sử các lần nộp Review",
     "closeBtn": "Đóng",
     "checklistItems": {
-      "script": "Thoại đúng kịch bản phân cảnh",
+      "script": "Thoại đúng kịch bản",
       "bible": "Nhất quán nhân vật & Series Bible",
       "readingOrder": "Thứ tự đọc manga (phải qua trái) chính xác",
       "artQuality": "Chất lượng nét vẽ & ảnh hoàn thiện",
@@ -796,7 +785,7 @@
     "panelLabel": "Khung {page}.{panel}",
     "panelOpenCrs": "{count} góp ý sửa",
     "panelMatched": "Đã khớp",
-    "panelDirectionFallback": "Nội dung khung tranh theo kịch bản phân cảnh...",
+    "panelDirectionFallback": "Nội dung khung tranh theo kịch bản...",
     "staleVisualBadge": "Ảnh cũ"
   },
   "readerView": {

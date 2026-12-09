@@ -96,8 +96,8 @@
     "submitForReview": "Submit"
   },
   "radialMenu": {
-    "aiTitle": "Generate drawing descriptions for all panels in scene (step 1)",
-    "aiLabel": "Generate drawing prompts (scene)",
+    "aiTitle": "Generate drawing descriptions for panels (step 1)",
+    "aiLabel": "Generate drawing prompts",
     "storyboardShowHideTitle": "Show / hide storyboard layer to compare pencil lines",
     "storyboardEmptyTitle": "No scene storyboard image yet",
     "storyboardAriaLabel": "Storyboard layer",
@@ -239,7 +239,6 @@
     "splitTypeLabel": "Split preset",
     "marginLabel": "Page margin (%)",
     "gapLabel": "Panel gap (%)",
-    "relayoutNote": "Existing panels keep their artwork, Scene, and reading order; new panels are appended and need separate artwork.",
     "applying": "Applying…",
     "applyRelayout": "Re-layout to {count} panels",
     "straightenTitle": "Snap slightly misaligned edges onto the same line",
@@ -729,7 +728,6 @@
     "readOnly": "View only"
   },
   "scriptRefSidebar": {
-    "sceneNumbered": "Scene {sceneNumber}",
     "openTitle": "Open reference script",
     "verticalLabel": "Script · Page {pageNumber}",
     "asideAria": "Reference script for Artist",
@@ -746,7 +744,6 @@
     "loading": "Loading script...",
     "emptyPage": "Page {pageNumber} has no script lines yet.",
     "unpagedFallback": "Chapter script lines (not yet assigned to panels on Page {pageNumber}):",
-    "sceneDescriptionTag": "[Scene Description]",
     "shortDescriptionTag": "[Desc]",
     "noPanelHeading": "No panel"
   },
@@ -917,8 +914,6 @@
     "pageTypeAction": "Action sequence",
     "pageTypeDialogue": "Dialogue Heavy",
     "pageTypeSpread": "Spread / Splash",
-    "sceneTitleLabel": "Scene Title",
-    "sceneTitlePlaceholder": "e.g. Zor breaks in through the attic skylight",
     "initialStageLabel": "Initial Stage",
     "stages": {
       "script": "1. Script",

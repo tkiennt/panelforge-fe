@@ -3,8 +3,8 @@
     "thumbnailPreviewAlt": "Ảnh xem trước",
     "workflowMeta": {
       "FullScene": {
-        "title": "Scene đầy đủ",
-        "short": "Scene đầy đủ"
+        "title": "Chương đầy đủ",
+        "short": "Chương đầy đủ"
       },
       "Script": {
         "title": "Viết script",
@@ -43,12 +43,12 @@
       "Script": {
         "title": "Script",
         "applyLabel": "Accept (áp dụng script)",
-        "applyNote": "Thay các dòng script của Scene bằng bản AI; dòng cũ còn trong revision/baseline."
+        "applyNote": "Thay các dòng kịch bản của chương bằng bản AI; dòng cũ còn trong revision/baseline."
       },
       "Layout": {
         "title": "Layout (Page/Panel)",
         "applyLabel": "Accept (tạo Page/Panel)",
-        "applyNote": "Tạo Page và Panel mới cho Scene chưa có Page; không ghi đè dữ liệu có sẵn."
+        "applyNote": "Tạo Page và Panel mới cho chương chưa có Page; không ghi đè dữ liệu có sẵn."
       },
       "ImagePrompt": {
         "title": "Prompt ảnh",
@@ -122,8 +122,8 @@
       },
       "closeAria": "Đóng Trợ lý AI",
       "cannotRunTitle": "Chưa thể chạy Trợ lý AI",
-      "storyboardHasPanelsTitle": "Phân cảnh này đã có khung tranh",
-      "storyboardHasPanelsDescPrefix": "Storyboard chỉ áp dụng cho phân cảnh chưa có khung. Để chia lại thoại cho khung có sẵn, mở",
+      "storyboardHasPanelsTitle": "Chương này đã có khung tranh",
+      "storyboardHasPanelsDescPrefix": "Storyboard chỉ áp dụng cho chương chưa có khung. Để chia lại thoại cho khung có sẵn, mở",
       "artistDesk": "Bàn vẽ Artist",
       "andUse": "và dùng",
       "autoAllocateScript": "Tự động phân bổ kịch bản",
@@ -242,7 +242,7 @@
         "alreadyDecided": "Đề xuất đã được quyết định",
         "blockingFindings": "Còn finding chặn từ Continuity — chỉ được Reject hoặc Yêu cầu sửa",
         "needsParentScript": "Cần Accept đề xuất Script trước",
-        "hasPanels": "Scene đã có Panel; không thể áp dụng layout AI. Hãy dùng Tự động phân bổ trên Bàn vẽ."
+        "hasPanels": "Chương đã có Panel; không thể áp dụng layout AI. Hãy dùng Tự động phân bổ trên Bàn vẽ."
       },
       "titlePrefix": "Đề xuất {title}",
       "hideContent": "Ẩn nội dung đề xuất",
@@ -273,7 +273,6 @@
       "imagePrompt": "Mô tả vẽ bằng AI",
       "thumbnail": "Thumbnail AI",
       "thumbnailRunning": "Đang sinh ảnh…",
-      "noScene": "Panel chưa gắn Scene nên chưa soạn mô tả vẽ được.",
       "hint": "AI chỉ đề xuất. Ảnh Thumbnail thành artwork mới khi bạn bấm Chấp nhận; artwork cũ giữ nguyên.",
       "promptTitle": "Mô tả vẽ cho Panel",
       "promptBriefLabel": "Ghi chú cho AI (tuỳ chọn)",
@@ -412,13 +411,11 @@
     },
     "editorReview": {
       "button": "Review bằng AI",
-      "sceneLabel": "Scene",
       "title": "Review biên tập bằng AI",
       "briefLabel": "Điểm cần AI chú ý (tuỳ chọn)",
       "briefPlaceholder": "Ví dụ: kiểm nhịp thoại, xưng hô, tên riêng so với Bible",
       "runLabel": "Chạy review",
-      "hint": "Báo cáo chỉ để tham khảo, không thay đổi kịch bản. Bạn góp ý cho Writer như bình thường.",
-      "noScenes": "Chương chưa có Scene để review."
+      "hint": "Báo cáo chỉ để tham khảo, không thay đổi kịch bản. Bạn góp ý cho Writer như bình thường."
     },
     "metadata": {
       "menuLabel": "Gợi ý metadata phát hành (AI)",
@@ -755,7 +752,7 @@
   "scriptList": {
     "pageTitle": "Kịch bản — {title}",
     "pageTitleBare": "Kịch bản",
-    "editorSubtitle": "Mở một chương được giao để soạn kịch bản, phân cảnh và lời thoại.",
+    "editorSubtitle": "Mở một chương được giao để soạn kịch bản và lời thoại.",
     "referenceSubtitle": "Chọn chương để đọc và đối chiếu kịch bản với bản vẽ.",
     "filterAll": "Tất cả",
     "filterInProgress": "Đang viết",

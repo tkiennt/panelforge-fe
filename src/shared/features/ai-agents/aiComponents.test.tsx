@@ -197,7 +197,7 @@ describe('SuggestionCard — nút quyết định theo loại kết quả và qu
     );
 
     expect(screen.queryByRole('button', { name: /Accept/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Thay các dòng script của Scene/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Thay các dòng kịch bản của chương/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('no-decision-rights')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Yêu cầu sửa' })).toBeEnabled();

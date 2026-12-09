@@ -437,10 +437,7 @@
     "hasAssignedTask": "You have an assigned task for {target}. Start now:"
   },
   "script": {
-    "anchoredLines": "Anchored Script Lines",
     "linesCount": "{count} lines",
-    "selectScenePrompt": "Assign a Scene before anchoring dialogue lines to this panel.",
-    "noLines": "No dialogue lines in this scene.",
     "characterLabel": "Character",
     "stageDirection": "(Stage direction)"
   },
@@ -563,7 +560,6 @@
       "Rejected": "Withdrawn"
     },
     "jumpLine": "Go to line",
-    "jumpScene": "Go to scene",
     "quotedAt": "When the Editor commented",
     "yourNote": "Your note:",
     "editorReply": "Editor reply:",
@@ -575,9 +571,7 @@
     "confirmResolve": "Confirm fixed",
     "resolvedToastTitle": "Marked as fixed",
     "resolvedToastDesc": "The request now waits for the Editor to check it.",
-    "resolveFailed": "Could not mark as fixed",
-    "sceneMissingTitle": "Scene not found",
-    "sceneMissingDesc": "The scene the Editor commented on is no longer in this chapter."
+    "resolveFailed": "Could not mark as fixed"
   },
   "scriptStudio": {
     "deleteChapter": "Delete this chapter",
@@ -633,7 +627,7 @@
       },
       "optionsToggle": "Guidance options",
       "optionsActiveCount": "{count} set",
-      "fieldSceneGoal": "Scene goal",
+      "fieldSceneGoal": "Writing goal",
       "fieldSceneGoalPlaceholder": "e.g., Reveal a secret, introduce a turning point...",
       "fieldTone": "Tone",
       "fieldTonePlaceholder": "e.g., Tense, humorous, calm...",
@@ -725,10 +719,6 @@
       "reloadLatest": "Load latest version",
       "saveTooltip": "Save script (Ctrl+S)",
       "saving": "Saving…"
-    },
-    "scenes": {
-      "untitled": "Untitled",
-      "close": "Close"
     },
     "save": {
       "unlistedTitle": "Unlisted pages",
@@ -949,7 +939,6 @@
       "noMessage": "(no note)",
       "back": "All versions",
       "viewChanges": "View changes in this version",
-      "sceneRevisionsTitle": "Scene revisions",
       "restoreBtn": "Restore",
       "restoring": "Restoring…",
       "currentBadge": "CURRENT",
@@ -1035,7 +1024,6 @@
     "outlineLabel": "Chapter outline",
     "aiWriterBadge": "Input for AI Writer Agent",
     "outlinePlaceholder": "Summarize events, main plot, and scenes for this chapter...",
-    "outlineHint": "The outline will be captured in the snapshot and provided directly to the AI Writer for scene scripts.",
     "cancel": "Cancel",
     "addBtn": "Add chapter",
     "editTitle": "Edit chapter {number}",
@@ -1044,7 +1032,6 @@
     "thTitle": "Title",
     "thStatus": "Status",
     "thRelease": "Release Schedule (Target Date)",
-    "thScenesPages": "Scenes",
     "thActions": "Actions",
     "loading": "Loading chapters...",
     "emptyTitle": "No chapters yet",
@@ -1059,7 +1046,6 @@
     "frozenBadge": "Script frozen",
     "frozenTooltip": "Script is frozen",
     "frozenTooltipWithHash": "Script is frozen (SHA-256: {hash})",
-    "scenesAndPages": "{scenes} Scenes • {pages} Pages",
     "assign": "Assign",
     "assignTooltip": "Assign tasks & view progress",
     "approve": "Approve",
@@ -1170,7 +1156,7 @@
     "toastReopenSuccessDesc": "Chapter {number} reverted to InProduction.",
     "toastReopenError": "Could not reopen chapter",
     "deleteConfirmTitle": "Confirm chapter deletion",
-    "deleteConfirmDesc": "All scenes and pages in Chapter {number} will be deleted. Type chapter name to confirm:",
+    "deleteConfirmDesc": "All script lines and pages in Chapter {number} will be deleted. Type chapter name to confirm:",
     "lockGateCodes": {
       "NO_PAGES": "No pages",
       "ASSIGNMENTS_NOT_APPROVED": "Unapproved tasks",
@@ -1395,7 +1381,7 @@
       "roleBadgeProducer": "PRODUCER // FULL COORDINATION",
       "roleBadgeEditor": "EDITOR // REVIEW & QA",
       "scriptTitle": "Script & notes",
-      "scriptDesc": "Draft scene scripts, check dialogue, and review before moving to artwork production.",
+      "scriptDesc": "Draft scripts, check dialogue, and review before moving to artwork production.",
       "openScriptEditor": "Open Script Editor",
       "reviewScript": "Review Script",
       "chapterNumber": "Chapter {number}",
@@ -2313,7 +2299,6 @@
         "submittedVersion": "Submitted version",
         "productionVersion": "Production version",
         "notFrozen": "Not frozen",
-        "scenesLabel": "Scenes",
         "pagesPanelsLabel": "Pages / Panels",
         "openCommentsLabel": "Open comments",
         "consistencyAlertsLabel": "Consistency alerts",
@@ -2531,7 +2516,6 @@
       "requiredBadge": "Required",
       "briefPlaceholder": "Describe detailed task requirements, style guidelines, or script section...",
       "refNotesLabel": "Reference notes",
-      "refNotesPlaceholder": "Moodboard link, reference images, or scene notes...",
       "priorityLabel": "Priority",
       "dueDateLabel": "Due Date",
       "quickPresetLabel": "Quick presets:",

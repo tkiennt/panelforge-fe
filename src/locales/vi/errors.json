@@ -32,7 +32,7 @@
   "ROLE_NOT_ALLOWED": "Vai trò của bạn không được phép thực hiện tác vụ này.",
   "ASSIGNMENT_REQUIRED": "Bạn cần được phân công nhiệm vụ trước khi thực hiện.",
   "NO_BIBLE": "Bộ truyện chưa có thông tin Series Bible cần thiết.",
-  "NO_SCRIPT": "Phân cảnh chưa có kịch bản để xử lý.",
+  "NO_SCRIPT": "Chương chưa có nội dung kịch bản để xử lý.",
   "SCRIPT_FROZEN": "Kịch bản của chương đã đóng băng.",
   "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu. Bấm Lưu (Ctrl+S) trước khi gửi duyệt.",
   "SCRIPT_LINES_LINKED": "Kịch bản chương có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",

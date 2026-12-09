@@ -291,7 +291,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(unsubStatus).toHaveBeenCalledTimes(1);
   });
 
-  it('baseScriptRevisionId = null khi Scene chưa có revision Script', async () => {
+  it('baseScriptRevisionId = null khi chương chưa có revision Script', async () => {
     vi.mocked(aiAgentsService.getChapterRevisions).mockResolvedValue([]);
     const runWorkflow = vi
       .spyOn(aiAgentsService, 'runWorkflow')
@@ -622,7 +622,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
       )
       .mockRejectedValueOnce(
         new AiApiError(
-          'Scene có dòng đã gắn Panel, không thể thay cả script bằng đề xuất AI.',
+          'Kịch bản có dòng đã gắn Panel, không thể thay cả script bằng đề xuất AI.',
           'CONFLICT',
           409,
         ),
@@ -641,7 +641,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Accept/ }));
     expect(
       await screen.findByText(
-        'Scene có dòng đã gắn Panel, không thể thay cả script bằng đề xuất AI.',
+        'Kịch bản có dòng đã gắn Panel, không thể thay cả script bằng đề xuất AI.',
       ),
     ).toBeInTheDocument();
     expect(onReload).toHaveBeenCalledTimes(1);
@@ -1158,11 +1158,11 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     );
 
     expect(await screen.findByTestId('ai-storyboard-has-panels-banner')).toBeInTheDocument();
-    expect(screen.getByText('Phân cảnh này đã có khung tranh')).toBeInTheDocument();
+    expect(screen.getByText('Chương này đã có khung tranh')).toBeInTheDocument();
 
     const acceptBtn = screen.getByRole('button', { name: /Accept \(tạo Page\/Panel\)/ });
     expect(acceptBtn).toBeDisabled();
-    expect(screen.getByText(/Scene đã có Panel; không thể áp dụng layout AI/)).toBeInTheDocument();
+    expect(screen.getByText(/Chương đã có Panel; không thể áp dụng layout AI/)).toBeInTheDocument();
 
     expect(screen.getByTestId('ai-storyboard')).toBeInTheDocument();
   });
@@ -1348,7 +1348,7 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     await screen.findByLabelText('Brief');
     fireEvent.click(screen.getByTestId('ai-script-options-toggle'));
 
-    fireEvent.change(screen.getByLabelText('Mục tiêu phân cảnh'), {
+    fireEvent.change(screen.getByLabelText('Mục tiêu đoạn viết'), {
       target: { value: 'Hé lộ manh mối mật mã' },
     });
     fireEvent.change(screen.getByLabelText('Giọng điệu'), {
@@ -1372,7 +1372,7 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
 
     await waitFor(() => expect(runWorkflow).toHaveBeenCalledTimes(1));
     const sentBrief = runWorkflow.mock.calls[0][1].brief;
-    expect(sentBrief).toContain('Mục tiêu phân cảnh: Hé lộ manh mối mật mã');
+    expect(sentBrief).toContain('Mục tiêu đoạn viết: Hé lộ manh mối mật mã');
     expect(sentBrief).toContain('Giọng điệu: Căng thẳng');
     expect(sentBrief).toContain('Độ dài mong muốn: Ngắn (4–6 dòng)');
     expect(sentBrief).toContain('Nhân vật xuất hiện (từ Bible): An, Kiên');
