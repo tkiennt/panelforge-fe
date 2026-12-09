@@ -237,6 +237,7 @@ export function AppShell({
       navigate({ pathname: '/workspaces', search: location.search }, { replace: true });
   }, [routeHasBadWorkspace, navigate, location.search]);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuTrigger = useRef<HTMLButtonElement>(null);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const searchParams = new URLSearchParams(location.search);
 
@@ -774,13 +775,23 @@ export function AppShell({
     location.pathname.endsWith('/script') || location.pathname.endsWith('/script/');
   const isLettererDesk =
     location.pathname.endsWith('/letterer') || location.pathname.endsWith('/letterer/');
+  const showMobileDrawer = showSidebar || effectiveRole === 'PUBLISHER';
+  const compactContext = isAdminPortal
+    ? t('navigation.header.adminPortal')
+    : profileAppearance
+      ? t('profile.accountBreadcrumb')
+      : isAccountLevel
+        ? t('workspace.studioHub.brand')
+        : (isSeriesContext ? activeSeries?.title : activeWorkspace?.name) ||
+          activeWorkspace?.name ||
+          t('workspace.studioHub.brand');
 
   return (
     <div
       className={`h-screen w-full flex overflow-hidden text-studio-ink bg-studio-canvas${useProfileChrome ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
     >
       {/* --- MOBILE DRAWER (< md) --- */}
-      {showSidebar && (
+      {showMobileDrawer && (
         <SidebarDrawer
           isOpen={isMobileDrawerOpen}
           onClose={() => setIsMobileDrawerOpen(false)}
@@ -856,7 +867,24 @@ export function AppShell({
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
           }`}
         >
-          <div className='flex flex-1 items-center gap-2 min-w-0'>
+          <div className='flex min-w-0 flex-1 items-center gap-2 lg:hidden' data-testid='header-compact-context'>
+            {showMobileDrawer && (
+              <button
+                type='button'
+                onClick={() => setIsMobileDrawerOpen(true)}
+                aria-label={t('navigation.header.openMenu', 'Mở menu điều hướng')}
+                aria-expanded={isMobileDrawerOpen}
+                className='focus-ring -ml-2 shrink-0 rounded-full p-2 text-studio-ink-subtle transition-colors hover:bg-studio-accent-soft hover:text-studio-ink md:hidden'
+                data-testid='appshell-hamburger-btn'
+              >
+                <Menu className='size-5' aria-hidden='true' />
+              </button>
+            )}
+            <span className='min-w-0 truncate text-sm font-semibold' title={compactContext}>
+              {compactContext}
+            </span>
+          </div>
+          <div className='hidden min-w-0 flex-1 items-center gap-2 lg:flex'>
             {isStudioHome && !isProducer && (
               <div className='flex items-center shrink-0'>
                 <button
@@ -872,31 +900,7 @@ export function AppShell({
                 <div className='h-5 w-px bg-studio-track mx-2.5' aria-hidden='true' />
               </div>
             )}
-            {showSidebar && (
-              <button
-                type='button'
-                onClick={() => setIsMobileDrawerOpen(true)}
-                aria-label={t('navigation.header.openMenu', 'Mở menu điều hướng')}
-                aria-expanded={isMobileDrawerOpen}
-                className='md:hidden p-2 -ml-2 mr-1 rounded-full text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-accent-soft transition-colors cursor-pointer shrink-0'
-                data-testid='appshell-hamburger-btn'
-              >
-                <Menu className='w-5 h-5' />
-              </button>
-            )}
-            {isAccountLevel ? (
-              <button
-                type='button'
-                onClick={() => navigate('/workspaces')}
-                className='focus-ring flex md:hidden items-center gap-2 rounded-lg cursor-pointer shrink-0'
-                data-testid='account-header-brand'
-              >
-                <BrandMark size={26} className='shrink-0' />
-                <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>
-                  {t('workspace.studioHub.brand')}
-                </span>
-              </button>
-            ) : profileAppearance ? (
+            {isAccountLevel ? null : profileAppearance ? (
               <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
                 <StudioSwitcher
                   activeWorkspaceId={activeWorkspace?.id || workspaceId}
@@ -1123,23 +1127,35 @@ export function AppShell({
               data-testid='header-catalog-link'
               title={t('workspace.reader.layout.navCatalog')}
               aria-label={t('workspace.reader.layout.navCatalog')}
-              className='inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink transition-colors focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+              className='hidden min-h-9 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink transition-colors focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 lg:inline-flex'
             >
               <BookOpen className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
               <span className='max-sm:sr-only'>{t('workspace.reader.layout.navCatalog')}</span>
             </Link>
 
             {/* Chuyển đổi ngôn ngữ VI / EN */}
-            <LanguageSwitcher />
+            <LanguageSwitcher className='max-lg:hidden' />
 
             {/* Chuông thông báo thật (UC-14): số chưa đọc và danh sách lấy từ Backend */}
             <NotificationBell />
 
             {/* User Profile Dropdown Menu */}
-            <div className='relative'>
+            <div
+              className='relative'
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || !userMenuOpen) return;
+                event.stopPropagation();
+                setUserMenuOpen(false);
+                userMenuTrigger.current?.focus();
+              }}
+            >
               <button
                 type='button'
+                ref={userMenuTrigger}
                 data-testid='header-user-menu-btn'
+                aria-label={currentUser.name}
+                aria-expanded={userMenuOpen}
+                aria-controls={userMenuOpen ? 'app-shell-user-actions' : undefined}
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 className='flex items-center gap-2 pl-3 border-l border-studio-line-soft p-1 rounded-lg hover:bg-studio-paper-warm transition-colors cursor-pointer'
               >
@@ -1174,12 +1190,25 @@ export function AppShell({
                     className='fixed inset-x-0 inset-y-0 z-40'
                     onClick={() => setUserMenuOpen(false)}
                   />
-                  <div className='app-shell-user-menu absolute right-0 mt-2 w-56 bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
+                  <div id='app-shell-user-actions' className='app-shell-user-menu absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
                     <div className='px-3 py-2 border-b border-studio-line-soft mb-1'>
                       <p className='font-semibold text-studio-ink'>{currentUser.name}</p>
                       {headerRoleDisplay && (
                         <p className='text-xs text-studio-ink-subtle'>{headerRoleDisplay}</p>
                       )}
+                    </div>
+
+                    <div className='flex items-center justify-between gap-2 px-2 py-1.5 lg:hidden'>
+                      <Link
+                        to='/catalog'
+                        onClick={() => setUserMenuOpen(false)}
+                        className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                        data-testid='compact-catalog-link'
+                      >
+                        <BookOpen className='size-4 shrink-0' aria-hidden='true' />
+                        {t('workspace.reader.layout.navCatalog')}
+                      </Link>
+                      <LanguageSwitcher />
                     </div>
 
                     <button

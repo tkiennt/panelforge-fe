@@ -1411,6 +1411,7 @@
     "myTodos": {
       "title": "Series tasks",
       "empty": "You have no work in this series yet.",
+      "noChapterWork": "No chapter tasks yet.",
       "error": "Could not load your work"
     },
     "chapters": {
@@ -1585,6 +1586,7 @@
     "openQueue": "Open review queue",
     "allHandled": "All caught up",
     "loadQueueErrorTitle": "Failed to load queue",
+    "queueIncomplete": "Queue data is incomplete",
     "loadQueueErrorDesc": "Couldn't load review data. Try again.",
     "kpi": {
       "waitingReview": "Awaiting your review",
@@ -2507,7 +2509,8 @@
     "noSeries": "You are not on any series in this studio yet",
     "noSeriesHint": "The Producer adds you to a series when assigning work.",
     "chaptersInProduction": "{count} chapters in production",
-    "myPart": "My part",
+    "chapterWork": "Chapter work",
+    "bibleWorkCount": "{count} Bible tasks",
     "openSeries": "Open series",
     "noDue": "No due date"
   }

@@ -701,6 +701,7 @@ export const SeriesOverviewView: React.FC = () => {
       <KpiRow>
         <KpiCard
           data-testid='kpi-overdue'
+          wrapText
           label={tStudio('producerStudioOverview.kpi.overdue')}
           value={
             isErrorProgress ? (
@@ -726,6 +727,7 @@ export const SeriesOverviewView: React.FC = () => {
 
         <KpiCard
           data-testid='kpi-waiting-review'
+          wrapText
           label={tStudio('producerStudioOverview.kpi.waitingReview')}
           value={isErrorProgress ? '—' : isPendingProgress ? '…' : attention.waitingReview}
           subLine={tStudio('producerStudioOverview.kpi.waitingReviewSub')}
@@ -736,6 +738,7 @@ export const SeriesOverviewView: React.FC = () => {
 
         <KpiCard
           data-testid='kpi-due-soon'
+          wrapText
           label={tStudio('producerStudioOverview.kpi.dueSoon')}
           value={
             isErrorChapters ? (

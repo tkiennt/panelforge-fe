@@ -420,6 +420,12 @@ describe('MyWorkHubView', () => {
           }),
           bibleCell({
             workspaceId: 'w1',
+            entryId: 'unassigned',
+            revisionId: 'r4',
+            assignedArtistUserId: null,
+          }),
+          bibleCell({
+            workspaceId: 'w1',
             kind: 'EditorLock',
             entryId: 'e2',
             revisionId: 'r2',
@@ -448,6 +454,9 @@ describe('MyWorkHubView', () => {
     renderHub();
     const artist = await screen.findByTestId('my-todo-bible-ArtistDesign-b1-r1');
     expect(artist).toHaveTextContent('Cần vẽ concept');
+    expect(screen.getByTestId('my-todo-bible-ArtistDesign-unassigned-r4')).toHaveTextContent(
+      'Cần vẽ concept',
+    );
     expect(screen.getByTestId('my-todo-note-bible-ArtistDesign-b1-r1')).toHaveTextContent(
       'Tóc sai màu',
     );
@@ -460,7 +469,7 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-bible-WriterComplete-e3-stub')).toHaveTextContent(
       'Hoàn thiện mục nháp',
     );
-    expect(await screen.findByText('3 việc cần bạn')).toBeInTheDocument();
+    expect(await screen.findByText('4 việc cần bạn')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('my-todo-open-bible-EditorLock-e2-r2'));
   });
 });

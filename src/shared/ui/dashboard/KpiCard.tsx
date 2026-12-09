@@ -11,6 +11,8 @@ export interface KpiCardProps extends React.HTMLAttributes<HTMLDivElement> {
   subValue?: React.ReactNode;
   subLine?: React.ReactNode;
   subLineTone?: DashboardTone;
+  /** Allow long labels and source notes to wrap inside narrow overview cards. */
+  wrapText?: boolean;
   bar?: {
     value: number;
     max?: number;
@@ -32,6 +34,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
     subValue,
     subLine,
     subLineTone,
+    wrapText = false,
     bar,
     interactive = false,
     visual,
@@ -87,7 +90,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
       aria-busy={loading || undefined}
       {...props}
     >
-      <div className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 truncate mb-1.5'>
+      <div className={cn('text-xs font-medium text-studio-ink-subtle dark:text-stone-400 mb-1.5', wrapText ? 'break-words' : 'truncate')}>
         {label}
       </div>
 
@@ -120,7 +123,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
 
           {subLine && (
             <div
-              className={cn('text-xs mt-2 truncate', toneClass, reveal('.12s').className)}
+              className={cn('text-xs mt-2', wrapText ? 'break-words' : 'truncate', toneClass, reveal('.12s').className)}
               style={reveal('.12s').style}
             >
               {subLine}

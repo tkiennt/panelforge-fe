@@ -47,6 +47,7 @@ import {
   type ChapterWaiting,
 } from './contributorSeriesModel';
 import { buildChapterQueue } from './contributorChapterQueue';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 
 export type ContributorRole = 'WRITER' | 'ARTIST' | 'LETTERER';
 
@@ -63,15 +64,7 @@ const LoadError: React.FC<{ title: string; onRetry: () => void; retryLabel: stri
   onRetry,
   retryLabel,
 }) => (
-  <Alert
-    tone='danger'
-    title={title}
-    action={
-      <Button size='sm' variant='secondary' onClick={onRetry}>
-        {retryLabel}
-      </Button>
-    }
-  />
+  <InlineRetry block message={title} onRetry={onRetry} retryLabel={retryLabel} />
 );
 
 /**
@@ -246,7 +239,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           emphasis='attention'
           icon={ListChecks}
           title={t('contributorSeries.turn.title')}
-          count={todosLoading || todosError ? undefined : todos.length}
+          count={todosLoading || todosError ? undefined : todos.length + bibleTodos.length}
           data-testid='panel-my-todos'
         >
           <div className='@container'>
@@ -272,8 +265,13 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                 ) : (
                   <MyTodoList
                     todos={todos}
+                    compactEmpty
                     showRole={false}
-                    emptyTitle={t('contributorSeries.myTodos.empty')}
+                    emptyTitle={t(
+                      bibleTodos.length > 0
+                        ? 'contributorSeries.myTodos.noChapterWork'
+                        : 'contributorSeries.myTodos.empty',
+                    )}
                   />
                 )}
               </section>
@@ -297,7 +295,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
               onRetry={() => void chaptersQuery.refetch()}
             />
           ) : chapterRows.length === 0 ? (
-            <EmptyState title={t('contributorSeries.chapters.empty')} />
+            <EmptyState size='sm' title={t('contributorSeries.chapters.empty')} />
           ) : (
             <>
               {boardError && (
@@ -477,7 +475,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                 onRetry={boardError.retry}
               />
             ) : !board.isLoading && others.length === 0 ? (
-              <EmptyState title={t('contributorSeries.others.empty')} />
+              <EmptyState size='sm' title={t('contributorSeries.others.empty')} />
             ) : (
               <TaskBoardList
                 tasks={others.slice(0, OTHERS_LIMIT)}
@@ -592,7 +590,7 @@ const WriterBlock: React.FC<{
       ) : (
         <div className='space-y-3'>
           {scripts.length === 0 ? (
-            <EmptyState title={t('contributorSeries.writer.empty')} />
+            <EmptyState size='sm' title={t('contributorSeries.writer.empty')} />
           ) : (
             <BlockList>
               {scripts.map((todo) => (
@@ -689,7 +687,7 @@ const ArtistBlock: React.FC<{
           onRetry={onRetry}
         />
       ) : toDraw.length === 0 ? (
-        <EmptyState title={t('contributorSeries.artist.empty')} />
+        <EmptyState size='sm' title={t('contributorSeries.artist.empty')} />
       ) : (
         <BlockList>
           {toDraw.map((todo) => {
@@ -760,7 +758,7 @@ const LettererBlock: React.FC<{
           onRetry={error.retry}
         />
       ) : groups.length === 0 ? (
-        <EmptyState title={t('contributorSeries.letterer.empty')} />
+        <EmptyState size='sm' title={t('contributorSeries.letterer.empty')} />
       ) : (
         <BlockList>
           {groups.map((group) => {
