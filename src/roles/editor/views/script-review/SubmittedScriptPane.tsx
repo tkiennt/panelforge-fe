@@ -1,7 +1,8 @@
 // src/roles/editor/views/script-review/SubmittedScriptPane.tsx
 /**
- * Bản kịch bản Writer đã gửi duyệt (push), theo Trang → Panel → dòng. Editor đọc đúng ảnh chụp này,
- * nên Writer sửa tiếp ở bàn viết không làm đổi chữ Editor đang góp ý. Góp ý neo theo Id dòng.
+ * Bản kịch bản Writer đã gửi duyệt (push), theo Trang -> Khung -> dòng.
+ * Hiển thị theo đúng định dạng trang giấy và logic tô màu/biến thể nhân vật của Writer (`ScreenplayFlowEditor`).
+ * Editor đọc đúng ảnh chụp này; góp ý neo theo Id dòng.
  */
 import React, { useEffect } from 'react';
 import { MessageSquare, MessageSquarePlus } from 'lucide-react';
@@ -14,32 +15,97 @@ import { ScriptCommentComposer } from '@/shared/features/script-review/ScriptCom
 import { renderQuotedHighlight } from '@/shared/features/script-review/renderQuotedHighlight';
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
-import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
 import { Badge, EmptyState } from '@/shared/ui';
 
+type RowWithLegacySpeaker = ScriptVersionRow & { character?: string | null };
+
+function getRawSpeaker(row: ScriptVersionRow): string {
+  const legacy = (row as RowWithLegacySpeaker).character;
+  return (row.label || legacy || '').trim();
+}
+
+/** Chuẩn hoá tên nhân vật giống bàn viết của Writer: bỏ dấu `:` và nhãn biến thể `(...)` ở cuối. */
+function normalizeSpeakerName(raw: string): string {
+  return raw.replace(/:+$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+}
+
 /**
- * Hiển thị nội dung lời thoại/SFX không lặp lại tiền tố tên nhân vật ("GOKU: GOKU: ...")
- * hoặc "SFX: SFX:" khi badge đã hiển thị riêng, mà không sửa dữ liệu kịch bản gốc.
+ * Hiển thị nội dung lời thoại/dẫn truyện/SFX không lặp lại tiền tố ("GOKU: ...", "DẪN TRUYỆN: ...", "SFX: ...").
  */
 function stripDuplicatePrefix(rendered: string, row: ScriptVersionRow): string {
   const rawBody = (row.text ?? '').trim();
   if (row.type === 'Dialogue' || row.type === 'Thought') {
-    if (!row.label) return rendered;
-    const escapedLabel = row.label.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const speaker = getRawSpeaker(row);
+    if (!speaker) return rendered;
+    const escapedLabel = speaker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const stripped = rendered.replace(
       new RegExp(`^${escapedLabel}(?:\\s*\\([^)]*\\))?\\s*:\\s*`, 'i'),
       '',
     );
-    // Guard against double prefix inside rendered text itself
     const doubleStripped = stripped.replace(new RegExp(`^${escapedLabel}\\s*:\\s*`, 'i'), '');
     return doubleStripped || rawBody;
+  }
+  if (row.type === 'Narration') {
+    const stripped = rendered.replace(/^(?:DẪN TRUYỆN|CAPTION|NARRATION)\s*:\s*/i, '');
+    return stripped || rawBody;
   }
   if (row.type === 'Sfx') {
     const stripped = rendered.replace(/^SFX\s*:\s*/i, '');
     return stripped || rawBody;
   }
   return rendered;
+}
+
+/**
+ * Tìm nhãn biến thể/era của nhân vật trong Khung hiện tại, theo đúng logic `ScriptLineBlockNode`:
+ * ưu tiên `panelRow.castRevisions` (gắn trên khung), sau đó đối chiếu `cast.entities[].panelRevisions`.
+ */
+function resolvePanelEraLabel(
+  cleanName: string,
+  panelRow: ScriptVersionRow,
+  cast?: ChapterCastDto | null,
+  bibleEntries?: BibleEntryDto[] | null,
+): string {
+  if (!cleanName) return '';
+  const norm = cleanName.toLowerCase();
+
+  // 1. Tra cứu từ castRevisions gắn trực tiếp trên panelRow (nếu có)
+  const rowCast = panelRow.castRevisions;
+  if (rowCast && rowCast.length > 0) {
+    for (const rev of rowCast) {
+      const fromCast = cast?.entities?.find((e) => e.bibleEntryId === rev.entryId);
+      const fromBible = bibleEntries?.find((b) => b.id === rev.entryId);
+      const matchedName = (fromCast?.name || fromBible?.name || '').trim().toLowerCase();
+      if (matchedName !== norm) continue;
+
+      const avail = fromCast?.availableRevisions?.find((r) => r.revisionId === rev.revisionId);
+      if (avail) {
+        return avail.variantLabel || (avail.versionNumber ? `v${avail.versionNumber}` : '');
+      }
+      if (fromCast?.boundRevision?.revisionId === rev.revisionId) {
+        return (
+          fromCast.boundRevision.variantLabel ||
+          (fromCast.boundRevision.versionNumber ? `v${fromCast.boundRevision.versionNumber}` : '')
+        );
+      }
+    }
+  }
+
+  // 2. Tra cứu từ cast.entities[].panelRevisions theo panelId hoặc (page, panel)
+  if (cast?.entities) {
+    const entity = cast.entities.find((e) => e.name?.trim().toLowerCase() === norm);
+    const panelRev = entity?.panelRevisions?.find(
+      (pr) =>
+        (panelRow.entityId && pr.panelId === panelRow.entityId) ||
+        (pr.pageNumber === panelRow.page && pr.panelNumber === panelRow.panel),
+    );
+    if (panelRev) {
+      return panelRev.variantLabel || (panelRev.versionNumber ? `v${panelRev.versionNumber}` : '');
+    }
+  }
+
+  return '';
 }
 
 export interface LineMarks {
@@ -94,7 +160,6 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   onStartComment,
   onSaveComment,
   onCancelComment,
-  writerName,
   cast,
   bibleEntries,
   onSelectEntity,
@@ -110,28 +175,36 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
     }
   }, [activeLineId]);
 
-  // Group rows into Pages and Panels for Stitch view-script card layout
   type ScriptBlock =
-    | { kind: 'page'; row: ScriptVersionRow }
-    | { kind: 'panel'; row: ScriptVersionRow; lines: ScriptVersionRow[] };
+    | { kind: 'page'; row: ScriptVersionRow; panelCount: number }
+    | { kind: 'panel'; row: ScriptVersionRow; lines: ScriptVersionRow[]; isFirstInPage: boolean };
 
   const blocks = React.useMemo(() => {
     const list: ScriptBlock[] = [];
-    let currentPanel: { kind: 'panel'; row: ScriptVersionRow; lines: ScriptVersionRow[] } | null =
-      null;
+    let currentPage: { kind: 'page'; row: ScriptVersionRow; panelCount: number } | null = null;
+    let currentPanel: {
+      kind: 'panel';
+      row: ScriptVersionRow;
+      lines: ScriptVersionRow[];
+      isFirstInPage: boolean;
+    } | null = null;
 
     for (const r of rows) {
       if (r.type === 'page') {
         currentPanel = null;
-        list.push({ kind: 'page', row: r });
+        currentPage = { kind: 'page', row: r, panelCount: 0 };
+        list.push(currentPage);
       } else if (r.type === 'panel') {
-        currentPanel = { kind: 'panel', row: r, lines: [] };
+        const isFirstInPage = !currentPage || currentPage.panelCount === 0;
+        if (currentPage) currentPage.panelCount += 1;
+        currentPanel = { kind: 'panel', row: r, lines: [], isFirstInPage };
         list.push(currentPanel);
       } else {
         if (currentPanel) {
           currentPanel.lines.push(r);
         } else {
-          // Orphan line before any panel: create an implicit panel
+          const isFirstInPage = !currentPage || currentPage.panelCount === 0;
+          if (currentPage) currentPage.panelCount += 1;
           currentPanel = {
             kind: 'panel',
             row: {
@@ -142,6 +215,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
               text: t('scriptReview.manuscript.panelCode', { page: r.page, panel: r.panel }),
             },
             lines: [r],
+            isFirstInPage,
           };
           list.push(currentPanel);
         }
@@ -160,12 +234,14 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
     );
   }
 
-  const content = (
+  const sheetBody = (
     <div
+      data-testid='submitted-script-sheet'
+      style={{ fontFamily: "'Courier Prime', 'Courier New', ui-monospace, monospace" }}
       className={
         variant === 'embedded'
-          ? 'rounded-b-xl bg-white dark:bg-stone-900 px-6 sm:px-9 py-6 space-y-4 text-[14px] leading-relaxed text-[#18181B] dark:text-stone-100'
-          : 'space-y-4 text-[14px] leading-relaxed text-[#18181B] dark:text-stone-100'
+          ? 'rounded-b-xl bg-white dark:bg-stone-900 px-6 sm:px-9 py-6 text-[14px] leading-[1.75rem] text-[#18181B] dark:text-stone-100'
+          : 'text-[14px] leading-[1.75rem] text-[#18181B] dark:text-stone-100'
       }
     >
       {blocks.map((block, blockIdx) => {
@@ -175,17 +251,26 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
               key={block.row.key}
               className={`flex items-baseline justify-between gap-2 ${
                 blockIdx > 0
-                  ? 'mt-8 pt-4 border-t-2 border-[#D4CBBF] dark:border-stone-700'
+                  ? 'mt-12 pt-4 border-t-2 border-[#D4CBBF] dark:border-stone-700'
                   : 'pt-1'
               }`}
             >
-              <h3 className='font-extrabold text-base tracking-wider uppercase text-[#18181B] dark:text-stone-100'>
+              <h3 className='font-extrabold text-[16px] tracking-[0.05em] uppercase text-[#18181B] dark:text-stone-100'>
                 {t(
                   'production.scriptTab.pageHeading',
                   { page: block.row.page },
                   `Trang ${block.row.page}`,
                 )}
               </h3>
+              {block.panelCount > 0 && (
+                <span className='font-sans text-xs font-medium text-stone-500 dark:text-stone-400'>
+                  {t(
+                    'production.scriptTab.panelsCount',
+                    { count: block.panelCount },
+                    `${block.panelCount} khung`,
+                  )}
+                </span>
+              )}
             </div>
           );
         }
@@ -195,10 +280,14 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
         return (
           <div
             key={panelRow.key}
-            className='pt-4 border-t border-dashed border-[#E7E5E4] dark:border-stone-800 space-y-2'
+            className={
+              block.isFirstInPage
+                ? 'mt-4 space-y-2'
+                : 'mt-6 pt-4 border-t border-dashed border-[#E7E5E4] dark:border-stone-800 space-y-2'
+            }
           >
-            <div className='space-y-1'>
-              <h4 className='font-extrabold text-sm tracking-wide uppercase text-[#18181B] dark:text-stone-100'>
+            <div>
+              <h4 className='font-extrabold text-[14px] tracking-[0.03em] uppercase text-[#18181B] dark:text-stone-100'>
                 {t(
                   'production.lettererScript.panel',
                   { n: panelRow.panel },
@@ -206,105 +295,112 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                 )}
               </h4>
               {panelNote && (
-                <p className='text-[14px] text-[#18181B] dark:text-stone-200 break-words'>
-                  {panelNote}
-                </p>
+                <p className='mt-1 text-[#18181B] dark:text-stone-200 break-words'>{panelNote}</p>
               )}
             </div>
 
             <div className='space-y-1.5'>
-              {block.lines.map((row, lineIdx) => {
+              {block.lines.map((row) => {
                 const lineId = rowLineId(row);
                 if (!lineId) return null;
                 const m = marks.get(lineId);
                 const text = renderText(row);
                 const isActive = activeLineId === lineId;
                 const isDialogue = row.type === 'Dialogue' || row.type === 'Thought';
+                const isNarration = row.type === 'Narration';
                 const isSfx = row.type === 'Sfx';
                 const lineComments = comments?.filter(
-                  (c) => c.scriptLineId === lineId && !c.resolvedAt,
+                  (c) => c.scriptLineId === lineId && !c.resolvedAt && !c.withdrawnAt,
                 );
                 const highlightedQuery =
                   (composer && composer.scriptLineId === lineId ? composer.quotedText : null) ||
                   lineComments?.[0]?.quotedText ||
                   null;
 
+                const rawSpeaker = isDialogue ? getRawSpeaker(row) : '';
+                const cleanName = isDialogue ? normalizeSpeakerName(rawSpeaker) : '';
+                const tone = cleanName
+                  ? getCharacterStatusTone(cleanName, bibleEntries, cast)
+                  : null;
+                const style = tone ? BIBLE_STATUS_STYLES[tone] : null;
+                const matchedEntry = cleanName
+                  ? bibleEntries?.find(
+                      (b) => b.name?.trim().toLowerCase() === cleanName.toLowerCase(),
+                    )
+                  : undefined;
+                const eraText = cleanName
+                  ? resolvePanelEraLabel(cleanName, panelRow, cast, bibleEntries)
+                  : '';
+                const ChipTag = onSelectEntity && matchedEntry ? 'button' : 'span';
+
                 return (
                   <div
                     key={row.key || lineId}
                     data-line-id={lineId}
-                    className='scroll-mt-24 space-y-2'
+                    className='scroll-mt-24 space-y-1.5'
                   >
                     <div
-                      className={`group flex items-start gap-2.5 rounded-md px-2.5 py-1.5 transition-colors duration-150 border-l-2 ${markerClass(m)} ${
+                      className={`group flex items-start gap-2.5 rounded-md px-2 py-1 transition-colors duration-150 border-l-2 ${markerClass(m)} ${
                         isActive
                           ? 'bg-studio-accent-soft/70 ring-1 ring-orange-200'
-                          : 'hover:bg-stone-50 dark:hover:bg-stone-800/50'
+                          : 'hover:bg-stone-50/80 dark:hover:bg-stone-800/50'
                       }`}
                       onClick={() => onSelectLine(lineId)}
                     >
                       <div className='min-w-0 flex-1'>
                         {isDialogue ? (
-                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 gap-y-1 items-baseline'>
-                            <div>
-                              {row.label &&
-                                (() => {
-                                  const tone = getCharacterStatusTone(
-                                    row.label,
-                                    bibleEntries,
-                                    cast,
-                                  );
-                                  const style = BIBLE_STATUS_STYLES[tone];
-                                  const matchedEntry = bibleEntries?.find(
-                                    (b) =>
-                                      b.name?.trim().toLowerCase() ===
-                                      row.label?.trim().toLowerCase(),
-                                  );
-                                  const thumbUrl =
-                                    matchedEntry?.effectiveRevision?.conceptImageUrl ||
-                                    matchedEntry?.effectiveRevision?.referenceImageUrl ||
-                                    null;
-                                  const ChipTag =
-                                    onSelectEntity && matchedEntry ? 'button' : 'span';
-                                  return (
-                                    <ChipTag
-                                      {...(ChipTag === 'button'
-                                        ? {
-                                            type: 'button' as const,
-                                            onClick: (e: React.MouseEvent) => {
-                                              e.stopPropagation();
-                                              if (matchedEntry) onSelectEntity?.(matchedEntry.id);
-                                            },
-                                          }
-                                        : {})}
-                                      className={`inline-flex items-center gap-1.5 font-bold uppercase px-2 py-0.5 rounded text-xs align-middle ${style.bg} ${style.text} border ${style.border}`}
-                                      title={`${row.label} — ${style.label}`}
-                                    >
-                                      {thumbUrl ? (
-                                        <span className='w-4 h-4 rounded-full overflow-hidden shrink-0 border border-studio-line-soft bg-studio-paper-pure'>
-                                          <AuthenticatedImage
-                                            src={thumbUrl}
-                                            alt=''
-                                            className='w-full h-full object-cover'
-                                          />
-                                        </span>
-                                      ) : (
-                                        <span
-                                          className={`w-1.5 h-1.5 rounded-full ${style.dot}`}
-                                          aria-hidden='true'
-                                        />
-                                      )}
-                                      <span>{row.label}</span>
-                                      {row.type === 'Thought' && (
-                                        <span className='font-normal lowercase opacity-75'>
-                                          ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
-                                        </span>
-                                      )}
-                                    </ChipTag>
-                                  );
-                                })()}
+                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 gap-y-0.5 items-baseline'>
+                            <div className='min-w-0'>
+                              {cleanName && style && (
+                                <ChipTag
+                                  {...(ChipTag === 'button'
+                                    ? {
+                                        type: 'button' as const,
+                                        onClick: (e: React.MouseEvent) => {
+                                          e.stopPropagation();
+                                          if (matchedEntry) onSelectEntity?.(matchedEntry.id);
+                                        },
+                                      }
+                                    : {})}
+                                  style={{ color: style.textColor }}
+                                  className={`font-bold uppercase text-left break-words ${
+                                    tone === 'crowd' ? 'opacity-85' : ''
+                                  } ${
+                                    ChipTag === 'button'
+                                      ? 'cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xs'
+                                      : ''
+                                  }`}
+                                  title={`${cleanName}: ${style.label}`}
+                                >
+                                  <span>{cleanName}</span>
+                                  {eraText && (
+                                    <span className='font-medium text-[0.78em] normal-case text-[#b45309] dark:text-amber-400'>
+                                      {' '}
+                                      ({eraText})
+                                    </span>
+                                  )}
+                                  {row.type === 'Thought' && (
+                                    <span className='font-normal lowercase opacity-75'>
+                                      {' '}
+                                      ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
+                                    </span>
+                                  )}
+                                </ChipTag>
+                              )}
                             </div>
                             <p className='text-[#18181B] dark:text-stone-100 break-words'>
+                              {renderQuotedHighlight(
+                                stripDuplicatePrefix(text, row),
+                                highlightedQuery,
+                              )}
+                            </p>
+                          </div>
+                        ) : isNarration ? (
+                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'>
+                            <span className='font-bold uppercase text-stone-600 dark:text-stone-400'>
+                              {t('production.lettererScript.kind.narration', 'Dẫn truyện')}:
+                            </span>
+                            <p className='text-[#18181B] dark:text-stone-200 break-words'>
                               {renderQuotedHighlight(
                                 stripDuplicatePrefix(text, row),
                                 highlightedQuery,
@@ -330,7 +426,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                         )}
                       </div>
 
-                      <div className='flex shrink-0 items-center gap-1.5 pt-0.5'>
+                      <div className='flex shrink-0 items-center gap-1.5 pt-0.5 font-sans'>
                         {(m?.comments ?? 0) > 0 && (
                           <Badge
                             tone='neutral'
@@ -354,7 +450,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                               onStartComment({ scriptLineId: lineId, quotedText: quote });
                             }}
                             title={t('scriptReview.manuscript.commentLineTitle')}
-                            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted transition-opacity duration-150 hover:border-studio-accent-border hover:text-orange-700 shadow-2xs focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer'
+                            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted transition-opacity duration-150 hover:border-studio-accent-border hover:text-orange-700 shadow-2xs focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer'
                           >
                             <MessageSquarePlus
                               className='h-3 w-3 text-orange-600'
@@ -366,15 +462,17 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                       </div>
                     </div>
 
-                    {/* Inline existing comments if any */}
                     {lineComments && lineComments.length > 0 && (
-                      <div className='space-y-1.5 pl-8 pr-2'>
+                      <div className='space-y-1.5 pl-8 pr-2 font-sans'>
                         {lineComments.map((c) => (
                           <div
                             key={c.id}
                             className='bg-amber-50/80 border-l-2 border-amber-500 p-2.5 rounded-r-lg text-xs text-amber-900 flex items-start gap-2 shadow-2xs'
                           >
-                            <MessageSquare className='w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5' />
+                            <MessageSquare
+                              className='w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5'
+                              aria-hidden='true'
+                            />
                             <div className='min-w-0 flex-1'>
                               <div className='font-semibold text-amber-800 text-xs'>
                                 {c.authorName || t('scriptReview.manuscript.defaultAuthor')}
@@ -386,9 +484,8 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                       </div>
                     )}
 
-                    {/* Inline composer when active */}
                     {composer && composer.scriptLineId === lineId && (
-                      <div className='my-2 pl-8 pr-2'>
+                      <div className='my-2 pl-8 pr-2 font-sans'>
                         <ScriptCommentComposer
                           key={lineId}
                           initialText={composer.initialText}
@@ -409,49 +506,13 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   );
 
   if (variant === 'embedded') {
-    return content;
+    return sheetBody;
   }
 
   return (
     <div className='mx-auto w-full max-w-4xl px-4 py-6 sm:px-6'>
-      <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-6 shadow-xs space-y-6'>
-        <div className='flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-studio-line-soft'>
-          <div>
-            <div className='flex flex-wrap items-center gap-2'>
-              <h3 className='text-sm font-bold text-studio-ink'>
-                {t('scriptReview.manuscript.viewerTitle', 'Bản thảo kịch bản')}
-              </h3>
-              {writerName && (
-                <span className='text-xs text-studio-ink-muted'>
-                  {t('scriptReview.manuscript.writerLabel')}{' '}
-                  <span className='font-semibold text-studio-ink'>{writerName}</span>
-                </span>
-              )}
-            </div>
-            <p className='text-xs text-studio-ink-subtle mt-0.5'>
-              {t('scriptReview.manuscript.viewerSubtitle')}
-            </p>
-          </div>
-          <div className='flex flex-wrap items-center gap-2 text-xs'>
-            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' aria-hidden='true' />{' '}
-              {t('scriptReview.manuscript.legendArtworkLocked')}
-            </span>
-            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-amber-500' aria-hidden='true' />{' '}
-              {t('scriptReview.manuscript.legendNoArtwork')}
-            </span>
-            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-studio-accent-border bg-studio-accent-soft text-orange-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-orange-500' aria-hidden='true' />{' '}
-              {t('scriptReview.manuscript.legendUndefined')}
-            </span>
-            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-studio-line-soft bg-studio-hover text-studio-ink-muted font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-stone-400' aria-hidden='true' />{' '}
-              {t('scriptReview.manuscript.crowd', 'Quần chúng')}
-            </span>
-          </div>
-        </div>
-        {content}
+      <div className='rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900 px-6 sm:px-9 py-6 shadow-xs'>
+        {sheetBody}
       </div>
     </div>
   );
