@@ -281,7 +281,7 @@ function mergeWorkingCopyIntoState(
       dialogueText: isDialogueOrThought ? r.text : null,
       stageDirection: !isDialogueOrThought ? r.text : null,
       panelId: r.page > 0 && r.panel > 0 ? (matchedPanel?.id ?? prev?.line.panelId ?? null) : null,
-      narrationMode: prev?.line.narrationMode ?? 'Present',
+      narrationMode: r.narrationMode ?? prev?.line.narrationMode ?? 'Present',
     };
     if (r.refs?.length) {
       lineDto.refs = r.refs.map((ref) => ({
@@ -2915,9 +2915,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           >
             <Clapperboard className='w-4 h-4 text-studio-accent-hover' />
             <span>{t('collaboration.writerStudio.sceneOutline', 'Phân cảnh')}</span>
-            <CountChip className='font-mono'>
-              {filteredScenes.length}
-            </CountChip>
+            <CountChip className='font-mono'>{filteredScenes.length}</CountChip>
           </button>
         </div>
 
@@ -2999,9 +2997,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           data-testid='artist-script-reference-banner'
           className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          <span className='font-semibold'>
-            {t('writer.scriptEditor.referenceReadOnlyBanner')}
-          </span>
+          <span className='font-semibold'>{t('writer.scriptEditor.referenceReadOnlyBanner')}</span>
         </Alert>
       )}
 
@@ -3058,9 +3054,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             ) : undefined
           }
         >
-          <strong>
-            {t('scriptStudio.cast.startBlockedBanner', 'Chưa thể bắt đầu sản xuất')}:
-          </strong>{' '}
+          <strong>{t('scriptStudio.cast.startBlockedBanner', 'Chưa thể bắt đầu sản xuất')}:</strong>{' '}
           {t('writer.statusDrawer.startBlockedCount', {
             count: chapterCast?.gate?.blockers?.length ?? 0,
           })}
@@ -3100,9 +3094,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             <span className='w-7 h-7 rounded flex items-center justify-center text-studio-accent-hover bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors'>
               <PanelLeft className='w-4 h-4' />
             </span>
-            <CountChip className='font-mono'>
-              {filteredScenes.length}
-            </CountChip>
+            <CountChip className='font-mono'>{filteredScenes.length}</CountChip>
             <div className='flex items-center gap-1.5 text-xs font-semibold tracking-wider text-studio-ink uppercase py-3 [writing-mode:vertical-rl] rotate-180 flex-1 flex justify-center'>
               <Clapperboard className='w-3.5 h-3.5 text-studio-accent-hover rotate-90' />
               <span>{t('scriptStudio.scenes.title', 'Phân cảnh')}</span>
@@ -3388,9 +3380,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             />
             <span>{t('scriptStudio.consistency.drawerTitle')}</span>
             {openConsistencyFindings.length > 0 && (
-              <CountChip className='font-mono'>
-                {openConsistencyFindings.length}
-              </CountChip>
+              <CountChip className='font-mono'>{openConsistencyFindings.length}</CountChip>
             )}
           </span>
         }
@@ -3497,7 +3487,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                         <span>{t('scriptStudio.consistency.jumpToLine')} →</span>
                       </button>
                     ) : (
-                      <p className='text-xs text-studio-ink-faint'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {t('scriptStudio.consistency.noLineAttached')}
                       </p>
                     )}

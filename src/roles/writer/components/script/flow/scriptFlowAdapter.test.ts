@@ -11,6 +11,7 @@ import { ScriptDocument, ScriptLineBlockNode, BibleRefMark } from './nodes/Scrip
 import {
   docToScript,
   scriptToDoc,
+  scriptTreeToDoc,
   splitSpeakerLabel,
   docToScriptTree,
   panelCastUpdate,
@@ -557,5 +558,71 @@ describe('panelCastUpdate', () => {
 
   it('Panel không tồn tại: trả null', () => {
     expect(setCast([], 2)).toBeNull();
+  });
+});
+
+describe('per-line narrationMode (TASK-436 / BR-15)', () => {
+  const LINE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+  it('round-trip narrationMode=Flashback từ SceneDetailDto và working-copy qua docToScriptTree / docToScript', () => {
+    const docJson = scriptToDoc(
+      [
+        scene([
+          {
+            id: LINE_ID,
+            kind: ScriptLineKind.Dialogue,
+            speakerLabel: 'KAI',
+            text: 'Lời thoại hồi tưởng',
+            panelId: PANEL_1,
+            narrationMode: 'Flashback',
+          },
+        ]),
+      ],
+      [page],
+      [panels[0]],
+    );
+
+    const docNode = toNode(docJson);
+    const tree = docToScriptTree(docNode, 'rev-fb');
+    expect(tree.pages?.[0].panels?.[0].lines?.[0]).toEqual({
+      id: LINE_ID,
+      kind: ScriptLineKind.Dialogue,
+      speakerLabel: 'KAI',
+      text: 'Lời thoại hồi tưởng',
+      refs: null,
+      narrationMode: 'Flashback',
+    });
+
+    const snapshot = docToScript(docNode, 'scene-1');
+    expect(snapshot.lines[0].narrationMode).toBe('Flashback');
+
+    // Khôi phục từ working-copy giữ nguyên Flashback
+    const restoredDoc = toNode(scriptTreeToDoc(tree.pages));
+    const restoredTree = docToScriptTree(restoredDoc);
+    expect(restoredTree.pages?.[0].panels?.[0].lines?.[0].narrationMode).toBe('Flashback');
+  });
+
+  it('gửi narrationMode=Present khi Writer chủ động đưa dòng về Present, và bỏ qua khi null mặc định', () => {
+    const docWithExplicitPresent = toNode({
+      type: 'doc',
+      content: [
+        { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+        { type: 'scriptLine', attrs: { el: 'panel', refId: PANEL_1 } },
+        {
+          type: 'scriptLine',
+          attrs: { el: 'action', refId: LINE_ID, narrationMode: 'Present' },
+          content: [{ type: 'text', text: 'Quay về hiện tại' }],
+        },
+        {
+          type: 'scriptLine',
+          attrs: { el: 'action', refId: null },
+          content: [{ type: 'text', text: 'Dòng mặc định chưa đổi' }],
+        },
+      ],
+    });
+
+    const lines = docToScriptTree(docWithExplicitPresent).pages?.[0].panels?.[0].lines ?? [];
+    expect(lines[0].narrationMode).toBe('Present');
+    expect('narrationMode' in lines[1]).toBe(false);
   });
 });

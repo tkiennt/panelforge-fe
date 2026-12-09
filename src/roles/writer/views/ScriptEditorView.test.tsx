@@ -1871,5 +1871,53 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         expect(assignmentService.getConsistencyFindings).toHaveBeenCalledTimes(2);
       });
     });
+
+    it('TASK-436 (TC-F05-02): Writer đánh dấu dòng thoại là Flashback và lưu gửi narrationMode=Flashback; bị khoá khi kịch bản đóng băng', async () => {
+      vi.mocked(assignmentService.getConsistencyFindings).mockResolvedValue([sampleFindings[1]]);
+      renderView({ workspaceRole: 'WRITER' });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      // Nhảy tới dòng có lỗi CHARACTER_AFTER_DEATH (line-2) để đặt con trỏ vào dòng kịch bản
+      fireEvent.click(await screen.findByTestId('toolbar-consistency-badge'));
+      const drawer = await screen.findByTestId('script-consistency-drawer');
+      fireEvent.click(within(drawer).getByTestId('consistency-finding-jump-f-block'));
+
+      const select = (await screen.findByTestId('line-narration-mode-select')) as HTMLSelectElement;
+      await waitFor(() => expect(select).not.toBeDisabled());
+      expect(select.value).toBe('Present');
+      expect(select.innerHTML).toContain('Hồi tưởng (Flashback');
+
+      fireEvent.change(select, { target: { value: 'Flashback' } });
+      await waitFor(() => expect(select.value).toBe('Flashback'));
+      expect(screen.getByTestId('line-narration-badge')).toHaveAttribute(
+        'data-narration-mode',
+        'Flashback',
+      );
+
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+      await waitFor(() => expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1));
+      const savedBody = vi.mocked(chapterService.saveChapterScript).mock.calls[0][1];
+      const allLines =
+        savedBody.pages?.flatMap((p) => p.panels?.flatMap((pn) => pn.lines ?? []) ?? []) ?? [];
+      expect(allLines.some((l) => l.narrationMode === 'Flashback')).toBe(true);
+
+      // Khi kịch bản đóng băng (BR-12), bộ chọn NarrationMode bị vô hiệu hoá
+      cleanup();
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValueOnce({
+        items: [{ ...mockChapters[0], isScriptFrozen: true, scriptContentHash: 'frozen-hash' }],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      });
+      vi.mocked(chapterService.getChapterById).mockResolvedValueOnce({
+        ...mockChapters[0],
+        isScriptFrozen: true,
+        scriptContentHash: 'frozen-hash',
+      });
+      renderView({ workspaceRole: 'WRITER' });
+      await screen.findByTestId('script-frozen-banner');
+      expect(screen.getByTestId('line-narration-mode-select')).toBeDisabled();
+    });
   });
 });

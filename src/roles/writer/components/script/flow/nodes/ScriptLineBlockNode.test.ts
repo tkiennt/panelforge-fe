@@ -11,6 +11,8 @@ import {
   applyBibleRefToLine,
   removeBibleRefFromLine,
   characterNames,
+  activeNarrationMode,
+  setLineNarrationMode,
 } from './ScriptLineBlockNode';
 import type { GnElement } from '../grammar/scriptGrammar';
 
@@ -290,5 +292,41 @@ describe('ScriptLineBlockNode — gõ kịch bản kiểu WriterSolo', () => {
       }
     }
     expect(els(editor)).toEqual(['page', 'panel', 'panel']);
+  });
+
+  it('chọn Flashback trên dòng thoại (kể cả khi con trỏ ở dòng Nhân vật) và chặn trên dòng Page/Panel (TASK-436)', () => {
+    const editor = createEditor([
+      line('page'),
+      line('panel', 'Góc rộng'),
+      line('character', 'SENSEI:'),
+      line('dialogue', 'Ta từng căn dặn con.'),
+    ]);
+
+    // Con trỏ ở dòng Page -> không cho chỉnh narrationMode
+    caretAtEndOf(editor, 0);
+    expect(activeNarrationMode(editor)).toEqual({ mode: 'Present', canEdit: false });
+    expect(setLineNarrationMode(editor, 'Flashback')).toBe(false);
+
+    // Con trỏ ở dòng Character -> ánh xạ sang dòng Dialogue đi kèm
+    caretAtEndOf(editor, 2);
+    expect(activeNarrationMode(editor)).toEqual({ mode: 'Present', canEdit: true });
+    expect(setLineNarrationMode(editor, 'Flashback')).toBe(true);
+    expect(activeNarrationMode(editor)).toEqual({ mode: 'Flashback', canEdit: true });
+
+    // Thuộc tính nằm trên dòng dialogue, không dính vào dòng character
+    const content = editor.getJSON().content ?? [];
+    expect(content[2].attrs?.narrationMode).toBeNull();
+    expect(content[3].attrs?.narrationMode).toBe('Flashback');
+
+    // Badge decoration hiển thị cạnh dòng Flashback
+    const badge = editor.view.dom.querySelector('[data-testid="line-narration-badge"]');
+    expect(badge).not.toBeNull();
+    expect(badge?.getAttribute('data-narration-mode')).toBe('Flashback');
+
+    // Đổi ngược về Present -> lưu Present rõ ràng và ẩn badge
+    caretAtEndOf(editor, 3);
+    expect(setLineNarrationMode(editor, 'Present')).toBe(true);
+    expect(editor.getJSON().content?.[3].attrs?.narrationMode).toBe('Present');
+    expect(editor.view.dom.querySelector('[data-testid="line-narration-badge"]')).toBeNull();
   });
 });

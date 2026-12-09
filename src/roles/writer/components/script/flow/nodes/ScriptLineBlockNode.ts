@@ -10,6 +10,7 @@ import { EditorState, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { BibleCategory, BibleEntryDto } from '@/services/bible.service';
 import type { ChapterCastDto } from '@/services/chapterCast.service';
+import type { NarrationMode } from '@/services/scriptLine.service';
 import { getCharacterStatusTone } from '@/shared/lib/bibleColoring';
 import { translate } from '@/lib/i18n';
 import {
@@ -140,6 +141,15 @@ export const ScriptLineBlockNode = Node.create({
         },
         renderHTML: (a) => (a.sfx ? { 'data-sfx': JSON.stringify(a.sfx) } : {}),
       },
+      /** Ngoại lệ trần thuật theo từng dòng (BR-15, TASK-436); null = theo mặc định Present. */
+      narrationMode: {
+        default: null as NarrationMode | null,
+        parseHTML: (e) => (e.getAttribute('data-narration-mode') as NarrationMode | null) || null,
+        renderHTML: (a) =>
+          a.narrationMode && a.narrationMode !== 'Present'
+            ? { 'data-narration-mode': a.narrationMode }
+            : {},
+      },
     };
   },
 
@@ -206,11 +216,58 @@ export function setLineElement(editor: Editor, el: GnElement): boolean {
     line.el === 'page' || el === 'page'
       ? line.el === el
       : (line.el === 'panel') === (el === 'panel');
+  const keepNarration = el !== 'page' && el !== 'panel' && el !== 'character' && el !== 'parens';
   view.dispatch(
     state.tr.setNodeMarkup(line.pos, undefined, {
       ...line.node.attrs,
       el,
       refId: keepRef ? line.node.attrs.refId : null,
+      narrationMode: keepNarration ? line.node.attrs.narrationMode : null,
+    }),
+  );
+  return true;
+}
+
+function resolveNarrationTarget(state: EditorState): { pos: number; node: PMNode } | null {
+  const line = currentLine(state);
+  if (!line || line.el === 'page' || line.el === 'panel') return null;
+  if (line.el !== 'character' && line.el !== 'parens') {
+    return { pos: line.pos, node: line.node };
+  }
+  const doc = state.doc;
+  const curIdx = state.selection.$from.index(0);
+  let pos = line.pos + line.node.nodeSize;
+  for (let i = curIdx + 1; i < doc.childCount; i += 1) {
+    const child = doc.child(i);
+    const el = child.attrs.el as GnElement;
+    if (el === 'dialogue') return { pos, node: child };
+    if (el !== 'parens') break;
+    pos += child.nodeSize;
+  }
+  return null;
+}
+
+/** Chế độ kể chuyện của dòng tại con trỏ (dòng Nhân vật / Ghi chú trong ngoặc ánh xạ tới dòng Thoại đi kèm). */
+export function activeNarrationMode(editor: Editor | null): {
+  mode: NarrationMode;
+  canEdit: boolean;
+} {
+  if (!editor) return { mode: 'Present', canEdit: false };
+  const target = resolveNarrationTarget(editor.state);
+  if (!target) return { mode: 'Present', canEdit: false };
+  const mode = (target.node.attrs.narrationMode as NarrationMode | null) ?? 'Present';
+  return { mode, canEdit: true };
+}
+
+/** Đổi chế độ kể chuyện cho dòng tại con trỏ (BR-15, TASK-436). */
+export function setLineNarrationMode(editor: Editor, mode: NarrationMode): boolean {
+  const target = resolveNarrationTarget(editor.state);
+  if (!target) return false;
+  if (target.node.attrs.narrationMode === mode) return true;
+  editor.view.dispatch(
+    editor.state.tr.setNodeMarkup(target.pos, undefined, {
+      ...target.node.attrs,
+      narrationMode: mode,
     }),
   );
   return true;
@@ -762,6 +819,41 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
                     }),
                   );
                 }
+              }
+              const narrationMode = node.attrs.narrationMode as NarrationMode | null | undefined;
+              if (
+                narrationMode &&
+                narrationMode !== 'Present' &&
+                el !== 'page' &&
+                el !== 'panel' &&
+                el !== 'character' &&
+                el !== 'parens'
+              ) {
+                const badgeLabel = translate(
+                  `writer.scriptLineItem.narration.${narrationMode}`,
+                  narrationMode,
+                );
+                decos.push(
+                  Decoration.widget(
+                    offset + 1 + node.content.size,
+                    () => {
+                      const badge = document.createElement('span');
+                      badge.className = 'gn-narration-badge';
+                      badge.setAttribute('contenteditable', 'false');
+                      badge.setAttribute('data-testid', 'line-narration-badge');
+                      badge.setAttribute('data-narration-mode', narrationMode);
+                      badge.setAttribute(
+                        'title',
+                        translate('writer.scriptLineItem.narrationExceptionTooltip', {
+                          mode: badgeLabel,
+                        }),
+                      );
+                      badge.textContent = badgeLabel;
+                      return badge;
+                    },
+                    { side: 1, key: `narration-${offset}-${narrationMode}` },
+                  ),
+                );
               }
             });
             for (const p of pages) {

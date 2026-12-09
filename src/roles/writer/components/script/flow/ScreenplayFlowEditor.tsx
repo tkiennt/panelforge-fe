@@ -27,7 +27,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
 import { Badge, CountChip } from '@/shared/ui';
-import { SceneDetailDto } from '@/services/scriptLine.service';
+import { NarrationMode, SceneDetailDto } from '@/services/scriptLine.service';
 import type { NextLineKind } from '@/services/aiAgents.service';
 import { PageDto } from '@/services/page.service';
 import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
@@ -45,9 +45,11 @@ import {
   ScriptLineBlockNode,
   ScriptTypingBehavior,
   activeElement,
+  activeNarrationMode,
   chooseElement,
   getElementMenu,
   setLineElement,
+  setLineNarrationMode,
 } from './nodes/ScriptLineBlockNode';
 import {
   ScriptDocSnapshot,
@@ -190,7 +192,19 @@ const SHEET_CSS = `
 .gn-sheet .gn-diff [data-diff='added'] { background: #dcfce7; box-shadow: inset 3px 0 #16a34a; }
 .gn-sheet .gn-diff [data-diff='removed'] { background: #fee2e2; box-shadow: inset 3px 0 #dc2626; text-decoration: line-through; color: #7f1d1d; }
 .gn-sheet .gn-ghost { color: #a8a29e; pointer-events: none; user-select: none; }
+.gn-sheet .gn-line[data-narration-mode] { background-color: #EEF2FF; border-radius: 4px; box-shadow: inset 3px 0 #6366F1; padding-left: 0.4rem; }
+.gn-sheet .gn-narration-badge { display: inline-flex; align-items: center; margin-left: 0.5rem; padding: 0 0.45rem; border-radius: 9999px; background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; font-weight: 600; line-height: 1.4; vertical-align: middle; user-select: none; }
 `;
+
+const NARRATION_MODE_OPTIONS: ReadonlyArray<{ value: NarrationMode; labelKey: string }> = [
+  { value: 'Present', labelKey: 'writer.scriptEditor.lineNarrationPresent' },
+  { value: 'Flashback', labelKey: 'writer.scriptEditor.lineNarrationFlashback' },
+  { value: 'Dream', labelKey: 'writer.scriptEditor.lineNarrationDream' },
+  { value: 'Imagination', labelKey: 'writer.scriptEditor.lineNarrationImagination' },
+  { value: 'Lie', labelKey: 'writer.scriptEditor.lineNarrationLie' },
+  { value: 'Rumor', labelKey: 'writer.scriptEditor.lineNarrationRumor' },
+  { value: 'UnreliableNarrator', labelKey: 'writer.scriptEditor.lineNarrationUnreliable' },
+];
 
 export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   chapterId,
@@ -248,6 +262,10 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [active, setActive] = useState<GnElement | null>(null);
+  const [narrationState, setNarrationState] = useState<{
+    mode: NarrationMode;
+    canEdit: boolean;
+  }>({ mode: 'Present', canEdit: false });
   const [showAiPopover, setShowAiPopover] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   /** Menu chọn loại dòng (Enter trên dòng trống): vị trí neo theo con trỏ + mục đang chọn. */
@@ -512,6 +530,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       },
       onCreate: ({ editor: ed }) => {
         setActive(activeElement(ed));
+        setNarrationState(activeNarrationMode(ed));
       },
       onUpdate: ({ transaction }) => {
         if (transaction.docChanged && !loadingRef.current) {
@@ -521,9 +540,21 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       },
       onSelectionUpdate: ({ editor: ed }) => {
         setActive(activeElement(ed));
+        const nextNarration = activeNarrationMode(ed);
+        setNarrationState((prev) =>
+          prev.mode === nextNarration.mode && prev.canEdit === nextNarration.canEdit
+            ? prev
+            : nextNarration,
+        );
       },
       onTransaction: ({ editor: ed }) => {
         setActive(activeElement(ed));
+        const nextNarration = activeNarrationMode(ed);
+        setNarrationState((prev) =>
+          prev.mode === nextNarration.mode && prev.canEdit === nextNarration.canEdit
+            ? prev
+            : nextNarration,
+        );
         const map = lineSceneMapRef.current;
         const doc = ed.state.doc;
         if (doc.childCount > 0) {
@@ -915,6 +946,29 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               );
             })}
           </div>
+          <div className='h-4 w-px bg-stone-300 mx-1 shrink-0' aria-hidden='true' />
+          <select
+            aria-label={t('writer.scriptEditor.narrationModeLabel')}
+            title={t('writer.scriptEditor.narrationModeHint')}
+            data-testid='line-narration-mode-select'
+            disabled={isReadOnly || !narrationState.canEdit}
+            value={narrationState.mode}
+            onChange={(e) => {
+              if (!editor || isReadOnly) return;
+              setLineNarrationMode(editor, e.target.value as NarrationMode);
+            }}
+            className={`shrink-0 max-w-[13rem] rounded-md border px-2 py-1 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+              narrationState.mode !== 'Present'
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
+            }`}
+          >
+            {NARRATION_MODE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.labelKey)}
+              </option>
+            ))}
+          </select>
         </div>
 
         {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
@@ -995,7 +1049,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 )}
                 {selectedSceneHeading && (
                   <>
-                    {manuscriptTitle && <span className='text-studio-ink-faint'>·</span>}
+                    {manuscriptTitle && <span className='text-studio-ink-subtle'>·</span>}
                     <span className='text-studio-ink-muted truncate'>{selectedSceneHeading}</span>
                   </>
                 )}
@@ -1105,7 +1159,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 </div>
                 <button
                   type='button'
-                  className='p-1 text-studio-ink-faint hover:text-studio-ink-muted rounded transition-colors cursor-pointer'
+                  className='p-1 text-studio-ink-subtle hover:text-studio-ink-muted rounded transition-colors cursor-pointer'
                   onClick={() => setShowAiPopover(false)}
                   title={t('common.actions.close')}
                 >
@@ -1119,7 +1173,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
                       {t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
                     </span>
-                    <span className='text-xs text-studio-ink-faint'>
+                    <span className='text-xs text-studio-ink-subtle'>
                       {t(
                         'collaboration.writerStudio.quickTemplatesHint',
                         'Chèn khung định dạng trống vào kịch bản',
@@ -1381,7 +1435,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               }`}
             >
               <span>{t(`scriptStudio.gn.el.${el}`)}</span>
-              <span className='text-xs text-studio-ink-faint font-mono'>Ctrl+{i + 1}</span>
+              <span className='text-xs text-studio-ink-subtle font-mono'>Ctrl+{i + 1}</span>
             </li>
           ))}
         </ul>

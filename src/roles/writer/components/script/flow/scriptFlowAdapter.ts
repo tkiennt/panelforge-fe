@@ -110,10 +110,14 @@ function line(
   refs?: ScriptLineRefInput[] | null,
   castRevisions?: { bibleEntryId: string; revisionId: string }[] | null,
   sfx?: ScriptLineSfxHint | null,
+  narrationMode?: NarrationMode | null,
 ): JSONContent {
   const value = (text ?? '').trim();
   const attrs: Record<string, any> = { el, refId };
   if (el === 'sfx' && sfx) attrs.sfx = sfx;
+  if (narrationMode && narrationMode !== 'Present') {
+    attrs.narrationMode = narrationMode;
+  }
   if (castRevisions && castRevisions.length > 0) {
     attrs.castRevisions = castRevisions;
   }
@@ -205,6 +209,7 @@ export interface ServerLine {
   panelId: string | null;
   refs?: ScriptLineRefInput[] | null;
   sfx?: ScriptLineSfxHint | null;
+  narrationMode?: NarrationMode | null;
 }
 
 export function collectLines(scenes: SceneDetailDto[]): ServerLine[] {
@@ -224,6 +229,7 @@ export function collectLines(scenes: SceneDetailDto[]): ServerLine[] {
             panelId: l.panelId ?? null,
             refs: (l as any).refs ?? null,
             sfx: l.sfx ?? null,
+            narrationMode: l.narrationMode ?? null,
           };
           // Dòng cũ có cả thoại lẫn chỉ dẫn cảnh: editor mỗi dòng một loại, nên tách chỉ dẫn thành dòng
           // hành động đứng trước (id mới khi lưu) — nếu không, lưu lại sẽ xoá mất stageDirection.
@@ -260,14 +266,14 @@ export function linesToNodes(lines: ServerLine[]): JSONContent[] {
         out.push(line('character', speaker ? `${speaker}:` : ''));
       }
       if (parens) out.push(line('parens', parens));
-      out.push(line('dialogue', l.text, l.id));
+      out.push(line('dialogue', l.text, l.id, null, null, null, l.narrationMode));
       prevSpeaker = speaker;
       continue;
     }
     prevSpeaker = null;
     // Hành động và Dẫn truyện cũ đều là Lời dẫn
     const el: GnElement = l.kind === ScriptLineKind.Sfx ? 'sfx' : 'action';
-    out.push(line(el, l.text, l.id || null, l.refs, null, l.sfx));
+    out.push(line(el, l.text, l.id || null, l.refs, null, l.sfx, l.narrationMode));
   }
   return out;
 }
@@ -348,6 +354,7 @@ export function scriptTreeToDoc(pages: ScriptTreePage[] | null | undefined): JSO
           panelId: panel.id ?? null,
           refs: l.refs ?? null,
           sfx: l.sfx ?? null,
+          narrationMode: l.narrationMode ?? null,
         }))
         .filter((l) => l.text.length > 0);
       content.push(...linesToNodes(serverLines));
@@ -532,6 +539,7 @@ export function docToScriptTree(
               ? `${speaker} (${parens.toUpperCase()})`
               : speaker
             : null;
+          const narrationMode = (node.attrs.narrationMode as NarrationMode | null) ?? null;
           panel.lines = panel.lines ?? [];
           // BE chỉ cho phép gắn refs trên Action, Narration, Sfx (Dialogue/Thought phải null)
           panel.lines.push({
@@ -540,6 +548,7 @@ export function docToScriptTree(
             speakerLabel: label,
             text,
             refs: null,
+            ...(narrationMode ? { narrationMode } : {}),
           });
         }
         parens = null;
@@ -552,6 +561,7 @@ export function docToScriptTree(
         const panel = ensurePanel();
         const refs = extractRefs(node);
         const kind = el === 'sfx' ? ScriptLineKind.Sfx : ScriptLineKind.Narration;
+        const narrationMode = (node.attrs.narrationMode as NarrationMode | null) ?? null;
         panel.lines = panel.lines ?? [];
         panel.lines.push({
           id: claimLineId(refId),
@@ -560,6 +570,7 @@ export function docToScriptTree(
           text,
           refs: refs.length > 0 ? refs : null,
           ...(kind === ScriptLineKind.Sfx && node.attrs.sfx ? { sfx: node.attrs.sfx } : {}),
+          ...(narrationMode ? { narrationMode } : {}),
         });
       }
     }
@@ -633,6 +644,7 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
     blockType: MangaBlockType,
     speakerLabel: string | null = null,
     refs: ScriptLineRefInput[] | null = null,
+    narrationMode: NarrationMode | null = null,
   ) => {
     const isSpeech = kind === ScriptLineKind.Dialogue || kind === ScriptLineKind.Thought;
     lines.push({
@@ -643,7 +655,7 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
       text,
       dialogueText: isSpeech ? text : null,
       stageDirection: isSpeech ? null : text,
-      narrationMode: 'Present',
+      narrationMode: narrationMode ?? 'Present',
       lineOrder: lines.length + 1,
       blockType,
       panelId,
@@ -699,12 +711,15 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
               ? `${speaker} (${parens.toUpperCase()})`
               : speaker
             : null;
+          const narrationMode = (node.attrs.narrationMode as NarrationMode | null) ?? null;
           push(
             thought ? ScriptLineKind.Thought : ScriptLineKind.Dialogue,
             text,
             refId,
             thought ? BLOCK_TYPE.thought : BLOCK_TYPE.dialogue,
             label,
+            null,
+            narrationMode,
           );
         }
         parens = null;
@@ -717,9 +732,20 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
 
         // Trích xuất refs từ các mark bibleRef trong dòng (BIB-16, 1A, 2A, 5A)
         const lineRefs = extractRefs(node);
+        const narrationMode = (node.attrs.narrationMode as NarrationMode | null) ?? null;
 
-        if (el === 'sfx') push(ScriptLineKind.Sfx, text, refId, BLOCK_TYPE.sfx, null, lineRefs);
-        else push(ScriptLineKind.Narration, text, refId, BLOCK_TYPE.caption, null, lineRefs);
+        if (el === 'sfx')
+          push(ScriptLineKind.Sfx, text, refId, BLOCK_TYPE.sfx, null, lineRefs, narrationMode);
+        else
+          push(
+            ScriptLineKind.Narration,
+            text,
+            refId,
+            BLOCK_TYPE.caption,
+            null,
+            lineRefs,
+            narrationMode,
+          );
       }
     }
   });
