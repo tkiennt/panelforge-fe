@@ -245,8 +245,9 @@ describe('SuggestionCard — nút quyết định theo loại kết quả và qu
     expect(screen.getByRole('button', { name: /Accept \(tạo Page\/Panel\)/ })).toBeEnabled();
   });
 
-  it('còn finding chặn → chỉ được Reject / Yêu cầu sửa', () => {
-    render(
+  it('còn finding chặn → chỉ được Reject / Yêu cầu sửa và hiển thị đúng số lượt sửa thực tế (TASK-443)', () => {
+    // 1. Không có thông tin run (revisionRounds undefined) → câu chung, không viết cứng số 2
+    const { rerender } = render(
       <SuggestionCard
         suggestion={suggestion({ hasBlockingFindings: true })}
         busy={false}
@@ -257,6 +258,37 @@ describe('SuggestionCard — nút quyết định theo loại kết quả và qu
     expect(screen.getByRole('button', { name: /Accept/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Yêu cầu sửa' })).toBeEnabled();
+    expect(screen.getByTestId('blocking-findings-warning')).toHaveTextContent(
+      'Còn lỗi nhất quán chặn. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.',
+    );
+    expect(screen.getByTestId('blocking-findings-warning').textContent).not.toMatch(/2 lượt sửa/);
+
+    // 2. Run dừng ngay ở lượt 0 (revisionRounds = 0) → câu dừng để người duyệt, không nhắc số lượt sửa
+    rerender(
+      <SuggestionCard
+        suggestion={suggestion({ hasBlockingFindings: true })}
+        revisionRounds={0}
+        busy={false}
+        onDecide={noop}
+      />,
+    );
+    expect(screen.getByTestId('blocking-findings-warning')).toHaveTextContent(
+      'AI đã dừng để người duyệt vì còn lỗi nhất quán chặn. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.',
+    );
+    expect(screen.getByTestId('blocking-findings-warning').textContent).not.toMatch(/\d+\s*lượt/);
+
+    // 3. Run đã qua 2 lượt sửa (revisionRounds = 2) → nội suy đúng con số 2
+    rerender(
+      <SuggestionCard
+        suggestion={suggestion({ hasBlockingFindings: true })}
+        revisionRounds={2}
+        busy={false}
+        onDecide={noop}
+      />,
+    );
+    expect(screen.getByTestId('blocking-findings-warning')).toHaveTextContent(
+      'Còn lỗi nhất quán chặn sau 2 lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.',
+    );
   });
 
   it('Yêu cầu sửa bắt buộc có lý do', () => {

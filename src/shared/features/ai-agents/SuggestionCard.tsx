@@ -88,6 +88,8 @@ interface Props {
   hasPanels?: boolean;
   /** lineId → thứ tự dòng, để khung xem trước Layout ghi đúng "Dòng n". */
   lines?: Record<string, LineInfo>;
+  /** Số lượt tự sửa của AI run (AiRunDto.revisionRounds); undefined nếu không gắn run. */
+  revisionRounds?: number | null;
   onDecide: (decision: 'accept' | 'reject' | 'request-changes', reason?: string) => void;
 }
 
@@ -195,6 +197,7 @@ export const SuggestionCard: React.FC<Props> = ({
   nameById = {},
   hasPanels,
   lines = {},
+  revisionRounds,
   onDecide,
 }) => {
   const { t, lang } = useTranslation('features');
@@ -536,9 +539,16 @@ export const SuggestionCard: React.FC<Props> = ({
       )}
 
       {s.hasBlockingFindings && (
-        <div className='mt-2 flex items-start gap-1.5 rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700'>
+        <div
+          data-testid='blocking-findings-warning'
+          className='mt-2 flex items-start gap-1.5 rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700'
+        >
           <MessageSquareWarning size={13} className='mt-0.5 shrink-0' />
-          {t('aiAgents.suggestionCard.blockingFindingsWarning')}
+          {typeof revisionRounds === 'number' && revisionRounds > 0
+            ? t('aiAgents.suggestionCard.blockingFindingsWarning', { count: revisionRounds })
+            : revisionRounds === 0
+              ? t('aiAgents.suggestionCard.blockingFindingsWarningNoRevision')
+              : t('aiAgents.suggestionCard.blockingFindingsWarningGeneric')}
         </div>
       )}
 

@@ -873,7 +873,7 @@ export const AiAssistPanel: React.FC<Props> = ({
           type='button'
           onClick={onClose}
           aria-label={tf('aiAgents.assist.closeAria')}
-          className='rounded p-1 text-studio-ink-faint hover:text-studio-ink-muted'
+          className='rounded p-1 text-studio-ink-subtle hover:text-studio-ink-muted'
         >
           <X className='h-4 w-4' />
         </button>
@@ -1481,7 +1481,7 @@ export const AiAssistPanel: React.FC<Props> = ({
             <span
               data-testid='ai-brief-counter'
               className={`font-mono text-xs ${
-                isBriefTooLong ? 'font-semibold text-rose-600' : 'text-studio-ink-faint'
+                isBriefTooLong ? 'font-semibold text-rose-600' : 'text-studio-ink-subtle'
               }`}
             >
               {briefCount}/{BRIEF_MAX_LENGTH}
@@ -1691,6 +1691,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   nameById={nameById}
                   hasPanels={hasPanels}
                   lines={lines}
+                  revisionRounds={run?.revisionRounds}
                   onDecide={(decision, reason) => handleDecide(s, decision, reason)}
                 />
                 {s.isFallbackUsed && (
