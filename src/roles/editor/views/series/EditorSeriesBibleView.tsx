@@ -467,6 +467,15 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                             items={eras.map((era) => ({ id: era.key, label: era.label }))}
                           />
                         ) : undefined,
+                      details: (
+                        <BibleEntryDossierSummary
+                          key={`summary:${selected.id}:${currentRevision?.id ?? ''}`}
+                          seriesId={seriesId}
+                          entry={selected}
+                          revision={currentRevision ?? null}
+                          variantRevisions={currentEra?.revisions}
+                        />
+                      ),
                       actions: (
                         <>
                           {renderEntryActions?.(selected)}
@@ -516,15 +525,6 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     }}
                     onError={(message) => toast.danger(t('common.error', 'Lỗi'), message)}
                   />
-                  {!awaitingRevision && !revisionError && (
-                    <BibleEntryDossierSummary
-                      key={`summary:${selected.id}:${currentRevision?.id ?? ''}`}
-                      seriesId={seriesId}
-                      entry={selected}
-                      revision={currentRevision ?? null}
-                      variantRevisions={currentEra?.revisions}
-                    />
-                  )}
                   <details className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 dark:border-stone-800 dark:bg-stone-900'>
                     <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
                       <ChevronRight

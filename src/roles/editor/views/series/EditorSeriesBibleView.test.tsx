@@ -442,6 +442,8 @@ describe('E05 · EditorSeriesBibleView', () => {
 
     renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh');
     const summary = await screen.findByTestId('bible-entry-dossier-summary');
+    const card = screen.getByRole('heading', { name: 'Minh Anh' }).closest('section')!;
+    expect(card).toContainElement(summary);
     expect(await within(summary).findByText('Khởi đầu')).toBeInTheDocument();
     expect(within(summary).getByText('Xuất hiện ở chương')).toBeInTheDocument();
     expect(await within(summary).findByText('Tóc dài hơn một chút')).toBeInTheDocument();

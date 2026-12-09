@@ -45,6 +45,8 @@ export interface BibleEntryReviewPanelProps {
     variantLabel?: string;
     variantPicker?: React.ReactNode;
     actions: React.ReactNode;
+    /** Thông tin hồ sơ hiện ngay cạnh ảnh, dưới phần mô tả. */
+    details?: React.ReactNode;
   };
 }
 
@@ -286,76 +288,81 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
               )}
             </div>
           )}
-          <dl className={overview ? 'min-w-0 space-y-3 break-words text-sm' : 'space-y-2 text-xs'}>
-            {item && !item.isStub && !item.boundRevision && chapterNumber != null && (
-              <div className='rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
-                <p className='font-medium'>
-                  {t('production.scriptBible.noEraForChapter', { n: chapterNumber })}
-                </p>
-              </div>
-            )}
-            {item?.boundRevision && chapterNumber != null && (
-              <div>
-                <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                  {t('production.scriptBible.eraForChapter', { n: chapterNumber })}
-                </dt>
-                <dd className='font-medium text-studio-ink dark:text-stone-200'>
-                  {item.boundRevision.variantLabel || `v${item.boundRevision.versionNumber}`}
-                </dd>
-              </div>
-            )}
-            {description && (
-              <div>
-                <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                  {t('production.scriptBible.description', 'Mô tả')}
-                </dt>
-                <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
-                  {description}
-                </dd>
-              </div>
-            )}
-            {details.age && (
-              <div>
-                <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                  {t('production.scriptBible.age', 'Tuổi')}
-                </dt>
-                <dd className='text-studio-ink dark:text-stone-200'>{details.age}</dd>
-              </div>
-            )}
-            {artistNotes && (
-              <div>
-                <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                  {t('production.scriptBible.artistNotes', 'Ghi chú tạo hình')}
-                </dt>
-                <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
-                  {overview && longNotes ? (
-                    <details className='group rounded-lg bg-studio-paper-warm p-3'>
-                      <summary className='cursor-pointer list-none'>
-                        <span className='line-clamp-4 group-open:hidden'>{artistNotes}</span>
-                        <span className='mt-1 block text-xs font-semibold text-accent-dark group-open:hidden'>
-                          {t('bible.view.expandOverviewNotes')}
-                        </span>
-                        <span className='hidden text-xs font-semibold text-accent-dark group-open:inline'>
-                          {t('bible.view.collapseOverviewNotes')}
-                        </span>
-                      </summary>
-                      <p className='mt-2'>{artistNotes}</p>
-                    </details>
-                  ) : (
-                    artistNotes
-                  )}
-                </dd>
-              </div>
-            )}
-            {revision && !overview && (
-              <div>
-                <dt className='text-studio-ink-subtle dark:text-stone-400'>
-                  {t('production.scriptBible.version', 'Phiên bản')}
-                </dt>
-                <dd className='text-studio-ink dark:text-stone-200'>{`v${revision.versionNumber}`}</dd>
-              </div>
-            )}
-          </dl>
+          <div className='min-w-0 space-y-4'>
+            <dl
+              className={overview ? 'min-w-0 space-y-3 break-words text-sm' : 'space-y-2 text-xs'}
+            >
+              {item && !item.isStub && !item.boundRevision && chapterNumber != null && (
+                <div className='rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
+                  <p className='font-medium'>
+                    {t('production.scriptBible.noEraForChapter', { n: chapterNumber })}
+                  </p>
+                </div>
+              )}
+              {item?.boundRevision && chapterNumber != null && (
+                <div>
+                  <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                    {t('production.scriptBible.eraForChapter', { n: chapterNumber })}
+                  </dt>
+                  <dd className='font-medium text-studio-ink dark:text-stone-200'>
+                    {item.boundRevision.variantLabel || `v${item.boundRevision.versionNumber}`}
+                  </dd>
+                </div>
+              )}
+              {description && (
+                <div>
+                  <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                    {t('production.scriptBible.description', 'Mô tả')}
+                  </dt>
+                  <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
+                    {description}
+                  </dd>
+                </div>
+              )}
+              {details.age && (
+                <div>
+                  <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                    {t('production.scriptBible.age', 'Tuổi')}
+                  </dt>
+                  <dd className='text-studio-ink dark:text-stone-200'>{details.age}</dd>
+                </div>
+              )}
+              {artistNotes && (
+                <div>
+                  <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                    {t('production.scriptBible.artistNotes', 'Ghi chú tạo hình')}
+                  </dt>
+                  <dd className='whitespace-pre-line text-studio-ink dark:text-stone-200'>
+                    {overview && longNotes ? (
+                      <details className='group rounded-lg bg-studio-paper-warm p-3'>
+                        <summary className='cursor-pointer list-none'>
+                          <span className='line-clamp-4 group-open:hidden'>{artistNotes}</span>
+                          <span className='mt-1 block text-xs font-semibold text-accent-dark group-open:hidden'>
+                            {t('bible.view.expandOverviewNotes')}
+                          </span>
+                          <span className='hidden text-xs font-semibold text-accent-dark group-open:inline'>
+                            {t('bible.view.collapseOverviewNotes')}
+                          </span>
+                        </summary>
+                        <p className='mt-2'>{artistNotes}</p>
+                      </details>
+                    ) : (
+                      artistNotes
+                    )}
+                  </dd>
+                </div>
+              )}
+              {revision && !overview && (
+                <div>
+                  <dt className='text-studio-ink-subtle dark:text-stone-400'>
+                    {t('production.scriptBible.version', 'Phiên bản')}
+                  </dt>
+                  <dd className='text-studio-ink dark:text-stone-200'>{`v${revision.versionNumber}`}</dd>
+                </div>
+              )}
+            </dl>
+            {overview?.details}
+          </div>
         </div>
       )}
 
