@@ -24,7 +24,6 @@ import { PanelDto, ChangeRequestDto, AssetReferenceDto } from '@/types/pipeline'
 import { parseBoundingBox } from '../utils/panelBoundingBox';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui/Button';
-import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import {
   isWaitingForPreviousStage,
   needsStartBeforeSubmit,
@@ -1604,59 +1603,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     );
   }, [currentChapterId, gridTasks, selectedPage, currentStage]);
 
-  // BR-27.1: ô Pencil (công đoạn vẽ đầu tiên) của mình ở trang này đã xong → cho tự quay lại sửa khi chưa có gì để rút
-  const rollbackablePencilCell = useMemo(() => {
-    if (!currentChapterId || !selectedPage || isLettererRole || withdrawableCell) return null;
-    // lưới trả công đoạn theo StageOrder
-    const firstArtStage = gridStages.find(
-      (s) => s.isEnabled !== false && String(s.allowedRole ?? '').toUpperCase() === 'ARTIST',
-    );
-    if (!firstArtStage) return null;
-    const me = getStoredCurrentUserId();
-    return (
-      gridTasks.find(
-        (t) =>
-          t.pipelineStageId === firstArtStage.id &&
-          t.pageId === selectedPage.id &&
-          t.status === 'Approved' &&
-          (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
-      ) ?? null
-    );
-  }, [currentChapterId, selectedPage, isLettererRole, withdrawableCell, gridStages, gridTasks]);
-  const [isRollbackDialogOpen, setIsRollbackDialogOpen] = useState(false);
-  const [rollbackReason, setRollbackReason] = useState('');
-  const [isRollingBack, setIsRollingBack] = useState(false);
-  const handleRollbackPencil = useCallback(async () => {
-    const reason = rollbackReason.trim();
-    if (!currentChapterId || !rollbackablePencilCell || !reason || isRollingBack) return;
-    setIsRollingBack(true);
-    try {
-      await assignmentService.rollbackToPencil(currentChapterId, rollbackablePencilCell.id, reason);
-      const refreshed = await assignmentService.getTaskGrid(currentChapterId).catch(() => null);
-      if (refreshed?.tasks) setGridTasks(refreshed.tasks.filter((t) => t.status !== 'Cancelled'));
-      const pencilIdx = artistStages.findIndex(
-        (s) => s.id === rollbackablePencilCell.pipelineStageId,
-      );
-      if (pencilIdx >= 0) setCurrentStageIndex(pencilIdx);
-      setIsStageFlowCompleted(false);
-      setRollbackReason('');
-      toast.success(t('artist.deskView.rollbackPencilSuccess'));
-    } catch (err: any) {
-      toast.error(err?.message || t('artist.deskView.rollbackPencilError'));
-    } finally {
-      setIsRollingBack(false);
-      setIsRollbackDialogOpen(false);
-    }
-  }, [
-    rollbackReason,
-    currentChapterId,
-    rollbackablePencilCell,
-    isRollingBack,
-    artistStages,
-    toast,
-    t,
-  ]);
-
   const handleWithdrawStage = useCallback(async () => {
     if (
       isWithdrawingStage ||
@@ -1780,18 +1726,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       submitButtonLabel: t('artist.deskView.submitButtonLabel'),
       showWithdrawButton: true,
       withdrawInMenu: true,
-      onWithdrawStage: withdrawableCell
-        ? handleWithdrawStage
-        : rollbackablePencilCell
-          ? () => setIsRollbackDialogOpen(true)
-          : undefined,
-      isWithdrawDisabled: !withdrawableCell && !rollbackablePencilCell,
+      onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
+      isWithdrawDisabled: !withdrawableCell,
       withdrawDisabledReason: t('artist.deskView.withdrawDisabledTooltip'),
-      isWithdrawingStage: isWithdrawingStage || isRollingBack,
-      withdrawButtonLabel:
-        !withdrawableCell && rollbackablePencilCell
-          ? t('artist.deskView.rollbackPencilButton')
-          : t('artist.deskView.withdrawButtonLabel'),
+      isWithdrawingStage,
+      withdrawButtonLabel: t('artist.deskView.withdrawButtonLabel'),
       onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
       isResubmittingStage,
       resubmitLockedReason,
@@ -1819,8 +1758,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     withdrawableCell,
     handleWithdrawStage,
     isWithdrawingStage,
-    rollbackablePencilCell,
-    isRollingBack,
     handleResubmitStage,
     isResubmittingStage,
     resubmitLockedReason,
@@ -3772,18 +3709,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             submitButtonLabel: t('artist.deskView.submitButtonLabel'),
             showWithdrawButton: true,
             withdrawInMenu: true,
-            onWithdrawStage: withdrawableCell
-              ? handleWithdrawStage
-              : rollbackablePencilCell
-                ? () => setIsRollbackDialogOpen(true)
-                : undefined,
-            isWithdrawDisabled: !withdrawableCell && !rollbackablePencilCell,
+            onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
+            isWithdrawDisabled: !withdrawableCell,
             withdrawDisabledReason: t('artist.deskView.withdrawDisabledTooltip'),
-            isWithdrawingStage: isWithdrawingStage || isRollingBack,
-            withdrawButtonLabel:
-              !withdrawableCell && rollbackablePencilCell
-                ? t('artist.deskView.rollbackPencilButton')
-                : t('artist.deskView.withdrawButtonLabel'),
+            isWithdrawingStage,
+            withdrawButtonLabel: t('artist.deskView.withdrawButtonLabel'),
             onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
             isResubmittingStage,
             resubmitLockedReason,
@@ -4308,31 +4238,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           </div>
         </div>
       </Drawer>
-
-      <ConfirmDialog
-        isOpen={isRollbackDialogOpen}
-        title={t('artist.deskView.rollbackPencilTitle')}
-        confirmLabel={t('artist.deskView.rollbackPencilButton')}
-        cancelLabel={t('common.actions.cancel', 'Hủy')}
-        closeLabel={t('common.actions.close', 'Close')}
-        confirmDisabled={!rollbackReason.trim() || isRollingBack}
-        onConfirm={() => void handleRollbackPencil()}
-        onCancel={() => {
-          setIsRollbackDialogOpen(false);
-          setRollbackReason('');
-        }}
-      >
-        <label className='block text-xs font-medium text-studio-ink-muted'>
-          {t('artist.deskView.rollbackPencilReasonLabel')}
-          <textarea
-            data-testid='rollback-pencil-reason'
-            value={rollbackReason}
-            onChange={(e) => setRollbackReason(e.target.value)}
-            rows={3}
-            className='mt-1 w-full rounded-lg border border-studio-line-soft px-3 py-2 text-sm focus:border-studio-accent focus:outline-none'
-          />
-        </label>
-      </ConfirmDialog>
 
       {previewArtwork && (
         <ArtworkPreviewDialog
