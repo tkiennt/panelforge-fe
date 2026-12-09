@@ -62,6 +62,8 @@ export interface PublicSeriesDetailDto {
 export interface PublicPageReadDto {
   id: string;
   pageNumber: number;
+  width?: number;
+  height?: number;
   /** null khi trang nằm ngoài phần xem trước của ấn bản trả phí chưa mở khóa (BR-33). */
   imageUrl?: string | null;
   isLocked?: boolean;

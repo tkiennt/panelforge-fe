@@ -61,6 +61,8 @@ vi.mock('@/services/catalog.service', () => ({
 vi.mock('@/services/readerLibrary.service', () => ({
   readerLibraryService: {
     saveProgress: vi.fn(() => Promise.resolve()),
+    get: vi.fn(async () => ({ history: [], following: [], favorites: [], readLater: [] })),
+    set: vi.fn(async () => undefined),
   },
 }));
 
@@ -125,8 +127,6 @@ describe('ReaderChapterView', () => {
       expect(catalogService.recordChapterView).toHaveBeenCalledWith('chap-1', 'vi');
     });
 
-    // Lật tiếp ở trang cuối sẽ hiện màn hết chương có nút sang Chương 2
-    fireEvent.click(screen.getByRole('button', { name: /Hết chương 1/i }));
     const nextBtn = await screen.findByRole('button', { name: /Đọc tiếp Chương 2/i });
     fireEvent.click(nextBtn);
 
@@ -137,7 +137,11 @@ describe('ReaderChapterView', () => {
     expect(readerLibraryService.saveProgress).not.toThrow();
   });
 
-  it('đổi sang chế độ cuộn dọc hiển thị toàn bộ trang của chương', async () => {
+  it('hiển thị theo thứ tự số trang trong một vùng cuộn, không còn thanh lật trang', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
+      ...chap1,
+      pages: [...chap1.pages].reverse(),
+    });
     render(
       <MemoryRouter initialEntries={['/catalog/read/chap-1']}>
         <Routes>
@@ -149,14 +153,18 @@ describe('ReaderChapterView', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByAltText('Trang 1');
-    fireEvent.click(screen.getByRole('button', { name: /Chuyển sang cuộn dọc/i }));
-
-    expect(await screen.findByAltText('Trang 1')).toBeInTheDocument();
-    expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
+    const first = await screen.findByAltText('Trang 1');
+    const second = screen.getByAltText('Trang 2');
+    expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('main')).toContainElement(first);
+    expect(screen.getByRole('main')).toContainElement(second);
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /trang sau|trang trước/i }),
+    ).not.toBeInTheDocument();
   });
 
-  it('đọc ấn bản tiếng Nhật đã chọn bên ngoài mà không hiện bộ đổi ấn bản', async () => {
+  it('chỉ liệt kê ấn bản đã phát hành và giữ số trang khi đổi ngôn ngữ', async () => {
     vi.mocked(catalogService.getPublicChapter).mockImplementation(async (_id, language) => ({
       ...chap1,
       language: language ?? 'vi',
@@ -178,7 +186,14 @@ describe('ReaderChapterView', () => {
 
     expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
     expect(catalogService.getPublicChapter).toHaveBeenCalledExactlyOnceWith('chap-1', 'ja');
-    expect(screen.queryByRole('combobox', { name: 'Ngôn ngữ đọc' })).not.toBeInTheDocument();
+    const editions = screen.getByRole('combobox', { name: 'Ngôn ngữ đọc' });
+    expect(editions).toHaveValue('ja');
+    expect(screen.queryByRole('option', { name: 'Tiếng Anh (EN)' })).not.toBeInTheDocument();
+    fireEvent.change(editions, { target: { value: 'vi' } });
+    await waitFor(() =>
+      expect(catalogService.getPublicChapter).toHaveBeenCalledWith('chap-1', 'vi'),
+    );
+    expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
   });
 
   it('đổi giao diện từ header bên ngoài và giữ ngôn ngữ đó khi vào đọc', async () => {
@@ -232,7 +247,6 @@ describe('ReaderChapterView', () => {
     expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
     expect(screen.getByText(/chưa có bản Tiếng Anh/i)).toBeInTheDocument();
     expect(catalogService.getPublicChapter).toHaveBeenNthCalledWith(2, 'chap-1', 'vi');
-    fireEvent.click(screen.getByRole('button', { name: 'Hết chương 1' }));
     fireEvent.click(await screen.findByRole('button', { name: /Đọc tiếp Chương 2/i }));
     await waitFor(() =>
       expect(catalogService.getPublicChapter).toHaveBeenCalledWith('chap-2', 'en'),
@@ -241,7 +255,8 @@ describe('ReaderChapterView', () => {
     expect(screen.queryByText(/chưa có bản Tiếng Anh/i)).not.toBeInTheDocument();
   });
 
-  it('giữ nguyên trang khi ẩn và hiện điều khiển đọc', async () => {
+  it('giữ thanh tiến độ và bỏ tùy chọn đọc kể cả khi còn cấu hình cũ', async () => {
+    localStorage.setItem('panelforge.reader.vertical.settings', '{"showProgress":false}');
     render(
       <MemoryRouter initialEntries={['/catalog/read/chap-1?lang=vi&page=2']}>
         <Routes>
@@ -254,12 +269,7 @@ describe('ReaderChapterView', () => {
     );
 
     expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Đọc tập trung' }));
-    const showControls = screen.getByRole('button', { name: 'Hiện điều khiển' });
-    expect(showControls).toHaveFocus();
-    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
-    expect(screen.getByAltText('Trang 2')).toBeInTheDocument();
-    fireEvent.click(showControls);
-    expect(screen.getByRole('slider')).toHaveValue('1');
+    expect(screen.queryByRole('button', { name: 'Tùy chọn đọc' })).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 });

@@ -16,6 +16,8 @@ interface Options {
   totalPages: number;
   /** Chỉ gửi khi người xem thực sự đọc được chương (đã tải xong, không bị paywall chặn toàn bộ). */
   enabled: boolean;
+  /** Continuous readers report actual completion. Legacy readers infer it from pagination. */
+  completed?: boolean;
 }
 
 /**
@@ -23,8 +25,17 @@ interface Options {
  * trang cuối, và lần cuối khi ẩn tab / rời chương. Thời gian đọc chỉ đếm lúc tab hiển thị và gửi dạng lũy kế,
  * nên beacon trễ hoặc mất không làm sai số liệu. Lỗi mạng bị bỏ qua: đây là số liệu thống kê, không chặn việc đọc.
  */
-export function useReadHeartbeat({ chapterId, language, pageIndex, totalPages, enabled }: Options) {
+export function useReadHeartbeat({
+  chapterId,
+  language,
+  pageIndex,
+  totalPages,
+  enabled,
+  completed,
+}: Options) {
   const state = useRef({
+    chapterId: null as string | null,
+    language: undefined as string | undefined,
     sessionId: '',
     dwellMs: 0,
     visibleSince: 0,
@@ -32,12 +43,9 @@ export function useReadHeartbeat({ chapterId, language, pageIndex, totalPages, e
     completed: false,
     sentCompleted: false,
   });
-  const latest = useRef({ chapterId, language });
-  latest.current = { chapterId, language };
-
   const send = useRef((keepalive: boolean) => {
     const s = state.current;
-    const id = latest.current.chapterId;
+    const id = s.chapterId;
     if (!id || !s.sessionId) return;
     const now = Date.now();
     if (s.visibleSince) {
@@ -53,7 +61,7 @@ export function useReadHeartbeat({ chapterId, language, pageIndex, totalPages, e
           dwellSeconds: Math.round(s.dwellMs / 1000),
           completed: s.completed,
           platform: 'web',
-          languageCode: latest.current.language ?? undefined,
+          languageCode: s.language,
         },
         keepalive,
       )
@@ -64,6 +72,8 @@ export function useReadHeartbeat({ chapterId, language, pageIndex, totalPages, e
   useEffect(() => {
     if (!enabled || !chapterId) return;
     state.current = {
+      chapterId,
+      language: language ?? undefined,
       sessionId: newSessionId(),
       dwellMs: 0,
       visibleSince: document.visibilityState === 'visible' ? Date.now() : 0,
@@ -98,10 +108,10 @@ export function useReadHeartbeat({ chapterId, language, pageIndex, totalPages, e
     const s = state.current;
     if (!enabled || !s.sessionId || totalPages <= 0) return;
     s.maxPage = Math.max(s.maxPage, Math.min(pageIndex, totalPages - 1));
-    if (s.maxPage >= totalPages - 1) s.completed = true;
+    if (completed ?? s.maxPage >= totalPages - 1) s.completed = true;
     if (s.completed && !s.sentCompleted) {
       s.sentCompleted = true;
       send.current(false);
     }
-  }, [enabled, pageIndex, totalPages]);
+  }, [enabled, pageIndex, totalPages, completed]);
 }
