@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PublicPreviewView } from './PublicPreviewView';
 import { previewLinkService, PreviewChapterDto } from '@/services/previewLink.service';
+import { I18nProvider } from '@/lib/i18n';
 
 vi.mock('@/services/previewLink.service', () => ({
   previewLinkService: {
@@ -54,18 +55,36 @@ describe('PublicPreviewView', () => {
   };
 
   beforeEach(() => {
+    localStorage.removeItem('panelforge_lang');
     vi.clearAllMocks();
   });
 
   const renderWithToken = (token = 'valid-preview-token') => {
     return render(
-      <MemoryRouter initialEntries={[`/review/invite/${token}`]}>
-        <Routes>
-          <Route path='/review/invite/:token' element={<PublicPreviewView />} />
-        </Routes>
-      </MemoryRouter>,
+      <I18nProvider>
+        <MemoryRouter initialEntries={[`/review/invite/${token}`]}>
+          <Routes>
+            <Route path='/review/invite/:token' element={<PublicPreviewView />} />
+          </Routes>
+        </MemoryRouter>
+      </I18nProvider>,
     );
   };
+
+  it('đổi VI ↔ EN trên header mà không mở lại link xem thử', async () => {
+    vi.mocked(previewLinkService.openPreview).mockResolvedValueOnce(mockChapterRTL);
+    renderWithToken();
+
+    const preview = await screen.findByTestId('public-preview-view');
+    const header = within(preview).getByRole('banner');
+    fireEvent.click(within(header).getByTestId('lang-btn-en'));
+    expect(within(header).getByText('Feedback')).toBeInTheDocument();
+    expect(within(header).getByTestId('lang-btn-en')).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(within(header).getByTestId('lang-btn-vi'));
+    expect(within(header).getByText(/phản hồi/i)).toBeInTheDocument();
+    expect(previewLinkService.openPreview).toHaveBeenCalledTimes(1);
+  });
 
   it('hiển thị màn hình lỗi khi link xem thử bị 403 (hết hạn / bị thu hồi)', async () => {
     (previewLinkService.openPreview as any).mockRejectedValueOnce({

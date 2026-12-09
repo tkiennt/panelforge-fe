@@ -9,6 +9,7 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 export interface ModalProps extends Omit<React.DialogHTMLAttributes<HTMLDialogElement>, 'title'> {
   isOpen: boolean;
   title: React.ReactNode;
+  headerActions?: React.ReactNode;
   description?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -33,6 +34,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
   {
     isOpen,
     title,
+    headerActions,
     description,
     children,
     footer,
@@ -149,9 +151,12 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
       )}
     >
       <header className='relative bg-head-wash border-b border-head-line px-6 py-5 pr-14'>
-        <h2 id={titleId} className='font-serif text-lg font-bold'>
-          {title}
-        </h2>
+        <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+          <h2 id={titleId} className='font-serif text-lg font-bold'>
+            {title}
+          </h2>
+          {headerActions}
+        </div>
         {description && (
           <p id={descriptionId} className='mt-1 text-sm text-[var(--studio-ink-muted)]'>
             {description}

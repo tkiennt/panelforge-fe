@@ -978,24 +978,25 @@ export function AppShell({
       {/* --- RIGHT WRAPPER --- */}
       <div className='flex-1 flex flex-col min-w-0 h-full bg-[#FAF9F5] relative overflow-hidden'>
         <header
-          className={`h-16 bg-white border-b border-stone-200 flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 z-20 shadow-xs ${
+          className={`h-16 bg-white border-b border-stone-200 flex items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 md:px-6 shrink-0 z-20 shadow-xs ${
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
           }`}
         >
           <div className='flex items-center gap-2 min-w-0'>
             {isStudioHome && (
-              <div className='flex items-center shrink-0'>
+              <div className='flex min-w-0 items-center'>
                 <button
                   type='button'
                   onClick={() => navigate('/workspaces')}
-                  className='focus-ring flex items-center gap-2 rounded-lg cursor-pointer'
+                  className='focus-ring flex min-w-0 items-center gap-2 rounded-lg cursor-pointer'
+                  aria-label={t('workspace.studioHub.brand')}
                 >
                   <BrandMark size={26} className='shrink-0' />
-                  <span className='font-serif text-lg font-medium tracking-tight text-stone-900'>
+                  <span className='hidden truncate font-serif text-lg font-medium tracking-tight text-stone-900 sm:inline'>
                     {t('workspace.studioHub.brand')}
                   </span>
                 </button>
-                <div className='h-5 w-px bg-stone-200 mx-2.5' aria-hidden='true' />
+                <div className='mx-2.5 hidden h-5 w-px bg-stone-200 sm:block' aria-hidden='true' />
               </div>
             )}
             {!isStudioHome && (
@@ -1096,9 +1097,9 @@ export function AppShell({
             )}
           </div>
 
-          <div className='flex items-center gap-2.5 md:gap-3 shrink-0'>
+          <div className='flex shrink-0 items-center gap-1.5 sm:gap-2.5 md:gap-3'>
             {/* Chuyển đổi ngôn ngữ VI / EN */}
-            <LanguageSwitcher />
+            <LanguageSwitcher className='shrink-0' />
 
             {/* Chuông thông báo thật (UC-14): số chưa đọc và danh sách lấy từ Backend */}
             <NotificationBell workspaceId={workspaceId} seriesId={seriesId} />
@@ -1109,7 +1110,7 @@ export function AppShell({
                 type='button'
                 data-testid='header-user-menu-btn'
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className='flex items-center gap-2 pl-3 border-l border-stone-200 p-1 rounded-lg hover:bg-stone-50 transition-colors cursor-pointer'
+                className='flex items-center gap-2 rounded-lg border-l border-stone-200 p-1 pl-1.5 transition-colors hover:bg-stone-50 cursor-pointer sm:pl-3'
               >
                 <div className='w-8 h-8 rounded-full overflow-hidden bg-stone-900 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs'>
                   {currentUser.avatarUrl && currentUser.avatarUrl !== failedAvatarUrl ? (
@@ -1133,7 +1134,7 @@ export function AppShell({
                     </span>
                   )}
                 </div>
-                <ChevronDown className='w-3.5 h-3.5 text-stone-400' />
+                <ChevronDown className='hidden w-3.5 h-3.5 text-stone-400 sm:block' />
               </button>
 
               {userMenuOpen && (

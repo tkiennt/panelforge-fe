@@ -29,7 +29,7 @@ import { MangaProject } from '@/types';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { seriesService } from '@/services/series.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
-import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
@@ -162,19 +162,19 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
   return (
     <header
-      className='h-16 bg-white border-b border-stone-200 px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none'
+      className='min-h-16 bg-white border-b border-stone-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 select-none'
       data-testid='focus-studio-header'
     >
       {/* Phía trái: Breadcrumb Series › Chương n: <title> (Stitch) */}
       <nav
         aria-label={t('navigation.focus.breadcrumbAria')}
-        className='flex items-center gap-1 min-w-0 shrink-0 text-xs text-stone-600'
+        className='flex items-center gap-1 min-w-0 text-xs text-stone-600'
       >
         <Link
           to={resolvedSeriesPath}
           data-testid='focus-series-link'
           title={t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })}
-          className='font-semibold text-stone-900 hover:text-[#EA580C] transition-colors truncate max-w-[140px] sm:max-w-[165px] shrink-0'
+          className='font-semibold text-stone-900 hover:text-[#EA580C] transition-colors truncate max-w-[140px] sm:max-w-[165px]'
         >
           {resolvedSeriesTitle}
         </Link>
@@ -184,7 +184,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             <ChevronRight className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
             <div
               data-testid='focus-chapter-breadcrumb'
-              className='inline-flex items-center min-w-0 shrink-0 max-w-[240px]'
+              className='inline-flex items-center min-w-0 max-w-[240px]'
             >
               {chapters.length > 0 && headerConfig?.onSelectChapter ? (
                 <select
@@ -192,7 +192,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                   data-testid='focus-chapter-select'
                   value={activeChapterId || chapters[0].id}
                   onChange={(e) => headerConfig.onSelectChapter?.(e.target.value)}
-                  className='w-auto max-w-[240px] bg-[#FAF9F5] border border-[#E7E5E4] hover:border-orange-300 rounded px-2 py-1 text-xs font-medium text-stone-800 hover:text-[#EA580C] focus:outline-none focus:ring-1 focus:ring-[#EA580C] cursor-pointer transition-colors'
+                  className='w-auto max-w-full truncate bg-[#FAF9F5] border border-[#E7E5E4] hover:border-orange-300 rounded px-2 py-1 text-xs font-medium text-stone-800 hover:text-[#EA580C] focus:outline-none focus:ring-1 focus:ring-[#EA580C] cursor-pointer transition-colors'
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
@@ -334,7 +334,8 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
       )}
 
       {/* Phía phải: Nút Rút bài / Nộp qua công đoạn / Gửi duyệt kịch bản */}
-      <div className='flex items-center gap-1.5 shrink-0'>
+      <div className='ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5'>
+        <LanguageSwitcher className='shrink-0' />
         {headerConfig?.readerUrl && (
           <Link
             to={headerConfig.readerUrl}

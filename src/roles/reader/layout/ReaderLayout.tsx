@@ -11,7 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
-import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import type { ReaderContextValue } from './readerContext';
 
 interface ReaderLayoutProps {
@@ -126,6 +126,8 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
               </>
             )}
           </nav>
+
+          <LanguageSwitcher className='shrink-0' />
 
           {userName
             ? onLogout && (
