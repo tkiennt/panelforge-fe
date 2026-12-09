@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { createContext, lazy, Suspense, useContext } from 'react';
 import {
   Routes,
   Route,
@@ -10,6 +10,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { User } from 'firebase/auth';
+import { safeRedirectTarget } from '@/roles/guest/redirectTarget';
 import { AppShell } from './AppShell';
 import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { RequireWorkspaceRole } from './RequireWorkspaceRole';
@@ -472,6 +473,12 @@ import {
 import { RouteFallback } from '@/shared/components/RouteFallback';
 export { RouteFallback };
 
+/**
+ * Người dùng vừa bấm Đăng xuất. Router v7 đổi URL trong transition nên lần render đầu sau đăng xuất
+ * vẫn ở trang riêng tư cũ; khi đó về trang chủ thay vì mở hộp đăng nhập `?redirect=<trang cũ>`.
+ */
+export const SignedOutByUserContext = createContext(false);
+
 export const PrivateRoute = ({
   isAuthenticated,
   children,
@@ -480,7 +487,9 @@ export const PrivateRoute = ({
   children: React.ReactNode;
 }) => {
   const location = useLocation();
+  const signedOutByUser = useContext(SignedOutByUserContext);
   if (!isAuthenticated) {
+    if (signedOutByUser) return <Navigate to='/' replace />;
     const redirectParam = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?redirect=${redirectParam}`} replace />;
   }
@@ -687,6 +696,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     canCreateStudio: currentUserInfo?.canCreateStudio,
   };
 
+  // Đã đăng nhập mà vẫn mở /login?redirect=… (vd phiên vừa khôi phục): đi tiếp tới trang đó.
+  const redirectAfterAuth =
+    safeRedirectTarget(new URLSearchParams(location.search).get('redirect')) ?? defaultRedirectPath;
+
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
@@ -712,11 +725,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             !isAuthenticated ? (
               <AuthLayout
                 mode='login'
-                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
-                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
               />
             ) : (
-              <Navigate to={defaultRedirectPath} replace />
+              <Navigate to={redirectAfterAuth} replace />
             )
           }
         />
@@ -727,11 +740,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             !isAuthenticated ? (
               <AuthLayout
                 mode='register'
-                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
-                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
               />
             ) : (
-              <Navigate to={defaultRedirectPath} replace />
+              <Navigate to={redirectAfterAuth} replace />
             )
           }
         />
