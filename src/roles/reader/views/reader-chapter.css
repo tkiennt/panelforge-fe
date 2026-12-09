@@ -1,0 +1,98 @@
+.pf-chapter-reader {
+  --chapter-gutter: clamp(0.35rem, 1.7vw, 1.25rem);
+  --chapter-control: #272223;
+  --chapter-control-hover: #373031;
+  --chapter-control-text: #faf6f3;
+}
+
+.pf-chapter-header {
+  padding-top: env(safe-area-inset-top);
+}
+
+.pf-chapter-footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pf-chapter-stage {
+  container-type: size;
+}
+
+.pf-chapter-page-frame {
+  padding: var(--chapter-gutter);
+}
+
+.pf-chapter-image {
+  max-width: calc(100cqw - 2 * var(--chapter-gutter));
+}
+
+.pf-chapter-fit-height {
+  width: auto;
+  max-height: calc(100cqh - 2 * var(--chapter-gutter));
+  object-fit: contain;
+}
+
+.pf-chapter-fit-width {
+  width: min(64rem, calc(100cqw - 2 * var(--chapter-gutter)));
+  height: auto;
+}
+
+.pf-chapter-settings {
+  width: min(19rem, calc(100vw - 1rem));
+  max-height: min(28rem, 73dvh);
+  overflow: auto;
+}
+
+.pf-chapter-show-controls {
+  top: max(0.5rem, env(safe-area-inset-top));
+  inset-inline-end: max(0.5rem, env(safe-area-inset-right));
+}
+
+.pf-chapter-zoom {
+  inset-block-end: calc(env(safe-area-inset-bottom) + 5rem);
+  inset-inline-end: 1rem;
+}
+
+.pf-chapter-page-button,
+.pf-chapter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pf-chapter-page-button {
+  justify-content: center;
+  min-width: 2.75rem;
+  padding-inline: 0.65rem;
+  background: var(--chapter-control);
+  color: var(--chapter-control-text);
+}
+
+.pf-chapter-option {
+  padding-inline: 0.65rem;
+  text-align: start;
+}
+
+.pf-chapter-option:hover,
+.pf-chapter-page-button:hover:not(:disabled),
+.pf-chapter-header button[aria-pressed='true'] {
+  background: var(--chapter-control-hover);
+  color: var(--chapter-control-text);
+}
+
+.pf-chapter-page-button:disabled {
+  opacity: 0.45;
+}
+
+.pf-chapter-option:focus-visible,
+.pf-chapter-page-button:focus-visible {
+  outline: 2px solid var(--color-studio-accent, #f97316);
+  outline-offset: 2px;
+}
+
+.pf-chapter-slider {
+  height: 1.2rem;
+}

@@ -16,6 +16,12 @@
   --reader-orange: #ff884c;
   --reader-primary: #ba3c0a;
   --reader-primary-hover: #9e2e08;
+  --reader-ribbon: #f59e0b;
+  --reader-ribbon-ink: #1c1917;
+  --reader-ribbon-hover: #1c19171a;
+  --reader-ribbon-selection: #fffefa;
+  --reader-ribbon-selection-ink: #92400e;
+  --reader-ribbon-shadow: 0 10px 24px -8px #1c191738;
   --reader-focus: #ed7437;
   --reader-glow: #5d322d;
   --reader-scrim-dark: #19151df5;
@@ -28,6 +34,11 @@
   --reader-gutter: clamp(0.875rem, 1.6vw, 1.5rem);
   --reader-gap: 1rem;
   --reader-rail-width: clamp(15.5rem, 23.5vw, 22rem);
+  --reader-motion-fast: 150ms;
+  --reader-motion-enter: 220ms;
+  --reader-motion-crossfade: 280ms;
+  --reader-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --reader-indicator-duration: 320ms;
 }
 
 .pf-reader-frame {
@@ -84,6 +95,8 @@
 .pf-reader-account {
   gap: 0.15rem;
   margin-left: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .pf-reader-account a {
   justify-content: center;
@@ -101,6 +114,8 @@
   min-width: 0;
   gap: 0.15rem;
   scrollbar-width: thin;
+  --reader-indicator-bg: var(--reader-control-selected);
+  --reader-indicator-radius: 999px;
 }
 
 .pf-reader-tabs [role='tab'] {
@@ -232,6 +247,22 @@
   display: flex;
   flex-direction: column;
   min-height: 24.75rem;
+  background: radial-gradient(ellipse at bottom right, var(--reader-glow), var(--reader-stage) 76%);
+}
+.pf-banner-wrap .pf-banner-backdrop {
+  opacity: 0;
+  transition: opacity var(--reader-motion-crossfade) var(--reader-motion-ease);
+}
+.pf-banner-wrap .pf-banner-backdrop[data-current='true'] {
+  opacity: 0.58;
+}
+.pf-banner-wrap .pf-banner-stage > .pf-banner-scrim {
+  background: linear-gradient(
+    90deg,
+    var(--reader-scrim-dark),
+    var(--reader-scrim-mid) 49%,
+    var(--reader-scrim-light)
+  );
 }
 .pf-banner-inner {
   display: grid;
@@ -249,11 +280,40 @@
   align-items: flex-start;
   gap: 0.85rem;
 }
+.pf-banner-stories,
+.pf-banner-cover {
+  display: grid;
+  min-width: 0;
+}
+.pf-banner-stories {
+  width: 100%;
+  align-items: center;
+}
+.pf-banner-story {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+.pf-banner-story,
+.pf-banner-cover-layer {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--reader-motion-crossfade) var(--reader-motion-ease),
+    visibility 0s linear var(--reader-motion-crossfade);
+}
+:is(.pf-banner-story, .pf-banner-cover-layer)[data-current='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
 
 .pf-banner-rank,
 .pf-banner-cta,
-.pf-banner-secondary,
-.pf-genre-btn {
+.pf-banner-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -349,7 +409,7 @@
   box-shadow: var(--reader-dark-shadow);
   transform: rotate(3deg);
 }
-.pf-banner-cover > div {
+.pf-banner-cover-layer > div {
   border-color: var(--reader-edge-dark);
   border-radius: inherit;
 }
@@ -389,8 +449,8 @@
   background: var(--reader-on-dark-muted);
 }
 .pf-banner-dot[aria-current='true']::before {
-  width: 0.85rem;
   background: var(--reader-orange);
+  transform: scaleX(1.85);
 }
 
 .pf-banner-rail {
@@ -432,6 +492,9 @@
 .pf-banner-rail-list {
   display: grid;
   gap: 0.3rem;
+  --reader-indicator-bg: var(--reader-control-selected);
+  --reader-indicator-edge: var(--reader-primary);
+  --reader-indicator-radius: 0.75rem;
 }
 .pf-banner-rail-item {
   display: grid;
@@ -488,36 +551,100 @@
 }
 
 .pf-genre-ribbon-outer {
+  display: flex;
+  justify-content: center;
   padding-block: 1rem 0.3rem;
 }
 .pf-genre-ribbon {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.75rem;
+  color: var(--reader-ribbon-ink);
+  background: var(--reader-ribbon);
+  box-shadow: var(--reader-ribbon-shadow);
+}
+.pf-genre-track {
+  position: relative;
   min-width: 0;
 }
+.pf-genre-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--reader-ribbon-selection-ink) transparent;
+}
+.pf-genre-list {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  width: max-content;
+  --reader-indicator-bg: var(--reader-ribbon-selection);
+  --reader-indicator-radius: 0.5rem;
+  /* Lucian UX/UI #417: only the highlight travels. Dampen the spring for a horizontal strip. */
+  --reader-indicator-duration: 420ms;
+  --reader-indicator-ease: cubic-bezier(0.3, 1.28, 0.5, 1);
+}
+.pf-genre-track::before,
+.pf-genre-track::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: 1.15rem;
+  opacity: 0;
+  pointer-events: none;
+}
+.pf-genre-track::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--reader-ribbon), transparent);
+}
+.pf-genre-track::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--reader-ribbon), transparent);
+}
+.pf-genre-track[data-more-start='true']::before,
+.pf-genre-track[data-more-end='true']::after {
+  opacity: 1;
+}
 .pf-genre-btn {
-  min-height: 2.45rem;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--reader-edge);
-  background: var(--reader-panel);
-  color: var(--reader-ink);
-  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.3rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 .pf-genre-btn:hover {
-  border-color: var(--reader-primary);
-  color: var(--reader-primary-hover);
+  background: var(--reader-ribbon-hover);
 }
 .pf-genre-btn[data-active='true'] {
-  color: var(--reader-on-dark);
-  background: var(--reader-primary);
-  border-color: var(--reader-primary);
+  color: var(--reader-ribbon-selection-ink);
+  background: var(--reader-ribbon-selection);
 }
-.pf-reader-home .pf-genre-btn {
-  box-shadow: var(--reader-dark-shadow);
+.pf-genre-check {
+  flex: none;
+  visibility: hidden;
+}
+.pf-genre-btn[aria-pressed='true'] .pf-genre-check {
+  visibility: visible;
+}
+.pf-genre-all-btn {
+  flex: none;
+  padding-inline: 1rem;
+  font-weight: 700;
+}
+.pf-genre-ribbon .pf-genre-btn:focus-visible {
+  outline: 2px solid var(--reader-ribbon-ink);
+  outline-offset: -2px;
 }
 .pf-save-error {
   padding-block: 0.6rem;
@@ -525,6 +652,12 @@
 }
 .pf-reader-main {
   padding-block: 1rem 2rem;
+}
+.pf-browse-results {
+  transition: opacity var(--reader-motion-fast) ease-out;
+}
+.pf-browse-results[aria-busy='true'] {
+  opacity: 0.72;
 }
 
 .pf-home-grid {
@@ -766,16 +899,6 @@
   .pf-banner-rail-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .pf-genre-ribbon {
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: 0.25rem;
-    scrollbar-width: thin;
-  }
-  .pf-genre-btn {
-    flex: none;
-  }
 }
 @media (max-width: 36rem) {
   .pf-reader-controls {
@@ -813,29 +936,16 @@
   .pf-banner-copy {
     display: contents;
   }
-  .pf-banner-copy > :not(.pf-banner-actions) {
-    grid-column: 1;
-  }
-  .pf-banner-copy .pf-banner-rank {
-    grid-row: 1;
-    justify-self: start;
-  }
-  .pf-banner-copy .pf-banner-title {
-    grid-row: 2;
-  }
-  .pf-banner-copy .pf-banner-meta-row {
-    grid-row: 3;
-  }
-  .pf-banner-copy .pf-banner-synopsis {
-    grid-row: 4;
+  .pf-banner-story {
+    gap: 0.65rem;
   }
   .pf-banner-copy .pf-banner-actions {
     grid-column: 1 / -1;
-    grid-row: 5;
+    grid-row: 2;
   }
   .pf-banner-cover {
     grid-column: 2;
-    grid-row: 1 / 5;
+    grid-row: 1;
   }
   .pf-banner-title {
     font-size: clamp(1.65rem, 6.5vw, 2.25rem);
@@ -869,10 +979,190 @@
   }
 }
 
+@keyframes pf-reader-enter {
+  from {
+    opacity: 0.58;
+    translate: 0 0.3rem;
+  }
+}
+
+@keyframes pf-reader-dissolve {
+  from {
+    opacity: 0.58;
+  }
+}
+
+@keyframes pf-reader-check-enter {
+  from {
+    opacity: 0;
+    scale: 0.65;
+  }
+}
+
+@keyframes pf-reader-progress-enter {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.pf-reader-selection {
+  position: relative;
+  isolation: isolate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-reader-selection[data-indicator-ready='true']::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: var(--reader-selection-width);
+    height: var(--reader-selection-height);
+    border: 1px solid var(--reader-indicator-edge, transparent);
+    border-radius: var(--reader-indicator-radius);
+    background-color: var(--reader-indicator-bg);
+    transform: translate(var(--reader-selection-x), var(--reader-selection-y));
+    pointer-events: none;
+    transition:
+      transform var(--reader-indicator-duration)
+        var(--reader-indicator-ease, var(--reader-motion-ease)),
+      width var(--reader-indicator-duration) var(--reader-indicator-ease, var(--reader-motion-ease)),
+      height var(--reader-indicator-duration)
+        var(--reader-indicator-ease, var(--reader-motion-ease));
+  }
+  .pf-reader-tabs[data-indicator-ready='true'] [aria-selected='true'],
+  .pf-banner-rail-list[data-indicator-ready='true'] [aria-current='true'],
+  .pf-genre-list[data-indicator-ready='true'] [aria-pressed='true'] {
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  .pf-reader-tab-panel:not([data-tab='home']),
+  .pf-browse-content,
+  .pf-reader-rank-list,
+  .pf-home-grid > .pf-home-panel,
+  .pf-genre-ribbon {
+    animation: pf-reader-enter var(--reader-motion-enter) var(--reader-motion-ease) backwards;
+  }
+  .pf-home-grid > .pf-home-panel:nth-child(2) {
+    animation-delay: 35ms;
+  }
+  .pf-home-grid > .pf-home-panel:nth-child(3) {
+    animation-delay: 70ms;
+  }
+  .pf-update-card {
+    animation: pf-reader-enter var(--reader-motion-enter) var(--reader-motion-ease) backwards;
+  }
+  .pf-update-card:nth-child(2) {
+    animation-delay: 22ms;
+  }
+  .pf-update-card:nth-child(3) {
+    animation-delay: 44ms;
+  }
+  .pf-update-card:nth-child(4) {
+    animation-delay: 66ms;
+  }
+
+  .pf-genre-btn[aria-pressed='true'] svg {
+    animation: pf-reader-check-enter var(--reader-motion-fast) var(--reader-motion-ease);
+  }
+  .pf-continue-info progress::-webkit-progress-value {
+    transform-origin: left center;
+    animation: pf-reader-progress-enter 450ms var(--reader-motion-ease) backwards;
+  }
+  .pf-continue-info progress::-moz-progress-bar {
+    transform-origin: left center;
+    animation: pf-reader-progress-enter 450ms var(--reader-motion-ease) backwards;
+  }
+
+  :is(
+    .pf-reader-tabs [role='tab'],
+    .pf-banner-cta,
+    .pf-banner-secondary,
+    .pf-banner-arrow,
+    .pf-banner-rail-link,
+    .pf-banner-rail-item,
+    .pf-banner-rail-num,
+    .pf-genre-btn,
+    .pf-update-card
+  ) {
+    transition:
+      background-color var(--reader-motion-fast) ease-out,
+      border-color var(--reader-motion-fast) ease-out,
+      color var(--reader-motion-fast) ease-out,
+      transform var(--reader-motion-fast) var(--reader-motion-ease);
+  }
+  .pf-banner-dot::before {
+    transition:
+      background-color var(--reader-motion-fast) ease-out,
+      transform var(--reader-motion-fast) var(--reader-motion-ease);
+  }
+  .pf-genre-track::before,
+  .pf-genre-track::after {
+    transition: opacity var(--reader-motion-fast) ease-out;
+  }
+  .pf-home-link svg {
+    transition: transform var(--reader-motion-fast) var(--reader-motion-ease);
+  }
+  :is(.pf-banner-cta, .pf-banner-secondary, .pf-banner-arrow, .pf-update-card):active:not(
+      :disabled
+    ) {
+    transform: scale(0.98);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pf-update-card:hover {
+    transform: translateY(-2px);
+  }
+  .pf-home-link:hover svg {
+    transform: translateX(2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf-reader-catalog *,
   .pf-reader-header * {
-    animation-duration: 0.01ms;
-    transition-duration: 0.01ms;
+    animation: none;
+  }
+  .pf-reader-catalog {
+    --reader-motion-crossfade: 180ms;
+  }
+  /* Allow short opacity and color feedback through the global reduced-motion duration cap. */
+  .pf-banner-wrap .pf-banner-backdrop,
+  .pf-browse-results {
+    transition-duration: var(--reader-motion-crossfade) !important;
+  }
+  .pf-banner-story,
+  .pf-banner-cover-layer {
+    transition-duration: var(--reader-motion-crossfade), 0s !important;
+  }
+  .pf-reader-tab-panel:not([data-tab='home']),
+  .pf-browse-content,
+  .pf-reader-rank-list,
+  .pf-genre-btn[aria-pressed='true'] svg {
+    animation: pf-reader-dissolve 180ms ease-out backwards;
+    animation-duration: var(--reader-motion-crossfade) !important;
+  }
+  :is(
+    .pf-reader-tabs [role='tab'],
+    .pf-banner-cta,
+    .pf-banner-secondary,
+    .pf-banner-arrow,
+    .pf-banner-rail-item,
+    .pf-banner-rail-num,
+    .pf-genre-btn,
+    .pf-update-card
+  ) {
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      color 140ms ease-out;
+    transition-duration: 140ms !important;
+  }
+  .pf-reader-catalog img:not(.pf-banner-backdrop) {
+    scale: none;
+    transition: none;
   }
 }

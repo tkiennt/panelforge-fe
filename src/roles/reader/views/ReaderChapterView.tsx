@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns,
+  Eye,
+  EyeOff,
   Keyboard,
   ListOrdered,
   Lock,
@@ -17,8 +19,9 @@ import {
   MoveVertical,
   RefreshCw,
   Rows,
+  SlidersHorizontal,
 } from 'lucide-react';
-import { Spinner } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import {
   catalogService,
   resolveCatalogImageUrl,
@@ -27,7 +30,6 @@ import {
   type PublicPageReadDto,
 } from '@/services/catalog.service';
 import { readerLibraryService } from '@/services/readerLibrary.service';
-import { userService } from '@/services/user.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { useContentLanguageName } from '@/services/language.service';
 import { useTranslation } from '@/lib/i18n';
@@ -35,13 +37,14 @@ import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditi
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
 import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { catalogBackPath, catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { ORIGINAL_READER_LANGUAGE, readReaderLanguage } from '../readerLanguage';
+import './reader-chapter.css';
 
 type ViewMode = 'single' | 'vertical';
 type FitMode = 'height' | 'width';
 
 const VIEW_MODE_KEY = 'reader_view_mode';
 const FIT_MODE_KEY = 'reader_fit_mode';
-const LANG_KEY = 'preferred_reading_language';
 const PROGRESS_SAVE_DELAY_MS = 1000;
 const PRELOAD_AHEAD = 2;
 
@@ -133,14 +136,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const requestedPage = Number(searchParams.get('page'));
   const pageParam = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  const [readingLang, setReadingLang] = useState<string>(() => {
-    if (langParam) return langParam;
-    try {
-      return localStorage.getItem(LANG_KEY) || 'vi';
-    } catch {
-      return 'vi';
-    }
-  });
+  const readingLang = langParam?.trim().toLowerCase() || readReaderLanguage();
   const [data, setData] = useState<PublicChapterReadDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -153,21 +149,26 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   );
   const [chromeVisible, setChromeVisible] = useState(true);
   const [showEnd, setShowEnd] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [unlockTarget, setUnlockTarget] = useState<(UnlockTarget & { page: number }) | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const settingsToggleRef = useRef<HTMLButtonElement>(null);
+  const hideControlsRef = useRef<HTMLButtonElement>(null);
+  const showControlsRef = useRef<HTMLButtonElement>(null);
+  const restoreControlsFocus = useRef(false);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
   /** Trang cần cuộn tới sau khi vẽ xong chế độ cuộn dọc (tiếp tục đọc / kéo thanh trang). */
   const pendingScrollIndex = useRef<number | null>(null);
   const tRef = useRef(t);
   tRef.current = t;
   const loadedKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (langParam) setReadingLang(langParam);
-  }, [langParam]);
+  const loadedChapterId = useRef<string | null>(null);
 
   // ─── Tải chương ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -180,20 +181,39 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
 
     catalogService
       .getPublicChapter(chapterId, readingLang)
+      .catch((cause: unknown) => {
+        if (
+          mounted &&
+          readingLang !== ORIGINAL_READER_LANGUAGE &&
+          cause instanceof Error &&
+          'code' in cause &&
+          cause.code === 'EDITION_NOT_PUBLISHED'
+        ) {
+          return catalogService.getPublicChapter(chapterId, ORIGINAL_READER_LANGUAGE);
+        }
+        throw cause;
+      })
       .then((res) => {
         if (!mounted) return;
         setData(res);
         // Mở khóa xong (reloadKey) thì giữ nguyên trang và chế độ đang đọc.
         if (isNewChapter) {
           loadedKey.current = key;
+          const sameChapter = loadedChapterId.current === chapterId;
+          loadedChapterId.current = chapterId;
           const savedMode = readPref<ViewMode>(VIEW_MODE_KEY, ['single', 'vertical']);
-          const mode: ViewMode =
-            res.readingDirection === 'Vertical' ? 'vertical' : (savedMode ?? 'single');
+          const mode: ViewMode = sameChapter
+            ? viewMode
+            : res.readingDirection === 'Vertical'
+              ? 'vertical'
+              : (savedMode ?? 'single');
           const match = res.pages.findIndex((page) => page.pageNumber >= pageParam);
           const start = match < 0 ? Math.max(res.pages.length - 1, 0) : match;
           setViewMode(mode);
           setCurrentPageIndex(start);
           setShowEnd(false);
+          setShowSettings(false);
+          setShowShortcuts(false);
           setChromeVisible(true);
           pendingScrollIndex.current = mode === 'vertical' ? start : null;
           if (mode === 'single' && scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -255,18 +275,18 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   // Một lượt đọc cho mỗi (chương, ngôn ngữ) đọc được (BR-32).
   const viewedKeys = useRef(new Set<string>());
   useEffect(() => {
-    if (!data || data.isUnlocked === false) return;
-    const language = data.language ?? readingLang;
-    const key = `${data.id}|${language}`;
-    if (viewedKeys.current.has(key)) return;
-    viewedKeys.current.add(key);
-    catalogService.recordChapterView(data.id, language).catch(() => undefined);
-  }, [data, readingLang]);
+    if (!data || loadedKey.current !== `${chapterId}|${readingLang}` || data.isUnlocked === false)
+      return;
+    const viewKey = `${data.id}|${activeLang}`;
+    if (viewedKeys.current.has(viewKey)) return;
+    viewedKeys.current.add(viewKey);
+    catalogService.recordChapterView(data.id, activeLang).catch(() => undefined);
+  }, [data, readingLang, chapterId, activeLang]);
 
   // Beacon đọc: tỷ lệ đọc hết, thời gian đọc, nền tảng (RDR-03).
   useReadHeartbeat({
     chapterId: data?.id,
-    language: data?.language ?? readingLang,
+    language: activeLang,
     pageIndex: currentPageIndex,
     totalPages: data?.pages.length ?? 0,
     enabled: !loading && !!data && data.pages.length > 0,
@@ -294,14 +314,24 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           chapterNumber: data.chapterNumber,
           lastPageNumber: page?.pageNumber ?? currentPageIndex + 1,
           totalPages: data.pages.length,
-          language: data.language ?? data.currentLanguage ?? readingLang,
+          language: activeLang,
           readAt,
         })
         .catch(() => undefined);
     };
     const timer = window.setTimeout(flushProgress, PROGRESS_SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [isSignedIn, loading, error, data, chapterId, currentPageIndex, readingLang, flushProgress]);
+  }, [
+    isSignedIn,
+    loading,
+    error,
+    data,
+    chapterId,
+    currentPageIndex,
+    readingLang,
+    activeLang,
+    flushProgress,
+  ]);
 
   const totalPages = data?.pages.length ?? 0;
   const isRTL = data?.readingDirection === 'RightToLeft';
@@ -315,23 +345,27 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const goToChapter = useCallback(
     (target: PublicChapterDto | null) => {
       if (!target) return;
-      navigate(catalogReadPath(target.id, { lang: activeLang }), { state: { catalogBackTo } });
+      navigate(catalogReadPath(target.id, { lang: readingLang }), { state: { catalogBackTo } });
     },
-    [navigate, activeLang, catalogBackTo],
+    [navigate, readingLang, catalogBackTo],
   );
 
   const backToSeries = useCallback(() => {
     if (seriesId) {
-      navigate(catalogSeriesPath(seriesId), { replace: true, state: { catalogBackTo } });
+      navigate(catalogSeriesPath(seriesId, readingLang), {
+        replace: true,
+        state: { catalogBackTo },
+      });
     } else {
       navigate(catalogBackTo, { replace: true });
     }
-  }, [navigate, seriesId, catalogBackTo]);
+  }, [navigate, seriesId, readingLang, catalogBackTo]);
 
   // ─── Điều hướng trang ───────────────────────────────────────────────────
   const scrollToPage = useCallback((index: number, smooth = true) => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     pageRefs.current[index]?.scrollIntoView?.({
-      behavior: smooth ? 'smooth' : 'auto',
+      behavior: smooth && !reduced ? 'smooth' : 'auto',
       block: 'start',
     });
   }, []);
@@ -369,11 +403,36 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const flipLeft = isRTL ? handleNext : handlePrev;
   const flipRight = isRTL ? handlePrev : handleNext;
 
+  const toggleControls = (restoreFocus = false) => {
+    restoreControlsFocus.current = restoreFocus;
+    setShowSettings(false);
+    setShowShortcuts(false);
+    setChromeVisible((visible) => !visible);
+  };
+
+  useLayoutEffect(() => {
+    if (!restoreControlsFocus.current) return;
+    restoreControlsFocus.current = false;
+    (chromeVisible ? hideControlsRef.current : showControlsRef.current)?.focus();
+  }, [chromeVisible]);
+
+  useEffect(() => {
+    if (!showSettings) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!settingsRef.current?.contains(event.target as Node)) {
+        setShowSettings(false);
+        setShowShortcuts(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [showSettings]);
+
   // Xem trước ảnh các trang kế tiếp để lật không phải chờ.
   useEffect(() => {
     if (!ready || viewMode !== 'single' || !data) return;
-    for (let i = 1; i <= PRELOAD_AHEAD; i++) {
-      const url = pageUrl(data.pages[currentPageIndex + i]?.imageUrl, activeLang);
+    for (const offset of [-1, 1, PRELOAD_AHEAD]) {
+      const url = pageUrl(data.pages[currentPageIndex + offset]?.imageUrl, activeLang);
       if (url) new Image().src = url;
     }
   }, [ready, viewMode, data, currentPageIndex, activeLang]);
@@ -388,27 +447,17 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     restoredScrollTop.current = viewport.scrollTop;
   }, [ready, viewMode, data, scrollToPage]);
 
-  // Cuộn dọc: cuộn xuống ẩn thanh công cụ, cuộn lên hiện lại.
-  const lastScrollTop = useRef(0);
   const handleScroll = () => {
     const viewport = scrollRef.current;
     if (!ready || viewMode !== 'vertical' || !viewport) return;
     const top = viewport.scrollTop;
-    if (top === restoredScrollTop.current) {
-      lastScrollTop.current = top;
-      return;
-    }
+    if (top === restoredScrollTop.current) return;
     restoredScrollTop.current = null;
     const center = viewport.getBoundingClientRect().top + viewport.clientHeight / 2;
     const index = pageRefs.current
       .slice(0, totalPages)
       .findIndex((page) => (page?.getBoundingClientRect().bottom ?? 0) > center);
     if (index >= 0) setCurrentPageIndex(index);
-    const delta = top - lastScrollTop.current;
-    if (Math.abs(delta) > 24) {
-      setChromeVisible(delta < 0 || top < 80);
-      lastScrollTop.current = top;
-    }
   };
 
   const changeViewMode = (mode: ViewMode) => {
@@ -422,19 +471,6 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const changeFitMode = (mode: FitMode) => {
     setFitMode(mode);
     writePref(FIT_MODE_KEY, mode);
-  };
-
-  const changeLanguage = (code: string) => {
-    setReadingLang(code);
-    writePref(LANG_KEY, code);
-    userService.updateReadingLanguage(code).catch(() => undefined);
-    navigate(
-      catalogReadPath(chapterId, { lang: code, page: data?.pages[currentPageIndex]?.pageNumber }),
-      {
-        replace: true,
-        state: { catalogBackTo },
-      },
-    );
   };
 
   useEffect(() => {
@@ -451,21 +487,31 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   // ─── Phím tắt ───────────────────────────────────────────────────────────
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (unlockTarget || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (unlockTarget || showEnd || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       const key = e.key;
       if (key === 'Escape') {
         if (showShortcuts) setShowShortcuts(false);
-        else if (showEnd) setShowEnd(false);
+        else if (showSettings) {
+          setShowSettings(false);
+          settingsToggleRef.current?.focus();
+        } else if (!chromeVisible) toggleControls(true);
+        else if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
         else if (!document.fullscreenElement) backToSeries();
         return;
       }
+      if (showSettings || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (key === ' ' && (tag === 'BUTTON' || tag === 'A')) return;
       if (key === 'f' || key === 'F') return toggleFullscreen();
       if (key === 'v' || key === 'V')
         return changeViewMode(viewMode === 'single' ? 'vertical' : 'single');
-      if (key === 'h' || key === 'H') return setChromeVisible((v) => !v);
-      if (key === '?') return setShowShortcuts((v) => !v);
+      if (key === 'h' || key === 'H') return toggleControls(true);
+      if (key === '?') {
+        setChromeVisible(true);
+        setShowSettings(true);
+        setShowShortcuts(true);
+        return;
+      }
       if (key === '[') return goToChapter(prevChapter);
       if (key === ']') return goToChapter(nextChapter);
       if (viewMode !== 'single' || !ready) return;
@@ -550,17 +596,23 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const endCard = (inline: boolean) =>
     data && (
       <div
-        className={`mx-auto w-full max-w-md rounded-2xl border border-stone-800 bg-stone-900/95 p-6 text-center shadow-2xl ${
-          inline ? 'my-10' : ''
-        }`}
+        className={
+          inline
+            ? 'mx-auto my-10 w-full max-w-md rounded-2xl border border-stone-800 bg-stone-900/95 p-6 text-center shadow-2xl'
+            : 'text-center'
+        }
       >
-        <p className='text-xs font-semibold text-studio-accent'>{data.seriesTitle}</p>
-        <h2 className='mt-1 font-serif text-2xl font-bold text-white'>
-          {t('workspace.reader.readerPage.endTitle', { number: data.chapterNumber })}
-        </h2>
+        {inline && (
+          <>
+            <p className='text-xs font-semibold text-studio-accent'>{data.seriesTitle}</p>
+            <h2 className='mt-1 font-serif text-2xl font-bold text-white'>
+              {t('workspace.reader.readerPage.endTitle', { number: data.chapterNumber })}
+            </h2>
+          </>
+        )}
         <ChapterRatingStars
           chapterId={data.id}
-          language={data.language ?? readingLang}
+          language={activeLang}
           isSignedIn={isSignedIn}
           onLogin={onLogin}
         />
@@ -608,7 +660,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     );
 
   const iconBtn =
-    'grid size-9 shrink-0 place-items-center rounded-lg text-stone-300 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-30';
+    'grid size-10 shrink-0 place-items-center rounded-lg text-stone-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-30';
   const chapterSelect = chapters.length > 0 && (
     <label className='relative min-w-0'>
       <span className='sr-only'>{t('workspace.reader.readerPage.chapterSelect')}</span>
@@ -657,11 +709,27 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     </div>
   );
 
-  const languageList = data?.languages ?? data?.availableLanguages ?? [];
+  const unavailableEdition = !loading && !!data && readingLang !== activeLang;
   const currentPage = data?.pages[currentPageIndex];
   const currentPageUrl = pageUrl(currentPage?.imageUrl, activeLang);
-  const progressPercent = totalPages > 0 ? ((currentPageIndex + 1) / totalPages) * 100 : 0;
-  const chromeClass = chromeVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none opacity-0';
+  const pageLabel = t('workspace.reader.catalog.pageOf', {
+    page: currentPageIndex + 1,
+    total: totalPages,
+  });
+  const nextPageLabel =
+    currentPageIndex === totalPages - 1 && data
+      ? t('workspace.reader.readerPage.endTitle', { number: data.chapterNumber })
+      : t('workspace.reader.catalog.nextPage');
+  const modeLabel = t(
+    viewMode === 'single'
+      ? 'common.modals.chapterReader.switchVerticalTitle'
+      : 'common.modals.chapterReader.switchSingleTitle',
+  );
+  const fitLabel = t(
+    fitMode === 'height'
+      ? 'common.modals.chapterReader.fitWidthTitle'
+      : 'common.modals.chapterReader.fitHeightTitle',
+  );
 
   const shortcuts: [string, string][] = [
     [isRTL ? '→ / ←' : '← / →', t('workspace.reader.readerPage.shortcutFlip')],
@@ -674,181 +742,180 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   ];
 
   return (
-    <div className='fixed inset-x-0 inset-y-0 z-0 select-none bg-canvas-deep text-paper-canvas'>
-      {/* Thanh tiến độ đọc luôn hiển thị */}
-      <div
-        className='fixed inset-x-0 top-0 z-50 h-0.5 bg-white/10'
-        role='progressbar'
-        aria-label={t('workspace.reader.readerPage.progress')}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progressPercent)}
-      >
-        <div
-          className={`h-full w-full bg-studio-accent transition-transform duration-300 motion-reduce:transition-none ${isRTL ? 'origin-right' : 'origin-left'}`}
-          style={{ transform: `scaleX(${ready ? progressPercent / 100 : 0})` }}
-        />
-      </div>
-
-      {/* Header */}
-      <header
-        className={`fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-canvas-deep/95 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${chromeClass} ${
-          chromeVisible ? '' : '-translate-y-full'
-        }`}
-      >
-        <div className='flex h-14 items-center gap-2 px-2 sm:px-4'>
-          <button
-            type='button'
-            onClick={backToSeries}
-            className={iconBtn}
-            title={`${t('workspace.reader.readerPage.backToSeries')} (Esc)`}
-            aria-label={t('workspace.reader.readerPage.backToSeries')}
-          >
-            <ArrowLeft className='w-5 h-5' />
-          </button>
-          <div className='min-w-0 flex-1'>
-            {seriesId ? (
-              <Link
-                to={catalogSeriesPath(seriesId)}
-                replace
-                state={{ catalogBackTo }}
-                className='block truncate text-sm font-bold text-white hover:text-orange-300'
-              >
-                {data?.seriesTitle}
-              </Link>
-            ) : (
-              <p className='truncate text-sm font-bold text-white'>
-                {t('common.modals.chapterReader.loadingSeries')}
-              </p>
-            )}
-            <p className='truncate font-mono text-xs text-stone-400'>
-              {data
-                ? t('common.modals.chapterReader.chapterLabel', { number: data.chapterNumber })
-                : ''}
-              {data?.title ? ` · ${data.title}` : ''}
-              {data && (
-                <span className='ml-2 rounded bg-white/10 px-1.5 py-px text-xs text-stone-300'>
-                  {languageName(activeLang)}
-                </span>
-              )}
-            </p>
-          </div>
-
-          <div className='hidden md:block'>{chapterNav}</div>
-
-          <div className='flex shrink-0 items-center gap-1'>
-            {languageList.length > 1 && (
-              <label>
-                <span className='sr-only'>{t('workspace.reader.catalog.contentLanguage')}</span>
-                <select
-                  value={activeLang}
-                  onChange={(e) => changeLanguage(e.target.value)}
-                  className='h-9 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2 text-xs text-paper-canvas hover:bg-white/10 focus:border-studio-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+    <div className='pf-chapter-reader fixed inset-x-0 inset-y-0 z-0 flex select-none flex-col bg-canvas-deep text-paper-canvas'>
+      {chromeVisible ? (
+        <header className='pf-chapter-header relative z-40 shrink-0 border-b border-white/10 bg-canvas-deep'>
+          <div className='flex min-h-14 items-center gap-1.5 px-2 sm:gap-3 sm:px-4'>
+            <button
+              type='button'
+              onClick={backToSeries}
+              className={iconBtn}
+              aria-label={t('workspace.reader.readerPage.backToSeries')}
+              title={t('workspace.reader.readerPage.backToSeries')}
+            >
+              <ArrowLeft size={20} aria-hidden='true' />
+            </button>
+            <div className='min-w-0 flex-1'>
+              {seriesId ? (
+                <Link
+                  to={catalogSeriesPath(seriesId, readingLang)}
+                  replace
+                  state={{ catalogBackTo }}
+                  className='block truncate text-sm font-bold text-white hover:text-orange-300'
                 >
-                  {languageList.map((l) => (
-                    <option key={l.language} value={l.language} className='bg-stone-900'>
-                      {languageName(l.language)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {ready && viewMode === 'single' && (
+                  {data?.seriesTitle}
+                </Link>
+              ) : (
+                <p className='truncate text-sm font-bold text-white'>
+                  {t('common.modals.chapterReader.loadingSeries')}
+                </p>
+              )}
+              {data && (
+                <p className='truncate text-xs text-stone-400'>
+                  {t('common.modals.chapterReader.chapterLabel', { number: data.chapterNumber })}
+                  {data.title ? ' · ' + data.title : ''}
+                </p>
+              )}
+            </div>
+            {ready && (
               <button
                 type='button'
-                onClick={() => changeFitMode(fitMode === 'height' ? 'width' : 'height')}
+                onClick={() => changeViewMode(viewMode === 'single' ? 'vertical' : 'single')}
                 className={iconBtn}
-                title={
-                  fitMode === 'height'
-                    ? t('common.modals.chapterReader.fitWidthTitle')
-                    : t('common.modals.chapterReader.fitHeightTitle')
-                }
-                aria-label={
-                  fitMode === 'height'
-                    ? t('common.modals.chapterReader.fitWidthTitle')
-                    : t('common.modals.chapterReader.fitHeightTitle')
-                }
+                title={modeLabel}
+                aria-label={modeLabel}
+                aria-pressed={viewMode === 'vertical'}
               >
-                {fitMode === 'height' ? (
-                  <MoveVertical className='w-4 h-4' />
+                {viewMode === 'single' ? (
+                  <Rows size={18} aria-hidden='true' />
                 ) : (
-                  <MoveHorizontal className='w-4 h-4' />
+                  <Columns size={18} aria-hidden='true' />
                 )}
               </button>
             )}
             <button
               type='button'
-              onClick={() => changeViewMode(viewMode === 'single' ? 'vertical' : 'single')}
-              className={`${iconBtn} ${viewMode === 'vertical' ? '!bg-orange-600 !text-white' : ''}`}
-              title={`${
-                viewMode === 'single'
-                  ? t('common.modals.chapterReader.switchVerticalTitle')
-                  : t('common.modals.chapterReader.switchSingleTitle')
-              } (V)`}
-              aria-label={
-                viewMode === 'single'
-                  ? t('common.modals.chapterReader.switchVerticalTitle')
-                  : t('common.modals.chapterReader.switchSingleTitle')
-              }
-              aria-pressed={viewMode === 'vertical'}
-            >
-              {viewMode === 'single' ? (
-                <Rows className='w-4 h-4' />
-              ) : (
-                <Columns className='w-4 h-4' />
-              )}
-            </button>
-            <button
-              type='button'
-              onClick={toggleFullscreen}
+              ref={hideControlsRef}
               className={iconBtn}
-              title={`${t('common.modals.chapterReader.fullscreen')} (F)`}
-              aria-label={t('common.modals.chapterReader.fullscreen')}
+              onClick={() => toggleControls(true)}
+              aria-label={t('workspace.reader.readerPage.hideControls')}
+              title={t('workspace.reader.readerPage.hideControls')}
             >
-              {isFullscreen ? <Minimize2 className='w-4 h-4' /> : <Maximize2 className='w-4 h-4' />}
+              <EyeOff size={18} aria-hidden='true' />
             </button>
-            <div className='relative hidden sm:block'>
+            <div className='relative' ref={settingsRef}>
               <button
                 type='button'
-                onClick={() => setShowShortcuts((v) => !v)}
+                ref={settingsToggleRef}
                 className={iconBtn}
-                title={`${t('workspace.reader.readerPage.shortcuts')} (?)`}
-                aria-label={t('workspace.reader.readerPage.shortcuts')}
-                aria-expanded={showShortcuts}
+                onClick={() => {
+                  setShowSettings((value) => !value);
+                  setShowShortcuts(false);
+                }}
+                aria-label={t('workspace.reader.readerPage.settings')}
+                title={t('workspace.reader.readerPage.settings')}
+                aria-expanded={showSettings}
+                aria-controls={showSettings ? 'pf-chapter-settings' : undefined}
               >
-                <Keyboard className='w-4 h-4' />
+                <SlidersHorizontal size={18} aria-hidden='true' />
               </button>
-              {showShortcuts && (
-                <div className='absolute right-0 top-11 w-64 rounded-xl border border-white/10 bg-stone-900 p-3 shadow-2xl'>
-                  <p className='mb-2 text-xs font-semibold text-white'>
+              {showSettings && (
+                <section
+                  id='pf-chapter-settings'
+                  className='pf-chapter-settings absolute right-0 top-full mt-2 grid gap-3 rounded-xl border border-white/10 bg-stone-900 p-3 shadow-2xl'
+                  aria-label={t('workspace.reader.readerPage.settings')}
+                >
+                  {chapters.length > 0 && (
+                    <div className='grid gap-1'>
+                      <span className='text-xs text-stone-300'>
+                        {t('workspace.reader.readerPage.chapterSelect')}
+                      </span>
+                      {chapterNav}
+                    </div>
+                  )}
+                  {ready && viewMode === 'single' && (
+                    <button
+                      type='button'
+                      className='pf-chapter-option'
+                      onClick={() => changeFitMode(fitMode === 'height' ? 'width' : 'height')}
+                    >
+                      {fitMode === 'height' ? (
+                        <MoveHorizontal size={16} aria-hidden='true' />
+                      ) : (
+                        <MoveVertical size={16} aria-hidden='true' />
+                      )}
+                      {fitLabel}
+                    </button>
+                  )}
+                  <button type='button' className='pf-chapter-option' onClick={toggleFullscreen}>
+                    {isFullscreen ? (
+                      <Minimize2 size={16} aria-hidden='true' />
+                    ) : (
+                      <Maximize2 size={16} aria-hidden='true' />
+                    )}
+                    {t('common.modals.chapterReader.fullscreen')}
+                  </button>
+                  <button
+                    type='button'
+                    className='pf-chapter-option'
+                    onClick={() => setShowShortcuts((value) => !value)}
+                    aria-expanded={showShortcuts}
+                  >
+                    <Keyboard size={16} aria-hidden='true' />
                     {t('workspace.reader.readerPage.shortcuts')}
-                  </p>
-                  <dl className='space-y-1.5'>
-                    {shortcuts.map(([keys, label]) => (
-                      <div key={keys} className='flex items-center justify-between gap-3 text-xs'>
-                        <dt className='text-stone-400'>{label}</dt>
-                        <dd>
-                          <kbd className='rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-xs text-stone-200'>
-                            {keys}
-                          </kbd>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+                  </button>
+                  {showShortcuts && (
+                    <dl className='space-y-1.5 border-t border-white/10 pt-3'>
+                      {shortcuts.map(([keys, label]) => (
+                        <div key={keys} className='flex items-center justify-between gap-3 text-xs'>
+                          <dt className='text-stone-300'>{label}</dt>
+                          <dd>
+                            <kbd className='whitespace-nowrap rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-stone-200'>
+                              {keys}
+                            </kbd>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </section>
               )}
             </div>
           </div>
-        </div>
-      </header>
+          {unavailableEdition && (
+            <p
+              role='status'
+              className='border-t border-white/10 px-3 py-1.5 text-xs text-stone-300'
+            >
+              {t('workspace.reader.readerPage.editionFallback', {
+                requested: languageName(readingLang),
+                current: languageName(activeLang),
+              })}
+            </p>
+          )}
+        </header>
+      ) : (
+        <button
+          type='button'
+          ref={showControlsRef}
+          onClick={() => toggleControls(true)}
+          className={
+            'pf-chapter-show-controls absolute z-40 border border-white/15 bg-canvas-deep/90 shadow-lg ' +
+            iconBtn
+          }
+          aria-label={t('workspace.reader.readerPage.showControls')}
+          title={t('workspace.reader.readerPage.showControls')}
+        >
+          <Eye size={18} aria-hidden='true' />
+        </button>
+      )}
 
-      {/* Vùng đọc */}
-      <div
+      <main
         ref={scrollRef}
         onScroll={handleScroll}
-        className='custom-scrollbar h-full w-full overflow-auto'
+        className='pf-chapter-stage custom-scrollbar min-h-0 w-full flex-1 overflow-auto'
       >
-        {loading && !data && (
+        {loading && (
           <div className='flex h-full flex-col items-center justify-center gap-3 text-stone-400'>
             <Spinner size='xl' tone='brand' />
             <span className='font-mono text-xs'>
@@ -893,10 +960,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           </div>
         )}
 
-        {/* Lật trang */}
         {ready && viewMode === 'single' && (
-          <div className='flex min-h-full'>
-            <div className='relative m-auto py-2'>
+          <div className='pf-chapter-page-frame flex min-h-full'>
+            <div className='relative m-auto'>
               {currentPageUrl ? (
                 <TransformWrapper
                   key={currentPageUrl}
@@ -906,30 +972,53 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                   centerOnInit
                   wheel={{ step: 0.1, activationKeys: ['Control'] }}
                   doubleClick={{ mode: 'toggle' }}
-                  panning={{ disabled: false }}
                 >
                   {({ resetTransform, state }) => (
-                    <div className='relative'>
-                      <TransformComponent
-                        wrapperClass='!w-auto !h-auto max-w-[100vw]'
-                        contentClass='flex items-center justify-center'
+                    <div>
+                      <div
+                        onTouchStart={(event) => {
+                          const point = event.touches[0];
+                          swipeStart.current =
+                            event.touches.length === 1 && state.scale === 1 && point
+                              ? { x: point.clientX, y: point.clientY }
+                              : null;
+                        }}
+                        onTouchCancel={() => {
+                          swipeStart.current = null;
+                        }}
+                        onTouchEnd={(event) => {
+                          const start = swipeStart.current;
+                          const point = event.changedTouches[0];
+                          swipeStart.current = null;
+                          if (!start || !point || event.touches.length || state.scale !== 1) return;
+                          const dx = point.clientX - start.x;
+                          const dy = point.clientY - start.y;
+                          if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+                          if (dx > 0) flipLeft();
+                          else flipRight();
+                        }}
                       >
-                        <ReaderPageImage
-                          src={currentPageUrl}
-                          alt={t('common.modals.chapterReader.pageAlt', {
-                            number: currentPage?.pageNumber ?? currentPageIndex + 1,
-                          })}
-                          draggable={false}
-                          className={`block bg-studio-paper-pure shadow-2xl ${
-                            fitMode === 'height'
-                              ? 'max-h-[calc(100dvh-1rem)] w-auto max-w-[100vw] object-contain'
-                              : 'h-auto w-[min(64rem,100vw)]'
-                          }`}
-                        />
-                      </TransformComponent>
-
+                        <TransformComponent
+                          wrapperClass='!w-auto !h-auto'
+                          contentClass='flex items-center justify-center'
+                        >
+                          <ReaderPageImage
+                            src={currentPageUrl}
+                            alt={t('common.modals.chapterReader.pageAlt', {
+                              number: currentPage?.pageNumber ?? currentPageIndex + 1,
+                            })}
+                            draggable={false}
+                            className={
+                              'pf-chapter-image block bg-studio-paper-pure shadow-2xl ' +
+                              (fitMode === 'height'
+                                ? 'pf-chapter-fit-height'
+                                : 'pf-chapter-fit-width')
+                            }
+                          />
+                        </TransformComponent>
+                      </div>
                       {state.scale !== 1 && (
-                        <div className='fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-md border border-stone-700 bg-stone-900/90 px-2 py-1 font-mono text-xs text-white shadow-lg'>
+                        <div className='pf-chapter-zoom fixed z-30 flex items-center gap-2 rounded-md border border-stone-700 bg-stone-900/90 px-2 py-1 font-mono text-xs text-white shadow-lg'>
                           <span>{Math.round(state.scale * 100)}%</span>
                           <button
                             type='button'
@@ -940,73 +1029,21 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                           </button>
                         </div>
                       )}
-
-                      {state.scale === 1 && (
-                        <>
-                          <button
-                            type='button'
-                            onClick={flipLeft}
-                            className='absolute inset-y-0 left-0 z-10 w-1/3 cursor-w-resize'
-                            aria-label={t('common.modals.chapterReader.flipLeftAria')}
-                          />
-                          <button
-                            type='button'
-                            onClick={() => setChromeVisible((v) => !v)}
-                            className='absolute inset-y-0 left-1/3 z-10 w-1/3 cursor-pointer'
-                            aria-label={t('workspace.reader.readerPage.toggleChrome')}
-                          />
-                          <button
-                            type='button'
-                            onClick={flipRight}
-                            className='absolute inset-y-0 right-0 z-10 w-1/3 cursor-e-resize'
-                            aria-label={t('common.modals.chapterReader.flipRightAria')}
-                          />
-                        </>
-                      )}
                     </div>
                   )}
                 </TransformWrapper>
+              ) : isLockedPage(currentPage) ? (
+                lockedPanel(false, currentPage?.pageNumber ?? currentPageIndex + 1)
               ) : (
-                <div className='relative'>
-                  {isLockedPage(currentPage)
-                    ? lockedPanel(false, currentPage?.pageNumber ?? currentPageIndex + 1)
-                    : emptyPage(currentPage?.pageNumber ?? currentPageIndex + 1, false)}
-                  {!isLockedPage(currentPage) && (
-                    <>
-                      <button
-                        type='button'
-                        onClick={flipLeft}
-                        className='absolute inset-y-0 left-0 w-1/3'
-                        aria-label={t('common.modals.chapterReader.flipLeftAria')}
-                      />
-                      <button
-                        type='button'
-                        onClick={flipRight}
-                        className='absolute inset-y-0 right-0 w-1/3'
-                        aria-label={t('common.modals.chapterReader.flipRightAria')}
-                      />
-                    </>
-                  )}
-                </div>
+                emptyPage(currentPage?.pageNumber ?? currentPageIndex + 1, false)
               )}
             </div>
-
-            {showEnd && (
-              <div
-                role='dialog'
-                aria-modal='true'
-                className='fixed inset-x-0 inset-y-0 z-30 flex items-center justify-center bg-black/80 p-4'
-                onClick={(e) => e.target === e.currentTarget && setShowEnd(false)}
-              >
-                {endCard(false)}
-              </div>
-            )}
           </div>
         )}
 
         {/* Cuộn dọc (webtoon) */}
         {ready && viewMode === 'vertical' && (
-          <div className='mx-auto flex w-full max-w-3xl flex-col pb-28 pt-14'>
+          <div className='mx-auto flex w-full max-w-3xl flex-col'>
             {data.pages.map((p, i) => {
               const url = pageUrl(p.imageUrl, activeLang);
               return (
@@ -1016,8 +1053,6 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                   ref={(el) => {
                     pageRefs.current[i] = el;
                   }}
-                  onClick={() => setChromeVisible((v) => !v)}
-                  className='scroll-mt-14'
                 >
                   {url ? (
                     <ReaderPageImage
@@ -1037,55 +1072,85 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 </div>
               );
             })}
-            <div className='px-4'>{endCard(true)}</div>
+            <div ref={endRef} className='px-4'>
+              {endCard(true)}
+            </div>
           </div>
         )}
-      </div>
+      </main>
 
-      {/* Footer: thanh trang + chuyển chương */}
-      {ready && (
-        <footer
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-canvas-deep/95 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${chromeClass} ${
-            chromeVisible ? '' : 'translate-y-full'
-          }`}
-        >
-          <div className='mx-auto flex max-w-5xl items-center gap-3 px-3 py-2.5 sm:px-4'>
-            <div className='md:hidden'>{chapterNav}</div>
-            <div className='hidden items-center gap-1 md:flex'>
-              <button
-                type='button'
-                onClick={flipLeft}
-                className={iconBtn}
-                aria-label={t('common.modals.chapterReader.leftPageAria')}
+      {ready && chromeVisible && (
+        <footer className='pf-chapter-footer z-40 shrink-0 border-t border-white/10 bg-canvas-deep'>
+          <div
+            className='mx-auto grid max-w-4xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1.5 sm:gap-5 sm:px-4'
+            dir={isRTL ? 'rtl' : 'ltr'}
+          >
+            <button
+              type='button'
+              onClick={handlePrev}
+              disabled={currentPageIndex === 0 && !prevChapter}
+              className='pf-chapter-page-button'
+              aria-label={t('workspace.reader.catalog.prevPage')}
+            >
+              {isRTL ? (
+                <ChevronRight size={20} aria-hidden='true' />
+              ) : (
+                <ChevronLeft size={20} aria-hidden='true' />
+              )}
+              <span className='hidden sm:inline'>{t('workspace.reader.catalog.prevPage')}</span>
+            </button>
+            <div className='mx-auto grid w-full max-w-sm min-w-0 gap-0.5 text-center'>
+              <output
+                className='text-xs font-semibold tabular-nums text-stone-200'
+                aria-live='polite'
               >
-                <ChevronLeft className='w-4 h-4' />
-              </button>
+                {pageLabel}
+              </output>
+              <input
+                type='range'
+                min={0}
+                max={Math.max(totalPages - 1, 0)}
+                value={currentPageIndex}
+                onChange={(e) => goToPage(Number(e.target.value))}
+                disabled={totalPages <= 1}
+                aria-label={t('workspace.reader.readerPage.pageSlider')}
+                aria-valuetext={pageLabel}
+                className='pf-chapter-slider w-full min-w-0 cursor-pointer accent-studio-accent focus-visible:outline-2 focus-visible:outline-studio-accent'
+              />
             </div>
-            <input
-              type='range'
-              min={0}
-              max={Math.max(totalPages - 1, 0)}
-              value={currentPageIndex}
-              dir={isRTL ? 'rtl' : 'ltr'}
-              onChange={(e) => goToPage(Number(e.target.value))}
-              aria-label={t('workspace.reader.readerPage.pageSlider')}
-              className='h-1.5 min-w-0 flex-1 cursor-pointer accent-studio-accent'
-            />
-            <span className='shrink-0 font-mono text-xs tabular-nums text-stone-300'>
-              {currentPageIndex + 1} / {totalPages}
-            </span>
-            <div className='hidden items-center gap-1 md:flex'>
-              <button
-                type='button'
-                onClick={flipRight}
-                className={iconBtn}
-                aria-label={t('common.modals.chapterReader.rightPageAria')}
-              >
-                <ChevronRight className='w-4 h-4' />
-              </button>
-            </div>
+            <button
+              type='button'
+              onClick={() => {
+                if (viewMode === 'vertical' && currentPageIndex === totalPages - 1)
+                  endRef.current?.scrollIntoView({ block: 'nearest' });
+                else handleNext();
+              }}
+              className='pf-chapter-page-button'
+              aria-label={nextPageLabel}
+            >
+              <span className='hidden sm:inline'>{nextPageLabel}</span>
+              {isRTL ? (
+                <ChevronLeft size={20} aria-hidden='true' />
+              ) : (
+                <ChevronRight size={20} aria-hidden='true' />
+              )}
+            </button>
           </div>
         </footer>
+      )}
+
+      {ready && viewMode === 'single' && showEnd && (
+        <Modal
+          isOpen
+          size='sm'
+          title={t('workspace.reader.readerPage.endTitle', { number: data.chapterNumber })}
+          description={data.seriesTitle}
+          closeLabel={t('workspace.reader.readerPage.rereadLastPage')}
+          onClose={() => setShowEnd(false)}
+          className='border-stone-800 bg-stone-900 text-white [&>header]:border-stone-800 [&>header]:bg-stone-900 [&>header>button]:text-stone-300 [&>header>p]:text-stone-400'
+        >
+          {endCard(false)}
+        </Modal>
       )}
 
       <UnlockEditionModal

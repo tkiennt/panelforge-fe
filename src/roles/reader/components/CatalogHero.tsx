@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Bookmark,
@@ -8,18 +8,14 @@ import {
   ChevronRight,
   Eye,
   Flame,
-  LayoutGrid,
-  Moon,
   Pause,
   Play,
-  Search,
-  Sparkles,
-  Swords,
   Trophy,
 } from 'lucide-react';
 import { resolveCatalogImageUrl, type PublicSeriesDto } from '@/services/catalog.service';
 import { useTranslation } from '@/lib/i18n';
 import { SeriesCover } from '@/shared/components/SeriesCover';
+import { useReaderSelectionIndicator } from './useReaderSelectionIndicator';
 import './catalog-banner.css';
 
 interface CatalogHeroProps {
@@ -54,6 +50,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
   const count = items.length;
   const index = count ? slide % count : 0;
   const current = items[index];
+  const railRef = useReaderSelectionIndicator<HTMLOListElement>(current?.id ?? '');
   const hasWeeklyViews = (items[0]?.viewsLast7Days ?? 0) > 0;
   const featuredLabel = t(
     hasWeeklyViews
@@ -80,9 +77,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
 
   if (!current) return null;
   const go = (delta: number) => setSlide((value) => (value + delta + count) % count);
-  const backdrop = current.coverUrl ? resolveCatalogImageUrl(current.coverUrl) : undefined;
   const saved = savedIds?.includes(current.id);
-  const weeklyViews = current.viewsLast7Days ?? 0;
 
   return (
     <section
@@ -97,50 +92,71 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
       }}
     >
       <div className='pf-banner-stage'>
-        {backdrop && (
-          <img
-            key={current.id}
-            src={backdrop}
-            alt=''
-            className='pf-banner-backdrop'
-            onError={(event) => {
-              event.currentTarget.hidden = true;
-            }}
-          />
+        {items.map(
+          (item, i) =>
+            item.coverUrl && (
+              <img
+                key={item.id}
+                src={resolveCatalogImageUrl(item.coverUrl)}
+                alt=''
+                aria-hidden='true'
+                className='pf-banner-backdrop'
+                data-current={i === index}
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+              />
+            ),
         )}
         <div className='pf-banner-scrim' aria-hidden='true' />
         <div className='pf-banner-inner' aria-live={rotating ? 'off' : 'polite'}>
           <div className='pf-banner-copy'>
-            <span className='pf-banner-rank'>
-              <Flame size={16} aria-hidden='true' />
-              {hasWeeklyViews
-                ? t('workspace.reader.catalog.featuredRank', { rank: index + 1 })
-                : featuredLabel}
-            </span>
-            <h1 className='pf-banner-title'>{current.title}</h1>
-            <div className='pf-banner-meta-row'>
-              {current.genre && (
-                <span>
-                  <BookOpen size={15} aria-hidden='true' />
-                  {current.genre}
-                </span>
-              )}
-              <span>
-                <CalendarDays size={15} aria-hidden='true' />
-                {chapterLine(current)}
-              </span>
-              {weeklyViews > 0 && (
-                <span
-                  aria-label={t('workspace.reader.catalog.weeklyViews', {
-                    count: formatter.format(weeklyViews),
-                  })}
-                >
-                  <Eye size={15} aria-hidden='true' />
-                  {formatter.format(weeklyViews)}
-                </span>
-              )}
+            <div className='pf-banner-stories'>
+              {items.map((item, i) => {
+                const active = i === index;
+                const Heading = active ? 'h1' : 'h2';
+                const weeklyViews = item.viewsLast7Days ?? 0;
+                return (
+                  <div
+                    key={item.id}
+                    className='pf-banner-story'
+                    data-current={active}
+                    aria-hidden={!active}
+                  >
+                    <span className='pf-banner-rank'>
+                      <Flame size={16} aria-hidden='true' />
+                      {hasWeeklyViews
+                        ? t('workspace.reader.catalog.featuredRank', { rank: i + 1 })
+                        : featuredLabel}
+                    </span>
+                    <Heading className='pf-banner-title'>{item.title}</Heading>
+                    <div className='pf-banner-meta-row'>
+                      {item.genre && (
+                        <span>
+                          <BookOpen size={15} aria-hidden='true' />
+                          {item.genre}
+                        </span>
+                      )}
+                      <span>
+                        <CalendarDays size={15} aria-hidden='true' />
+                        {chapterLine(item)}
+                      </span>
+                      {weeklyViews > 0 && (
+                        <span
+                          aria-label={t('workspace.reader.catalog.weeklyViews', {
+                            count: formatter.format(weeklyViews),
+                          })}
+                        >
+                          <Eye size={15} aria-hidden='true' />
+                          {formatter.format(weeklyViews)}
+                        </span>
+                      )}
+                    </div>
+                    {item.synopsis && <p className='pf-banner-synopsis'>{item.synopsis}</p>}
+                  </div>
+                );
+              })}
             </div>
-            {current.synopsis && <p className='pf-banner-synopsis'>{current.synopsis}</p>}
             <div className='pf-banner-actions'>
               <button type='button' onClick={() => onRead(current.id)} className='pf-banner-cta'>
                 <Play size={16} aria-hidden='true' />
@@ -176,12 +192,16 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
             </div>
           </div>
           <div className='pf-banner-cover'>
-            <SeriesCover
-              key={current.id}
-              title={current.title}
-              coverUrl={current.coverUrl}
-              priority={index === 0}
-            />
+            {items.map((item, i) => (
+              <div
+                key={item.id}
+                className='pf-banner-cover-layer'
+                data-current={i === index}
+                aria-hidden={i !== index}
+              >
+                <SeriesCover title={item.title} coverUrl={item.coverUrl} priority={i === 0} />
+              </div>
+            ))}
           </div>
         </div>
 
@@ -246,7 +266,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
             <span className='sr-only'>{t('workspace.reader.catalog.tabRanking')}</span>
           </button>
         </div>
-        <ol className='pf-banner-rail-list'>
+        <ol ref={railRef} className='pf-banner-rail-list pf-reader-selection'>
           {items.map((item, i) => (
             <li key={item.id}>
               <button
@@ -276,59 +296,103 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
 
 interface GenreRibbonProps {
   genres: string[];
-  active?: string;
+  active: string;
   onSelect: (genre: string) => void;
   onBrowseAll: () => void;
-  className?: string;
 }
-
-const genreIcon = (genre: string) => {
-  if (/mystery|horror|kinh dị|bí ẩn/i.test(genre)) return Moon;
-  if (/fantasy|viễn tưởng/i.test(genre)) return Sparkles;
-  if (/action|kiếm hiệp|hành động/i.test(genre)) return Swords;
-  if (/strategy|chiến thuật/i.test(genre)) return Search;
-  return BookOpen;
-};
 
 export const GenreRibbon: React.FC<GenreRibbonProps> = ({
   genres,
   active,
   onSelect,
   onBrowseAll,
-  className = '',
 }) => {
   const { t } = useTranslation();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const selectedRef = useRef<HTMLLIElement>(null);
+  const genreIndicatorRef = useReaderSelectionIndicator<HTMLUListElement>(active);
+  const attachList = useCallback(
+    (list: HTMLUListElement | null) => {
+      listRef.current = list;
+      genreIndicatorRef(list);
+    },
+    [genreIndicatorRef],
+  );
+  const [edges, setEdges] = useState({ start: false, end: false });
+
+  useLayoutEffect(() => {
+    const viewport = scrollRef.current;
+    const list = listRef.current;
+    if (!viewport || !list) return;
+
+    const updateEdges = () => {
+      const start = viewport.scrollLeft > 1;
+      const end = viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - 1;
+      setEdges((previous) =>
+        previous.start === start && previous.end === end ? previous : { start, end },
+      );
+    };
+    const revealSelected = () => {
+      const selected = selectedRef.current;
+      if (selected) {
+        const viewportBounds = viewport.getBoundingClientRect();
+        const bounds = selected.getBoundingClientRect();
+        if (bounds.left < viewportBounds.left - 1) {
+          viewport.scrollLeft += bounds.left - viewportBounds.left;
+        } else if (bounds.right > viewportBounds.right + 1) {
+          viewport.scrollLeft += bounds.right - viewportBounds.right;
+        }
+      }
+      updateEdges();
+    };
+
+    revealSelected();
+    viewport.addEventListener('scroll', updateEdges, { passive: true });
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(viewport);
+    observer.observe(list);
+    return () => {
+      viewport.removeEventListener('scroll', updateEdges);
+      observer.disconnect();
+    };
+  }, [active, genres]);
+
   return (
-    <nav
-      className={`pf-genre-ribbon ${className}`}
-      aria-label={t('workspace.reader.catalog.exploreGenres')}
-    >
+    <nav className='pf-genre-ribbon' aria-label={t('workspace.reader.catalog.exploreGenres')}>
+      <div className='pf-genre-track' data-more-start={edges.start} data-more-end={edges.end}>
+        <div className='pf-genre-scroll' ref={scrollRef}>
+          <ul className='pf-genre-list pf-reader-selection' ref={attachList}>
+            {genres.map((genre) => {
+              const selected = active === genre;
+              return (
+                <li key={genre} ref={selected ? selectedRef : undefined}>
+                  <button
+                    type='button'
+                    onClick={() => onSelect(genre)}
+                    className='pf-genre-btn'
+                    data-active={selected}
+                    aria-pressed={selected}
+                  >
+                    <Check size={15} className='pf-genre-check' aria-hidden='true' />
+                    {genre}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
       <button
         type='button'
         onClick={onBrowseAll}
-        className='pf-genre-btn'
-        data-active={active === undefined || active === ''}
-        aria-pressed={active === undefined ? undefined : active === ''}
+        className='pf-genre-btn pf-genre-all-btn'
+        data-active={active === ''}
+        aria-pressed={active === ''}
       >
-        <LayoutGrid size={16} aria-hidden='true' />
+        <Check size={15} className='pf-genre-check' aria-hidden='true' />
         {t('workspace.reader.catalog.genreAll')}
       </button>
-      {genres.map((genre) => {
-        const Icon = genreIcon(genre);
-        return (
-          <button
-            key={genre}
-            type='button'
-            onClick={() => onSelect(genre)}
-            className='pf-genre-btn'
-            data-active={active === genre}
-            aria-pressed={active === undefined ? undefined : active === genre}
-          >
-            <Icon size={16} aria-hidden='true' />
-            {genre}
-          </button>
-        );
-      })}
     </nav>
   );
 };

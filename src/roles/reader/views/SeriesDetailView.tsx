@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Spinner } from '@/shared/ui/Spinner';
 import {
   ArrowDownUp,
@@ -24,7 +24,6 @@ import {
   type PublicChapterDto,
   type PublicSeriesDetailDto,
 } from '@/services/catalog.service';
-import { CONTENT_LANGUAGES } from '@/services/payment.service';
 import {
   readerLibraryService,
   type LibraryList,
@@ -36,32 +35,24 @@ import { Badge, EmptyState, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useReaderContext } from '../layout/readerContext';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
+import { readReaderLanguage, saveReaderLanguage } from '../readerLanguage';
 import '../components/catalog-banner.css';
 
 type ChapterOrder = 'newest' | 'oldest';
 
-const readSavedLanguage = (): string => {
-  try {
-    const saved = localStorage.getItem('preferred_reading_language');
-    return saved && CONTENT_LANGUAGES.includes(saved as (typeof CONTENT_LANGUAGES)[number])
-      ? saved
-      : 'vi';
-  } catch {
-    return 'vi';
-  }
-};
-
 /** Trang chi tiết bộ truyện của độc giả (`/catalog/series/:seriesId`). */
 export const SeriesDetailView: React.FC = () => {
   const { seriesId = '' } = useParams<{ seriesId: string }>();
-  const catalogBackTo = catalogBackPath(useLocation().state);
+  const { state: locationState } = useLocation();
+  const catalogBackTo = catalogBackPath(locationState);
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t, lang } = useTranslation();
   const { isSignedIn } = useReaderContext();
 
   const [series, setSeries] = useState<PublicSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [contentLang, setContentLang] = useState<string>(readSavedLanguage);
+  const contentLang = searchParams.get('lang')?.trim().toLowerCase() || readReaderLanguage();
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [order, setOrder] = useState<ChapterOrder>('newest');
@@ -135,12 +126,15 @@ export const SeriesDetailView: React.FC = () => {
   };
 
   const selectLanguage = (code: string) => {
-    setContentLang(code);
-    try {
-      localStorage.setItem('preferred_reading_language', code);
-    } catch {
-      // Trình duyệt chặn lưu trữ: vẫn đổi ngôn ngữ cho phiên hiện tại.
-    }
+    saveReaderLanguage(code);
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        params.set('lang', code);
+        return params;
+      },
+      { replace: true, state: locationState },
+    );
   };
 
   const currentLanguage = series?.language || contentLang;
@@ -417,7 +411,10 @@ export const SeriesDetailView: React.FC = () => {
         <div className='min-w-0 space-y-6'>
           {synopsis && (
             <section aria-labelledby='series-synopsis-title' className='space-y-2'>
-              <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-studio-ink'>
+              <h2
+                id='series-synopsis-title'
+                className='font-serif text-xl font-bold text-studio-ink'
+              >
                 {t('workspace.reader.seriesPage.synopsis')}
               </h2>
               <p

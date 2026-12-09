@@ -1,16 +1,36 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ReaderChapterView } from './ReaderChapterView';
 import { catalogService } from '@/services/catalog.service';
 import { readerLibraryService } from '@/services/readerLibrary.service';
+import { I18nProvider } from '@/lib/i18n';
+import { ReaderLayout } from '../layout/ReaderLayout';
 
 const { CATALOG } = vi.hoisted(() => ({
   CATALOG: [
-    { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
-    { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
-    { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
+    {
+      code: 'vi',
+      nativeName: 'Tiếng Việt',
+      nameVi: 'Tiếng Việt',
+      nameEn: 'Vietnamese',
+      isOriginal: true,
+    },
+    {
+      code: 'en',
+      nativeName: 'English',
+      nameVi: 'Tiếng Anh',
+      nameEn: 'English',
+      isOriginal: false,
+    },
+    {
+      code: 'ja',
+      nativeName: '日本語',
+      nameVi: 'Tiếng Nhật',
+      nameEn: 'Japanese',
+      isOriginal: false,
+    },
   ],
 }));
 vi.mock('@/services/language.service', async (importOriginal) => {
@@ -41,12 +61,6 @@ vi.mock('@/services/catalog.service', () => ({
 vi.mock('@/services/readerLibrary.service', () => ({
   readerLibraryService: {
     saveProgress: vi.fn(() => Promise.resolve()),
-  },
-}));
-
-vi.mock('@/services/user.service', () => ({
-  userService: {
-    updateReadingLanguage: vi.fn(() => Promise.resolve()),
   },
 }));
 
@@ -112,7 +126,7 @@ describe('ReaderChapterView', () => {
     });
 
     // Lật tiếp ở trang cuối sẽ hiện màn hết chương có nút sang Chương 2
-    fireEvent.click(screen.getByRole('button', { name: /Lật sang phải/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Hết chương 1/i }));
     const nextBtn = await screen.findByRole('button', { name: /Đọc tiếp Chương 2/i });
     fireEvent.click(nextBtn);
 
@@ -142,16 +156,17 @@ describe('ReaderChapterView', () => {
     expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
   });
 
-  it('chọn ấn bản bằng tên ngôn ngữ trong danh mục BE, có tiếng Nhật (TASK-56.4)', async () => {
-    vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
+  it('đọc ấn bản tiếng Nhật đã chọn bên ngoài mà không hiện bộ đổi ấn bản', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockImplementation(async (_id, language) => ({
       ...chap1,
+      language: language ?? 'vi',
       languages: [
         { language: 'vi', priceVnd: 0, isUnlocked: true },
         { language: 'ja', priceVnd: 5000, isUnlocked: true },
       ],
-    });
+    }));
     render(
-      <MemoryRouter initialEntries={['/catalog/read/chap-1?lang=vi']}>
+      <MemoryRouter initialEntries={['/catalog/read/chap-1?lang=ja&page=2']}>
         <Routes>
           <Route
             path='/catalog/read/:chapterId'
@@ -161,8 +176,90 @@ describe('ReaderChapterView', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByAltText('Trang 1');
-    expect(screen.getByRole('option', { name: 'Tiếng Nhật (JA)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Tiếng Việt (VI)' })).toBeInTheDocument();
+    expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
+    expect(catalogService.getPublicChapter).toHaveBeenCalledExactlyOnceWith('chap-1', 'ja');
+    expect(screen.queryByRole('combobox', { name: 'Ngôn ngữ đọc' })).not.toBeInTheDocument();
+  });
+
+  it('đổi giao diện từ header bên ngoài và giữ ngôn ngữ đó khi vào đọc', async () => {
+    render(
+      <I18nProvider>
+        <MemoryRouter initialEntries={['/catalog']}>
+          <Routes>
+            <Route path='/catalog' element={<ReaderLayout />}>
+              <Route
+                index
+                element={<Link to='/catalog/read/chap-1?lang=vi&page=2'>Mở chương</Link>}
+              />
+            </Route>
+            <Route
+              path='/catalog/read/:chapterId'
+              element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ngôn ngữ giao diện' }), {
+      target: { value: 'en' },
+    });
+    expect(screen.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en');
+    fireEvent.click(screen.getByRole('link', { name: 'Mở chương' }));
+    expect(await screen.findByAltText('Page 2')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Interface language' })).not.toBeInTheDocument();
+    expect(catalogService.getPublicChapter).toHaveBeenCalledExactlyOnceWith('chap-1', 'vi');
+  });
+
+  it('đọc bản gốc ở chương chưa dịch rồi thử lại bản đã chọn ở chương sau', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockImplementation(async (id, language) => {
+      if (id === 'chap-1' && language === 'en') {
+        throw Object.assign(new Error('Edition not published'), { code: 'EDITION_NOT_PUBLISHED' });
+      }
+      return id === 'chap-2' ? { ...chap2, language: 'en' } : chap1;
+    });
+    render(
+      <MemoryRouter initialEntries={['/catalog/read/chap-1?lang=en&page=2']}>
+        <Routes>
+          <Route
+            path='/catalog/read/:chapterId'
+            element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
+    expect(screen.getByText(/chưa có bản Tiếng Anh/i)).toBeInTheDocument();
+    expect(catalogService.getPublicChapter).toHaveBeenNthCalledWith(2, 'chap-1', 'vi');
+    fireEvent.click(screen.getByRole('button', { name: 'Hết chương 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Đọc tiếp Chương 2/i }));
+    await waitFor(() =>
+      expect(catalogService.getPublicChapter).toHaveBeenCalledWith('chap-2', 'en'),
+    );
+    expect(await screen.findByAltText('Trang 1')).toBeInTheDocument();
+    expect(screen.queryByText(/chưa có bản Tiếng Anh/i)).not.toBeInTheDocument();
+  });
+
+  it('giữ nguyên trang khi ẩn và hiện điều khiển đọc', async () => {
+    render(
+      <MemoryRouter initialEntries={['/catalog/read/chap-1?lang=vi&page=2']}>
+        <Routes>
+          <Route
+            path='/catalog/read/:chapterId'
+            element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Đọc tập trung' }));
+    const showControls = screen.getByRole('button', { name: 'Hiện điều khiển' });
+    expect(showControls).toHaveFocus();
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(screen.getByAltText('Trang 2')).toBeInTheDocument();
+    fireEvent.click(showControls);
+    expect(screen.getByRole('slider')).toHaveValue('1');
   });
 });

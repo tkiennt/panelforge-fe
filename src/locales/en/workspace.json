@@ -419,6 +419,7 @@
       "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter."
     },
     "layout": {
+      "interfaceLanguage": "Interface language",
       "backToStudio": "Back to Studio",
       "homeLink": "PanelForge home",
       "mainNav": "Reader navigation",
@@ -681,6 +682,10 @@
       "lastUpdated": "Updated"
     },
     "readerPage": {
+      "editionFallback": "This chapter is unavailable in {requested}. Showing {current}.",
+      "settings": "Reading options",
+      "hideControls": "Focus mode",
+      "showControls": "Show controls",
       "backToSeries": "Back to series",
       "chapterSelect": "Select chapter",
       "prevChapter": "Previous chapter",
