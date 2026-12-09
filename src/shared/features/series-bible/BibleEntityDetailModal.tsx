@@ -337,6 +337,8 @@ interface BibleEntityDetailModalProps {
   isEditor?: boolean;
   workspaceRole?: string | null;
   currentUserId?: string;
+  /** Series cho tác giả solo tự khoá Canon bản mình vẽ (AllowSoloCreatorReview, ngoại lệ BR-06). */
+  allowSoloCreatorReview?: boolean;
   canCreateDraft?: boolean;
   canEndorse?: boolean;
   canRequestRework?: boolean;
@@ -393,6 +395,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   isEditor = false,
   workspaceRole,
   currentUserId,
+  allowSoloCreatorReview = false,
   canCreateDraft = true,
   canEndorse = false,
   canRequestRework = canEndorse,
@@ -3104,7 +3107,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           {/* Editor Confirm (= Lock Canon) Action per Q20/Q22 */}
                           {isEditorUser &&
                             !isProducerUser &&
-                            !isEditorOwnSubmission &&
+                            (!isEditorOwnSubmission || allowSoloCreatorReview) &&
                             !isHistoricalConcept &&
                             (entity.isVisualDesign ?? (isCharacter || isLocation || isProp)) &&
                             activeRevision &&

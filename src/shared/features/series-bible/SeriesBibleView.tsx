@@ -322,7 +322,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   // Dynamic Series resolution
   const [availableSeries, setAvailableSeries] = useState<MangaProject[]>([]);
   const [seriesLangMap, setSeriesLangMap] = useState<
-    Record<string, { originalLanguage?: string; releaseLanguages?: string[] }>
+    Record<
+      string,
+      { originalLanguage?: string; releaseLanguages?: string[]; allowSoloCreatorReview?: boolean }
+    >
   >({});
   const [selectedSeriesId, setSelectedSeriesId] = useState<string>(
     routeSeriesId || activeProject?.id || '',
@@ -343,6 +346,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                 {
                   originalLanguage: s.originalLanguage,
                   releaseLanguages: s.releaseLanguages,
+                  allowSoloCreatorReview: s.allowSoloCreatorReview,
                 },
               ]),
             ),
@@ -2552,6 +2556,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           canCreateDraft={canCreateDraft}
           canEndorse={canEndorse}
           canRequestRework={canRequestRework}
+          allowSoloCreatorReview={
+            effectiveSeries ? seriesLangMap[effectiveSeries.id]?.allowSoloCreatorReview : false
+          }
           seriesId={effectiveSeries?.id}
           onClose={() => {
             setWorkbenchOpen(false);
