@@ -1,24 +1,7 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
-import {
-  AlertCircle,
-  ArrowLeft,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  Columns,
-  Keyboard,
-  ListOrdered,
-  Lock,
-  Maximize2,
-  Minimize2,
-  MoveHorizontal,
-  MoveVertical,
-  RefreshCw,
-  Rows,
-} from 'lucide-react';
-import { Spinner } from '@/shared/ui';
+import { AlertCircle, BookOpen, ChevronLeft, Lock, Maximize2, Minimize2 } from 'lucide-react';
+import { Modal, Spinner } from '@/shared/ui';
 import {
   catalogService,
   resolveCatalogImageUrl,
@@ -27,98 +10,107 @@ import {
   type PublicPageReadDto,
 } from '@/services/catalog.service';
 import { readerLibraryService } from '@/services/readerLibrary.service';
-import { userService } from '@/services/user.service';
-import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { useContentLanguageName } from '@/services/language.service';
+import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { useTranslation } from '@/lib/i18n';
+import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
-import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { catalogBackPath, catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import {
+  ORIGINAL_READER_LANGUAGE,
+  readReaderLanguage,
+  saveReaderLanguage,
+} from '../readerLanguage';
+import { readReaderPosition, type PageAnchor } from './readerReadingState';
+import { usePublicReaderScroll } from './usePublicReaderScroll';
+import './reader-chapter.css';
 
-type ViewMode = 'single' | 'vertical';
-type FitMode = 'height' | 'width';
+const ratios = new Map<string, string>();
+const iconButton = 'pf-chapter-icon';
+const primaryButton =
+  'btn-cta-primary inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold';
+const isLocked = (page: PublicPageReadDto) => page.isLocked && page.isUnlocked === false;
 
-const VIEW_MODE_KEY = 'reader_view_mode';
-const FIT_MODE_KEY = 'reader_fit_mode';
-const LANG_KEY = 'preferred_reading_language';
-const PROGRESS_SAVE_DELAY_MS = 1000;
-const PRELOAD_AHEAD = 2;
-
-const readPref = <T extends string>(key: string, allowed: readonly T[]): T | null => {
-  try {
-    const value = localStorage.getItem(key);
-    return value && (allowed as readonly string[]).includes(value) ? (value as T) : null;
-  } catch {
-    return null;
-  }
-};
-
-const writePref = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Trình duyệt chặn lưu trữ: chỉ áp dụng cho phiên hiện tại.
-  }
-};
-
-const isLockedPage = (p?: PublicPageReadDto | null) =>
-  !!p && !!p.isLocked && p.isUnlocked === false;
-
-const pageUrl = (url?: string | null, lang?: string) => {
-  if (!url || !url.trim()) return null;
+function pageUrl(url: string, lang: string) {
   const resolved = resolveCatalogImageUrl(url);
-  if (!lang || /[?&]lang=/i.test(resolved)) return resolved;
-  const separator = resolved.includes('?') ? '&' : '?';
-  return `${resolved}${separator}lang=${encodeURIComponent(lang)}`;
-};
+  if (/[?&]lang=/i.test(resolved)) return resolved;
+  return resolved + (resolved.includes('?') ? '&' : '?') + 'lang=' + encodeURIComponent(lang);
+}
 
-const ReaderPageImage = ({
-  vertical,
-  className,
-  ...props
-}: React.ImgHTMLAttributes<HTMLImageElement> & { vertical?: boolean }) => {
+function MangaImage({
+  page,
+  src,
+  eager,
+  update,
+}: {
+  page: PublicPageReadDto;
+  src: string;
+  eager: boolean;
+  update: () => void;
+}) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  if (failed) {
-    return (
-      <div className='flex min-h-48 w-[min(36rem,90vw)] max-w-full flex-col items-center justify-center gap-2 bg-stone-900 p-4 text-center text-stone-300'>
-        <p className='text-sm'>
-          {t('common.modals.chapterReader.imageLoadError', { page: props.alt })}
-        </p>
-        <button
-          type='button'
-          onClick={(event) => {
-            event.stopPropagation();
-            setFailed(false);
-          }}
-          className='relative z-20 rounded-full bg-stone-800 px-4 py-2 text-xs text-white hover:bg-stone-700'
-        >
-          {t('workspace.reader.catalog.retry')}
-        </button>
-      </div>
-    );
-  }
-  return (
-    <img
-      {...props}
-      className={`${className ?? ''}${vertical && !loaded ? ' min-h-[min(125vw,75dvh)]' : ''}`}
-      onLoad={() => setLoaded(true)}
-      onError={() => setFailed(true)}
-    />
+  const [ratio, setRatio] = useState(() =>
+    page.width && page.height ? page.width + ' / ' + page.height : (ratios.get(src) ?? '2 / 3'),
   );
-};
+  const title = t('common.modals.chapterReader.pageAlt', { number: page.pageNumber });
+  return (
+    <div className='pf-manga-image-wrap' style={{ '--chapter-page-ratio': ratio } as CSSProperties}>
+      {failed ? (
+        <div className='pf-manga-placeholder' role='group' aria-label={title}>
+          <p>{t('common.modals.chapterReader.imageLoadError', { page: title })}</p>
+          <button
+            type='button'
+            className='pf-chapter-action'
+            onClick={() => {
+              setFailed(false);
+              setLoaded(false);
+            }}
+          >
+            {t('workspace.reader.catalog.retry')}
+          </button>
+        </div>
+      ) : (
+        <>
+          {!loaded && <div className='pf-manga-loading' aria-hidden='true' />}
+          <img
+            src={src}
+            alt={title}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding='async'
+            draggable={false}
+            width={page.width}
+            height={page.height}
+            className='pf-manga-image'
+            onLoad={(event) => {
+              const { naturalWidth, naturalHeight } = event.currentTarget;
+              if (naturalWidth && naturalHeight) {
+                const actual = naturalWidth + ' / ' + naturalHeight;
+                if (ratios.size >= 300) ratios.clear();
+                ratios.set(src, actual);
+                setRatio(actual);
+              }
+              setLoaded(true);
+              update();
+            }}
+            onError={() => {
+              setFailed(true);
+              update();
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+}
 
 interface ReaderChapterViewProps {
   isSignedIn: boolean;
   onLogin: () => void;
 }
 
-/**
- * Trình đọc chương của độc giả (`/catalog/read/:chapterId?lang=&page=`): trang toàn màn hình riêng.
- * Lật trang / cuộn dọc, ẩn hiện thanh công cụ, chuyển chương, lưu tiến độ (BR-32), mở khóa ấn bản (BR-33).
- */
 export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn, onLogin }) => {
   const { chapterId = '' } = useParams<{ chapterId: string }>();
   const [searchParams] = useSearchParams();
@@ -129,970 +121,630 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const languageName = (code: string) =>
     catalogLanguageName(code) ?? formatContentLanguageName(code, uiLang);
 
-  const langParam = searchParams.get('lang');
+  const readingLang = searchParams.get('lang')?.trim().toLowerCase() || readReaderLanguage();
   const requestedPage = Number(searchParams.get('page'));
-  const pageParam = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-
-  const [readingLang, setReadingLang] = useState<string>(() => {
-    if (langParam) return langParam;
-    try {
-      return localStorage.getItem(LANG_KEY) || 'vi';
-    } catch {
-      return 'vi';
-    }
-  });
-  const [data, setData] = useState<PublicChapterReadDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const explicitPage =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : null;
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    chapter: PublicChapterReadDto;
+    start: PageAnchor | null;
+    completed: boolean;
+  } | null>(null);
+  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [chapters, setChapters] = useState<PublicChapterDto[]>([]);
-  const [currentPageIndex, setCurrentPageIndex] = useState(0);
-  const [viewMode, setViewMode] = useState<ViewMode>('single');
-  const [fitMode, setFitMode] = useState<FitMode>(
-    () => readPref<FitMode>(FIT_MODE_KEY, ['height', 'width']) ?? 'height',
-  );
-  const [chromeVisible, setChromeVisible] = useState(true);
-  const [showEnd, setShowEnd] = useState(false);
-  const [showShortcuts, setShowShortcuts] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const loadKey = chapterId + '|' + readingLang + '|' + explicitPage + '|' + reloadKey;
+  const chapter = loaded?.key === loadKey ? loaded.chapter : null;
+  const error = failure?.key === loadKey ? failure.message : null;
+  const loading = !chapter && !error;
+  const activeLang = chapter?.language ?? chapter?.currentLanguage ?? readingLang;
+  const seriesId =
+    chapter?.seriesId ?? (loaded?.chapter.id === chapterId ? loaded.chapter.seriesId : undefined);
+  const [chapterList, setChapterList] = useState<{
+    seriesId: string;
+    chapters: PublicChapterDto[];
+  } | null>(null);
+  const chapters = chapterList?.seriesId === seriesId ? (chapterList?.chapters ?? []) : [];
+  const chapterIndex = chapters.findIndex((item) => item.id === chapterId);
+  const next = chapterIndex < 0 ? undefined : chapters[chapterIndex + 1];
+  const [showChapters, setShowChapters] = useState(false);
+  const [headerFocused, setHeaderFocused] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [unlockTarget, setUnlockTarget] = useState<(UnlockTarget & { page: number }) | null>(null);
-
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
-  /** Trang cần cuộn tới sau khi vẽ xong chế độ cuộn dọc (tiếp tục đọc / kéo thanh trang). */
-  const pendingScrollIndex = useRef<number | null>(null);
+  const [following, setFollowing] = useState<boolean | null>(null);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [followError, setFollowError] = useState(false);
+  const followRequest = useRef<{ cancelled: boolean } | null>(null);
+  const requestedAnchor = useRef<{
+    chapterId: string;
+    anchor: PageAnchor;
+    completed: boolean;
+  } | null>(null);
+  const pointer = useRef<{ id: number; x: number; y: number; scrollTop: number } | null>(null);
+  const viewed = useRef(new Set<string>());
   const tRef = useRef(t);
   tRef.current = t;
-  const loadedKey = useRef<string | null>(null);
+
+  const scroll = usePublicReaderScroll({
+    chapter,
+    language: activeLang,
+    start: chapter ? (loaded?.start ?? null) : null,
+    initiallyCompleted: chapter ? (loaded?.completed ?? false) : false,
+    isSignedIn,
+    headerPinned: headerFocused || showChapters,
+  });
+  const headerVisible = scroll.headerVisible || showChapters;
+  const pages = chapter?.pages ?? [];
+  const languageOptions = chapter?.languages ?? chapter?.availableLanguages ?? [];
+  const hasPickers = chapters.length > 1 || languageOptions.length > 1;
 
   useEffect(() => {
-    if (langParam) setReadingLang(langParam);
-  }, [langParam]);
-
-  // ─── Tải chương ─────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!chapterId) return;
-    let mounted = true;
-    setLoading(true);
-    setError(null);
-    const key = `${chapterId}|${readingLang}`;
-    const isNewChapter = loadedKey.current !== key;
-
-    catalogService
-      .getPublicChapter(chapterId, readingLang)
-      .then((res) => {
-        if (!mounted) return;
-        setData(res);
-        // Mở khóa xong (reloadKey) thì giữ nguyên trang và chế độ đang đọc.
-        if (isNewChapter) {
-          loadedKey.current = key;
-          const savedMode = readPref<ViewMode>(VIEW_MODE_KEY, ['single', 'vertical']);
-          const mode: ViewMode =
-            res.readerLayout === 'VerticalScroll' ? 'vertical' : (savedMode ?? 'single');
-          const match = res.pages.findIndex((page) => page.pageNumber >= pageParam);
-          const start = match < 0 ? Math.max(res.pages.length - 1, 0) : match;
-          setViewMode(mode);
-          setCurrentPageIndex(start);
-          setShowEnd(false);
-          setChromeVisible(true);
-          pendingScrollIndex.current = mode === 'vertical' ? start : null;
-          if (mode === 'single' && scrollRef.current) scrollRef.current.scrollTop = 0;
-        } else {
-          setCurrentPageIndex((index) => Math.min(index, Math.max(res.pages.length - 1, 0)));
-          if (scrollRef.current && viewMode === 'vertical') {
-            pendingScrollIndex.current = Math.min(
-              currentPageIndex,
-              Math.max(res.pages.length - 1, 0),
-            );
-          }
-        }
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        setError(err?.message || tRef.current('common.modals.chapterReader.notReadyError'));
-        setLoading(false);
+    setHeaderFocused(false);
+    if (!chapterId) {
+      setFailure({
+        key: loadKey,
+        message: tRef.current('common.modals.chapterReader.notReadyError'),
       });
-
+      return;
+    }
+    let current = true;
+    const kept = requestedAnchor.current?.chapterId === chapterId ? requestedAnchor.current : null;
+    const saved = readReaderPosition(chapterId);
+    const history =
+      isSignedIn && !kept && !saved && explicitPage === null
+        ? readerLibraryService
+            .get()
+            .then((library) => library.history.find((entry) => entry.chapterId === chapterId))
+            .catch(() => undefined)
+        : Promise.resolve(undefined);
+    const request = catalogService
+      .getPublicChapter(chapterId, readingLang)
+      .catch((cause: unknown) => {
+        if (
+          current &&
+          readingLang !== ORIGINAL_READER_LANGUAGE &&
+          cause instanceof Error &&
+          'code' in cause &&
+          cause.code === 'EDITION_NOT_PUBLISHED'
+        ) {
+          return catalogService.getPublicChapter(chapterId, ORIGINAL_READER_LANGUAGE);
+        }
+        throw cause;
+      });
+    Promise.all([request, history])
+      .then(([result, remote]) => {
+        if (!current) return;
+        const anchor =
+          kept?.anchor ??
+          (explicitPage !== null
+            ? { pageId: '', pageNumber: explicitPage, offset: 0 }
+            : (saved ??
+              (remote ? { pageId: '', pageNumber: remote.lastPageNumber, offset: 0 } : null)));
+        requestedAnchor.current = null;
+        setLoaded({
+          key: loadKey,
+          chapter: {
+            ...result,
+            pages: [...result.pages].sort((a, b) => a.pageNumber - b.pageNumber),
+          },
+          start: anchor,
+          completed: Boolean(
+            result.isUnlocked !== false &&
+            (kept?.completed ?? (explicitPage === null && saved?.completed)),
+          ),
+        });
+      })
+      .catch((cause: unknown) => {
+        if (current)
+          setFailure({
+            key: loadKey,
+            message:
+              cause instanceof Error
+                ? cause.message
+                : tRef.current('common.modals.chapterReader.notReadyError'),
+          });
+      });
     return () => {
-      mounted = false;
+      current = false;
     };
-    // Vị trí trang và chế độ đọc chỉ dùng cho lần mở hoặc tải lại hiện tại.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapterId, readingLang, reloadKey]);
+  }, [chapterId, readingLang, explicitPage, loadKey, isSignedIn]);
 
-  const activeLang = data?.language ?? data?.currentLanguage ?? readingLang;
-  const seriesId = data?.seriesId;
-
-  // Danh sách chương của bộ truyện để chuyển chương trước / sau.
   useEffect(() => {
     if (!seriesId) return;
-    let active = true;
+    let current = true;
     catalogService
       .getPublicSeriesDetail(seriesId, activeLang)
       .then((detail) => {
-        if (!active) return;
-        setChapters([...detail.chapters].sort((a, b) => a.chapterNumber - b.chapterNumber));
+        if (current)
+          setChapterList({
+            seriesId,
+            chapters: [...detail.chapters].sort((a, b) => a.chapterNumber - b.chapterNumber),
+          });
       })
-      .catch(() => active && setChapters([]));
+      .catch(() => undefined);
     return () => {
-      active = false;
+      current = false;
     };
   }, [seriesId, activeLang]);
 
   useEffect(() => {
-    if (!data) return;
-    const previousTitle = document.title;
-    document.title = `${data.seriesTitle} · ${tRef.current(
-      'common.modals.chapterReader.chapterLabel',
-      { number: data.chapterNumber },
-    )}`;
+    if (!chapter) return;
+    if (document.activeElement === document.body)
+      scroll.viewportRef.current?.focus({ preventScroll: true });
+  }, [chapter, scroll.viewportRef]);
+
+  useEffect(() => {
+    if (!chapter) return;
+    const oldTitle = document.title;
+    document.title =
+      chapter.seriesTitle +
+      ' · ' +
+      t('common.modals.chapterReader.chapterLabel', { number: chapter.chapterNumber });
     return () => {
-      document.title = previousTitle;
+      document.title = oldTitle;
     };
-  }, [data]);
+  }, [chapter, t]);
 
-  // Một lượt đọc cho mỗi (chương, ngôn ngữ) đọc được (BR-32).
-  const viewedKeys = useRef(new Set<string>());
   useEffect(() => {
-    if (!data || data.isUnlocked === false) return;
-    const language = data.language ?? readingLang;
-    const key = `${data.id}|${language}`;
-    if (viewedKeys.current.has(key)) return;
-    viewedKeys.current.add(key);
-    catalogService.recordChapterView(data.id, language).catch(() => undefined);
-  }, [data, readingLang]);
+    if (!chapter || chapter.isUnlocked === false) return;
+    const key = chapter.id + '|' + activeLang;
+    if (viewed.current.has(key)) return;
+    viewed.current.add(key);
+    catalogService.recordChapterView(chapter.id, activeLang).catch(() => undefined);
+  }, [chapter, activeLang]);
 
-  // Beacon đọc: tỷ lệ đọc hết, thời gian đọc, nền tảng (RDR-03).
   useReadHeartbeat({
-    chapterId: data?.id,
-    language: data?.language ?? readingLang,
-    pageIndex: currentPageIndex,
-    totalPages: data?.pages.length ?? 0,
-    enabled: !loading && !!data && data.pages.length > 0,
+    chapterId: chapter?.id,
+    language: activeLang,
+    pageIndex: scroll.pageIndex,
+    totalPages: pages.length,
+    enabled: Boolean(chapter && chapter.isUnlocked !== false && pages.length),
+    completed: scroll.completed,
   });
 
-  const pendingProgress = useRef<(() => void) | null>(null);
-  const flushProgress = useCallback(() => {
-    const save = pendingProgress.current;
-    pendingProgress.current = null;
-    save?.();
-  }, []);
-  useEffect(() => () => flushProgress(), [flushProgress]);
-
-  // Gộp lần lật/cuộn liên tiếp và lưu ngay khi rời Reader.
   useEffect(() => {
-    if (!isSignedIn || loading || error || !data || data.pages.length === 0) return;
-    if (loadedKey.current !== `${chapterId}|${readingLang}`) return;
-    const page = data.pages[Math.min(currentPageIndex, data.pages.length - 1)];
-    const readAt = new Date().toISOString();
-    pendingProgress.current = () => {
-      readerLibraryService
-        .saveProgress({
-          seriesId: data.seriesId,
-          chapterId: data.id,
-          chapterNumber: data.chapterNumber,
-          lastPageNumber: page?.pageNumber ?? currentPageIndex + 1,
-          totalPages: data.pages.length,
-          language: data.language ?? data.currentLanguage ?? readingLang,
-          readAt,
-        })
-        .catch(() => undefined);
+    const update = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+
+  useEffect(() => {
+    if (!scroll.completed || next || chapterIndex < 0 || !seriesId || !isSignedIn) return;
+    const request = { cancelled: false };
+    followRequest.current = request;
+    setFollowing(null);
+    setFollowBusy(false);
+    setFollowError(false);
+    readerLibraryService
+      .get()
+      .then((library) => {
+        if (!request.cancelled)
+          setFollowing(library.following.some((item) => item.seriesId === seriesId));
+      })
+      .catch(() => {
+        if (!request.cancelled) setFollowError(true);
+      });
+    return () => {
+      request.cancelled = true;
     };
-    const timer = window.setTimeout(flushProgress, PROGRESS_SAVE_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [isSignedIn, loading, error, data, chapterId, currentPageIndex, readingLang, flushProgress]);
+  }, [scroll.completed, next, chapterIndex, seriesId, isSignedIn]);
 
-  const totalPages = data?.pages.length ?? 0;
-  const isRTL = data?.readingDirection === 'RightToLeft';
-  const ready = !loading && !error && !!data && totalPages > 0;
-
-  const chapterIndex = chapters.findIndex((c) => c.id === (data?.id ?? chapterId));
-  const prevChapter = chapterIndex > 0 ? chapters[chapterIndex - 1] : null;
-  const nextChapter =
-    chapterIndex >= 0 && chapterIndex < chapters.length - 1 ? chapters[chapterIndex + 1] : null;
-
-  const goToChapter = useCallback(
-    (target: PublicChapterDto | null) => {
-      if (!target) return;
-      navigate(catalogReadPath(target.id, { lang: activeLang }), { state: { catalogBackTo } });
-    },
-    [navigate, activeLang, catalogBackTo],
-  );
-
-  const backToSeries = useCallback(() => {
-    if (seriesId) {
-      navigate(catalogSeriesPath(seriesId), { replace: true, state: { catalogBackTo } });
-    } else {
-      navigate(catalogBackTo, { replace: true });
-    }
-  }, [navigate, seriesId, catalogBackTo]);
-
-  // ─── Điều hướng trang ───────────────────────────────────────────────────
-  const scrollToPage = useCallback((index: number, smooth = true) => {
-    pageRefs.current[index]?.scrollIntoView?.({
-      behavior: smooth ? 'smooth' : 'auto',
-      block: 'start',
+  function goToChapter(id: string) {
+    setShowChapters(false);
+    scroll.setHeaderVisible(true);
+    navigate(catalogReadPath(id, { lang: readingLang }), {
+      replace: true,
+      state: { catalogBackTo },
     });
-  }, []);
+  }
 
-  const goToPage = useCallback(
-    (index: number) => {
-      if (totalPages === 0) return;
-      const clamped = Math.min(Math.max(index, 0), totalPages - 1);
-      setShowEnd(false);
-      setCurrentPageIndex(clamped);
-      if (viewMode === 'vertical') scrollToPage(clamped);
-      else if (scrollRef.current) scrollRef.current.scrollTop = 0;
-    },
-    [totalPages, viewMode, scrollToPage],
-  );
+  function keepCurrentPosition() {
+    if (scroll.positionRef.current)
+      requestedAnchor.current = {
+        chapterId,
+        anchor: scroll.positionRef.current,
+        completed: scroll.completed,
+      };
+  }
 
-  const handleNext = useCallback(() => {
-    if (showEnd) {
-      goToChapter(nextChapter);
+  function changeLanguage(code: string) {
+    keepCurrentPosition();
+    saveReaderLanguage(code);
+    navigate(catalogReadPath(chapterId, { lang: code }), {
+      replace: true,
+      state: { catalogBackTo },
+    });
+  }
+
+  function readAgain() {
+    const first = pages[0];
+    if (!first) return;
+    scroll.restart({ pageId: first.id, pageNumber: first.pageNumber, offset: 0 });
+    scroll.setHeaderVisible(true);
+    scroll.viewportRef.current?.focus({ preventScroll: true });
+  }
+
+  async function toggleFollow() {
+    if (!isSignedIn) {
+      onLogin();
       return;
     }
-    if (currentPageIndex < totalPages - 1) goToPage(currentPageIndex + 1);
-    else setShowEnd(true);
-  }, [showEnd, currentPageIndex, totalPages, goToPage, goToChapter, nextChapter]);
-
-  const handlePrev = useCallback(() => {
-    if (showEnd) {
-      setShowEnd(false);
-      return;
+    if (following === null || !seriesId || followBusy) return;
+    const request = followRequest.current;
+    if (!request || request.cancelled) return;
+    setFollowBusy(true);
+    setFollowError(false);
+    try {
+      await readerLibraryService.set('following', seriesId, !following);
+      if (!request.cancelled) setFollowing(!following);
+    } catch {
+      if (!request.cancelled) setFollowError(true);
+    } finally {
+      if (!request.cancelled) setFollowBusy(false);
     }
-    if (currentPageIndex > 0) goToPage(currentPageIndex - 1);
-    else goToChapter(prevChapter);
-  }, [showEnd, currentPageIndex, goToPage, goToChapter, prevChapter]);
+  }
 
-  const flipLeft = isRTL ? handleNext : handlePrev;
-  const flipRight = isRTL ? handlePrev : handleNext;
-
-  // Xem trước ảnh các trang kế tiếp để lật không phải chờ.
-  useEffect(() => {
-    if (!ready || viewMode !== 'single' || !data) return;
-    for (let i = 1; i <= PRELOAD_AHEAD; i++) {
-      const url = pageUrl(data.pages[currentPageIndex + i]?.imageUrl, activeLang);
-      if (url) new Image().src = url;
-    }
-  }, [ready, viewMode, data, currentPageIndex, activeLang]);
-
-  const restoredScrollTop = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const viewport = scrollRef.current;
-    const target = pendingScrollIndex.current;
-    if (!ready || viewMode !== 'vertical' || !viewport || target === null) return;
-    pendingScrollIndex.current = null;
-    scrollToPage(target, false);
-    restoredScrollTop.current = viewport.scrollTop;
-  }, [ready, viewMode, data, scrollToPage]);
-
-  // Cuộn dọc: cuộn xuống ẩn thanh công cụ, cuộn lên hiện lại.
-  const lastScrollTop = useRef(0);
-  const handleScroll = () => {
-    const viewport = scrollRef.current;
-    if (!ready || viewMode !== 'vertical' || !viewport) return;
-    const top = viewport.scrollTop;
-    if (top === restoredScrollTop.current) {
-      lastScrollTop.current = top;
-      return;
-    }
-    restoredScrollTop.current = null;
-    const center = viewport.getBoundingClientRect().top + viewport.clientHeight / 2;
-    const index = pageRefs.current
-      .slice(0, totalPages)
-      .findIndex((page) => (page?.getBoundingClientRect().bottom ?? 0) > center);
-    if (index >= 0) setCurrentPageIndex(index);
-    const delta = top - lastScrollTop.current;
-    if (Math.abs(delta) > 24) {
-      setChromeVisible(delta < 0 || top < 80);
-      lastScrollTop.current = top;
-    }
-  };
-
-  const changeViewMode = (mode: ViewMode) => {
-    setViewMode(mode);
-    writePref(VIEW_MODE_KEY, mode);
-    setShowEnd(false);
-    pendingScrollIndex.current = mode === 'vertical' ? currentPageIndex : null;
-    if (mode === 'single' && scrollRef.current) scrollRef.current.scrollTop = 0;
-  };
-
-  const changeFitMode = (mode: FitMode) => {
-    setFitMode(mode);
-    writePref(FIT_MODE_KEY, mode);
-  };
-
-  const changeLanguage = (code: string) => {
-    setReadingLang(code);
-    writePref(LANG_KEY, code);
-    userService.updateReadingLanguage(code).catch(() => undefined);
-    navigate(
-      catalogReadPath(chapterId, { lang: code, page: data?.pages[currentPageIndex]?.pageNumber }),
-      {
-        replace: true,
-        state: { catalogBackTo },
-      },
-    );
-  };
-
-  useEffect(() => {
-    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    else document.exitFullscreen?.().catch(() => {});
-  }, []);
-
-  // ─── Phím tắt ───────────────────────────────────────────────────────────
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (unlockTarget || e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      const key = e.key;
-      if (key === 'Escape') {
-        if (showShortcuts) setShowShortcuts(false);
-        else if (showEnd) setShowEnd(false);
-        else if (!document.fullscreenElement) backToSeries();
-        return;
-      }
-      if (key === 'f' || key === 'F') return toggleFullscreen();
-      if (key === 'v' || key === 'V')
-        return changeViewMode(viewMode === 'single' ? 'vertical' : 'single');
-      if (key === 'h' || key === 'H') return setChromeVisible((v) => !v);
-      if (key === '?') return setShowShortcuts((v) => !v);
-      if (key === '[') return goToChapter(prevChapter);
-      if (key === ']') return goToChapter(nextChapter);
-      if (viewMode !== 'single' || !ready) return;
-      if (key === 'ArrowRight') {
-        e.preventDefault();
-        flipRight();
-      } else if (key === 'ArrowLeft') {
-        e.preventDefault();
-        flipLeft();
-      } else if (key === ' ' || key === 'PageDown') {
-        e.preventDefault();
-        if (e.shiftKey) handlePrev();
-        else handleNext();
-      } else if (key === 'PageUp') {
-        e.preventDefault();
-        handlePrev();
-      } else if (key === 'Home') {
-        e.preventDefault();
-        goToPage(0);
-      } else if (key === 'End') {
-        e.preventDefault();
-        goToPage(totalPages - 1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
-
-  // ─── Khối hiển thị ──────────────────────────────────────────────────────
-  const priceText = (vnd: number) =>
-    new Intl.NumberFormat(uiLang, {
-      style: 'currency',
-      currency: 'VND',
-      maximumFractionDigits: 0,
-    }).format(vnd);
-
-  const lockedPanel = (compact: boolean, page: number) => (
-    <div
-      className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-stone-800 bg-stone-900 px-6 text-center ${
-        compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,90vw)] aspect-[2/3]'
-      }`}
-    >
-      <Lock className='w-8 h-8 text-amber-400' aria-hidden='true' />
-      <p className='text-sm font-semibold text-white'>
-        {t('common.modals.chapterReader.lockedTitle')}
-      </p>
-      <p className='max-w-xs text-xs text-stone-400'>
-        {t('common.modals.chapterReader.lockedDesc')}
-      </p>
-      {data && (
-        <button
-          type='button'
-          onClick={() =>
-            setUnlockTarget({
-              chapterId: data.id,
-              language: activeLang,
-              priceVnd: data.priceVnd ?? 0,
-              page,
-            })
-          }
-          className='btn-cta-primary rounded-full px-4 py-2 text-xs font-semibold'
-        >
-          {t('common.modals.chapterReader.unlockBtn', { price: priceText(data.priceVnd ?? 0) })}
-        </button>
-      )}
-    </div>
-  );
-
-  const emptyPage = (number: number, compact: boolean) => (
-    <div
-      className={`flex flex-col items-center justify-center gap-2 rounded-lg border border-stone-800 bg-stone-900 text-stone-500 ${
-        compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,90vw)] aspect-[2/3]'
-      }`}
-    >
-      <BookOpen className='w-10 h-10 opacity-30' aria-hidden='true' />
-      <span className='font-mono text-xs'>
-        {t('common.modals.chapterReader.noArtwork', { number })}
-      </span>
-    </div>
-  );
-
-  const endCard = (inline: boolean) =>
-    data && (
-      <div
-        className={`mx-auto w-full max-w-md rounded-2xl border border-stone-800 bg-stone-900/95 p-6 text-center shadow-2xl ${
-          inline ? 'my-10' : ''
-        }`}
-      >
-        <p className='text-xs font-semibold text-studio-accent'>{data.seriesTitle}</p>
-        <h2 className='mt-1 font-serif text-2xl font-bold text-white'>
-          {t('workspace.reader.readerPage.endTitle', { number: data.chapterNumber })}
-        </h2>
-        <ChapterRatingStars
-          chapterId={data.id}
-          language={data.language ?? readingLang}
-          isSignedIn={isSignedIn}
-          onLogin={onLogin}
-        />
-        {nextChapter ? (
-          <>
-            <p className='mt-2 text-sm text-stone-400'>
-              {t('common.modals.chapterReader.chapterLabel', { number: nextChapter.chapterNumber })}
-              {nextChapter.title ? ` · ${nextChapter.title}` : ''}
-            </p>
-            <button
-              type='button'
-              onClick={() => goToChapter(nextChapter)}
-              className='btn-cta-primary mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold'
-            >
-              {t('workspace.reader.readerPage.nextChapterCta', {
-                number: nextChapter.chapterNumber,
-              })}
-              <ChevronRight className='w-4 h-4' aria-hidden='true' />
-            </button>
-          </>
-        ) : (
-          <p className='mt-2 text-sm text-stone-400'>
-            {t('workspace.reader.readerPage.endLatest')}
-          </p>
-        )}
-        <div className='mt-3 flex gap-2'>
-          {!inline && (
-            <button
-              type='button'
-              onClick={() => setShowEnd(false)}
-              className='flex-1 rounded-full border border-stone-700 px-4 py-2 text-xs font-semibold text-stone-200 hover:bg-stone-800'
-            >
-              {t('workspace.reader.readerPage.rereadLastPage')}
-            </button>
-          )}
-          <button
-            type='button'
-            onClick={backToSeries}
-            className='flex-1 rounded-full border border-stone-700 px-4 py-2 text-xs font-semibold text-stone-200 hover:bg-stone-800'
-          >
-            {t('workspace.reader.readerPage.backToSeries')}
-          </button>
-        </div>
-      </div>
-    );
-
-  const iconBtn =
-    'grid size-9 shrink-0 place-items-center rounded-lg text-stone-300 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-30';
-  const chapterSelect = chapters.length > 0 && (
-    <label className='relative min-w-0'>
-      <span className='sr-only'>{t('workspace.reader.readerPage.chapterSelect')}</span>
-      <ListOrdered
-        className='pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-stone-400'
-        aria-hidden='true'
-      />
-      <select
-        value={data?.id ?? chapterId}
-        onChange={(e) => goToChapter(chapters.find((c) => c.id === e.target.value) ?? null)}
-        className='h-9 w-full max-w-[16rem] cursor-pointer appearance-none truncate rounded-lg border border-white/10 bg-white/5 pl-8 pr-3 text-xs text-white hover:bg-white/10 focus:border-orange-500 focus:outline-none'
-      >
-        {chapters.map((c) => (
-          <option key={c.id} value={c.id} className='bg-stone-900'>
-            {t('common.modals.chapterReader.chapterLabel', { number: c.chapterNumber })}
-            {c.title ? ` · ${c.title}` : ''}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-
-  const chapterNav = (
-    <div className='flex min-w-0 items-center gap-1'>
-      <button
-        type='button'
-        onClick={() => goToChapter(prevChapter)}
-        disabled={!prevChapter}
-        className={iconBtn}
-        title={`${t('workspace.reader.readerPage.prevChapter')} ([)`}
-        aria-label={t('workspace.reader.readerPage.prevChapter')}
-      >
-        <ChevronLeft className='w-4 h-4' />
-      </button>
-      {chapterSelect}
-      <button
-        type='button'
-        onClick={() => goToChapter(nextChapter)}
-        disabled={!nextChapter}
-        className={iconBtn}
-        title={`${t('workspace.reader.readerPage.nextChapter')} (])`}
-        aria-label={t('workspace.reader.readerPage.nextChapter')}
-      >
-        <ChevronRight className='w-4 h-4' />
-      </button>
-    </div>
-  );
-
-  const languageList = data?.languages ?? data?.availableLanguages ?? [];
-  const currentPage = data?.pages[currentPageIndex];
-  const currentPageUrl = pageUrl(currentPage?.imageUrl, activeLang);
-  const progressPercent = totalPages > 0 ? ((currentPageIndex + 1) / totalPages) * 100 : 0;
-  const chromeClass = chromeVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none opacity-0';
-
-  const shortcuts: [string, string][] = [
-    [isRTL ? '→ / ←' : '← / →', t('workspace.reader.readerPage.shortcutFlip')],
-    ['Space', t('workspace.reader.readerPage.shortcutNext')],
-    ['[ / ]', t('workspace.reader.readerPage.shortcutChapter')],
-    ['V', t('workspace.reader.readerPage.shortcutMode')],
-    ['F', t('workspace.reader.readerPage.shortcutFullscreen')],
-    ['H', t('workspace.reader.readerPage.shortcutChrome')],
-    ['Esc', t('workspace.reader.readerPage.shortcutBack')],
-  ];
+  const backPath = seriesId ? catalogSeriesPath(seriesId, readingLang) : catalogBackTo;
+  const backLabel = seriesId
+    ? t('workspace.reader.readerPage.backToSeriesShort')
+    : t('workspace.reader.readerPage.back');
+  const chapterLabel = (number: number, title?: string | null) =>
+    t('common.modals.chapterReader.chapterLabel', { number }) + (title ? ' · ' + title : '');
+  const startPage = loaded?.start?.pageNumber ?? pages[0]?.pageNumber ?? 1;
+  const eagerIndex = pages.findIndex((page) => page.pageNumber >= startPage);
+  const firstEager = eagerIndex < 0 ? Math.max(0, pages.length - 1) : eagerIndex;
+  const hasFullscreen = typeof document.documentElement.requestFullscreen === 'function';
 
   return (
-    <div className='fixed inset-x-0 inset-y-0 z-0 select-none bg-canvas-deep text-paper-canvas'>
-      {/* Thanh tiến độ đọc luôn hiển thị */}
+    <div className='pf-chapter-reader' data-pickers={hasPickers}>
+      <header
+        className='pf-chapter-header'
+        inert={!headerVisible}
+        data-visible={headerVisible}
+        onFocusCapture={() => setHeaderFocused(true)}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setHeaderFocused(false);
+        }}
+      >
+        <div className='pf-chapter-header-inner'>
+          <Link to={backPath} replace state={{ catalogBackTo }} className='pf-chapter-back'>
+            <ChevronLeft size={18} aria-hidden='true' />
+            {backLabel}
+          </Link>
+          <div className='pf-chapter-title'>
+            <span>{chapter?.seriesTitle ?? t('common.modals.chapterReader.loadingSeries')}</span>
+            {chapter && <span>{chapterLabel(chapter.chapterNumber, chapter.title)}</span>}
+          </div>
+          {hasPickers && (
+            <div className='pf-chapter-selects'>
+              {chapters.length > 1 && (
+                <select
+                  value={chapterId}
+                  onChange={(event) => goToChapter(event.target.value)}
+                  aria-label={t('workspace.reader.readerPage.chapterSelect')}
+                >
+                  {chapters.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {chapterLabel(item.chapterNumber, item.title)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {languageOptions.length > 1 && (
+                <select
+                  value={activeLang}
+                  onChange={(event) => changeLanguage(event.target.value)}
+                  aria-label={t('workspace.reader.catalog.contentLanguage')}
+                >
+                  {languageOptions.map(({ language }) => (
+                    <option key={language} value={language}>
+                      {languageName(language)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+          <div className='pf-chapter-actions'>
+            {hasFullscreen && (
+              <button
+                type='button'
+                className={iconButton}
+                aria-label={t('common.modals.chapterReader.fullscreen')}
+                aria-pressed={isFullscreen}
+                onClick={() => {
+                  const action = document.fullscreenElement
+                    ? document.exitFullscreen?.()
+                    : document.documentElement.requestFullscreen();
+                  void action?.catch(() => undefined);
+                }}
+              >
+                {isFullscreen ? (
+                  <Minimize2 size={18} aria-hidden='true' />
+                ) : (
+                  <Maximize2 size={18} aria-hidden='true' />
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
       <div
-        className='fixed inset-x-0 top-0 z-50 h-0.5 bg-white/10'
+        ref={scroll.progressRef}
+        className='pf-chapter-progress'
+        hidden={!pages.length}
         role='progressbar'
         aria-label={t('workspace.reader.readerPage.progress')}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(progressPercent)}
+        aria-valuenow={0}
       >
-        <div
-          className={`h-full w-full bg-studio-accent transition-transform duration-300 motion-reduce:transition-none ${isRTL ? 'origin-right' : 'origin-left'}`}
-          style={{ transform: `scaleX(${ready ? progressPercent / 100 : 0})` }}
-        />
+        <span />
       </div>
-
-      {/* Header */}
-      <header
-        className={`fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-canvas-deep/95 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${chromeClass} ${
-          chromeVisible ? '' : '-translate-y-full'
-        }`}
+      <main
+        ref={scroll.viewportRef}
+        className='pf-chapter-stage'
+        tabIndex={0}
+        aria-label={t('workspace.reader.readerPage.readingArea')}
+        onWheel={scroll.interact}
+        onTouchMove={scroll.interact}
+        onPointerDown={(event) => {
+          if (event.target === event.currentTarget) scroll.interact();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && !headerVisible) scroll.setHeaderVisible(true);
+          if (
+            event.target === event.currentTarget &&
+            ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)
+          )
+            scroll.interact();
+        }}
       >
-        <div className='flex h-14 items-center gap-2 px-2 sm:px-4'>
-          <button
-            type='button'
-            onClick={backToSeries}
-            className={iconBtn}
-            title={`${t('workspace.reader.readerPage.backToSeries')} (Esc)`}
-            aria-label={t('workspace.reader.readerPage.backToSeries')}
-          >
-            <ArrowLeft className='w-5 h-5' />
-          </button>
-          <div className='min-w-0 flex-1'>
-            {seriesId ? (
-              <Link
-                to={catalogSeriesPath(seriesId)}
-                replace
-                state={{ catalogBackTo }}
-                className='block truncate text-sm font-bold text-white hover:text-orange-300'
-              >
-                {data?.seriesTitle}
-              </Link>
-            ) : (
-              <p className='truncate text-sm font-bold text-white'>
-                {t('common.modals.chapterReader.loadingSeries')}
-              </p>
-            )}
-            <p className='truncate font-mono text-xs text-stone-400'>
-              {data
-                ? t('common.modals.chapterReader.chapterLabel', { number: data.chapterNumber })
-                : ''}
-              {data?.title ? ` · ${data.title}` : ''}
-              {data && (
-                <span className='ml-2 rounded bg-white/10 px-1.5 py-px text-xs text-stone-300'>
-                  {languageName(activeLang)}
-                </span>
-              )}
-            </p>
-          </div>
-
-          <div className='hidden md:block'>{chapterNav}</div>
-
-          <div className='flex shrink-0 items-center gap-1'>
-            {languageList.length > 1 && (
-              <label>
-                <span className='sr-only'>{t('workspace.reader.catalog.contentLanguage')}</span>
-                <select
-                  value={activeLang}
-                  onChange={(e) => changeLanguage(e.target.value)}
-                  className='h-9 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2 text-xs text-paper-canvas hover:bg-white/10 focus:border-studio-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
-                >
-                  {languageList.map((l) => (
-                    <option key={l.language} value={l.language} className='bg-stone-900'>
-                      {languageName(l.language)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {ready && viewMode === 'single' && (
-              <button
-                type='button'
-                onClick={() => changeFitMode(fitMode === 'height' ? 'width' : 'height')}
-                className={iconBtn}
-                title={
-                  fitMode === 'height'
-                    ? t('common.modals.chapterReader.fitWidthTitle')
-                    : t('common.modals.chapterReader.fitHeightTitle')
-                }
-                aria-label={
-                  fitMode === 'height'
-                    ? t('common.modals.chapterReader.fitWidthTitle')
-                    : t('common.modals.chapterReader.fitHeightTitle')
-                }
-              >
-                {fitMode === 'height' ? (
-                  <MoveVertical className='w-4 h-4' />
-                ) : (
-                  <MoveHorizontal className='w-4 h-4' />
-                )}
-              </button>
-            )}
-            <button
-              type='button'
-              onClick={() => changeViewMode(viewMode === 'single' ? 'vertical' : 'single')}
-              className={`${iconBtn} ${viewMode === 'vertical' ? '!bg-orange-600 !text-white' : ''}`}
-              title={`${
-                viewMode === 'single'
-                  ? t('common.modals.chapterReader.switchVerticalTitle')
-                  : t('common.modals.chapterReader.switchSingleTitle')
-              } (V)`}
-              aria-label={
-                viewMode === 'single'
-                  ? t('common.modals.chapterReader.switchVerticalTitle')
-                  : t('common.modals.chapterReader.switchSingleTitle')
-              }
-              aria-pressed={viewMode === 'vertical'}
-            >
-              {viewMode === 'single' ? (
-                <Rows className='w-4 h-4' />
-              ) : (
-                <Columns className='w-4 h-4' />
-              )}
-            </button>
-            <button
-              type='button'
-              onClick={toggleFullscreen}
-              className={iconBtn}
-              title={`${t('common.modals.chapterReader.fullscreen')} (F)`}
-              aria-label={t('common.modals.chapterReader.fullscreen')}
-            >
-              {isFullscreen ? <Minimize2 className='w-4 h-4' /> : <Maximize2 className='w-4 h-4' />}
-            </button>
-            <div className='relative hidden sm:block'>
-              <button
-                type='button'
-                onClick={() => setShowShortcuts((v) => !v)}
-                className={iconBtn}
-                title={`${t('workspace.reader.readerPage.shortcuts')} (?)`}
-                aria-label={t('workspace.reader.readerPage.shortcuts')}
-                aria-expanded={showShortcuts}
-              >
-                <Keyboard className='w-4 h-4' />
-              </button>
-              {showShortcuts && (
-                <div className='absolute right-0 top-11 w-64 rounded-xl border border-white/10 bg-stone-900 p-3 shadow-2xl'>
-                  <p className='mb-2 text-xs font-semibold text-white'>
-                    {t('workspace.reader.readerPage.shortcuts')}
-                  </p>
-                  <dl className='space-y-1.5'>
-                    {shortcuts.map(([keys, label]) => (
-                      <div key={keys} className='flex items-center justify-between gap-3 text-xs'>
-                        <dt className='text-stone-400'>{label}</dt>
-                        <dd>
-                          <kbd className='rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-xs text-stone-200'>
-                            {keys}
-                          </kbd>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Vùng đọc */}
-      <div
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className='custom-scrollbar h-full w-full overflow-auto'
-      >
-        {loading && !data && (
-          <div className='flex h-full flex-col items-center justify-center gap-3 text-stone-400'>
-            <Spinner size='xl' tone='brand' />
-            <span className='font-mono text-xs'>
-              {t('common.modals.chapterReader.loadingChapter')}
-            </span>
+        {loading && (
+          <div className='pf-chapter-status' role='status'>
+            <Spinner tone='brand' />
+            {t('workspace.reader.catalog.loading')}
           </div>
         )}
-
         {error && (
-          <div className='flex h-full items-center justify-center p-4'>
-            <div className='max-w-md space-y-3 rounded-2xl border border-rose-900/60 bg-stone-900 p-6 text-center shadow-2xl'>
-              <AlertCircle className='mx-auto w-10 h-10 text-rose-500' />
-              <h1 className='text-base font-bold text-rose-400'>
-                {t('common.modals.chapterReader.errorHeading')}
-              </h1>
-              <p className='text-xs leading-relaxed text-stone-400'>{error}</p>
-              <div className='flex justify-center gap-2'>
-                <button
-                  type='button'
-                  onClick={() => setReloadKey((k) => k + 1)}
-                  className='inline-flex items-center gap-1.5 rounded-full bg-stone-800 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-700'
-                >
-                  <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
-                  {t('workspace.reader.catalog.retry')}
-                </button>
-                <button
-                  type='button'
-                  onClick={backToSeries}
-                  className='rounded-full bg-stone-800 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-700'
-                >
-                  {t('workspace.reader.readerPage.backToSeries')}
-                </button>
-              </div>
-            </div>
+          <div className='pf-chapter-status' role='alert'>
+            <AlertCircle aria-hidden='true' />
+            <p>{error}</p>
+            <button
+              className='pf-chapter-action'
+              type='button'
+              onClick={() => setReloadKey((key) => key + 1)}
+            >
+              {t('workspace.reader.catalog.retry')}
+            </button>
+            <Link className='pf-chapter-action' to={backPath} replace state={{ catalogBackTo }}>
+              {t('workspace.reader.readerPage.backToSeries')}
+            </Link>
           </div>
         )}
-
-        {!loading && !error && data && totalPages === 0 && (
-          <div className='flex h-full flex-col items-center justify-center gap-2 text-stone-400'>
-            <BookOpen className='w-8 h-8 opacity-40' />
-            <p className='text-xs'>{t('common.modals.chapterReader.noPages')}</p>
-          </div>
-        )}
-
-        {/* Lật trang */}
-        {ready && viewMode === 'single' && (
-          <div className='flex min-h-full'>
-            <div className='relative m-auto py-2'>
-              {currentPageUrl ? (
-                <TransformWrapper
-                  key={currentPageUrl}
-                  initialScale={1}
-                  minScale={1}
-                  maxScale={4}
-                  centerOnInit
-                  wheel={{ step: 0.1, activationKeys: ['Control'] }}
-                  doubleClick={{ mode: 'toggle' }}
-                  panning={{ disabled: false }}
-                >
-                  {({ resetTransform, state }) => (
-                    <div className='relative'>
-                      <TransformComponent
-                        wrapperClass='!w-auto !h-auto max-w-[100vw]'
-                        contentClass='flex items-center justify-center'
-                      >
-                        <ReaderPageImage
-                          src={currentPageUrl}
-                          alt={t('common.modals.chapterReader.pageAlt', {
-                            number: currentPage?.pageNumber ?? currentPageIndex + 1,
-                          })}
-                          draggable={false}
-                          className={`block bg-studio-paper-pure shadow-2xl ${
-                            fitMode === 'height'
-                              ? 'max-h-[calc(100dvh-1rem)] w-auto max-w-[100vw] object-contain'
-                              : 'h-auto w-[min(64rem,100vw)]'
-                          }`}
-                        />
-                      </TransformComponent>
-
-                      {state.scale !== 1 && (
-                        <div className='fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-md border border-stone-700 bg-stone-900/90 px-2 py-1 font-mono text-xs text-white shadow-lg'>
-                          <span>{Math.round(state.scale * 100)}%</span>
-                          <button
-                            type='button'
-                            onClick={() => resetTransform()}
-                            className='ml-1 underline hover:text-orange-400'
-                          >
-                            {t('common.modals.chapterReader.resetZoom')}
-                          </button>
-                        </div>
-                      )}
-
-                      {state.scale === 1 && (
-                        <>
-                          <button
-                            type='button'
-                            onClick={flipLeft}
-                            className='absolute inset-y-0 left-0 z-10 w-1/3 cursor-w-resize'
-                            aria-label={t('common.modals.chapterReader.flipLeftAria')}
-                          />
-                          <button
-                            type='button'
-                            onClick={() => setChromeVisible((v) => !v)}
-                            className='absolute inset-y-0 left-1/3 z-10 w-1/3 cursor-pointer'
-                            aria-label={t('workspace.reader.readerPage.toggleChrome')}
-                          />
-                          <button
-                            type='button'
-                            onClick={flipRight}
-                            className='absolute inset-y-0 right-0 z-10 w-1/3 cursor-e-resize'
-                            aria-label={t('common.modals.chapterReader.flipRightAria')}
-                          />
-                        </>
-                      )}
-                    </div>
-                  )}
-                </TransformWrapper>
-              ) : (
-                <div className='relative'>
-                  {isLockedPage(currentPage)
-                    ? lockedPanel(false, currentPage?.pageNumber ?? currentPageIndex + 1)
-                    : emptyPage(currentPage?.pageNumber ?? currentPageIndex + 1, false)}
-                  {!isLockedPage(currentPage) && (
-                    <>
-                      <button
-                        type='button'
-                        onClick={flipLeft}
-                        className='absolute inset-y-0 left-0 w-1/3'
-                        aria-label={t('common.modals.chapterReader.flipLeftAria')}
-                      />
-                      <button
-                        type='button'
-                        onClick={flipRight}
-                        className='absolute inset-y-0 right-0 w-1/3'
-                        aria-label={t('common.modals.chapterReader.flipRightAria')}
-                      />
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {showEnd && (
-              <div
-                role='dialog'
-                aria-modal='true'
-                className='fixed inset-x-0 inset-y-0 z-30 flex items-center justify-center bg-black/80 p-4'
-                onClick={(e) => e.target === e.currentTarget && setShowEnd(false)}
-              >
-                {endCard(false)}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Cuộn dọc (webtoon) */}
-        {ready && viewMode === 'vertical' && (
-          <div className='mx-auto flex w-full max-w-3xl flex-col pb-28 pt-14'>
-            {data.pages.map((p, i) => {
-              const url = pageUrl(p.imageUrl, activeLang);
-              return (
-                <div
-                  key={p.id}
-                  data-index={i}
-                  ref={(el) => {
-                    pageRefs.current[i] = el;
-                  }}
-                  onClick={() => setChromeVisible((v) => !v)}
-                  className='scroll-mt-14'
-                >
-                  {url ? (
-                    <ReaderPageImage
-                      key={url}
-                      vertical
-                      src={url}
-                      alt={t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
-                      loading={Math.abs(i - currentPageIndex) <= 2 ? 'eager' : 'lazy'}
-                      draggable={false}
-                      className='block h-auto w-full bg-stone-900'
-                    />
-                  ) : isLockedPage(p) ? (
-                    <div className='p-2'>{lockedPanel(true, p.pageNumber)}</div>
-                  ) : (
-                    <div className='p-2'>{emptyPage(p.pageNumber, true)}</div>
-                  )}
-                </div>
-              );
+        {chapter && readingLang !== activeLang && (
+          <p className='pf-chapter-notice' role='status'>
+            {t('workspace.reader.readerPage.editionFallback', {
+              requested: languageName(readingLang),
+              current: languageName(activeLang),
             })}
-            <div className='px-4'>{endCard(true)}</div>
-          </div>
+          </p>
         )}
-      </div>
-
-      {/* Footer: thanh trang + chuyển chương */}
-      {ready && (
-        <footer
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-canvas-deep/95 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${chromeClass} ${
-            chromeVisible ? '' : 'translate-y-full'
-          }`}
-        >
-          <div className='mx-auto flex max-w-5xl items-center gap-3 px-3 py-2.5 sm:px-4'>
-            <div className='md:hidden'>{chapterNav}</div>
-            <div className='hidden items-center gap-1 md:flex'>
+        {chapter && !pages.length && (
+          <p className='pf-chapter-status'>{t('common.modals.chapterReader.noPages')}</p>
+        )}
+        {pages.length > 0 && chapter && (
+          <>
+            <div
+              ref={scroll.pagesRef}
+              className='pf-chapter-pages'
+              onPointerDown={(event) => {
+                const image = event.target instanceof HTMLImageElement;
+                if (
+                  !event.isPrimary ||
+                  event.button !== 0 ||
+                  !image ||
+                  showChapters ||
+                  (window.visualViewport?.scale ?? 1) > 1.01
+                ) {
+                  pointer.current = null;
+                  return;
+                }
+                pointer.current = {
+                  id: event.pointerId,
+                  x: event.clientX,
+                  y: event.clientY,
+                  scrollTop: scroll.viewportRef.current?.scrollTop ?? 0,
+                };
+              }}
+              onPointerCancel={() => {
+                pointer.current = null;
+              }}
+              onPointerUp={(event) => {
+                const start = pointer.current;
+                pointer.current = null;
+                if (
+                  !start ||
+                  start.id !== event.pointerId ||
+                  !(event.target instanceof HTMLImageElement) ||
+                  Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8 ||
+                  Math.abs((scroll.viewportRef.current?.scrollTop ?? 0) - start.scrollTop) > 2 ||
+                  Date.now() - scroll.lastScrollAt.current < 200 ||
+                  (window.visualViewport?.scale ?? 1) > 1.01 ||
+                  window.getSelection()?.isCollapsed === false ||
+                  showChapters
+                )
+                  return;
+                scroll.interact();
+                scroll.setHeaderVisible((visible) => !visible);
+              }}
+            >
+              {pages.map((page, i) => {
+                const locked = isLocked(page);
+                const src = !locked && page.imageUrl ? pageUrl(page.imageUrl, activeLang) : null;
+                return (
+                  <div key={page.id} className='pf-manga-page' data-page-number={page.pageNumber}>
+                    {src ? (
+                      <MangaImage
+                        key={src}
+                        page={page}
+                        src={src}
+                        eager={i >= firstEager && i <= firstEager + 3}
+                        update={scroll.update}
+                      />
+                    ) : locked ? (
+                      <div className='pf-manga-placeholder'>
+                        <Lock size={22} aria-hidden='true' />
+                        <p>{t('common.modals.chapterReader.lockedTitle')}</p>
+                        <p>{t('common.modals.chapterReader.lockedDesc')}</p>
+                        <button
+                          type='button'
+                          className={primaryButton}
+                          onClick={() =>
+                            setUnlockTarget({
+                              chapterId: chapter.id,
+                              language: activeLang,
+                              priceVnd: chapter.priceVnd ?? 0,
+                              page: page.pageNumber,
+                            })
+                          }
+                        >
+                          {t('common.modals.chapterReader.unlockBtn', {
+                            price: new Intl.NumberFormat(uiLang, {
+                              style: 'currency',
+                              currency: 'VND',
+                            }).format(chapter.priceVnd ?? 0),
+                          })}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className='pf-manga-placeholder'>
+                        <BookOpen size={22} aria-hidden='true' />
+                        {t('common.modals.chapterReader.noArtwork', { number: page.pageNumber })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <section
+              className='pf-chapter-end'
+              aria-labelledby={chapter.isUnlocked !== false ? 'pf-chapter-end-title' : undefined}
+            >
+              {chapter.isUnlocked !== false && (
+                <>
+                  <h2 id='pf-chapter-end-title'>
+                    {t(
+                      scroll.completed
+                        ? 'workspace.reader.readerPage.completedTitle'
+                        : 'workspace.reader.readerPage.endTitle',
+                      { number: chapter.chapterNumber },
+                    )}
+                  </h2>
+                  <p>{chapterLabel(chapter.chapterNumber, chapter.title)}</p>
+                  <ChapterRatingStars
+                    chapterId={chapter.id}
+                    language={activeLang}
+                    isSignedIn={isSignedIn}
+                    onLogin={onLogin}
+                  />
+                  {next ? (
+                    <>
+                      <p>
+                        {t('workspace.reader.readerPage.nextChapter') +
+                          ' · ' +
+                          chapterLabel(next.chapterNumber, next.title)}
+                      </p>
+                      <button
+                        className={primaryButton}
+                        type='button'
+                        onClick={() => goToChapter(next.id)}
+                      >
+                        {t('workspace.reader.readerPage.nextChapterCta', {
+                          number: next.chapterNumber,
+                        })}
+                      </button>
+                    </>
+                  ) : (
+                    chapterIndex >= 0 && (
+                      <>
+                        <p>{t('workspace.reader.readerPage.endLatest')}</p>
+                        {scroll.completed && (!isSignedIn || following !== null) && (
+                          <button
+                            type='button'
+                            className='pf-chapter-action'
+                            disabled={followBusy}
+                            aria-pressed={following ?? false}
+                            onClick={() => void toggleFollow()}
+                          >
+                            {t(
+                              following
+                                ? 'workspace.reader.catalog.following'
+                                : 'workspace.reader.catalog.follow',
+                            )}
+                          </button>
+                        )}
+                        {followError && (
+                          <p role='alert'>{t('errors.services.readerLibrary.updateFailed')}</p>
+                        )}
+                      </>
+                    )
+                  )}
+                </>
+              )}
+              <div className='flex flex-wrap justify-center gap-2'>
+                {chapters.length > 0 && (
+                  <button
+                    type='button'
+                    className='pf-chapter-action'
+                    onClick={() => setShowChapters(true)}
+                  >
+                    {t('workspace.reader.readerPage.chapterList')}
+                  </button>
+                )}
+                <button type='button' className='pf-chapter-action' onClick={readAgain}>
+                  {t('workspace.reader.readerPage.readAgain')}
+                </button>
+                <Link to={backPath} className='pf-chapter-action' replace state={{ catalogBackTo }}>
+                  {t('workspace.reader.readerPage.backToSeries')}
+                </Link>
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+      <Modal
+        isOpen={showChapters}
+        title={t('workspace.reader.readerPage.chapterList')}
+        closeLabel={t('workspace.reader.readerPage.close')}
+        onClose={() => setShowChapters(false)}
+        size='sm'
+      >
+        <ol className='grid gap-1'>
+          {chapters.map((item) => (
+            <li key={item.id}>
               <button
                 type='button'
-                onClick={flipLeft}
-                className={iconBtn}
-                aria-label={t('common.modals.chapterReader.leftPageAria')}
+                className='pf-chapter-action w-full text-start'
+                aria-current={item.id === chapterId ? 'true' : undefined}
+                onClick={() =>
+                  item.id === chapterId ? setShowChapters(false) : goToChapter(item.id)
+                }
               >
-                <ChevronLeft className='w-4 h-4' />
+                {chapterLabel(item.chapterNumber, item.title)}
               </button>
-            </div>
-            <input
-              type='range'
-              min={0}
-              max={Math.max(totalPages - 1, 0)}
-              value={currentPageIndex}
-              dir={isRTL ? 'rtl' : 'ltr'}
-              onChange={(e) => goToPage(Number(e.target.value))}
-              aria-label={t('workspace.reader.readerPage.pageSlider')}
-              className='h-1.5 min-w-0 flex-1 cursor-pointer accent-studio-accent'
-            />
-            <span className='shrink-0 font-mono text-xs tabular-nums text-stone-300'>
-              {currentPageIndex + 1} / {totalPages}
-            </span>
-            <div className='hidden items-center gap-1 md:flex'>
-              <button
-                type='button'
-                onClick={flipRight}
-                className={iconBtn}
-                aria-label={t('common.modals.chapterReader.rightPageAria')}
-              >
-                <ChevronRight className='w-4 h-4' />
-              </button>
-            </div>
-          </div>
-        </footer>
-      )}
-
+            </li>
+          ))}
+        </ol>
+      </Modal>
       <UnlockEditionModal
         target={unlockTarget}
         isSignedIn={isSignedIn}
         onClose={() => setUnlockTarget(null)}
-        onChanged={() => setReloadKey((k) => k + 1)}
+        onChanged={() => {
+          keepCurrentPosition();
+          setReloadKey((value) => value + 1);
+        }}
         onLogin={onLogin}
         onTopup={(shortfall) => {
           if (!unlockTarget) return;
@@ -1102,7 +754,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             lang: unlockTarget.language,
             page: String(unlockTarget.page),
           });
-          navigate(`/catalog/wallet?${params}`, { state: { catalogBackTo } });
+          navigate('/catalog/wallet?' + params, { state: { catalogBackTo } });
         }}
       />
     </div>

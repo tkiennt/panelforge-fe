@@ -1132,7 +1132,7 @@
       "manifestOutdatedRemoved": "Đã gỡ",
       "manifestOutdatedRemovedVersion": "Đã gỡ ({version})",
       "firstStageOnlyLabel": "Chỉ giao công đoạn đầu",
-      "firstStageOnlyHint": "Chỉ tạo việc cho công đoạn đầu. Người và hạn của các công đoạn sau được lưu vào kế hoạch của chương; hệ thống giao theo kế hoạch khi đến lượt.",
+      "firstStageOnlyHint": "Bây giờ chỉ giao {stage}. Người và hạn của các công đoạn sau vẫn lưu trong kế hoạch chương. Studio bật tự giao công đoạn kế tiếp thì đến lượt sẽ giao theo kế hoạch này; nếu không, lưới giao việc lấy kế hoạch này làm gợi ý.",
       "split": {
         "title": "Chia việc sản xuất",
         "mode": {
@@ -1153,6 +1153,8 @@
         "autoLater": "Giao khi đến lượt, theo kế hoạch này",
         "missingDue": "Chưa có hạn cho: {stages}. Mọi công đoạn có người nhận phải có hạn.",
         "unassignedTitle": "Còn trang chưa có người. Vẫn bắt đầu được, giao bổ sung trên lưới sau.",
+        "unassignedTitleBlocked": "Còn trang chưa có người:",
+        "firstStageMissing": "Chọn người cho {stage} để bắt đầu sản xuất. Các công đoạn khác có thể giao sau.",
         "unassignedLine": "{stage}: trang {pages}",
         "previewTitle": "Xem trước",
         "pageColumn": "Trang",
@@ -1160,7 +1162,7 @@
         "personSummary": "{name}: {pages} trang, {cells} ô mới, đang có {open} việc mở",
         "noStages": "Pipeline của Series chưa có công đoạn Artist hoặc Letterer đang bật.",
         "saveAsSeriesDefault": "Lưu \"{mode}\" làm cách chia mặc định của Series",
-        "planSavedHint": "Kế hoạch được lưu cùng chương: khi bật tự giao công đoạn kế tiếp, các công đoạn sau giao đúng người và hạn đã chọn ở đây."
+        "saveDefaultHint": "Lần sau mở Gate 1 ở Series này, cách chia này được chọn sẵn."
       }
     },
     "pagination": "Trang {current} / {total} (Tổng {count} chương)",

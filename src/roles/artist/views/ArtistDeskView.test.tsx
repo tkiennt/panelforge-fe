@@ -150,7 +150,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
   });
 
-  it('selects a different page and adds a new page from bottom filmstrip', () => {
+  it('selects a different page and hides add, duplicate and delete page buttons (TASK-74.3)', () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
         <Routes>
@@ -162,39 +162,17 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
       </MemoryRouter>,
     );
 
-    // Select page 2
     const card2 = screen.getByTestId('canva-page-card-2');
     const card2Btn = card2.querySelector('[role="button"]')!;
     expect(card2Btn).toHaveClass('w-7', 'h-8');
     fireEvent.click(card2Btn);
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('2 / 6');
 
-    // Add new page 7
-    fireEvent.click(screen.getByTestId('canva-add-page-btn'));
-    expect(screen.getByTestId('canva-page-card-7')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('7 / 7');
-  });
-
-  it('renumbers remaining pages immediately after deleting an earlier page', async () => {
-    const deleteSpy = vi.spyOn(pageService, 'deletePage').mockResolvedValue({ message: 'ok' });
-
-    render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
-        <Routes>
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/artist'
-            element={<ArtistDeskView workspaceRole='ARTIST' />}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(within(screen.getByTestId('canva-page-card-1')).getByTitle('Xoá trang'));
-
-    await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith('page-default-1'));
-    expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 5');
-    expect(screen.getByTestId('canva-page-card-5')).toBeInTheDocument();
-    expect(screen.queryByTestId('canva-page-card-6')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('canva-add-page-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('canva-btn-add-page-header')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Xoá trang')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Nhân bản trang')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Nhân đôi trang')).not.toBeInTheDocument();
   });
 
   it('defaults script to the current page and supports the full chapter mode', () => {
@@ -952,37 +930,65 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     }
   });
 
-  it('shows script coverage and blocks Submit Pencil below 100%', async () => {
-    const submitSpy = vi.spyOn(assignmentService, 'submitStageTasks');
+  it('TASK-74.3: submits Pencil to the backend even when dialogue lines are not mapped to panels', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+    vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [],
+      pages: [],
+      lots: [],
+      tasks: [
+        {
+          id: 'cell-p1-pencil',
+          pipelineStageId: 'stage-pencil',
+          pageId: null,
+          status: 'InProgress',
+          lotId: 'lot-1',
+          assigneeUserId: 'artist-1',
+          isInputOutdated: false,
+          isStartable: false,
+          rowVersion: 1,
+        },
+      ],
+    } as any);
+    const submitSpy = vi.spyOn(assignmentService, 'submitStageTasks').mockResolvedValue([] as any);
 
-    render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
-        <ToastProvider>
-          <ConfirmProvider>
-            <Routes>
-              <Route
-                path='/workspaces/:workspaceId/series/:seriesId/artist'
-                element={
-                  <ArtistDeskView
-                    workspaceRole='ARTIST'
-                    initialScriptLines={[
-                      { id: 'line-1', dialogueText: 'Đã gán', panelId: 'panel-1' },
-                      { id: 'line-2', dialogueText: 'Chưa gán' },
-                    ]}
-                  />
-                }
-              />
-            </Routes>
-          </ConfirmProvider>
-        </ToastProvider>
-      </MemoryRouter>,
-    );
+    try {
+      render(
+        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
+          <ToastProvider>
+            <ConfirmProvider>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/artist'
+                  element={
+                    <ArtistDeskView
+                      workspaceRole='ARTIST'
+                      initialScriptLines={[
+                        { id: 'line-1', dialogueText: 'Đã gán', panelId: 'panel-1' },
+                        { id: 'line-2', dialogueText: 'Chưa gán' },
+                      ]}
+                    />
+                  }
+                />
+              </Routes>
+            </ConfirmProvider>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
 
-    expect(screen.queryByTestId('artist-script-coverage')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
+      await waitFor(() => {
+        expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute(
+          'data-stage-state',
+          'current',
+        );
+      });
+      fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
 
-    expect(await screen.findByText('Chưa thể nộp Pencil')).toBeInTheDocument();
-    expect(submitSpy).not.toHaveBeenCalled();
+      await waitFor(() => expect(submitSpy).toHaveBeenCalledWith('chap-1', ['cell-p1-pencil']));
+    } finally {
+      localStorage.removeItem('user');
+    }
   });
 });
 
@@ -2146,7 +2152,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       }
     });
 
-    it('TASK-31: opens right drawer for multi-page submit, checks missing panels per selected page, and closing does not submit', async () => {
+    it('TASK-31/TASK-74.3: opens right drawer for multi-page submit, shows the backend reason, and an unfinished page does not block another', async () => {
       localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
       const p1Id = '11111111-1111-1111-1111-111111111111';
       const p2Id = '11111111-1111-1111-1111-111111111112';
@@ -2154,8 +2160,24 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       const panel2Id = '22222222-2222-2222-2222-222222222222';
 
       vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
-        { id: p1Id, chapterId: 'chap-1', pageNumber: 1, widthPx: 1200, heightPx: 1800, dpi: 600, elementsCount: 0 } as any,
-        { id: p2Id, chapterId: 'chap-1', pageNumber: 2, widthPx: 1200, heightPx: 1800, dpi: 600, elementsCount: 0 } as any,
+        {
+          id: p1Id,
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 600,
+          elementsCount: 0,
+        } as any,
+        {
+          id: p2Id,
+          chapterId: 'chap-1',
+          pageNumber: 2,
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 600,
+          elementsCount: 0,
+        } as any,
       ]);
       vi.spyOn(panelService, 'getPanelsByPage').mockImplementation(async (pageId: string) => {
         if (pageId === p1Id) {
@@ -2210,14 +2232,21 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(drawer).toBeInTheDocument();
         expect(within(drawer).getByText('Trang #1')).toBeInTheDocument();
         expect(within(drawer).getByText('Trang #2')).toBeInTheDocument();
-        expect(within(drawer).getByText('Thiếu 1 khung')).toBeInTheDocument();
+        expect(within(drawer).queryByText('Thiếu 1 khung')).not.toBeInTheDocument();
 
-        // Confirming while incomplete page #2 is checked warns and blocks submission
+        // TASK-74.3: FE không tự chặn; bản nộp đi thẳng lên BE và lý do BE trả về được hiện nguyên văn
+        const conflictErr: any = new Error('Trang 2: Khung 1 chưa có artwork ở công đoạn này.');
+        conflictErr.status = 409;
+        conflictErr.code = 'CONFLICT';
+        submitSpy.mockRejectedValueOnce(conflictErr);
         fireEvent.click(within(drawer).getByTestId('batch-submit-confirm-btn'));
+        await waitFor(() =>
+          expect(submitSpy).toHaveBeenCalledWith('chap-1', ['cell-p1', 'cell-p2']),
+        );
         expect(
-          await screen.findByText(/Trang 2 còn thiếu ảnh ở 1 khung/),
+          await screen.findByText('Trang 2: Khung 1 chưa có artwork ở công đoạn này.'),
         ).toBeInTheDocument();
-        expect(submitSpy).not.toHaveBeenCalled();
+        submitSpy.mockClear();
 
         // Closing drawer via Cancel does not submit anything
         fireEvent.click(within(drawer).getByRole('button', { name: 'Huỷ' }));
@@ -2226,7 +2255,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         });
         expect(submitSpy).not.toHaveBeenCalled();
 
-        // Re-open, uncheck incomplete page #2, and submit complete page #1
+        // Trang 2 chưa xong không chặn trang 1: bỏ chọn trang 2 rồi nộp riêng trang 1
         fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
         const reopened = await screen.findByTestId('batch-submit-drawer');
         const checkboxes = within(reopened).getAllByRole('checkbox');

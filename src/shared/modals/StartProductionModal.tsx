@@ -608,6 +608,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                 pageNumbers={pageNumbers}
                 members={members}
                 workload={workload}
+                canStartEmpty={aiSeries}
               />
             )}
 

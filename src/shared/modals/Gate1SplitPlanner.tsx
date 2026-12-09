@@ -153,6 +153,13 @@ export const useGate1SplitPlan = (
     (s) => assignments.some((a) => a.pipelineStageId === s.id) && !dueDates[s.id],
   );
 
+  // BE từ chối khi công đoạn Artist đầu không có dải nào, bật hay tắt "Chỉ giao công đoạn đầu" cũng vậy.
+  const firstStage = stages.find((s) => gate1StageRole(s) === 'ARTIST');
+  const firstStageMissing =
+    firstStage && !assignments.some((a) => a.pipelineStageId === firstStage.id)
+      ? firstStage
+      : undefined;
+
   return {
     mode,
     setMode,
@@ -173,14 +180,11 @@ export const useGate1SplitPlan = (
     issues,
     assignments,
     missingDue,
+    firstStage,
+    firstStageMissing,
     // A5 chỉ cảnh báo trang trống, nhưng công đoạn đầu phải có người để chương chạy được.
     // ASG-09: mọi lô ở Gate 1 (kể cả phần kế hoạch R1 giao sau) phải có hạn.
-    isValid:
-      issues.size === 0 &&
-      missingDue.length === 0 &&
-      assignments.some(
-        (a) => a.pipelineStageId === stages.find((s) => gate1StageRole(s) === 'ARTIST')?.id,
-      ),
+    isValid: issues.size === 0 && missingDue.length === 0 && !firstStageMissing,
   };
 };
 
@@ -192,6 +196,8 @@ interface Gate1SplitPlannerProps {
   pageNumbers: number[];
   members: SeriesMemberDto[];
   workload: Map<string, Gate1Workload>;
+  /** Q45: chương AI bắt đầu được khi chưa giao ai. */
+  canStartEmpty?: boolean;
 }
 
 export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
@@ -200,6 +206,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
   pageNumbers,
   members,
   workload,
+  canStartEmpty = false,
 }) => {
   const { t, lang } = useTranslation('production');
   const k = (key: string) => `seriesChaptersModal.startProductionModal.split.${key}`;
@@ -207,8 +214,8 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
     const m = members.find((x) => x.userId === userId);
     return m?.fullName || m?.email?.split('@')[0] || userId;
   };
-  const firstArtistId = stages.find((s) => gate1StageRole(s) === 'ARTIST')?.id;
-  const isSkipped = (stageId: string) => plan.firstStageOnly && stageId !== firstArtistId;
+  const isSkipped = (stageId: string) => plan.firstStageOnly && stageId !== plan.firstStage?.id;
+  const blocked = !!plan.firstStageMissing && !(canStartEmpty && plan.assignments.length === 0);
 
   const issueText = (issue: RangeIssue) =>
     issue.kind === 'overlap'
@@ -446,25 +453,43 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
           />
           {t('seriesChaptersModal.startProductionModal.firstStageOnlyLabel')}
         </label>
-        <p className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'>
-          {t('seriesChaptersModal.startProductionModal.firstStageOnlyHint')}
+        <p
+          className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'
+          data-testid='gate1-first-stage-only-hint'
+        >
+          {t('seriesChaptersModal.startProductionModal.firstStageOnlyHint', {
+            stage: plan.firstStage?.name ?? '',
+          })}
         </p>
         {plan.mode !== plan.seriesDefaultMode && (
-          <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-studio-ink'>
-            <input
-              type='checkbox'
-              checked={plan.saveAsSeriesDefault}
-              onChange={(e) => plan.setSaveAsSeriesDefault(e.target.checked)}
-              data-testid='gate1-save-default-mode'
-              className='rounded border-studio-line accent-[#F97316]'
-            />
-            {t(k('saveAsSeriesDefault'), { mode: t(k(`mode.${plan.mode}`)) })}
-          </label>
+          <>
+            <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-studio-ink pt-1'>
+              <input
+                type='checkbox'
+                checked={plan.saveAsSeriesDefault}
+                onChange={(e) => plan.setSaveAsSeriesDefault(e.target.checked)}
+                data-testid='gate1-save-default-mode'
+                className='rounded border-studio-line accent-[#F97316]'
+              />
+              {t(k('saveAsSeriesDefault'), { mode: t(k(`mode.${plan.mode}`)) })}
+            </label>
+            <p className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'>
+              {t(k('saveDefaultHint'))}
+            </p>
+          </>
         )}
-        <p className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'>
-          {t(k('planSavedHint'))}
-        </p>
       </div>
+
+      {blocked && plan.firstStageMissing && (
+        <div
+          role='alert'
+          data-testid='gate1-first-stage-missing'
+          className='p-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2'
+        >
+          <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
+          {t(k('firstStageMissing'), { stage: plan.firstStageMissing.name })}
+        </div>
+      )}
 
       {missing.length > 0 && (
         <div
@@ -474,7 +499,9 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
         >
           <AlertTriangle className='w-4 h-4 text-amber-600 shrink-0' />
           <div className='space-y-0.5'>
-            <p className='font-semibold'>{t(k('unassignedTitle'))}</p>
+            <p className='font-semibold'>
+              {t(k(blocked ? 'unassignedTitleBlocked' : 'unassignedTitle'))}
+            </p>
             {missing.map(({ g, pages }) => (
               <p key={g.key}>
                 {t(k('unassignedLine'), {
