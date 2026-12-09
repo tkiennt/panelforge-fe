@@ -366,14 +366,14 @@ export const ReaderWalletView: React.FC = () => {
           />
           <CardBody>
             <form onSubmit={(e) => void createOrder(e)} className='space-y-4'>
-              <div className='grid grid-cols-3 gap-2'>
+              <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
                 {PRESETS.map((value) => (
                   <button
                     key={value}
                     type='button'
                     aria-pressed={amountVnd === value}
                     onClick={() => setAmount(String(value))}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums ${
+                    className={`rounded-xl border px-4 py-3 text-base font-bold tabular-nums ${
                       amountVnd === value
                         ? 'border-accent bg-accent-soft text-accent-dark'
                         : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm'
@@ -384,7 +384,7 @@ export const ReaderWalletView: React.FC = () => {
                 ))}
               </div>
               <label className='block space-y-1'>
-                <span className='text-xs font-medium text-studio-ink-muted'>
+                <span className='text-sm font-medium text-studio-ink-muted'>
                   {t('workspace.reader.wallet.amountLabel')}
                 </span>
                 <input
@@ -397,11 +397,11 @@ export const ReaderWalletView: React.FC = () => {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   aria-describedby='wallet-amount-hint'
-                  className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-2 font-mono text-sm tabular-nums focus:border-accent focus:outline-none'
+                  className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-4 py-3 font-mono text-lg tabular-nums focus:border-accent focus:outline-none'
                 />
                 <span
                   id='wallet-amount-hint'
-                  className={`block text-xs tabular-nums ${
+                  className={`block text-sm tabular-nums ${
                     amount !== '' && !amountValid ? 'text-rose-700' : 'text-studio-ink-subtle'
                   }`}
                   data-testid='wallet-amount-hint'
@@ -426,8 +426,9 @@ export const ReaderWalletView: React.FC = () => {
                 type='submit'
                 variant='primary'
                 loading={creating}
+                className='h-12 w-full text-base'
                 disabled={!amountValid}
-                leadingIcon={<QrCode className='w-4 h-4' />}
+                leadingIcon={<QrCode className='w-5 h-5' />}
               >
                 {t('workspace.reader.wallet.createOrder')}
               </Button>
@@ -468,9 +469,16 @@ export const ReaderWalletView: React.FC = () => {
                 </ol>
               </div>
             ) : orderState === 'approved' ? (
-              <div className='flex flex-col items-center gap-2 py-8 text-center'>
-                <CheckCircle2 className='w-8 h-8 text-emerald-600' aria-hidden='true' />
-                <p className='text-sm font-semibold text-emerald-800'>
+              <div
+                role='status'
+                className='flex flex-col items-center gap-3 py-10 text-center'
+                data-testid='wallet-topup-success'
+              >
+                <CheckCircle2 className='size-16 text-emerald-600' aria-hidden='true' />
+                <p className='text-2xl font-bold text-emerald-800'>
+                  {t('workspace.reader.wallet.orderApprovedTitle')}
+                </p>
+                <p className='text-base font-semibold text-studio-ink'>
                   {t('workspace.reader.wallet.orderApproved', {
                     amount: money.format(order.amountVnd),
                   })}
@@ -502,9 +510,9 @@ export const ReaderWalletView: React.FC = () => {
                   <img
                     src={order.qrCodeUrl}
                     alt={t('workspace.reader.wallet.qrAlt')}
-                    width={240}
-                    height={240}
-                    className='mx-auto size-60 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure object-contain'
+                    width={320}
+                    height={320}
+                    className='mx-auto aspect-square w-full max-w-80 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure object-contain'
                   />
                 )}
                 <dl className='divide-y divide-studio-line-soft/80 rounded-xl border border-studio-line-soft/80 bg-paper-warm'>

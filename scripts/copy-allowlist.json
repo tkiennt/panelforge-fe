@@ -2,6 +2,7 @@
   "$comment": "Báo nhầm của copy:check. Mỗi dòng: rule bắt buộc, lọc thêm bằng lang / ns / key (regex) / value (regex), reason bắt buộc. Không dùng file này để bỏ qua vi phạm thật: vi phạm thật đang chờ sửa nằm ở copy-baseline.json.",
   "entries": [
     { "rule": "slashJoin", "value": "^[^/]*\\{\\w+\\} / \\{\\w+\\}[^/]*$", "reason": "Phân trang hoặc tỉ lệ dạng '{page} / {total}', '{done} / {total}' là cách ghi số chuẩn, không phải ghép hai ý" },
+    { "rule": "successWord", "ns": "workspace", "key": "^reader\\.wallet\\.orderApprovedTitle$", "reason": "Tiêu đề màn nạp Ví khi chuyển khoản xong, câu do người dùng yêu cầu (Thanh toán thành công / Đã cộng … vào Ví), không phải toast" },
     { "rule": "successWord", "key": "(^|\\.)(status|statuses|state)\\.\\w+$", "value": "^(Thành công|Succeeded|Success)$", "reason": "Nhãn trạng thái của job hoặc giao dịch (Succeeded), không phải toast" },
     { "rule": "longButton", "key": "(Desc|Summary|Goal|Brief|Note|Hint|Info|Warning|Notice|Msg|Error|Title|Header|Label|onlyDraftSubmit|firstSubmit|sfxNearEdgeAfterSubmit|panelCountAtSubmit|akiraAction|defaultAction)$", "reason": "Không phải nhãn nút bấm (mô tả, tiêu đề, cảnh báo hoặc ví dụ nằm dưới nhóm .actions.)" },
     { "rule": "emptyPrefix", "value": "^(Trang|TRANG)\\b", "reason": "Từ 'Trang' ở đây mang nghĩa 'Page' (Trang {page}, Trang trước/sau), không phải tiền tố rỗng" },
