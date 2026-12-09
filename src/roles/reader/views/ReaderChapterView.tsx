@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, BookOpen, Lock, Maximize2, Minimize2 } from 'lucide-react';
+import { AlertCircle, BookOpen, ChevronLeft, Lock, Maximize2, Minimize2 } from 'lucide-react';
 import { Modal, Spinner } from '@/shared/ui';
 import {
   catalogService,
@@ -332,7 +332,10 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   function goToChapter(id: string) {
     setShowChapters(false);
     scroll.setHeaderVisible(true);
-    navigate(catalogReadPath(id, { lang: readingLang }), { state: { catalogBackTo } });
+    navigate(catalogReadPath(id, { lang: readingLang }), {
+      replace: true,
+      state: { catalogBackTo },
+    });
   }
 
   function keepCurrentPosition() {
@@ -382,6 +385,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   }
 
   const backPath = seriesId ? catalogSeriesPath(seriesId, readingLang) : catalogBackTo;
+  const backLabel = seriesId
+    ? t('workspace.reader.readerPage.backToSeriesShort')
+    : t('workspace.reader.readerPage.back');
   const chapterLabel = (number: number, title?: string | null) =>
     t('common.modals.chapterReader.chapterLabel', { number }) + (title ? ' · ' + title : '');
   const startPage = loaded?.start?.pageNumber ?? pages[0]?.pageNumber ?? 1;
@@ -401,14 +407,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         }}
       >
         <div className='pf-chapter-header-inner'>
-          <Link
-            to={backPath}
-            replace
-            state={{ catalogBackTo }}
-            className={iconButton}
-            aria-label={t('workspace.reader.readerPage.backToSeries')}
-          >
-            <ArrowLeft size={19} aria-hidden='true' />
+          <Link to={backPath} replace state={{ catalogBackTo }} className='pf-chapter-back'>
+            <ChevronLeft size={18} aria-hidden='true' />
+            {backLabel}
           </Link>
           <div className='pf-chapter-title'>
             <span>{chapter?.seriesTitle ?? t('common.modals.chapterReader.loadingSeries')}</span>
@@ -516,7 +517,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             >
               {t('workspace.reader.catalog.retry')}
             </button>
-            <Link className='pf-chapter-action' to={backPath} state={{ catalogBackTo }}>
+            <Link className='pf-chapter-action' to={backPath} replace state={{ catalogBackTo }}>
               {t('workspace.reader.readerPage.backToSeries')}
             </Link>
           </div>
@@ -704,7 +705,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 <button type='button' className='pf-chapter-action' onClick={readAgain}>
                   {t('workspace.reader.readerPage.readAgain')}
                 </button>
-                <Link to={backPath} className='pf-chapter-action' state={{ catalogBackTo }}>
+                <Link to={backPath} className='pf-chapter-action' replace state={{ catalogBackTo }}>
                   {t('workspace.reader.readerPage.backToSeries')}
                 </Link>
               </div>

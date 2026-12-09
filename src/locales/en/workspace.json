@@ -689,6 +689,8 @@
       "close": "Close",
       "editionFallback": "This chapter is unavailable in {requested}. Showing {current}.",
       "backToSeries": "Back to series",
+      "backToSeriesShort": "Series details",
+      "back": "Back",
       "chapterSelect": "Select chapter",
       "nextChapter": "Next chapter",
       "progress": "Chapter reading progress",

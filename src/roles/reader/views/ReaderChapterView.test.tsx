@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ReaderChapterView } from './ReaderChapterView';
 import { catalogService } from '@/services/catalog.service';
@@ -89,6 +89,18 @@ const chap2 = {
   pages: [{ id: 'p3', pageNumber: 1, imageUrl: 'https://cdn.example.com/3.jpg' }],
 };
 
+function ReaderWithBrowserBackTestControl() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button type='button' onClick={() => navigate(-1)}>
+        Back trình duyệt
+      </button>
+      <ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />
+    </>
+  );
+}
+
 describe('ReaderChapterView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -135,6 +147,38 @@ describe('ReaderChapterView', () => {
     });
     expect(await screen.findByAltText('Trang 1')).toBeInTheDocument();
     expect(readerLibraryService.saveProgress).not.toThrow();
+  });
+
+  it.each([
+    ['Về bộ truyện', 'link', 'Chi tiết bộ truyện'],
+    ['Về trang bộ truyện', 'link', 'Chi tiết bộ truyện'],
+    ['Back trình duyệt', 'button', 'Thư viện'],
+  ] as const)('rời Reader bằng %s sau khi đổi chương', async (name, role, destination) => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          '/catalog/library',
+          {
+            pathname: '/catalog/read/chap-1',
+            search: '?lang=vi',
+            state: { catalogBackTo: '/catalog/library' },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path='/catalog/library' element={<h1>Thư viện</h1>} />
+          <Route path='/catalog/series/:seriesId' element={<h1>Chi tiết bộ truyện</h1>} />
+          <Route path='/catalog/read/:chapterId' element={<ReaderWithBrowserBackTestControl />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Chọn chương' }), {
+      target: { value: 'chap-2' },
+    });
+    await screen.findByRole('heading', { name: 'Hết chương 2' });
+    fireEvent.click(screen.getByRole(role, { name }));
+    expect(await screen.findByRole('heading', { name: destination })).toBeInTheDocument();
   });
 
   it('hiển thị theo thứ tự số trang trong một vùng cuộn, không còn thanh lật trang', async () => {

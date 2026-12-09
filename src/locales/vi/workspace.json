@@ -689,6 +689,8 @@
       "close": "Đóng",
       "editionFallback": "Chương này chưa có bản {requested}. Đang hiển thị {current}.",
       "backToSeries": "Về trang bộ truyện",
+      "backToSeriesShort": "Về bộ truyện",
+      "back": "Quay lại",
       "chapterSelect": "Chọn chương",
       "nextChapter": "Chương sau",
       "progress": "Tiến độ đọc chương",
