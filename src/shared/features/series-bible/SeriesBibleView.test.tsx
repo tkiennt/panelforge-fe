@@ -29,7 +29,6 @@ vi.mock('@/services/bible.service', () => ({
     createRevision: vi.fn(),
     getRevisions: vi.fn(),
     confirmRevision: vi.fn().mockResolvedValue({}),
-    supersedeRevision: vi.fn(),
     uploadReferenceImage: vi.fn(),
     getBibleDesignQueue: vi.fn().mockResolvedValue([]),
     submitConceptArt: vi.fn().mockResolvedValue({}),
@@ -37,7 +36,6 @@ vi.mock('@/services/bible.service', () => ({
     addRevision: vi.fn().mockResolvedValue({}),
     createVariant: vi.fn().mockResolvedValue({}),
     endorseRevision: vi.fn().mockResolvedValue({}),
-    cancelReplacement: vi.fn().mockResolvedValue(undefined),
     updateEntryAliases: vi.fn().mockResolvedValue({}),
     getEntryHistory: vi.fn().mockResolvedValue([]),
     getEntryUsages: vi.fn().mockResolvedValue([]),
@@ -510,9 +508,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
     fireEvent.change(screen.getByTestId('revision-variant-label-input'), {
       target: { value: 'Thiếu niên' },
     });
-    fireEvent.change(screen.getByTestId('revision-summary-input'), {
-      target: { value: 'Tạo biến thể thiếu niên cho nhân vật' },
-    });
+    expect(screen.queryByTestId('revision-summary-input')).not.toBeInTheDocument();
 
     // CI chậm: chỉ bấm khi nút đã bật, nếu không cú bấm rơi vào nút đang khoá và không gọi API.
     await waitFor(() => {
@@ -527,7 +523,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
           mockEntries[0].id,
           expect.objectContaining({
             variantLabel: 'Thiếu niên',
-            summary: 'Tạo biến thể thiếu niên cho nhân vật',
+            summary: '',
             age: '20',
           }),
         );
@@ -563,9 +559,6 @@ describe('SeriesBibleView UX/UI improvements', () => {
     fireEvent.click(screen.getByTestId('add-new-variant-btn'));
     fireEvent.change(await screen.findByTestId('revision-variant-label-input'), {
       target: { value: 'Thiếu niên' },
-    });
-    fireEvent.change(screen.getByTestId('revision-summary-input'), {
-      target: { value: 'Tạo biến thể thiếu niên cho nhân vật' },
     });
     fireEvent.click(screen.getByTestId('save-revision-submit-btn'));
 

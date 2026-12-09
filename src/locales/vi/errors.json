@@ -220,7 +220,6 @@
       "addRevisionFailed": "Không thể tạo phiên bản mới cho mục Bible.",
       "getEntryUsagesFailed": "Không thể tải danh sách chương dùng mục này.",
       "getEntryHistoryFailed": "Không thể tải lịch sử phiên bản của mục.",
-      "supersedeRevisionFailed": "Không thể thay thế bản đã khoá.",
       "getDesignQueueFailed": "Không thể tải hàng đợi thiết kế Series Bible.",
       "getWorkCellsFailed": "Không thể tải việc Series Bible.",
       "assignDesignFailed": "Không thể giao người vẽ thiết kế.",
@@ -228,7 +227,6 @@
       "confirmRevisionFailed": "Không thể xác nhận và khoá Canon.",
       "endorseRevisionFailed": "Không thể cập nhật xác nhận tạo hình.",
       "createVariantFailed": "Không thể tạo biến thể mới cho mục Bible.",
-      "cancelReplacementFailed": "Không thể huỷ bản nháp thay thế.",
       "updateAliasesFailed": "Không thể cập nhật danh sách tên phụ.",
       "setCrowdFailed": "Không thể cập nhật cờ Quần chúng.",
       "defineEntryFailed": "Không thể định nghĩa mục Bible.",
@@ -239,7 +237,8 @@
       "requestReworkFailed": "Không thể gửi yêu cầu vẽ lại thiết kế.",
       "getGlossaryFailed": "Không thể tải bảng thuật ngữ dịch.",
       "saveGlossaryTermFailed": "Không thể lưu thuật ngữ dịch.",
-      "deleteGlossaryTermFailed": "Không thể xoá thuật ngữ dịch."
+      "deleteGlossaryTermFailed": "Không thể xoá thuật ngữ dịch.",
+      "setDefaultStageFailed": "Không đổi được thời kỳ Mặc định."
     },
     "workspace": {
       "unauthorized": "Bạn cần đăng nhập lại.",
