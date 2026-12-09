@@ -92,9 +92,10 @@ export function matchGenre(raw: string | null | undefined): LandingGenre | null 
 export function toLandingFormat(
   format: string | null | undefined,
   direction?: string | null,
+  readerLayout?: string | null,
 ): LandingFormat {
   const text = strip(format ?? '');
-  if (text.includes('webtoon') || direction === 'Vertical') return 'webtoon';
+  if (text.includes('webtoon') || readerLayout === 'VerticalScroll') return 'webtoon';
   if (text.includes('manga') || direction === 'RightToLeft') return 'manga';
   return 'comic';
 }
@@ -107,7 +108,7 @@ export function fromPublicSeries(dto: PublicSeriesDto): LandingSeries {
     synopsis: dto.synopsis ?? '',
     genreLabel: dto.genre,
     genre: matchGenre(dto.genre),
-    format: toLandingFormat(dto.format, dto.readingDirection),
+    format: toLandingFormat(dto.format, dto.readingDirection, dto.readerLayout),
     studioName: dto.studioName,
     coverUrl: dto.coverUrl ?? null,
     chapterCount: dto.publishedChapterCount,

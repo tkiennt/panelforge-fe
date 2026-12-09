@@ -4,12 +4,13 @@ import { Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import { renderLetteredPage } from './letteredPage';
-import { pageStepForKey, toReadingDirection } from './readingDirection';
+import { isVerticalScroll, pageStepForKey, toReadingDirection } from './readingDirection';
 
 interface ChapterReadingModeProps {
   chapterId: string;
   seriesId: string;
   readingDirection: unknown;
+  readerLayout?: unknown;
   pages: PageDto[];
   initialPageId?: string;
   onClose: () => void;
@@ -22,6 +23,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
   chapterId,
   seriesId,
   readingDirection,
+  readerLayout,
   pages,
   initialPageId,
   onClose,
@@ -29,6 +31,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 }) => {
   const { t } = useTranslation('review');
   const direction = toReadingDirection(readingDirection);
+  const vertical = isVerticalScroll(readerLayout);
   const ordered = useMemo(() => [...pages].sort((a, b) => a.pageNumber - b.pageNumber), [pages]);
   const [index, setIndex] = useState(() =>
     Math.max(
@@ -56,24 +59,24 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 
   // Dọc: tải lần lượt cả chương; lật trang: tải trang đang xem và trang kế.
   useEffect(() => {
-    if (direction === 'Vertical') {
+    if (vertical) {
       void (async () => {
         for (const page of ordered) await loadPage(page);
       })();
     } else {
       ordered.slice(index, index + 2).forEach((p) => void loadPage(p));
     }
-  }, [direction, index, ordered, loadPage]);
+  }, [vertical, index, ordered, loadPage]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onClose();
-      const step = pageStepForKey(e.key, direction);
+      const step = vertical ? 0 : pageStepForKey(e.key, direction);
       if (step !== 0) setIndex((i) => Math.min(ordered.length - 1, Math.max(0, i + step)));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [direction, ordered.length, onClose]);
+  }, [direction, vertical, ordered.length, onClose]);
 
   const renderPage = (page: PageDto) => {
     const src = images[page.id];
@@ -122,7 +125,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
       <div className='flex items-center justify-between gap-3 px-4 py-2 text-stone-100'>
         <span className='text-xs font-semibold'>
           {t('readerView.readingModeTitle')}
-          {direction !== 'Vertical' && current
+          {!vertical && current
             ? ` · ${t('readerView.pageIndicator', { current: index + 1, total: ordered.length })}`
             : ''}
         </span>
@@ -136,7 +139,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
         </button>
       </div>
 
-      {direction === 'Vertical' ? (
+      {vertical ? (
         <div className='flex-1 overflow-y-auto custom-scrollbar' data-testid='reading-vertical'>
           {ordered.map(renderPage)}
         </div>

@@ -33,13 +33,11 @@ describe('panelService', () => {
 
     const result = await panelService.createPanel('page-101', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
 
     expect(axiosClient.post).toHaveBeenCalledWith('/pages/page-101/panels', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
     expect(result).toEqual(mockPanel);
@@ -49,7 +47,6 @@ describe('panelService', () => {
     const request = [
       {
         panelNumber: 1,
-        readingOrder: 1,
         boundingBox: mockPanel.boundingBox,
         direction: null,
       },
@@ -89,12 +86,10 @@ describe('panelService', () => {
 
     const result = await panelService.updatePanelCoordinates('panel-1', {
       boundingBox: '{"x": 20, "y": 20, "width": 60, "height": 50}',
-      readingOrder: 2,
     });
 
     expect(axiosClient.put).toHaveBeenCalledWith('/panels/panel-1/coordinates', {
       boundingBox: '{"x": 20, "y": 20, "width": 60, "height": 50}',
-      readingOrder: 2,
     });
     expect(result.readingOrder).toBe(2);
   });
@@ -160,7 +155,6 @@ describe('panelService', () => {
 
     const specific = panelService.createPanel('page-101', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
 
@@ -178,7 +172,6 @@ describe('panelService', () => {
 
     const fallback = panelService.createPanel('page-101', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
 
@@ -186,7 +179,7 @@ describe('panelService', () => {
     await expect(fallback).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 
-  it('splitArtwork giữ tương thích 3 tham số cũ và gửi đúng readingDirection cho OpenCV Backend', async () => {
+  it('splitArtwork chỉ gửi file, hướng đọc lấy theo series ở Backend', async () => {
     const splitResponse = {
       width: 1200,
       height: 1800,
@@ -196,31 +189,13 @@ describe('panelService', () => {
     const file = new File(['png'], 'sketch.png', { type: 'image/png' });
 
     vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
-    const legacyRes = await panelService.splitArtwork('page-1', file, true);
-    expect(legacyRes).toEqual(splitResponse);
-    const legacyCall = vi.mocked(axiosClient.post).mock.calls[0];
-    expect(legacyCall[0]).toBe('/pages/page-1/split-artwork');
-    const legacyForm = legacyCall[1] as FormData;
-    expect(legacyForm.get('file')).toBe(file);
-    expect(legacyForm.get('rightToLeft')).toBe('true');
-    expect(legacyForm.get('readingDirection')).toBeNull();
-
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
-    await panelService.splitArtwork('page-1', file, false, 'vertical');
-    const verticalForm = vi.mocked(axiosClient.post).mock.calls[1][1] as FormData;
-    expect(verticalForm.get('rightToLeft')).toBeNull();
-    expect(verticalForm.get('readingDirection')).toBe('Vertical');
-
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
-    await panelService.splitArtwork('page-1', file, false, 'ltr');
-    const ltrForm = vi.mocked(axiosClient.post).mock.calls[2][1] as FormData;
-    expect(ltrForm.get('readingDirection')).toBe('LeftToRight');
-
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
-    await panelService.splitArtwork('page-1', file, true, 'rtl');
-    const rtlForm = vi.mocked(axiosClient.post).mock.calls[3][1] as FormData;
-    expect(rtlForm.get('rightToLeft')).toBe('true');
-    expect(rtlForm.get('readingDirection')).toBe('RightToLeft');
+    const res = await panelService.splitArtwork('page-1', file);
+    expect(res).toEqual(splitResponse);
+    const [url, form] = vi.mocked(axiosClient.post).mock.calls[0];
+    expect(url).toBe('/pages/page-1/split-artwork');
+    expect((form as FormData).get('file')).toBe(file);
+    expect((form as FormData).get('rightToLeft')).toBeNull();
+    expect((form as FormData).get('readingDirection')).toBeNull();
   });
 
   it('splitArtwork chuẩn hoá lỗi 503 khi dịch vụ tách khung không sẵn sàng', async () => {
@@ -232,7 +207,7 @@ describe('panelService', () => {
       },
     });
 
-    await expect(panelService.splitArtwork('page-1', file, true, 'rtl')).rejects.toMatchObject({
+    await expect(panelService.splitArtwork('page-1', file)).rejects.toMatchObject({
       code: 'PANEL_SPLITTER_UNAVAILABLE',
       status: 503,
     });

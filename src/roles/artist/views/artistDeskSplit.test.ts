@@ -126,19 +126,11 @@ describe('artistDeskSplit - preflightPanelArtworkBlobs', () => {
 });
 
 describe('artistDeskSplit - resolveArtistReadingDirection', () => {
-  it('supports RightToLeft, LeftToRight, and Vertical enum values and strings', () => {
+  it('maps the production direction to rtl or ltr', () => {
     expect(resolveArtistReadingDirection(0)).toBe('rtl');
     expect(resolveArtistReadingDirection('RightToLeft')).toBe('rtl');
     expect(resolveArtistReadingDirection(1)).toBe('ltr');
     expect(resolveArtistReadingDirection('LeftToRight')).toBe('ltr');
-    expect(resolveArtistReadingDirection(2)).toBe('vertical');
-    expect(resolveArtistReadingDirection('Vertical')).toBe('vertical');
-    expect(resolveArtistReadingDirection('vertical')).toBe('vertical');
-  });
-
-  it('infers vertical for Webtoon format when readingDirection is absent and defaults to rtl', () => {
-    expect(resolveArtistReadingDirection(null, 'Webtoon')).toBe('vertical');
-    expect(resolveArtistReadingDirection(undefined, 'Manga')).toBe('rtl');
     expect(resolveArtistReadingDirection(undefined)).toBe('rtl');
   });
 });

@@ -1175,16 +1175,14 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     expect(screen.getByTestId('ai-storyboard')).toBeInTheDocument();
   });
 
-  it('chuẩn hoá đúng readingDirection theo enum Backend (RightToLeft=0, LeftToRight=1, Vertical=2) và gửi đúng khi chạy workflow', async () => {
+  it('chuẩn hoá đúng readingDirection theo enum Backend (RightToLeft=0, LeftToRight=1) và gửi đúng khi chạy workflow', async () => {
     expect(toAiReadingDirection(0)).toBe('RightToLeft');
     expect(toAiReadingDirection('0')).toBe('RightToLeft');
     expect(toAiReadingDirection('RightToLeft')).toBe('RightToLeft');
     expect(toAiReadingDirection(1)).toBe('LeftToRight');
     expect(toAiReadingDirection('1')).toBe('LeftToRight');
     expect(toAiReadingDirection('LeftToRight')).toBe('LeftToRight');
-    expect(toAiReadingDirection(2)).toBe('Vertical');
-    expect(toAiReadingDirection('2')).toBe('Vertical');
-    expect(toAiReadingDirection('Vertical')).toBe('Vertical');
+    expect(toAiReadingDirection('Vertical')).toBe('LeftToRight');
     expect(toAiReadingDirection(null)).toBe('LeftToRight');
     expect(toAiReadingDirection(undefined)).toBe('LeftToRight');
     expect(toAiReadingDirection('Unknown')).toBe('LeftToRight');
@@ -1209,7 +1207,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
         briefLabel='Brief'
         briefPlaceholder='Nhập brief'
         runLabel='Phân khung'
-        readingDirection='Vertical'
+        readingDirection='RightToLeft'
         chapterVersion={3}
         nameById={{ an: 'An' }}
         onClose={onClose}
@@ -1218,7 +1216,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     );
 
     await screen.findByLabelText('Brief');
-    typeBrief('Phân khung cuộn dọc Webtoon');
+    typeBrief('Phân khung manga');
     await waitFor(() => expect(screen.getByTestId('ai-run-btn')).toBeEnabled());
     fireEvent.click(screen.getByTestId('ai-run-btn'));
 
@@ -1228,7 +1226,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
       's1',
       expect.objectContaining({
         workflowType: 'Storyboard',
-        readingDirection: 'Vertical',
+        readingDirection: 'RightToLeft',
       }),
     );
 
@@ -1245,7 +1243,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
         briefLabel='Brief'
         briefPlaceholder='Nhập brief'
         runLabel='Phân khung'
-        readingDirection={2}
+        readingDirection={1}
         chapterVersion={3}
         nameById={{ an: 'An' }}
         onClose={onClose}
@@ -1254,7 +1252,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     );
 
     await screen.findByLabelText('Brief');
-    typeBrief('Phân khung từ enum số 2');
+    typeBrief('Phân khung từ enum số 1');
     await waitFor(() => expect(screen.getByTestId('ai-run-btn')).toBeEnabled());
     fireEvent.click(screen.getByTestId('ai-run-btn'));
 
@@ -1264,7 +1262,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
       's1',
       expect.objectContaining({
         workflowType: 'Storyboard',
-        readingDirection: 'Vertical',
+        readingDirection: 'LeftToRight',
       }),
     );
   });

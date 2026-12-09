@@ -42,7 +42,6 @@ describe('splitPanelWithRollback', () => {
     firstBox: '{"first":true}',
     secondBox: '{"second":true}',
     newPanelNumber: 4,
-    newReadingOrder: 4,
   };
 
   it('PUT khung gốc rồi POST khung mới, không hoàn tác khi thành công', async () => {
@@ -53,11 +52,9 @@ describe('splitPanelWithRollback', () => {
     expect(updateCoordinates).toHaveBeenCalledTimes(1);
     expect(updateCoordinates).toHaveBeenCalledWith('p1', {
       boundingBox: '{"first":true}',
-      readingOrder: 2,
     });
     expect(createPanel).toHaveBeenCalledWith('page-1', {
       panelNumber: 4,
-      readingOrder: 4,
       boundingBox: '{"second":true}',
     });
   });
@@ -72,7 +69,6 @@ describe('splitPanelWithRollback', () => {
     expect(updateCoordinates).toHaveBeenCalledTimes(2);
     expect(updateCoordinates).toHaveBeenLastCalledWith('p1', {
       boundingBox: '{"orig":true}',
-      readingOrder: 2,
     });
   });
 

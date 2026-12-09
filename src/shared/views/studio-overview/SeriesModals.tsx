@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
 import { PipelineTemplateDto } from '@/services/pipeline.service';
-import { SeriesDto, type SeriesColorMode } from '@/services/series.service';
+import { SeriesDto, type ReaderLayout, type SeriesColorMode } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
@@ -154,6 +154,55 @@ const SeriesColorModeField: React.FC<SeriesColorModeFieldProps> = ({
   );
 };
 
+/** Hướng sản xuất (RTL/LTR) và kiểu hiển thị (lật trang/cuộn dọc) là hai lựa chọn riêng. */
+const SeriesDirectionLayoutFields: React.FC<{
+  idPrefix: string;
+  direction: number;
+  onDirectionChange: (v: number) => void;
+  readerLayout: ReaderLayout;
+  onReaderLayoutChange: (v: ReaderLayout) => void;
+}> = ({ idPrefix, direction, onDirectionChange, readerLayout, onReaderLayoutChange }) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div>
+        <label
+          htmlFor={`${idPrefix}-direction`}
+          className='block font-semibold text-studio-ink mb-1'
+        >
+          {t('workspace.seriesModals.directionLabel')}
+        </label>
+        <select
+          id={`${idPrefix}-direction`}
+          value={direction}
+          onChange={(e) => onDirectionChange(parseInt(e.target.value, 10))}
+          className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+        >
+          <option value={0}>{t('workspace.seriesModals.dirRtl')}</option>
+          <option value={1}>{t('workspace.seriesModals.dirLtr')}</option>
+        </select>
+      </div>
+      <div>
+        <label
+          htmlFor={`${idPrefix}-reader-layout`}
+          className='block font-semibold text-studio-ink mb-1'
+        >
+          {t('workspace.seriesModals.readerLayoutLabel')}
+        </label>
+        <select
+          id={`${idPrefix}-reader-layout`}
+          value={readerLayout}
+          onChange={(e) => onReaderLayoutChange(e.target.value as ReaderLayout)}
+          className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+        >
+          <option value='Paged'>{t('workspace.seriesModals.layoutPaged')}</option>
+          <option value='VerticalScroll'>{t('workspace.seriesModals.layoutVerticalScroll')}</option>
+        </select>
+      </div>
+    </>
+  );
+};
+
 export interface CreateSeriesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -162,7 +211,11 @@ export interface CreateSeriesModalProps {
   onTitleChange: (v: string) => void;
   format: string;
   onFormatChange: (v: string) => void;
+  direction?: number;
   onDirectionChange: (v: number) => void;
+  readerLayout?: ReaderLayout;
+  /** Không truyền thì ẩn hai ô hướng đọc / kiểu hiển thị; chọn định dạng vẫn đặt sẵn cả hai. */
+  onReaderLayoutChange?: (v: ReaderLayout) => void;
   colorMode: SeriesColorMode;
   onColorModeChange: (v: SeriesColorMode) => void;
   colorFirstPageCount: number;
@@ -190,7 +243,10 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onTitleChange,
   format,
   onFormatChange,
+  direction = 0,
   onDirectionChange,
+  readerLayout = 'Paged',
+  onReaderLayoutChange,
   colorMode,
   onColorModeChange,
   colorFirstPageCount,
@@ -279,8 +335,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                       checked={format === 'MANGA'}
                       onChange={() => {
                         onFormatChange('MANGA');
-                        // BE ReadingDirection: 0 = RightToLeft (Manga), 1 = LeftToRight, 2 = Vertical
+                        // BE ReadingDirection: 0 = RightToLeft, 1 = LeftToRight
                         onDirectionChange(0);
+                        onReaderLayoutChange?.('Paged');
                         onColorModeChange('Monochrome');
                       }}
                       className='accent-orange-600'
@@ -309,7 +366,8 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                       checked={format === 'WEBTOON'}
                       onChange={() => {
                         onFormatChange('WEBTOON');
-                        onDirectionChange(2);
+                        onDirectionChange(1);
+                        onReaderLayoutChange?.('VerticalScroll');
                         onColorModeChange('FullColor');
                       }}
                       className='accent-orange-600'
@@ -321,6 +379,18 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                 </label>
               </div>
             </div>
+
+            {onReaderLayoutChange && (
+              <div className='grid grid-cols-2 gap-3'>
+                <SeriesDirectionLayoutFields
+                  idPrefix='create-series'
+                  direction={direction}
+                  onDirectionChange={onDirectionChange}
+                  readerLayout={readerLayout}
+                  onReaderLayoutChange={onReaderLayoutChange}
+                />
+              </div>
+            )}
 
             <SeriesColorModeField
               idPrefix='create-series'
@@ -434,6 +504,8 @@ export interface EditSeriesModalProps {
   onFormatChange: (v: string) => void;
   direction: number;
   onDirectionChange: (v: number) => void;
+  readerLayout?: ReaderLayout;
+  onReaderLayoutChange?: (v: ReaderLayout) => void;
   schedule: string;
   onScheduleChange: (v: string) => void;
   isCompleted: boolean;
@@ -538,6 +610,8 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onFormatChange,
   direction,
   onDirectionChange,
+  readerLayout = 'Paged',
+  onReaderLayoutChange = () => {},
   schedule,
   onScheduleChange,
   isCompleted,
@@ -678,25 +752,13 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
           </div>
 
           <div className='grid grid-cols-2 gap-3'>
-            <div>
-              <label
-                htmlFor='edit-series-direction'
-                className='block font-semibold text-studio-ink mb-1'
-              >
-                {t('workspace.seriesModals.directionLabel')}
-              </label>
-              <select
-                id='edit-series-direction'
-                value={direction}
-                onChange={(e) => onDirectionChange(parseInt(e.target.value, 10))}
-                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
-              >
-                {/* BE ReadingDirection: 0 = RightToLeft, 1 = LeftToRight, 2 = Vertical */}
-                <option value={0}>{t('workspace.seriesModals.dirRtl')}</option>
-                <option value={1}>{t('workspace.seriesModals.dirLtr')}</option>
-                <option value={2}>{t('workspace.seriesModals.dirVertical')}</option>
-              </select>
-            </div>
+            <SeriesDirectionLayoutFields
+              idPrefix='edit-series'
+              direction={direction}
+              onDirectionChange={onDirectionChange}
+              readerLayout={readerLayout}
+              onReaderLayoutChange={onReaderLayoutChange}
+            />
 
             <div>
               <label className='block font-semibold text-studio-ink mb-1'>

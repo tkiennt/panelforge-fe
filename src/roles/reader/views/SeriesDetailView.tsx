@@ -211,11 +211,11 @@ export const SeriesDetailView: React.FC = () => {
     );
   };
 
-  const directionLabel = (dir?: PublicSeriesDetailDto['readingDirection']) =>
-    dir === 'RightToLeft'
-      ? t('workspace.reader.seriesPage.directionRtl')
-      : dir === 'Vertical'
-        ? t('workspace.reader.seriesPage.directionVertical')
+  const directionLabel = (s: Pick<PublicSeriesDetailDto, 'readingDirection' | 'readerLayout'>) =>
+    s.readerLayout === 'VerticalScroll'
+      ? t('workspace.reader.seriesPage.directionVertical')
+      : s.readingDirection === 'RightToLeft'
+        ? t('workspace.reader.seriesPage.directionRtl')
         : t('workspace.reader.seriesPage.directionLtr');
 
   const backLink = (
@@ -303,7 +303,7 @@ export const SeriesDetailView: React.FC = () => {
                     : t('workspace.reader.catalog.statusOngoing')}
                 </Badge>
                 <span className='text-white/80'>
-                  {series.genre} · {directionLabel(series.readingDirection)}
+                  {series.genre} · {directionLabel(series)}
                 </span>
               </div>
               <h1 className='font-serif text-3xl font-bold leading-tight sm:text-4xl'>
@@ -608,7 +608,7 @@ export const SeriesDetailView: React.FC = () => {
               [t('workspace.reader.seriesPage.studio'), series.studioName],
               [t('workspace.reader.seriesPage.genre'), series.genre],
               [t('workspace.reader.seriesPage.format'), series.format],
-              [t('workspace.reader.seriesPage.direction'), directionLabel(series.readingDirection)],
+              [t('workspace.reader.seriesPage.direction'), directionLabel(series)],
               [
                 t('workspace.reader.seriesPage.lastUpdated'),
                 latestPublishedAt ? dateFormat.format(new Date(latestPublishedAt)) : '—',

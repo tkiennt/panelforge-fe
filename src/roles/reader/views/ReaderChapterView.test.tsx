@@ -142,6 +142,29 @@ describe('ReaderChapterView', () => {
     expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
   });
 
+  it('series có readerLayout VerticalScroll mở thẳng chế độ cuộn dọc', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
+      ...chap1,
+      readerLayout: 'VerticalScroll',
+    });
+    render(
+      <MemoryRouter initialEntries={['/catalog/read/chap-1']}>
+        <Routes>
+          <Route
+            path='/catalog/read/:chapterId'
+            element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Chuyển sang lật trang/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('chọn ấn bản bằng tên ngôn ngữ trong danh mục BE, có tiếng Nhật (TASK-56.4)', async () => {
     vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
       ...chap1,

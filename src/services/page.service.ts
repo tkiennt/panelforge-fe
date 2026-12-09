@@ -172,9 +172,9 @@ export const pageService = {
     }
   },
 
-  splitArtwork: async (pageId: string, file: File, rightToLeft = false) => {
+  splitArtwork: async (pageId: string, file: File) => {
     const { panelService } = await import('./panel.service');
-    return panelService.splitArtwork(pageId, file, rightToLeft);
+    return panelService.splitArtwork(pageId, file);
   },
 
   /** CF4 4.3: event của stream canvas, mới nhất trước (tối đa 100/trang). */

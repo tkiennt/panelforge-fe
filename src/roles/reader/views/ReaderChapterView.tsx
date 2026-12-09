@@ -188,7 +188,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           loadedKey.current = key;
           const savedMode = readPref<ViewMode>(VIEW_MODE_KEY, ['single', 'vertical']);
           const mode: ViewMode =
-            res.readingDirection === 'Vertical' ? 'vertical' : (savedMode ?? 'single');
+            res.readerLayout === 'VerticalScroll' ? 'vertical' : (savedMode ?? 'single');
           const match = res.pages.findIndex((page) => page.pageNumber >= pageParam);
           const start = match < 0 ? Math.max(res.pages.length - 1, 0) : match;
           setViewMode(mode);

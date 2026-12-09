@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChapterReadingMode } from './ChapterReadingMode';
-import { pageStepForKey, toReadingDirection } from './readingDirection';
+import { isVerticalScroll, pageStepForKey, toReadingDirection } from './readingDirection';
 
 vi.mock('@/services/pipeline.service', () => ({
   pipelineService: { getSeriesPipeline: vi.fn().mockResolvedValue({ stages: [] }) },
@@ -19,30 +19,35 @@ vi.mock('@/shared/utils/stageArtworks', () => ({
 const pages = [3, 1, 2].map((n) => ({ id: `p${n}`, pageNumber: n }) as any);
 
 describe('reading direction helpers', () => {
-  it('maps backend enum names and numbers', () => {
-    expect(toReadingDirection('Vertical')).toBe('Vertical');
-    expect(toReadingDirection(1)).toBe('LeftToRight');
-    expect(toReadingDirection(0)).toBe('RightToLeft');
+  it('maps backend enum names to a production direction', () => {
+    expect(toReadingDirection('LeftToRight')).toBe('LeftToRight');
+    expect(toReadingDirection('RightToLeft')).toBe('RightToLeft');
     expect(toReadingDirection(undefined)).toBe('RightToLeft');
+  });
+
+  it('vertical scroll comes from readerLayout only', () => {
+    expect(isVerticalScroll('VerticalScroll')).toBe(true);
+    expect(isVerticalScroll('Paged')).toBe(false);
+    expect(isVerticalScroll(undefined)).toBe(false);
   });
 
   it('right-to-left: left arrow goes forward', () => {
     expect(pageStepForKey('ArrowLeft', 'RightToLeft')).toBe(1);
     expect(pageStepForKey('ArrowRight', 'RightToLeft')).toBe(-1);
     expect(pageStepForKey('ArrowRight', 'LeftToRight')).toBe(1);
-    expect(pageStepForKey('ArrowRight', 'Vertical')).toBe(0);
   });
 });
 
 describe('ChapterReadingMode', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('vertical series scrolls every page in page-number order', async () => {
+  it('vertical-scroll series scrolls every page in page-number order', async () => {
     render(
       <ChapterReadingMode
         chapterId='c1'
         seriesId='s1'
-        readingDirection='Vertical'
+        readingDirection='LeftToRight'
+        readerLayout='VerticalScroll'
         pages={pages}
         onClose={vi.fn()}
         onReviewPage={vi.fn()}
