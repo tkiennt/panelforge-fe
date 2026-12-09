@@ -555,7 +555,7 @@
     "changeHistoryTitle": "Change history",
     "eventCount": "{count} events",
     "deleteRevisionModalTitle": "Delete revision",
-    "deleteRevisionConfirmDesc": "You can only delete a version no chapter or Panel uses, including locked chapters. Its review history is kept.",
+    "deleteRevisionConfirmDesc": "Delete only works when no chapter or Panel uses this version, locked chapters included. Its review history is kept.",
     "deleting": "Deleting...",
     "deleteRevisionBtn": "Delete revision",
     "deleteRevisionErrorDesc": "Could not delete revision.",
@@ -1212,5 +1212,8 @@
     "chapterRef": "Waiting chapters: {chapters} · earliest chapter due {due}",
     "chapterRefNoDue": "Waiting chapters: {chapters} · no chapter due date set",
     "noWaitingChapter": "No chapter needs this entry yet."
+  },
+  "overview": {
+    "searchPlaceholder": "Search characters…"
   }
 }
