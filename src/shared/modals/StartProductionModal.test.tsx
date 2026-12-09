@@ -224,6 +224,37 @@ describe('StartProductionModal Component', () => {
     });
   });
 
+  it('Gate 1: chưa ai nhận công đoạn đầu thì nói rõ lý do nút tắt, chọn người thì xem trước và nút cập nhật theo', async () => {
+    vi.mocked(seriesService.getSeriesMembers).mockResolvedValueOnce([
+      { userId: 'user-artist-1', seriesRole: 'Artist', status: 'Active' },
+    ] as any);
+    render(<StartProductionModal {...defaultProps} />);
+
+    const chip = await screen.findByTestId(ARTIST_CHIP);
+    const submitBtn = screen.getByTestId('gate1-submit-btn');
+    expect(submitBtn).toBeDisabled();
+    expect(screen.getByTestId('gate1-first-stage-missing')).toHaveTextContent('Pencil');
+    // Nút đang tắt thì cảnh báo vàng không được hứa "vẫn bắt đầu được"
+    expect(screen.getByTestId('gate1-unassigned-warning')).not.toHaveTextContent(
+      'Vẫn bắt đầu được',
+    );
+    expect(screen.getByTestId('gate1-preview')).toHaveTextContent('Chưa giao');
+    expect(screen.getByTestId('gate1-first-stage-only-hint')).toHaveTextContent(
+      'Bây giờ chỉ giao Pencil',
+    );
+
+    fireEvent.click(chip);
+
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(submitBtn).toBeEnabled();
+    expect(screen.queryByTestId('gate1-first-stage-missing')).not.toBeInTheDocument();
+    const pageRow = screen.getByTestId('gate1-preview').querySelectorAll('tbody tr')[0];
+    // Pencil có người; Letter còn trống (Series chưa có Letterer) nên vẫn cảnh báo nhưng cho bắt đầu
+    expect(pageRow).toHaveTextContent('Họa sĩ A');
+    expect(screen.getByTestId('gate1-unassigned-warning')).toHaveTextContent('Vẫn bắt đầu được');
+    expect(screen.getByTestId('gate1-unassigned-warning')).toHaveTextContent('Lettering');
+  });
+
   it('blocks submit and shows blocker list when Series Bible is not ready', async () => {
     vi.mocked(chapterCastService.getChapterCast).mockResolvedValueOnce({
       chapterId: 'chap-1',
@@ -466,7 +497,7 @@ describe('StartProductionModal Component', () => {
       'gate1-first-stage-only-checkbox',
     ) as HTMLInputElement;
     expect(firstStageCheckbox.checked).toBe(false);
-    expect(screen.getByText(/lưu vào kế hoạch của chương/i)).toBeInTheDocument();
+    expect(screen.getByText(/vẫn lưu trong kế hoạch chương/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId(ARTIST_CHIP));
     fireEvent.click(firstStageCheckbox);
