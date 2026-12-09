@@ -1,13 +1,23 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   bibleService,
   type BibleDesignQueueItemDto,
   type BibleEntryDto,
 } from '@/services/bible.service';
-import { Alert, Badge, Button, Card, CardBody, DataTable, EmptyState, Skeleton } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  DataTable,
+  EmptyState,
+  SearchInput,
+  Skeleton,
+} from '@/shared/ui';
 import {
   BibleAssigneeRow,
   formatDueDate,
@@ -25,6 +35,8 @@ interface Props {
   onOpen: (entryId: string, revisionId?: string) => void;
 }
 
+type StatusFilter = 'all' | 'unassigned' | 'inProgress' | 'submitted';
+
 export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -32,11 +44,38 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
   const [open, setOpen] = useState(new Set<string>());
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+
   const query = useQuery({
     queryKey: ['bible-design-queue', seriesId, 'production'],
     queryFn: () => bibleService.getBibleDesignQueue(seriesId, { includeCompleted: true }),
     refetchInterval: 30_000,
   });
+
+  const stagesByEntry = useMemo(
+    () => indexBibleDesignQueue(query.data ?? []),
+    [query.data],
+  );
+
+  const visibleStages = useMemo(
+    () => entries.flatMap((entry) => stagesByEntry.get(entry.id) ?? []),
+    [entries, stagesByEntry],
+  );
+
+  const filteredEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter((entry) => {
+      if (q && !entry.name.toLowerCase().includes(q)) return false;
+      if (statusFilter === 'all') return true;
+      const stages = stagesByEntry.get(entry.id) ?? [];
+      if (stages.length > 0) {
+        return stages.some((stage) => bibleProductionStatus(stage) === statusFilter);
+      }
+      if (statusFilter === 'unassigned') return !entry.assignedArtistUserId && !entry.isStub;
+      return false;
+    });
+  }, [entries, search, statusFilter, stagesByEntry]);
 
   async function save(
     entryId: string,
@@ -75,9 +114,37 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     );
   if (!entries.length) return <EmptyState title={t('production.seriesBible.emptyCategory')} />;
 
-  const stagesByEntry = indexBibleDesignQueue(query.data ?? []);
   const label = 'bible.productionBoard';
-  const visibleStages = entries.flatMap((entry) => stagesByEntry.get(entry.id) ?? []);
+  const entriesWithStages = filteredEntries.filter(
+    (entry) => (stagesByEntry.get(entry.id) ?? []).length > 0,
+  );
+  const allExpanded =
+    entriesWithStages.length > 0 && entriesWithStages.every((entry) => open.has(entry.id));
+
+  const toggleAll = () => {
+    if (allExpanded) {
+      setOpen(new Set());
+    } else {
+      setOpen(new Set(entriesWithStages.map((entry) => entry.id)));
+    }
+  };
+
+  const handleFilterClick = (next: StatusFilter) => {
+    setStatusFilter((cur) => (cur === next && next !== 'all' ? 'all' : next));
+    if (next !== 'all') {
+      setOpen(
+        new Set(
+          entries
+            .filter((entry) =>
+              (stagesByEntry.get(entry.id) ?? []).some(
+                (stage) => bibleProductionStatus(stage) === next,
+              ),
+            )
+            .map((entry) => entry.id),
+        ),
+      );
+    }
+  };
 
   function renderRow(
     entry: BibleEntryDto,
@@ -90,8 +157,6 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     const submitted = stages.filter((item) =>
       ['ConceptSubmitted', 'CanonLocked'].includes(item.reviewStatus),
     ).length;
-    // Nhân vật đã có thời kỳ thì giao việc theo từng thời kỳ; dòng nhân vật chỉ tóm tắt,
-    // nếu không phân công cấp nhân vật sẽ hiện lặp ở thời kỳ kế thừa nó.
     const isSummaryRow = !stage && stages.length > 0;
     const canAssign =
       !entry.isStub &&
@@ -106,37 +171,67 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     const hasCanon = stage
       ? stage.hasLockedCanon
       : entry.effectiveRevision?.isLocked || stages.some((item) => item.hasLockedCanon);
+    const pct = stages.length > 0 ? Math.round((submitted / stages.length) * 100) : 0;
 
     return (
-      <tr key={rowId}>
+      <tr key={rowId} className={stage ? 'bg-studio-paper-pure' : 'bg-studio-paper-warm/45'}>
         <td>
-          <div className={stage ? 'pl-8' : 'flex items-center gap-1'}>
-            {!stage && stages.length > 0 && (
-              <Button
-                size='sm'
-                variant='ghost'
-                aria-expanded={open.has(entry.id)}
-                aria-label={t(`${label}.toggleEras`, { name: entry.name })}
-                onClick={() =>
-                  setOpen((previous) => {
-                    const next = new Set(previous);
-                    if (next.has(entry.id)) next.delete(entry.id);
-                    else next.add(entry.id);
-                    return next;
-                  })
-                }
+          {stage ? (
+            <div className='pl-8 flex items-center gap-2 border-l-2 border-studio-line-soft ml-3'>
+              <button
+                type='button'
+                onClick={() => onOpen(entry.id, stage.revisionId)}
+                className='text-xs font-medium text-studio-ink hover:text-studio-accent hover:underline cursor-pointer text-left'
               >
-                {open.has(entry.id) ? (
-                  <ChevronDown className='size-4' />
-                ) : (
-                  <ChevronRight className='size-4' />
-                )}
-              </Button>
-            )}
-            <Button size='sm' variant='ghost' onClick={() => onOpen(entry.id, stage?.revisionId)}>
-              {name}
-            </Button>
-          </div>
+                {name}
+              </button>
+            </div>
+          ) : (
+            <div className='flex items-center gap-1.5'>
+              {stages.length > 0 ? (
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  aria-expanded={open.has(entry.id)}
+                  aria-label={t(`${label}.toggleEras`, { name: entry.name })}
+                  onClick={() =>
+                    setOpen((previous) => {
+                      const next = new Set(previous);
+                      if (next.has(entry.id)) next.delete(entry.id);
+                      else next.add(entry.id);
+                      return next;
+                    })
+                  }
+                >
+                  {open.has(entry.id) ? (
+                    <ChevronDown className='size-4' />
+                  ) : (
+                    <ChevronRight className='size-4' />
+                  )}
+                </Button>
+              ) : (
+                <span className='w-7 shrink-0' aria-hidden='true' />
+              )}
+              <span
+                aria-hidden='true'
+                className='inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-studio-accent-soft text-xs font-bold text-studio-accent-text'
+              >
+                {entry.name.trim().charAt(0).toUpperCase() || '?'}
+              </span>
+              <button
+                type='button'
+                onClick={() => onOpen(entry.id)}
+                className='text-xs font-bold text-studio-ink hover:text-studio-accent hover:underline cursor-pointer text-left truncate'
+              >
+                {name}
+              </button>
+              {stages.length > 0 && (
+                <span className='text-xs text-studio-ink-subtle font-normal shrink-0'>
+                  ({stages.length})
+                </span>
+              )}
+            </div>
+          )}
         </td>
         {editing === rowId ? (
           <td colSpan={2}>
@@ -153,42 +248,63 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
           </td>
         ) : (
           <>
-            <td>
-              {isSummaryRow
-                ? summaryArtists || '—'
-                : stage?.assignedArtistName || nameOf(artistId) || '—'}
+            <td className='text-xs text-studio-ink'>
+              <span>
+                {isSummaryRow
+                  ? summaryArtists || '—'
+                  : stage?.assignedArtistName || nameOf(artistId) || '—'}
+              </span>
               {stage?.inheritsAssignment && (
-                <span className='block text-studio-ink-subtle'>{t(`${label}.inherited`)}</span>
+                <span className='mt-0.5 block'>
+                  <Badge size='sm' tone='neutral'>
+                    {t(`${label}.inherited`)}
+                  </Badge>
+                </span>
               )}
             </td>
-            <td>{!isSummaryRow && due ? formatDueDate(due) : '—'}</td>
+            <td className='text-xs text-studio-ink-muted whitespace-nowrap'>
+              {!isSummaryRow && due ? formatDueDate(due) : '—'}
+            </td>
           </>
         )}
         <td>
-          {stage ? (
-            <BibleProductionStatus item={stage} />
-          ) : stages.length ? (
-            t(`${label}.progress`, { submitted, total: stages.length })
-          ) : (
-            <Badge size='sm'>
-              {t(`${label}.status.${entry.isStub ? 'undefined' : 'unassigned'}`)}
-            </Badge>
-          )}
+          <div className='flex flex-wrap items-center gap-1.5'>
+            {stage ? (
+              <BibleProductionStatus item={stage} />
+            ) : stages.length ? (
+              <div className='flex items-center gap-2'>
+                <div
+                  className='h-1.5 w-14 overflow-hidden rounded-full bg-studio-line-soft'
+                  aria-hidden='true'
+                >
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      submitted === stages.length ? 'bg-emerald-600' : 'bg-studio-accent'
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <span className='text-xs text-studio-ink-muted whitespace-nowrap'>
+                  {t(`${label}.progress`, { submitted, total: stages.length })}
+                </span>
+              </div>
+            ) : (
+              <Badge size='sm'>
+                {t(`${label}.status.${entry.isStub ? 'undefined' : 'unassigned'}`)}
+              </Badge>
+            )}
+            {hasCanon && (
+              <Badge size='sm' tone='success'>
+                {t(`${label}.locked`)}
+              </Badge>
+            )}
+          </div>
         </td>
-        <td>
-          {hasCanon ? (
-            <Badge size='sm' tone='success'>
-              {t(`${label}.locked`)}
-            </Badge>
-          ) : (
-            '—'
-          )}
-        </td>
-        <td>
+        <td className='text-right'>
           {canAssign && (
             <Button
               size='sm'
-              variant='secondary'
+              variant='ghost'
               onClick={() => {
                 setError(null);
                 setEditing(editing === rowId ? null : rowId);
@@ -202,42 +318,104 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     );
   }
 
+  const filterChips: Array<{ key: StatusFilter; text: string; count: number }> = [
+    { key: 'all', text: t(`${label}.total`), count: visibleStages.length },
+    ...(['unassigned', 'inProgress', 'submitted'] as const).map((status) => ({
+      key: status as StatusFilter,
+      text: t(`${label}.status.${status}`),
+      count: visibleStages.filter((stage) => bibleProductionStatus(stage) === status).length,
+    })),
+  ];
+
   return (
     <Card>
       {error && <Alert tone='danger'>{error}</Alert>}
-      <CardBody className='flex flex-wrap gap-x-6 gap-y-2 text-sm text-studio-ink-muted'>
-        <span>
-          {t(`${label}.total`)} <strong className='text-studio-ink'>{visibleStages.length}</strong>
-        </span>
-        {(['unassigned', 'inProgress', 'submitted'] as const).map((status) => (
-          <span key={status}>
-            {t(`${label}.status.${status}`)}{' '}
-            <strong className='text-studio-ink'>
-              {visibleStages.filter((stage) => bibleProductionStatus(stage) === status).length}
-            </strong>
-          </span>
-        ))}
-      </CardBody>
-      <DataTable density='compact' minWidth={700} aria-label={t(`${label}.title`)}>
-        <thead>
-          <tr>
-            {['item', 'artist', 'deadline', 'progressColumn', 'canon', 'assignment'].map((key) => (
-              <th key={key} scope='col'>
-                {t(`${label}.${key}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry) => {
-            const stages = stagesByEntry.get(entry.id) ?? [];
-            return [
-              renderRow(entry, stages),
-              ...(open.has(entry.id) ? stages.map((stage) => renderRow(entry, stages, stage)) : []),
-            ];
+      <CardBody className='flex flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft/70'>
+        <div className='flex flex-wrap items-center gap-1.5' role='group' aria-label={t(`${label}.title`)}>
+          {filterChips.map((chip) => {
+            const active = statusFilter === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type='button'
+                aria-pressed={active}
+                onClick={() => handleFilterClick(chip.key)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text font-semibold'
+                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line hover:text-studio-ink'
+                }`}
+              >
+                <span>{chip.text}</span>
+                <strong className='font-mono'>{chip.count}</strong>
+              </button>
+            );
           })}
-        </tbody>
-      </DataTable>
+        </div>
+
+        <div className='flex items-center gap-2'>
+          <div className='w-48'>
+            <SearchInput
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              clearLabel={t('common.actions.clear', 'Xoá')}
+              placeholder={t('bible.overview.searchPlaceholder', 'Tìm nhân vật…')}
+              aria-label={t('bible.overview.searchPlaceholder', 'Tìm nhân vật…')}
+            />
+          </div>
+          {entriesWithStages.length > 0 && (
+            <Button
+              size='sm'
+              variant='ghost'
+              leadingIcon={
+                allExpanded ? (
+                  <ChevronsDownUp className='size-3.5' />
+                ) : (
+                  <ChevronsUpDown className='size-3.5' />
+                )
+              }
+              onClick={toggleAll}
+            >
+              {allExpanded
+                ? t(`${label}.collapseAll`, 'Thu gọn')
+                : t(`${label}.expandAll`, 'Mở tất cả')}
+            </Button>
+          )}
+        </div>
+      </CardBody>
+
+      {filteredEntries.length === 0 ? (
+        <div className='p-6 text-center text-xs text-studio-ink-subtle'>
+          {t('production.seriesBible.emptyCategory')}
+        </div>
+      ) : (
+        <DataTable density='compact' minWidth={700} aria-label={t(`${label}.title`)}>
+          <thead>
+            <tr>
+              {['item', 'artist', 'deadline', 'progressColumn', 'assignment'].map((key) => (
+                <th key={key} scope='col' className={key === 'assignment' ? 'text-right' : undefined}>
+                  {t(`${label}.${key}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredEntries.map((entry) => {
+              const stages = stagesByEntry.get(entry.id) ?? [];
+              const shownStages =
+                statusFilter === 'all'
+                  ? stages
+                  : stages.filter((stage) => bibleProductionStatus(stage) === statusFilter);
+              return [
+                renderRow(entry, stages),
+                ...(open.has(entry.id)
+                  ? shownStages.map((stage) => renderRow(entry, stages, stage))
+                  : []),
+              ];
+            })}
+          </tbody>
+        </DataTable>
+      )}
     </Card>
   );
 }
