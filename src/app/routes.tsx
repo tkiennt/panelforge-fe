@@ -22,6 +22,7 @@ import {
   fromEditorDesk,
   fromExport,
   fromProductionWorkspace,
+  fromScriptReview,
   fromScrollReview,
   fromSeriesReview,
   isSystemAdmin,
@@ -242,9 +243,6 @@ const EditorChapterProductionView = lazy(() =>
   })),
 );
 const TaskBoard = lazy(() => import('@/shared/features/task-board/TaskBoard'));
-const ScriptReviewView = lazy(() =>
-  import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
-);
 const WriterChapterReaderView = lazy(() =>
   import('@/roles/writer/views/WriterChapterReaderView').then((m) => ({
     default: m.WriterChapterReaderView,
@@ -1366,11 +1364,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     path='chapters/:chapterId/script/review'
                     element={guard(
                       ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
-                      <ScriptReviewView
-                        currentUserId={currentUserInfo?.id}
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />,
+                      <LegacyRedirect {...rp} resolve={fromScriptReview} />,
                     )}
                   />
                   <Route
@@ -1610,11 +1604,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
               </Route>
 
-              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER */}
+              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER, PRODUCER */}
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER']}
+                    allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER', 'PRODUCER']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}

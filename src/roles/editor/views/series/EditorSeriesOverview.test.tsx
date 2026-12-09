@@ -288,7 +288,7 @@ describe('E04 · EditorSeriesOverview', () => {
     const preLink = screen.getByText('2/3').closest('a')!;
     expect(preLink).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-ksg/chapters/ch-13/script/review',
+      '/workspaces/ws-1/series/ser-ksg/script/editor?chapterId=ch-13',
     );
   });
 
