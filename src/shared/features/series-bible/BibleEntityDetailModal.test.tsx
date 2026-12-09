@@ -939,6 +939,28 @@ describe('BibleEntityDetailModal UX/UI', () => {
   });
 
   describe('Khóa Canon & Duyệt thiết kế (2026-11-04 Handoff & Breaking changes)', () => {
+    it('Editor tự nộp concept chỉ thấy nút khoá khi Series cho tác giả solo tự duyệt', () => {
+      const ownSubmitted: BibleEntryRevisionDto = {
+        ...mockRawEntry.effectiveRevision!,
+        reviewStatus: 'ConceptSubmitted',
+        isLocked: false,
+        artistUserId: 'editor-solo',
+      };
+      const props = {
+        ...defaultProps,
+        isProducer: false,
+        isEditor: true,
+        canEndorse: true,
+        currentUserId: 'editor-solo',
+        rawEntry: { ...mockRawEntry, effectiveRevision: ownSubmitted },
+      };
+      const { rerender } = render(<BibleEntityDetailModal {...props} />);
+      expect(screen.queryByTestId('detail-confirm-btn')).not.toBeInTheDocument();
+
+      rerender(<BibleEntityDetailModal {...props} allowSoloCreatorReview />);
+      expect(screen.getByTestId('detail-confirm-btn')).toBeInTheDocument();
+    });
+
     it('không cho Producer khoá Canon ở bất kỳ trạng thái duyệt nào', () => {
       const baseRev: BibleEntryRevisionDto = {
         id: 'rev-test-lock',
