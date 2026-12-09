@@ -100,10 +100,13 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
     : revision?.conceptImageUrl || revision?.referenceImageUrl || entry.referenceImageUrl;
   const details = preview ?? parseBibleDetails(entry.detailsJson);
   const description = preview?.description ?? entry.description;
+  const sameText = (a?: string | null, b?: string | null) =>
+    Boolean(a && b && a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim());
+  // Bản cũ hay lưu mô tả vào cả ghi chú: chỉ hiện một lần.
+  const artistNotes = sameText(details.artistNotes, description) ? '' : details.artistNotes;
   const isVisual = ['char', 'loc', 'prop'].includes(toCategoryKey(entry.category));
   const longNotes = Boolean(
-    details.artistNotes &&
-    (details.artistNotes.length > 280 || details.artistNotes.split('\n').length > 4),
+    artistNotes && (artistNotes.length > 280 || artistNotes.split('\n').length > 4),
   );
   const mentions = item?.mentions ?? [];
   const firstMention = [...mentions].sort((a, b) => a.lineOrder - b.lineOrder)[0];
@@ -319,7 +322,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                 <dd className='text-studio-ink dark:text-stone-200'>{details.age}</dd>
               </div>
             )}
-            {details.artistNotes && (
+            {artistNotes && (
               <div>
                 <dt className='text-studio-ink-subtle dark:text-stone-400'>
                   {t('production.scriptBible.artistNotes', 'Ghi chú tạo hình')}
@@ -328,9 +331,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                   {overview && longNotes ? (
                     <details className='group rounded-lg bg-studio-paper-warm p-3'>
                       <summary className='cursor-pointer list-none'>
-                        <span className='line-clamp-4 group-open:hidden'>
-                          {details.artistNotes}
-                        </span>
+                        <span className='line-clamp-4 group-open:hidden'>{artistNotes}</span>
                         <span className='mt-1 block text-xs font-semibold text-accent-dark group-open:hidden'>
                           {t('bible.view.expandOverviewNotes')}
                         </span>
@@ -338,10 +339,10 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                           {t('bible.view.collapseOverviewNotes')}
                         </span>
                       </summary>
-                      <p className='mt-2'>{details.artistNotes}</p>
+                      <p className='mt-2'>{artistNotes}</p>
                     </details>
                   ) : (
-                    details.artistNotes
+                    artistNotes
                   )}
                 </dd>
               </div>

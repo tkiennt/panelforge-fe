@@ -54,6 +54,7 @@ import {
 } from './bibleSpec';
 import type { BibleEntryUsageDto } from '@/services/bible.service';
 import { ArtistEntryContext, ArtistEntryProgress } from './ArtistEntryPanels';
+import { buildBibleAuditLogs } from './bibleAuditLog';
 import { getBibleRevisionPreview } from './bibleRevisionPreview';
 import {
   type CharacterVariant,
@@ -1260,103 +1261,18 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   }, [isLocation, isProp, isTerminology, isStyleRule, t]);
 
   // Dynamic Audit logs for SHA-256 Provenance & Revision Events
-  const auditLogs = useMemo(() => {
-    const list: Array<{ time: string; actor: string; action: string; hash: string }> = [];
-
-    // Prioritize real chronological events from activeRevision.events if available
-    if (activeRevision?.events && activeRevision.events.length > 0) {
-      activeRevision.events.forEach((evt) => {
-        let actionDesc = '';
-        let actorDesc = t('bible.detailModal.actorSystem');
-        switch (evt.type) {
-          case 'Created':
-            actorDesc = t('bible.detailModal.actorCreator');
-            actionDesc = t('bible.detailModal.actionCreated', {
-              version: activeRevision.versionNumber,
-            });
-            break;
-          case 'ConceptSubmitted':
-            actorDesc = t('bible.detailModal.actorArtist');
-            actionDesc = `${t('bible.detailModal.actionConceptSubmitted')}${evt.comment ? `: "${evt.comment}"` : ''}`;
-            break;
-          case 'ReworkRequested':
-            actorDesc = t('bible.detailModal.actorWriterEditor');
-            actionDesc = `${t('bible.detailModal.actionReworkRequested')}${evt.comment ? `: "${evt.comment}"` : ''}`;
-            break;
-          case 'Endorsed':
-            actorDesc = t('bible.detailModal.actorEditor');
-            actionDesc = t('bible.detailModal.actionEndorsed');
-            break;
-          case 'Locked':
-            actorDesc = t('bible.detailModal.actorEditor');
-            actionDesc = t('bible.detailModal.actionLocked', {
-              target: activeRevision.stageName || entity.name,
-            });
-            break;
-          case 'Superseded':
-            actorDesc = t('bible.detailModal.actorSystem');
-            actionDesc = `${t('bible.detailModal.actionSuperseded')}${evt.comment ? `: "${evt.comment}"` : ''}`;
-            break;
-          case 'DraftOverwritten':
-            actorDesc = t('bible.detailModal.actorWriterEditor');
-            actionDesc = t('bible.detailModal.actionDraftOverwritten');
-            break;
-          default:
-            actionDesc = t('bible.detailModal.actionDefaultEvent', { type: evt.type });
-        }
-
-        list.push({
-          time: evt.createdAt
-            ? new Date(evt.createdAt).toLocaleDateString(dateLocale)
-            : t('bible.detailModal.timeNew'),
-          actor: actorDesc,
-          action: actionDesc,
-          hash: '',
-        });
-      });
-      return [...list].reverse();
-    }
-
-    if (activeVariant?.revisions) {
-      activeVariant.revisions.forEach((rev) => {
-        if (rev.reviewStatus === 'CanonLocked') {
-          list.push({
-            time: rev.lockedAt
-              ? new Date(rev.lockedAt).toLocaleDateString(dateLocale)
-              : t('bible.detailModal.timeApproved'),
-            actor: t('bible.detailModal.actorEditor'),
-            action: t('bible.detailModal.actionLocked', {
-              target: `${rev.stageName || entity.name} (v${rev.versionNumber})`,
-            }),
-            hash: '',
-          });
-        }
-        if (rev.reviewStatus === 'ConceptSubmitted') {
-          list.push({
-            time: rev.createdAt
-              ? new Date(rev.createdAt).toLocaleDateString(dateLocale)
-              : t('bible.detailModal.timeRecent'),
-            actor: t('bible.detailModal.actorArtist'),
-            action: t('bible.detailModal.actionConceptSubmittedVer', {
-              version: rev.versionNumber,
-            }),
-            hash: '',
-          });
-        }
-      });
-    }
-    if (list.length === 0) {
-      list.push({
-        time: rawEntry?.createdAt
-          ? new Date(rawEntry.createdAt).toLocaleDateString(dateLocale)
-          : t('bible.detailModal.timeCreated'),
-        actor: t('bible.detailModal.actorSystem'),
-        action: t('bible.detailModal.actionInitialLog'),
-        hash: '',
-      });
-    }
-    return list;
-  }, [activeRevision, activeVariant, rawEntry, entity.name, dateLocale, t]);
+  const auditLogs = useMemo(
+    () =>
+      buildBibleAuditLogs({
+        revision: activeRevision,
+        variantRevisions: activeVariant?.revisions,
+        entryName: entity.name,
+        entryCreatedAt: rawEntry?.createdAt,
+        dateLocale,
+        t,
+      }),
+    [activeRevision, activeVariant, rawEntry, entity.name, dateLocale, t],
+  );
 
   const modalContainerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
