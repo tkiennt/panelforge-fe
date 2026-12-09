@@ -1,5 +1,5 @@
-import React from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { AdminDashboardView } from './AdminDashboardView';
 import { AdminUserManagementView } from './AdminUserManagementView';
 import { AdminAuditLogView } from './AdminAuditLogView';
@@ -8,6 +8,7 @@ import { ResourcesView } from './modules/resources/ResourcesView';
 import { SessionPolicySettings } from './modules/SessionPolicySettings';
 import { EmailSettingsView } from './modules/EmailSettingsView';
 import { EmailLogsView } from './modules/EmailLogsView';
+import { PaymentSettings } from './modules/PaymentSettings';
 import { ReaderStatsView } from '@/shared/views/ReaderStatsView';
 import { AdminUserDetailView } from './modules/details/AdminUserDetailView';
 import { AdminStudioDetailView } from './modules/details/AdminStudioDetailView';
@@ -22,6 +23,7 @@ export type AdminTab =
   | 'session-policy'
   | 'email-settings'
   | 'email-logs'
+  | 'payments'
   | 'audit'
   | 'analytics'
   | 'system-health';
@@ -35,6 +37,7 @@ const VALID_TABS: AdminTab[] = [
   'session-policy',
   'email-settings',
   'email-logs',
+  'payments',
   'audit',
   'analytics',
   'system-health',
@@ -57,6 +60,23 @@ export const AdminDashboard: React.FC = () => {
   const openParams = (params: Record<string, string>) =>
     setSearchParams(new URLSearchParams(params));
 
+  // Email lọc nhật ký đi qua history state, không lên URL (lịch sử trình duyệt, log proxy). TASK-63.
+  const location = useLocation();
+  const legacyUserEmail = searchParams.get('userEmail');
+  const auditUserEmail =
+    legacyUserEmail ?? (location.state as { auditUserEmail?: string } | null)?.auditUserEmail ?? '';
+  useEffect(() => {
+    if (!legacyUserEmail) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('userEmail');
+        return next;
+      },
+      { replace: true, state: { auditUserEmail: legacyUserEmail } },
+    );
+  }, [legacyUserEmail, setSearchParams]);
+
   const go = (tab: AdminTab) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -77,6 +97,7 @@ export const AdminDashboard: React.FC = () => {
             onNavigateToSessionPolicy={() => go('session-policy')}
             onNavigateToEmailSettings={() => go('email-settings')}
             onNavigateToEmailLogs={() => go('email-logs')}
+            onNavigateToPayments={() => go('payments')}
             onNavigateToStorage={() => go('resources')}
             onNavigateToResources={(extra) =>
               setSearchParams(new URLSearchParams({ tab: 'resources', ...extra }))
@@ -90,7 +111,11 @@ export const AdminDashboard: React.FC = () => {
               userId={userId}
               onBack={() => openParams({ tab: 'users' })}
               onOpenStudio={(id) => openParams({ tab: 'resources', studio: id })}
-              onOpenAudit={(email) => openParams({ tab: 'audit', userEmail: email })}
+              onOpenAudit={(email) =>
+                setSearchParams(new URLSearchParams({ tab: 'audit' }), {
+                  state: { auditUserEmail: email },
+                })
+              }
             />
           ) : (
             <AdminUserManagementView onOpenUser={(id) => openParams({ tab: 'users', user: id })} />
@@ -109,11 +134,9 @@ export const AdminDashboard: React.FC = () => {
         {activeTab === 'session-policy' && <SessionPolicySettings />}
         {activeTab === 'email-settings' && <EmailSettingsView />}
         {activeTab === 'email-logs' && <EmailLogsView />}
+        {activeTab === 'payments' && <PaymentSettings />}
         {activeTab === 'audit' && (
-          <AdminAuditLogView
-            key={searchParams.get('userEmail') ?? ''}
-            initialUserEmail={searchParams.get('userEmail') ?? ''}
-          />
+          <AdminAuditLogView key={auditUserEmail} initialUserEmail={auditUserEmail} />
         )}
         {activeTab === 'analytics' && <ReaderStatsView />}
         {activeTab === 'system-health' && <SystemHealthView onNavigate={openParams} />}

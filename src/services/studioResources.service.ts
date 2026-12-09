@@ -31,6 +31,8 @@ export interface StudioResourcesDto {
   /** null = Admin chưa mở bán tài nguyên. */
   pricePerGbVnd: number | null;
   pricePerMillionTokensVnd: number | null;
+  /** OPS-43: số Studio được tạo theo gói mở Studio cao nhất đã có; null = không giới hạn. */
+  maxStudios?: number | null;
 }
 
 export interface PurchaseStudioResourcesResponseDto {
@@ -44,6 +46,8 @@ export const BYTES_PER_GB = 1024 ** 3;
 export const TOKENS_PER_UNIT = 1_000_000;
 export const STUDIO_RESOURCES_QUERY_KEY = ['studioResources'];
 export const INSUFFICIENT_STUDIO_RESOURCES = 'INSUFFICIENT_STUDIO_RESOURCES';
+/** OPS-43: đã tạo đủ số Studio của gói mở Studio cao nhất (409). */
+export const STUDIO_LIMIT_REACHED = 'STUDIO_LIMIT_REACHED';
 
 function toError(error: any, fallbackKey: string): WalletApiError {
   const data = error?.response?.data;
@@ -63,6 +67,7 @@ const normalize = (data: any): StudioResourcesDto => ({
   suggestedTokens: data?.suggestedTokens ?? 0,
   pricePerGbVnd: data?.pricePerGbVnd ?? null,
   pricePerMillionTokensVnd: data?.pricePerMillionTokensVnd ?? null,
+  maxStudios: data?.maxStudios ?? null,
 });
 
 export const studioResourcesService = {

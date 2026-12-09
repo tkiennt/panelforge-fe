@@ -7,25 +7,48 @@ import {
   useNavigate,
   useLocation,
   useParams,
+  useSearchParams,
 } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { AppShell } from './AppShell';
 import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { RequireWorkspaceRole } from './RequireWorkspaceRole';
-import { resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
+import { isAdminRole, resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
+import { ByRole, CanonicalBibleParams, LegacyRedirect, StudioAdminGate } from './legacyRedirects';
+import {
+  fromChapterManagement,
+  fromChapterReader,
+  fromEditorDesk,
+  fromExport,
+  fromProductionWorkspace,
+  fromScrollReview,
+  fromSeriesReview,
+  isSystemAdmin,
+  needsStudioHomeRedirect,
+  toContributorChapter,
+  toProductionTab,
+  toSeriesBoard,
+  fromEditorStudioBoard,
+  fromSeriesWorkBoard,
+  toSeriesSubPath,
+  toStudioBoard,
+  toStudioHome,
+  useEffectiveRole,
+  type RouteRoleProps,
+} from './legacyRedirectTargets';
 import { readerPathFor } from './readerAccount';
 import type { PendingInvitation } from '@/shared/views/WorkspaceShelfSections';
 import { ReaderLayout } from '@/roles/reader/layout/ReaderLayout';
 import { getRoleDefaultPath } from '@/roles/roles';
 import {
-  buildRoleChapterReaderUrl,
-  buildSeriesReaderUrl,
-  type StudioReaderRole,
+  buildLettererDeskUrl,
+  buildEditorTranslationReviewUrl,
+  buildSeriesPath,
+  buildWorkspacePath,
 } from './routePaths';
 import { AuthLayout } from '@/roles/guest/views/AuthLayout';
-import { LoginPage } from '@/roles/guest/views/LoginPage';
-import { RegisterPage } from '@/roles/guest/views/RegisterPage';
 import { useTranslation } from '@/lib/i18n';
+import { Alert, Button } from '@/shared/ui';
 
 /** Link cũ /preview/:token → /review/invite/:token (cùng định dạng route với Mobile). */
 const LegacyPreviewRedirect: React.FC = () => {
@@ -33,93 +56,101 @@ const LegacyPreviewRedirect: React.FC = () => {
   return <Navigate to={`/review/invite/${encodeURIComponent(token)}`} replace />;
 };
 
-interface SeriesIndexRedirectProps {
-  currentWorkspaceRole?: WorkspaceRole | null;
-  activeProjectRoles?: string[];
-  currentRole?: SystemRole | string;
-}
-
-/** Tự động điều hướng đến màn hình mặc định theo vai trò khi vào trang chủ bộ truyện */
-const SeriesIndexRedirect: React.FC<SeriesIndexRedirectProps> = ({
-  currentWorkspaceRole,
-  activeProjectRoles,
-  currentRole,
-}) => {
+/** Trang chủ series theo vai (Admin đã bị StudioAdminGate đưa về `/admin`). */
+const SeriesIndexRedirect: React.FC<
+  RouteRoleProps & { verifiedSeriesRole?: WorkspaceRole | null; seriesUnavailable?: boolean }
+> = ({ verifiedSeriesRole, seriesUnavailable, ...roleProps }) => {
   const { workspaceId, seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
-  const effectiveRole = resolveCurrentWorkspaceRole(
-    currentWorkspaceRole,
-    activeProjectRoles,
-    currentRole,
-  );
-  const target = getRoleDefaultPath(effectiveRole, workspaceId, seriesId);
-  return <Navigate to={target} replace />;
+  const fallbackRole = useEffectiveRole(roleProps);
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  if (roleProps.roleResolved === false) return <RouteFallback />;
+  // Spec Q44: Publisher là vai cấp Studio, không có vai Series.
+  const role =
+    verifiedSeriesRole === undefined || fallbackRole === 'PUBLISHER'
+      ? fallbackRole
+      : verifiedSeriesRole;
+  if (!role || role === 'MEMBER') {
+    return (
+      <div className='mx-auto max-w-2xl p-6'>
+        <Alert
+          tone='warning'
+          title={t(
+            seriesUnavailable
+              ? 'navigation.guard.seriesUnavailable'
+              : 'navigation.guard.noSeriesRole',
+          )}
+        />
+        <Button
+          variant='secondary'
+          className='mt-4'
+          onClick={() => navigate(workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces')}
+        >
+          {t('navigation.guard.backToStudio')}
+        </Button>
+      </div>
+    );
+  }
+  return <Navigate to={getRoleDefaultPath(role, workspaceId, seriesId)} replace />;
 };
 
-interface ChapterReaderRoleBoundaryProps extends SeriesIndexRedirectProps {
-  expectedRole?: StudioReaderRole;
-  children?: React.ReactNode;
-}
-
-const ChapterReaderRoleBoundary: React.FC<ChapterReaderRoleBoundaryProps> = ({
-  currentWorkspaceRole,
-  activeProjectRoles,
-  currentRole,
-  expectedRole,
+/**
+ * Q2 (CTR-04): Việc của tôi cấp series đã gộp vào Tổng quan series. Writer giữ `?view=feedback`
+ * (Yêu cầu chỉnh sửa) ở đây; mọi tham số khác chuyển sang `overview`.
+ */
+const WriterFeedbackOnly: React.FC<RouteRoleProps & { children: React.ReactNode }> = ({
   children,
+  ...roleProps
 }) => {
-  const {
-    workspaceId = '',
-    seriesId = '',
-    chapterId = '',
-  } = useParams<{
-    workspaceId: string;
-    seriesId: string;
-    chapterId: string;
-  }>();
-  const effectiveRole = resolveCurrentWorkspaceRole(
-    currentWorkspaceRole,
-    activeProjectRoles,
-    currentRole,
-  ).toLowerCase();
-  if (effectiveRole === 'administrator' || effectiveRole === 'admin') {
-    return <Navigate to='/admin' replace />;
+  const [searchParams] = useSearchParams();
+  if (searchParams.get('view') === 'feedback') return <>{children}</>;
+  return <LegacyRedirect {...roleProps} resolve={toSeriesSubPath('overview')} />;
+};
+
+/** `S`: Tổng quan studio của mọi vai; `?tab=` cũ và Letterer được chuyển 1 bước sang trang riêng. */
+const StudioHome: React.FC<
+  RouteRoleProps & { currentUserId?: string; currentUserName?: string; isStudioMember: boolean }
+> = ({ currentUserId, currentUserName, isStudioMember, ...roleProps }) => {
+  const role = useEffectiveRole(roleProps);
+  const [searchParams] = useSearchParams();
+  if (roleProps.roleResolved === false) return <RouteFallback />;
+  if (role === 'USER' && !isStudioMember) return <Navigate to='/workspaces' replace />;
+  if (needsStudioHomeRedirect(role, searchParams)) {
+    return <LegacyRedirect {...roleProps} resolve={toStudioHome} />;
   }
-
-  const canonicalRole: StudioReaderRole | null =
-    effectiveRole === 'writer' || effectiveRole === 'editor' || effectiveRole === 'producer'
-      ? effectiveRole
-      : null;
-
-  if (!canonicalRole) {
-    return <Navigate to={buildSeriesReaderUrl(workspaceId, seriesId, { chapterId })} replace />;
-  }
-
-  if (!expectedRole || canonicalRole !== expectedRole) {
+  if (role === 'PUBLISHER') return <PublisherSeriesCatalogView />;
+  if (role === 'EDITOR') {
     return (
-      <Navigate
-        to={buildRoleChapterReaderUrl(canonicalRole, workspaceId, seriesId, chapterId)}
-        replace
+      <EditorStudioOverview
+        currentUserId={currentUserId}
+        currentUserName={currentUserName}
+        workspaceRole={roleProps.currentWorkspaceRole}
       />
     );
   }
-
-  return <>{children}</>;
+  return <StudioOverviewView />;
 };
 
+/** Letterer mở `artist/desk?chapterId=&page=` cũ → bàn chữ riêng `letterer/desk?chapter=&page=`. */
+const LettererDeskRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const next = new URLSearchParams();
+  const chapter = searchParams.get('chapterId') ?? searchParams.get('chapter');
+  const page = searchParams.get('page');
+  if (chapter) next.set('chapter', chapter);
+  if (page && /^\d+$/.test(page)) next.set('page', page);
+  else if (page) next.set('pageId', page);
+  const qStr = next.toString();
+  return <Navigate to={`../letterer/desk${qStr ? `?${qStr}` : ''}`} replace />;
+};
+
+const ChapterProductionView = lazy(() =>
+  import('@/roles/producer/views/ChapterProductionView').then((m) => ({
+    default: m.ChapterProductionView,
+  })),
+);
+
 import { seriesService } from '@/services/series.service';
-const WorkspaceView = lazy(() =>
-  import('@/shared/features/production-workspace/WorkspaceView').then((m) => ({
-    default: m.WorkspaceView,
-  })),
-);
-const ExportView = lazy(() =>
-  import('@/roles/producer/views/ExportView').then((m) => ({ default: m.ExportView })),
-);
-const ProducerChapterManagementView = lazy(() =>
-  import('@/roles/producer/views/ProducerChapterManagementView').then((m) => ({
-    default: m.ProducerChapterManagementView,
-  })),
-);
 const StudioOverviewView = lazy(() =>
   import('@/shared/views/StudioOverviewView').then((m) => ({ default: m.StudioOverviewView })),
 );
@@ -129,6 +160,42 @@ const AdminDashboard = lazy(() =>
 const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
+const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
+const EditorAiStudioView = lazy(() => import('@/roles/editor/views/ai-studio/EditorAiStudioView'));
+const SeriesAiImagesView = lazy(() => import('@/roles/producer/views/SeriesAiImagesView'));
+
+function LettererTranslationRedirect() {
+  const { workspaceId = '', seriesId = '', chapterId = '', lang } = useParams();
+  const [searchParams] = useSearchParams();
+  const page = Number(searchParams.get('page'));
+  return (
+    <Navigate
+      replace
+      to={buildLettererDeskUrl(workspaceId, seriesId, {
+        chapterId,
+        lang,
+        page: Number.isInteger(page) && page > 0 ? page : null,
+      })}
+    />
+  );
+}
+
+function EditorTranslationRedirect() {
+  const { workspaceId = '', seriesId = '', chapterId = '', lang = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  return (
+    <Navigate
+      replace
+      to={buildEditorTranslationReviewUrl(
+        workspaceId,
+        seriesId,
+        chapterId,
+        lang,
+        searchParams.get('page'),
+      )}
+    />
+  );
+}
 const TranslationDeskView = lazy(
   () => import('@/shared/features/language-edition/TranslationDeskView'),
 );
@@ -140,35 +207,46 @@ const ArtistChapterSelectionView = lazy(() =>
 const ReviewView = lazy(() =>
   import('@/roles/editor/views/ReviewView').then((m) => ({ default: m.ReviewView })),
 );
-const EditorSeriesDashboardView = lazy(
-  () => import('@/roles/editor/views/dashboard/EditorSeriesDashboardView'),
-);
-const EditorChapterDashboardView = lazy(
-  () => import('@/roles/editor/views/dashboard/EditorChapterDashboardView'),
-);
-const EditorDeskView = lazy(() =>
-  import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
-);
-const ChapterScrollReviewView = lazy(() =>
-  import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
-    default: m.ChapterScrollReviewView,
+const EditorStudioOverview = lazy(() =>
+  import('@/roles/editor/views/studio/EditorStudioOverview').then((m) => ({
+    default: m.EditorStudioOverview,
   })),
 );
-const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
+const EditorReviewQueueView = lazy(() =>
+  import('@/roles/editor/views/studio/EditorReviewQueueView').then((m) => ({
+    default: m.EditorReviewQueueView,
+  })),
+);
+const ContributorSeriesOverview = lazy(
+  () => import('@/shared/features/contributor-series/ContributorSeriesOverview'),
+);
+const EditorSeriesOverview = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesOverview').then((m) => ({
+    default: m.EditorSeriesOverview,
+  })),
+);
+const EditorSeriesCrewView = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesCrewView').then((m) => ({
+    default: m.EditorSeriesCrewView,
+  })),
+);
+const EditorSeriesBibleView = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesBibleView').then((m) => ({
+    default: m.EditorSeriesBibleView,
+  })),
+);
+const EditorChapterProductionView = lazy(() =>
+  import('@/roles/editor/views/production/EditorChapterProductionView').then((m) => ({
+    default: m.EditorChapterProductionView,
+  })),
+);
+const TaskBoard = lazy(() => import('@/shared/features/task-board/TaskBoard'));
 const ScriptReviewView = lazy(() =>
   import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
-);
-const EditorChapterReaderView = lazy(() =>
-  import('@/roles/editor/views/ChapterReaderView').then((m) => ({ default: m.ChapterReaderView })),
 );
 const WriterChapterReaderView = lazy(() =>
   import('@/roles/writer/views/WriterChapterReaderView').then((m) => ({
     default: m.WriterChapterReaderView,
-  })),
-);
-const ProducerChapterReaderView = lazy(() =>
-  import('@/roles/producer/views/ProducerChapterReaderView').then((m) => ({
-    default: m.ProducerChapterReaderView,
   })),
 );
 const SeriesReaderView = lazy(() =>
@@ -188,6 +266,12 @@ const NotificationCenterView = lazy(() =>
 );
 const PublicCatalogView = lazy(() =>
   import('@/roles/reader/views/PublicCatalogView').then((m) => ({ default: m.PublicCatalogView })),
+);
+const SeriesDetailView = lazy(() =>
+  import('@/roles/reader/views/SeriesDetailView').then((m) => ({ default: m.SeriesDetailView })),
+);
+const ReaderChapterView = lazy(() =>
+  import('@/roles/reader/views/ReaderChapterView').then((m) => ({ default: m.ReaderChapterView })),
 );
 const ReaderWalletView = lazy(() =>
   import('@/roles/reader/views/ReaderWalletView').then((m) => ({ default: m.ReaderWalletView })),
@@ -212,9 +296,15 @@ const PublicPreviewView = lazy(() =>
   import('@/roles/reader/views/PublicPreviewView').then((m) => ({ default: m.PublicPreviewView })),
 );
 import { LandingPageView } from '@/roles/guest/views/LandingPageView';
+import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
 );
+/** "Việc của tôi" mở trong khung studio, lọc sẵn studio đang xem. */
+const StudioMyWork: React.FC = () => {
+  const { workspaceId } = useParams();
+  return <MyWorkHubView workspaceId={workspaceId!} />;
+};
 const WorkspaceListView = lazy(() =>
   import('@/shared/views/WorkspaceListView').then((m) => ({ default: m.WorkspaceListView })),
 );
@@ -229,18 +319,90 @@ const SeriesBibleView = lazy(() =>
     default: m.SeriesBibleView,
   })),
 );
+
+function SeriesBibleRoute({
+  onSelectSeries,
+  ...props
+}: React.ComponentProps<typeof SeriesBibleView>) {
+  const [params, setParams] = useSearchParams();
+  const { workspaceId, seriesId } = useParams();
+  const navigate = useNavigate();
+  const selectSeries = React.useCallback(
+    (project: MangaProject) => {
+      onSelectSeries?.(project);
+      if (workspaceId) navigate(buildSeriesPath(workspaceId, project.id, 'bible'));
+    },
+    [navigate, onSelectSeries, workspaceId],
+  );
+  const editor = props.workspaceRole === 'EDITOR';
+  // `entityId` là tham số cũ (bị đổi thành `entry`), nên trang chi tiết dùng `workbench` riêng.
+  if ((editor || props.workspaceRole === 'LETTERER') && !params.get('workbench')) {
+    return <EditorSeriesBibleView workspaceRole={props.workspaceRole} readOnly={!editor} />;
+  }
+  return (
+    <SeriesBibleView
+      key={seriesId}
+      {...props}
+      workspaceId={workspaceId}
+      onSelectSeries={selectSeries}
+      onCloseWorkbench={
+        params.has('workbench')
+          ? () => {
+              const next = new URLSearchParams(params);
+              next.delete('workbench');
+              next.delete('revisionId');
+              setParams(next, { replace: true });
+            }
+          : undefined
+      }
+    />
+  );
+}
 const MyWorkView = lazy(() =>
   import('@/shared/features/collaboration/MyWorkView').then((m) => ({ default: m.MyWorkView })),
 );
-const SeriesDashboardView = lazy(() =>
-  import('@/roles/producer/views/SeriesDashboardView').then((m) => ({
-    default: m.SeriesDashboardView,
+const SeriesOverviewView = lazy(() =>
+  import('@/roles/producer/views/SeriesOverviewView').then((m) => ({
+    default: m.SeriesOverviewView,
   })),
 );
-const ProducerReaderStatsView = lazy(() =>
-  import('@/roles/producer/views/ProducerReaderStatsView').then((m) => ({
-    default: m.ProducerReaderStatsView,
+const StudioScheduleView = lazy(() =>
+  import('@/roles/producer/views/StudioScheduleView').then((m) => ({
+    default: m.StudioScheduleView,
   })),
+);
+const StudioMembersView = lazy(() =>
+  import('@/roles/producer/views/StudioMembersView').then((m) => ({
+    default: m.StudioMembersView,
+  })),
+);
+const SeriesMembersView = lazy(() =>
+  import('@/shared/features/series-crew/SeriesMembersView').then((m) => ({
+    default: m.SeriesMembersView,
+  })),
+);
+const SeriesCrewView = lazy(() =>
+  import('@/roles/producer/views/SeriesCrewView').then((m) => ({
+    default: m.SeriesCrewView,
+  })),
+);
+const StudioRevenueView = lazy(() =>
+  import('@/roles/producer/views/StudioRevenueView').then((m) => ({
+    default: m.StudioRevenueView,
+  })),
+);
+const StudioSettingsView = lazy(() =>
+  import('@/roles/producer/views/StudioSettingsView').then((m) => ({
+    default: m.StudioSettingsView,
+  })),
+);
+const SeriesSettingsView = lazy(() =>
+  import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
+    default: m.SeriesSettingsView,
+  })),
+);
+const ReaderStatsView = lazy(() =>
+  import('@/shared/views/ReaderStatsView').then((m) => ({ default: m.ReaderStatsView })),
 );
 const PublisherRevenueView = lazy(() =>
   import('@/roles/publisher/views/PublisherRevenueView').then((m) => ({
@@ -272,6 +434,11 @@ const PublisherSeriesDetailView = lazy(() =>
     default: m.PublisherSeriesDetailView,
   })),
 );
+const PublisherLegacyRedirect = lazy(() =>
+  import('@/roles/publisher/views/PublisherLegacyRedirect').then((m) => ({
+    default: m.PublisherLegacyRedirect,
+  })),
+);
 const PublisherBankSettingsView = lazy(() =>
   import('@/roles/publisher/views/PublisherBankSettingsView').then((m) => ({
     default: m.PublisherBankSettingsView,
@@ -287,9 +454,9 @@ const ScriptChapterSelectionView = lazy(() =>
     default: m.default || m.ScriptChapterSelectionView,
   })),
 );
-const LettererChapterSelectionView = lazy(() =>
-  import('@/roles/letterer/views/LettererChapterSelectionView').then((m) => ({
-    default: m.LettererChapterSelectionView,
+const ContributorChapterFrame = lazy(() =>
+  import('@/shared/features/production/ContributorChapterFrame').then((m) => ({
+    default: m.ContributorChapterFrame,
   })),
 );
 import {
@@ -299,7 +466,6 @@ import {
   MangaProject,
   StudioMember,
   BibleEntity,
-  getRoleFromToken,
 } from '@/types';
 
 /** Lazy route chunks: keeps Konva/editor code out of the Landing/Login bundle. */
@@ -339,22 +505,16 @@ export const ReaderGate = ({
 };
 
 export const AdminRoute = ({
-  activeRoles,
   currentRole,
+  sessionRoleResolved = true,
   children,
 }: {
-  activeRoles?: any[];
-  currentRole?: any;
+  currentRole?: SystemRole;
+  sessionRoleResolved?: boolean;
   children: React.ReactNode;
 }) => {
-  const verifiedRole = getRoleFromToken();
-  const storedRole = typeof window !== 'undefined' ? localStorage.getItem('userRole') : null;
-  const isAdmin =
-    verifiedRole === 'ADMINISTRATOR' ||
-    currentRole === 'ADMINISTRATOR' ||
-    storedRole === 'ADMINISTRATOR';
-
-  if (!isAdmin) {
+  if (!sessionRoleResolved) return <RouteFallback />;
+  if (!isAdminRole(currentRole)) {
     return <Navigate to='/workspaces' replace />;
   }
   return <>{children}</>;
@@ -375,8 +535,13 @@ export interface AppRoutesProps {
   } | null;
   firebaseUser: User | null;
   currentRole: SystemRole;
+  sessionRoleResolved?: boolean;
   currentWorkspaceRole: WorkspaceRole | null;
   activeProjectRoles: string[];
+  /** Vai studio/series của URL hiện tại đã được Backend xác nhận (mặc định `true`). */
+  roleResolved?: boolean;
+  verifiedSeriesRole?: WorkspaceRole | null;
+  seriesUnavailable?: boolean;
   activeWorkspace: WorkspaceDto | null;
   activeProject: MangaProject | null;
   setActiveProject: (p: MangaProject) => void;
@@ -393,8 +558,9 @@ export interface AppRoutesProps {
   provenanceLogs: any[];
   handleAddEntity: (e: BibleEntity) => void;
   isDevMode?: boolean;
-  onApiLoginSuccess?: (authResponse: any) => void;
-  onRegisterSuccess?: (authResponse: any) => void;
+  /** `customRedirect`: trang nối tiếp việc khách đang làm dở (vd mở khóa chương ở trang chủ). */
+  onApiLoginSuccess?: (authResponse: any, customRedirect?: string) => void;
+  onRegisterSuccess?: (authResponse: any, customRedirect?: string) => void;
   /** Độc giả (User không thuộc Studio, không được tạo Studio); null khi đang kiểm tra. */
   isReader: boolean | null;
   /** Độc giả vừa nhận lời mời vào Studio. */
@@ -427,6 +593,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   currentRole,
   currentWorkspaceRole,
   activeProjectRoles,
+  roleResolved = true,
+  sessionRoleResolved = true,
+  verifiedSeriesRole,
+  seriesUnavailable,
   activeWorkspace,
   activeProject,
   setActiveProject,
@@ -453,6 +623,54 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
+  const rp: RouteRoleProps = {
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+    roleResolved,
+  };
+  const effectiveRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
+  // Thành viên studio chưa có vai chuyên môn vẫn được xem tổng quan và bảng việc chung.
+  const studioIdInPath = /^\/workspaces\/([^/]+)/.exec(location.pathname)?.[1];
+  const isPlainStudioMember =
+    !!studioIdInPath &&
+    activeWorkspace?.id === studioIdInPath &&
+    activeWorkspace.isOwner !== true &&
+    !activeWorkspace.currentUserRole &&
+    !currentWorkspaceRole &&
+    currentRole !== 'ADMINISTRATOR';
+  const guard = (allowedRoles: string[], screen: React.ReactNode) => (
+    <RequireWorkspaceRole
+      allowedRoles={allowedRoles}
+      currentWorkspaceRole={currentWorkspaceRole}
+      currentRole={currentRole}
+      activeRoles={activeProjectRoles}
+    >
+      {screen}
+    </RequireWorkspaceRole>
+  );
+
+  const seriesBibleScreen = (
+    <SeriesBibleRoute
+      workspaceRole={effectiveRole}
+      renderContributorOverview={(overview) => (
+        <EditorSeriesBibleView readOnly className='p-0 max-md:p-0' {...overview} />
+      )}
+      activeProject={activeProject}
+      currentUserId={currentUserInfo?.id}
+      onAddEntity={handleAddEntity}
+      onSelectSeries={setActiveProject}
+      onEditEntity={(e) =>
+        showToast('Series Bible', t('navigation.app.openEntityDetail', { name: e.name }))
+      }
+      onShowToast={showToast}
+    />
+  );
+
   const appCurrentUser = {
     name:
       currentUserInfo?.name ||
@@ -466,6 +684,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     avatarInitials: (currentUserInfo?.name || firebaseUser?.displayName || currentRole || 'U')
       .charAt(0)
       .toUpperCase(),
+    canCreateStudio: currentUserInfo?.canCreateStudio,
   };
 
   return (
@@ -476,8 +695,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           element={
             !isAuthenticated ? (
               <LandingPageView
-                onOpenLogin={() => navigate(`/login${location.search}`)}
-                onOpenRegister={() => navigate(`/register${location.search}`)}
+                onLoginSuccess={onApiLoginSuccess}
+                onRegisterSuccess={onRegisterSuccess}
               />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
@@ -485,13 +704,17 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           }
         />
 
+        <Route path='/terms' element={<TermsPage />} />
+
         <Route
           path='/login'
           element={
             !isAuthenticated ? (
-              <AuthLayout mode='login'>
-                <LoginPage onLoginSuccess={onApiLoginSuccess} />
-              </AuthLayout>
+              <AuthLayout
+                mode='login'
+                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
+                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+              />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
             )
@@ -502,9 +725,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           path='/register'
           element={
             !isAuthenticated ? (
-              <AuthLayout mode='register'>
-                <RegisterPage onRegisterSuccess={onRegisterSuccess} />
-              </AuthLayout>
+              <AuthLayout
+                mode='register'
+                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
+                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+              />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
             )
@@ -514,6 +739,21 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         {/* CF5: Public Preview Link Route (No Auth Guard, No Bearer Header) */}
         <Route path='/review/invite/:token' element={<PublicPreviewView />} />
         <Route path='/preview/:token' element={<LegacyPreviewRedirect />} />
+
+        {/* Trình đọc chương của độc giả: trang toàn màn hình riêng, không dùng header marketplace. */}
+        <Route
+          path='/catalog/read/:chapterId'
+          element={
+            <ReaderChapterView
+              isSignedIn={isAuthenticated}
+              onLogin={() =>
+                navigate(
+                  `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`,
+                )
+              }
+            />
+          }
+        />
 
         {/* Khu độc giả (marketplace). Catalog công khai cho khách (BR-24); hồ sơ & thông báo cần đăng nhập. */}
         <Route
@@ -540,6 +780,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           }
         >
           <Route index element={<PublicCatalogView />} />
+          <Route path='series/:seriesId' element={<SeriesDetailView />} />
           <Route
             path='profile'
             element={
@@ -549,6 +790,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     user={firebaseUser}
                     onLogout={handleLogout}
                     onShowToast={showToast}
+                    twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled}
+                    onOpenChangePassword={() => setIsChangePasswordModalOpen(true)}
                     onOpenTwoFactor={() => setIsTwoFactorModalOpen(true)}
                     variant={isReader ? 'reader' : 'studio'}
                   />
@@ -610,63 +853,13 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             </PrivateRoute>
           }
         >
-          <Route
-            path='workspaces'
-            element={
-              currentRole === 'PUBLISHER' ? (
-                <Navigate to='/publisher/series' replace />
-              ) : (
-                <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF8F4]'>
-                  <WorkspaceListView
-                    onSelectWorkspace={handleSelectWorkspace}
-                    currentUser={{
-                      name:
-                        currentUserInfo?.name ||
-                        firebaseUser?.displayName ||
-                        firebaseUser?.email?.split('@')[0] ||
-                        'User',
-                      email: currentUserInfo?.email || firebaseUser?.email || '',
-                      role: currentRole,
-                      avatarUrl: resolveUserAvatar(currentUserInfo, firebaseUser),
-                      canCreateStudio: currentUserInfo?.canCreateStudio,
-                    }}
-                    onLogout={handleLogout}
-                  />
-                </div>
-              )
-            }
-          />
-
           {/* D12: kho tài nguyên Producer (dung lượng + token mua một lần) chia cho từng Studio */}
           <Route
             path='workspaces/resources'
             element={
-              currentRole === 'PUBLISHER' ? (
-                <Navigate to='/publisher/series' replace />
-              ) : (
-                <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF8F4]'>
-                  <StudioResourcesView />
-                </div>
-              )
-            }
-          />
-
-          {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
-          <Route
-            path='my-work'
-            element={
-              <MyWorkHubView
-                currentUser={{
-                  name:
-                    currentUserInfo?.name ||
-                    firebaseUser?.displayName ||
-                    firebaseUser?.email?.split('@')[0] ||
-                    'User',
-                  role: currentRole,
-                  avatarUrl: resolveUserAvatar(currentUserInfo, firebaseUser),
-                }}
-                onLogout={handleLogout}
-              />
+              <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
+                <StudioResourcesView />
+              </div>
             }
           />
 
@@ -708,441 +901,549 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               />
             }
           >
-            <Route path='workspaces/:workspaceId'>
-              <Route index element={<StudioOverviewView />} />
-              <Route path='overview' element={<Navigate to='..' replace />} />
-              <Route path='series' element={<Navigate to='..' replace />} />
-              <Route
-                path='reader-stats'
-                element={
-                  <RequireWorkspaceRole
-                    allowedRoles={['PRODUCER']}
-                    currentWorkspaceRole={currentWorkspaceRole}
-                    currentRole={currentRole}
-                    activeRoles={activeProjectRoles}
-                  >
-                    <ProducerReaderStatsView />
-                  </RequireWorkspaceRole>
-                }
-              />
-              <Route path='payments' element={<Navigate to='../reader-stats' replace />} />
+            {/* Cấp 1 (CTR-09): danh bạ studio và việc của tôi xuyên studio nằm trong khung chung. */}
+            <Route
+              path='workspaces'
+              element={
+                isSystemAdmin(currentRole) ? (
+                  <Navigate to='/admin' replace />
+                ) : (
+                  <WorkspaceListView
+                    onSelectWorkspace={handleSelectWorkspace}
+                    currentUser={{
+                      name: appCurrentUser.name,
+                      email: currentUserInfo?.email || firebaseUser?.email || '',
+                      role: currentRole,
+                      avatarUrl: appCurrentUser.avatarUrl,
+                      canCreateStudio: currentUserInfo?.canCreateStudio,
+                    }}
+                  />
+                )
+              }
+            />
+            {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
+            <Route path='my-work' element={<MyWorkHubView />} />
 
-              <Route path='series/:seriesId'>
+            <Route element={<StudioAdminGate {...rp} />}>
+              <Route path='workspaces/:workspaceId'>
                 <Route
                   index
                   element={
-                    <SeriesIndexRedirect
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      activeProjectRoles={activeProjectRoles}
-                      currentRole={currentRole}
+                    <StudioHome
+                      {...rp}
+                      isStudioMember={isPlainStudioMember}
+                      currentUserId={currentUserInfo?.id}
+                      currentUserName={currentUserInfo?.name}
                     />
                   }
                 />
                 <Route
-                  path='dashboard'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <SeriesDashboardView />
-                    </RequireWorkspaceRole>
-                  }
+                  path='overview'
+                  element={<LegacyRedirect {...rp} resolve={toStudioHome} />}
                 />
-                <Route
-                  path='chapters'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ARTIST', 'LETTERER', 'EDITOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <ProducerChapterManagementView
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='workspace'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ARTIST', 'LETTERER', 'EDITOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <WorkspaceView
-                        currentUserRole={currentWorkspaceRole}
-                        systemRole={currentRole}
-                        userRoles={activeProjectRoles}
-                        currentUserId={currentUserInfo?.id}
-                        onShowToast={showToast}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='bible'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'WRITER', 'ARTIST', 'LETTERER', 'EDITOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <SeriesBibleView
-                        activeProject={activeProject}
-                        onAddEntity={handleAddEntity}
-                        onSelectSeries={(p) => setActiveProject(p)}
-                        onEditEntity={(e) =>
-                          showToast(
-                            'Series Bible',
-                            t('navigation.app.openEntityDetail', { name: e.name }),
-                          )
-                        }
-                        onShowToast={showToast}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
+                <Route path='series' element={<LegacyRedirect {...rp} resolve={toStudioHome} />} />
                 <Route
                   path='my-work'
                   element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['WRITER', 'ARTIST', 'LETTERER', 'EDITOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <MyWorkView
-                        currentUserId={currentUserInfo?.id}
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />
-                    </RequireWorkspaceRole>
+                    <ByRole
+                      {...rp}
+                      cases={{ PUBLISHER: <PublisherDeskView onShowToast={showToast} /> }}
+                      fallback={<StudioMyWork />}
+                    />
                   }
                 />
-                <Route path='publishing' element={<Navigate to='../export' replace />} />
                 <Route
-                  path='export'
+                  path='review-queue'
                   element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <ExportView onShowToast={showToast} />
-                    </RequireWorkspaceRole>
+                    <ByRole
+                      {...rp}
+                      cases={{ PRODUCER: <LegacyRedirect {...rp} resolve={toStudioBoard} /> }}
+                      fallback={guard(
+                        ['EDITOR'],
+                        <EditorReviewQueueView
+                          currentUserId={currentUserInfo?.id}
+                          workspaceRole={currentWorkspaceRole}
+                        />,
+                      )}
+                    />
                   }
                 />
+                <Route
+                  path='schedule'
+                  element={
+                    <ByRole
+                      {...rp}
+                      cases={{
+                        PUBLISHER: (
+                          <PublisherDeskView onShowToast={showToast} initialTab='published' />
+                        ),
+                      }}
+                      fallback={
+                        <StudioScheduleView
+                          readOnly={currentWorkspaceRole !== 'PRODUCER'}
+                          defaultScope={currentWorkspaceRole === 'PRODUCER' ? 'studio' : 'mine'}
+                        />
+                      }
+                    />
+                  }
+                />
+                <Route
+                  path='board'
+                  element={
+                    isPlainStudioMember ? (
+                      <TaskBoard
+                        scope='studio'
+                        viewerRole='MEMBER'
+                        currentUserId={currentUserInfo?.id}
+                      />
+                    ) : (
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          EDITOR: <LegacyRedirect {...rp} resolve={fromEditorStudioBoard} />,
+                        }}
+                        fallback={guard(
+                          ['PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
+                          <TaskBoard
+                            scope='studio'
+                            viewerRole={effectiveRole}
+                            currentUserId={currentUserInfo?.id}
+                          />,
+                        )}
+                      />
+                    )
+                  }
+                />
+                <Route
+                  path='members'
+                  element={
+                    <ByRole
+                      {...rp}
+                      cases={{ EDITOR: <LegacyRedirect {...rp} resolve={toStudioHome} /> }}
+                      fallback={guard(['PRODUCER'], <StudioMembersView />)}
+                    />
+                  }
+                />
+                <Route path='settings' element={guard(['PRODUCER'], <StudioSettingsView />)} />
                 <Route
                   path='revenue'
                   element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <SeriesRevenueView onShowToast={showToast} />
-                    </RequireWorkspaceRole>
+                    <ByRole
+                      {...rp}
+                      cases={{ PUBLISHER: <PublisherRevenueView /> }}
+                      fallback={guard(['PRODUCER'], <StudioRevenueView />)}
+                    />
                   }
                 />
                 <Route
-                  path='artist'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['ARTIST', 'LETTERER', 'EDITOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <ArtistChapterSelectionView onShowToast={showToast} />
-                    </RequireWorkspaceRole>
-                  }
+                  path='revenue/payments'
+                  element={guard(
+                    ['PUBLISHER'],
+                    <PublisherBankSettingsView onShowToast={showToast} />,
+                  )}
                 />
-                <Route
-                  path='script'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <ScriptChapterSelectionView
-                        onShowToast={showToast}
-                        workspaceRole={currentWorkspaceRole}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='letterer'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['LETTERER', 'ARTIST', 'EDITOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <LettererChapterSelectionView onShowToast={showToast} />
-                    </RequireWorkspaceRole>
-                  }
-                />
+                <Route path='revenue/readers' element={guard(['PUBLISHER'], <ReaderStatsView />)} />
+                <Route path='reader-stats' element={<Navigate to='../revenue' replace />} />
+                <Route path='payments' element={<Navigate to='../revenue' replace />} />
 
-                {/* Review workspace stays in AppShell for Editor and Producer fallback (BR-06 / Gate 2). */}
-                {/* TASK-390: Editor chỉ còn 1 màn Bàn duyệt (editor/desk); Producer giữ nguyên màn Tổng quan. */}
-                <Route
-                  path='editor/dashboard'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      {resolveCurrentWorkspaceRole(
-                        currentWorkspaceRole,
-                        activeProjectRoles,
-                        currentRole,
-                      ) === 'EDITOR' ? (
-                        <Navigate to='../editor/desk' replace />
-                      ) : (
-                        <EditorSeriesDashboardView />
-                      )}
-                    </RequireWorkspaceRole>
-                  }
-                />
-                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12); Editor về editor/desk */}
-                <Route
-                  path='editor/dashboard/:chapterId'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      {resolveCurrentWorkspaceRole(
-                        currentWorkspaceRole,
-                        activeProjectRoles,
-                        currentRole,
-                      ) === 'EDITOR' ? (
-                        <Navigate to='../../editor/desk' replace />
-                      ) : (
-                        <EditorChapterDashboardView />
-                      )}
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='work'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'EDITOR', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <SeriesWorkBoardView workspaceRole={currentWorkspaceRole} />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='editor/desk'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <EditorDeskView
+                <Route path='series/:seriesId'>
+                  <Route
+                    index
+                    element={
+                      <SeriesIndexRedirect
+                        {...rp}
+                        verifiedSeriesRole={verifiedSeriesRole}
+                        seriesUnavailable={seriesUnavailable}
+                      />
+                    }
+                  />
+                  <Route
+                    path='overview'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                          PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                          WRITER: (
+                            <ContributorSeriesOverview
+                              role='WRITER'
+                              currentUserId={currentUserInfo?.id}
+                            />
+                          ),
+                          ARTIST: (
+                            <ContributorSeriesOverview
+                              role='ARTIST'
+                              currentUserId={currentUserInfo?.id}
+                            />
+                          ),
+                          LETTERER: (
+                            <ContributorSeriesOverview
+                              role='LETTERER'
+                              currentUserId={currentUserInfo?.id}
+                            />
+                          ),
+                        }}
+                        fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
+                      />
+                    }
+                  />
+                  <Route
+                    path='dashboard'
+                    element={<LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />}
+                  />
+                  <Route
+                    path='production'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: (
+                            <ChapterProductionView
+                              onShowToast={showToast}
+                              currentUserId={currentUserInfo?.id}
+                              currentUserRole={effectiveRole}
+                            />
+                          ),
+                          EDITOR: <EditorChapterProductionView workspaceRole='EDITOR' />,
+                          WRITER: <ContributorChapterFrame role='WRITER' />,
+                          ARTIST: <ContributorChapterFrame role='ARTIST' />,
+                          LETTERER: <ContributorChapterFrame role='LETTERER' />,
+                        }}
+                        fallback={<LegacyRedirect {...rp} resolve={fromChapterManagement} />}
+                      />
+                    }
+                  />
+                  <Route
+                    path='chapters'
+                    element={<LegacyRedirect {...rp} resolve={fromChapterManagement} />}
+                  />
+                  <Route
+                    path='workspace'
+                    element={guard(
+                      ['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER'],
+                      <LegacyRedirect {...rp} resolve={fromProductionWorkspace} />,
+                    )}
+                  />
+                  <Route
+                    path='bible'
+                    element={guard(
+                      ['PRODUCER', 'WRITER', 'ARTIST', 'LETTERER', 'EDITOR'],
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: (
+                            <CanonicalBibleParams {...rp}>{seriesBibleScreen}</CanonicalBibleParams>
+                          ),
+                          EDITOR: (
+                            <CanonicalBibleParams {...rp}>{seriesBibleScreen}</CanonicalBibleParams>
+                          ),
+                        }}
+                        fallback={seriesBibleScreen}
+                      />,
+                    )}
+                  />
+                  <Route
+                    path='crew'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          EDITOR: <EditorSeriesCrewView />,
+                          WRITER: <SeriesMembersView />,
+                          ARTIST: <SeriesMembersView />,
+                          LETTERER: <SeriesMembersView />,
+                        }}
+                        fallback={guard(['PRODUCER'], <SeriesCrewView />)}
+                      />
+                    }
+                  />
+                  <Route
+                    path='review-queue'
+                    element={guard(
+                      ['EDITOR'],
+                      <EditorReviewQueueView
                         currentUserId={currentUserInfo?.id}
                         workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
+                      />,
+                    )}
+                  />
+                  <Route
+                    path='my-work'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: <LegacyRedirect {...rp} resolve={toSeriesSubPath('work')} />,
+                          ARTIST: <LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />,
+                          LETTERER: (
+                            <LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />
+                          ),
+                          WRITER: (
+                            <WriterFeedbackOnly {...rp}>
+                              <MyWorkView
+                                currentUserId={currentUserInfo?.id}
+                                workspaceRole={currentWorkspaceRole}
+                                onShowToast={showToast}
+                              />
+                            </WriterFeedbackOnly>
+                          ),
+                        }}
+                        fallback={guard(
+                          ['EDITOR'],
+                          <MyWorkView
+                            currentUserId={currentUserInfo?.id}
+                            workspaceRole={currentWorkspaceRole}
+                            onShowToast={showToast}
+                          />,
+                        )}
                       />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='editor/review-scroll'
-                  element={<Navigate to='../editor/desk' replace />}
-                />
-                <Route
-                  path='chapters/:chapterId/review/scroll'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <ChapterScrollReviewView
-                        currentUserId={currentUserInfo?.id}
-                        onShowToast={showToast}
+                    }
+                  />
+                  <Route
+                    path='publishing'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PUBLISHER: (
+                            <PublisherSeriesDetailView
+                              onShowToast={showToast}
+                              initialTab='pricing'
+                            />
+                          ),
+                        }}
+                        fallback={<LegacyRedirect {...rp} resolve={fromExport} />}
                       />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='editor/bible'
-                  element={<Navigate to='../bible?tab=review' replace />}
-                />
-                <Route
-                  path='chapters/:chapterId/script/review'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
+                    }
+                  />
+                  <Route
+                    path='chapters/:chapterId/publishing'
+                    element={guard(['PUBLISHER'], <PublisherChapterManageView />)}
+                  />
+                  <Route path='export' element={<LegacyRedirect {...rp} resolve={fromExport} />} />
+                  <Route
+                    path='revenue'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{ PUBLISHER: <PublisherSeriesInsightsView /> }}
+                        fallback={guard(
+                          ['PRODUCER'],
+                          <SeriesRevenueView onShowToast={showToast} />,
+                        )}
+                      />
+                    }
+                  />
+                  <Route
+                    path='settings'
+                    element={guard(['PRODUCER'], <SeriesSettingsView onShowToast={showToast} />)}
+                  />
+                  <Route
+                    path='ai-images'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{ EDITOR: <EditorAiStudioView /> }}
+                        fallback={guard(['PRODUCER'], <SeriesAiImagesView />)}
+                      />
+                    }
+                  />
+                  <Route
+                    path='artist'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: <LegacyRedirect {...rp} resolve={toProductionTab()} />,
+                          WRITER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          ARTIST: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          LETTERER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                        }}
+                        fallback={guard(
+                          ['EDITOR'],
+                          <ArtistChapterSelectionView onShowToast={showToast} />,
+                        )}
+                      />
+                    }
+                  />
+                  <Route
+                    path='script'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: <LegacyRedirect {...rp} resolve={toProductionTab('script')} />,
+                          WRITER: (
+                            <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
+                          ),
+                          ARTIST: (
+                            <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
+                          ),
+                          LETTERER: (
+                            <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
+                          ),
+                        }}
+                        fallback={guard(
+                          ['EDITOR'],
+                          <ScriptChapterSelectionView
+                            onShowToast={showToast}
+                            workspaceRole={currentWorkspaceRole}
+                          />,
+                        )}
+                      />
+                    }
+                  />
+                  <Route
+                    path='letterer'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: <LegacyRedirect {...rp} resolve={toProductionTab()} />,
+                          WRITER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          ARTIST: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                          LETTERER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
+                        }}
+                        fallback={<LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />}
+                      />
+                    }
+                  />
+                  <Route
+                    path='work'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
+                          EDITOR: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
+                        }}
+                        fallback={guard(
+                          ['ARTIST', 'LETTERER', 'WRITER'],
+                          <TaskBoard
+                            scope='series'
+                            viewerRole={effectiveRole}
+                            currentUserId={currentUserInfo?.id}
+                          />,
+                        )}
+                      />
+                    }
+                  />
+                  <Route
+                    path='board'
+                    element={<LegacyRedirect {...rp} resolve={toSeriesBoard} />}
+                  />
+                  <Route
+                    path='editor/dashboard'
+                    element={<LegacyRedirect {...rp} resolve={fromEditorDesk} />}
+                  />
+                  <Route
+                    path='editor/dashboard/:chapterId'
+                    element={<LegacyRedirect {...rp} resolve={fromEditorDesk} />}
+                  />
+                  <Route
+                    path='editor/desk'
+                    element={<LegacyRedirect {...rp} resolve={fromEditorDesk} />}
+                  />
+                  <Route
+                    path='editor/review-scroll'
+                    element={<LegacyRedirect {...rp} resolve={fromEditorDesk} />}
+                  />
+                  <Route
+                    path='chapters/:chapterId/review/scroll'
+                    element={<LegacyRedirect {...rp} resolve={fromScrollReview} />}
+                  />
+                  <Route
+                    path='editor/bible'
+                    element={<LegacyRedirect {...rp} resolve={toSeriesSubPath('bible')} />}
+                  />
+                  <Route
+                    path='chapters/:chapterId/script/review'
+                    element={guard(
+                      ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
                       <ScriptReviewView
                         currentUserId={currentUserInfo?.id}
                         workspaceRole={currentWorkspaceRole}
                         onShowToast={showToast}
+                      />,
+                    )}
+                  />
+                  <Route
+                    path='read'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: <LegacyRedirect {...rp} resolve={fromChapterReader} />,
+                          EDITOR: <LegacyRedirect {...rp} resolve={fromChapterReader} />,
+                        }}
+                        fallback={guard(
+                          ['WRITER', 'ARTIST', 'LETTERER'],
+                          <SeriesReaderView
+                            workspaceRole={currentWorkspaceRole}
+                            approvedOnly={effectiveRole !== 'WRITER'}
+                            onShowToast={showToast}
+                          />,
+                        )}
                       />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='read'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'EDITOR', 'WRITER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <SeriesReaderView
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
+                    }
+                  />
+                  <Route
+                    path='chapters/:chapterId/reader'
+                    element={<LegacyRedirect {...rp} resolve={fromChapterReader} />}
+                  />
+                  <Route
+                    path='writer/chapters/:chapterId/reader'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          WRITER: (
+                            <WriterChapterReaderView
+                              currentUserId={currentUserInfo?.id}
+                              onShowToast={showToast}
+                            />
+                          ),
+                        }}
+                        fallback={<LegacyRedirect {...rp} resolve={fromChapterReader} />}
                       />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='chapters/:chapterId/reader'
-                  element={
-                    <ChapterReaderRoleBoundary
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeProjectRoles={activeProjectRoles}
-                    />
-                  }
-                />
-                <Route
-                  path='writer/chapters/:chapterId/reader'
-                  element={
-                    <ChapterReaderRoleBoundary
-                      expectedRole='writer'
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeProjectRoles={activeProjectRoles}
-                    >
-                      <RequireWorkspaceRole
-                        allowedRoles={['WRITER']}
-                        currentWorkspaceRole={currentWorkspaceRole}
-                        currentRole={currentRole}
-                        activeRoles={activeProjectRoles}
-                      >
-                        <WriterChapterReaderView
-                          currentUserId={currentUserInfo?.id}
-                          onShowToast={showToast}
-                        />
-                      </RequireWorkspaceRole>
-                    </ChapterReaderRoleBoundary>
-                  }
-                />
-                <Route
-                  path='editor/chapters/:chapterId/reader'
-                  element={
-                    <ChapterReaderRoleBoundary
-                      expectedRole='editor'
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeProjectRoles={activeProjectRoles}
-                    >
-                      <RequireWorkspaceRole
-                        allowedRoles={['EDITOR']}
-                        currentWorkspaceRole={currentWorkspaceRole}
-                        currentRole={currentRole}
-                        activeRoles={activeProjectRoles}
-                      >
-                        <EditorChapterReaderView
-                          currentUserId={currentUserInfo?.id}
-                          onShowToast={showToast}
-                        />
-                      </RequireWorkspaceRole>
-                    </ChapterReaderRoleBoundary>
-                  }
-                />
-                <Route
-                  path='producer/chapters/:chapterId/reader'
-                  element={
-                    <ChapterReaderRoleBoundary
-                      expectedRole='producer'
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeProjectRoles={activeProjectRoles}
-                    >
-                      <RequireWorkspaceRole
-                        allowedRoles={['PRODUCER']}
-                        currentWorkspaceRole={currentWorkspaceRole}
-                        currentRole={currentRole}
-                        activeRoles={activeProjectRoles}
-                      >
-                        <ProducerChapterReaderView
-                          currentUserId={currentUserInfo?.id}
-                          onShowToast={showToast}
-                        />
-                      </RequireWorkspaceRole>
-                    </ChapterReaderRoleBoundary>
-                  }
-                />
-                <Route
-                  path='review/:taskId'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
+                    }
+                  />
+                  <Route
+                    path='editor/chapters/:chapterId/reader'
+                    element={<LegacyRedirect {...rp} resolve={fromChapterReader} />}
+                  />
+                  <Route
+                    path='producer/chapters/:chapterId/reader'
+                    element={<LegacyRedirect {...rp} resolve={fromChapterReader} />}
+                  />
+                  <Route
+                    path='chapters/:chapterId/review'
+                    element={guard(
+                      ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER', 'ADMINISTRATOR'],
                       <ReviewView
                         currentUserId={currentUserInfo?.id}
                         workspaceRole={currentWorkspaceRole}
                         onShowToast={showToast}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='chapters/:chapterId/review/:taskId'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
+                      />,
+                    )}
+                  />
+                  <Route
+                    path='chapters/:chapterId/review/:taskId'
+                    element={guard(
+                      ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
                       <ReviewView
                         currentUserId={currentUserInfo?.id}
                         workspaceRole={currentWorkspaceRole}
                         onShowToast={showToast}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route path='review' element={<Navigate to='../workspace' replace />} />
+                      />,
+                    )}
+                  />
+                  <Route
+                    path='review'
+                    element={<LegacyRedirect {...rp} resolve={fromSeriesReview} />}
+                  />
+                </Route>
               </Route>
             </Route>
 
@@ -1150,68 +1451,59 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               path='profile'
               element={
                 <UserProfileView
+                  activeWorkspaceId={activeWorkspace?.id}
                   user={firebaseUser}
                   onLogout={handleLogout}
                   onShowToast={showToast}
+                  twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled}
+                  onOpenChangePassword={() => setIsChangePasswordModalOpen(true)}
+                  onOpenTwoFactor={() => setIsTwoFactorModalOpen(true)}
                 />
               }
             />
-            <Route
-              path='notifications'
-              element={
-                <NotificationCenterView
-                  onNavigateToWorkspace={(workspaceId) => navigate(`/workspaces/${workspaceId}`)}
-                />
-              }
-            />
+            <Route path='notifications' element={<NotificationCenterView />} />
 
             {/* Admin Portal: dùng chung AppShell (header + sidebar) như Publisher Portal */}
             <Route
               path='admin'
               element={
-                <AdminRoute activeRoles={activeProjectRoles} currentRole={currentRole}>
+                <AdminRoute currentRole={currentRole} sessionRoleResolved={sessionRoleResolved}>
                   <AdminDashboard />
                 </AdminRoute>
               }
             />
 
-            {/* Dedicated Top-Level Publisher Portal */}
-            <Route
-              path='publisher'
-              element={
-                <RequireWorkspaceRole
-                  allowedRoles={['PUBLISHER']}
-                  currentWorkspaceRole={currentWorkspaceRole}
-                  currentRole={currentRole}
-                  activeRoles={activeProjectRoles}
-                />
-              }
-            >
-              <Route index element={<Navigate to='series' replace />} />
-              <Route
-                path='series'
-                element={<PublisherSeriesCatalogView onShowToast={showToast} />}
-              />
+            {/* Spec Q44: cổng /publisher/* cũ chuyển 1 bước vào Studio của Publisher */}
+            <Route path='publisher'>
+              <Route index element={<PublisherLegacyRedirect target='queue' />} />
+              <Route path='desk' element={<PublisherLegacyRedirect target='queue' />} />
+              <Route path='series' element={<PublisherLegacyRedirect target='overview' />} />
               <Route
                 path='series/:seriesId'
-                element={<PublisherSeriesDetailView onShowToast={showToast} />}
+                element={<PublisherLegacyRedirect target='series' />}
               />
-              <Route path='desk' element={<PublisherDeskView onShowToast={showToast} />} />
-              {/* Doanh thu: Publisher quản lý tài khoản ngân hàng nền tảng (Q13), duyệt VietQR, giá theo ngôn ngữ */}
-              <Route path='revenue' element={<PublisherRevenueView />} />
-              <Route path='revenue/series/:seriesId' element={<PublisherSeriesInsightsView />} />
-              <Route
-                path='revenue/series/:seriesId/chapters/:chapterId'
-                element={<PublisherChapterManageView />}
-              />
+              <Route path='revenue' element={<PublisherLegacyRedirect target='revenue' />} />
               <Route
                 path='revenue/payments'
-                element={<PublisherBankSettingsView onShowToast={showToast} />}
+                element={<PublisherLegacyRedirect target='revenue' />}
+              />
+              <Route
+                path='revenue/series/:seriesId'
+                element={<PublisherLegacyRedirect target='seriesRevenue' />}
+              />
+              <Route
+                path='revenue/series/:seriesId/chapters/:chapterId'
+                element={<PublisherLegacyRedirect target='chapter' />}
+              />
+              <Route
+                path='revenue/workspaces/:workspaceId/dashboard'
+                element={<PublisherLegacyRedirect target='workspaceReaders' />}
               />
               <Route
                 path='revenue/workspaces/:workspaceId'
-                element={<PublisherBankSettingsView onShowToast={showToast} />}
+                element={<PublisherLegacyRedirect target='workspaceRevenue' />}
               />
+              <Route path='*' element={<PublisherLegacyRedirect target='queue' />} />
             </Route>
           </Route>
 
@@ -1227,12 +1519,15 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               />
             }
           >
-            <Route path='workspaces/:workspaceId/series/:seriesId'>
-              {/* Artist Desk routes: ARTIST, LETTERER, EDITOR */}
+            <Route
+              path='workspaces/:workspaceId/series/:seriesId'
+              element={<StudioAdminGate {...rp} />}
+            >
+              {/* Artist Desk and legacy links for Letterer */}
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['ARTIST', 'LETTERER', 'EDITOR']}
+                    allowedRoles={['ARTIST', 'LETTERER']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
@@ -1241,7 +1536,34 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               >
                 <Route
                   path='artist/desk'
-                  element={<ArtistDeskView workspaceRole={currentWorkspaceRole} />}
+                  element={
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                      <LettererDeskRedirect />
+                    ) : (
+                      <ArtistDeskView workspaceRole={effectiveRole} />
+                    )
+                  }
+                />
+              </Route>
+
+              {/* L09: bàn chữ riêng của Letterer (BR-31: dùng chung logic đặt chữ với bàn vẽ) */}
+              <Route
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['LETTERER', 'ARTIST', 'EDITOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  />
+                }
+              >
+                <Route
+                  path='letterer/desk'
+                  element={<LettererDeskView workspaceRole={currentWorkspaceRole} />}
                 />
               </Route>
 
@@ -1249,14 +1571,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={[
-                      'PRODUCER',
-                      'WRITER',
-                      'ARTIST',
-                      'LETTERER',
-                      'EDITOR',
-                      'ADMINISTRATOR',
-                    ]}
+                    allowedRoles={['PRODUCER', 'WRITER', 'ARTIST', 'LETTERER', 'EDITOR']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
@@ -1266,16 +1581,31 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='chapters/:chapterId/translate/:lang'
                   element={
-                    <TranslationDeskView
-                      workspaceRole={currentWorkspaceRole}
-                      userRoles={activeProjectRoles}
-                      onShowToast={showToast}
-                    />
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                      <LettererTranslationRedirect />
+                    ) : resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                      <EditorTranslationRedirect />
+                    ) : (
+                      <TranslationDeskView
+                        workspaceRole={currentWorkspaceRole}
+                        userRoles={activeProjectRoles}
+                        currentUserId={currentUserInfo?.id}
+                        onShowToast={showToast}
+                      />
+                    )
                   }
                 />
               </Route>
 
-              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER, ADMINISTRATOR */}
+              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER */}
               <Route
                 element={
                   <RequireWorkspaceRole
@@ -1292,7 +1622,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     <ScriptEditorView
                       currentUserId={currentUserInfo?.id}
                       onShowToast={showToast}
-                      workspaceRole={currentWorkspaceRole}
+                      workspaceRole={effectiveRole}
                     />
                   }
                 />

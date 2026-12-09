@@ -1,6 +1,7 @@
+import { bibleCell } from '@/test/bibleCells';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { MyWorkView } from './MyWorkView';
 import { assignmentService } from '@/services/assignment.service';
@@ -12,6 +13,7 @@ import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
 
 vi.mock('@/services/assignment.service', async () => {
   const actual = await vi.importActual<typeof import('@/services/assignment.service')>(
@@ -23,11 +25,7 @@ vi.mock('@/services/assignment.service', async () => {
       ...actual.assignmentService,
       getMyTaskLots: vi.fn(),
       getTaskGridReviewQueue: vi.fn(),
-      getMyWorkspaceAssignments: vi.fn(),
-      getMyAssignments: vi.fn(),
       getTaskGrid: vi.fn(),
-      getAssignments: vi.fn(),
-      getStageProgress: vi.fn(),
       startStageTask: vi.fn(),
       submitStageTasks: vi.fn(),
       withdrawStageTask: vi.fn(),
@@ -80,12 +78,19 @@ vi.mock('@/services/bible.service', () => ({
   bibleService: {
     getSeriesBible: vi.fn(),
     getBibleDesignQueue: vi.fn(),
+    getBibleWorkCells: vi.fn(),
   },
 }));
 
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesById: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: {
+    getMyEditionTasks: vi.fn(),
   },
 }));
 
@@ -107,8 +112,6 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     vi.mocked(workspaceService.getMembers).mockResolvedValue([
       { userId: 'u-artist', fullName: 'Minh Artist', email: 'artist@test.com', role: 'Artist' },
     ] as any);
-    vi.mocked(assignmentService.getMyWorkspaceAssignments).mockResolvedValue([]);
-    vi.mocked(assignmentService.getMyAssignments).mockResolvedValue([]);
     vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([]);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue([]);
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({
@@ -125,6 +128,8 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       entries: [],
     });
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([]);
+    vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
   });
 
   const renderMyWork = (
@@ -142,7 +147,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       </MemoryRouter>,
     );
 
-  it('Writer Overview dùng dữ liệu thật, tiếp tục chương sửa gần nhất và tổng hợp Bible collaboration', async () => {
+  it('Writer Overview dùng dữ liệu thật, tiếp tục chương đến hạn gần nhất và tổng hợp Bible collaboration', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [
         {
@@ -166,6 +171,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
           versionVector: 3,
           createdAt: '2026-11-02T08:00:00Z',
           updatedAt: '2026-11-25T09:30:00Z',
+          targetReleaseDate: '2026-12-31',
           scenesCount: 4,
           pagesCount: 13,
           outline: 'Goku cùng Bulma lên đường vào Thành phố.',
@@ -235,11 +241,13 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     );
 
     expect(await screen.findByTestId('writer-workspace-overview')).toBeInTheDocument();
-    expect(screen.getByText('Chương 2: Hành trình mở ra')).toBeInTheDocument();
+    // Cùng tiêu đề với mục sidebar và màn của Artist/Letterer.
+    expect(screen.getByRole('heading', { level: 1, name: 'Việc của tôi' })).toBeInTheDocument();
+    expect(screen.getAllByText('Chương 2: Hành trình mở ra').length).toBeGreaterThan(0);
     expect(screen.getByText('Goku cùng Bulma lên đường vào Thành phố.')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByTestId('writer-metric-assigned')).toHaveTextContent('1');
-      expect(screen.getByTestId('writer-metric-collaborating')).toHaveTextContent('1');
+      expect(screen.getByTestId('writer-metric-writing')).toHaveTextContent('2');
+      expect(screen.getByTestId('writer-metric-collaborating')).toHaveTextContent('0');
       expect(screen.getByText('1 nhân vật cần bổ sung brief thiết kế')).toBeInTheDocument();
       expect(screen.getByText('Yamcha')).toBeInTheDocument();
     });
@@ -247,6 +255,16 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       document.querySelector('a[href*="script/editor?chapterId=chap-latest"]'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Model Sheet')).not.toBeInTheDocument();
+  });
+
+  it('opens the Writer revision view with a clear empty state', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    renderMyWork(
+      { currentUserId: 'u-writer', workspaceRole: 'WRITER' },
+      '/workspaces/ws-1/series/se-1/my-work?view=feedback',
+    );
+    expect(await screen.findByText('Bạn không có yêu cầu chỉnh sửa đang mở.')).toBeVisible();
+    expect(screen.queryByTestId('writer-workspace-overview')).not.toBeInTheDocument();
   });
 
   it('Artist xuyên chương mở Artist Desk thay vì hiện nút Bắt đầu thừa, và vẫn nộp ô đang làm', async () => {
@@ -293,8 +311,11 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect((await screen.findAllByText('Vẽ chì trang 1-2')).length).toBeGreaterThan(0);
     expect(assignmentService.getTaskGridReviewQueue).not.toHaveBeenCalled();
 
+    // Việc của chính mình không lặp lại dòng "Người nhận".
+    expect(screen.getByTestId('grid-lots-list')).not.toHaveTextContent('Người nhận');
+    expect(screen.getByTestId('lot-open-artist-desk')).toBeInTheDocument();
     expect(screen.queryByTestId('start-lot-cell-cell-start')).not.toBeInTheDocument();
-    expect(document.querySelector('a[href*="/artist?chapterId=chap-1"]')).toBeInTheDocument();
+    expect(document.querySelector('a[href*="/artist/desk?chapterId=chap-1"]')).toBeInTheDocument();
     expect(assignmentService.startStageTask).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId('submit-lot-cell-cell-submit'));
@@ -346,7 +367,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
 
     renderMyWork();
 
-    expect(await screen.findByText('Dragonball / Artist Workspace')).toBeInTheDocument();
+    expect(await screen.findByTestId('artist-continue-production')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('artist-metric-revisions')).toHaveTextContent('1');
       expect(screen.getByTestId('artist-metric-design')).toHaveTextContent('1');
@@ -356,8 +377,8 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     );
     expect(screen.getByText('Sửa phối cảnh khung 2')).toBeInTheDocument();
     expect(document.querySelector('a[href*="taskId=cell-rework"]')).toBeInTheDocument();
-    expect(document.querySelector('a[href*="bible?entityId=goku"]')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Danh sách công việc' })).toBeInTheDocument();
+    expect(document.querySelector('a[href*="bible?workbench=goku"]')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Công việc' })).toBeInTheDocument();
   });
 
   it('Editor đọc hàng chờ duyệt từ getTaskGridReviewQueue và khoá tự duyệt theo BR-06', async () => {
@@ -407,7 +428,93 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     });
   });
 
-  it('Chương cũ không có ô lưới V3 thì lùi về đọc GET /assignments như cũ', async () => {
+  it('TASK-44.3: Editor thấy khối Chờ khoá Canon từ ô việc Bible của series', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([]);
+    vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([
+      bibleCell({
+        kind: 'EditorLock',
+        seriesId: 'se-1',
+        workspaceId: 'ws-1',
+        entryId: 'e2',
+        revisionId: 'r2',
+        entryName: 'GOKU',
+        stageName: 'Thiếu niên',
+        status: 'ConceptSubmitted',
+        waitingChapterNumbers: [3],
+      }),
+      bibleCell({ seriesId: 'se-1' }),
+    ]);
+
+    renderMyWork({ currentUserId: 'u-editor', workspaceRole: 'EDITOR' });
+
+    const panel = await screen.findByRole('region', { name: 'Chờ khoá Canon' });
+    expect(bibleService.getBibleWorkCells).toHaveBeenCalledWith('se-1', true);
+    expect(panel).toHaveTextContent('GOKU · Thiếu niên');
+    expect(panel).toHaveTextContent('Chương đang chờ: 3');
+    expect(panel).not.toHaveTextContent('Goku');
+    expect(within(panel).getByRole('link')).toHaveAttribute(
+      'href',
+      '/workspaces/ws-1/series/se-1/bible?workbench=e2&revisionId=r2',
+    );
+  });
+
+  it('Q35 / BR-39: thẻ duyệt chỉ gửi trả sửa khi đã chọn khung và nhận xét từng khung', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
+      {
+        taskId: 'cell-rev-1',
+        seriesId: 'se-1',
+        seriesTitle: 'Đốm Lửa Trường Sinh',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        pipelineStageId: 'stg-pencil',
+        stageName: 'Pencil',
+        pageId: 'p-1',
+        pageNumber: 1,
+        status: 'Submitted',
+        assigneeUserId: 'u-artist',
+        attemptNumber: 1,
+        submittedAt: '2026-11-14T09:00:00Z',
+      },
+    ]);
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      { id: 'panel-1', pageId: 'p-1', panelNumber: 1, readingOrder: 1 },
+      { id: 'panel-2', pageId: 'p-1', panelNumber: 2, readingOrder: 2 },
+    ] as any);
+    vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValue({} as any);
+
+    renderMyWork({ currentUserId: 'u-editor', workspaceRole: 'EDITOR' });
+
+    fireEvent.click(await screen.findByTestId('reject-grid-task-toggle-cell-rev-1'));
+    const confirmBtn = screen.getByTestId('confirm-reject-grid-task-cell-rev-1');
+    expect(
+      await screen.findByTestId('work-card-change-items-cell-rev-1-blocker'),
+    ).toHaveTextContent('Chọn ít nhất một khung cần sửa.');
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Khung 1' }));
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nhận xét khung 1'), {
+      target: { value: 'Tay nhân vật bị lệch' },
+    });
+    expect(confirmBtn).toBeEnabled();
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
+        'chap-1',
+        'cell-rev-1',
+        {
+          items: [{ panelId: 'panel-1', layer: 'Artwork', comment: 'Tay nhân vật bị lệch' }],
+          comment: null,
+          reworkDueDate: expect.any(String),
+        },
+      );
+    });
+  });
+
+  it('Chương chưa có ô lưới V3 thì hiện trạng thái trống', async () => {
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-1',
       stages: [],
@@ -415,28 +522,11 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       tasks: [],
       lots: [],
     });
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([
-      {
-        id: 'asg-legacy-1',
-        seriesId: 'se-1',
-        chapterId: 'chap-1',
-        entityType: 'Chapter',
-        targetEntityId: 'chap-1',
-        pipelineStageId: 'stg-pencil',
-        assigneeUserId: 'u-artist',
-        assignedRole: 'Artist',
-        brief: 'Bản vẽ chương Published cũ (V2)',
-        priority: 'Medium',
-        status: 'Approved',
-        createdAt: '2026-10-01T00:00:00Z',
-      },
-    ] as any);
-    vi.mocked(assignmentService.getStageProgress).mockResolvedValue([]);
 
     renderMyWork({}, '/workspaces/ws-1/series/se-1/my-work?chapterId=chap-1');
 
-    expect(await screen.findByText('Bản vẽ chương Published cũ (V2)')).toBeInTheDocument();
-    expect(assignmentService.getAssignments).toHaveBeenCalledWith('chap-1');
+    await waitFor(() => expect(assignmentService.getTaskGrid).toHaveBeenCalledWith('chap-1'));
+    expect(await screen.findByTestId('my-work-empty')).toBeInTheDocument();
   });
 
   it('Hiện lastDecisionComment trên ô ReworkRequired, "Lần nộp #N" khi attemptCount > 0, và nút Rút bài cho ô Submitted kèm refetch / xử lý 409', async () => {
@@ -513,7 +603,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     // Lần 2: BE trả 200 OK -> báo Đã rút bài và cập nhật ô trực tiếp từ DTO trả về
     fireEvent.click(screen.getByTestId('withdraw-lot-cell-cell-submitted'));
     await waitFor(() => {
-      expect(onShowToast).toHaveBeenCalledWith('Đã rút bài', 'Pencil · Trang 2');
+      expect(onShowToast).toHaveBeenCalledWith('Đã rút bài', 'Phác thảo · Trang 2');
       expect(screen.queryByTestId('withdraw-lot-cell-cell-submitted')).not.toBeInTheDocument();
     });
     expect(assignmentService.getMyTaskLots).toHaveBeenCalledTimes(2);
@@ -617,5 +707,68 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       );
     });
     expect(screen.queryByTestId('lot-cell-flagged-panels-cell-whole-page')).not.toBeInTheDocument();
+  });
+
+  it('Plan 16 LTD-12: việc Dịch của Letterer hiện ngay sau thẻ Đặt chữ cùng chương và mở bàn ở chế độ dịch', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([
+      {
+        id: 'lot-letter',
+        seriesId: 'se-1',
+        seriesTitle: 'Dragonball',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        chapterTitle: null,
+        pipelineStageId: 'stg-letter',
+        stageName: 'Letter',
+        stageOrder: 6,
+        assignedRole: 'Letterer',
+        status: 'Active',
+        isOverdue: false,
+        tasks: [
+          {
+            id: 'cell-1',
+            pageId: 'p-1',
+            pageNumber: 1,
+            status: 'Assigned',
+            isStartable: true,
+            isInputOutdated: false,
+          },
+        ],
+      },
+    ] as any);
+    const edition = (over: Record<string, unknown>) => ({
+      editionId: 'ed-1',
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      seriesId: 'se-1',
+      seriesTitle: 'Dragonball',
+      workspaceId: 'ws-1',
+      languageCode: 'en',
+      originalLanguage: 'vi',
+      status: 'Draft',
+      isSourceOutdated: false,
+      pageCount: 3,
+      isLead: true,
+      myPageNumbers: [2, 3],
+      ...over,
+    });
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([
+      edition({}),
+      edition({ editionId: 'ed-other-ws', workspaceId: 'ws-2' }),
+      edition({ editionId: 'ed-done', chapterId: 'chap-9', chapterNumber: 9, status: 'Approved' }),
+    ] as any);
+
+    renderMyWork({ workspaceRole: 'LETTERER', currentUserId: 'u-letterer' });
+
+    const card = await screen.findByTestId('edition-task-card-ed-1');
+    expect(card).toHaveTextContent('Dịch · EN');
+    expect(card).toHaveTextContent('Đang dịch');
+    expect(screen.getByTestId('task-lot-card-lot-letter').nextElementSibling).toBe(card);
+    expect(screen.getByTestId('edition-task-open-ed-1').getAttribute('href')).toContain(
+      'chapter=chap-1&page=2&lang=en',
+    );
+    expect(screen.queryByTestId('edition-task-card-ed-other-ws')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('edition-task-card-ed-done')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Của tôi\s*2/ })).toBeInTheDocument();
   });
 });

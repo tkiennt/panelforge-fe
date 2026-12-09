@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Check, Download, Eye, ImageOff, Loader2, PanelsTopLeft, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import type { PanelArtworkData } from './PanelFrameOverlay';
+import { Badge, Spinner } from '@/shared/ui';
 
 interface SplitPanelStripProps {
   panels: PanelDto[];
@@ -13,16 +14,20 @@ interface SplitPanelStripProps {
   saveLabel?: string;
   selectedPanelId?: string | null;
   flaggedPanelIds?: ReadonlySet<string>;
+  /** TASK-429: true khi nằm trong Inspector bên phải (không tự vẽ viền/cột w-64 riêng). */
+  embedded?: boolean;
   onSelectPanel: (panelId: string | null) => void;
   onPreviewArtwork: (preview: { imageUrl: string; title: string }) => void;
   onRemoveArtwork: (panelId: string, panelNumber: number) => void;
   onSave?: () => void;
+  /** Công cụ của khung đang chọn (Phiên bản, AI, Vision) hiện dưới lưới khung. */
+  children?: React.ReactNode;
 }
 
 const ACTION =
   'focus-ring flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors';
 
-/** Drawer Khung: xem nhanh ảnh đã tách/tải và lưu kết quả ngay cạnh trang. */
+/** Cột Khung: lưới khung của trang, chi tiết khung đang chọn (kèm Phiên bản/AI/Vision) và nút lưu. */
 export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   panels,
   artworks,
@@ -32,159 +37,244 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   saveLabel,
   selectedPanelId = null,
   flaggedPanelIds,
+  embedded = false,
   onSelectPanel,
   onPreviewArtwork,
   onRemoveArtwork,
   onSave,
+  children,
 }) => {
   const { t } = useTranslation('artist');
   const ordered = [...panels].sort(
     (a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber),
   );
   const filled = ordered.filter((panel) => artworks[panel.id]).length;
+  const missing = ordered.length - filled;
+  // Lọc nhanh các khung còn thiếu ảnh khi trang có nhiều khung.
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const showOnlyMissing = onlyMissing && missing > 0;
+  const visible = showOnlyMissing ? ordered.filter((panel) => !artworks[panel.id]) : ordered;
+  const percent = ordered.length ? Math.round((filled / ordered.length) * 100) : 0;
+  const selectedIndex = ordered.findIndex((panel) => panel.id === selectedPanelId);
+  const selected =
+    selectedIndex >= 0
+      ? {
+          panel: ordered[selectedIndex],
+          panelNum: ordered[selectedIndex].panelNumber || selectedIndex + 1,
+          artwork: artworks[ordered[selectedIndex].id],
+          isFlagged: Boolean(flaggedPanelIds?.has(ordered[selectedIndex].id)),
+        }
+      : null;
+
+  const Wrapper = embedded ? 'div' : 'aside';
 
   return (
-    <aside
+    <Wrapper
       data-testid='split-panel-strip'
       aria-label={t('splitStrip.title')}
-      className='flex h-full w-64 shrink-0 flex-col border-l border-stone-200 bg-white'
+      className={
+        embedded
+          ? 'flex h-full min-h-0 flex-col bg-studio-paper-pure'
+          : 'flex h-full w-72 shrink-0 flex-col border-l border-studio-line-soft bg-studio-paper-pure'
+      }
     >
-      <header className='shrink-0 border-b border-stone-200 px-3 py-2.5'>
+      <header className='shrink-0 border-b border-studio-line-soft px-3 py-2.5'>
         <div className='flex items-center justify-between gap-2'>
-          <h2 className='flex items-center gap-1.5 text-sm font-bold text-stone-900'>
+          <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
             <PanelsTopLeft className='h-4 w-4 text-orange-600' aria-hidden='true' />
             {t('splitStrip.title')}
           </h2>
-          <span className='rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600'>
+          <span className='font-mono text-xs font-semibold text-studio-ink-muted'>
             {filled}/{ordered.length}
           </span>
         </div>
-        <p className='mt-1 text-xs text-stone-500'>{t('splitStrip.previewHint')}</p>
-      </header>
-
-      <ul className='min-h-0 flex-1 space-y-2 overflow-y-auto p-2 custom-scrollbar'>
-        {ordered.map((panel, idx) => {
-          const panelNum = panel.panelNumber || idx + 1;
-          const artwork = artworks[panel.id];
-          const isSelected = selectedPanelId === panel.id;
-          const isFlagged = Boolean(flaggedPanelIds?.has(panel.id));
-          return (
-            <li
-              key={panel.id}
-              data-testid={`split-strip-item-${panelNum}`}
-              data-panel-flagged={isFlagged ? 'true' : undefined}
-              className={`rounded-lg border p-1.5 transition-colors ${
-                isFlagged
-                  ? 'border-rose-500 bg-rose-50/50 ring-1 ring-rose-500'
-                  : isSelected
-                    ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-500'
-                    : 'border-stone-200 bg-stone-50'
+        <div
+          className='mt-2 h-1.5 w-full overflow-hidden rounded-full bg-studio-track'
+          role='progressbar'
+          aria-valuemin={0}
+          aria-valuemax={ordered.length}
+          aria-valuenow={filled}
+          aria-label={t('splitStrip.progressAria', { filled, total: ordered.length })}
+          data-testid='split-strip-progress'
+        >
+          <div className='h-full rounded-full bg-emerald-500' style={{ width: `${percent}%` }} />
+        </div>
+        <div className='mt-2 flex items-center justify-between gap-2 text-xs'>
+          <span className='text-studio-ink-muted'>
+            {t('splitStrip.progressLabel', { filled, total: ordered.length })}
+          </span>
+          {missing > 0 && (
+            <button
+              type='button'
+              aria-pressed={showOnlyMissing}
+              onClick={() => setOnlyMissing((v) => !v)}
+              data-testid='split-strip-filter-missing'
+              className={`focus-ring rounded-full border px-2 py-0.5 font-semibold cursor-pointer ${
+                showOnlyMissing
+                  ? 'border-accent bg-accent-soft text-accent-dark'
+                  : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
               }`}
             >
-              <div className='flex gap-2'>
+              {t('splitStrip.filterMissing', { count: missing })}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className='min-h-0 flex-1 overflow-y-auto custom-scrollbar'>
+        <ul className='grid grid-cols-4 gap-1.5 p-2'>
+          {visible.map((panel) => {
+            const panelNum = panel.panelNumber || ordered.indexOf(panel) + 1;
+            const artwork = artworks[panel.id];
+            const isSelected = selectedPanelId === panel.id;
+            const isFlagged = Boolean(flaggedPanelIds?.has(panel.id));
+            return (
+              <li
+                key={panel.id}
+                data-testid={`split-strip-item-${panelNum}`}
+                data-panel-flagged={isFlagged ? 'true' : undefined}
+              >
                 <button
                   type='button'
                   onClick={() => onSelectPanel(isSelected ? null : panel.id)}
                   aria-pressed={isSelected}
                   aria-label={t('splitStrip.selectAria', { panelNum })}
-                  className='focus-ring relative h-20 w-16 shrink-0 cursor-pointer overflow-hidden rounded-md border border-stone-200 bg-white'
+                  className={`focus-ring relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-md border bg-studio-paper-warm ${
+                    isFlagged
+                      ? 'border-rose-500 ring-1 ring-rose-500'
+                      : isSelected
+                        ? 'border-orange-500 ring-2 ring-orange-500'
+                        : 'border-studio-line-soft hover:border-studio-ink-faint'
+                  }`}
                 >
                   {artwork ? (
                     <img
                       src={artwork.imageUrl}
                       alt={t('splitStrip.imageAlt', { panelNum })}
-                      width={64}
-                      height={80}
+                      width={56}
+                      height={70}
                       loading='lazy'
                       className='h-full w-full select-none object-cover'
                     />
                   ) : (
-                    <span className='flex h-full w-full flex-col items-center justify-center gap-1 text-xs text-stone-400'>
+                    <span className='flex h-full w-full items-center justify-center text-studio-ink-faint'>
                       <ImageOff className='h-4 w-4' aria-hidden='true' />
-                      {t('splitStrip.empty')}
                     </span>
                   )}
                   <span
-                    className={`pointer-events-none absolute left-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white ${
+                    className={`pointer-events-none absolute left-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white ${
                       isFlagged ? 'bg-rose-600' : 'bg-stone-900/85'
                     }`}
                   >
                     {panelNum}
                   </span>
                 </button>
+              </li>
+            );
+          })}
+        </ul>
 
-                <div className='flex min-w-0 flex-1 flex-col justify-between py-0.5'>
-                  <div>
-                    <p className='text-xs font-bold text-stone-900'>
-                      {t('splitStrip.panelTitle', { panelNum })}
-                    </p>
-                    <p className='mt-0.5 truncate text-xs text-stone-500'>
-                      {artwork?.fileName || t('splitStrip.empty')}
-                    </p>
-                    {isFlagged && (
-                      <span
-                        data-testid={`split-strip-flagged-${panelNum}`}
-                        className='mt-1 inline-block rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white'
+        {selected ? (
+          <section
+            data-testid='split-strip-detail'
+            aria-label={t('splitStrip.panelTitle', { panelNum: selected.panelNum })}
+            className='border-t border-studio-line-soft px-3 py-2.5'
+          >
+            <div className='flex items-start justify-between gap-2'>
+              <div className='min-w-0'>
+                <h3 className='text-sm font-bold text-studio-ink'>
+                  {t('splitStrip.panelTitle', { panelNum: selected.panelNum })}
+                </h3>
+                <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>
+                  {selected.artwork?.fileName || t('splitStrip.empty')}
+                </p>
+                {selected.isFlagged && (
+                  <Badge
+                    tone='danger'
+                    appearance='solid'
+                    size='sm'
+                    data-testid={`split-strip-flagged-${selected.panelNum}`}
+                    className='mt-1'
+                  >
+                    {t('panelFrame.flaggedBadge')}
+                  </Badge>
+                )}
+              </div>
+              {selected.artwork && (
+                <div className='flex shrink-0 items-center gap-0.5'>
+                  {canEdit && (
+                    <>
+                      <a
+                        href={selected.artwork.imageUrl}
+                        download={selected.artwork.fileName}
+                        data-testid={`split-strip-download-${selected.panelNum}`}
+                        title={t('splitStrip.downloadTitle')}
+                        aria-label={t('splitStrip.downloadAria', { panelNum: selected.panelNum })}
+                        className={`${ACTION} text-studio-ink-muted hover:bg-studio-track`}
                       >
-                        {t('panelFrame.flaggedBadge')}
-                      </span>
-                    )}
-                  </div>
-                  {artwork && (
-                    <div className='flex items-center gap-1'>
+                        <Download className='h-3.5 w-3.5' aria-hidden='true' />
+                      </a>
                       <button
                         type='button'
-                        onClick={() =>
-                          onPreviewArtwork({
-                            imageUrl: artwork.imageUrl,
-                            title: t('panelFrame.previewTitle', {
-                              panelNum,
-                              fileName: artwork.fileName,
-                            }),
-                          })
-                        }
-                        data-testid={`split-strip-view-${panelNum}`}
-                        title={t('panelFrame.zoomTitle')}
-                        aria-label={t('panelFrame.zoomAria', { panelNum })}
-                        className={`${ACTION} text-stone-600 hover:bg-stone-200`}
+                        onClick={() => onRemoveArtwork(selected.panel.id, selected.panelNum)}
+                        data-testid={`split-strip-remove-${selected.panelNum}`}
+                        title={t('panelFrame.removeTitle')}
+                        aria-label={t('panelFrame.removeAria', { panelNum: selected.panelNum })}
+                        className={`${ACTION} text-rose-600 hover:bg-rose-50`}
                       >
-                        <Eye className='h-3.5 w-3.5' aria-hidden='true' />
+                        <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
                       </button>
-                      {canEdit && (
-                        <>
-                          <a
-                            href={artwork.imageUrl}
-                            download={artwork.fileName}
-                            data-testid={`split-strip-download-${panelNum}`}
-                            title={t('splitStrip.downloadTitle')}
-                            aria-label={t('splitStrip.downloadAria', { panelNum })}
-                            className={`${ACTION} text-stone-600 hover:bg-stone-200`}
-                          >
-                            <Download className='h-3.5 w-3.5' aria-hidden='true' />
-                          </a>
-                          <button
-                            type='button'
-                            onClick={() => onRemoveArtwork(panel.id, panelNum)}
-                            data-testid={`split-strip-remove-${panelNum}`}
-                            title={t('panelFrame.removeTitle')}
-                            aria-label={t('panelFrame.removeAria', { panelNum })}
-                            className={`${ACTION} text-rose-600 hover:bg-rose-50`}
-                          >
-                            <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    </>
                   )}
                 </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              )}
+            </div>
+            {selected.artwork && (
+              <button
+                type='button'
+                onClick={() =>
+                  onPreviewArtwork({
+                    imageUrl: selected.artwork!.imageUrl,
+                    title: t('panelFrame.previewTitle', {
+                      panelNum: selected.panelNum,
+                      fileName: selected.artwork!.fileName,
+                    }),
+                  })
+                }
+                data-testid={`split-strip-view-${selected.panelNum}`}
+                title={t('panelFrame.zoomTitle')}
+                aria-label={t('panelFrame.zoomAria', { panelNum: selected.panelNum })}
+                className='focus-ring group relative mt-2 block w-full cursor-zoom-in overflow-hidden rounded-md border border-studio-line-soft bg-studio-paper-warm'
+              >
+                <img
+                  src={selected.artwork.imageUrl}
+                  alt={t('splitStrip.imageAlt', { panelNum: selected.panelNum })}
+                  width={256}
+                  height={256}
+                  className='mx-auto max-h-64 w-full select-none object-contain'
+                />
+                <span className='pointer-events-none absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-stone-900/75 text-white transition-colors group-hover:bg-stone-900'>
+                  <Eye className='h-3.5 w-3.5' aria-hidden='true' />
+                </span>
+              </button>
+            )}
+          </section>
+        ) : (
+          <p
+            data-testid='split-strip-select-hint'
+            className='border-t border-studio-line-soft px-3 py-2.5 text-xs text-studio-ink-subtle'
+          >
+            {t('splitStrip.selectHint')}
+          </p>
+        )}
+
+        {React.Children.toArray(children).length > 0 && (
+          <div className='space-y-4 border-t border-studio-line-soft px-3 py-3'>{children}</div>
+        )}
+      </div>
 
       {canSave && onSave && (
-        <footer className='shrink-0 border-t border-stone-200 p-3'>
+        <footer className='shrink-0 border-t border-studio-line-soft p-3'>
           <button
             type='button'
             onClick={onSave}
@@ -193,7 +283,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             className='focus-ring flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-orange-600 px-3 text-xs font-semibold text-white hover:bg-orange-700 disabled:cursor-wait disabled:opacity-70'
           >
             {isSaving ? (
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              <Spinner size='sm' tone='current' label={t('common.loading')} />
             ) : (
               <Check className='h-4 w-4' aria-hidden='true' />
             )}
@@ -201,6 +291,6 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
           </button>
         </footer>
       )}
-    </aside>
+    </Wrapper>
   );
 };

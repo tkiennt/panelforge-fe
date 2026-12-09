@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ArtistBottomPageStrip } from './ArtistBottomPageStrip';
 import type { PageDto } from '@/services/page.service';
 
@@ -46,9 +46,41 @@ describe('ArtistBottomPageStrip', () => {
     // Page 1 has 3 actual vs 4 expected -> mismatch badge should be visible
     const mismatchBadge = screen.getByTestId('panel-mismatch-badge-1');
     expect(mismatchBadge).toBeInTheDocument();
-    expect(mismatchBadge).toHaveTextContent('3/4');
+    expect(mismatchBadge).toHaveTextContent('3≠4');
+    expect(mismatchBadge).toHaveAttribute(
+      'title',
+      'Trang 1: 3 khung trên bàn vẽ, 4 khung theo kịch bản',
+    );
 
     // Page 2 has 4 actual vs 4 expected -> no badge
     expect(screen.queryByTestId('panel-mismatch-badge-2')).not.toBeInTheDocument();
+  });
+
+  it('toggles the dialogue layer only when the page has dialogue', () => {
+    const onToggleDialogue = vi.fn();
+    const base = {
+      pages: dummyPages,
+      selectedPageId: 'p1',
+      onSelectPage: vi.fn(),
+      onAddPage: vi.fn(),
+      isFilmstripOpen: false,
+      onToggleFilmstrip: vi.fn(),
+      zoomScale: 1,
+      onZoomChange: vi.fn(),
+    };
+    const { rerender } = render(<ArtistBottomPageStrip {...base} />);
+    expect(screen.queryByTestId('artist-dialogue-toggle')).not.toBeInTheDocument();
+
+    rerender(
+      <ArtistBottomPageStrip
+        {...base}
+        dialogueVisible={false}
+        onToggleDialogue={onToggleDialogue}
+      />,
+    );
+    const toggle = screen.getByTestId('artist-dialogue-toggle');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle);
+    expect(onToggleDialogue).toHaveBeenCalledTimes(1);
   });
 });

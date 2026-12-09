@@ -5,11 +5,12 @@
  * Chấp nhận / Từ chối; Chấp nhận ghi tóm tắt + thể loại vào Series (BR-02), phần còn lại để tham khảo khi đăng.
  */
 import React, { useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Modal } from '@/shared/ui/Modal';
 import { aiAgentsService, type AiSuggestionDto } from '@/services/aiAgents.service';
 import { SuggestionCard } from './SuggestionCard';
+import { Spinner } from '@/shared/ui';
 
 interface PublisherMetadataModalProps {
   seriesId: string;
@@ -84,7 +85,7 @@ export const PublisherMetadataModal: React.FC<PublisherMetadataModalProps> = ({
       onClose={onClose}
     >
       <div data-testid='publisher-metadata-modal' className='space-y-3'>
-        <label className='flex flex-col gap-1 text-xs font-medium text-stone-700'>
+        <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
           {t('aiAgents.metadata.instructionLabel')}
           <textarea
             data-testid='publisher-metadata-instruction'
@@ -93,7 +94,7 @@ export const PublisherMetadataModal: React.FC<PublisherMetadataModalProps> = ({
             placeholder={t('aiAgents.metadata.instructionPlaceholder')}
             rows={2}
             maxLength={500}
-            className='rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-[#F97316] focus:outline-none'
+            className='rounded-lg border border-studio-line-soft px-3 py-2 text-sm focus:border-studio-accent focus:outline-none'
           />
         </label>
         <button
@@ -104,7 +105,7 @@ export const PublisherMetadataModal: React.FC<PublisherMetadataModalProps> = ({
           className='inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
         >
           {running ? (
-            <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+            <Spinner size='sm' tone='current' />
           ) : (
             <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
           )}

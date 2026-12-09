@@ -1,0 +1,483 @@
+.admin-profile-shell > div > header {
+  height: 3.55rem;
+}
+
+.pf-sidebar[data-admin-profile] .profile-sidebar-brand > span {
+  display: grid;
+  gap: 0.2rem;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.pf-sidebar[data-admin-profile] .profile-sidebar-brand small {
+  font-size: 0.53rem;
+  font-weight: 500;
+  letter-spacing: 0.065em;
+}
+
+.admin-profile-page {
+  position: relative;
+  isolation: isolate;
+  gap: 0.875rem;
+  padding: 1.1rem clamp(0.875rem, 1.75vw, 1.75rem) 1.5rem;
+  background: var(--studio-surface-0);
+}
+
+.admin-profile-page::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: clamp(13rem, 26vw, 20rem);
+  content: '';
+  background:
+    linear-gradient(90deg, var(--studio-surface-0) 22%, transparent 90%),
+    url('/images/admin-profile-harbor.webp') right 43% / cover no-repeat;
+  mask-image: linear-gradient(#000 56%, transparent);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.admin-profile-page .profile-heading {
+  min-height: clamp(4.65rem, 7vw, 6.8rem);
+}
+
+.admin-profile-page .profile-heading-icon {
+  background: var(--studio-accent-soft);
+  color: color-mix(in srgb, var(--studio-ink) 60%, var(--studio-accent));
+}
+
+.admin-profile-page :is(.profile-heading h1, .profile-identity-person h2) {
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-weight: 800;
+}
+
+.admin-profile-page .profile-heading h1 {
+  font-size: clamp(1.55rem, 3.3vw, 2.5rem);
+}
+
+.admin-profile-page .profile-identity {
+  position: relative;
+  display: grid;
+  align-items: center;
+  isolation: isolate;
+  min-height: 13.6rem;
+  border-color: var(--studio-line);
+  color: white;
+  background: rgb(28 25 23);
+}
+
+.admin-profile-page .profile-cover {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 70%;
+  height: 100%;
+  background: none;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+}
+
+.admin-profile-page .profile-cover img {
+  object-position: right 56%;
+  opacity: 0.42;
+}
+
+.admin-profile-page .profile-cover::after {
+  background: linear-gradient(90deg, rgb(28 25 23 / 96%), rgb(28 25 23 / 42%));
+  opacity: 0.86;
+}
+
+.admin-profile-page .profile-cover::before {
+  background: transparent;
+}
+
+.admin-profile-page .profile-identity-body {
+  display: block;
+  padding: 1.05rem clamp(0.875rem, 2.8cqi, 2rem);
+  background: transparent;
+}
+
+.admin-profile-page .profile-identity-person {
+  align-items: center;
+}
+
+.admin-profile-page .profile-identity-person > :first-child {
+  margin-top: 0;
+}
+
+.admin-profile-page .profile-avatar {
+  width: clamp(4.5rem, 12cqi, 9.15rem);
+  height: clamp(4.5rem, 12cqi, 9.15rem);
+  border: 3px solid white;
+  color: var(--studio-ink);
+  background: var(--studio-accent-soft);
+  box-shadow: var(--studio-shadow-1);
+}
+
+.admin-profile-page .profile-identity-person h2 {
+  margin: 0;
+  color: white;
+  font-size: clamp(1.25rem, 2.85cqi, 2.05rem);
+  line-height: 1.18;
+}
+
+.admin-profile-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 100px;
+  color: var(--studio-ink);
+  background: var(--studio-accent-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.admin-profile-role svg {
+  color: color-mix(in srgb, var(--studio-ink) 60%, var(--studio-accent));
+}
+
+.admin-profile-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0.25rem 0.85rem 0.85rem;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--studio-radius-md);
+  color: var(--studio-ink);
+  background: var(--studio-surface-2);
+  box-shadow: var(--studio-shadow-1);
+}
+
+.admin-profile-metrics > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.625rem 0.2rem;
+  text-align: center;
+}
+
+.admin-profile-metrics > div + div {
+  border-inline-start: 1px solid var(--studio-line-soft);
+}
+
+.admin-profile-metrics svg {
+  color: color-mix(in srgb, var(--studio-ink) 60%, var(--studio-accent));
+}
+
+.admin-profile-metrics dd {
+  grid-row: 2;
+  font-size: clamp(1rem, 2.45cqi, 1.55rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.admin-profile-metrics dt {
+  grid-row: 3;
+  color: var(--studio-ink-muted);
+  font-size: 0.71rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.admin-profile-secondary,
+.admin-profile-page .profile-settings {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+
+.admin-profile-page .profile-card {
+  position: relative;
+  isolation: isolate;
+  border-color: var(--studio-line);
+  border-radius: var(--studio-radius-lg);
+  background: var(--studio-surface-1);
+  box-shadow: var(--studio-shadow-1);
+}
+
+.admin-profile-page .profile-card-header {
+  min-height: 2.85rem;
+  padding: 0.4rem 0.9rem;
+  border-color: var(--studio-line-soft);
+  background: var(--studio-surface-2);
+}
+
+.admin-profile-page .profile-card-header h2 {
+  font-size: clamp(0.96rem, 1.75cqi, 1.14rem);
+  font-weight: 800;
+}
+
+.admin-profile-page .profile-card-header > div > div:has(svg) {
+  background: transparent;
+}
+
+.admin-profile-page .profile-card-header > div > div > svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.admin-profile-page .profile-card > :last-child {
+  padding: 0.64rem 0.95rem 0.8rem;
+}
+
+.admin-profile-page .profile-details {
+  display: block;
+}
+
+.admin-profile-page .profile-details > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.66fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.45rem 0;
+  border-radius: 0;
+  border-width: 0 0 1px;
+  background: transparent;
+}
+
+.admin-profile-page .profile-details > div:last-child {
+  border: 0;
+}
+
+.admin-profile-page .profile-details dt {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 500;
+}
+
+.admin-profile-page .profile-details dt svg {
+  flex: none;
+  color: color-mix(in srgb, var(--studio-ink) 60%, var(--studio-accent));
+}
+
+.admin-profile-page .profile-details dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.admin-profile-page .profile-read-only {
+  margin-top: 0.55rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--studio-status-info-line);
+  border-radius: var(--studio-radius-sm);
+  color: var(--studio-ink);
+  background: var(--studio-status-info-soft);
+}
+
+.admin-profile-page .profile-security-row {
+  padding-block: 0.55rem;
+}
+
+.admin-profile-page .profile-security-row:first-child {
+  padding-top: 0;
+}
+
+.admin-profile-page .profile-security-row:last-child {
+  padding-bottom: 0;
+}
+
+.admin-profile-page .profile-security-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  background: var(--studio-accent-soft);
+}
+
+.admin-profile-page .profile-security-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.admin-profile-activity::after,
+.admin-profile-page .profile-settings > :first-child::after {
+  position: absolute;
+  z-index: -1;
+  inset: 2.9rem 0 0 52%;
+  content: '';
+  background: url('/images/auth-manga-sketch.jpg') 66% 48% / cover;
+  filter: grayscale(1);
+  mask-image: linear-gradient(90deg, transparent, #000);
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.admin-profile-timeline {
+  margin-inline-start: 0.35rem;
+  border-inline-start: 2px solid var(--studio-line-strong);
+}
+
+.admin-profile-timeline li {
+  position: relative;
+  margin-inline-start: 0.8rem;
+  padding-block: 0.35rem;
+  font-size: 0.81rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-profile-timeline li::before {
+  position: absolute;
+  inset-inline-start: -1.13rem;
+  top: 0.665rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--studio-accent);
+  content: '';
+}
+
+.admin-profile-timeline li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  color: var(--studio-ink-muted);
+  font-size: 0.73rem;
+}
+
+.admin-profile-pagination {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+}
+
+.admin-profile-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.55rem;
+}
+
+.admin-profile-series-card {
+  display: grid;
+  gap: 0.22rem;
+  height: 100%;
+  padding: 0.25rem;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--studio-radius-sm);
+  background: var(--studio-surface-2);
+  transition: border-color 150ms ease;
+}
+
+.admin-profile-series-card:is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--studio-ink) 60%, var(--studio-accent));
+}
+
+.admin-profile-series-image {
+  position: relative;
+  display: grid;
+  height: 5.6rem;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--studio-radius-sm);
+  color: color-mix(in srgb, var(--studio-ink) 60%, var(--studio-accent));
+  background: linear-gradient(135deg, var(--studio-accent-soft), var(--studio-surface-0));
+}
+
+.admin-profile-series-image img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 31%;
+}
+
+.admin-profile-series-card strong,
+.admin-profile-series-card > span:last-child {
+  padding-inline: 0.3rem;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-profile-series-card > span:last-child {
+  padding-bottom: 0.18rem;
+  color: var(--studio-ink-muted);
+  font-size: 0.71rem;
+}
+
+.admin-profile-session-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.admin-profile-session-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--studio-radius-sm);
+  background: var(--studio-surface-2);
+}
+
+.admin-profile-session-list li > svg {
+  flex: none;
+  color: var(--studio-accent);
+}
+
+.admin-profile-session-list li > div {
+  flex: 1;
+  min-width: 6rem;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-profile-session-list p {
+  margin-top: 0.2rem;
+  color: var(--studio-ink-muted);
+  font-size: 0.75rem;
+}
+
+@container (min-width: 46rem) {
+  .admin-profile-secondary,
+  .admin-profile-page .profile-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-profile-page .profile-identity {
+    grid-template-columns: minmax(0, 1fr) clamp(16rem, 30cqi, 23rem);
+    padding-inline-end: 1.2rem;
+  }
+
+  .admin-profile-metrics {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  .admin-profile-metrics > div {
+    padding: 0.85rem 0.4rem;
+  }
+}
+
+@container (max-width: 25rem) {
+  .admin-profile-page .profile-cover {
+    width: 100%;
+  }
+
+  .admin-profile-page::before {
+    opacity: 0.38;
+  }
+}
+
+@media (max-width: 479px) {
+  .admin-profile-shell > div > header {
+    gap: 0.3rem;
+    padding-inline: 0.625rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .admin-profile-shell .profile-breadcrumb > svg {
+    display: none;
+  }
+
+  .admin-profile-shell .profile-breadcrumb [aria-current='page'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

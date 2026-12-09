@@ -1,5 +1,5 @@
 {
-  "title": "Kiểm Duyệt Tác Phẩm",
+  "title": "Kiểm duyệt tác phẩm",
   "subtitle": "So sánh nét vẽ, kiểm tra bất nhất và xử lý bản nộp",
   "charts": {
     "queueByStage": "Hàng chờ duyệt theo công đoạn",
@@ -9,12 +9,12 @@
   "submission": {
     "title": "Bản nộp",
     "status": {
-      "pendingReview": "Đang chờ duyệt",
+      "pendingReview": "Chờ duyệt",
       "approved": "Đã duyệt",
       "rejected": "Đã trả về"
     },
     "approveAction": "Duyệt bản nộp",
-    "rejectAction": "Trả về để sửa",
+    "rejectAction": "Yêu cầu sửa",
     "notes": "Ghi chú duyệt bài",
     "openReview": "Mở xét duyệt",
     "returnReasonPlaceholder": "Lý do trả về (bắt buộc)",
@@ -24,7 +24,7 @@
     "returnedToast": "Đã trả về để sửa"
   },
   "changeRequest": {
-    "title": "Yêu Cầu Sửa Đổi (Change Request)",
+    "title": "Yêu cầu sửa đổi",
     "create": "Tạo yêu cầu",
     "severity": {
       "blocking": "Ngăn chặn (Blocking)",
@@ -42,7 +42,7 @@
     "addSpecific": "Thêm yêu cầu sửa cụ thể"
   },
   "diff": {
-    "title": "So Sánh Nét Vẽ (Diff View)",
+    "title": "So sánh nét vẽ (Diff View)",
     "previousStage": "Công đoạn trước",
     "currentSubmission": "Bản nộp hiện tại",
     "slider": "Thanh trượt",
@@ -51,7 +51,7 @@
     "pixelDiff": "Đối chiếu pixel (Diff)"
   },
   "consistency": {
-    "title": "Kiểm Tra Tính Nhất Quán (AI Consistency)",
+    "title": "Kiểm tra nhất quán",
     "passed": "Nhất quán hình ảnh: ĐẠT",
     "failed": "Cảnh báo sai lệch nhân vật",
     "score": "Độ tương đồng: {score}%",
@@ -64,7 +64,7 @@
     }
   },
   "provenance": {
-    "title": "Báo Cáo Nguồn Gốc Nội Dung (Provenance Report)",
+    "title": "Báo cáo nguồn gốc",
     "humanContribution": "Đóng góp hoạ sĩ: {percent}%",
     "aiAssisted": "AI hỗ trợ: {percent}%",
     "auditTrail": "Nhật ký kiểm toán"
@@ -93,10 +93,10 @@
     "emptyPostDesc": "Không có bản dịch chờ duyệt hoặc chương cần Producer chốt/bàn giao.",
     "statusSubmitted": "Chờ mở duyệt",
     "statusUnderReview": "Đang thẩm định",
-    "antiSelfApproval": "Quy tắc 4 mắt (BR-26): Bạn là tác giả của bản nộp này nên không được tự duyệt.",
-    "openReviewAction": "Mở Thẩm Định",
+    "antiSelfApproval": "Quy tắc 4 mắt: Bạn là tác giả của bản nộp này nên không được tự duyệt.",
+    "openReviewAction": "Mở thẩm định",
     "continueReviewAction": "Tiếp tục thẩm định",
-    "lockedSelfAction": "Khóa: Cần Editor khác duyệt",
+    "lockedSelfAction": "Chờ Editor khác",
     "scriptsReview": "Kịch bản chờ duyệt ({count})",
     "bibleReview": "Thiết kế Bible chờ duyệt ({count})",
     "unknownArtist": "Chưa rõ nghệ sĩ",
@@ -106,24 +106,24 @@
     "refresh": "Làm mới",
     "kpiPending": "Chờ mở duyệt:",
     "kpiUnderReview": "Đang thẩm định:",
-    "kpiFourEyes": "Khóa 4 mắt (BR-26):",
+    "kpiFourEyes": "Khoá 4 mắt:",
     "totalSubmissions": "Tổng: {count} bài nộp",
     "filterStatusAria": "Lọc theo trạng thái",
     "filterStatusAll": "Tất cả trạng thái",
-    "filterStatusSubmitted": "Chờ mở duyệt (Submitted)",
+    "filterStatusSubmitted": "Chờ mở duyệt",
     "filterStatusUnderReview": "Đang thẩm định (UnderReview)",
     "scopeFilterAria": "Lọc theo người được phân",
     "scopeAll": "Tất cả",
     "scopeMine": "Của tôi",
     "assignedToYouChip": "Được phân cho bạn",
-    "searchPlaceholder": "Tìm chương, họa sĩ, trang...",
+    "searchPlaceholder": "Tìm chương, hoạ sĩ, trang...",
     "retry": "Thử lại",
     "loadingQueue": "Đang nạp hàng đợi duyệt bài của Editor...",
-    "emptyTitle": "Hàng Đợi Thẩm Định Đang Sạch (Inbox Zero)",
-    "emptyDesc": "Không có bài nộp nào đang chờ duyệt trong giai đoạn này. Mọi tác phẩm đều đã được xử lý hoặc nghệ sĩ đang tiếp tục hoàn thiện.",
-    "emptyFilteredTitle": "Không tìm thấy bài nộp phù hợp",
-    "emptyFilteredDesc": "Không có bài nộp nào khớp với bộ lọc hoặc từ khóa đang chọn.",
-    "clearFilters": "Xóa bộ lọc",
+    "emptyTitle": "Hàng đợi trống",
+    "emptyDesc": "Không có bài nộp chờ duyệt.",
+    "emptyFilteredTitle": "Không có kết quả",
+    "emptyFilteredDesc": "Không có bài nộp nào khớp với bộ lọc hoặc từ khoá đang chọn.",
+    "clearFilters": "Xoá bộ lọc",
     "quickReadSeries": "Đọc bộ truyện",
     "quickOpenScript": "Xem kịch bản",
     "quickOpenBible": "Mở Series Bible",
@@ -132,8 +132,8 @@
     "submittedAt": "Nộp: {date}",
     "priorityUrgent": "Khẩn cấp",
     "openChangeRequests": "{count} yêu cầu sửa cần xác nhận",
-    "selfSubmissionNotice": "Bạn là người đã nộp bài này. Vui lòng chuyển bài cho Biên tập viên khác.",
-    "lockedSelfTitle": "Bạn không thể tự duyệt bài do chính mình nộp",
+    "selfSubmissionNotice": "Bạn đã nộp bài này. Chuyển bài cho Biên tập viên khác duyệt.",
+    "lockedSelfTitle": "Không thể tự duyệt",
     "opening": "Đang mở...",
     "openGridV3": "Mở Lưới V3",
     "approving": "Đang duyệt...",
@@ -146,8 +146,8 @@
       "loadQueue": "Không thể tải hàng đợi thẩm định."
     },
     "toast": {
-      "fourEyesTitle": "Quy tắc 4 mắt (BR-26)",
-      "fourEyesDesc": "Bạn không thể tự duyệt bài do chính mình nộp. Vui lòng chuyển giao cho Biên tập viên khác.",
+      "fourEyesTitle": "Quy tắc 4 mắt",
+      "fourEyesDesc": "Không thể tự duyệt bài mình nộp. Chuyển cho Biên tập viên khác.",
       "startReviewTitle": "Bắt đầu thẩm định",
       "startReviewDesc": "Đã mở phiên duyệt cho {scope}",
       "openErrorTitle": "Lỗi mở duyệt",
@@ -166,9 +166,9 @@
   },
   "scriptReview": {
     "common": {
-      "cancel": "Hủy",
+      "cancel": "Huỷ",
       "retry": "Tải lại",
-      "backToDesk": "Về bàn thẩm định"
+      "backToDesk": "Về Sản xuất chương"
     },
     "header": {
       "title": "Chương {number}",
@@ -187,7 +187,10 @@
       "notes": "Nhận xét ({count})",
       "checks": "Kiểm tra",
       "changes": "Thay đổi",
-      "entities": "Thực thể"
+      "entities": "Tài liệu tham chiếu",
+      "references": "Tài liệu tham chiếu",
+      "versions": "Phiên bản",
+      "ariaLabel": "Thẻ duyệt"
     },
     "sidePanel": {
       "expand": "Mở bảng tham chiếu",
@@ -197,7 +200,7 @@
     "composer": {
       "label": "Nhận xét cho Writer",
       "placeholder": "Cần sửa gì ở đây, và vì sao?",
-      "hint": "Ctrl+Enter để lưu · Esc để hủy",
+      "hint": "Ctrl+Enter để lưu · Esc để huỷ",
       "add": "Thêm nhận xét",
       "update": "Lưu thay đổi"
     },
@@ -209,15 +212,24 @@
       "commentScene": "Nhận xét cảnh",
       "sceneLabel": "CẢNH {number}",
       "emptyScene": "Phân cảnh chưa có dòng kịch bản.",
-      "emptyTitle": "Chương chưa có kịch bản",
+      "emptyTitle": "Chưa có kịch bản",
       "emptyBody": "Bản đã gửi duyệt chưa có dòng nào.",
-      "viewerTitle": "Nội dung kịch bản & Góp ý biên tập",
-      "viewerSubtitle": "Chế độ chỉ đọc (Read-only Script Viewer)",
+      "viewerTitle": "Kịch bản & Góp ý",
+      "viewerSubtitle": "Chế độ chỉ đọc",
+      "writerLabel": "Biên kịch:",
+      "artworkLocked": "Đã chốt artwork",
+      "noArtwork": "Chưa có artwork",
+      "notDefined": "Chưa định nghĩa",
+      "crowd": "Quần chúng",
       "itemCount": "{count} mục",
       "pageNumber": "Trang {page}",
       "panelCode": "Khung {page}.{panel}",
       "defaultAuthor": "Biên tập viên",
-      "thoughtTag": "nghĩ"
+      "thoughtTag": "nghĩ",
+      "legendArtworkLocked": "Đã chốt artwork",
+      "legendNoArtwork": "Chưa có artwork",
+      "legendUndefined": "Chưa định nghĩa",
+      "defaultWriter": "Writer"
     },
     "location": {
       "line": "Cảnh {scene} · dòng {line}",
@@ -287,8 +299,8 @@
       "rejectReopen": "Từ chối",
       "recheck": "Kiểm tra lại",
       "checkedAt": "Đã kiểm tra lúc {time} · luật bằng code, không dùng AI",
-      "codeRules": "Luật bằng code, không dùng AI. Tự chạy khi mở duyệt.",
-      "entitiesTitle": "Thực thể trong kịch bản ({count})",
+      "codeRules": "Luật bằng code, không dùng AI. Tự kiểm khi bắt đầu sản xuất, khi Accept kịch bản AI và khi Producer duyệt chương.",
+      "entitiesTitle": "Tham chiếu ({count})",
       "entitiesSubtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật (Bible Gate)",
       "filterAll": "Tất cả ({count})",
       "filterMain": "Chính ({count})",
@@ -297,13 +309,15 @@
       "entitySourceSpeaker": "Người thoại",
       "entitySourceMentioned": "Nhắc tới",
       "entityStatusIncomplete": "Chưa hoàn thiện",
-      "entityStatusLocked": "Đã khóa chuẩn ✓",
+      "entityStatusLocked": "Đã khoá Canon",
       "entityStatusExempt": "Miễn trừ",
       "entityStatusPending": "Chờ duyệt",
       "entityRoleCrowd": "Quần chúng",
       "entityRoleMain": "Chính",
       "blockedByEntitiesPrefix": "Kịch bản đang bị chặn duyệt do",
-      "blockedByEntitiesSuffix": "chưa hoàn thiện hồ sơ thiết kế chuẩn."
+      "blockedByEntitiesSuffix": "chưa hoàn thiện hồ sơ thiết kế chuẩn.",
+      "rejectReason": "Lý do không phải lỗi (bắt buộc)",
+      "triageConflict": "Phát hiện vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi phân loại lại."
     },
     "severity": {
       "Blocking": "Chặn",
@@ -332,8 +346,6 @@
       "noAssignment": "Đang xem kịch bản, không gắn với bài nộp nào nên không thể nhận xét hay duyệt.",
       "selfReview": "Bạn là người nhận việc này nên không thể tự duyệt (người duyệt phải khác người nộp).",
       "notReviewer": "Vai trò của bạn chỉ được xem, không duyệt kịch bản.",
-      "notOpened": "Bài nộp đang chờ. Mở duyệt để bắt đầu nhận xét.",
-      "openAction": "Mở duyệt",
       "status": "Bài này {status}, hiện chỉ xem được.",
       "lastFeedback": "Nhận xét chung lần trước:"
     },
@@ -359,12 +371,13 @@
       "crFailed": "Không cập nhật được yêu cầu sửa",
       "triageFailed": "Không lưu được phân loại",
       "checkFailed": "Không chạy được kiểm tra nhất quán",
-      "canonFailed": "Không cập nhật được trạng thái kịch bản"
+      "canonFailed": "Không cập nhật được trạng thái kịch bản",
+      "triageConflictTitle": "Xung đột phân loại (409)"
     },
     "errors": {
       "loadTitle": "Không mở được kịch bản",
       "load": "Không tải được dữ liệu kịch bản của chương này.",
-      "generic": "Đã có lỗi xảy ra."
+      "generic": "Chưa xử lý được kịch bản. Tải lại trang rồi thử lại."
     },
     "lifecycle": {
       "status": {
@@ -389,63 +402,65 @@
       "general": "Góp ý chung",
       "saveFailed": "Không gửi được góp ý",
       "saved": "Đã gửi góp ý",
-      "staleChanged": "Dòng đã đổi sau góp ý",
-      "staleRemoved": "Dòng đã bị xoá"
+      "staleChanged": "Đã đổi",
+      "staleRemoved": "Đã xoá",
+      "withdrawFailed": "Không thể rút góp ý"
     },
     "desk": {
       "scriptsInReview": "Kịch bản chờ duyệt ({count})",
       "openComments": "Mở để góp ý"
     },
     "pushed": {
-      "version": "Bản đã gửi duyệt v{n} · #{hash}",
+      "version": "Bản đã gửi duyệt v{n}",
       "none": "Writer chưa gửi duyệt bản nào cho chương này.",
       "firstSubmit": "Lần gửi duyệt đầu tiên: so với bản trống.",
       "sincePrevious": "So với lần gửi duyệt trước.",
-      "workingCopyDraft": "Bản thảo đang viết"
+      "workingCopyDraft": "Bản thảo đang viết",
+      "firstSubmitVsSaved": "Lần gửi duyệt đầu tiên: so với bản đã lưu trước đó."
     },
     "entities": {
-      "title": "Thực thể trong kịch bản",
+      "title": "Tài liệu tham chiếu",
       "subtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật",
       "filterMain": "Chính",
       "filterCrowd": "Quần chúng",
-      "empty": "Không có thực thể nào phù hợp",
-      "statusLocked": "Đã khóa chuẩn",
+      "empty": "Không có tài liệu tham chiếu nào phù hợp",
+      "statusLocked": "Đã khoá Canon",
       "statusApproved": "Đã duyệt thiết kế",
       "statusInReview": "Chờ duyệt vẽ",
       "statusExempt": "Miễn trừ",
       "statusMissing": "Chưa có bản vẽ",
       "typeMain": "Chính",
       "typeCrowd": "Quần chúng",
-      "blockerTitle": "Kịch bản đang bị chặn duyệt sản xuất:",
-      "openDesignSheet": "Mở hồ sơ thiết kế"
+      "blockerTitle": "Kịch bản bị chặn:",
+      "openDesignSheet": "Mở hồ sơ thiết kế",
+      "statusRework": "Cần vẽ lại"
     },
     "stitch": {
-      "readerTitle": "Nội dung kịch bản & Góp ý biên tập",
-      "readerSubtitle": "Chế độ chỉ đọc (Read-only Script Viewer)",
+      "readerTitle": "Kịch bản & Góp ý",
+      "readerSubtitle": "Chế độ chỉ đọc",
       "dialogueCount": "{count} câu thoại",
       "panelsLayout": "Bố cục {count} khung",
-      "entitiesTitle": "Thực thể trong kịch bản ({count})",
+      "entitiesTitle": "Tham chiếu ({count})",
       "entitiesSubtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật",
       "mainEntities": "Chính ({count})",
       "crowdEntities": "Quần chúng ({count})",
-      "lockedCanon": "Đã khóa chuẩn",
+      "lockedCanon": "Đã khoá Canon",
       "approvedDesign": "Đã duyệt thiết kế",
       "pendingEditorReview": "Chờ Editor duyệt vẽ",
       "noDrawing": "Chưa có bản vẽ",
       "exempt": "Miễn trừ",
-      "lockAction": "Khóa chuẩn",
+      "lockAction": "Khoá Canon",
       "reopenScript": "Mở lại kịch bản",
       "approveStartProduction": "Duyệt & Bắt đầu sản xuất",
       "authorPrefix": "Tác giả: {author}",
       "headerSubtitle": "Kiểm tra lời thoại, bối cảnh và kiểm soát cửa chuẩn bị Series Bible trước khi vào khâu vẽ.",
-      "blockWarning": "Kịch bản đang bị chặn duyệt do một số thực thể chưa hoàn thiện hồ sơ thiết kế chuẩn."
+      "blockWarning": "Kịch bản đang bị chặn duyệt do một số tài liệu tham chiếu chưa hoàn thiện hồ sơ thiết kế chuẩn."
     },
     "defaultVariant": "Mặc định"
   },
   "artworkReview": {
     "header": {
-      "page": "Trang {number}",
-      "editionBadge": "Ấn bản {lang}"
+      "page": "Trang {number}"
     },
     "toolbar": {
       "compare": "So với bản trước",
@@ -463,13 +478,14 @@
       "orphan": "Lần nộp {attempt}: bố cục khung lúc nộp không còn nên không ghép được trang, chỉ xem được ảnh từng khung."
     },
     "notes": {
+      "aiDeviatesReason": "Lệch bước trước",
       "region": "Vùng {label}",
       "whole": "Cả trang",
       "draftsHint": "Chưa gửi. Mỗi vùng thành một yêu cầu sửa khi bạn trả bài.",
       "resolvedTitle": "Người làm báo đã sửa",
       "resolvedHint": "Bật “So với bản trước” để đối chiếu vùng cũ, rồi xác minh hoặc mở lại kèm lý do.",
       "assigneeReply": "Người làm:",
-      "assigneeObjection": "Họa sĩ phản đối:",
+      "assigneeObjection": "Hoạ sĩ phản đối:",
       "reopenReason": "Vì sao chưa đạt? (gửi lại cho người làm)",
       "rejectTitle": "Chấp nhận phản hồi của người làm và đóng yêu cầu này",
       "emptyCanDraw": "Chưa có nhận xét. Kéo chuột trên bản nộp để khoanh vùng cần sửa.",
@@ -488,7 +504,8 @@
       "sheet": "Character sheet",
       "artwork": "Bản vẽ",
       "clarifyQuestion": "Câu hỏi cần Artist làm rõ",
-      "runAi": "Chạy kiểm tra AI"
+      "runAi": "Chạy kiểm tra AI",
+      "staleVisualBadge": "Ảnh cũ"
     },
     "impact": {
       "title": "Cần kiểm tra ảnh hưởng",
@@ -516,7 +533,7 @@
       "impactFailed": "Không lưu được quyết định"
     },
     "errors": {
-      "loadTitle": "Không mở được bản nộp",
+      "loadTitle": "Không mở được bài nộp",
       "load": "Không tải được dữ liệu duyệt.",
       "notFound": "Không tìm thấy việc cần duyệt.",
       "noChapter": "Thiếu chương. Hãy mở màn duyệt từ bàn thẩm định.",
@@ -527,7 +544,7 @@
     "title": "Duyệt thiết kế Series Bible",
     "subtitle": "Đối chiếu bản vẽ Artist nộp với đặc tả và cốt truyện. Editor khoá Canon hoặc yêu cầu vẽ lại.",
     "listLabel": "Danh sách mục Bible cần xem",
-    "emptyTitle": "Chưa có thiết kế nào chờ duyệt",
+    "emptyTitle": "Chưa có thiết kế chờ",
     "emptyBody": "Khi Artist nộp concept art hoặc model sheet cho một mục Bible, mục đó sẽ hiện ở đây để bạn đối chiếu.",
     "groups": {
       "pending": "Chờ bạn duyệt",
@@ -554,13 +571,13 @@
     "decisionHint": "Bản vẽ khớp đặc tả và cốt truyện? Editor xác nhận sẽ khoá ngay phiên bản này làm Canon.",
     "lockCanon": "Xác nhận & Khoá Canon",
     "requestRework": "Yêu cầu vẽ lại",
-    "endorseBtn": "Xác nhận tạo hình (Endorse)",
-    "endorsedToggleBtn": "Đã xác nhận tạo hình v{version}",
-    "writerEndorsedBadge": "Writer đã xác nhận bản v{version}",
-    "writerNotEndorsedBanner": "Writer chưa xác nhận bản vẽ v{version} này. Bạn vẫn có thể Khóa Canon nếu đã thống nhất.",
-    "producerReworkModalTitle": "Producer: Yêu cầu vẽ lại (lý do sản xuất)",
+    "endorseBtn": "Xác nhận tạo hình",
+    "endorsedToggleBtn": "Đã xác nhận v{version}",
+    "writerEndorsedBadge": "Writer đã duyệt v{version}",
+    "writerNotEndorsedBanner": "Writer chưa xác nhận bản vẽ v{version} này. Bạn vẫn có thể Khoá Canon nếu đã thống nhất.",
+    "producerReworkModalTitle": "Producer: Yêu cầu vẽ lại",
     "producerReworkReasonLabel": "Lý do sản xuất / điều chỉnh phạm vi",
-    "producerReworkReasonPlaceholder": "Ví dụ: chi tiết giáp quá phức tạp cho tiến độ tuần, cần đơn giản hóa hoa văn...",
+    "producerReworkReasonPlaceholder": "Ví dụ: chi tiết giáp quá phức tạp cho tiến độ tuần, cần đơn giản hoá hoa văn...",
     "producerReworkReasonHelp": "Artist sẽ nhận thông báo ưu tiên xử lý ở đầu hàng đợi thiết kế.",
     "reworkReason": "Cần sửa gì? (Artist sẽ thấy nhận xét này)",
     "waitingArtist": "Đã yêu cầu vẽ lại. Chờ Artist nộp bản mới.",
@@ -594,7 +611,7 @@
       "underReview": "Đang duyệt",
       "approved": "Đã duyệt",
       "reworkRequired": "Cần sửa",
-      "blocked": "Bị khóa"
+      "blocked": "Bị khoá"
     },
     "stepper": {
       "editor": "Editor duyệt",
@@ -608,27 +625,27 @@
     "consistency": "Nhất quán",
     "changeRequests": "Yêu cầu sửa",
     "returnWork": "Gửi yêu cầu sửa (Trả việc)",
-    "gate2GridTitle": "Duyệt ô Lưới V3 · Trang {page}",
+    "gate2GridTitle": "Duyệt Lưới V3 · Tr. {page}",
     "gate2GridApproveCell": "Duyệt ô",
     "gate2GridRequestChanges": "Yêu cầu sửa",
-    "gate2GridCommentPlaceholder": "Nhập nhận xét yêu cầu sửa bắt buộc (BR-06)...",
-    "gate2GridConfirmReturn": "Gửi yêu cầu sửa",
+    "gate2GridCommentPlaceholder": "Nhập nhận xét yêu cầu sửa (bắt buộc)...",
+    "gate2GridConfirmReturn": "Yêu cầu sửa",
     "gate2GridSubmitChapterReview": "Hoàn tất duyệt trang",
-    "gate2GridSelfReviewLocked": "Không thể tự duyệt ô của mình (BR-06)",
+    "gate2GridSelfReviewLocked": "Không thể tự duyệt ô của mình",
     "gate2GridLastComment": "Nhận xét duyệt gần nhất",
     "reopenReasonPrefix": "Producer mở lại:",
     "openDetailReview": "Mở màn duyệt",
     "underReviewBy": "Đang được duyệt bởi {name}",
     "underReviewByYou": "Bạn đang giữ khoá duyệt",
     "releaseReviewBtn": "Nhả khoá duyệt",
-    "forceReleaseReviewBtn": "Gỡ khoá duyệt",
+    "forceReleaseReviewBtn": "Huỷ giữ duyệt",
     "releaseReviewToast": "Đã nhả khoá duyệt",
     "inputOutdatedBadge": "Đầu vào đã đổi",
     "awaitingStageBadge": "Chờ {stage}",
     "wholeChapter": "Toàn chương",
     "unassigned": "Chưa giao",
     "loadingGate2": "Đang nạp màn hình kiểm duyệt trang...",
-    "backToDeskAria": "Quay lại Bàn Thẩm Định",
+    "backToDeskAria": "Quay lại bàn thẩm định",
     "roleLabel": "Vai trò",
     "finishedPagesCount": "{count} trang thành phẩm",
     "provenanceTitle": "Xem lịch sử và nguồn gốc chương (CF4)",
@@ -638,9 +655,9 @@
     "approveBlockedTitle": "Còn trang chưa xong công đoạn, chưa thể hoàn tất duyệt trang.",
     "approveTooltip": "Duyệt hoàn tất kiểm duyệt trang artwork",
     "approveGate2Btn": "Hoàn tất duyệt",
-    "approvedChapterBadge": "Đã duyệt hoàn tất chương",
+    "approvedChapterBadge": "Đã duyệt",
     "unfinishedBannerPrefix": "Chưa thể hoàn tất Review cho cả chương vì còn trang chưa xong:",
-    "pageListTitle": "Danh sách trang ({count})",
+    "pageListTitle": "Trang ({count})",
     "selectedPageLabel": "Đang chọn: P.{page}",
     "thumbImage": "Ảnh",
     "thumbNoImage": "Chưa có ảnh",
@@ -674,6 +691,10 @@
     "viewOnImage": "Xem trên ảnh",
     "reopenBtn": "Mở lại",
     "verifyBtn": "Xác minh đạt",
+    "pageApprovalSuggestion": {
+      "message": "Đã xử lý hết phiếu sửa của trang {page}. Duyệt trang này?",
+      "approveButton": "Duyệt trang"
+    },
     "checklistTitle": "Bảng kiểm tra chất lượng Manga",
     "checklistHint": "Các tiêu chí đã tick sẽ được tự động đính kèm vào ghi chú khi bạn Duyệt hoặc Nộp bài.",
     "runScriptConsistency": "Chạy kiểm tra nhất quán (Script ↔ Bible)",
@@ -683,7 +704,7 @@
     "triageIgnoreTitle": "Bỏ qua (nhập lý do)",
     "triageClarifyTitle": "Cần làm rõ",
     "aiThresholdLabel": "Ngưỡng nhất quán AI",
-    "runVisualCheckBtn": "Chạy kiểm tra nét vẽ nhân vật",
+    "runVisualCheckBtn": "Kiểm tra nét vẽ",
     "visualTotalPanels": "Tổng khung",
     "visualPassed": "Khớp",
     "visualDeviations": "Lệch",
@@ -706,7 +727,7 @@
       "Stale": "Lỗi thời"
     },
     "form": {
-      "title": "Trả việc cho Trang {page}",
+      "title": "Trả việc · Trang {page}",
       "clearRegion": "Xoá vùng vẽ",
       "regionLabel": "Vùng",
       "stageLabel": "Công đoạn cần sửa",
@@ -714,15 +735,11 @@
       "descLabel": "Mô tả lỗi cần sửa",
       "descPlaceholder": "Mô tả chi tiết nội dung cần sửa...",
       "dueDateLabel": "Hạn sửa (tuỳ chọn)",
-      "openTaskReview": "Mở duyệt việc này",
-      "missingFields": "Vui lòng chọn công đoạn và nhập mô tả lỗi."
+      "missingFields": "Chọn công đoạn và nhập mô tả lỗi."
     },
     "prompts": {
       "reopenReason": "Nhập lý do mở lại yêu cầu sửa:",
       "triageReason": "Nhập lý do cho quyết định \"{decision}\":"
-    },
-    "errors": {
-      "returnWorkConflict": "Xung đột khi trả việc (409 Conflict)."
     },
     "toast": {
       "errorTitle": "Lỗi",
@@ -740,9 +757,8 @@
       "cellReleaseErrorDesc": "Không thể gỡ khoá duyệt ô công việc.",
       "cellReopenedTitle": "Đã mở lại ô công việc",
       "cellReopenedDesc": "Đã chuyển ô đã duyệt về trạng thái Cần sửa.",
-      "returnSuccessTitle": "Đã trả việc thành công",
+      "returnSuccessTitle": "Đã trả việc",
       "returnGridSuccessDesc": "Đã chuyển yêu cầu sửa cho ô trên Lưới V3.",
-      "returnStageSuccessDesc": "Đã chuyển yêu cầu sửa cho công đoạn.",
       "returnErrorTitle": "Không thể gửi yêu cầu",
       "returnErrorDesc": "Không thể gửi yêu cầu sửa.",
       "verifyDefaultNote": "Xác minh đạt từ màn duyệt chương",
@@ -761,7 +777,7 @@
       "approvedGate2Title": "Đã duyệt trang",
       "approvedGate2Desc": "Công đoạn kiểm duyệt trang artwork đã hoàn tất.",
       "approveErrorDesc": "Không thể duyệt công đoạn Review.",
-      "approveBlockedTitle": "Duyệt bị chặn (409 Conflict)",
+      "approveBlockedTitle": "Chưa duyệt được",
       "triagedTitle": "Đã phân loại",
       "triageErrorDesc": "Không thể phân loại lỗi",
       "consistencyDoneTitle": "Kiểm tra hoàn tất",
@@ -771,16 +787,17 @@
       "visualDoneDesc": "Ngưỡng: {threshold}%",
       "visualErrorDesc": "Không thể kiểm tra hình ảnh"
     },
-    "redrawRequestsBtn": "Yêu cầu vẽ lại ({count})",
+    "redrawRequestsBtn": "Vẽ lại ({count})",
     "scriptTab": "Kịch bản",
     "scriptReferenceTitle": "Kịch bản đối chiếu",
     "pageBadge": "Trang {page}",
     "scriptReferenceHint": "Đồng bộ trực tiếp theo khung tranh đang soi",
     "noPanelsOnPage": "Chưa có khung tranh nào trên trang này.",
     "panelLabel": "Khung {page}.{panel}",
-    "panelOpenCrs": "Có {count} góp ý sửa ⚑",
-    "panelMatched": "Đã khớp ✓",
-    "panelDirectionFallback": "Nội dung khung tranh theo kịch bản phân cảnh..."
+    "panelOpenCrs": "{count} góp ý sửa",
+    "panelMatched": "Đã khớp",
+    "panelDirectionFallback": "Nội dung khung tranh theo kịch bản phân cảnh...",
+    "staleVisualBadge": "Ảnh cũ"
   },
   "readerView": {
     "chapterLabel": "Chương {number}",
@@ -792,7 +809,7 @@
         "eyebrow": "Bàn biên kịch",
         "badge": "Writer · Chỉ đọc",
         "description": "Đối chiếu kịch bản với bản vẽ và theo dõi phản hồi, không can thiệp quy trình duyệt.",
-        "title": "Chương {number}: {title} — Đối chiếu kịch bản",
+        "title": "Ch.{number}: {title}",
         "back": "Về danh sách kịch bản",
         "readOnlyNotice": "Bạn đang xem với vai trò Writer. Có thể đối chiếu kịch bản và theo dõi trao đổi; quyền duyệt trang, bình luận kiểm định và yêu cầu vẽ lại thuộc Editor hoặc Producer dự phòng."
       },
@@ -800,21 +817,21 @@
         "eyebrow": "Bàn biên tập",
         "badge": "Editor · Kiểm định",
         "description": "Kiểm tra từng khung, ghi nhận góp ý, yêu cầu sửa và duyệt trang artwork.",
-        "title": "Chương {number}: {title} — Duyệt tranh",
+        "title": "Ch.{number}: {title}",
         "back": "Về hàng đợi duyệt"
       },
       "producer": {
         "eyebrow": "Bàn điều phối sản xuất",
         "badge": "Producer · Giám sát",
         "description": "Theo dõi chất lượng toàn chương và thực hiện quyền duyệt dự phòng khi cần.",
-        "title": "Chương {number}: {title} — Nghiệm thu sản xuất",
+        "title": "Ch.{number}: {title}",
         "back": "Về quản lý chương"
       }
     },
-    "title": "Chương {number}: {title} — Duyệt tranh",
+    "title": "Ch.{number}: {title}",
     "pageIndicator": "Trang {current} / {total}",
-    "readingModeBtn": "Đọc liền mạch",
-    "readingModeTitle": "Đọc chương như truyện",
+    "readingModeBtn": "Đọc cuộn dọc",
+    "readingModeTitle": "Đọc dạng truyện",
     "readingModeClose": "Thoát chế độ đọc",
     "readingModePrev": "Trang trước",
     "readingModeNext": "Trang sau",
@@ -826,10 +843,10 @@
     "scriptRefTitle": "Kịch bản đối chiếu",
     "scriptRefSubtitle": "Đồng bộ trực tiếp theo khung tranh đang soi",
     "panelBadge": "Khung {page}.{panel}",
-    "statusMatched": "Đã khớp ✓",
-    "statusHasComment": "Có {count} góp ý sửa ⚑",
+    "statusMatched": "Đã khớp",
+    "statusHasComment": "Có {count} góp ý sửa",
     "statusChecking": "Đang kiểm tra",
-    "statusApproved": "Khung #{number} · Đạt ✓",
+    "statusApproved": "Khung #{number} · Đạt",
     "statusNeedsFix": "Khung #{number} · Cần sửa",
     "statusReviewing": "Khung #{number} · Đang soát",
     "toolPan": "Di chuyển",
@@ -837,12 +854,12 @@
     "feedbackTitle": "Nhận xét & Góp ý",
     "itemsCount": "{count} mục",
     "selectedPanelBadge": "Đang chọn: Khung #{number}",
-    "artistLabel": "Họa sĩ: {name}",
+    "artistLabel": "Hoạ sĩ: {name}",
     "panelCommentPlaceholder": "Nhập nhận xét chi tiết cho khung tranh này...",
     "btnComment": "Bình luận",
     "btnRequestRework": "Yêu cầu vẽ lại",
-    "threadsTitle": "Danh sách trao đổi ({count})",
-    "waitingArtist": "Chờ họa sĩ sửa lại",
+    "threadsTitle": "Trao đổi ({count})",
+    "waitingArtist": "Chờ hoạ sĩ sửa lại",
     "shortcutsHint": "Phím tắt: 1 2 3 chuyển khung tranh",
     "loadErrorTitle": "Lỗi nạp dữ liệu",
     "loadErrorDesc": "Không thể tải chi tiết chương",
@@ -854,14 +871,14 @@
     "approvePageSuccessTitle": "Duyệt đạt trang",
     "approvePageSuccessDesc": "Trang {page} đã được phê duyệt",
     "approvePageErrorTitle": "Lỗi duyệt trang",
-    "emptyDraftTitle": "Chưa có bản thảo nào cho chương này",
-    "emptyDraftDesc": "Chương này chưa có trang hoặc đang chờ họa sĩ nộp bài bản thảo. Bạn có thể quay lại khi các bản vẽ đã được nộp.",
+    "emptyDraftTitle": "Chưa có bản thảo",
+    "emptyDraftDesc": "Chương chưa có trang hoặc đang chờ hoạ sĩ nộp bản thảo. Quay lại sau khi bản vẽ được nộp.",
     "draftFallback": "Bản thảo",
     "pageShort": "Trang {page}",
     "noMatchingScript": "Chưa có kịch bản khớp với trang này.",
     "panelCode": "Khung {page}.{panel}",
-    "hasReworkFlag": "Có góp ý sửa ⚑",
-    "matchedBadge": "Đã khớp ✓",
+    "hasReworkFlag": "Có góp ý sửa",
+    "matchedBadge": "Đã khớp",
     "actionPanelNoDialogue": "Khung hành động (không có lời thoại).",
     "noPanelsInPage": "Chưa có khung tranh nào trong trang này.",
     "pageArtworkAlt": "Bản vẽ hoàn chỉnh của trang {page}",
@@ -869,17 +886,17 @@
     "panelAlt": "Khung {number}",
     "panelHash": "Khung #{number}",
     "statusNeedsRework": "Cần sửa",
-    "statusNeedsReworkFlag": "Cần sửa ⚑",
-    "needsReworkPin": "⚑ Cần sửa lại",
-    "pageReworkSuffix": "(1 sửa ⚑)",
+    "statusNeedsReworkFlag": "Cần sửa",
+    "needsReworkPin": "Cần sửa",
+    "pageReworkSuffix": "(1 sửa)",
     "itemCount": "{count} mục",
-    "defaultArtistName": "Họa sĩ",
+    "defaultArtistName": "Hoạ sĩ",
     "noPanelFeedback": "Chưa có góp ý nào cho khung tranh này.",
     "defaultEditorName": "Biên tập viên",
     "statusCompleted": "Đã hoàn tất"
   },
   "handoffView": {
-    "title": "Đóng gói bản thảo gửi nhà xuất bản",
+    "title": "Đóng gói bản thảo",
     "subtitle": "Chuẩn file PDF/X-1a xuất bản tiêu chuẩn.",
     "createPackage": "Tạo gói gửi",
     "securityTitle": "Bảo mật bản quyền",
@@ -889,14 +906,14 @@
     "readinessReady": "Đã sẵn sàng xuất bản."
   },
   "seriesReader": {
-    "headerSubtitle": "Đọc liền mạch các chương đã có bản vẽ và ghim góp ý trực tiếp lên trang.",
+    "headerSubtitle": "Đọc các chương đã có bản vẽ và ghim góp ý lên trang.",
     "close": "Đóng",
     "cancel": "Huỷ",
     "loadErrorTitle": "Không tải được bộ truyện",
     "loadError": "Không thể tải dữ liệu đọc bộ truyện.",
     "loadingChapter": "Đang tải trang và bản vẽ chương...",
     "noPagesInChapter": "Chương này chưa có trang nào.",
-    "emptyChaptersTitle": "Chưa có chương phù hợp để đọc",
+    "emptyChaptersTitle": "Chưa có chương để đọc",
     "emptyChaptersDesc": "Hãy bỏ lọc hoặc bật hiển thị chương chưa có trang ở cột mục lục.",
     "chapterSectionTitle": "Chương {number}: {title}",
     "untitledChapter": "Chưa đặt tiêu đề",
@@ -957,7 +974,7 @@
       "resolveNotePlaceholder": "Ghi chú xử lý (tuỳ chọn)...",
       "confirmResolve": "Xác nhận",
       "reopenBtn": "Mở lại",
-      "convertToReworkBtn": "Chuyển thành yêu cầu sửa",
+      "convertToReworkBtn": "Yêu cầu sửa",
       "reopenChapterFirst": "Mở lại chương trước",
       "needProducerReopenChapter": "Chương đã qua Gate 3 — cần Producer mở lại chương trước khi chuyển yêu cầu sửa",
       "reopenChapterBtn": "Mở lại chương",
@@ -965,7 +982,8 @@
       "clearPin": "Bỏ ghim",
       "inputPlaceholder": "Nhập góp ý chỉnh sửa cho trang hoặc chương...",
       "shortcutHint": "Ctrl/Cmd + Enter để gửi",
-      "submitBtn": "Gửi góp ý"
+      "submitBtn": "Gửi góp ý",
+      "clearPanel": "Bỏ chọn khung"
     },
     "reworkModal": {
       "title": "Chuyển góp ý thành yêu cầu sửa",
@@ -973,17 +991,17 @@
       "selectTaskLabel": "Chọn công việc cần trả về làm lại",
       "noTasksAvailable": "Không có công việc nào trên lưới của trang này.",
       "chapterLevel": "Cấp chương",
-      "assignedFallback": "Đã phân công",
-      "unassigned": "Chưa phân công",
+      "assignedFallback": "Đã giao",
+      "unassigned": "Chưa giao",
       "statusApproved": "Đã duyệt",
       "statusSubmitted": "Chờ duyệt",
       "statusUnderReview": "Đang duyệt",
       "statusReworkRequired": "Đang sửa",
       "pinnedPanelNote": "Góp ý ghim trên Khung {panel}: chỉ Khung {panel} được gắn cờ sửa lại (các khung khác giữ nguyên).",
-      "reasonLabel": "Lý do yêu cầu sửa (bắt buộc - BR-06)",
+      "reasonLabel": "Lý do yêu cầu sửa (bắt buộc)",
       "reasonPlaceholder": "Mô tả chi tiết lỗi cần chỉnh sửa...",
       "reasonHint": "Chọn được ô ở trạng thái Đã duyệt, Chờ duyệt, Đang duyệt hoặc Đang sửa.",
-      "submitBtn": "Chuyển yêu cầu sửa"
+      "submitBtn": "Yêu cầu vẽ lại"
     },
     "reopenChapterDialog": {
       "title": "Mở lại chương để sản xuất",
@@ -1004,10 +1022,17 @@
       "chapterReopenedTitle": "Đã mở lại chương",
       "chapterReopenedDesc": "Chương {number} đã chuyển về trạng thái Đang sản xuất.",
       "actionFailedTitle": "Thao tác thất bại",
-      "actionFailed": "Không thể thực hiện thao tác, vui lòng thử lại."
-    }
+      "actionFailed": "Chưa hoàn tất thao tác. Thử lại sau."
+    },
+    "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}"
   },
   "reopenForm": {
+    "regionsLabel": "Khoanh vùng cần sửa (tuỳ chọn)",
+    "regionsHint": "Kéo chuột trên trang để khoanh chỗ cần sửa. Mỗi vùng phải nằm trong một khung; người làm sẽ thấy lại đúng vùng này.",
+    "regionsCanvasCaption": "Trang cần mở lại",
+    "regionOutsidePanel": "Vùng khoanh phải nằm trong một khung",
+    "regionItem": "M{index} · khung {panel}",
+    "removeRegion": "Bỏ vùng M{index}",
     "openBtn": "Mở lại để sửa",
     "reasonLabel": "Lý do mở lại",
     "reasonPlaceholder": "Nhập lý do bắt buộc khi mở lại trang đã duyệt...",
@@ -1060,7 +1085,7 @@
       "verifyAction": "Xác minh",
       "openTitle": "Yêu cầu sửa đang mở ({count})",
       "openEmpty": "Không có yêu cầu sửa đang mở",
-      "findingsTitle": "Lỗi nhất quán chưa xử lý ({count})",
+      "findingsTitle": "Lỗi nhất quán ({count})",
       "findingsEmpty": "Không có lỗi nhất quán chưa xử lý",
       "more": "+{count} mục khác"
     },
@@ -1088,7 +1113,7 @@
     "overdueTasks": "trễ {count}",
     "details": "Chi tiết",
     "openDesk": "Mở bàn duyệt",
-    "workBoard": "Việc đang làm"
+    "workBoard": "Bảng việc"
   },
   "phaseWorkBoard": {
     "ariaLabel": "Việc đang làm theo giai đoạn",
@@ -1116,7 +1141,7 @@
     "waitingProducerHandoff": "Chờ bàn giao Publisher",
     "waitingEditionsReview": "{count} bản dịch chờ duyệt",
     "waitingEditionsPublish": "{count} ấn bản chờ phát hành",
-    "waitingArtistDrawing": "Họa sĩ đang thực hiện",
+    "waitingArtistDrawing": "Hoạ sĩ đang thực hiện",
     "statusCompleted": "Đã hoàn thành",
     "badgePublished": "Đã xuất bản",
     "roleWriter": "Writer",
@@ -1134,86 +1159,7 @@
     "actionViewPublished": "Xem bàn giao"
   },
   "scrollReview": {
-    "openPrototypeBtn": "Xem dạng cuộn (thử)",
-    "prototypeBadge": "Bản thử",
-    "desk": {
-      "eyebrow": "Bản thử duyệt theo chương",
-      "title": "Bàn duyệt theo chương",
-      "subtitle": "Gom bài chờ duyệt theo từng chương; bấm chương để đọc và duyệt cuộn dọc.",
-      "backToClassic": "Bàn duyệt cũ",
-      "refresh": "Làm mới",
-      "filterPending": "Có bài chờ ({count})",
-      "filterAll": "Tất cả chương ({count})",
-      "pendingPages": "{count} ô chờ duyệt",
-      "noPending": "Không có bài chờ",
-      "oldestWaiting": "Chờ lâu nhất: {duration}",
-      "oldestMeta": "{stage} · Trang {page}",
-      "oldestMetaChapter": "{stage}",
-      "openChapter": "Mở duyệt cuộn",
-      "openScroll": "Duyệt chương",
-      "openReviewBoard": "Mở bảng duyệt",
-      "phaseTab": {
-        "tablistAria": "Giai đoạn duyệt chương",
-        "preprod": "Tiền kỳ",
-        "production": "Sản xuất",
-        "acceptance": "Nghiệm thu"
-      },
-      "phaseEmpty": {
-        "preprod": "Chưa có chương nào ở Tiền kỳ",
-        "production": "Chưa có chương nào đang sản xuất",
-        "acceptance": "Chưa có chương nào ở Nghiệm thu"
-      },
-      "preprod": {
-        "scriptLabel": "Kịch bản",
-        "scriptDraft": "Đang viết",
-        "scriptInReview": "Đã nộp, chờ duyệt",
-        "scriptFrozen": "Đã chốt",
-        "bibleLabel": "Series Bible",
-        "bibleReady": "Đã đủ",
-        "bibleRemaining": "Còn {count} cần chốt",
-        "submittedAt": "Gửi duyệt lúc {date}"
-      },
-      "production": {
-        "firstGateProgress": "Trang xong {stage} {done}/{total}",
-        "allDoneProgress": "Trang xong hết {done}/{total}"
-      },
-      "acceptance": {
-        "waitingProducer": "Đang chờ Producer chốt",
-        "approvedWaitingHandoff": "Producer đã chốt, chờ bàn giao",
-        "handedOff": "Đã bàn giao",
-        "readChapter": "Đọc chương"
-      },
-      "approvedProgress": "Đã duyệt {approved}/{total} trang",
-      "pendingAtStage": "{count} trang chờ duyệt",
-      "reworkCount": "{count} đang sửa",
-      "oldestPage": "Trang {page}",
-      "gate1Label": "Kịch bản chờ duyệt (Gate 1)",
-      "preProductionTitle": "Trước sản xuất",
-      "chaptersSectionTitle": "Danh sách chương ({count})",
-      "clearKpiFilter": "Bỏ lọc",
-      "emptyFilteredTitle": "Không có chương nào khớp bộ lọc này",
-      "gatePendingSegment": "{stage}: {count} chờ",
-      "donePagesProgress": "Đã xong {done}/{total} trang",
-      "verifyBadgeCount": "{count} chờ xác minh",
-      "findingsBadgeCount": "{count} lỗi nhất quán",
-      "statsTitle": "Thống kê",
-      "statsProductionShort": "Sản xuất {percent}%",
-      "statsProductionLabel": "Tiến độ sản xuất",
-      "statsProductionHint": "{overdue} việc trễ hạn · {rework} việc làm lại",
-      "statsFirstPassLabel": "Duyệt lần đầu",
-      "statsAvgHoursLabel": "TB giờ/lượt",
-      "statsAvgHoursValue": "{hours} giờ",
-      "statsChart30dTitle": "Quyết định duyệt 30 ngày gần nhất",
-      "statsChart30dSummary": "Đã duyệt: {approved} · Trả sửa: {rejected}",
-      "statsChartValueLabel": "Lượt duyệt",
-      "statsChartEmpty": "Chưa có quyết định duyệt nào trong 30 ngày gần nhất.",
-      "noGateStages": "Series chưa bật cổng duyệt công đoạn nào.",
-      "emptyPendingTitle": "Chưa có chương chờ duyệt",
-      "emptyPendingAction": "Xem tất cả chương",
-      "emptyAllTitle": "Chưa có chương nào",
-      "emptyAllAction": "Về bàn duyệt cũ",
-      "loadError": "Không tải được danh sách chương."
-    },
+    "openPrototypeBtn": "Xem dạng cuộn",
     "toolbar": {
       "backToChapters": "Danh sách chương",
       "classicDesk": "Bàn duyệt cũ",
@@ -1241,7 +1187,7 @@
     "bible": {
       "loading": "Đang tải Series Bible...",
       "emptyPage": "Không có nhân vật, bối cảnh hay đạo cụ nào được gắn ở Trang {number}.",
-      "emptyNoPage": "Chọn một trang để xem thực thể Series Bible xuất hiện.",
+      "emptyNoPage": "Chọn một trang để xem tài liệu tham chiếu Series Bible xuất hiện.",
       "artistNotesLabel": "Ghi chú vẽ:"
     },
     "rail": {
@@ -1264,7 +1210,7 @@
       "finalCompositeCaption": "Bản ghép sau cùng (kèm chữ)",
       "pencilCaption": "Pencil · Lần #{attempt}",
       "approveBtn": "Duyệt",
-      "approveAndNextBtn": "Duyệt & sang trang chờ tiếp",
+      "approveAndNextBtn": "Duyệt & tiếp",
       "commentBtn": "Góp ý",
       "notStarted": "Chưa bắt đầu",
       "inProgress": "Đang làm",
@@ -1273,10 +1219,43 @@
       "reworkFeedbackTitle": "Góp ý đang cần sửa",
       "balloonCheckWarning": "{count} khung đang chờ kiểm tra bóng thoại (Check Balloon Fit)",
       "balloonCheckBlocker": "Đang chờ kiểm tra bóng thoại (Check Balloon Fit), chưa thể duyệt.",
-      "stageNotAssigned": "Chưa nộp bài ở công đoạn {stage}"
+      "stageNotAssigned": "Chưa nộp bài ở công đoạn {stage}",
+      "stageHasAiBadge": "Bước có AI",
+      "pageAiFinalBadge": "Cờ AI bản cuối",
+      "pageUneditedAiBadge": "AI chưa sửa",
+      "pageUneditedAiTitle": "Phiên bản hiện hành của khung/bước là ảnh AI dùng nguyên chưa tải bản sửa tay.",
+      "basedOnAiBadge": "Dựa trên AI {refs}",
+      "basedOnAiFallback": "Dựa trên AI",
+      "previouslyDownloadedAiBadge": "từng tải AI {refs}",
+      "previouslyDownloadedAiFallback": "từng tải AI",
+      "previouslyDownloadedAiTitle": "Artist từng tải PNG gốc của nháp AI ở bước này và khai báo không dùng ảnh AI đã tải.",
+      "openAiVersionGraphBtn": "Đồ thị AI"
+    },
+    "aiMarks": {
+      "btnLabel": "Dấu AI chờ xác nhận ({count})",
+      "deskBadge": "{count} dấu AI chờ xác nhận",
+      "modalTitle": "Dấu AI chờ xác nhận",
+      "modalEmpty": "Không còn bản AI nào chờ xác nhận trong chương này.",
+      "acknowledgeOne": "Xác nhận",
+      "acknowledgeAll": "Xác nhận tất cả bản AI của chương ({count})",
+      "reopenBtn": "Mở lại để sửa",
+      "reopenReasonLabel": "Lý do mở lại ô (bắt buộc)",
+      "reopenConfirm": "Xác nhận mở lại",
+      "reopenedToast": "Đã mở lại ô để Artist sửa",
+      "acknowledgedToast": "Đã xác nhận {count} bản AI",
+      "conflictBannerTitle": "Chưa thể duyệt cổng vì còn dấu AI ở bước trước chưa xác nhận",
+      "openListLink": "Xem & xác nhận danh sách bản AI của chương",
+      "bulkApproveAiBtn": "Duyệt AI ({count})",
+      "bulkApproveAiSuccess": "Đã duyệt {count} bài AI của chương",
+      "pageLabel": "Trang {number}",
+      "chapterScope": "Cả chương",
+      "artworksCount": "{count} ảnh",
+      "submissionAiMarkedPending": "Qua kèm dấu AI · chờ xác nhận",
+      "submissionAiMarkedReviewed": "Đã xác nhận dấu AI"
     },
     "gateTab": {
       "label": "Duyệt {stage}",
+      "aiHeldSuffix": "AI",
       "finalLabel": "Duyệt {stage} (cuối)",
       "tablistAria": "Cổng duyệt công đoạn"
     },
@@ -1338,6 +1317,56 @@
       "loadingImage": "Đang tải ảnh lần nộp...",
       "noImage": "Chưa có ảnh cho lần nộp này"
     }
-
+  },
+  "queue": {
+    "bibleDefaultTitle": "Mục thiết lập",
+    "bibleDefaultSubtitle": "Bible",
+    "bibleCategorySubtitle": "Bible · {category}",
+    "bibleCategory": {
+      "char": "Nhân vật",
+      "loc": "Bối cảnh",
+      "prop": "Đạo cụ",
+      "term": "Thuật ngữ",
+      "style": "Quy tắc phong cách",
+      "plot": "Sự kiện cốt truyện"
+    },
+    "scriptChapterTitle": "Ch.{chapter} · Kịch bản",
+    "scriptDefaultTitle": "Kịch bản",
+    "scriptDefaultSubtitle": "Chờ duyệt kịch bản",
+    "gridPageTitle": "Ch.{chapter} · {pages}",
+    "gridStageTitle": "Ch.{chapter} · {stage}",
+    "layoutStagePagesSubtitle": "{count} trang phác thảo · {stage} đang chờ bạn duyệt",
+    "layoutPagesSubtitle": "{count} trang phác thảo",
+    "layoutDefaultSubtitle": "Bố cục chờ duyệt",
+    "pageStagePagesSubtitle": "{count} trang · {stage} đang chờ bạn duyệt",
+    "pagePagesSubtitle": "{count} trang chờ duyệt",
+    "pageDefaultSubtitle": "Trang hoàn thiện chờ duyệt",
+    "disputePageTitle": "Ch.{chapter} · Tr.{page}",
+    "disputeChapterTitle": "Ch.{chapter} · Tranh luận",
+    "disputeDefaultSubtitle": "Đang có tranh luận cần giải quyết",
+    "resubmittedTitle": "Ch.{chapter} · Nộp lại",
+    "resubmittedDefaultSubtitle": "Đã sửa theo yêu cầu, chờ bạn kiểm tra lại",
+    "translationTitle": "Ch.{chapter} · {lang}",
+    "translationDefaultSubtitle": "Chờ duyệt bản dịch",
+    "seriesDefaultTitle": "Bộ truyện",
+    "changeRequestOpenTitle": "Ch.{chapter} · Yêu cầu sửa",
+    "waitingFixBy": "Chờ {name} sửa",
+    "waitingFix": "Chờ người nhận sửa"
+  },
+  "changeItemsPicker": {
+    "label": "Khung cần sửa",
+    "panelOption": "Khung {number}",
+    "commentLabel": "Nhận xét khung {number}",
+    "commentPlaceholder": "Khung {number} cần sửa gì?",
+    "loading": "Đang tải khung...",
+    "loadFailed": "Không tải được danh sách khung của trang.",
+    "noPanels": "Ô này không có khung nào để gắn yêu cầu sửa.",
+    "needFrame": "Chọn ít nhất một khung cần sửa.",
+    "needComment": "Nhập nhận xét cho {count} khung còn trống.",
+    "summaryLabel": "Nhận xét chung (không bắt buộc)",
+    "summaryPlaceholder": "Ghi chú chung cho cả lượt trả sửa (không bắt buộc)...",
+    "noFrameSelected": "Chưa chọn khung",
+    "pickFrameOnPage": "Bấm chọn một khung trên trang để gửi yêu cầu sửa.",
+    "draftsWithoutFrame": "{count} vùng khoanh không nằm trên khung nào. Khoanh lại trong một khung."
   }
 }

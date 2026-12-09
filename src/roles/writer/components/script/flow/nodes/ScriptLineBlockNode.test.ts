@@ -169,10 +169,10 @@ describe('ScriptLineBlockNode — gõ kịch bản kiểu WriterSolo', () => {
     expect(activeEl(editor)).toBe('dialogue');
   });
 
-  it('Ctrl+1..8 đổi loại dòng; đổi dòng có chữ thành Trang thì chèn Trang mới, không mất chữ', () => {
+  it('Ctrl+1..7 đổi loại dòng; đổi dòng có chữ thành Trang thì chèn Trang mới, không mất chữ', () => {
     const editor = createEditor([line('action', 'BÙM')]);
     caretAtEndOf(editor, 0);
-    press(editor, 'Mod-8');
+    press(editor, 'Mod-7');
     expect(els(editor)).toEqual(['sfx']);
     press(editor, 'Mod-1');
     expect(els(editor)).toEqual(['sfx', 'page']);
@@ -215,6 +215,22 @@ describe('ScriptLineBlockNode — gõ kịch bản kiểu WriterSolo', () => {
     expect(activeEl(editor)).toBe('dialogue');
   });
 
+  it.each([
+    ['SFX', 'sfx'],
+    ['sfx', 'sfx'],
+    ['Caption', 'action'],
+  ] as const)(
+    'gõ "%s:" trên dòng Lời dẫn thì xoá nhãn, dòng thành %s, không thành nhân vật',
+    (typed, el) => {
+      const editor = createEditor([line('page'), line('panel'), line('action', typed)]);
+      caretAtEndOf(editor, 2);
+      editor.view.someProp('handleTextInput', (f: any) => f(editor.view, 0, 0, ':'));
+      expect(els(editor)).toEqual(['page', 'panel', el]);
+      expect(texts(editor)[2]).toBe('');
+      expect(activeEl(editor)).toBe(el);
+    },
+  );
+
   it('gắn và gỡ mark bibleRef trên dòng action (BIB-16 & 5A)', () => {
     const editor = createEditor([
       line('page'),
@@ -253,7 +269,7 @@ describe('ScriptLineBlockNode — gõ kịch bản kiểu WriterSolo', () => {
       },
     ]);
     caretAtEndOf(editor, 0);
-    press(editor, 'Mod-8'); // đổi sang sfx
+    press(editor, 'Mod-7'); // đổi sang sfx
     expect(els(editor)).toEqual(['sfx']);
     expect(editor.getJSON().content?.[0].attrs?.refId).toBeNull();
   });

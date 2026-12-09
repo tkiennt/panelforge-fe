@@ -1,0 +1,329 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, History, PanelsTopLeft, ScanSearch } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import { Button, Drawer, EmptyState, Tabs, type TabItem } from '@/shared/ui';
+import type {
+  AssetReferenceDto,
+  ImageConsistencyResultDto,
+  PanelDto,
+  VisualDeviationDto,
+} from '@/types/pipeline';
+import { SplitPanelStrip } from './SplitPanelStrip';
+import { ArtworkVersionStrip } from './ArtworkVersionStrip';
+import { ArtistVisualConsistencyPanel } from './ArtistVisualConsistencyPanel';
+import type { PanelArtworkData } from './PanelFrameOverlay';
+
+type PageInspectorTab = 'panels' | 'vision';
+type PanelInspectorTab = 'versions' | 'vision';
+
+export interface ArtistDeskInspectorProps {
+  /** Breakpoint <1280px: mở/đóng Drawer bên phải. */
+  isDrawerOpen: boolean;
+  onCloseDrawer: () => void;
+
+  pageNumber: number;
+  selectedPanelId: string | null;
+  selectedPanelNumber: number | null;
+  onSelectPanel: (panelId: string | null) => void;
+
+  panels: PanelDto[];
+  artworks: Record<string, PanelArtworkData>;
+  canEditArtwork: boolean;
+  canSaveLayout: boolean;
+  isSavingLayout: boolean;
+  saveLayoutLabel: string;
+  flaggedPanelIds?: ReadonlySet<string>;
+  onPreviewArtwork: (preview: { imageUrl: string; title: string }) => void;
+  onRemoveArtwork: (panelId: string, panelNumber: number) => void;
+  onSaveLayout: () => void;
+
+  /** Dữ liệu phiên bản ảnh (hợp nhất ArtworkVersionStrip + Thủ công & Bản chính). */
+  chapterId: string | null;
+  stageArtworks: AssetReferenceDto[];
+  isApprovedCell: boolean;
+  onRestoredVersion: () => Promise<void> | void;
+  onVersionToast: (kind: 'success' | 'error', title: string, desc?: string) => void;
+
+  currentStageId?: string | null;
+  currentStageName?: string | null;
+
+  /** Dữ liệu tab Vision. */
+  visualDeviations: VisualDeviationDto[];
+  selectedPanelForVisionCheck: { id: string; panelNumber: number } | null;
+  selfCheckLoading: boolean;
+  selfCheckResult: ImageConsistencyResultDto | null;
+  selfCheckError: string | null;
+  onSelfCheckPanel?: (panelId: string) => void;
+}
+
+function useIsNarrowViewport(): boolean {
+  const [isNarrow, setIsNarrow] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(max-width: 1279px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 1279px)');
+    const onChange = (e: MediaQueryListEvent) => setIsNarrow(e.matches);
+    setIsNarrow(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  return isNarrow;
+}
+
+const isOpenDeviation = (d: VisualDeviationDto): boolean => {
+  const st = String(d.status);
+  return st !== 'Ignored' && st !== 'Rejected' && st !== 'Resolved';
+};
+
+/**
+ * TASK-429: Cột Inspector bên phải (w-96 cuộn độc lập ở >=1280px, Drawer phải ở <1280px).
+ * - Chưa chọn khung: tab "Khung" + "Vision (n)"
+ * - Đã chọn khung: breadcrumb "Trang N › Khung M" + nút "← Về cả trang" + tab "Phiên bản" / "Vision (n)"
+ */
+export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
+  isDrawerOpen,
+  onCloseDrawer,
+  pageNumber,
+  selectedPanelId,
+  selectedPanelNumber,
+  onSelectPanel,
+  panels,
+  artworks,
+  canEditArtwork,
+  canSaveLayout,
+  isSavingLayout,
+  saveLayoutLabel,
+  flaggedPanelIds,
+  onPreviewArtwork,
+  onRemoveArtwork,
+  onSaveLayout,
+  chapterId,
+  stageArtworks,
+  isApprovedCell,
+  onRestoredVersion,
+  onVersionToast,
+  currentStageId,
+  currentStageName,
+  visualDeviations,
+  selectedPanelForVisionCheck,
+  selfCheckLoading,
+  selfCheckResult,
+  selfCheckError,
+  onSelfCheckPanel,
+}) => {
+  const { t } = useTranslation('artist');
+  const isXlDesktop = !useIsNarrowViewport();
+  const [pageTab, setPageTab] = useState<PageInspectorTab>('panels');
+  const [panelTab, setPanelTab] = useState<PanelInspectorTab>('versions');
+
+  const isPanelMode = Boolean(selectedPanelId);
+
+  const openPageDeviations = useMemo(
+    () => visualDeviations.filter(isOpenDeviation),
+    [visualDeviations],
+  );
+  const openPanelDeviations = useMemo(
+    () =>
+      selectedPanelId
+        ? openPageDeviations.filter((d) => !d.panelId || d.panelId === selectedPanelId)
+        : openPageDeviations,
+    [openPageDeviations, selectedPanelId],
+  );
+
+  const panelVersionsCount = useMemo(() => {
+    if (!selectedPanelId) return 0;
+    const panelList = stageArtworks.filter((v) => v.panelId === selectedPanelId);
+    if (panelList.length > 0) return panelList.length;
+    return stageArtworks.filter((v) => !v.panelId).length;
+  }, [stageArtworks, selectedPanelId]);
+
+  const pageTabs: TabItem[] = useMemo(
+    () => [
+      {
+        id: 'panels',
+        label: t('inspector.tabPanels'),
+        icon: <PanelsTopLeft className='h-4 w-4' aria-hidden='true' />,
+        count: panels.length,
+        testId: 'inspector-tab-panels',
+      },
+      {
+        id: 'vision',
+        label: t('inspector.tabVision'),
+        icon: <ScanSearch className='h-4 w-4' aria-hidden='true' />,
+        count: openPageDeviations.length,
+        testId: 'inspector-tab-vision',
+      },
+    ],
+    [t, panels.length, openPageDeviations.length],
+  );
+
+  const panelTabs: TabItem[] = useMemo(
+    () => [
+      {
+        id: 'versions',
+        label: t('inspector.tabVersions'),
+        icon: <History className='h-4 w-4' aria-hidden='true' />,
+        count: panelVersionsCount,
+        testId: 'inspector-tab-versions',
+      },
+      {
+        id: 'vision',
+        label: t('inspector.tabVision'),
+        icon: <ScanSearch className='h-4 w-4' aria-hidden='true' />,
+        count: openPanelDeviations.length,
+        testId: 'inspector-tab-vision',
+      },
+    ],
+    [t, panelVersionsCount, openPanelDeviations.length],
+  );
+
+  const resolvedPanelNum = selectedPanelNumber ?? 1;
+  const breadcrumbText = t('inspector.breadcrumb', {
+    page: pageNumber,
+    panel: resolvedPanelNum,
+  });
+
+  const inspectorBody = (
+    <div className='flex h-full min-h-0 flex-col bg-studio-paper-pure'>
+      {isPanelMode && (
+        <div className='shrink-0 flex items-center justify-between gap-2 border-b border-head-line bg-head-wash px-3 py-2.5'>
+          <span
+            data-testid='inspector-panel-breadcrumb'
+            className='truncate text-xs font-bold text-studio-ink'
+          >
+            {breadcrumbText}
+          </span>
+          <Button
+            size='sm'
+            className='shrink-0 rounded-md'
+            data-testid='inspector-back-to-page-btn'
+            onClick={() => onSelectPanel(null)}
+            leadingIcon={<ArrowLeft aria-hidden='true' />}
+          >
+            {t('inspector.backToPage')}
+          </Button>
+        </div>
+      )}
+
+      <div className='shrink-0 bg-studio-paper-pure px-2'>
+        {isPanelMode ? (
+          <Tabs
+            aria-label={t('inspector.ariaLabel')}
+            items={panelTabs}
+            value={panelTab}
+            onChange={(id) => setPanelTab(id as PanelInspectorTab)}
+          />
+        ) : (
+          <Tabs
+            aria-label={t('inspector.ariaLabel')}
+            items={pageTabs}
+            value={pageTab}
+            onChange={(id) => setPageTab(id as PageInspectorTab)}
+          />
+        )}
+      </div>
+
+      <div className='min-h-0 flex-1 overflow-y-auto custom-scrollbar'>
+        {!isPanelMode ? (
+          pageTab === 'panels' ? (
+            panels.length > 0 ? (
+              <SplitPanelStrip
+                embedded
+                panels={panels}
+                artworks={artworks}
+                canEdit={canEditArtwork}
+                canSave={canSaveLayout}
+                isSaving={isSavingLayout}
+                saveLabel={saveLayoutLabel}
+                selectedPanelId={selectedPanelId}
+                flaggedPanelIds={flaggedPanelIds}
+                onSelectPanel={onSelectPanel}
+                onPreviewArtwork={onPreviewArtwork}
+                onRemoveArtwork={onRemoveArtwork}
+                onSave={onSaveLayout}
+              />
+            ) : (
+              <div className='p-4'>
+                <EmptyState title={t('inspector.panelsEmpty')} size='sm' />
+              </div>
+            )
+          ) : (
+            <ArtistVisualConsistencyPanel
+              embedded
+              deviations={visualDeviations}
+              panels={panels}
+              selectedPanel={selectedPanelForVisionCheck}
+              selfCheckLoading={selfCheckLoading}
+              selfCheckResult={selfCheckResult}
+              selfCheckError={selfCheckError}
+              onSelfCheckPanel={onSelfCheckPanel}
+              onPreviewArtwork={onPreviewArtwork}
+            />
+          )
+        ) : panelTab === 'versions' ? (
+          chapterId ? (
+            <ArtworkVersionStrip
+              layout='vertical'
+              chapterId={chapterId}
+              versions={stageArtworks}
+              selectedPanelId={selectedPanelId}
+              panels={panels}
+              canRestore={canEditArtwork}
+              isApprovedCell={isApprovedCell}
+              onRestored={onRestoredVersion}
+              onPreviewArtwork={onPreviewArtwork}
+              onToast={onVersionToast}
+            />
+          ) : (
+            <div className='p-4'>
+              <EmptyState title={t('inspector.versionsEmpty')} size='sm' />
+            </div>
+          )
+        ) : (
+          <ArtistVisualConsistencyPanel
+            embedded
+            filterPanelId={selectedPanelId}
+            deviations={visualDeviations}
+            panels={panels}
+            selectedPanel={selectedPanelForVisionCheck}
+            selfCheckLoading={selfCheckLoading}
+            selfCheckResult={selfCheckResult}
+            selfCheckError={selfCheckError}
+            onSelfCheckPanel={onSelfCheckPanel}
+            onPreviewArtwork={onPreviewArtwork}
+          />
+        )}
+      </div>
+    </div>
+  );
+
+  if (isXlDesktop) {
+    return (
+      <aside
+        data-testid='artist-desk-inspector'
+        aria-label={t('inspector.ariaLabel')}
+        className='flex h-full w-96 shrink-0 flex-col overflow-hidden border-l border-studio-line-soft bg-studio-paper-pure'
+      >
+        {inspectorBody}
+      </aside>
+    );
+  }
+
+  return (
+    <Drawer
+      isOpen={isDrawerOpen}
+      onClose={onCloseDrawer}
+      placement='right'
+      size='md'
+      closeLabel={t('inspector.closeDrawer')}
+      title={t('inspector.openDrawerBtn')}
+      data-testid='artist-desk-inspector-drawer'
+    >
+      {inspectorBody}
+    </Drawer>
+  );
+};

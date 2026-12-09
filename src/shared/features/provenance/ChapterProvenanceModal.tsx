@@ -13,7 +13,7 @@ import {
   GitBranch,
   Info,
   Layers,
-  Loader2,
+  Search,
   ShieldCheck,
   Sparkles,
   User,
@@ -33,7 +33,7 @@ import {
   type ProvenanceReportResponse,
   type SceneLite,
 } from '@/services/aiAgents.service';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Badge, CountChip, EmptyState, Modal, Spinner } from '@/shared/ui';
 import {
   EVENT_LABEL,
   canViewProvenanceReport,
@@ -45,6 +45,7 @@ import {
   traceRevision,
 } from './provenanceRules';
 import { PageHistoryPanel } from './PageHistoryPanel';
+import { workRoleLabel } from '@/shared/lib/workDisplay';
 
 type Tab = 'snapshots' | 'provenance' | 'runs' | 'pages';
 type RevisionKindFilter =
@@ -92,7 +93,7 @@ const RUN_STATUS_STYLE: Record<string, string> = {
   Failed: 'text-rose-700 bg-rose-50 border-rose-200',
   Interrupted: 'text-rose-700 bg-rose-50 border-rose-200',
   Running: 'text-indigo-700 bg-indigo-50 border-indigo-200 animate-pulse',
-  Queued: 'text-neutral-700 bg-neutral-50 border-neutral-200',
+  Queued: 'text-stone-700 bg-stone-50 border-stone-200',
 };
 
 const KIND_ROLE_LABEL: Record<string, { role: string; color: string }> = {
@@ -110,7 +111,7 @@ const KIND_ROLE_LABEL: Record<string, { role: string; color: string }> = {
   },
   Artwork: {
     role: 'Artist',
-    color: 'bg-orange-50 text-orange-700 border-orange-200',
+    color: 'bg-studio-accent-soft text-orange-700 border-orange-200',
   },
   Lettering: {
     role: 'Letterer',
@@ -132,9 +133,9 @@ function formatAuthor(val?: unknown): string {
 }
 
 const Loading: React.FC<{ text: string }> = ({ text }) => (
-  <div className='py-16 flex flex-col items-center justify-center text-xs text-stone-500 gap-3'>
-    <div className='w-10 h-10 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center'>
-      <Loader2 className='w-5 h-5 animate-spin text-orange-600' />
+  <div className='py-16 flex flex-col items-center justify-center text-xs text-studio-ink-subtle gap-3'>
+    <div className='w-10 h-10 rounded-2xl bg-studio-accent-soft border border-orange-200 flex items-center justify-center'>
+      <Spinner size='md' tone='current' className='text-orange-600' />
     </div>
     <span className='font-medium'>{text}</span>
   </div>
@@ -146,11 +147,7 @@ const ErrorBox: React.FC<{ text: string }> = ({ text }) => (
   </Alert>
 );
 
-const Empty: React.FC<{ text: string }> = ({ text }) => (
-  <div className='py-14 text-center text-xs text-stone-400 bg-stone-50/50 rounded-2xl border border-dashed border-stone-200'>
-    {text}
-  </div>
-);
+const Empty: React.FC<{ text: string }> = ({ text }) => <EmptyState title={text} />;
 
 const str = (v: unknown): string | undefined =>
   v === null || v === undefined || v === '' ? undefined : String(v);
@@ -319,21 +316,18 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
       size='xl'
       title={t('provenance.modalTitle')}
     >
-      <div className='bg-white border border-stone-200/90 rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]'>
+      <div className='bg-studio-paper-pure border border-studio-line-soft/90 rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]'>
         {/* Header */}
-        <div className='px-5 py-4 bg-gradient-to-r from-[#FAF8F5] via-[#FFFDF9] to-[#FAF8F5] border-b border-stone-200 flex items-center justify-between'>
+        <div className='px-5 py-4 bg-gradient-to-r from-[#FAF8F5] via-[#FFFDF9] to-[#FAF8F5] border-b border-studio-line-soft flex items-center justify-between'>
           <div className='flex items-center gap-3'>
             <div className='w-9 h-9 rounded-xl bg-orange-100/80 text-orange-700 border border-orange-200 flex items-center justify-center shadow-xs'>
               <GitBranch className='w-4.5 h-4.5' />
             </div>
             <div>
               <div className='flex items-center gap-2'>
-                <h3 className='font-bold text-sm text-stone-900'>{t('provenance.modalTitle')}</h3>
-                <span className='px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100/70 text-orange-800 border border-orange-200'>
-                  CF4
-                </span>
+                <h3 className='font-bold text-sm text-studio-ink'>{t('provenance.modalTitle')}</h3>
               </div>
-              <p className='text-xs text-stone-500 font-medium'>
+              <p className='text-xs text-studio-ink-subtle font-medium'>
                 {chapterNumber === undefined
                   ? t('provenance.currentChapter')
                   : t('provenance.chapterHeader', {
@@ -347,7 +341,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
             type='button'
             onClick={onClose}
             aria-label={t('provenance.closeLabel')}
-            className='w-8 h-8 rounded-xl hover:bg-stone-100 text-stone-400 hover:text-stone-700 transition-colors flex items-center justify-center cursor-pointer'
+            className='w-8 h-8 rounded-xl hover:bg-studio-hover text-studio-ink-faint hover:text-studio-ink-muted transition-colors flex items-center justify-center cursor-pointer'
           >
             <X className='w-4 h-4' />
           </button>
@@ -356,7 +350,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
         {/* Tab Navigation */}
         <div
           role='tablist'
-          className='px-5 pt-2.5 flex gap-2 border-b border-stone-200 bg-stone-50/40'
+          className='px-5 pt-2.5 flex gap-2 border-b border-studio-line-soft bg-studio-paper-warm/40'
         >
           {tabs.map((tabItem) => {
             const isActive = tab === tabItem.key;
@@ -369,22 +363,16 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                 onClick={() => setTab(tabItem.key)}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer ${
                   isActive
-                    ? 'border-orange-500 text-orange-700 bg-white shadow-2xs'
-                    : 'border-transparent text-stone-500 hover:text-stone-800 hover:bg-white/60'
+                    ? 'border-orange-500 text-orange-700 bg-studio-paper-pure shadow-2xs'
+                    : 'border-transparent text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-paper-pure/60'
                 }`}
               >
                 {tabItem.icon}
                 <span>{tabItem.label}</span>
                 {tabItem.badgeCount !== undefined && tabItem.badgeCount > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-xs font-mono ${
-                      isActive
-                        ? 'bg-orange-100 text-orange-800 font-bold'
-                        : 'bg-stone-200/70 text-stone-600'
-                    }`}
-                  >
+                  <CountChip className='font-mono'>
                     {tabItem.badgeCount}
-                  </span>
+                  </CountChip>
                 )}
               </button>
             );
@@ -411,26 +399,26 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         onClick={() => setSelectedSnap(s.id)}
                         className={`w-full text-left p-3 rounded-xl border text-xs transition-all cursor-pointer shadow-soft-xs ${
                           selectedSnap === s.id
-                            ? 'border-orange-400 bg-orange-50/60 ring-2 ring-orange-200/50'
-                            : 'border-stone-200 bg-[#FAF8F5] hover:border-stone-300 hover:bg-white'
+                            ? 'border-orange-400 bg-studio-accent-soft/60 ring-2 ring-orange-200/50'
+                            : 'border-studio-line-soft bg-studio-paper-warm hover:border-studio-line hover:bg-studio-paper-pure'
                         }`}
                       >
                         <div className='flex items-center justify-between gap-1'>
-                          <span className='font-bold text-stone-900'>
+                          <span className='font-bold text-studio-ink'>
                             {t('provenance.snapshots.itemTitle', { number: s.snapshotNumber })}
                           </span>
                           {s.isLatest && (
-                            <span className='text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'>
+                            <span className='text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
                               {t('provenance.snapshots.latestBadge')}
                             </span>
                           )}
                         </div>
-                        <div className='text-xs text-stone-500 mt-1 flex items-center gap-1.5'>
-                          <Clock className='w-3 h-3 text-stone-400' />
+                        <div className='text-xs text-studio-ink-subtle mt-1 flex items-center gap-1.5'>
+                          <Clock className='w-3 h-3 text-studio-ink-faint' />
                           <span>{formatDateTime(s.createdAt)}</span>
                         </div>
-                        <div className='text-xs text-stone-600 font-medium mt-0.5 flex items-center gap-1.5'>
-                          <User className='w-3 h-3 text-stone-400' />
+                        <div className='text-xs text-studio-ink-muted font-medium mt-0.5 flex items-center gap-1.5'>
+                          <User className='w-3 h-3 text-studio-ink-faint' />
                           <span>{s.createdByName || 'Producer'}</span>
                         </div>
                       </button>
@@ -464,38 +452,38 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         </span>
                       </div>
 
-                      <div className='grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-xl border border-stone-200 bg-[#FAF8F5]'>
+                      <div className='grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-xl border border-studio-line-soft bg-studio-paper-warm'>
                         <div>
-                          <span className='text-xs uppercase font-bold text-stone-400 tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
                             {t('provenance.snapshots.versionLabel')}
                           </span>
-                          <p className='text-xs font-bold text-stone-800 mt-0.5'>
+                          <p className='text-xs font-bold text-studio-ink mt-0.5'>
                             v.{snapDetail.snapshot.chapterVersion}
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-stone-400 tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
                             {t('provenance.snapshots.hashManifestLabel')}
                           </span>
-                          <p className='text-xs font-mono font-bold text-stone-800 mt-0.5'>
+                          <p className='text-xs font-mono font-bold text-studio-ink mt-0.5'>
                             {shortHash(snapDetail.snapshot.manifestHash, 14)}
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-stone-400 tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
                             {t('provenance.snapshots.scriptRevisionsLabel')}
                           </span>
-                          <p className='text-xs font-bold text-stone-800 mt-0.5'>
+                          <p className='text-xs font-bold text-studio-ink mt-0.5'>
                             {t('provenance.snapshots.sceneVersionsCount', {
                               count: snapDetail.manifest.scriptRevisionIds.length,
                             })}
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-stone-400 tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
                             {t('provenance.snapshots.effectiveBibleLabel')}
                           </span>
-                          <p className='text-xs font-bold text-stone-800 mt-0.5'>
+                          <p className='text-xs font-bold text-studio-ink mt-0.5'>
                             {t('provenance.snapshots.lockedItemsCount', {
                               count: snapDetail.manifest.bibleRevisionIds.length,
                             })}
@@ -503,9 +491,9 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         </div>
                       </div>
 
-                      <div className='border border-stone-200 rounded-xl overflow-hidden bg-white shadow-soft-xs'>
+                      <div className='border border-studio-line-soft rounded-xl overflow-hidden bg-studio-paper-pure shadow-soft-xs'>
                         <table className='w-full text-xs'>
-                          <thead className='bg-stone-50 border-b border-stone-200 text-stone-600'>
+                          <thead className='bg-studio-paper-warm border-b border-studio-line-soft text-studio-ink-muted'>
                             <tr>
                               <th className='text-left px-3 py-2.5 font-semibold'>
                                 {t('provenance.snapshots.colPage')}
@@ -518,15 +506,15 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                               </th>
                             </tr>
                           </thead>
-                          <tbody className='divide-y divide-stone-100'>
+                          <tbody className='divide-y divide-studio-line-soft'>
                             {snapDetail.manifest.pages.map((p) => (
-                              <tr key={p.pageId} className='hover:bg-stone-50/50'>
-                                <td className='px-3 py-2.5 font-bold text-stone-800'>
+                              <tr key={p.pageId} className='hover:bg-studio-paper-warm/50'>
+                                <td className='px-3 py-2.5 font-bold text-studio-ink'>
                                   {t('provenance.snapshots.pageNumber', { number: p.pageNumber })}
                                 </td>
                                 <td className='px-3 py-2.5 font-mono text-xs'>
                                   {p.artworkSha256 ? (
-                                    <span className='text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded'>
+                                    <span className='text-studio-ink-muted bg-studio-hover px-1.5 py-0.5 rounded'>
                                       {shortHash(p.artworkSha256, 16)}
                                     </span>
                                   ) : (
@@ -535,7 +523,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     </span>
                                   )}
                                 </td>
-                                <td className='px-3 py-2.5 text-stone-600'>
+                                <td className='px-3 py-2.5 text-studio-ink-muted'>
                                   {p.canvasStreamVersion < 0
                                     ? '—'
                                     : `Stream v.${p.canvasStreamVersion}`}
@@ -555,16 +543,16 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
           {tab === 'provenance' && (
             <div className='space-y-4'>
               {/* Scope & Role Context Explanation */}
-              <div className='flex items-center justify-between gap-3 flex-wrap bg-stone-50/70 p-3 rounded-xl border border-stone-200'>
+              <div className='flex items-center justify-between gap-3 flex-wrap bg-studio-paper-warm/70 p-3 rounded-xl border border-studio-line-soft'>
                 <div className='flex items-center gap-2 text-xs'>
-                  <label htmlFor='prov-scene' className='font-semibold text-stone-700'>
+                  <label htmlFor='prov-scene' className='font-semibold text-studio-ink-muted'>
                     {t('provenance.report.scopeLabel')}
                   </label>
                   <select
                     id='prov-scene'
                     value={sceneId}
                     onChange={(e) => setSceneId(e.target.value)}
-                    className='border border-stone-300 rounded-lg px-2.5 py-1 bg-white text-xs font-medium text-stone-800 cursor-pointer shadow-2xs'
+                    className='border border-studio-line rounded-lg px-2.5 py-1 bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer shadow-2xs'
                   >
                     <option value=''>{t('provenance.report.wholeChapter')}</option>
                     {scenes.map((s) => (
@@ -578,7 +566,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
 
                 {/* Filter chips for revision kinds */}
                 <div className='flex items-center gap-1.5 text-xs flex-wrap'>
-                  <span className='text-stone-500 font-medium text-xs'>
+                  <span className='text-studio-ink-subtle font-medium text-xs'>
                     {t('provenance.report.filterByRole')}
                   </span>
                   {(
@@ -598,8 +586,8 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                       onClick={() => setKindFilter(f.key)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
                         kindFilter === f.key
-                          ? 'bg-orange-50 border-orange-300 text-orange-800 shadow-2xs'
-                          : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
+                          ? 'bg-studio-accent-soft border-studio-accent-border text-orange-800 shadow-2xs'
+                          : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
                       }`}
                     >
                       {f.label}
@@ -616,10 +604,14 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     <Info className='w-4 h-4 text-amber-600 shrink-0 mt-0.5' />
                     <div>
                       <span className='font-bold'>{t('provenance.report.stageBannerTitle')}</span>{' '}
-                      {t('provenance.report.stageBannerPart1')} <b>Writer</b>
-                      {t('provenance.report.stageBannerPart2')} <b>Artist</b>{' '}
-                      {t('provenance.report.stageBannerPart3')} <b>Letterer</b>{' '}
-                      {t('provenance.report.stageBannerPart4')} <b>Editor</b>{' '}
+                      {t('provenance.report.stageBannerPart1')}{' '}
+                      <b>{workRoleLabel('WRITER', lang)}</b>
+                      {t('provenance.report.stageBannerPart2')}{' '}
+                      <b>{workRoleLabel('ARTIST', lang)}</b>{' '}
+                      {t('provenance.report.stageBannerPart3')}{' '}
+                      <b>{workRoleLabel('LETTERER', lang)}</b>{' '}
+                      {t('provenance.report.stageBannerPart4')}{' '}
+                      <b>{workRoleLabel('EDITOR', lang)}</b>{' '}
                       {t('provenance.report.stageBannerPart5')}
                     </div>
                   </div>
@@ -691,25 +683,25 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         key={i}
                         className={`p-3 rounded-xl border ${stat.bg} shadow-soft-xs flex flex-col justify-between`}
                       >
-                        <div className='flex items-center justify-between text-stone-500'>
+                        <div className='flex items-center justify-between text-studio-ink-subtle'>
                           <span className='text-xs uppercase font-bold tracking-wider'>
                             {stat.label}
                           </span>
                           {stat.icon}
                         </div>
-                        <div className='text-base font-bold text-stone-900 mt-1'>{stat.value}</div>
+                        <div className='text-base font-bold text-studio-ink mt-1'>{stat.value}</div>
                       </div>
                     ))}
                   </div>
 
                   {/* Truy vết một revision (BR-10) */}
-                  <section className='p-4 rounded-xl border border-stone-200 bg-white space-y-3 shadow-soft-xs'>
-                    <div className='flex items-center justify-between gap-2 flex-wrap border-b border-stone-100 pb-3'>
+                  <section className='p-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-3 shadow-soft-xs'>
+                    <div className='flex items-center justify-between gap-2 flex-wrap border-b border-studio-line-soft pb-3'>
                       <div className='flex items-center gap-2'>
                         <div className='w-6 h-6 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-xs'>
-                          🔍
+                          <Search className='w-3.5 h-3.5' />
                         </div>
-                        <h4 className='text-xs font-bold text-stone-900'>
+                        <h4 className='text-xs font-bold text-studio-ink'>
                           {t('provenance.report.traceTitle')}
                         </h4>
                       </div>
@@ -718,7 +710,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         aria-label={t('provenance.report.selectRevisionAria')}
                         value={activeTraceId}
                         onChange={(e) => setTraceId(e.target.value)}
-                        className='text-xs border border-stone-300 rounded-lg px-2.5 py-1.5 bg-white font-medium text-stone-800 max-w-full md:max-w-md cursor-pointer shadow-2xs'
+                        className='text-xs border border-studio-line rounded-lg px-2.5 py-1.5 bg-studio-paper-pure font-medium text-studio-ink max-w-full md:max-w-md cursor-pointer shadow-2xs'
                       >
                         {filteredRevisions.length === 0 ? (
                           <option value=''>{t('provenance.report.noMatchingRevisions')}</option>
@@ -738,31 +730,31 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     </div>
 
                     {!trace ? (
-                      <p className='text-xs text-stone-400 py-3 text-center'>
+                      <p className='text-xs text-studio-ink-faint py-3 text-center'>
                         {t('provenance.report.noRevisionsInScope')}
                       </p>
                     ) : (
                       <div className='space-y-3 pt-1'>
                         {/* Status Bar of selected Revision */}
-                        <div className='flex items-center justify-between gap-2 flex-wrap bg-[#FAF8F5] p-2.5 rounded-xl border border-stone-200'>
+                        <div className='flex items-center justify-between gap-2 flex-wrap bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft'>
                           <div className='flex items-center gap-2'>
                             {trace.origin === 'AI' ? (
-                              <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-xs font-semibold'>
+                              <Badge tone='ai' size='sm'>
                                 <Bot className='w-3.5 h-3.5' /> {t('provenance.report.originAi')}
-                              </span>
+                              </Badge>
                             ) : (
-                              <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold'>
+                              <Badge tone='success' size='sm'>
                                 <User className='w-3.5 h-3.5' />{' '}
                                 {t('provenance.report.originHuman')}
-                              </span>
+                              </Badge>
                             )}
-                            <span className='text-xs font-bold text-stone-800'>
+                            <span className='text-xs font-bold text-studio-ink'>
                               v{String(detail(trace.revision, 'versionNumber') ?? '')} •{' '}
                               {trace.revision.summary}
                             </span>
                           </div>
-                          <div className='flex items-center gap-1 text-xs text-stone-500 font-mono'>
-                            <Clock className='w-3 h-3 text-stone-400' />
+                          <div className='flex items-center gap-1 text-xs text-studio-ink-subtle font-mono'>
+                            <Clock className='w-3 h-3 text-studio-ink-faint' />
                             <span>{formatDateTime(trace.revision.timestamp)}</span>
                           </div>
                         </div>
@@ -770,43 +762,43 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         {/* Visual Step-by-Step Lineage Flow */}
                         <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-xs'>
                           {/* Left Column: AI Genesis */}
-                          <div className='p-3 rounded-xl border border-stone-200 bg-[#FCFBF9] space-y-2'>
-                            <span className='text-xs uppercase font-bold text-stone-400 tracking-wider flex items-center gap-1'>
+                          <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider flex items-center gap-1'>
                               <Bot className='w-3 h-3' /> {t('provenance.report.aiGenesisTitle')}
                             </span>
                             {trace.run ? (
                               <div className='space-y-1.5'>
                                 <div className='flex justify-between'>
-                                  <span className='text-stone-500'>
+                                  <span className='text-studio-ink-subtle'>
                                     {t('provenance.report.workflowLabel')}
                                   </span>
-                                  <span className='font-bold text-stone-800'>
+                                  <span className='font-bold text-studio-ink'>
                                     {str(detail(trace.run, 'workflowType'))}
                                   </span>
                                 </div>
                                 <div className='flex justify-between'>
-                                  <span className='text-stone-500'>
+                                  <span className='text-studio-ink-subtle'>
                                     {t('provenance.report.aiModelLabel')}
                                   </span>
-                                  <span className='font-medium text-stone-800'>
+                                  <span className='font-medium text-studio-ink'>
                                     {str(detail(trace.run, 'provider'))} •{' '}
                                     {str(detail(trace.run, 'model'))}
                                   </span>
                                 </div>
                                 <div className='flex justify-between'>
-                                  <span className='text-stone-500'>
+                                  <span className='text-studio-ink-subtle'>
                                     {t('provenance.report.requestedByLabel')}
                                   </span>
-                                  <span className='font-medium text-stone-800'>
+                                  <span className='font-medium text-studio-ink'>
                                     {str(detail(trace.run, 'requestedBy'))}
                                   </span>
                                 </div>
                                 {trace.step && (
                                   <div className='flex justify-between'>
-                                    <span className='text-stone-500'>
+                                    <span className='text-studio-ink-subtle'>
                                       {t('provenance.report.agentPromptLabel')}
                                     </span>
-                                    <span className='font-mono text-stone-700 text-xs'>
+                                    <span className='font-mono text-studio-ink-muted text-xs'>
                                       {str(detail(trace.step, 'agent'))} (
                                       {str(detail(trace.step, 'promptRef')) ?? '—'})
                                     </span>
@@ -814,15 +806,15 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                 )}
                               </div>
                             ) : (
-                              <p className='text-xs text-stone-400 italic'>
+                              <p className='text-xs text-studio-ink-faint italic'>
                                 {t('provenance.report.manualRevisionNote')}
                               </p>
                             )}
                           </div>
 
                           {/* Right Column: Human Review & Decision */}
-                          <div className='p-3 rounded-xl border border-stone-200 bg-[#FCFBF9] space-y-2'>
-                            <span className='text-xs uppercase font-bold text-stone-400 tracking-wider flex items-center gap-1'>
+                          <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider flex items-center gap-1'>
                               <UserCheck className='w-3 h-3' />{' '}
                               {t('provenance.report.reviewRightsTitle')}
                             </span>
@@ -830,15 +822,15 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                               {trace.decision ? (
                                 <>
                                   <div className='flex justify-between'>
-                                    <span className='text-stone-500'>
+                                    <span className='text-studio-ink-subtle'>
                                       {t('provenance.report.decidedByLabel')}
                                     </span>
-                                    <span className='font-bold text-stone-800'>
+                                    <span className='font-bold text-studio-ink'>
                                       {str(detail(trace.decision, 'decidedBy'))}
                                     </span>
                                   </div>
                                   <div className='flex justify-between'>
-                                    <span className='text-stone-500'>
+                                    <span className='text-studio-ink-subtle'>
                                       {t('provenance.report.decisionLabel')}
                                     </span>
                                     <span className='font-bold text-emerald-700'>
@@ -846,46 +838,46 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     </span>
                                   </div>
                                   <div className='flex justify-between'>
-                                    <span className='text-stone-500'>
+                                    <span className='text-studio-ink-subtle'>
                                       {t('provenance.report.modificationLevelLabel')}
                                     </span>
-                                    <span className='font-medium text-stone-800'>
+                                    <span className='font-medium text-studio-ink'>
                                       {str(detail(trace.decision, 'modificationLevel')) ?? 'None'}
                                     </span>
                                   </div>
                                 </>
                               ) : null}
                               <div className='flex justify-between'>
-                                <span className='text-stone-500'>
+                                <span className='text-studio-ink-subtle'>
                                   {t('provenance.report.createdByLabel')}
                                 </span>
-                                <span className='font-bold text-stone-800'>
+                                <span className='font-bold text-studio-ink'>
                                   {formatAuthor(detail(trace.revision, 'createdBy'))}
                                 </span>
                               </div>
                               {detail(trace.revision, 'role') != null && (
                                 <div className='flex justify-between'>
-                                  <span className='text-stone-500'>
+                                  <span className='text-studio-ink-subtle'>
                                     {t('provenance.report.roleLabel')}
                                   </span>
-                                  <span className='font-semibold text-stone-800'>
+                                  <span className='font-semibold text-studio-ink'>
                                     {String(detail(trace.revision, 'role'))}
                                   </span>
                                 </div>
                               )}
                               <div className='flex justify-between'>
-                                <span className='text-stone-500'>
+                                <span className='text-studio-ink-subtle'>
                                   {t('provenance.report.packagedInLabel')}
                                 </span>
-                                <span className='font-semibold text-stone-800'>
+                                <span className='font-semibold text-studio-ink'>
                                   {trace.snapshots.length > 0
                                     ? trace.snapshots.map((s) => s.summary).join(', ')
                                     : t('provenance.report.notInSnapshot')}
                                 </span>
                               </div>
                               {trace.previousVersion && (
-                                <div className='flex justify-between items-center pt-1 border-t border-stone-100'>
-                                  <span className='text-stone-500'>
+                                <div className='flex justify-between items-center pt-1 border-t border-studio-line-soft'>
+                                  <span className='text-studio-ink-subtle'>
                                     {t('provenance.report.previousVersionLabel')}
                                   </span>
                                   <button
@@ -903,26 +895,26 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                   Record<string, unknown> | undefined;
                                 if (!prod) return null;
                                 return (
-                                  <div className='pt-2 mt-2 border-t border-stone-200/80 space-y-1.5'>
-                                    <span className='text-xs uppercase font-bold text-stone-400 tracking-wider'>
+                                  <div className='pt-2 mt-2 border-t border-studio-line-soft/80 space-y-1.5'>
+                                    <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
                                       {t('provenance.report.executionDetailsTitle')}
                                     </span>
                                     {prod.stage != null && (
                                       <div className='flex justify-between'>
-                                        <span className='text-stone-500'>
+                                        <span className='text-studio-ink-subtle'>
                                           {t('provenance.report.stageLabel')}
                                         </span>
-                                        <span className='font-semibold text-stone-800'>
+                                        <span className='font-semibold text-studio-ink'>
                                           {String(prod.stage)}
                                         </span>
                                       </div>
                                     )}
                                     {prod.pageNumber != null && (
                                       <div className='flex justify-between'>
-                                        <span className='text-stone-500'>
+                                        <span className='text-studio-ink-subtle'>
                                           {t('provenance.report.locationLabel')}
                                         </span>
-                                        <span className='font-semibold text-stone-800'>
+                                        <span className='font-semibold text-studio-ink'>
                                           {t('provenance.report.pageLabel', {
                                             number: String(prod.pageNumber),
                                           })}
@@ -932,11 +924,11 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     )}
                                     {prod.fileName != null && (
                                       <div className='flex justify-between'>
-                                        <span className='text-stone-500'>
+                                        <span className='text-studio-ink-subtle'>
                                           {t('provenance.report.imageFileLabel')}
                                         </span>
                                         <span
-                                          className='font-mono text-stone-800 truncate max-w-[180px]'
+                                          className='font-mono text-studio-ink truncate max-w-[180px]'
                                           title={String(prod.fileName)}
                                         >
                                           {String(prod.fileName)}
@@ -945,10 +937,10 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     )}
                                     {prod.action != null && (
                                       <div className='flex justify-between'>
-                                        <span className='text-stone-500'>
+                                        <span className='text-studio-ink-subtle'>
                                           {t('provenance.report.actionLabel')}
                                         </span>
-                                        <span className='font-medium text-stone-800'>
+                                        <span className='font-medium text-studio-ink'>
                                           {String(prod.action)}
                                           {Number(prod.count) > 1
                                             ? t('provenance.report.timesCount', {
@@ -960,10 +952,10 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     )}
                                     {prod.status != null && (
                                       <div className='flex justify-between'>
-                                        <span className='text-stone-500'>
+                                        <span className='text-studio-ink-subtle'>
                                           {t('provenance.report.reviewStatusLabel')}
                                         </span>
-                                        <span className='font-bold text-stone-800'>
+                                        <span className='font-bold text-studio-ink'>
                                           {String(prod.status)}
                                         </span>
                                       </div>
@@ -971,11 +963,11 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     {prod.decisionComment != null &&
                                       String(prod.decisionComment).trim() !== '' && (
                                         <div className='flex justify-between'>
-                                          <span className='text-stone-500'>
+                                          <span className='text-studio-ink-subtle'>
                                             {t('provenance.report.commentLabel')}
                                           </span>
                                           <span
-                                            className='text-stone-700 italic truncate max-w-[180px]'
+                                            className='text-studio-ink-muted italic truncate max-w-[180px]'
                                             title={String(prod.decisionComment)}
                                           >
                                             "{String(prod.decisionComment)}"
@@ -993,15 +985,15 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                   </section>
 
                   {/* Dòng thời gian trực quan (Interactive Timeline) */}
-                  <section className='p-4 rounded-xl border border-stone-200 bg-white space-y-3 shadow-soft-xs'>
-                    <div className='flex items-center justify-between border-b border-stone-100 pb-2.5'>
+                  <section className='p-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-3 shadow-soft-xs'>
+                    <div className='flex items-center justify-between border-b border-studio-line-soft pb-2.5'>
                       <div className='flex items-center gap-2'>
                         <Clock className='w-4 h-4 text-orange-600' />
-                        <h4 className='text-xs font-bold text-stone-900'>
+                        <h4 className='text-xs font-bold text-studio-ink'>
                           {t('provenance.report.timelineTitle')}
                         </h4>
                       </div>
-                      <span className='text-xs text-stone-400 font-mono'>
+                      <span className='text-xs text-studio-ink-faint font-mono'>
                         {t('provenance.report.eventsRecorded', { count: report.timeline.length })}
                       </span>
                     </div>
@@ -1009,7 +1001,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     {report.timeline.length === 0 ? (
                       <Empty text={t('provenance.report.noEvents')} />
                     ) : (
-                      <ol className='relative pl-6 space-y-3 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-stone-200'>
+                      <ol className='relative pl-6 space-y-3 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-studio-track'>
                         {report.timeline.map((ev, i) => {
                           const tone = TONE_CLASSES[eventTone(ev.eventType)];
                           const isExpanded = !!expandedTimeline[i];
@@ -1028,18 +1020,18 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                               <span
                                 className={`absolute -left-[22px] top-1.5 w-3 h-3 rounded-full border-2 border-white ring-2 ${tone.dot}`}
                               />
-                              <div className='p-2.5 rounded-xl border border-stone-200/80 bg-[#FAF8F5]/60 hover:bg-white hover:border-stone-300 transition-colors shadow-2xs'>
+                              <div className='p-2.5 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm/60 hover:bg-studio-paper-pure hover:border-studio-line transition-colors shadow-2xs'>
                                 <div className='flex items-center justify-between gap-2 text-xs mb-1'>
                                   <span
                                     className={`font-bold px-2 py-0.5 rounded-full border ${tone.badge}`}
                                   >
                                     {EVENT_LABEL[ev.eventType] ?? ev.eventType}
                                   </span>
-                                  <span className='text-stone-400 font-mono'>
+                                  <span className='text-studio-ink-faint font-mono'>
                                     {formatDateTime(ev.timestamp)}
                                   </span>
                                 </div>
-                                <p className='text-xs text-stone-800 leading-relaxed font-normal whitespace-pre-line'>
+                                <p className='text-xs text-studio-ink leading-relaxed font-normal whitespace-pre-line'>
                                   {previewSummary}
                                 </p>
                                 {isLong && (
@@ -1086,7 +1078,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
               <Empty text={t('provenance.runs.empty')} />
             ) : (
               <div className='space-y-3'>
-                <div className='flex items-center justify-between text-xs text-stone-500 font-medium px-1'>
+                <div className='flex items-center justify-between text-xs text-studio-ink-subtle font-medium px-1'>
                   <span>{t('provenance.runs.listHeader', { total: runsTotal })}</span>
                 </div>
                 {runs.map((r) => {
@@ -1099,35 +1091,40 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                   return (
                     <div
                       key={r.id}
-                      className='p-4 rounded-2xl border border-stone-200/90 bg-[#FAF8F5] hover:bg-white hover:border-stone-300 transition-all space-y-2.5 shadow-soft-xs'
+                      className='p-4 rounded-2xl border border-studio-line-soft/90 bg-studio-paper-warm hover:bg-studio-paper-pure hover:border-studio-line transition-all space-y-2.5 shadow-soft-xs'
                     >
                       <div className='flex items-center justify-between gap-2 flex-wrap'>
                         <div className='flex items-center gap-2 flex-wrap'>
-                          <span
-                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full border shadow-2xs ${
-                              RUN_STATUS_STYLE[r.status] ?? RUN_STATUS_STYLE.Queued
-                            }`}
+                          <Badge
+                            size='sm'
+                            tone={
+                              r.status === 'Failed'
+                                ? 'danger'
+                                : r.status === 'Completed'
+                                  ? 'success'
+                                  : 'info'
+                            }
                           >
                             {r.status}
-                          </span>
-                          <span className='text-xs font-bold text-stone-900 bg-white px-2 py-0.5 rounded-md border border-stone-200'>
+                          </Badge>
+                          <span className='text-xs font-semibold text-studio-ink-muted'>
                             {r.workflowType}
                           </span>
-                          <span className='text-xs text-stone-500 font-mono flex items-center gap-1'>
+                          <span className='text-xs text-studio-ink-subtle font-mono flex items-center gap-1'>
                             <span>{r.provider}</span>
-                            <span className='text-stone-300'>•</span>
-                            <span className='text-stone-700 font-medium'>{r.model}</span>
+                            <span className='text-studio-ink-faint'>•</span>
+                            <span className='text-studio-ink-muted font-medium'>{r.model}</span>
                           </span>
                         </div>
-                        <span className='text-xs text-stone-400 font-mono flex items-center gap-1'>
-                          <Clock className='w-3 h-3 text-stone-300' />
+                        <span className='text-xs text-studio-ink-faint font-mono flex items-center gap-1'>
+                          <Clock className='w-3 h-3 text-studio-ink-faint' />
                           <span>{formatDateTime(r.createdAt)}</span>
                         </span>
                       </div>
 
                       {/* Brief content block without line-clamp vertical clipping */}
-                      <div className='bg-white/90 p-3 rounded-xl border border-stone-200/70 shadow-2xs space-y-1.5'>
-                        <p className='text-xs text-stone-800 font-normal leading-relaxed whitespace-pre-line break-words'>
+                      <div className='bg-studio-paper-pure/90 p-3 rounded-xl border border-studio-line-soft/70 shadow-2xs space-y-1.5'>
+                        <p className='text-xs text-studio-ink font-normal leading-relaxed whitespace-pre-line break-words'>
                           {displayText}
                         </p>
                         {isLong && (
@@ -1155,25 +1152,24 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         )}
                       </div>
 
-                      <div className='flex items-center gap-2.5 text-xs text-stone-600 font-medium flex-wrap pt-0.5'>
-                        <span className='bg-stone-100/80 px-2.5 py-0.5 rounded-full text-stone-700 border border-stone-200/60'>
-                          {t('provenance.runs.stepsCount', { count: r.stepCount })}
-                        </span>
-                        <span className='bg-stone-100/80 px-2.5 py-0.5 rounded-full text-stone-700 border border-stone-200/60'>
-                          {t('provenance.runs.suggestionsCount', { count: r.suggestionCount })}
-                        </span>
-                        <span className='inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200'>
-                          <CheckCircle2 className='w-3 h-3' />{' '}
-                          {t('provenance.runs.acceptedCount', { count: r.acceptedCount })}
-                        </span>
-                        <span className='text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200'>
-                          {t('provenance.runs.rejectedCount', { count: r.rejectedCount })}
+                      <div className='flex items-center gap-2 text-xs text-studio-ink-muted font-medium flex-wrap pt-0.5'>
+                        <span>
+                          {t('provenance.runs.stepsCount', { count: r.stepCount })} ·{' '}
+                          {t('provenance.runs.suggestionsCount', { count: r.suggestionCount })} ·{' '}
+                          <span className='text-emerald-700'>
+                            {t('provenance.runs.acceptedCount', { count: r.acceptedCount })}
+                          </span>{' '}
+                          ·{' '}
+                          <span className='text-rose-700'>
+                            {t('provenance.runs.rejectedCount', { count: r.rejectedCount })}
+                          </span>
                         </span>
                         {r.errorCode && (
-                          <span className='inline-flex items-center gap-1 text-xs text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200 font-mono font-semibold'>
-                            <AlertTriangle className='w-3 h-3 text-rose-500' />
-                            <span>{t('provenance.runs.errorCode', { code: r.errorCode })}</span>
-                          </span>
+                          <Badge tone='danger' size='sm' icon={<AlertTriangle aria-hidden='true' />}>
+                            <span className='font-mono'>
+                              {t('provenance.runs.errorCode', { code: r.errorCode })}
+                            </span>
+                          </Badge>
                         )}
                       </div>
                     </div>
@@ -1184,7 +1180,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className='p-3.5 bg-gradient-to-r from-[#FAF8F5] via-[#FFFDF9] to-[#FAF8F5] border-t border-stone-200 flex justify-end'>
+        <div className='p-3.5 bg-gradient-to-r from-[#FAF8F5] via-[#FFFDF9] to-[#FAF8F5] border-t border-studio-line-soft flex justify-end'>
           <button
             type='button'
             onClick={onClose}

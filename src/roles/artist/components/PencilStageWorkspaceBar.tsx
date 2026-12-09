@@ -8,10 +8,10 @@ import {
   Upload,
   CheckCircle2,
   BookmarkCheck,
-  Loader2,
   SlidersHorizontal,
 } from 'lucide-react';
 import { BibleEntryDto } from '@/services/bible.service';
+import { Spinner } from '@/shared/ui';
 
 interface Props {
   onlyUploadButton?: boolean;
@@ -96,7 +96,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
           }`}
         >
           {isUploading ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin' />
+            <Spinner size='sm' tone='current' />
           ) : hasPencilArtwork ? (
             <CheckCircle2 className='w-3.5 h-3.5 text-amber-700' />
           ) : (
@@ -116,7 +116,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
         {/* =========================================================================
           REFERENCE TOOLS: STORYBOARD OVERLAY
          ========================================================================= */}
-        <div className='flex items-center gap-1 bg-[#F3EFE6] px-2 py-0.5 rounded-lg border border-[#DDD6C8] text-xs h-7'>
+        <div className='flex items-center gap-1 bg-studio-paper-warm px-2 py-0.5 rounded-lg border border-studio-line text-xs h-7'>
           <button
             type='button'
             data-testid='btn-toggle-storyboard-overlay'
@@ -128,7 +128,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
             className={`flex items-center gap-1 font-semibold cursor-pointer ${
               showStoryboardOverlay && hasStoryboard
                 ? 'text-orange-700 font-bold'
-                : 'text-stone-500 hover:text-stone-800'
+                : 'text-studio-ink-subtle hover:text-studio-ink'
             } ${!hasStoryboard ? 'opacity-40 cursor-not-allowed' : ''}`}
           >
             {showStoryboardOverlay && hasStoryboard ? (
@@ -136,7 +136,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
             ) : (
               <EyeOff className='w-3 h-3' />
             )}
-            <span className='hidden sm:inline'>Storyboard:</span>
+            <span className='hidden sm:inline'>{t('pencilBar.storyboardLabel')}</span>
           </button>
 
           <input
@@ -149,7 +149,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
             disabled={!hasStoryboard || !showStoryboardOverlay}
             className='w-14 accent-orange-600 h-1 bg-stone-300 rounded cursor-pointer disabled:opacity-40'
           />
-          <span className='font-mono text-xs text-stone-600 w-6 text-right'>
+          <span className='font-mono text-xs text-studio-ink-muted w-6 text-right'>
             {showStoryboardOverlay && hasStoryboard ? `${storyboardOpacity}%` : '0%'}
           </span>
         </div>
@@ -165,7 +165,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
             className={`h-7 flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
               selectedBibleEntryId || modelSheetOpen
                 ? 'bg-purple-50 text-purple-900 border-purple-300 font-bold'
-                : 'bg-[#F3EFE6] text-stone-700 border-[#DDD6C8] hover:bg-stone-100'
+                : 'bg-studio-paper-warm text-studio-ink border-studio-line hover:bg-studio-hover'
             }`}
           >
             <User className='w-3 h-3 text-purple-600' />
@@ -175,9 +175,9 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
           {modelSheetOpen && (
             <div
               data-testid='model-sheet-dropdown'
-              className='absolute top-full left-0 mt-1 w-64 bg-white border border-stone-200 rounded-xl shadow-lg p-2.5 z-50 space-y-1.5'
+              className='absolute top-full left-0 mt-1 w-64 bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-lg p-2.5 z-50 space-y-1.5'
             >
-              <div className='text-xs font-bold text-stone-400 uppercase px-1 pb-1 border-b border-stone-100 flex items-center justify-between'>
+              <div className='text-xs font-bold text-studio-ink-faint uppercase px-1 pb-1 border-b border-studio-line-soft flex items-center justify-between'>
                 <span>{t('pencilBar.characterDesignRef')}</span>
                 {selectedBibleEntryId && (
                   <button
@@ -191,7 +191,9 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
               </div>
               <div className='max-h-48 overflow-y-auto space-y-1 py-1'>
                 {bibleEntries.length === 0 ? (
-                  <p className='text-xs text-stone-400 p-2 italic'>{t('pencilBar.noModelSheet')}</p>
+                  <p className='text-xs text-studio-ink-faint p-2 italic'>
+                    {t('pencilBar.noModelSheet')}
+                  </p>
                 ) : (
                   bibleEntries.map((b) => (
                     <button
@@ -204,17 +206,17 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
                       className={`w-full flex items-center gap-2 p-1.5 rounded-lg text-xs text-left cursor-pointer transition-colors ${
                         selectedBibleEntryId === b.id
                           ? 'bg-purple-100 text-purple-900 font-bold'
-                          : 'hover:bg-stone-50 text-stone-800'
+                          : 'hover:bg-studio-paper-warm text-studio-ink'
                       }`}
                     >
                       {b.referenceImageUrl ? (
                         <img
                           src={b.referenceImageUrl}
                           alt={b.name}
-                          className='w-6 h-6 rounded object-cover border border-stone-200'
+                          className='w-6 h-6 rounded object-cover border border-studio-line-soft'
                         />
                       ) : (
-                        <div className='w-6 h-6 rounded bg-stone-100 flex items-center justify-center text-stone-400'>
+                        <div className='w-6 h-6 rounded bg-studio-hover flex items-center justify-center text-studio-ink-faint'>
                           <User className='w-3 h-3' />
                         </div>
                       )}
@@ -241,7 +243,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
           className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md transition-all cursor-pointer ${
             sketchColor === 'blue'
               ? 'bg-sky-600 text-white shadow-2xs font-bold'
-              : 'text-stone-600 hover:text-stone-900'
+              : 'text-studio-ink-muted hover:text-studio-ink'
           }`}
         >
           <span className='w-1.5 h-1.5 rounded-full bg-sky-400 border border-white' />
@@ -255,7 +257,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
           className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md transition-all cursor-pointer ${
             sketchColor === 'graphite'
               ? 'bg-stone-800 text-white shadow-2xs font-bold'
-              : 'text-stone-600 hover:text-stone-900'
+              : 'text-studio-ink-muted hover:text-studio-ink'
           }`}
         >
           <span className='w-1.5 h-1.5 rounded-full bg-stone-700 border border-white' />

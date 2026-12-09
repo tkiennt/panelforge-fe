@@ -1,4 +1,8 @@
-import type { ChapterLanguageStatusDto, ContentLanguage } from '@/services/payment.service';
+import {
+  isContentLanguage,
+  type ChapterLanguageStatusDto,
+  type ContentLanguage,
+} from '@/services/payment.service';
 import type { EditionStatus } from '@/services/chapter-edition.service';
 
 export interface ContentLanguageMeta {
@@ -85,7 +89,7 @@ export const getEditionStatusDisplay = (
     return {
       key: 'missing',
       label: isEn ? 'Not prepared' : 'Chưa chuẩn bị',
-      badgeClass: 'bg-stone-100 text-stone-500 border-stone-200',
+      badgeClass: 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft',
       dotClass: 'bg-stone-400',
     };
   }
@@ -132,7 +136,7 @@ export const getEditionStatusDisplay = (
     return {
       key: 'draft',
       label: isEn ? 'Translating' : 'Đang dịch',
-      badgeClass: 'bg-orange-50 text-orange-700 border-orange-200',
+      badgeClass: 'bg-studio-accent-soft text-orange-700 border-orange-200',
       dotClass: 'bg-orange-500',
     };
   }
@@ -140,7 +144,7 @@ export const getEditionStatusDisplay = (
   return {
     key: 'missing',
     label: isEn ? 'Not prepared' : 'Chưa chuẩn bị',
-    badgeClass: 'bg-stone-100 text-stone-500 border-stone-200',
+    badgeClass: 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft',
     dotClass: 'bg-stone-400',
   };
 };
@@ -179,5 +183,5 @@ export const orderReleaseLanguages = (
   const orig = (originalLanguage || 'vi').toLowerCase();
   const unique = Array.from(new Set(languages.map((l) => l.toLowerCase())));
   const ordered = [orig, ...unique.filter((l) => l !== orig)];
-  return ordered.filter((l): l is ContentLanguage => l === 'vi' || l === 'en');
+  return ordered.filter(isContentLanguage);
 };

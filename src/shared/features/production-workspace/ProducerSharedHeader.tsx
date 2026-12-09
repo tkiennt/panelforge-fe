@@ -2,16 +2,16 @@ import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Calendar, Lock, Rocket, Unlock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { ChapterDto, ChapterReadinessDto } from '@/services/chapter.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { Badge, Button, type SurfaceTone } from '@/shared/ui';
 import { daysUntil } from './workspaceMetrics';
 import {
-  buildChapterManagementUrl,
-  buildRoleChapterReaderUrl,
-  buildProductionWorkspaceUrl,
+  buildArtistTaskGridUrl,
+  buildChapterProductionUrl,
   buildScriptReviewUrl,
-  buildSeriesExportUrl,
+  type ProductionTab,
 } from '@/app/routePaths';
 
 export interface ProducerSharedHeaderProps {
@@ -80,7 +80,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
   loadingChapters = false,
   hideBackLink = false,
 }) => {
-  const { t } = useTranslation('pipeline');
+  const { t, lang } = useTranslation('pipeline');
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -118,37 +118,25 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
     readiness?.script?.latestVersionNumber ??
     null;
   const deadlineStr = readiness?.targetReleaseDate ?? resolvedChapter?.targetReleaseDate;
+  const deadlineLabel = formatWorkDeadline(deadlineStr, lang);
   const remainingDays = daysUntil(deadlineStr);
 
-  const activeHubSection: 'overview' | 'pre-production' | 'production' | 'review' = (() => {
-    if (location.pathname.includes('/script/review')) return 'pre-production';
-    if (location.pathname.endsWith('/workspace')) return 'production';
-    if (location.pathname.endsWith('/reader') || location.pathname.endsWith('/export')) {
-      return 'review';
-    }
-    return 'overview';
-  })();
+  const isScriptReview = location.pathname.includes('/script/review');
+  const isTaskGrid = location.pathname.endsWith('/workspace');
+  /** Màn tập trung quay về đúng tab của Sản xuất chương. */
+  const backTab: ProductionTab | null = isScriptReview ? 'script' : null;
 
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nextId = e.target.value;
     if (onChapterChange) {
       onChapterChange(nextId);
     } else if (workspaceId && seriesId) {
-      if (location.pathname.includes('/script/review')) {
+      if (isScriptReview) {
         navigate(buildScriptReviewUrl(workspaceId, seriesId, nextId));
-      } else if (location.pathname.endsWith('/reader')) {
-        navigate(buildRoleChapterReaderUrl('producer', workspaceId, seriesId, nextId));
-      } else if (location.pathname.endsWith('/export')) {
-        navigate(buildSeriesExportUrl(workspaceId, seriesId, nextId));
-      } else if (location.pathname.endsWith('/workspace')) {
-        navigate(
-          buildProductionWorkspaceUrl(workspaceId, seriesId, {
-            chapterId: nextId,
-            tab: 'progress',
-          }),
-        );
+      } else if (isTaskGrid) {
+        navigate(buildArtistTaskGridUrl(workspaceId, seriesId, nextId));
       } else {
-        navigate(buildChapterManagementUrl(workspaceId, seriesId, nextId));
+        navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId: nextId }));
       }
     }
   };
@@ -156,8 +144,13 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
   const handleBack = () => {
     if (onBackToChapters) {
       onBackToChapters();
-    } else if (workspaceId && seriesId) {
-      navigate(buildChapterManagementUrl(workspaceId, seriesId, effectiveChapterId));
+    } else if (workspaceId && seriesId && backTab) {
+      navigate(
+        buildChapterProductionUrl(workspaceId, seriesId, {
+          chapterId: effectiveChapterId,
+          tab: backTab,
+        }),
+      );
     }
   };
 
@@ -166,27 +159,31 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
   return (
     <header
       data-testid='producer-shared-header'
-      className='w-full bg-white/95 backdrop-blur-md border-b border-stone-200 sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
+      className='w-full bg-studio-paper-pure/95 backdrop-blur-md border-b border-studio-line-soft sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
     >
       <div className='max-w-[1640px] mx-auto'>
-        <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
+        <div className='flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-x-3 gap-y-2'>
           {/* Left: Context Title & Metadata Badges */}
-          <div className='flex flex-wrap items-center gap-2.5 min-w-0'>
+          <div className='flex flex-wrap items-center gap-2.5 min-w-0 xl:flex-1'>
             <div className='min-w-0'>
-              {!isSeriesMode && !hideBackLink && activeHubSection !== 'overview' && (
+              {!isSeriesMode && !hideBackLink && (backTab || onBackToChapters) && (
                 <button
                   type='button'
                   onClick={handleBack}
                   className='inline-flex items-center gap-1 text-xs font-semibold text-accent-dark hover:underline mb-0.5 transition-colors cursor-pointer'
                 >
                   <ArrowLeft className='w-3.5 h-3.5' aria-hidden='true' />
-                  <span>{t('workbench.backToChapters')}</span>
+                  <span>
+                    {t('workbench.backToProduction', {
+                      number: resolvedChapter?.chapterNumber ?? '',
+                    })}
+                  </span>
                 </button>
               )}
 
               {isSeriesMode ? (
                 <div className='flex flex-wrap items-center gap-2'>
-                  <h2 className='font-serif text-lg font-bold text-stone-900 leading-tight truncate'>
+                  <h2 className='font-serif text-lg font-bold text-studio-ink leading-tight truncate'>
                     {seriesTitle || t('workbench.seriesFallback')}
                   </h2>
                   <Badge tone='neutral' icon={<BookOpen aria-hidden='true' />}>
@@ -196,7 +193,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                 </div>
               ) : (
                 <div className='flex flex-wrap items-center gap-2'>
-                  <h2 className='text-base font-bold text-stone-900 leading-tight truncate'>
+                  <h2 className='min-w-0 text-base font-bold text-studio-ink leading-tight break-words'>
                     {seriesTitle ? `${seriesTitle} · ` : ''}
                     {currentChapterFormattedTitle}
                   </h2>
@@ -234,21 +231,21 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                       {scriptVersionNum ? ` · v${scriptVersionNum}` : ''}
                     </Badge>
                   )}
-                  {deadlineStr && (
+                  {deadlineLabel && (
                     <Badge
                       tone={remainingDays !== null && remainingDays < 0 ? 'danger' : 'neutral'}
                       icon={<Calendar aria-hidden='true' />}
                     >
-                      {t('workbench.header.deadline', { date: deadlineStr })}
+                      {t('workbench.header.deadline', { date: deadlineLabel })}
                     </Badge>
                   )}
                 </div>
               )}
 
               {subtitle ? (
-                <p className='text-xs text-stone-500 mt-0.5 truncate'>{subtitle}</p>
+                <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>{subtitle}</p>
               ) : !isSeriesMode && seriesFormat ? (
-                <p className='text-xs text-stone-500 mt-0.5 truncate'>{seriesFormat}</p>
+                <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>{seriesFormat}</p>
               ) : null}
             </div>
           </div>
@@ -266,7 +263,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                   value={effectiveChapterId}
                   onChange={handleSelectChange}
                   disabled={loadingChapters || chapters.length === 0}
-                  className='px-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200 text-stone-800 text-xs font-medium focus:outline-none focus:border-accent cursor-pointer shadow-2xs max-w-[220px] truncate'
+                  className='px-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-studio-ink text-xs font-medium focus:outline-none focus:border-accent cursor-pointer shadow-2xs max-w-[220px] truncate'
                 >
                   {chapters.length === 0 ? (
                     <option value=''>{t('workbench.loadingChapters')}</option>

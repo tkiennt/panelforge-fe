@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, Loader2, RefreshCw, Trash2 } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { AlertCircle, AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type {
   AutoAssignPlanDto,
@@ -268,7 +268,11 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
     setEditableLots((prev) => prev.filter((lot) => lot.clientKey !== clientKey));
   };
 
-  const canConfirm = !loading && !submitting && mergedPayload.length > 0;
+  // ASG-09: mọi lô giao phải có hạn
+  const missingDueCount = editableLots.filter(
+    (lot) => lot.assigneeUserId && lot.taskIds.length > 0 && !lot.dueDateInput,
+  ).length;
+  const canConfirm = !loading && !submitting && mergedPayload.length > 0 && missingDueCount === 0;
 
   return (
     <Modal
@@ -281,7 +285,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
       onClose={onClose}
       footer={
         <div className='flex w-full flex-wrap items-center justify-between gap-2'>
-          <div className='text-xs text-stone-600'>
+          <div className='text-xs text-studio-ink-muted'>
             {mergedPayload.length > 0 && (
               <span>
                 {t('taskGridV3.autoAssign.summary', {
@@ -289,10 +293,19 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                   lotCount: mergedPayload.length,
                 })}
                 {willMerge && (
-                  <span className='ml-1 text-stone-500'>
+                  <span className='ml-1 text-studio-ink-subtle'>
                     {t('taskGridV3.autoAssign.mergedNotice')}
                   </span>
                 )}
+              </span>
+            )}
+            {missingDueCount > 0 && (
+              <span
+                role='alert'
+                data-testid='auto-assign-missing-due'
+                className='ml-2 text-rose-700'
+              >
+                {t('taskGridV3.autoAssign.missingDue', { count: missingDueCount })}
               </span>
             )}
           </div>
@@ -301,7 +314,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
               type='button'
               disabled={submitting}
               onClick={onClose}
-              className='rounded-lg border border-stone-300 bg-white hover:bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 disabled:opacity-50 cursor-pointer'
+              className='rounded-lg border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm px-3 py-1.5 text-xs font-semibold text-studio-ink-muted disabled:opacity-50 cursor-pointer'
             >
               {t('taskGridV3.autoAssign.cancelBtn')}
             </button>
@@ -312,7 +325,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
               onClick={() => onConfirm(mergedPayload)}
               className='inline-flex items-center gap-1.5 rounded-lg bg-[#171717] hover:bg-black text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
             >
-              {submitting && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+              {submitting && <Spinner size='sm' tone='current' />}
               <span>
                 {submitting
                   ? t('taskGridV3.autoAssign.confirmingBtn')
@@ -348,7 +361,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                   data-testid='auto-assign-reload-btn'
                   disabled={loading || submitting}
                   onClick={onReloadPlan}
-                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900 disabled:opacity-50 cursor-pointer'
+                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-studio-paper-pure hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900 disabled:opacity-50 cursor-pointer'
                 >
                   <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
                   <span>{t('taskGridV3.autoAssign.reloadPlanBtn')}</span>
@@ -359,8 +372,8 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
         )}
 
         {loading ? (
-          <div className='py-10 text-center text-xs text-stone-500'>
-            <Loader2 className='h-5 w-5 animate-spin mx-auto mb-2 text-[#F97316]' />
+          <div className='py-10 text-center text-xs text-studio-ink-subtle'>
+            <Spinner size='md' tone='brand' className='mx-auto mb-2 flex w-fit' />
             <span>{t('taskGridV3.autoAssign.loading')}</span>
           </div>
         ) : plan ? (
@@ -368,7 +381,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
             {groupedStages.length === 0 ? (
               <div
                 data-testid='auto-assign-empty'
-                className='rounded-xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center space-y-2 text-xs text-stone-600'
+                className='rounded-xl border border-dashed border-studio-line bg-studio-paper-warm p-6 text-center space-y-2 text-xs text-studio-ink-muted'
               >
                 <div>
                   {hadInitialLots
@@ -381,7 +394,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                     data-testid='auto-assign-reload-empty-btn'
                     disabled={loading || submitting}
                     onClick={onReloadPlan}
-                    className='inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-800 cursor-pointer'
+                    className='inline-flex items-center gap-1.5 rounded-lg border border-studio-line bg-studio-paper-pure hover:bg-studio-hover px-3 py-1.5 text-xs font-semibold text-studio-ink cursor-pointer'
                   >
                     <RefreshCw className='h-3 w-3' />
                     <span>{t('taskGridV3.autoAssign.reloadPlanBtn')}</span>
@@ -394,34 +407,38 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                   <section
                     key={group.pipelineStageId}
                     data-testid={`auto-assign-stage-${group.pipelineStageId}`}
-                    className='rounded-xl border border-stone-200 bg-white overflow-hidden'
+                    className='rounded-xl border border-studio-line-soft bg-studio-paper-pure overflow-hidden'
                   >
-                    <div className='flex items-center justify-between gap-2 border-b border-stone-200 bg-[#FAF8F5] px-3.5 py-2'>
+                    <div className='flex items-center justify-between gap-2 border-b border-studio-line-soft bg-studio-paper-warm px-3.5 py-2'>
                       <div className='flex items-center gap-2'>
-                        <span className='text-xs font-bold text-stone-900'>{group.stageName}</span>
+                        <span className='text-xs font-bold text-studio-ink'>{group.stageName}</span>
                         {group.assignedRole && (
-                          <span className='rounded bg-stone-200/80 px-1.5 py-0.5 text-xs font-mono text-stone-700'>
+                          <span className='rounded bg-studio-track/80 px-1.5 py-0.5 text-xs font-mono text-studio-ink-muted'>
                             {group.assignedRole}
                           </span>
                         )}
                       </div>
-                      <span className='text-xs font-mono font-semibold text-stone-600'>
+                      <span className='text-xs font-mono font-semibold text-studio-ink-muted'>
                         {t('taskGridV3.autoAssign.cellCount', { count: group.totalCells })}
                       </span>
                     </div>
 
-                    <div className='divide-y divide-stone-100'>
+                    <div className='divide-y divide-studio-line-soft'>
                       {group.lots.map((lot) => {
                         const scopeLabel = formatScopeLabel(lot.pageNumbers);
                         const roleUpper = lot.assignedRole
                           ? String(lot.assignedRole).trim().toUpperCase()
                           : '';
+                        // A6/BR-31: Artist được nhận Letter
+                        const allowedRoles =
+                          roleUpper === 'LETTERER' ? ['LETTERER', 'ARTIST'] : [roleUpper];
                         const eligible = roleUpper
-                          ? activeMembers.filter(
-                              (m) =>
+                          ? activeMembers.filter((m) =>
+                              allowedRoles.includes(
                                 String(m.role || '')
                                   .trim()
-                                  .toUpperCase() === roleUpper,
+                                  .toUpperCase(),
+                              ),
                             )
                           : activeMembers;
                         const hasCurrentInEligible = eligible.some(
@@ -445,21 +462,23 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                             <div className='flex flex-wrap items-center justify-between gap-2.5'>
                               <div className='min-w-0 flex-1 space-y-1'>
                                 <div className='flex flex-wrap items-center gap-2'>
-                                  <span className='font-semibold text-stone-900'>{scopeLabel}</span>
-                                  <span className='rounded bg-stone-100 border border-stone-200 px-1.5 py-0.5 text-xs font-mono font-semibold text-stone-700'>
+                                  <span className='font-semibold text-studio-ink'>
+                                    {scopeLabel}
+                                  </span>
+                                  <span className='rounded bg-studio-hover border border-studio-line-soft px-1.5 py-0.5 text-xs font-mono font-semibold text-studio-ink-muted'>
                                     {t('taskGridV3.autoAssign.cellCount', {
                                       count: lot.taskIds.length,
                                     })}
                                   </span>
                                   {typeof lot.workUnits === 'number' && (
-                                    <span className='rounded bg-orange-50 border border-orange-200 px-1.5 py-0.5 text-xs font-mono font-semibold text-orange-800'>
+                                    <span className='rounded bg-studio-accent-soft border border-orange-200 px-1.5 py-0.5 text-xs font-mono font-semibold text-orange-800'>
                                       {t('taskGridV3.autoAssign.workUnits', {
                                         count: lot.workUnits,
                                       })}
                                     </span>
                                   )}
                                   {openLoad !== undefined && (
-                                    <span className='text-xs text-stone-500'>
+                                    <span className='text-xs text-studio-ink-subtle'>
                                       {openLoad.openWorkUnits !== undefined
                                         ? t('taskGridV3.autoAssign.openLoadWithUnits', {
                                             tasks: openLoad.openTaskCount,
@@ -484,7 +503,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                                   onChange={(e) =>
                                     handleChangeAssignee(lot.clientKey, e.target.value)
                                   }
-                                  className='rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs text-stone-900 min-w-[160px] disabled:opacity-50'
+                                  className='rounded-lg border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs text-studio-ink min-w-[160px] disabled:opacity-50'
                                 >
                                   {!hasCurrentInEligible && lot.assigneeUserId && (
                                     <option value={lot.assigneeUserId}>{fallbackLabel}</option>
@@ -504,7 +523,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                                     scope: scopeLabel,
                                   })}
                                   onClick={() => handleRemoveLot(lot.clientKey)}
-                                  className='inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 px-2 py-1 text-xs font-medium text-stone-600 disabled:opacity-50 cursor-pointer'
+                                  className='inline-flex items-center gap-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 px-2 py-1 text-xs font-medium text-studio-ink-muted disabled:opacity-50 cursor-pointer'
                                 >
                                   <Trash2 className='h-3 w-3' />
                                   <span>{t('taskGridV3.autoAssign.removeLotBtn')}</span>
@@ -516,7 +535,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                               <div className='space-y-1'>
                                 <label
                                   htmlFor={dueInputId}
-                                  className='block text-xs font-medium text-stone-600'
+                                  className='block text-xs font-medium text-studio-ink-muted'
                                 >
                                   {t('taskGridV3.autoAssign.dueDateLabel')}
                                 </label>
@@ -532,8 +551,8 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                                   onChange={(e) =>
                                     handleChangeDueDate(lot.clientKey, e.target.value)
                                   }
-                                  className={`w-full rounded-lg border bg-white px-2.5 py-1 text-xs text-stone-900 disabled:opacity-50 ${
-                                    isDueDateInPast ? 'border-amber-400' : 'border-stone-300'
+                                  className={`w-full rounded-lg border bg-studio-paper-pure px-2.5 py-1 text-xs text-studio-ink disabled:opacity-50 ${
+                                    isDueDateInPast ? 'border-amber-400' : 'border-studio-line'
                                   }`}
                                 />
                                 {isDueDateInPast && (
@@ -550,7 +569,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                               <div className='space-y-1'>
                                 <label
                                   htmlFor={briefInputId}
-                                  className='block text-xs font-medium text-stone-600'
+                                  className='block text-xs font-medium text-studio-ink-muted'
                                 >
                                   {t('taskGridV3.autoAssign.briefLabel')}
                                 </label>
@@ -565,7 +584,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                                   disabled={submitting}
                                   onChange={(e) => handleChangeBrief(lot.clientKey, e.target.value)}
                                   placeholder={t('taskGridV3.autoAssign.briefPlaceholder')}
-                                  className='w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs text-stone-900 disabled:opacity-50'
+                                  className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs text-studio-ink disabled:opacity-50'
                                 />
                               </div>
                             </div>
@@ -593,7 +612,7 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                   {skippedStages.map((s) => (
                     <li
                       key={s.pipelineStageId}
-                      className='flex flex-wrap items-baseline justify-between gap-2 rounded bg-white/70 border border-amber-200/70 px-2.5 py-1.5'
+                      className='flex flex-wrap items-baseline justify-between gap-2 rounded bg-studio-paper-pure/70 border border-amber-200/70 px-2.5 py-1.5'
                     >
                       <span className='font-semibold'>
                         {s.stageName}{' '}

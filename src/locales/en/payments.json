@@ -1,5 +1,5 @@
 {
-  "title": "Payments & Revenue (VietQR)",
+  "title": "Payments & revenue",
   "subtitle": "Track revenue from Mobile readers, reconcile VietQR bank transfers, and configure the Studio's payout bank account.",
   "refresh": "Refresh",
   "refreshing": "Loading...",
@@ -30,12 +30,18 @@
   "type": {
     "chapterUnlock": "Chapter unlock",
     "topup": "Wallet top-up",
-    "vipSubscription": "VIP pass"
+    "vipSubscription": "VIP pass (discontinued)",
+    "refund": "Refund",
+    "studioPackage": "Studio package",
+    "studioResources": "Studio resource pack"
   },
   "detail": {
     "topup": "Wallet balance top-up",
-    "vipSubscription": "VIP subscription",
-    "chapterUnknown": "Chapter unlock (unknown chapter)"
+    "vipSubscription": "VIP subscription (discontinued)",
+    "chapterUnknown": "Chapter unlock (unknown chapter)",
+    "refund": "Refund to wallet",
+    "studioPackage": "Studio package paid from wallet",
+    "studioResources": "Extra storage / AI tokens paid from wallet"
   },
   "actions": {
     "approve": "Confirm received",
@@ -93,7 +99,7 @@
   },
   "bank": {
     "notConfigured": "Payout account not configured",
-    "modalTitle": "VietQR Payout Bank Account",
+    "modalTitle": "VietQR bank account",
     "modalSubtitle": "The platform bank account. Every wallet top-up and chapter unlock paid by VietQR, for every studio, goes into this account.",
     "bankLabel": "Bank",
     "accountNoLabel": "Account number",
@@ -126,7 +132,7 @@
     "rejectErrorTitle": "Rejection failed",
     "rejectErrorDesc": "Could not reject the transaction.",
     "bankSavedTitle": "VietQR account saved",
-    "bankSavedDesc": "Account {accountNo} - {bankName} is ready to receive payments.",
+    "bankSavedDesc": "Saved account {accountNo} - {bankName} to the Studio profile.",
     "bankErrorTitle": "Failed to save account",
     "bankErrorDesc": "Could not update the bank account."
   },
@@ -140,8 +146,8 @@
     "notConfigured": "Not priced"
   },
   "readerStats": {
-    "title": "Series readership",
-    "subtitle": "Reads and distinct readers per series and chapter of this Studio. Revenue is managed by the Publisher.",
+    "title": "Readers & revenue (360°)",
+    "subtitle": "Views, unique readers, completion rate, reading time, platform, ratings and unlock revenue (VND) by series, chapter and language edition.",
     "totalViews": "Total reads",
     "uniqueReaders": "Readers",
     "series": "Series",
@@ -151,7 +157,28 @@
     "empty": "This Studio has no series yet.",
     "loadError": "Could not load reader stats.",
     "chapterLabel": "Chapter {number}",
-    "noWorkspace": "No Studio Workspace selected."
+    "noWorkspace": "No Studio Workspace selected.",
+    "languageFilter": "Edition",
+    "allLanguages": "All languages",
+    "completion": "Completion rate",
+    "completionHint": "{completed}/{sessions} sessions reached the last page",
+    "avgTime": "Avg. reading time",
+    "durationMinSec": "{m} min {s} s",
+    "durationSec": "{s} s",
+    "platform": "Web · Mobile",
+    "platformHint": "{web} web sessions, {mobile} mobile sessions",
+    "mobileShare": "Mobile",
+    "rating": "Rating",
+    "ratingHint": "{count} series ratings",
+    "revenue": "Revenue",
+    "unlocksHint": "{count} unlocks",
+    "rpm": "RPM",
+    "rpmHint": "Revenue per 1,000 views",
+    "noSessions": "No reading sessions reported behaviour data in this period, so completion, reading time and platform are empty.",
+    "byLanguage": "By language edition",
+    "language": "Language",
+    "viewShare": "Share of views",
+    "ratingNote": "Series rows show series ratings; chapter rows show that chapter's own rating. Ratings are not filtered by period."
   },
   "revenue": {
     "title": "Revenue by series",
@@ -175,7 +202,8 @@
   "lang": {
     "all": "All languages",
     "vi": "Vietnamese",
-    "en": "English"
+    "en": "English",
+    "ja": "Japanese"
   },
   "insights": {
     "back": "Series list",
@@ -201,7 +229,8 @@
     "empty": "This series has no chapters yet.",
     "loadError": "Could not load the series dashboard.",
     "transactions": "Transactions & VietQR",
-    "previewPages": "Preview pages"
+    "previewPages": "Preview pages",
+    "readerDashboard": "Reader dashboard 360°"
   },
   "manage": {
     "sidebarGeneral": "General",
@@ -210,7 +239,7 @@
     "backToSeries": "Series dashboard",
     "pagesCount": "{count} pages",
     "generalHint": "Figures for this chapter only; pick a language to filter.",
-    "ratingSeriesOnly": "Ratings are per series: {avg}★ ({count} ratings).",
+    "ratingSeriesOnly": "Ratings are per series: {avg} ({count} ratings).",
     "saved": "Saved",
     "saveError": "Could not save",
     "edition": "Edition",
@@ -225,6 +254,14 @@
     "lockedBadge": "Locked"
   },
   "edition": {
+    "publishBlockers": {
+      "title": "Outstanding publication requirements",
+      "RequiresHandoff": "The Producer has not handed off this chapter.",
+      "RequiresApproval": "This edition has not been approved.",
+      "MissingPricing": "Choose free or paid access.",
+      "InvalidPrice": "Enter a valid VND price.",
+      "InvalidPreview": "Enter a valid number of preview pages."
+    },
     "navLabel": "Editions & pricing",
     "hint": "Each language edition has its own type (Free or Paid), price and number of preview pages. Readers unlock only the language they buy; price changes never affect past buyers.",
     "languageTabs": "Language editions",
@@ -245,7 +282,15 @@
     "save": "Save settings",
     "publish": "Publish {lang} edition",
     "publishBlocked": "Set pricing before publishing.",
-    "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog."
+    "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog.",
+    "sendBack": {
+      "button": "Send back",
+      "hint": "The Producer handed this edition over. Send it back if the Producer must fix it before release.",
+      "reasonLabel": "Reason for sending back (required)",
+      "confirm": "Send edition back",
+      "toast": "Edition sent back",
+      "sentNote": "Sent back to the Producer: {reason}"
+    }
   },
   "charts": {
     "viewsBySeries": "Reads by series",

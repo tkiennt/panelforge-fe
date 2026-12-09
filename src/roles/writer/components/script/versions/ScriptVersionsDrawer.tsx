@@ -12,7 +12,6 @@ import {
   GitCommitVertical,
   GitCompare,
   History,
-  Loader2,
   RefreshCw,
   RotateCcw,
   X,
@@ -25,6 +24,7 @@ import {
 } from '@/services/chapter.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
+import { Badge, Spinner } from '@/shared/ui';
 
 interface ScriptVersionsDrawerProps {
   chapterId: string;
@@ -148,27 +148,24 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
   return (
     <div
       data-testid='script-versions-drawer'
-      className='flex h-full w-full shrink-0 flex-col border-l border-[#D8D2C5] bg-[#FCFBF8] shadow-lg xl:w-[460px] 2xl:w-[520px]'
+      className='flex h-full w-full shrink-0 flex-col border-l border-studio-line bg-studio-paper-card shadow-lg xl:w-[460px] 2xl:w-[520px]'
     >
-      <div className='flex items-center justify-between gap-3 border-b border-[#D8D2C5] bg-[#F8F6F0] p-4'>
+      <div className='flex items-center justify-between gap-3 border-b border-studio-line bg-studio-paper-warm p-4'>
         <div className='flex min-w-0 items-center gap-2.5'>
-          <div className='shrink-0 rounded-xl border border-[#F97316]/20 bg-[#FFF2E6] p-2 text-[#C2410C]'>
+          <div className='shrink-0 rounded-xl border border-studio-accent/20 bg-studio-accent-soft p-2 text-studio-accent-text'>
             <History className='h-4 w-4' />
           </div>
           <div className='min-w-0'>
-            <h3 className='truncate font-serif text-sm font-bold text-[#1C1917]'>
+            <h3 className='truncate font-serif text-sm font-bold text-studio-ink'>
               {t('scriptStudio.versions.title')}
             </h3>
-            <p className='truncate text-xs text-[#57534E]'>
-              {t('scriptStudio.versions.drawerSubtitle')}
-            </p>
           </div>
         </div>
         <button
           type='button'
           onClick={onClose}
           aria-label={t('scriptStudio.versions.close')}
-          className='cursor-pointer rounded-lg p-1.5 text-[#57534E] transition-colors hover:bg-[#F3F0E9] hover:text-[#1C1917]'
+          className='cursor-pointer rounded-lg p-1.5 text-studio-ink-muted transition-colors hover:bg-studio-paper hover:text-studio-ink'
         >
           <X className='h-4 w-4' />
         </button>
@@ -179,7 +176,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
           <button
             type='button'
             onClick={() => setSelection(null)}
-            className='flex items-center gap-1.5 border-b border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50'
+            className='flex items-center gap-1.5 border-b border-studio-line-soft px-3 py-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm'
           >
             <ArrowLeft className='h-3.5 w-3.5' />
             {t('scriptStudio.versions.back')}
@@ -194,7 +191,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
         </div>
       ) : (
         <div className='min-h-0 flex-1 overflow-y-auto'>
-          <div className='border-b border-stone-200 p-3'>
+          <div className='border-b border-studio-line-soft p-3'>
             <button
               type='button'
               data-testid='compare-with-pushed-btn'
@@ -202,7 +199,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
               onClick={() =>
                 pushedVersionId && setSelection({ from: pushedVersionId, to: WORKING_COPY })
               }
-              className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-800 hover:border-orange-300 hover:text-orange-800 disabled:cursor-not-allowed disabled:opacity-50'
+              className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-2 text-xs font-semibold text-studio-ink hover:border-studio-accent-border hover:text-orange-800 disabled:cursor-not-allowed disabled:opacity-50'
             >
               <GitCompare className='h-3.5 w-3.5' />
               {t('scriptStudio.versions.compareWithPushed')}
@@ -235,9 +232,13 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                   data-testid='script-versions-reload-btn'
                   disabled={reloading}
                   onClick={() => void handleReloadAfterConflict()}
-                  className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50'
+                  className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50'
                 >
-                  <RefreshCw className={`h-3 w-3 ${reloading ? 'animate-spin' : ''}`} />
+                  {reloading ? (
+                    <Spinner size='xs' tone='current' label={t('common.loading')} />
+                  ) : (
+                    <RefreshCw className='h-3 w-3' />
+                  )}
                   <span>{t('scriptStudio.versions.reloadBtn')}</span>
                 </button>
               )}
@@ -265,11 +266,11 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
           {error ? (
             <p className='p-4 text-xs text-rose-700'>{error}</p>
           ) : !versions ? (
-            <div className='flex items-center gap-2 p-4 text-xs text-stone-500'>
-              <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
+            <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
+              <Spinner size='sm' tone='muted' /> {t('scriptStudio.versions.loading')}
             </div>
           ) : versions.length === 0 ? (
-            <p className='p-4 text-xs text-stone-500'>{t('scriptStudio.versions.none')}</p>
+            <p className='p-4 text-xs text-studio-ink-subtle'>{t('scriptStudio.versions.none')}</p>
           ) : (
             <ol className='py-1'>
               {versions.map((v, i) => {
@@ -280,8 +281,8 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                 return (
                   <li
                     key={v.id}
-                    className={`flex items-start justify-between gap-2 px-3 py-2.5 hover:bg-stone-50 ${
-                      isPushed ? 'bg-orange-50/60' : ''
+                    className={`flex items-start justify-between gap-2 px-3 py-2.5 hover:bg-studio-paper-warm ${
+                      isPushed ? 'bg-studio-accent-soft/60' : ''
                     }`}
                   >
                     <button
@@ -291,29 +292,29 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                       className='flex min-w-0 flex-1 cursor-pointer gap-2.5 text-left'
                     >
                       <GitCommitVertical
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${isPushed ? 'text-orange-600' : 'text-stone-400'}`}
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${isPushed ? 'text-orange-600' : 'text-studio-ink-faint'}`}
                       />
                       <div className='min-w-0 flex-1'>
                         <div className='flex flex-wrap items-center gap-1.5 text-xs'>
-                          <span className='font-semibold text-stone-900'>v{v.versionNumber}</span>
-                          <code className='rounded bg-stone-100 px-1 font-mono text-xs text-stone-600'>
+                          <span className='font-semibold text-studio-ink'>v{v.versionNumber}</span>
+                          <code className='rounded bg-studio-hover px-1 font-mono text-xs text-studio-ink-muted'>
                             #{shortHash(v.contentHash)}
                           </code>
                           {isPushed && (
-                            <span className='rounded-full bg-orange-600 px-1.5 py-px text-xs font-bold text-white'>
+                            <Badge tone='brand' appearance='solid' size='sm'>
                               {t('scriptStudio.versions.pushedBadge')}
-                            </span>
+                            </Badge>
                           )}
                           {isHead && !isPushed && (
-                            <span className='rounded-full border border-stone-300 px-1.5 py-px text-xs font-bold text-stone-600'>
+                            <Badge tone='neutral' size='sm'>
                               {t('scriptStudio.versions.head')}
-                            </span>
+                            </Badge>
                           )}
                         </div>
-                        <p className='mt-0.5 truncate text-xs text-stone-700'>
+                        <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>
                           {v.message || t('scriptStudio.versions.noMessage')}
                         </p>
-                        <p className='mt-0.5 text-xs text-stone-400'>
+                        <p className='mt-0.5 text-xs text-studio-ink-faint'>
                           {v.authorName ?? ''} · {dateFormat(v.createdAt)} ·{' '}
                           {v.submittedAt
                             ? t('scriptStudio.versions.pushed')
@@ -327,10 +328,10 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                         data-testid={`restore-script-version-${v.id}`}
                         disabled={!!restoringId}
                         onClick={() => void handleRestoreVersion(v)}
-                        className='mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
+                        className='mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
                       >
                         {isRestoring ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='brand' />
                         ) : (
                           <RotateCcw className='h-3 w-3' />
                         )}

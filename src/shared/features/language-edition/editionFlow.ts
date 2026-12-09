@@ -27,9 +27,11 @@ export const EDITION_STEP_TONE: Record<EditionStep, SurfaceTone> = {
   Published: 'success',
 };
 
-/** Chương gốc đã duyệt khóa thì Producer mới mở được ấn bản dịch. */
+/**
+ * Producer có thể mở ấn bản trước khi trang đủ điều kiện dịch.
+ */
 export const canOpenEditionFor = (chapterStatus?: string | null) =>
-  chapterStatus === 'ChapterApproved' || chapterStatus === 'HandedOffAndPublished';
+  Boolean(chapterStatus) && chapterStatus !== 'Archived';
 
 export const buildTranslationDeskUrl = (
   workspaceId: string,
@@ -38,6 +40,14 @@ export const buildTranslationDeskUrl = (
   lang: string,
 ) => `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapterId}/translate/${lang}`;
 
-/** Vai trò Series được nhận làm bản dịch (Letterer, Writer hoặc Artist). */
-export const isTranslationAssigneeRole = (role?: string | null) =>
-  ['letterer', 'writer', 'artist'].includes((role ?? '').toLowerCase());
+/**
+ * Quyết định 11: chỉ Letterer của Series được giao làm bản dịch.
+ * Series bật ảnh AI (Plan 19 §6.7): Editor dịch trước khi nộp chương, nên Editor cũng được giao.
+ */
+export const isTranslationAssigneeRole = (role?: string | null, aiSeries = false) => {
+  const r = (role ?? '').toLowerCase();
+  return r === 'letterer' || (aiSeries && r === 'editor');
+};
+
+export const editionPagesKey = (chapterId: string, lang: string) =>
+  ['edition-pages', chapterId, lang] as const;

@@ -1,18 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  Briefcase,
-  ChevronRight,
-  Plus,
-  CheckCircle2,
-  UserPlus,
-  AlertTriangle,
-  Search,
-  Calendar,
-  History,
-  Layers,
-  Users,
-} from 'lucide-react';
+import { QueryClientContext } from '@tanstack/react-query';
+import { AlertTriangle } from 'lucide-react';
 import {
   workspaceService,
   WorkspaceDto,
@@ -21,31 +10,26 @@ import {
   WorkspaceReaderStatsDto,
 } from '@/services/workspace.service';
 import { pipelineService, PipelineTemplateDto } from '@/services/pipeline.service';
-import { seriesService, SeriesDto } from '@/services/series.service';
+import { seriesService, SeriesDto, type SeriesColorMode } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { SeriesPipelineModal } from '@/roles/producer/modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '@/roles/producer/modals/SeriesPresetsModal';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
 import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages';
-import { getRoleDefaultPath } from '@/roles/roles';
+import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
-import {
-  SeriesFilterBar,
-  type SeriesStatusFilter,
-  type SeriesViewMode,
-} from './studio-overview/SeriesFilterBar';
 import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
 import { QuotaIncreaseRequestModal } from './studio-overview/QuotaIncreaseRequestModal';
-import { SeriesShelf } from './studio-overview/SeriesShelf';
-import { SeriesResourceStrip } from './studio-overview/SeriesResourceStrip';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
 import { StudioAutomationTab } from './studio-overview/StudioAutomationTab';
-import { MemberSeriesPortal } from './studio-overview/MemberSeriesPortal';
-import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
-import { Alert, Button, Card, CountChip } from '@/shared/ui';
+import { ContributorStudioOverview } from './studio-overview/ContributorStudioOverview';
+import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
+import { isMemberPending } from '@/roles/producer/lib/studioOverview';
+import { Alert, Spinner } from '@/shared/ui';
 import {
   CoverPickerModal,
   CreateSeriesModal,
@@ -55,16 +39,15 @@ import { WorkspaceAuditModal, EditMemberAccessModal } from './studio-overview/St
 import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceModal';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
-import { formatReadingDirection } from './studio-overview/formatters';
 import { useTranslation } from '@/lib/i18n';
 
 const STUDIO_TABS = ['series', 'members', 'schedule', 'audit', 'automation'] as const;
-const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
 type StudioTab = (typeof STUDIO_TABS)[number];
 
 export const StudioOverviewView: React.FC = () => {
   const navigate = useNavigate();
-  const { t, lang } = useTranslation();
+  const queryClient = React.useContext(QueryClientContext);
+  const { t } = useTranslation();
   const confirm = useConfirm();
   const { workspaceId } = useParams();
   const [, setWorkspaces] = useState<WorkspaceDto[]>([]);
@@ -80,6 +63,9 @@ export const StudioOverviewView: React.FC = () => {
   const isProducerOrAdmin = userRole === 'ADMINISTRATOR' || isProducer;
 
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
+  // GET /members không trả InvitationEmailSent: nhớ trong phiên những lời mời chưa gửi được mail
+  const [failedInviteIds, setFailedInviteIds] = useState<ReadonlySet<string>>(new Set());
+  const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
   const [seriesList, setSeriesList] = useState<SeriesDto[]>([]);
   // The studio tabs live in the AppShell top bar, so the active tab is shared through `?tab=`.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -95,6 +81,8 @@ export const StudioOverviewView: React.FC = () => {
       return next;
     });
   const [loading, setLoading] = useState(false);
+  // Vai trong studio chỉ biết chắc sau lần nạp đầu khi không có cache (vd ngay sau đăng nhập).
+  const [loadedOnce, setLoadedOnce] = useState(false);
 
   // Selected series for UC-03 Modals
   const [selectedPipelineSeries, setSelectedPipelineSeries] = useState<{
@@ -132,14 +120,16 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
   const [newSeriesDirection, setNewSeriesDirection] = useState(2);
+  const [newSeriesColorMode, setNewSeriesColorMode] = useState<SeriesColorMode>('FullColor');
+  const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
   const [newSeriesSynopsis, setNewSeriesSynopsis] = useState('');
-  const [newSeriesStoryArc, setNewSeriesStoryArc] = useState('');
   const [creatingSeries, setCreatingSeries] = useState(false);
 
   // Pipeline Templates (B1 / UC-03)
   const [pipelineTemplates, setPipelineTemplates] = useState<PipelineTemplateDto[]>([]);
   const [newSeriesTemplateId, setNewSeriesTemplateId] = useState('');
+  const [newSeriesAiImage, setNewSeriesAiImage] = useState(false);
 
   // Edit Series Modal State (F5)
   const [editingSeries, setEditingSeries] = useState<SeriesDto | null>(null);
@@ -151,6 +141,8 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesDirection, setEditSeriesDirection] = useState(1);
   const [editSeriesSchedule, setEditSeriesSchedule] = useState('');
   const [editSeriesCompleted, setEditSeriesCompleted] = useState(false);
+  const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
+  const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
   const [editSeriesOriginalLanguage, setEditSeriesOriginalLanguage] = useState('vi');
   const [editSeriesReleaseLanguages, setEditSeriesReleaseLanguages] = useState<string[]>([
     'vi',
@@ -160,6 +152,8 @@ export const StudioOverviewView: React.FC = () => {
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
   const [workspaceUsage, setWorkspaceUsage] = useState<WorkspaceUsageDto | null>(null);
+  const [isPendingUsage, setIsPendingUsage] = useState(false);
+  const [isErrorUsage, setIsErrorUsage] = useState(false);
   const [quotaRequestOpen, setQuotaRequestOpen] = useState(false);
   const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
   const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
@@ -180,28 +174,6 @@ export const StudioOverviewView: React.FC = () => {
   const [editMemberError, setEditMemberError] = useState<string | null>(null);
   const [savingMemberRole, setSavingMemberRole] = useState(false);
 
-  // Search, Filter & Sort states for Series Library
-  const [searchQuery, setSearchQuery] = useState('');
-  const [genreFilter, setGenreFilter] = useState('ALL');
-  const [directionFilter, setDirectionFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
-  const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
-  // Chế độ hiển thị thẻ bộ truyện: danh sách (mặc định) hoặc lưới; nhớ lựa chọn trên máy này.
-  const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
-    try {
-      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
-    } catch {
-      return 'list';
-    }
-  });
-  const handleSeriesViewMode = (mode: SeriesViewMode) => {
-    setSeriesViewMode(mode);
-    try {
-      localStorage.setItem(SERIES_VIEW_STORAGE_KEY, mode);
-    } catch {
-      /* ignore */
-    }
-  };
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // CanCreateStudio check (B3 / F4)
@@ -245,9 +217,7 @@ export const StudioOverviewView: React.FC = () => {
             .toUpperCase()
         : 'ME';
 
-      const statusKey = String(m.status ?? '').toLowerCase();
-      const isPending =
-        statusKey === '0' || statusKey === 'pending' || m.isEmailConfirmed === false;
+      const isPending = isMemberPending(m);
 
       return {
         id: m.userId,
@@ -258,12 +228,12 @@ export const StudioOverviewView: React.FC = () => {
         initials,
         status: isPending ? 'Pending' : 'Active',
         isEmailConfirmed: m.isEmailConfirmed,
-        invitationEmailSent: m.invitationEmailSent,
+        invitationEmailSent: failedInviteIds.has(m.userId) ? false : m.invitationEmailSent,
         isOwner: m.isOwner,
         isYou: currentUser?.id === m.userId || currentUser?.email === m.email,
       };
     });
-  }, [members, currentUser]);
+  }, [members, currentUser, failedInviteIds]);
 
   const filteredMembers = React.useMemo(() => {
     return studioMembers.filter((m) => {
@@ -309,11 +279,23 @@ export const StudioOverviewView: React.FC = () => {
 
   const loadData = React.useCallback(async () => {
     if (inFlightLoadRef.current) return inFlightLoadRef.current;
+    const cachedFetch = <T,>(queryKey: readonly unknown[], queryFn: () => Promise<T>) =>
+      queryClient
+        ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 })
+        : queryFn();
+    const hasWarmCache = Boolean(
+      queryClient &&
+        workspaceId &&
+        queryClient.getQueryData(['workspaces', 'mine']) &&
+        queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
+    );
     const run = (async () => {
-      setLoading(true);
+      if (!hasWarmCache) setLoading(true);
       setLoadError(null);
       try {
-        const wsList = await workspaceService.getMyWorkspaces();
+        const wsList = await cachedFetch(['workspaces', 'mine'], () =>
+          workspaceService.getMyWorkspaces(),
+        );
         if (wsList && wsList.length > 0) {
           setWorkspaces(wsList);
           const fallbackId = activeWorkspaceIdRef.current;
@@ -325,13 +307,46 @@ export const StudioOverviewView: React.FC = () => {
           activeWorkspaceIdRef.current = cur.id;
           setActiveWorkspace(cur);
 
-          let memList: WorkspaceMemberDto[] = [];
-          try {
-            memList = await workspaceService.getMembers(cur.id);
-            setMembers(memList);
-          } catch {
-            setMembers([]);
+          const knownProducer =
+            !!cur.isOwner || normalizeWorkspaceRole(cur.currentUserRole) === 'PRODUCER';
+          if (knownProducer) {
+            setIsPendingUsage(true);
+            setIsErrorUsage(false);
           }
+
+          const fetchUsageAndStats = async (wsId: string) => {
+            const [usageRes, readerRes] = await Promise.allSettled([
+              cachedFetch(['workspace', wsId, 'usage'], () =>
+                workspaceService.getWorkspaceUsage(wsId),
+              ),
+              cachedFetch(['workspace', wsId, 'readerStats'], () =>
+                workspaceService.getReaderStats(wsId),
+              ),
+            ]);
+            if (usageRes.status === 'fulfilled') {
+              setWorkspaceUsage(usageRes.value);
+              setIsErrorUsage(false);
+            } else {
+              setWorkspaceUsage(null);
+              setIsErrorUsage(true);
+            }
+            setIsPendingUsage(false);
+            setReaderStats(readerRes.status === 'fulfilled' ? readerRes.value : null);
+          };
+
+          const [memRes, seriesRes] = await Promise.all([
+            cachedFetch(['workspace', cur.id, 'members'], () =>
+              workspaceService.getMembers(cur.id),
+            ).catch(() => [] as WorkspaceMemberDto[]),
+            cachedFetch(SERIES_QUERY_KEYS.all(cur.id), () =>
+              seriesService.getSeriesList(cur.id),
+            ).catch(() => [] as SeriesDto[]),
+            ...(knownProducer ? [fetchUsageAndStats(cur.id)] : []),
+          ]);
+
+          const memList = memRes;
+          setMembers(memList);
+          setSeriesList(seriesRes);
 
           const resolvedWsRole =
             normalizeWorkspaceRole(cur.currentUserRole) ||
@@ -358,32 +373,15 @@ export const StudioOverviewView: React.FC = () => {
           }
           const isCurrentProducer = !!cur.isOwner || resolvedWsRole === 'PRODUCER';
 
-          // Load Workspace Resource Usage (GET /api/workspaces/{id}/usage) — chỉ gọi khi role hiện tại là Producer
-          if (isCurrentProducer) {
-            try {
-              const usage = await workspaceService.getWorkspaceUsage(cur.id);
-              setWorkspaceUsage(usage);
-            } catch {
-              setWorkspaceUsage(null);
-            }
-
-            try {
-              const rStats = await workspaceService.getReaderStats(cur.id);
-              setReaderStats(rStats);
-            } catch {
-              setReaderStats(null);
-            }
-          } else {
+          if (isCurrentProducer && !knownProducer) {
+            setIsPendingUsage(true);
+            setIsErrorUsage(false);
+            await fetchUsageAndStats(cur.id);
+          } else if (!isCurrentProducer) {
             setWorkspaceUsage(null);
+            setIsPendingUsage(false);
+            setIsErrorUsage(false);
             setReaderStats(null);
-          }
-
-          // Load Series in workspace (UC-03)
-          try {
-            const sList = await seriesService.getSeriesList(cur.id);
-            setSeriesList(sList);
-          } catch {
-            setSeriesList([]);
           }
         } else {
           setWorkspaces([]);
@@ -403,13 +401,14 @@ export const StudioOverviewView: React.FC = () => {
       } finally {
         inFlightLoadRef.current = null;
         setLoading(false);
+        setLoadedOnce(true);
       }
     })();
     inFlightLoadRef.current = run;
     return run;
     // Chỉ nạp lại khi đổi workspaceId trên URL; tránh phụ thuộc activeWorkspace?.id gây gọi lặp.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId]);
+  }, [workspaceId, queryClient]);
 
   useEffect(() => {
     void loadData();
@@ -448,19 +447,27 @@ export const StudioOverviewView: React.FC = () => {
         readingDirection: Number(newSeriesDirection),
         genre: newSeriesGenre.trim() || undefined,
         synopsis: newSeriesSynopsis.trim() || undefined,
-        storyArc: newSeriesStoryArc.trim() || undefined,
-        pipelineTemplateId: newSeriesTemplateId || undefined,
+        colorMode: newSeriesColorMode,
+        colorFirstPageCount:
+          newSeriesColorMode === 'ColorFirstPages' ? newSeriesColorFirstPageCount : undefined,
+        pipelineTemplateId: newSeriesAiImage ? undefined : newSeriesTemplateId || undefined,
+        aiImageLevel: newSeriesAiImage ? 'DraftPerStep' : 'Off',
       });
 
       setSeriesList((prev) => [created, ...prev]);
       setCreateSeriesModalOpen(false);
+      void queryClient?.invalidateQueries({
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace.id),
+      });
       setNewSeriesTitle('');
       setNewSeriesSynopsis('');
-      setNewSeriesStoryArc('');
       setNewSeriesGenre('Shonen / Action');
       setNewSeriesFormat('WEBTOON');
       setNewSeriesDirection(2);
+      setNewSeriesColorMode('FullColor');
+      setNewSeriesColorFirstPageCount(4);
       setNewSeriesTemplateId('');
+      setNewSeriesAiImage(false);
       showToast(
         t('workspace.overviewView.createSeriesSuccessTitle'),
         t('workspace.overviewView.createSeriesSuccessDesc', { title: created.title }),
@@ -487,6 +494,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       const file = await systemImageToFile(img);
       setSeriesCover(target.id, await seriesService.setCover(target.id, file));
+      void queryClient?.invalidateQueries({
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
+      });
       showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${img.name}`);
       setCoverPickerSeries(null);
     } catch (err: any) {
@@ -500,6 +510,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await seriesService.clearCover(seriesId);
       setSeriesCover(seriesId, null);
+      void queryClient?.invalidateQueries({
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
+      });
       showToast(
         t('workspace.overviewView.coverClearedTitle'),
         t('workspace.overviewView.coverClearedDesc'),
@@ -528,9 +541,11 @@ export const StudioOverviewView: React.FC = () => {
     );
     setEditSeriesSchedule(s.releaseScheduleJson || '');
     setEditSeriesCompleted(Boolean(s.isCompleted));
+    setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
+    setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
     setEditSeriesOriginalLanguage(s.originalLanguage || 'vi');
     setEditSeriesReleaseLanguages(
-      s.releaseLanguages && s.releaseLanguages.length > 0 ? s.releaseLanguages : ['vi', 'en'],
+      s.releaseLanguages && s.releaseLanguages.length > 0 ? s.releaseLanguages : ['vi'],
     );
   };
 
@@ -538,6 +553,11 @@ export const StudioOverviewView: React.FC = () => {
     e.preventDefault();
     if (!editingSeries) return;
     setUpdatingSeries(true);
+    // Chỉ gửi kiểu màu khi Producer đổi: đổi màu bật/tắt công đoạn Color và có thể bị chặn (409).
+    const colorChanged =
+      editSeriesColorMode !== (editingSeries.colorMode ?? 'Monochrome') ||
+      (editSeriesColorMode === 'ColorFirstPages' &&
+        editSeriesColorFirstPageCount !== editingSeries.colorFirstPageCount);
     try {
       const updated = await seriesService.updateSeries(editingSeries.id, {
         title: editSeriesTitle.trim(),
@@ -548,6 +568,11 @@ export const StudioOverviewView: React.FC = () => {
         readingDirection: editSeriesDirection,
         releaseScheduleJson: editSeriesSchedule || undefined,
         isCompleted: editSeriesCompleted,
+        colorMode: colorChanged ? editSeriesColorMode : undefined,
+        colorFirstPageCount:
+          colorChanged && editSeriesColorMode === 'ColorFirstPages'
+            ? editSeriesColorFirstPageCount
+            : undefined,
       });
 
       let finalSeries = updated;
@@ -563,11 +588,20 @@ export const StudioOverviewView: React.FC = () => {
           releaseLanguages: langUpdated.releaseLanguages,
         };
       } catch (langErr) {
-        console.warn('Lỗi cập nhật cấu hình ngôn ngữ series:', langErr);
+        // Thông tin chung đã lưu; giữ form mở để Producer sửa ngôn ngữ bị chặn (vd. 409 ngôn ngữ đã có ấn bản).
+        setSeriesList((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
+        showToast(
+          t('workspace.overviewView.updateSeriesLanguagesErrorTitle'),
+          langErr instanceof Error ? langErr.message : '',
+        );
+        return;
       }
 
       setSeriesList((prev) => prev.map((s) => (s.id === finalSeries.id ? finalSeries : s)));
       setEditingSeries(null);
+      void queryClient?.invalidateQueries({
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
+      });
       showToast(
         t('workspace.overviewView.updateSeriesSuccessTitle'),
         t('workspace.overviewView.updateSeriesSuccessDesc', { title: finalSeries.title }),
@@ -595,6 +629,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await seriesService.deleteSeries(series.id);
       setSeriesList((prev) => prev.filter((s) => s.id !== series.id));
+      void queryClient?.invalidateQueries({
+        queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
+      });
       toast.success(
         t('workspace.overviewView.deleteSeriesSuccessTitle'),
         t('workspace.overviewView.deleteSeriesSuccessDesc', { title: series.title }),
@@ -624,6 +661,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await workspaceService.removeMember(activeWorkspace.id, member.id);
       setMembers((prev) => prev.filter((m) => m.userId !== member.id));
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
       toast.success(
         t('workspace.overviewView.deleteMemberSuccessTitle'),
         t('workspace.overviewView.deleteMemberSuccessDesc', { email: member.email }),
@@ -666,16 +706,34 @@ export const StudioOverviewView: React.FC = () => {
     }
   }, [activeTab, activeWorkspace, auditLogs.length, loadWorkspaceAudit]);
 
+  const markInviteEmailFailed = (userId: string, failed: boolean) =>
+    setFailedInviteIds((prev) => {
+      if (prev.has(userId) === failed) return prev;
+      const next = new Set(prev);
+      if (failed) next.add(userId);
+      else next.delete(userId);
+      return next;
+    });
+
   const handleResendInvitation = async (userId: string) => {
-    if (!activeWorkspace) return;
+    if (!activeWorkspace || resendingMemberId) return;
+    setResendingMemberId(userId);
     try {
       await workspaceService.resendInvitation(activeWorkspace.id, userId);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
+      markInviteEmailFailed(userId, false);
       showToast(
         t('workspace.overviewView.resendSuccessTitle'),
         t('workspace.overviewView.resendSuccessDesc'),
+        { tone: 'success' },
       );
     } catch (err: any) {
-      showToast(t('workspace.overviewView.resendErrorTitle'), err.message);
+      markInviteEmailFailed(userId, true);
+      showToast(t('workspace.overviewView.resendErrorTitle'), err.message, { tone: 'danger' });
+    } finally {
+      setResendingMemberId(null);
     }
   };
 
@@ -695,6 +753,9 @@ export const StudioOverviewView: React.FC = () => {
       });
       const memList = await workspaceService.getMembers(activeWorkspace.id);
       setMembers(memList);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
       showToast(
         t('members.crewTab.editAccess.savedTitle'),
         t('members.crewTab.editAccess.savedDesc', {
@@ -711,158 +772,75 @@ export const StudioOverviewView: React.FC = () => {
     }
   };
 
-  // Reset search, filters and sort when active workspace changes
-  useEffect(() => {
-    setSearchQuery('');
-    setGenreFilter('ALL');
-    setDirectionFilter('ALL');
-    setStatusFilter('ALL');
-    setSortBy('recent');
-  }, [activeWorkspace?.id, workspaceId]);
-
   const handleOpenSeries = (sId: string) => {
-    const wsId = activeWorkspace?.id || workspaceId;
-    const dest = getRoleDefaultPath(wsRole || userRole, wsId, sId);
-    navigate(dest);
+    const wsId = workspaceId || activeWorkspace?.id;
+    if (wsId) navigate(buildSeriesPath(wsId, sId));
   };
 
-  const availableGenres = React.useMemo(() => {
-    const genres = new Set<string>();
-    seriesList.forEach((s) => {
-      if (s.genre && s.genre.trim()) {
-        genres.add(s.genre.trim());
-      }
-    });
-    return Array.from(genres);
-  }, [seriesList]);
-
-  const filteredAndSortedSeries = React.useMemo(() => {
-    return seriesList
-      .filter((s) => {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesSearch =
-          !q ||
-          s.title.toLowerCase().includes(q) ||
-          (s.synopsis && s.synopsis.toLowerCase().includes(q)) ||
-          (s.genre && s.genre.toLowerCase().includes(q)) ||
-          (s.storyArc && s.storyArc.toLowerCase().includes(q));
-
-        const matchesGenre =
-          genreFilter === 'ALL' || (s.genre && s.genre.toLowerCase() === genreFilter.toLowerCase());
-
-        const dirInfo = formatReadingDirection(s.readingDirection);
-        const matchesDirection =
-          directionFilter === 'ALL' ||
-          (directionFilter === 'RTL' && dirInfo.type === 'rtl') ||
-          (directionFilter === 'LTR' && dirInfo.type === 'ltr') ||
-          (directionFilter === 'VERTICAL' && dirInfo.type === 'vertical');
-
-        const isCompleted = s.isCompleted;
-        const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
-        const isInProd = !isCompleted && (s.chaptersCount ?? 0) > 0;
-        const matchesStatus =
-          statusFilter === 'ALL' ||
-          (statusFilter === 'COMPLETED' && isCompleted) ||
-          (statusFilter === 'IN_PROD' && isInProd) ||
-          (statusFilter === 'PRE_PROD' && isPreProd);
-
-        return matchesSearch && matchesGenre && matchesDirection && matchesStatus;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'recent') {
-          const timeA = new Date(a.updatedAt || a.createdAt).getTime();
-          const timeB = new Date(b.updatedAt || b.createdAt).getTime();
-          return timeB - timeA;
-        }
-        if (sortBy === 'az') {
-          return a.title.localeCompare(b.title, lang === 'en' ? 'en' : 'vi');
-        }
-        if (sortBy === 'za') {
-          return b.title.localeCompare(a.title, lang === 'en' ? 'en' : 'vi');
-        }
-        if (sortBy === 'chapters') {
-          return (b.chaptersCount ?? 0) - (a.chaptersCount ?? 0);
-        }
-        return 0;
-      });
-  }, [seriesList, searchQuery, genreFilter, directionFilter, statusFilter, sortBy, lang]);
-
-  const statusCounts = useMemo(() => {
-    let inProd = 0;
-    let preProd = 0;
-    let completed = 0;
-    seriesList.forEach((s) => {
-      if (s.isCompleted) completed++;
-      else if ((s.chaptersCount ?? 0) > 0) inProd++;
-      else preProd++;
-    });
-    return {
-      all: seriesList.length,
-      inProd,
-      preProd,
-      completed,
-    };
-  }, [seriesList]);
+  const handleRetryUsage = React.useCallback(async () => {
+    const wsId = workspaceId || activeWorkspace?.id;
+    if (!wsId) return;
+    setIsPendingUsage(true);
+    setIsErrorUsage(false);
+    try {
+      const usage = await workspaceService.getWorkspaceUsage(wsId);
+      setWorkspaceUsage(usage);
+      setIsErrorUsage(false);
+    } catch {
+      setWorkspaceUsage(null);
+      setIsErrorUsage(true);
+    } finally {
+      setIsPendingUsage(false);
+    }
+  }, [activeWorkspace?.id, workspaceId]);
 
   const viewsBySeries = useMemo(
-    () => Object.fromEntries((readerStats?.series ?? []).map((r) => [r.seriesId, r.views])),
+    () =>
+      Object.fromEntries(
+        (readerStats?.series ?? []).map(
+          (r: { seriesId: string; views?: number; viewCount?: number }) => [
+            r.seriesId,
+            r.views ?? r.viewCount ?? 0,
+          ],
+        ),
+      ),
     [readerStats],
   );
 
-  const isFiltering =
-    searchQuery.trim() !== '' ||
-    genreFilter !== 'ALL' ||
-    directionFilter !== 'ALL' ||
-    statusFilter !== 'ALL';
-
-  const handleClearFilters = () => {
-    setSearchQuery('');
-    setGenreFilter('ALL');
-    setDirectionFilter('ALL');
-    setStatusFilter('ALL');
-  };
-
-  // Writers, artists, letterers and editors land on their own series picker, not the studio governance hub.
-  if (!isProducerOrAdmin) {
-    if (wsRole === 'EDITOR' && activeTab === 'automation') {
-      return (
-        <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-10 py-6 space-y-6 text-stone-900 font-sans'>
-          <StudioAutomationTab
-            workspaceId={activeWorkspace?.id || workspaceId}
-            workspaceName={activeWorkspace?.name}
-            canEdit={false}
-            onShowToast={showToast}
-            onBackToSeries={() => setActiveTab('series')}
-          />
-        </div>
-      );
-    }
+  // Chưa biết vai: không dựng màn của thành viên cho Producer trong lúc chờ.
+  if (!activeWorkspace && !loadedOnce && userRole !== 'ADMINISTRATOR') {
     return (
-      <MemberSeriesPortal
-        workspaceId={activeWorkspace?.id || workspaceId}
-        workspaceName={activeWorkspace?.name}
-        userName={currentUser?.fullName}
-        workspaceRole={wsRole}
-        seriesList={seriesList}
-        loading={loading}
-        onOpenSeries={handleOpenSeries}
-        onOpenAutomation={wsRole === 'EDITOR' ? () => setActiveTab('automation') : undefined}
+      <div className='flex flex-1 items-center justify-center py-16' role='status'>
+        <Spinner />
+      </div>
+    );
+  }
+
+  // CTR-03 cấp 2: mọi vai không phải Producer xem một tổng quan studio gộp vai theo series (D10).
+  if (!isProducerOrAdmin) {
+    const wsId = workspaceId || activeWorkspace?.id;
+    if (!wsId) return null;
+    return (
+      <ContributorStudioOverview
+        workspaceId={wsId}
+        workspaceName={activeWorkspace?.id === wsId ? activeWorkspace?.name : undefined}
       />
     );
   }
 
   const storageUsed = workspaceUsage
     ? workspaceUsage.storage.used
-    : activeWorkspace?.usedStorageBytes || 0;
+    : activeWorkspace?.usedStorageBytes;
   const storageQuota = workspaceUsage
     ? workspaceUsage.storage.quota
-    : activeWorkspace?.storageQuotaBytes || 0;
-  const numberFmt = new Intl.NumberFormat(lang);
+    : activeWorkspace?.storageQuotaBytes;
 
-  const totalChapters = seriesList.reduce((acc, s) => acc + (s.chaptersCount ?? 0), 0);
+  const isSwitchingWorkspace = Boolean(
+    workspaceId && activeWorkspace && activeWorkspace.id !== workspaceId && loading,
+  );
 
   return (
-    <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-12 py-5 text-stone-900 font-sans'>
+    <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal
@@ -895,76 +873,7 @@ export const StudioOverviewView: React.FC = () => {
         <div className='space-y-5'>
           {/* TAB 1: Series Projects View */}
           {activeTab === 'series' && (
-            <div
-              role='tabpanel'
-              id='tabpanel-series'
-              aria-labelledby='tab-series'
-              className='space-y-5'
-            >
-              <Card className='px-4 py-3 sm:px-5'>
-                <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
-                  <div className='flex min-w-0 items-center gap-3.5'>
-                    <div
-                      className='grid size-10 shrink-0 place-items-center rounded-xl border border-head-line bg-head-wash text-accent-dark'
-                      aria-hidden='true'
-                    >
-                      <Layers className='size-5' />
-                    </div>
-                    <div className='min-w-0'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <h1 className='font-serif text-xl sm:text-2xl font-bold leading-tight text-stone-900'>
-                          {t('workspace.studioHub.series.pageTitle')}
-                        </h1>
-                        <CountChip className='tabular-nums'>
-                          {t('workspace.studioHub.series.metaContent', {
-                            series: numberFmt.format(seriesList.length),
-                            chapters: numberFmt.format(totalChapters),
-                          })}
-                        </CountChip>
-                      </div>
-                      <div className='mt-0.5'>
-                        <button
-                          type='button'
-                          onClick={() => setActiveTab('members')}
-                          data-testid='studio-hub-members-link'
-                          className='focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-stone-600 hover:text-accent-dark transition-studio cursor-pointer tabular-nums'
-                        >
-                          <Users className='size-3.5 shrink-0 text-stone-400' aria-hidden='true' />
-                          <span>
-                            {t('workspace.studioHub.series.metaMembers', {
-                              members: numberFmt.format(members.length),
-                            })}
-                          </span>
-                          <ChevronRight
-                            className='size-3.5 shrink-0 text-stone-400'
-                            aria-hidden='true'
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className='flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end xl:flex-initial xl:shrink-0'>
-                    <SeriesResourceStrip
-                      storageUsed={storageUsed}
-                      storageQuota={storageQuota}
-                      usage={workspaceUsage}
-                    />
-                    {isProducerOrAdmin && (
-                      <Button
-                        variant='primary'
-                        leadingIcon={<Plus aria-hidden='true' />}
-                        onClick={() => setCreateSeriesModalOpen(true)}
-                        data-testid='studio-hub-create-series'
-                        className='shrink-0 whitespace-nowrap cursor-pointer'
-                      >
-                        {t('workspace.studioHub.series.createCta')}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </Card>
-
+            <div className='space-y-5'>
               {/* Error Message with Retry */}
               {loadError && (
                 <Alert tone='danger' className='text-xs sm:text-sm'>
@@ -982,49 +891,31 @@ export const StudioOverviewView: React.FC = () => {
                 </Alert>
               )}
 
-              {/* Search, Filter & Sort Toolbar */}
-              <SeriesFilterBar
-                viewMode={seriesViewMode}
-                onViewModeChange={handleSeriesViewMode}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                onClearSearch={() => setSearchQuery('')}
-                genreFilter={genreFilter}
-                onGenreFilterChange={setGenreFilter}
-                availableGenres={availableGenres}
-                directionFilter={directionFilter}
-                onDirectionFilterChange={setDirectionFilter}
-                statusFilter={statusFilter}
-                onStatusFilterChange={setStatusFilter}
-                statusCounts={statusCounts}
-                sortBy={sortBy}
-                onSortByChange={setSortBy}
-                isFiltering={isFiltering}
-                onClearFilters={handleClearFilters}
-              />
-
-              <SeriesShelf
-                loading={loading}
-                totalCount={seriesList.length}
-                series={filteredAndSortedSeries}
-                canCreate={isProducerOrAdmin}
-                onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                onClearFilters={handleClearFilters}
-                viewsBySeries={viewsBySeries}
-                viewMode={seriesViewMode}
-                onOpenSeries={handleOpenSeries}
-                openLabel={t(
-                  `workspace.library.open.${isProducer ? 'default' : (wsRole ?? 'default')}`,
-                  t('workspace.library.open.default'),
-                )}
-                onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
-                onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
-                onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
-                onPickCover={(ser) => setCoverPickerSeries(ser)}
-                onClearCover={(sId) => void handleClearCover(sId)}
-                onEditSeries={handleOpenEditSeries}
-                onDeleteSeries={handleDeleteSeries}
-              />
+              {isSwitchingWorkspace ? (
+                <div className='py-12 text-center text-studio-ink-faint animate-pulse'>…</div>
+              ) : (
+                <div className='space-y-5'>
+                  <ProducerStudioOverview
+                    key={workspaceId || activeWorkspace?.id || ''}
+                    workspaceId={activeWorkspace?.id || workspaceId || ''}
+                    workspaceUsage={workspaceUsage}
+                    isPendingUsage={isPendingUsage}
+                    isErrorUsage={isErrorUsage}
+                    onRetryUsage={handleRetryUsage}
+                    viewsBySeries={viewsBySeries}
+                    canCreateSeries={isProducerOrAdmin}
+                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                    onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
+                    onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
+                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                    onPickCover={(ser) => setCoverPickerSeries(ser)}
+                    onClearCover={(sId) => void handleClearCover(sId)}
+                    onEditSeries={handleOpenEditSeries}
+                    onDeleteSeries={handleDeleteSeries}
+                    onOpenSeries={handleOpenSeries}
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -1039,6 +930,7 @@ export const StudioOverviewView: React.FC = () => {
               onMemberSearchQueryChange={setMemberSearchQuery}
               canCreateStudio={canCreateStudio}
               onResendInvitation={handleResendInvitation}
+              resendingMemberId={resendingMemberId}
               onOpenEditAccess={handleOpenEditAccess}
               onDeleteMember={handleDeleteMember}
               onOpenInviteModal={() => setInviteModalOpen(true)}
@@ -1083,11 +975,14 @@ export const StudioOverviewView: React.FC = () => {
           <InviteMemberModal
             isOpen={inviteModalOpen}
             workspaceId={activeWorkspace.id}
-            workspaceName={activeWorkspace.name}
             onClose={() => setInviteModalOpen(false)}
-            onInvited={async () => {
+            onInvited={async (newMember) => {
+              markInviteEmailFailed(newMember.userId, newMember.invitationEmailSent === false);
               const memList = await workspaceService.getMembers(activeWorkspace.id);
               setMembers(memList);
+              void queryClient?.invalidateQueries({
+                queryKey: ['workspace', activeWorkspace.id, 'members'],
+              });
             }}
             onShowToast={showToast}
           />
@@ -1102,18 +997,22 @@ export const StudioOverviewView: React.FC = () => {
           onTitleChange={setNewSeriesTitle}
           format={newSeriesFormat}
           onFormatChange={setNewSeriesFormat}
-          direction={newSeriesDirection}
           onDirectionChange={setNewSeriesDirection}
+          colorMode={newSeriesColorMode}
+          onColorModeChange={setNewSeriesColorMode}
+          colorFirstPageCount={newSeriesColorFirstPageCount}
+          onColorFirstPageCountChange={setNewSeriesColorFirstPageCount}
           genre={newSeriesGenre}
           onGenreChange={setNewSeriesGenre}
           synopsis={newSeriesSynopsis}
           onSynopsisChange={setNewSeriesSynopsis}
-          storyArc={newSeriesStoryArc}
-          onStoryArcChange={setNewSeriesStoryArc}
           pipelineTemplates={pipelineTemplates}
           templateId={newSeriesTemplateId}
           onTemplateIdChange={setNewSeriesTemplateId}
           creating={creatingSeries}
+          aiImageEnabled={newSeriesAiImage}
+          onAiImageEnabledChange={setNewSeriesAiImage}
+          studioAiEnabled={workspaceUsage?.aiEnabled}
         />
 
         {/* UC-03: Series Pipeline Configuration Modal */}
@@ -1171,9 +1070,12 @@ export const StudioOverviewView: React.FC = () => {
           isCompleted={editSeriesCompleted}
           onCompletedChange={setEditSeriesCompleted}
           originalLanguage={editSeriesOriginalLanguage}
-          onOriginalLanguageChange={setEditSeriesOriginalLanguage}
           releaseLanguages={editSeriesReleaseLanguages}
           onReleaseLanguagesChange={setEditSeriesReleaseLanguages}
+          colorMode={editSeriesColorMode}
+          onColorModeChange={setEditSeriesColorMode}
+          colorFirstPageCount={editSeriesColorFirstPageCount}
+          onColorFirstPageCountChange={setEditSeriesColorFirstPageCount}
           updating={updatingSeries}
         />
 

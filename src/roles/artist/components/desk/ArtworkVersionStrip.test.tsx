@@ -84,6 +84,7 @@ describe('ArtworkVersionStrip (ART-16)', () => {
     expect(screen.getByTestId('artwork-version-latest-badge-ref-2')).toBeInTheDocument();
     expect(screen.queryByTestId('artwork-version-restore-ref-2')).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-1'));
     const restoreBtn = screen.getByTestId('artwork-version-restore-ref-1');
     fireEvent.click(restoreBtn);
 
@@ -116,6 +117,7 @@ describe('ArtworkVersionStrip (ART-16)', () => {
       />,
     );
 
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-1'));
     fireEvent.click(screen.getByTestId('artwork-version-restore-ref-1'));
 
     expect(await screen.findByTestId('artwork-version-conflict-alert')).toHaveTextContent(
@@ -143,6 +145,7 @@ describe('ArtworkVersionStrip (ART-16)', () => {
       />,
     );
 
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-1'));
     fireEvent.click(screen.getByTestId('artwork-version-restore-ref-1'));
 
     await waitFor(() => {
@@ -164,4 +167,5 @@ describe('ArtworkVersionStrip (ART-16)', () => {
     expect(screen.queryByTestId('artwork-version-restore-ref-1')).not.toBeInTheDocument();
     expect(screen.getByTestId('artwork-version-approved-hint')).toBeInTheDocument();
   });
+
 });

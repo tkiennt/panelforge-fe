@@ -63,7 +63,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(drawer).toHaveAttribute('aria-hidden', 'false');
     expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Quản Lý Trang (2)')).toBeInTheDocument();
+    expect(screen.getByText('Trang (2)')).toBeInTheDocument();
   });
 
   it('switches to Script tab and displays scene slugline, character dialogue and stage directions', () => {
@@ -270,14 +270,11 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Verify continuous manuscript container
     expect(screen.getByTestId('canva-script-manuscript-flow')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-script-mode-current-page')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByTestId('script-panel-section-1-1')).toBeInTheDocument();
+    expect(screen.getByTestId('canva-script-mode-all')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('script-passage-1-1')).toBeInTheDocument();
 
-    // Search filter across the chapter after opting into the all-chapter mode.
-    fireEvent.click(screen.getByTestId('canva-script-mode-all'));
+    // Search filter across the chapter.
+    fireEvent.click(screen.getByTestId('canva-script-search-toggle'));
     const searchInput = screen.getByTestId('canva-input-search-script');
     fireEvent.change(searchInput, { target: { value: 'Hắc Long' } });
     expect(screen.getAllByText(/Thanh Hà/i).length).toBeGreaterThan(0);
@@ -343,7 +340,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     // Open Templates tab
     fireEvent.click(screen.getByTestId('canva-tab-templates'));
     expect(screen.getByTestId('canva-drawer-templates')).toBeInTheDocument();
-    expect(screen.getByText('Mẫu Khung Tranh Tham Khảo')).toBeInTheDocument();
+    expect(screen.getByText('Mẫu khung tranh tham khảo')).toBeInTheDocument();
 
     // Select a different template (4-Koma Classic)
     fireEvent.click(screen.getByTestId('canva-template-card-f0000000-0000-0000-0000-00000000000c'));
@@ -395,6 +392,41 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(handleSelectTemplate).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'f0000000-0000-0000-0000-00000000000c' }),
     );
+  });
+
+  it('lists templates matching suggestedPanelCount first with a badge', () => {
+    const mk = (id: string, n: number) =>
+      ({
+        id,
+        name: 'T' + n,
+        code: 'c' + n,
+        category: 'narrative',
+        panelCount: n,
+        slots: [],
+      }) as any;
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+        templates={[mk('a2', 2), mk('a3', 3), mk('a4', 4)]}
+        suggestedPanelCount={3}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('canva-tab-templates'));
+    const cards = screen.getAllByTestId(/^canva-template-card-/);
+    expect(cards.map((c) => c.getAttribute('data-testid'))).toEqual([
+      'canva-template-card-a3',
+      'canva-template-card-a2',
+      'canva-template-card-a4',
+    ]);
+    expect(screen.getAllByTestId('canva-template-match-badge')).toHaveLength(1);
+    expect(cards[0]).toContainElement(screen.getByTestId('canva-template-match-badge'));
   });
 
   it('renders Sidetab Changes (Tab 5) with badge counter, filters, and resolve actions', () => {
@@ -460,7 +492,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(screen.queryByTestId('btn-navigate-cr-cr-2')).toBeNull();
 
     // Inline artist resolution note textarea is rendered directly in open cards (Stitch design)
-    const input = screen.getByPlaceholderText('Ghi chú đã sửa của Họa sĩ...');
+    const input = screen.getByPlaceholderText('Ghi chú đã sửa của Hoạ sĩ...');
     expect(input).toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'Đã xoay góc kiếm 15 độ' } });
     fireEvent.click(screen.getByTestId('btn-resolve-cr-cr-1'));

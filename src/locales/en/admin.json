@@ -1,6 +1,13 @@
 {
+  "optionalPlaceholder": "Optional",
+  "translationProviders": {
+    "quotaTitle": "Translation limits",
+    "characterQuota": "Translation character limit",
+    "tokenQuota": "Translation token limit",
+    "quotaHint": "Leave blank to keep the current limit. Enter 0 for unlimited."
+  },
   "dashboard": {
-    "title": "System Administration",
+    "title": "System administration",
     "subtitle": "User administration, role assignment, and resource monitoring",
     "usersTab": "Users",
     "studiosTab": "Studios List",
@@ -11,7 +18,7 @@
     "createStudioPermission": "Producer Studio Creation Privilege"
   },
   "overview": {
-    "title": "System Overview",
+    "title": "System overview",
     "updatedAt": "Updated at {time}",
     "errorLoading": "Failed to load system statistics.",
     "totalUsers": "Total Users",
@@ -23,7 +30,7 @@
     "admins": "Administrators",
     "studios": "Studios",
     "membersCount": "{count} members",
-    "actionsTitle": "Admin Actions",
+    "actionsTitle": "Admin actions",
     "shortcuts": {
       "users": {
         "label": "Users & Roles",
@@ -39,7 +46,11 @@
       },
       "sessionPolicy": {
         "label": "Session Policy",
-        "desc": "Session lifetime, idle timeout, device limits"
+        "desc": "Session lifetime, idle time, device limit"
+      },
+      "payments": {
+        "label": "Payments & bank",
+        "desc": "SePay account receiving reader VietQR payments"
       },
       "audit": {
         "label": "Audit Logs",
@@ -102,6 +113,7 @@
       "sessionPolicy": "Session Policy",
       "emailSettings": "Email settings",
       "emailLogs": "Email log",
+      "payments": "Payments & bank",
       "audit": "Audit Logs",
       "analytics": "Reader Analytics",
       "resources": "Resources & quotas",
@@ -109,7 +121,7 @@
     }
   },
   "users": {
-    "title": "Users & Roles",
+    "title": "Users & roles",
     "description": "Grant Studio creation permission to users who need to start new projects.",
     "refresh": "Refresh",
     "searchPlaceholder": "Search by name, email, or phone",
@@ -151,7 +163,7 @@
       "unit": "accounts"
     },
     "assignModal": {
-      "title": "Assign Account Role",
+      "title": "Assign account role",
       "currentRolePrefix": "Current:",
       "cancel": "Cancel",
       "save": "Save changes",
@@ -162,10 +174,10 @@
       "userDesc": "Can only join Studios they are invited to.",
       "projectRolesNote": "Per-project roles (Writer, Artist, Editor…) are managed by the Studio Producer.",
       "adminLabel": "Administrator",
-      "adminDesc": "Full system administration. Must not be a member or owner of any Studio (BR-07)."
+      "adminDesc": "Full system administration. Cannot be a member or owner of any Studio."
     },
     "detailsModal": {
-      "title": "Account Details",
+      "title": "Account details",
       "close": "Close",
       "fullName": "Full name",
       "email": "Email",
@@ -193,12 +205,12 @@
     }
   },
   "auditLog": {
-    "title": "System Audit Logs",
+    "title": "System audit logs",
     "description": "History of data changes across the entire system.",
     "refresh": "Refresh",
     "exportCsv": "Export CSV",
     "exporting": "Exporting…",
-    "exportTitle": "Export up to 10,000 rows matching current filters",
+    "exportTitle": "Export filtered logs",
     "filterAriaLabel": "Audit log filters",
     "systemActor": "System",
     "studioPrefix": "Studio: {name}",
@@ -220,7 +232,7 @@
       "entityId": "Entity ID",
       "entityIdPlaceholder": "Enter ID to search",
       "hideSystem": "Hide system activity",
-      "hideSystemTitle": "Hide automated system records (show user-initiated actions only)",
+      "hideSystemTitle": "Hide system records",
       "resetFilter": "Reset filters",
       "applyFilter": "Apply",
       "pageSize": "Rows per page"
@@ -238,12 +250,12 @@
       "all": "All actions",
       "login": "Sign in (LOGIN)",
       "logout": "Sign out (LOGOUT)",
-      "sessionsRevoked": "Bulk revoke sessions (SESSIONS_REVOKED)",
-      "revokeSession": "Revoke session (REVOKE_SESSION)",
+      "sessionsRevoked": "Revoke sessions",
+      "revokeSession": "Revoke session",
       "create": "Create (CREATE)",
       "update": "Update (UPDATE)",
       "delete": "Delete (DELETE)",
-      "assignProducer": "Grant Studio creation permission"
+      "assignProducer": "Grant Studio"
     },
     "table": {
       "colTime": "Time",
@@ -260,7 +272,7 @@
       "unit": "records"
     },
     "detailModal": {
-      "title": "Record Details",
+      "title": "Record details",
       "close": "Close",
       "time": "Time",
       "actor": "Actor",
@@ -275,12 +287,12 @@
     }
   },
   "sessionPolicy": {
-    "title": "Session Policy",
+    "title": "Session policy",
     "description": "Limit login duration and concurrent devices for members of each Studio.",
     "refresh": "Refresh",
     "empty": "No Studios available to configure.",
     "reload": "Reload",
-    "cardTitle": "Session Limits",
+    "cardTitle": "Session limits",
     "selectStudioAria": "Select Studio",
     "loadingOption": "Loading…",
     "loadingPolicy": "Loading policy…",
@@ -309,13 +321,13 @@
       "approxHours": "≈ {hours} hours"
     },
     "idle": {
-      "title": "Idle timeout auto sign-out",
+      "title": "Idle session timeout",
       "description": "Sessions are revoked if the user is inactive for this duration.",
       "unit": "minutes",
       "delayNote": "Values under 30 minutes may take up to 30 minutes to take effect."
     },
     "maxSessions": {
-      "title": "Concurrent signed-in devices",
+      "title": "Max active sessions",
       "description": "When exceeded, the oldest session is signed out.",
       "unit": "devices"
     },
@@ -330,14 +342,49 @@
       "d30": "30 days"
     }
   },
+  "payments": {
+    "title": "Payments & bank",
+    "description": "The platform bank account (linked to SePay) receives every reader VietQR payment. Studio bank accounts are for display only.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loading": "Loading payment settings...",
+    "loadError": "Could not load payment settings.",
+    "currentTitle": "Account receiving payments",
+    "source": "Source",
+    "sourceDefault": "Server default (SePay:DefaultBank)",
+    "sourceConfigured": "Updated by admin {name} at {time}",
+    "formTitle": "Change receiving account",
+    "formNote": "The account must match the account linked to SePay, otherwise payments are not reconciled automatically. Pending orders keep the old account. Your admin account needs 2FA enabled.",
+    "selectBank": "Select a bank",
+    "save": "Save account",
+    "reset": "Reset",
+    "historyTitle": "Change history",
+    "fields": {
+      "bank": "Bank",
+      "accountNo": "Account number",
+      "accountName": "Account holder name",
+      "twoFactor": "2FA or recovery code"
+    },
+    "errors": {
+      "bank": "Select a bank.",
+      "accountNo": "Account number must be 6 to 19 digits.",
+      "accountName": "Enter the account holder name.",
+      "twoFactor": "Enter the 2FA code."
+    },
+    "toast": {
+      "saved": "Receiving account updated.",
+      "saveFailed": "Could not save the receiving account."
+    }
+  },
   "aiConfig": {
-    "title": "AI Configuration",
+    "title": "AI configuration",
     "description": "AI provider, models, and quotas per Studio.",
     "refresh": "Refresh",
     "tabs": {
       "ariaLabel": "AI Configuration",
       "credentials": "Configuration",
-      "reports": "Usage Reports"
+      "reports": "Usage Reports",
+      "routes": "Routes & fallback"
     },
     "status": {
       "all": "All",
@@ -348,14 +395,13 @@
       "disabled": "AI disabled"
     },
     "providers": {
-      "cardTitle": "AI API Providers",
-      "cardDesc": "Configure multiple Gemini or Cloudflare Workers AI credentials to share across Studios.",
+      "cardTitle": "AI API providers",
+      "cardDesc": "Add Gemini and OpenAI keys shared by every Studio, then put them on a route in the Routes & fallback tab.",
       "addButton": "Add API",
       "colName": "Name",
       "colType": "Provider",
       "colKeyHint": "Key",
       "colModels": "Text / Image model",
-      "colStudios": "Studios",
       "colStatus": "Status",
       "colActions": "Actions",
       "loading": "Loading AI APIs…",
@@ -365,73 +411,53 @@
       "statusEnabled": "Enabled",
       "statusDisabled": "Disabled",
       "statusKeyBroken": "Key decrypt error",
-      "credentialKeyBrokenSuffix": " (key decrypt error)",
       "validationMaskedKey": "Cannot save masked hint ••••. Enter the raw API key or leave blank to keep the current key.",
       "validationInvalidKeyChars": "API key must not contain whitespace or non-ASCII characters (max 512 characters).",
-      "validationDefaultImageModelRequired": "Cannot clear the image model while this API is set as the default image API.",
       "fieldApiKeyBrokenHint": "Current stored key cannot be decrypted — enter a new API key to restore it.",
-      "defaultCannotDisableHint": "Currently set as a default API — change the default above before disabling.",
-      "deleteDisabledDefaultHint": "Currently set as a default API — change or clear the default before deleting.",
-      "badgeDefaultText": "Default text",
-      "badgeDefaultImage": "Default image",
-      "defaultTextLabel": "Default text API",
-      "defaultTextHint": "Used by Studios set to 'Use default' for text.",
-      "defaultImageLabel": "Default image API",
-      "defaultImageHint": "Used by Studios set to 'Use default' for image.",
-      "defaultNoneOption": "— No default set —",
-      "defaultImageNoneOption": "— None (fall back to text API) —",
-      "defaultUpdateSuccess": "Default AI API updated.",
       "imageDefault": "Image: default",
       "testButton": "Test",
       "editButton": "Edit",
       "deleteButton": "Delete",
       "testSuccess": "API \"{name}\" connection succeeded.",
       "createSuccess": "Added API \"{name}\".",
-      "createAndAssignSuccess": "Added API \"{name}\" and assigned to {count} Studio(s).",
-      "assignPartialError": "Created API \"{name}\", but failed to assign to {studios}: {error}",
       "updateSuccess": "Updated API \"{name}\".",
       "deleteSuccess": "Deleted API \"{name}\".",
       "modalAddTitle": "Add AI API",
       "modalEditTitle": "Edit AI API",
       "fieldName": "Display name",
-      "fieldNamePlaceholder": "e.g. Gemini Studio A, Cloudflare Backup",
+      "fieldNamePlaceholder": "e.g. Gemini primary, OpenAI fallback",
       "fieldType": "Provider type",
       "fieldTypeLockedHint": "Provider type cannot be changed after creation; add a new API instead.",
-      "fieldAccountId": "Cloudflare Account ID",
-      "fieldAccountIdHint": "Found on dash.cloudflare.com (required for Cloudflare).",
       "fieldApiKey": "API Key / Token",
       "fieldApiKeyCreateHint": "Key is tested live before being encrypted and stored.",
       "fieldApiKeyEditHint": "Leave blank to keep the current key ({hint}).",
       "fieldTextModel": "Text model",
       "fieldImageModel": "Image model (optional)",
-      "fieldImageModelHint": "Leave blank to use system default image configuration.",
-      "cfAddDefaultNote": "Save with default models first; afterwards, click Edit to pick from your Cloudflare account's model list.",
-      "cfNeuronNote": "Cloudflare free tier: 10,000 Neurons/day per account, resets at 07:00 Vietnam time",
-      "modelLoading": "Loading model list…",
-      "modelLoadFallback": "Could not load model list — you can still enter the model ID manually.",
-      "modelSearchPlaceholder": "Search by model ID or description…",
-      "modelGroupFree": "Free (@cf)",
-      "modelGroupPaid": "Requires credit",
-      "modelBadgeFree": "[Free]",
-      "modelBadgePaid": "[Requires credit]",
-      "modelNoMatch": "No models match your search.",
-      "modelUseCustom": "Use custom ID: {value}",
-      "modelClearImage": "No image model (system default)",
-      "fieldAssignStudios": "Assign to Studios (optional)",
-      "fieldAssignStudiosHint": "Selected Studios will switch to this API immediately after creation.",
+      "fieldImageModelHint": "Image model, e.g. gemini-2.5-flash-image or gpt-image-2. Leave blank if this API does not serve the Image route.",
+      "legacyProvider": "Cloudflare is no longer supported: routes skip this API. Delete it after changing routes.",
       "fieldEnabled": "Enable this API",
       "cancel": "Cancel",
       "save": "Save API",
       "deleteModalTitle": "Delete AI API",
       "deleteModalConfirm": "Are you sure you want to delete API \"{name}\"? This is only allowed when no Studios are using it.",
       "deleteConfirmButton": "Delete API",
-      "validationName": "Please enter a name (max 100 characters).",
-      "validationAccountId": "Account ID is required for Cloudflare.",
-      "validationApiKey": "Please enter an API key / token.",
-      "validationTextModel": "Please enter a text model."
+      "validationName": "API name is required (max 100 characters).",
+      "validationApiKey": "API key is required.",
+      "validationTextModel": "Text model is required.",
+      "colRoutes": "Used by",
+      "routesNone": "Not on any route",
+      "routeUsePrimary": "Primary · {capability}",
+      "routeUseFallback": "Fallback · {capability}",
+      "deleteDisabledRouteHint": "This API is on a route. Remove it from the route before deleting.",
+      "routeCannotDisableHint": "This API is on a route and cannot be disabled. Remove it from the route first.",
+      "validationRouteImageModelRequired": "This API serves the Image route, so it needs an image model.",
+      "saveFailed": "Could not save the API.",
+      "dataUseUnknown": "Not set",
+      "dataUseFree": "Free tier (may be used for training)",
+      "dataUsePaid": "Paid tier (not used for training)"
     },
     "studio": {
-      "cardTitle": "Studio Configuration",
+      "cardTitle": "Studio configuration",
       "selectStudioAria": "Select Studio",
       "loadStudiosError": "Failed to load Studios.",
       "retry": "Retry",
@@ -441,41 +467,24 @@
       "enableTitle": "Enable AI for Studio",
       "enableDescOn": "Enabled: Studio members can use AI.",
       "enableDescOff": "Disabled: Studio members cannot use AI.",
-      "keyStatusLabel": "Key status:",
-      "noApiSelected": "No API selected",
-      "useDefaultUnset": "Use default (not set)",
-      "useDefaultWithProvider": "Use default ({name} · {providerType})",
-      "defaultKeyStatus": "Default: {name} · {hint}",
-      "defaultKeyStatusFallback": "Default ({provider})",
-      "credentialSelectLabel": "Text API",
-      "credentialSelectHint": "Keep 'Use default' or pick a specific API from the table above.",
-      "credentialDisabledSuffix": " (disabled)",
-      "credentialMissingOption": "Shared API unavailable",
-      "sharedKeyStatus": "{name} · {hint} · {state}",
-      "sharedKeyUnavailable": "Shared API is disabled or deleted — please reselect",
-      "imageCredentialSelectLabel": "Image API",
-      "imageCredentialSelectHint": "Lists only enabled APIs configured with an image model.",
-      "imageUseDefaultSameAsText": "Use default (same as text API)",
-      "imageUseDefaultWithProvider": "Use default ({name} · {imageModel})",
-      "imageCredentialInvalidSuffix": " (disabled or missing image model)",
-      "imageCredentialMissingOption": "Image API unavailable",
-      "sharedImageKeyUnavailable": "Dedicated image API is disabled, missing an image model, or deleted — please reselect",
       "quotaMovedHint": "Token, image and AI request limits for this Studio are set on the Resources & quotas tab.",
-      "allowedModels": "Allowed models",
-      "allowedModelsEmptyHint": "Select an API above to display available models.",
-      "allowedModelsNote": "Models are listed based on the selected API.",
+      "dailyImageQuotaLabel": "Daily AI image quota (UTC)",
+      "dailyImageQuotaHint": "Set 0 for unlimited daily images. Producer receives a warning when monthly or daily usage reaches 80%.",
       "reset": "Reset",
       "save": "Save configuration",
       "saveSuccess": "AI configuration saved.",
-      "saveFailed": "Failed to save AI configuration."
+      "saveFailed": "Failed to save AI configuration.",
+      "cardDesc": "Turn AI on or off and set the daily image quota per Studio. Every Studio uses the API routes set by Admin."
     },
     "summary": {
-      "title": "This Month",
+      "title": "This month",
       "status": "Status",
       "aiEnabled": "AI enabled",
       "aiDisabled": "AI disabled",
       "tokensUsed": "Tokens used",
       "imagesGenerated": "Images generated",
+      "imagesToday": "Images today (UTC)",
+      "imageQuotaWarning": "Warning: This Studio has reached 80% of its monthly or daily AI image quota.",
       "unlimited": "unlimited",
       "lastReset": "Last reset"
     },
@@ -513,10 +522,52 @@
       "empty": "No AI calls yet.",
       "tokensBreakdown": "{prompt} in · {completion} out",
       "unit": "calls",
-      "quotaChartTitle": "AI quota usage by Studio",
+      "quotaChartTitle": "AI quota by Studio",
       "quotaChartSubtitle": "Top 10 studios with highest usage in period",
       "quotaChartValueLabel": "Usage rate",
       "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios"
+    },
+    "routes": {
+      "cardTitle": "API routes by task type",
+      "cardDesc": "Each task type has a primary API and a fallback API. When the primary fails or runs out of quota, calls go to the fallback.",
+      "loading": "Loading API routes",
+      "loadError": "Could not load API routes.",
+      "retry": "Retry",
+      "rulesNote": "Only enabled APIs with a readable key can be chosen. The Image route needs an API with an image model; the Translation route accepts only Gemini or OpenAI.",
+      "primaryLabel": "Primary API",
+      "primaryNone": "Choose a primary API",
+      "fallbackLabel": "Fallback API",
+      "fallbackNone": "No fallback",
+      "save": "Save route",
+      "saveSuccess": "Saved the {capability} route.",
+      "saveFailed": "Could not save the route.",
+      "conflict": "Someone else just changed this route. The latest version has been loaded; review it and save again.",
+      "notConfigured": "Not set",
+      "disabledBadge": "Off",
+      "imageEnabledLabel": "Allow AI image generation",
+      "imageEnabledHint": "Clear to turn AI image generation off for every Studio: Producers, Editors and the Bible cannot create new images, and queued drafts stop. The selected APIs are kept.",
+      "enabledOn": "AI image generation is on.",
+      "enabledOff": "AI image generation is off for every Studio.",
+      "staleOption": "{name} (no longer eligible)",
+      "validationPrimary": "Choose a primary API.",
+      "validationSame": "The fallback API must differ from the primary API.",
+      "fallbackUsed": "Switched to fallback {count} times in 24 hours, last at {at}.",
+      "fallbackNotUsed": "Fallback not used in the last 24 hours.",
+      "capability": {
+        "Text": "Text",
+        "Image": "Image",
+        "Translation": "Translation"
+      },
+      "capabilityHint": {
+        "Text": "Writing assistant, script suggestions, consistency checks",
+        "Image": "Step-by-step AI image drafts",
+        "Translation": "Dialogue translation when a Series uses AI translation"
+      },
+      "noEligible": {
+        "Text": "No enabled API has a text model.",
+        "Image": "No enabled API has an image model.",
+        "Translation": "No enabled Gemini or OpenAI API."
+      }
     }
   },
   "resources": {
@@ -591,7 +642,7 @@
       "openDetail": "View studio {name}"
     },
     "configure": {
-      "title": "Configure Resource Allocation",
+      "title": "Configure resource allocation",
       "zeroHint": "Enter 0 for unlimited.",
       "storageLegend": "Storage Quota",
       "aiLegend": "AI Quota",
@@ -642,7 +693,7 @@
       "approve": "Approve",
       "reject": "Reject",
       "approveTitle": "Approve resource increase",
-      "rejectTitle": "Reject resource increase",
+      "rejectTitle": "Reject resource request",
       "approveHint": "Grants the requested amount by default; you can grant less. Approving applies the new quota now, notifies the Producer and writes the audit log.",
       "note": "Note",
       "approved": "Approved the request of {name}.",
@@ -657,7 +708,7 @@
       "nonNegative": "Enter a non-negative number.",
       "nonNegativeInt": "Enter a non-negative whole number.",
       "threshold": "Threshold must be between 1 and 99.",
-      "reasonRequired": "Please enter a reason.",
+      "reasonRequired": "Reason is required.",
       "rejectNoteRequired": "A reason is required to reject.",
       "positive": "Enter a number greater than 0.",
       "positiveInt": "Enter a whole number greater than 0.",
@@ -696,7 +747,7 @@
       "deleteConfirm": "Delete permanently"
     },
     "uploadLimits": {
-      "title": "Upload file size limits",
+      "title": "File upload limits",
       "description": "Applies to every Studio from the next upload. Files already stored are not affected.",
       "notConfigured": "Not saved yet: using server defaults (artwork 25 MB, reference images 10 MB, cover images 5 MB).",
       "artwork": "Page / panel artwork (MB)",
@@ -746,7 +797,22 @@
       "colStarted": "Started",
       "colLastActive": "Last active",
       "noSessions": "No open sessions.",
-      "unknownDevice": "Unknown device"
+      "unknownDevice": "Unknown device",
+      "emailUnverifiedTitle": "Email not verified",
+      "emailUnverifiedHint": "The user has not entered the OTP sent to {email}. Resend the code or verify manually after confirming their identity.",
+      "emailUnverifiedInvitationHint": "This account was invited to a studio and has not accepted yet. The email is verified when the invitation is accepted, so it is not handled here.",
+      "emailUnverifiedLockedHint": "This account is locked. Unlock it before resending the verification code.",
+      "resendVerification": "Resend verification code",
+      "resendVerificationSent": "Verification code sent again to {email}.",
+      "confirmEmail": "Mark as verified",
+      "confirmEmailTitle": "Verify email manually",
+      "confirmEmailDescription": "{email} will be treated as verified and can sign in right away. This action is written to the audit log with your reason.",
+      "confirmEmailReason": "Reason",
+      "confirmEmailReasonHint": "For example: the user contacted support and account ownership was confirmed.",
+      "confirmEmailReasonRequired": "Reason is required.",
+      "confirmEmailSubmit": "Verify email",
+      "confirmEmailCancel": "Cancel",
+      "confirmEmailDone": "{email} is now marked as verified."
     },
     "studio": {
       "back": "Back to resources & quotas",
@@ -762,6 +828,28 @@
       "ai30Calls": "AI calls, 30 days",
       "ai30Failed": "Failed calls",
       "ai30FailedRuns": "Failed AI runs",
+      "translationQuota": {
+        "title": "Translation quota",
+        "byProvider": "Usage by provider",
+        "sharedLimits": "Shared Studio limits by unit",
+        "providers": {
+          "Azure": "Azure Translator",
+          "Gemini": "Google Gemini",
+          "OpenAI": "OpenAI"
+        },
+        "meters": {
+          "TranslationCharacters": "Characters",
+          "TranslationTokens": "Tokens"
+        },
+        "units": {
+          "TranslationCharacters": "{n} characters",
+          "TranslationTokens": "{n} tokens"
+        },
+        "usage": "{used} used · {reserved} reserved",
+        "balance": "{remaining} remaining of {quota}",
+        "noMeter": "Unit not yet determined",
+        "reset": "Quota resets"
+      },
       "settings": "Settings",
       "aiStatus": "AI",
       "aiOn": "On",
@@ -865,12 +953,10 @@
   "studioPackage": {
     "notOnSale": "Not on sale",
     "range": "From {min} to {max}",
-    "invalid": "The price must be a whole number within the allowed range.",
-    "save": "Save price",
-    "saved": "Studio package price set to {price}."
+    "save": "Save price"
   },
   "studioResources": {
-    "title": "Studio resources sold to producers",
+    "title": "Studio resources",
     "description": "One-time storage and AI tokens. Producers buy them from their wallet at the prices below and split them between their studios; they buy more when they run out.",
     "perGb": "Price per GB",
     "perMillion": "Price per 1M tokens",
@@ -880,17 +966,14 @@
   },
   "studioPlans": {
     "title": "Studio plan catalog",
-    "description": "Plans sold on the Pricing page. The first purchase grants Studio creation, later ones add resources to the pool. Every change is logged.",
-    "add": "Add plan",
+    "description": "Plans users buy with their Wallet. Plan tokens are for script AI; translation and image AI are not included. Every change is logged.",
     "loading": "Loading plans…",
-    "empty": "No plans yet",
-    "emptyHint": "The Pricing page shows 'not on sale' until a plan is active.",
     "colName": "Plan",
     "colPrice": "Price",
     "colResources": "Resources",
     "colStatus": "Status",
-    "colSold": "Sold",
-    "tokens": "{amount} AI tokens",
+    "colSold": "Purchases",
+    "tokens": "{amount} script AI tokens",
     "active": "On sale",
     "hidden": "Hidden",
     "order": "Order {order}",
@@ -898,7 +981,7 @@
     "edit": "Edit",
     "addTitle": "Add Studio plan",
     "editTitle": "Edit Studio plan",
-    "editSoldHint": "This plan has sold {count} times. Past buyers keep the price and resources they paid for.",
+    "editSoldHint": "This plan has {count} purchases. Past buyers keep the price and resources they paid for.",
     "name": "Plan name",
     "nameInvalid": "Plan name must be 1 to {max} characters.",
     "descriptionLabel": "Short description",
@@ -907,7 +990,7 @@
     "priceRange": "From {min} to {max}",
     "priceInvalid": "Price must be a whole number within the allowed range.",
     "storageGb": "Storage (GB)",
-    "tokenMillions": "AI tokens (millions)",
+    "tokenMillions": "Script AI tokens (millions)",
     "resourcesInvalid": "A plan needs storage or AI tokens above 0.",
     "sortOrder": "Display order",
     "sortOrderHint": "Lower numbers show first.",
@@ -915,7 +998,30 @@
     "activeLabel": "On sale",
     "cancel": "Cancel",
     "save": "Save plan",
-    "saved": "Saved plan {name}."
+    "saved": "Saved plan {name}.",
+    "openStudio": {
+      "title": "Open Studio plans",
+      "hint": "Shown on the Pricing page. Buying or claiming one grants Studio creation, up to the studio count of the highest plan owned. A 0 VND plan is the Free plan, claimable once per account.",
+      "add": "Add open Studio plan",
+      "empty": "No open Studio plans yet",
+      "emptyHint": "The Pricing page shows 'not on sale' until a plan is active."
+    },
+    "topUp": {
+      "title": "Top-up plans",
+      "hint": "Studio owners buy these to add script AI tokens and storage to their pool, then share it across their Studios.",
+      "add": "Add top-up plan",
+      "empty": "No top-up plans yet",
+      "emptyHint": "Owners can still buy resources at the per-GB and per-million-token price."
+    },
+    "studios_one": "{count} Studio",
+    "studios_other": "{count} Studios",
+    "free": "Free",
+    "kind": "Plan type",
+    "kindLocked": "The plan type can't change after creation.",
+    "priceRangeFree": "0 VND (Free) or from {min} to {max}",
+    "maxStudios": "Max Studios",
+    "maxStudiosHint": "Owning several plans gives the highest count, not the sum.",
+    "maxStudiosInvalid": "Studio count must be 1 to {max}."
   },
   "emailSettings": {
     "title": "Email settings",
@@ -1067,7 +1173,7 @@
     "pageDescription": "Every system email sent (verification OTP, password reset, Studio invitations, test emails) and why a send failed."
   },
   "emailHealth": {
-    "notConfiguredTitle": "System email is not configured",
+    "notConfiguredTitle": "Email not configured",
     "notConfiguredBody": "There are no usable SMTP settings, so users will not receive verification codes, password reset codes or Studio invitations.",
     "lastFailedTitle": "Email sending is failing",
     "lastFailedBody": "The last send ({date}) failed. {failed}/{total} emails failed in the last {hours} hours.",

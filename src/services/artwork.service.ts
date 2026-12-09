@@ -2,6 +2,12 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import { AssetReferenceDto, ArtworkAccessLinkDto } from '@/types';
+import { panelService } from './panel.service';
+import { pageService } from './page.service';
+import { elementService } from './element.service';
+import { selectPageArtwork, type StageOrderInfo } from './selectPageArtwork';
+
+export type { StageOrderInfo };
 
 export async function computeFileSha256(file: File): Promise<string> {
   const raw = await file.arrayBuffer();
@@ -44,7 +50,8 @@ export function toThumbnailUrl(url: string): string {
 export const artworkService = {
   /**
    * Tải lên artwork cho Page (POST /api/chapters/{chapterId}/pages/{pageId}/artwork)
-   * Yêu cầu multipart/form-data: file, stageId tuỳ chọn, clientSha256 tuỳ chọn, layerType tuỳ chọn
+   * Yêu cầu multipart/form-data: file, stageId tuỳ chọn, clientSha256 tuỳ chọn, layerType tuỳ chọn,
+   * panelId tuỳ chọn.
    */
   uploadArtwork: async (
     chapterId: string,
@@ -68,7 +75,6 @@ export const artworkService = {
     if (panelId) {
       formData.append('panelId', panelId);
     }
-
     try {
       const res = await axiosClient.post<AssetReferenceDto>(
         `/chapters/${chapterId}/pages/${pageId}/artwork`,
@@ -93,7 +99,9 @@ export const artworkService = {
           ? 'FORBIDDEN'
           : error?.response?.status === 409
             ? 'CONFLICT'
-            : undefined);
+            : error?.response?.status === 400
+              ? 'VALIDATION'
+              : undefined);
       err.response = error?.response;
       throw err;
     }
@@ -178,5 +186,60 @@ export const artworkService = {
         accessLinkCache.delete(assetReferenceId);
     });
     return request;
+  },
+
+  /**
+   * Lấy ảnh ở công đoạn cao nhất có artwork. Khi Artist tải theo khung, ghép các ảnh của công đoạn đó.
+   */
+  fetchPageArtUrl: async (
+    chapterId: string,
+    pageId: string,
+    stages: StageOrderInfo[],
+    options?: { drawText: boolean },
+  ): Promise<string | null> => {
+    if (!stages || stages.length === 0) return null;
+    const res = await axiosClient.get<AssetReferenceDto[]>(
+      `/chapters/${chapterId}/pages/${pageId}/artwork`,
+    );
+    const artworks = res.data || [];
+    const loadedStageIds = new Set(artworks.map((artwork) => artwork.pipelineStageId));
+    const stage = stages
+      .filter((item) => Number.isFinite(item.stageOrder) && loadedStageIds.has(item.id))
+      .sort((a, b) => b.stageOrder - a.stageOrder)[0];
+    if (!stage) return null;
+
+    const stageArtworks = artworks.filter((artwork) => artwork.pipelineStageId === stage.id);
+    const getAccessUrl = async (id: string) => {
+      const access = await artworkService.getArtworkAccessLink(chapterId, id);
+      if (!access?.url) throw new Error(translate('production.review.artworkErrorTitle'));
+      return resolveArtworkUrl(access.url);
+    };
+    const wholePage = selectPageArtwork(stageArtworks, [stage]);
+    if (wholePage && !options?.drawText) return getAccessUrl(wholePage.id);
+
+    const [panels, page, snapshot] = await Promise.all([
+      wholePage ? [] : panelService.getPanelsByPage(pageId),
+      pageService.getPageById(pageId),
+      options?.drawText ? elementService.fetchPageSnapshot(pageId) : null,
+    ]);
+    const panelIds = new Set(panels.map((panel) => panel.id));
+    const drawable = wholePage
+      ? [wholePage]
+      : stageArtworks.filter((artwork) => artwork.panelId && panelIds.has(artwork.panelId));
+    if (drawable.length === 0) throw new Error(translate('production.review.artworkErrorTitle'));
+
+    const { buildPageComposite } = await import('@/shared/utils/compositePageRenderer');
+    const composite = await buildPageComposite({
+      panels,
+      artworks: drawable,
+      getAccessUrl,
+      elements: snapshot?.elements,
+      drawText: options?.drawText,
+      width: page.widthPx,
+      height: page.heightPx,
+    });
+    if (!composite.dataUrl || composite.failedImages > 0)
+      throw new Error(translate('production.review.artworkErrorTitle'));
+    return composite.dataUrl;
   },
 };

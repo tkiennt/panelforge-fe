@@ -188,78 +188,131 @@ export interface UpdateWorkspaceSessionPolicyRequest {
   maxConcurrentSessions?: number | null;
 }
 
-export type AiProviderType = 'Gemini' | 'Cloudflare';
+export type AiProviderType = 'Gemini' | 'OpenAI';
+
+export type AiCapability = 'Text' | 'Image' | 'Translation';
+export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+
+/** Tuyến đang dùng một API (plan 24). API còn trong tuyến thì không tắt hay xoá được. */
+export interface AiRouteUseDto {
+  capability: AiCapability;
+  isFallback: boolean;
+}
 
 export interface AiProviderCredentialDto {
   id: string;
   name: string;
   providerType: AiProviderType | string;
-  accountId?: string | null;
   keyHint: string;
   textModel: string;
   imageModel?: string | null;
   isEnabled: boolean;
-  workspaceCount: number;
+  routeUses: AiRouteUseDto[];
   createdAt: string;
   updatedAt?: string | null;
-  isDefaultText?: boolean;
-  isDefaultImage?: boolean;
   keyDecryptable?: boolean;
+  /** TASK-425.33: loại gói & số ngày lưu log. */
+  dataUse?: AiKeyDataUse;
+  logRetentionDays?: number | null;
+  /** TASK-425.34: model ảnh dự phòng cùng nhà cung cấp. */
+  imageFallbackModel?: string | null;
+}
+
+/** Một API trong tuyến, không có key. Model là model chữ (Chữ, Dịch) hoặc model ảnh (Ảnh). */
+export interface AiRouteApiDto {
+  id: string;
+  name: string;
+  providerType: AiProviderType | string;
+  model?: string | null;
+  fallbackModel?: string | null;
+  isEnabled: boolean;
+  dataUse: AiKeyDataUse;
+  logRetentionDays?: number | null;
+}
+
+/** Tuyến của một loại việc AI. primary null = chưa đặt, gọi AI loại này trả AI_NOT_CONFIGURED. */
+export interface AiRouteDto {
+  capability: AiCapability;
+  primary: AiRouteApiDto | null;
+  fallback: AiRouteApiDto | null;
+  lastFallbackAt?: string | null;
+  fallbackCount24h: number;
+  /** xmin; gửi lại khi đổi tuyến, lệch thì BE trả 409. */
+  version?: number | null;
+  updatedAtUtc?: string | null;
+  /** Admin tắt loại việc này cho mọi Studio mà vẫn giữ API. Tắt thì gọi AI loại này trả 403 AI_DISABLED. */
+  isEnabled?: boolean;
+}
+
+export interface UpdateAiRouteRequest {
+  primaryCredentialId: string;
+  fallbackCredentialId: string | null;
+  version: number | null;
+}
+
+/** Lỗi lưu tuyến; status 409 nghĩa là tuyến vừa bị Admin khác đổi. */
+export class AiRouteSaveError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'AiRouteSaveError';
+  }
 }
 
 export interface CreateAiProviderCredentialRequest {
   name: string;
   providerType: AiProviderType;
-  accountId?: string | null;
   apiKey: string;
   textModel: string;
   imageModel?: string | null;
+  dataUse?: AiKeyDataUse;
+  logRetentionDays?: number | null;
+  imageFallbackModel?: string | null;
 }
 
 export interface UpdateAiProviderCredentialRequest {
   name: string;
-  accountId?: string | null;
   apiKey?: string | null;
   textModel: string;
   imageModel?: string | null;
   isEnabled: boolean;
+  dataUse?: AiKeyDataUse | null;
+  logRetentionDays?: number | null;
+  imageFallbackModel?: string | null;
 }
 
-export interface AiProviderModelDto {
-  id: string;
-  kind: 'text' | 'image' | string;
-  free: boolean;
-  description?: string | null;
-}
-
+/** Cấu hình AI của Studio: công tắc, hạn mức, từ cấm. API theo tuyến nền tảng, Studio chỉ xem `routes`. */
 export interface WorkspaceAiConfigDto {
   id: string;
   workspaceId: string;
-  /** TASK-350/355: loại API chữ thực sự dùng (Studio tự chọn hoặc mặc định; rỗng nếu chưa có). */
-  provider: string;
-  /** TASK-350/355: có API chữ dùng được (Studio tự chọn hoặc mặc định). */
-  hasApiKey: boolean;
-  /** TASK-350/355: API chữ thực sự dùng đang bật (isEnabled). */
-  apiKeyUsable?: boolean;
-  /** Lựa chọn riêng của Studio; null = theo API mặc định. */
-  providerCredentialId?: string | null;
-  /** Lựa chọn ảnh riêng của Studio; null = theo API mặc định. */
-  imageProviderCredentialId?: string | null;
   isEnabled: boolean;
   monthlyTokenQuota: number;
   usedTokensCurrentMonth: number;
-  allowedModels: string[];
   lastResetAt?: string | null;
   createdAt: string;
   updatedAt?: string | null;
   monthlyImageQuota: number;
   usedImagesCurrentMonth: number;
+  /** Hạn mức ảnh AI mỗi ngày UTC (0 = không giới hạn, TASK-425.17). */
+  dailyImageQuota?: number;
+  usedImagesToday?: number;
+  /** Đã dùng từ 80% hạn mức ảnh tháng hoặc ngày. */
+  imageQuotaWarning?: boolean;
+  /** TASK-425.32: danh sách từ cấm cho prompt sinh ảnh của Studio. */
+  imageBlockedTerms?: string[] | null;
+  /** Plan 24: tuyến Chữ, Ảnh, Dịch đang nhận dữ liệu của Studio (kèm khai báo dữ liệu từng API). */
+  routes: AiRouteDto[];
 }
 
-/** Hạn mức token/ảnh/lượt gọi đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
+/** Hạn mức token/ảnh đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
 export interface UpdateWorkspaceAiConfigRequest {
   isEnabled: boolean;
-  allowedModels: string[];
+  monthlyTokenQuota?: number | null;
+  monthlyImageQuota?: number | null;
+  /** Hạn mức ảnh mỗi ngày UTC (null = giữ nguyên, 0 = không giới hạn). */
+  dailyImageQuota?: number | null;
 }
 
 export interface AdminWorkspaceDto {
@@ -288,6 +341,62 @@ function extractError(error: any, defaultMsg: string): string {
   return defaultMsg;
 }
 
+/** Gói mở Studio (spec D11) cho Admin: giá hiện hành (null = chưa bán) và số lượt đã mua. */
+/** D12: đơn giá tài nguyên Studio Admin bán cho Producer (null = chưa bán). */
+export interface AdminStudioResourcePriceDto {
+  pricePerGbVnd: number | null;
+  pricePerMillionTokensVnd: number | null;
+  changedAt: string | null;
+  changedByName: string | null;
+  minPriceVnd: number;
+  maxPriceVnd: number;
+}
+
+/** OPS-43: gói mở Studio (có thể 0đ, kèm số Studio) hoặc gói mua thêm token AI + dung lượng. */
+export type StudioPlanKind = 'OpenStudio' | 'TopUp';
+
+/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua (gồm lượt nhận gói Miễn phí). */
+export interface AdminStudioPlanDto {
+  id: string;
+  kind: StudioPlanKind;
+  /** Số Studio tối đa; chỉ gói mở Studio có, gói mua thêm là null. */
+  maxStudios: number | null;
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  purchaseCount: number;
+  updatedAt: string;
+  changedByName: string | null;
+}
+
+export interface AdminStudioPlansDto {
+  plans: AdminStudioPlanDto[];
+  minPriceVnd: number;
+  maxPriceVnd: number;
+  nameMaxLength: number;
+  descriptionMaxLength: number;
+  maxStudiosLimit: number;
+}
+
+export interface SaveStudioPlanRequest {
+  /** Chỉ dùng khi tạo; loại gói đã có không đổi được. */
+  kind: StudioPlanKind;
+  maxStudios: number | null;
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
+}
+
 /**
  * Cấu hình SMTP gửi email hệ thống. API không bao giờ trả mật khẩu; `hasPassword` cho biết đã lưu chưa.
  * `isConfigured = false`: chưa lưu trong app, Backend dùng EmailConfiguration của appsettings / biến môi trường.
@@ -303,15 +412,6 @@ export interface AdminEmailSettingsDto {
   changedByName: string | null;
 }
 
-/** Phần chữ Admin sửa được của một email: chữ thường, xuống dòng bằng Enter, chèn biến dạng `{{name}}`. */
-export interface EmailTemplateContent {
-  subject: string;
-  greeting: string;
-  intro: string;
-  note: string;
-  signature: string;
-}
-
 /**
  * Một loại email hệ thống. Bố cục và ô mã OTP (`hasCode`) do hệ thống dựng; Admin chỉ sửa chữ.
  * `isCustomized = false`: đang dùng nội dung mặc định.
@@ -325,6 +425,15 @@ export interface AdminEmailTemplateDto {
   isCustomized: boolean;
   changedAt: string | null;
   changedByName: string | null;
+}
+
+/** Phần chữ Admin sửa được của một email: chữ thường, xuống dòng bằng Enter, chèn biến dạng `{{name}}`. */
+export interface EmailTemplateContent {
+  subject: string;
+  greeting: string;
+  intro: string;
+  note: string;
+  signature: string;
 }
 
 /** Một phiên bản trong lịch sử cấu hình SMTP (append-only), không kèm mật khẩu. */
@@ -443,52 +552,6 @@ export interface UpdateEmailSettingsRequest {
   password: string | null;
 }
 
-/** Gói mở Studio (spec D11) cho Admin: giá hiện hành (null = chưa bán) và số lượt đã mua. */
-/** D12: đơn giá tài nguyên Studio Admin bán cho Producer (null = chưa bán). */
-export interface AdminStudioResourcePriceDto {
-  pricePerGbVnd: number | null;
-  pricePerMillionTokensVnd: number | null;
-  changedAt: string | null;
-  changedByName: string | null;
-  minPriceVnd: number;
-  maxPriceVnd: number;
-}
-
-/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua. */
-export interface AdminStudioPlanDto {
-  id: string;
-  name: string;
-  description: string | null;
-  priceVnd: number;
-  storageBytes: number;
-  aiTokens: number;
-  isHighlighted: boolean;
-  sortOrder: number;
-  isActive: boolean;
-  purchaseCount: number;
-  updatedAt: string;
-  changedByName: string | null;
-}
-
-export interface AdminStudioPlansDto {
-  plans: AdminStudioPlanDto[];
-  minPriceVnd: number;
-  maxPriceVnd: number;
-  nameMaxLength: number;
-  descriptionMaxLength: number;
-}
-
-export interface SaveStudioPlanRequest {
-  name: string;
-  description: string | null;
-  priceVnd: number;
-  storageBytes: number;
-  aiTokens: number;
-  isHighlighted: boolean;
-  sortOrder: number;
-  isActive: boolean;
-}
-
 export const adminService = {
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
     const currentRole = localStorage.getItem('userRole');
@@ -545,6 +608,11 @@ export const adminService = {
     }
   },
 
+  fetchSystemStats: async (): Promise<SystemStatsResponse> => {
+    const response = await axiosClient.get<SystemStatsResponse>('/Admin/system-stats');
+    return response.data;
+  },
+
   getSystemStats: async (): Promise<SystemStatsResponse> => {
     const currentRole = localStorage.getItem('userRole');
     if (
@@ -563,8 +631,7 @@ export const adminService = {
     }
 
     try {
-      const response = await axiosClient.get('/Admin/system-stats');
-      return response.data;
+      return await adminService.fetchSystemStats();
     } catch (error: any) {
       console.warn('adminService.getSystemStats error:', error.message);
       return {
@@ -757,17 +824,6 @@ export const adminService = {
     }
   },
 
-  getAiProviderModels: async (id: string): Promise<AiProviderModelDto[]> => {
-    try {
-      const response = await axiosClient.get(`/Admin/ai-providers/${id}/models`);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.getAiProviderModelsFailed')),
-      );
-    }
-  },
-
   testAiProvider: async (id: string): Promise<{ ok: boolean }> => {
     try {
       const response = await axiosClient.post(`/Admin/ai-providers/${id}/test`);
@@ -777,52 +833,78 @@ export const adminService = {
     }
   },
 
-  setDefaultAiProvider: async (
-    kind: 'text' | 'image',
-    providerCredentialId: string | null,
-  ): Promise<AiProviderCredentialDto[]> => {
+  /** GET /api/admin/ai-routes: ba tuyến Chữ, Ảnh, Dịch kèm số lần dùng API dự phòng 24 giờ. */
+  getAiRoutes: async (): Promise<AiRouteDto[]> => {
     try {
-      const response = await axiosClient.put('/Admin/ai-providers/default', {
-        kind,
-        providerCredentialId,
-      });
+      const response = await axiosClient.get<AiRouteDto[]>('/Admin/ai-routes');
       return response.data;
     } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.setDefaultAiProviderFailed')),
+      throw new Error(extractError(error, translate('errors.services.admin.getAiRoutesFailed')));
+    }
+  },
+
+  /** PUT /api/admin/ai-routes/{capability}: 400 khi API không hợp lệ cho tuyến, 409 khi version cũ. */
+  updateAiRoute: async (
+    capability: AiCapability,
+    data: UpdateAiRouteRequest,
+  ): Promise<AiRouteDto> => {
+    try {
+      const response = await axiosClient.put<AiRouteDto>(`/Admin/ai-routes/${capability}`, data);
+      return response.data;
+    } catch (error: any) {
+      throw new AiRouteSaveError(
+        extractError(error, translate('errors.services.admin.updateAiRouteFailed')),
+        error?.response?.status,
       );
     }
   },
 
-  setWorkspaceAiProvider: async (
-    workspaceId: string,
-    providerCredentialId: string | null,
-  ): Promise<WorkspaceAiConfigDto> => {
+  /** PUT /api/admin/ai-routes/{capability}/enabled: bật/tắt loại việc AI, giữ API đã chọn. 409 khi version cũ. */
+  setAiRouteEnabled: async (
+    capability: AiCapability,
+    data: { isEnabled: boolean; version: number | null },
+  ): Promise<AiRouteDto> => {
     try {
-      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/ai-provider`, {
-        providerCredentialId,
-      });
+      const response = await axiosClient.put<AiRouteDto>(
+        `/Admin/ai-routes/${capability}/enabled`,
+        data,
+      );
       return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.setWorkspaceAiProviderFailed')),
+    } catch (error: any) {
+      throw new AiRouteSaveError(
+        extractError(error, translate('errors.services.admin.updateAiRouteFailed')),
+        error?.response?.status,
       );
     }
   },
 
-  setWorkspaceAiImageProvider: async (
-    workspaceId: string,
-    providerCredentialId: string | null,
-  ): Promise<WorkspaceAiConfigDto> => {
+  /** GET /api/workspaces/{id}/ai-config: Producer xem cấu hình AI Studio, từ cấm và tuyến đang dùng. */
+  getProducerWorkspaceAiConfig: async (workspaceId: string): Promise<WorkspaceAiConfigDto> => {
     try {
-      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/ai-image-provider`, {
-        providerCredentialId,
-      });
+      const response = await axiosClient.get<WorkspaceAiConfigDto>(
+        `/workspaces/${workspaceId}/ai-config`,
+      );
       return response.data;
     } catch (error) {
       throw new Error(
-        extractError(error, translate('errors.services.admin.setWorkspaceAiImageProviderFailed')),
+        extractError(error, translate('errors.services.admin.getWorkspaceAiConfigFailed')),
       );
+    }
+  },
+
+  /** PUT /api/workspaces/{id}/ai-image-blocked-terms — Producer đặt danh sách từ cấm cho prompt sinh ảnh (TASK-425.32). */
+  setWorkspaceAiImageBlockedTerms: async (
+    workspaceId: string,
+    terms: string[],
+  ): Promise<string[]> => {
+    try {
+      const response = await axiosClient.put<string[]>(
+        `/workspaces/${workspaceId}/ai-image-blocked-terms`,
+        { terms },
+      );
+      return response.data || [];
+    } catch (error) {
+      throw new Error(extractError(error, 'Không thể lưu danh sách từ cấm cho prompt sinh ảnh.'));
     }
   },
 
@@ -919,6 +1001,30 @@ export const adminService = {
     }
   },
 
+  getWorkspaces: async (): Promise<AdminWorkspaceDto[]> => {
+    try {
+      const response = await axiosClient.get('/Admin/workspaces');
+      return response.data;
+    } catch (error) {
+      throw new Error(extractError(error, translate('errors.services.admin.getWorkspacesFailed')));
+    }
+  },
+
+  updateWorkspaceQuota: async (
+    workspaceId: string,
+    storageQuotaBytes: number,
+  ): Promise<AdminWorkspaceDto> => {
+    try {
+      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/quota`, {
+        storageQuotaBytes,
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.updateWorkspaceQuotaFailed')),
+      );
+    }
+  },
   /** GET /api/admin/email-settings */
   getEmailSettings: async (): Promise<AdminEmailSettingsDto> => {
     try {
@@ -997,6 +1103,18 @@ export const adminService = {
     }
   },
 
+  /** POST /api/admin/email-settings/history/{id}/restore — dùng lại phiên bản cũ (thêm bản mới, có audit). */
+  restoreEmailSettings: async (versionId: string): Promise<AdminEmailSettingsDto> => {
+    try {
+      const { data } = await axiosClient.post(`/admin/email-settings/history/${versionId}/restore`);
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsRestoreFailed')),
+      );
+    }
+  },
+
   /** GET /api/admin/email-templates — mẫu đang dùng của từng loại email hệ thống. */
   getEmailTemplates: async (): Promise<AdminEmailTemplateDto[]> => {
     try {
@@ -1058,43 +1176,6 @@ export const adminService = {
       return data;
     } catch (error: any) {
       throw new Error(extractError(error, translate('errors.services.admin.emailTestFailed')));
-    }
-  },
-
-  /** POST /api/admin/email-settings/history/{id}/restore — dùng lại phiên bản cũ (thêm bản mới, có audit). */
-  restoreEmailSettings: async (versionId: string): Promise<AdminEmailSettingsDto> => {
-    try {
-      const { data } = await axiosClient.post(`/admin/email-settings/history/${versionId}/restore`);
-      return data;
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.emailSettingsRestoreFailed')),
-      );
-    }
-  },
-
-  getWorkspaces: async (): Promise<AdminWorkspaceDto[]> => {
-    try {
-      const response = await axiosClient.get('/Admin/workspaces');
-      return response.data;
-    } catch (error) {
-      throw new Error(extractError(error, translate('errors.services.admin.getWorkspacesFailed')));
-    }
-  },
-
-  updateWorkspaceQuota: async (
-    workspaceId: string,
-    storageQuotaBytes: number,
-  ): Promise<AdminWorkspaceDto> => {
-    try {
-      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/quota`, {
-        storageQuotaBytes,
-      });
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.updateWorkspaceQuotaFailed')),
-      );
     }
   },
 };

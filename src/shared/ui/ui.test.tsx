@@ -2,23 +2,26 @@ import React, { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Home } from 'lucide-react';
+import { MemoryRouter } from 'react-router-dom';
 import {
   Alert,
-  Avatar,
   Badge,
   Button,
+  ButtonLink,
   Card,
   CardBody,
   CardHeader,
   ConfirmDialog,
   CountChip,
+  DataTable,
   Drawer,
   EmptyState,
   Field,
   IconButton,
+  MemberSelect,
   Input,
-  Metric,
   Modal,
+  OverviewLayout,
   PageHeader,
   ProgressBar,
   SearchInput,
@@ -26,6 +29,7 @@ import {
   SidebarItem,
   SidebarSection,
   Skeleton,
+  Spinner,
   StatusBadge,
   Tabs,
   Textarea,
@@ -312,7 +316,7 @@ describe('Surface primitives', () => {
       <PageHeader data-testid='page-header' variant='toolbar' as='h2' title='Toolbar Title' />,
     );
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Toolbar Title');
-    expect(screen.getByTestId('page-header')).toHaveClass('bg-white/95');
+    expect(screen.getByTestId('page-header')).toHaveClass('bg-studio-paper-pure/95');
     expect(screen.getByTestId('page-header').querySelector('span[aria-hidden="true"]')).toBeNull();
 
     rerender(
@@ -409,7 +413,7 @@ describe('UIQ-10 shared primitives', () => {
         <IconButton aria-label='Home' icon={<Home />} />
       </>,
     );
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('bg-[#EA580C]');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('bg-[var(--studio-action)]');
     expect(screen.getByRole('button', { name: 'Saving' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Saving' })).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
@@ -424,6 +428,29 @@ describe('UIQ-10 shared primitives', () => {
     );
     expect(screen.getByText('AI')).toHaveClass('bg-violet-50');
     expect(screen.getByTestId('approved-status')).toHaveClass('bg-emerald-50');
+  });
+
+  it('keeps soft md badge by default and supports solid, small and dot options', () => {
+    render(
+      <>
+        <Badge data-testid='default'>Default</Badge>
+        <Badge tone='danger' appearance='solid' size='sm' dot data-testid='solid'>
+          Lỗi
+        </Badge>
+        <Badge tone='info' dot='bg-pink-500' data-testid='custom-dot'>
+          Custom
+        </Badge>
+      </>,
+    );
+    const def = screen.getByTestId('default');
+    expect(def).toHaveClass('bg-stone-100', 'px-2.5');
+    expect(def.querySelector('[aria-hidden="true"]')).toBeNull();
+    const solid = screen.getByTestId('solid');
+    expect(solid).toHaveClass('bg-rose-600', 'text-white', 'px-2');
+    expect(solid.querySelector('[aria-hidden="true"]')).toHaveClass('bg-current');
+    expect(screen.getByTestId('custom-dot').querySelector('[aria-hidden="true"]')).toHaveClass(
+      'bg-pink-500',
+    );
   });
 
   it('wires field labels, hints, errors, and native controls', () => {
@@ -490,7 +517,100 @@ describe('UIQ-10 shared primitives', () => {
     expect(first).toHaveFocus();
   });
 
-  it('renders empty, loading, metric, avatar, count, and progress states accessibly', () => {
+  it('keeps Card defaults and applies optional padding and radius', () => {
+    render(
+      <>
+        <Card data-testid='plain'>A</Card>
+        <Card data-testid='padded' padding='md' radius='2xl'>
+          B
+        </Card>
+      </>,
+    );
+    const plain = screen.getByTestId('plain');
+    expect(plain).toHaveClass('rounded-xl', 'bg-studio-raised', 'border-studio-line-card');
+    expect(plain.className).not.toMatch(/\bp-\d/);
+    expect(screen.getByTestId('padded')).toHaveClass('p-4', 'rounded-2xl');
+  });
+
+  it('renders an EmptyState primary action from actionLabel and onAction', () => {
+    const onAction = vi.fn();
+    render(<EmptyState title='Trống' actionLabel='Tạo chương' onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo chương' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders Spinner as status only when labelled', () => {
+    render(
+      <>
+        <Spinner label='Đang tải' data-testid='labelled' />
+        <Spinner data-testid='decorative' size='xs' tone='brand' />
+      </>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải');
+    const deco = screen.getByTestId('decorative');
+    expect(deco).toHaveAttribute('aria-hidden', 'true');
+    expect(deco.querySelector('svg')).toHaveClass('size-3', 'motion-reduce:animate-none');
+  });
+
+  it('renders DataTable with density classes and min width', () => {
+    render(
+      <DataTable density='compact' minWidth={640} data-testid='table'>
+        <thead>
+          <tr>
+            <th>Tên</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mai Anh</td>
+          </tr>
+        </tbody>
+      </DataTable>,
+    );
+    const table = screen.getByTestId('table');
+    expect(table).toHaveClass('text-xs');
+    expect(table).toHaveStyle({ minWidth: '640px' });
+    expect(screen.getByRole('columnheader', { name: 'Tên' })).toBeInTheDocument();
+  });
+
+  it('selects a member and shows role labels and loading text', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <MemberSelect
+        aria-label='Người nhận'
+        value=''
+        onChange={onChange}
+        placeholder='Chọn người'
+        members={[{ userId: 'u1', fullName: 'Mai Anh', role: 'Letterer' }]}
+      />,
+    );
+    const select = screen.getByRole('combobox', { name: 'Người nhận' });
+    expect(screen.getByRole('option', { name: 'Mai Anh — Letterer' })).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'u1' } });
+    expect(onChange).toHaveBeenCalledWith('u1');
+    rerender(
+      <MemberSelect
+        aria-label='Người nhận'
+        value=''
+        onChange={onChange}
+        placeholder='Chọn người'
+        loading
+        loadingLabel='Đang tải'
+        members={[]}
+      />,
+    );
+    expect(screen.getByRole('option', { name: 'Đang tải' })).toBeInTheDocument();
+  });
+
+  it('renders xs toolbar IconButton with pressed state', () => {
+    render(
+      <IconButton aria-label='Bút' icon={<Home />} size='xs' variant='toolbar' aria-pressed />,
+    );
+    const btn = screen.getByRole('button', { name: 'Bút' });
+    expect(btn).toHaveClass('size-7', 'rounded-md', 'aria-pressed:bg-studio-accent-soft');
+  });
+
+  it('renders empty, loading, count, and progress states accessibly', () => {
     render(
       <>
         <EmptyState
@@ -499,8 +619,6 @@ describe('UIQ-10 shared primitives', () => {
           action={<Button>Create</Button>}
         />
         <Skeleton data-testid='skeleton' width={120} height={16} />
-        <Metric label='Pages' value={24} hint='Approved' />
-        <Avatar name='Mai Anh' />
         <CountChip>7</CountChip>
         <ProgressBar value={0} max={0} label='Completion' data-testid='progress' />
         <ProgressBar value={0.21} max={100} label='Low storage' data-testid='progress-low' />
@@ -508,13 +626,121 @@ describe('UIQ-10 shared primitives', () => {
     );
     expect(screen.getByRole('heading', { name: 'No chapters' })).toBeInTheDocument();
     expect(screen.getByTestId('skeleton')).toHaveStyle({ width: '120px', height: '16px' });
-    expect(screen.getByText('24')).toHaveClass('font-mono');
-    expect(screen.getByLabelText('Mai Anh')).toHaveTextContent('MA');
     expect(screen.getByText('7')).toHaveClass('bg-kraft');
     const progress = screen.getByTestId('progress');
     expect(progress).toHaveAttribute('aria-valuemax', '0');
     expect(progress.firstElementChild).toHaveStyle({ width: '0%' });
     const lowProgress = screen.getByTestId('progress-low');
     expect(lowProgress.firstElementChild).toHaveStyle({ width: '0.21%', minWidth: '6px' });
+  });
+
+  it('supports sidebar tone on SearchInput without overriding --sb-* theme vars', () => {
+    render(
+      <SearchInput
+        aria-label='Tìm panel'
+        clearLabel='Xóa'
+        tone='sidebar'
+        value='chương'
+        onChange={() => {}}
+        onClear={() => {}}
+      />,
+    );
+    const input = screen.getByRole('searchbox', { name: 'Tìm panel' });
+    expect(input).toHaveClass(
+      'border-[var(--sb-border)]',
+      'bg-[var(--sb-hover)]',
+      'text-[var(--sb-text)]',
+    );
+    expect(screen.getByRole('button', { name: 'Xóa' })).toHaveClass('text-[var(--sb-muted)]');
+  });
+
+  it('uses --studio-* and dark mode tokens on Badge and core primitives under data-theme=dark', () => {
+    document.documentElement.dataset.theme = 'dark';
+    try {
+      render(
+        <>
+          <Badge tone='brand'>Soft</Badge>
+          <Badge tone='brand' appearance='solid'>
+            Solid
+          </Badge>
+          <Card data-testid='dark-card'>
+            <CardBody>Dark Card</CardBody>
+          </Card>
+          <Alert tone='info'>Dark Alert</Alert>
+          <Button variant='secondary'>Secondary</Button>
+          <Input aria-label='Dark input' />
+        </>,
+      );
+      expect(screen.getByText('Soft')).toHaveClass('dark:bg-orange-950/40', 'dark:text-orange-300');
+      expect(screen.getByText('Solid')).toHaveClass('dark:bg-orange-500', 'dark:text-stone-950');
+      expect(screen.getByTestId('dark-card')).toHaveClass(
+        'bg-studio-raised',
+        'border-studio-line-card',
+      );
+      expect(screen.getByRole('button', { name: 'Secondary' })).toHaveClass(
+        'bg-studio-paper-pure',
+        'text-studio-ink',
+      );
+      expect(screen.getByRole('textbox', { name: 'Dark input' })).toHaveClass(
+        'bg-studio-paper-pure',
+        'text-studio-ink',
+      );
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
+  it('renders ButtonLink, DataTable rowEmphasis, SectionHeader note, OverviewLayout, and chapterWaiting StatusBadge', () => {
+    render(
+      <MemoryRouter>
+        <OverviewLayout
+          header={<PageHeader title='Series' />}
+          turn={<div data-testid='layout-turn'>Turn</div>}
+          main={
+            <>
+              <SectionHeader title='Chapters' count={2} note='read-only' />
+              <DataTable>
+                <tbody>
+                  <tr data-emphasis='turn'>
+                    <td>Ch.1</td>
+                    <td>
+                      <StatusBadge kind='chapterWaiting' status='mine' appearance='solid' />
+                    </td>
+                    <td>
+                      <ButtonLink to='/write' variant='primary' size='sm'>
+                        Write
+                      </ButtonLink>
+                    </td>
+                  </tr>
+                  <tr data-emphasis='blocked'>
+                    <td>Ch.2</td>
+                    <td>
+                      <StatusBadge kind='chapterWaiting' status='review' />
+                    </td>
+                    <td>
+                      <ButtonLink to='/view' variant='ghost' size='sm'>
+                        View
+                      </ButtonLink>
+                    </td>
+                  </tr>
+                </tbody>
+              </DataTable>
+            </>
+          }
+          aside={<div data-testid='layout-aside'>Aside</div>}
+          reference={<div data-testid='layout-ref'>Reference</div>}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('layout-turn')).toBeInTheDocument();
+    expect(screen.getByTestId('layout-aside')).toBeInTheDocument();
+    expect(screen.getByTestId('layout-ref')).toBeInTheDocument();
+    expect(screen.getByText('read-only')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('href', '/write');
+    expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('data-variant', 'primary');
+    expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('data-variant', 'ghost');
+    expect(screen.getByText('Tới lượt bạn')).toHaveClass('bg-orange-700', 'text-white');
+    expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
   });
 });

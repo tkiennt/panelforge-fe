@@ -4,18 +4,22 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { SeriesReaderView } from './SeriesReaderView';
 import {
+  findPanelAtPoint,
   getReadablePageStages,
   pickLatestPageArtwork,
+  pickLatestPanelArtworks,
+  pointInPolygon,
   resolveDisplayedStageName,
 } from './useChapterPagesLoader';
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { pageService } from '@/services/page.service';
+import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService } from '@/services/artwork.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pageCommentService, type PageCommentDto } from '@/services/pageComment.service';
-import type { AssetReferenceDto, TaskGridDto, TaskGridStageDto } from '@/types';
+import type { AssetReferenceDto, PanelDto, TaskGridDto, TaskGridStageDto } from '@/types';
 
 vi.mock('@/services/series.service', () => ({
   seriesService: {
@@ -33,6 +37,12 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/page.service', () => ({
   pageService: {
     getPagesByChapter: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/panel.service', () => ({
+  panelService: {
+    getPanelsByPage: vi.fn(),
   },
 }));
 
@@ -74,6 +84,7 @@ function LocationSearchProbe() {
 function renderView(
   workspaceRole = 'PRODUCER',
   initialUrl = '/workspaces/ws-1/series/series-1/read',
+  approvedOnly = false,
 ) {
   const onShowToast = vi.fn();
   render(
@@ -83,7 +94,11 @@ function renderView(
           path='/workspaces/:workspaceId/series/:seriesId/read'
           element={
             <>
-              <SeriesReaderView workspaceRole={workspaceRole} onShowToast={onShowToast} />
+              <SeriesReaderView
+                workspaceRole={workspaceRole}
+                approvedOnly={approvedOnly}
+                onShowToast={onShowToast}
+              />
               <LocationSearchProbe />
             </>
           }
@@ -228,6 +243,8 @@ describe('SeriesReaderView', () => {
       },
     ]);
 
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([]);
+
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-1',
       stages: [],
@@ -248,6 +265,16 @@ describe('SeriesReaderView', () => {
     expect(screen.getByTestId('toc-chapter-chap-2')).toBeInTheDocument();
     expect(screen.getByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
     expect(screen.getByTestId('reader-chapter-section-chap-2')).toBeInTheDocument();
+  });
+
+  it('Q6: Artist reads only approved chapters, without the comment tools', async () => {
+    renderView('ARTIST', undefined, true);
+
+    expect(await screen.findByTestId('toc-chapter-chap-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('toc-chapter-chap-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-reader-pin-mode-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-reader-comments-panel')).not.toBeInTheDocument();
+    expect(pageCommentService.listBySeries).not.toHaveBeenCalled();
   });
 
   it('submitting a new comment calls pageCommentService.create with chapterId and message', async () => {
@@ -562,6 +589,406 @@ describe('SeriesReaderView', () => {
       'https://cdn.test/files/art-pencil-shared.png',
     );
   });
+
+  it('TASK-410: selects panel in place without modal, binds comment composer with panelId, switches panel, and deselects on re-click or Esc', async () => {
+    const panels: PanelDto[] = [
+      {
+        id: 'pnl-1',
+        pageId: 'page-chap-1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({
+          normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.4 },
+          pageWidthPx: 1200,
+          pageHeightPx: 1800,
+        }),
+        createdAt: '2026-11-28T08:00:00Z',
+      },
+      {
+        id: 'pnl-2',
+        pageId: 'page-chap-1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: JSON.stringify({
+          normalized: { x: 0.1, y: 0.5, w: 0.8, h: 0.45 },
+          pageWidthPx: 1200,
+          pageHeightPx: 1800,
+        }),
+        createdAt: '2026-11-28T08:01:00Z',
+      },
+    ];
+    const fullPageArt = makeArtwork({
+      id: 'art-full-page',
+      pipelineStageId: 'st-pencil',
+      versionNumber: 1,
+      panelId: null,
+    });
+    const panel1Latest = makeArtwork({
+      id: 'art-pnl1-v2',
+      pipelineStageId: 'st-pencil',
+      versionNumber: 2,
+      panelId: 'pnl-1',
+    });
+
+    vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
+    vi.mocked(pageCommentService.create).mockResolvedValue({
+      id: 'comment-pnl-1',
+      seriesId: 'series-1',
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Awakening',
+      pageId: 'page-chap-1',
+      pageNumber: 1,
+      panelId: 'pnl-1',
+      panelNumber: 1,
+      assetReferenceId: 'art-pnl1-v2',
+      pinX: null,
+      pinY: null,
+      message: 'Chỉnh lại góc mặt ở khung 1',
+      authorUserId: 'user-1',
+      authorName: 'Producer A',
+      status: 'Open',
+      createdAt: '2026-11-30T06:00:00Z',
+    });
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: SAMPLE_STAGES,
+      pages: [{ id: 'page-chap-1', pageNumber: 1 }],
+      tasks: [],
+      lots: [],
+    });
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pid) =>
+      pid === 'page-chap-1' ? panels : [],
+    );
+    vi.mocked(artworkService.getArtworks).mockResolvedValue([fullPageArt, panel1Latest]);
+    vi.mocked(artworkService.getArtworkAccessLink).mockImplementation(async (_chapId, refId) => ({
+      url: `/files/${refId}.png`,
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    }));
+
+    renderView('PRODUCER');
+
+    const pageImg = await screen.findByAltText('Chương 1 - Trang 1');
+    expect(pageImg).toHaveAttribute('src', 'https://cdn.test/files/art-full-page.png');
+    // No closeup button in page strip
+    expect(screen.queryByTestId('reader-page-inspect-panels-page-chap-1')).not.toBeInTheDocument();
+
+    const surface = screen.getByTestId('reader-page-surface-page-chap-1');
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 900,
+      right: 600,
+      bottom: 900,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Click inside Panel 1 (nx = 0.5, ny = 0.25): selects in place, no modal/dialog
+    fireEvent.click(surface, { clientX: 300, clientY: 225 });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const selected1 = screen.getByTestId('reader-panel-selected-pnl-1');
+    expect(selected1).toHaveAttribute('data-panel-selected', 'true');
+    expect(selected1).toHaveTextContent('Khung 1');
+    expect(screen.getByTestId('series-reader-comment-target')).toHaveTextContent(
+      'Ch. 1 · Trang 1 · Khung 1',
+    );
+
+    // Submitting comment while panel 1 is selected sends panelId to POST /page-comments
+    fireEvent.change(screen.getByTestId('series-reader-comment-input'), {
+      target: { value: 'Chỉnh lại góc mặt ở khung 1' },
+    });
+    fireEvent.click(screen.getByTestId('series-reader-comment-submit'));
+    await waitFor(() => {
+      expect(pageCommentService.create).toHaveBeenCalledWith(
+        'chap-1',
+        expect.objectContaining({
+          pageId: 'page-chap-1',
+          panelId: 'pnl-1',
+          assetReferenceId: 'art-pnl1-v2',
+          message: 'Chỉnh lại góc mặt ở khung 1',
+        }),
+      );
+    });
+
+    // Click inside Panel 2 (nx = 0.5, ny = 0.72): transfers selection
+    fireEvent.click(surface, { clientX: 300, clientY: 650 });
+    expect(screen.queryByTestId('reader-panel-selected-pnl-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('reader-panel-selected-pnl-2')).toHaveTextContent('Khung 2');
+    expect(screen.getByTestId('series-reader-comment-target')).toHaveTextContent(
+      'Ch. 1 · Trang 1 · Khung 2',
+    );
+
+    // Click Panel 2 again -> deselects
+    fireEvent.click(surface, { clientX: 300, clientY: 650 });
+    expect(screen.queryByTestId('reader-panel-selected-pnl-2')).not.toBeInTheDocument();
+    expect(screen.getByTestId('series-reader-comment-target')).toHaveTextContent('Ch. 1 · Trang 1');
+    expect(screen.getByTestId('series-reader-comment-target')).not.toHaveTextContent('Khung 2');
+
+    // Select Panel 1 again, then press Escape -> deselects
+    fireEvent.click(surface, { clientX: 300, clientY: 225 });
+    expect(screen.getByTestId('reader-panel-selected-pnl-1')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('reader-panel-selected-pnl-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('series-reader-comment-target')).not.toHaveTextContent('Khung 1');
+  });
+
+  it('TASK-410: uses slanted panel corners to select the exact panel in place inside overlapping bounding boxes', async () => {
+    const slantedPanels: PanelDto[] = [
+      {
+        id: 'slanted-top',
+        pageId: 'page-chap-1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({
+          normalized: { x: 0, y: 0, w: 1, h: 0.7 },
+          corners: [
+            { x: 0, y: 0 },
+            { x: 1, y: 0 },
+            { x: 1, y: 3 / 7 },
+            { x: 0, y: 1 },
+          ],
+        }),
+        createdAt: '2026-11-28T08:00:00Z',
+      },
+      {
+        id: 'slanted-bottom',
+        pageId: 'page-chap-1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: JSON.stringify({
+          normalized: { x: 0, y: 0.3, w: 1, h: 0.7 },
+          corners: [
+            { x: 0, y: 4 / 7 },
+            { x: 1, y: 0 },
+            { x: 1, y: 1 },
+            { x: 0, y: 1 },
+          ],
+        }),
+        createdAt: '2026-11-28T08:01:00Z',
+      },
+    ];
+
+    vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pid) =>
+      pid === 'page-chap-1' ? slantedPanels : [],
+    );
+    vi.mocked(artworkService.getArtworks).mockResolvedValue([
+      makeArtwork({ id: 'art-slanted-page', panelId: null }),
+    ]);
+    vi.mocked(artworkService.getArtworkAccessLink).mockResolvedValue({
+      url: '/files/art-slanted-page.png',
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    });
+
+    renderView('PRODUCER');
+    await screen.findByAltText('Chương 1 - Trang 1');
+
+    const surface = screen.getByTestId('reader-page-surface-page-chap-1');
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 1000,
+      right: 1000,
+      bottom: 1000,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // (0.2, 0.4) is inside BOTH AABBs [0..0.7] and [0.3..1], but above the diagonal -> Panel 1
+    fireEvent.click(surface, { clientX: 200, clientY: 400 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const topOverlay = screen.getByTestId('reader-panel-selected-slanted-top');
+    expect(topOverlay).toHaveTextContent('Khung 1');
+    expect(topOverlay.querySelector('polygon')).not.toBeNull();
+    expect(screen.getByTestId('series-reader-comment-target')).toHaveTextContent(
+      'Ch. 1 · Trang 1 · Khung 1',
+    );
+
+    // (0.8, 0.5) is also inside BOTH AABBs, but below the diagonal -> switches to Panel 2
+    fireEvent.click(surface, { clientX: 800, clientY: 500 });
+    expect(screen.queryByTestId('reader-panel-selected-slanted-top')).not.toBeInTheDocument();
+    expect(screen.getByTestId('reader-panel-selected-slanted-bottom')).toHaveTextContent('Khung 2');
+    expect(screen.getByTestId('series-reader-comment-target')).toHaveTextContent(
+      'Ch. 1 · Trang 1 · Khung 2',
+    );
+  });
+
+  it('TASK-410: pin mode (C) takes priority over panel selection and preserves saved comment pin positions', async () => {
+    const panels: PanelDto[] = [
+      {
+        id: 'pnl-1',
+        pageId: 'page-chap-1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({ normalized: { x: 0, y: 0, w: 1, h: 1 } }),
+        createdAt: '2026-11-28T08:00:00Z',
+      },
+    ];
+    vi.mocked(pageCommentService.listBySeries).mockResolvedValue([
+      {
+        id: 'saved-pin-1',
+        seriesId: 'series-1',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        chapterTitle: 'Awakening',
+        pageId: 'page-chap-1',
+        pageNumber: 1,
+        panelId: null,
+        panelNumber: null,
+        assetReferenceId: 'art-page',
+        pinX: 0.35,
+        pinY: 0.42,
+        message: 'Existing pin',
+        authorUserId: 'user-1',
+        authorName: 'Editor A',
+        status: 'Open',
+        createdAt: '2026-11-28T10:00:00Z',
+      },
+    ]);
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pid) =>
+      pid === 'page-chap-1' ? panels : [],
+    );
+    vi.mocked(artworkService.getArtworks).mockResolvedValue([
+      makeArtwork({ id: 'art-page', panelId: null }),
+    ]);
+    vi.mocked(artworkService.getArtworkAccessLink).mockResolvedValue({
+      url: '/files/art-page.png',
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    });
+
+    renderView('PRODUCER');
+    await screen.findByAltText('Chương 1 - Trang 1');
+
+    // Existing saved pin keeps exact normalized position
+    const savedPin = screen.getByLabelText('Ghim #1 của Editor A');
+    expect(savedPin.style.left).toBe('35%');
+    expect(savedPin.style.top).toBe('42%');
+
+    // Enable pin mode via keyboard shortcut C
+    fireEvent.keyDown(window, { key: 'c' });
+
+    const surface = screen.getByTestId('reader-page-surface-page-chap-1');
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 500,
+      height: 1000,
+      right: 500,
+      bottom: 1000,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.click(surface, { clientX: 250, clientY: 500 });
+
+    // Must NOT select panel or open closeup modal; instead places draft pin
+    expect(screen.queryByTestId('reader-panel-selected-pnl-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('panel-closeup-modal')).not.toBeInTheDocument();
+    expect(screen.getByText('+')).toBeInTheDocument();
+  });
+
+  it('TASK-410: composites all panels by boundingBox when a page only has panel artworks and allows in-place panel selection', async () => {
+    const panels: PanelDto[] = [
+      {
+        id: 'pnl-top',
+        pageId: 'page-chap-1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({ normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.42 } }),
+        createdAt: '2026-11-28T08:00:00Z',
+      },
+      {
+        id: 'pnl-bottom',
+        pageId: 'page-chap-1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: JSON.stringify({ normalized: { x: 0.05, y: 0.52, w: 0.9, h: 0.43 } }),
+        createdAt: '2026-11-28T08:01:00Z',
+      },
+    ];
+    const artTop = makeArtwork({
+      id: 'art-only-p1',
+      pipelineStageId: 'st-pencil',
+      versionNumber: 1,
+      panelId: 'pnl-top',
+    });
+    const artBottom = makeArtwork({
+      id: 'art-only-p2',
+      pipelineStageId: 'st-pencil',
+      versionNumber: 2,
+      panelId: 'pnl-bottom',
+    });
+
+    vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: SAMPLE_STAGES,
+      pages: [{ id: 'page-chap-1', pageNumber: 1 }],
+      tasks: [],
+      lots: [],
+    });
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pid) =>
+      pid === 'page-chap-1' ? panels : [],
+    );
+    vi.mocked(artworkService.getArtworks).mockImplementation(async (_chapId, pageId) =>
+      pageId === 'page-chap-1' ? [artTop, artBottom] : [],
+    );
+    vi.mocked(artworkService.getArtworkAccessLink).mockImplementation(async (_chapId, refId) => ({
+      url: `/files/${refId}.png`,
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    }));
+
+    renderView('PRODUCER');
+
+    // Renders composite layout with BOTH panels instead of stretching a single panel to full page
+    expect(await screen.findByTestId('reader-page-composite-page-chap-1')).toBeInTheDocument();
+    expect(screen.queryByAltText('Chương 1 - Trang 1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Pencil');
+
+    const topBox = screen.getByTestId('reader-composite-panel-pnl-top');
+    const bottomBox = screen.getByTestId('reader-composite-panel-pnl-bottom');
+    expect(topBox.style.top).toBe('5%');
+    expect(topBox.style.height).toBe('42%');
+    expect(bottomBox.style.top).toBe('52%');
+    expect(bottomBox.style.height).toBe('43%');
+
+    expect(screen.getByAltText('Chương 1 - Trang 1 - Khung 1')).toHaveAttribute(
+      'src',
+      'https://cdn.test/files/art-only-p1.png',
+    );
+    expect(screen.getByAltText('Chương 1 - Trang 1 - Khung 2')).toHaveAttribute(
+      'src',
+      'https://cdn.test/files/art-only-p2.png',
+    );
+
+    // Clicking bottom panel selects it in place and updates right comment target
+    const surface = screen.getByTestId('reader-page-surface-page-chap-1');
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 900,
+      right: 600,
+      bottom: 900,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    fireEvent.click(surface, { clientX: 300, clientY: 650 });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('reader-panel-selected-pnl-bottom')).toHaveTextContent('Khung 2');
+    expect(screen.getByTestId('series-reader-comment-target')).toHaveTextContent(
+      'Ch. 1 · Trang 1 · Khung 2',
+    );
+  });
 });
 
 describe('useChapterPagesLoader stage helpers', () => {
@@ -657,5 +1084,81 @@ describe('useChapterPagesLoader stage helpers', () => {
     expect(resolveDisplayedStageName(null, 'page-1', grid, 'st-ink')).toBeNull();
     // Latest mode without any image falls back to current task stage
     expect(resolveDisplayedStageName(null, 'page-1', grid, null)).toBe('Ink');
+  });
+
+  it('does not treat panel-only artworks as full-page artwork and picks latest artwork per panel', () => {
+    const panelOnly = [
+      makeArtwork({
+        id: 'p1-v1',
+        pipelineStageId: 'st-pencil',
+        versionNumber: 1,
+        panelId: 'panel-1',
+      }),
+      makeArtwork({
+        id: 'p1-v2',
+        pipelineStageId: 'st-pencil',
+        versionNumber: 2,
+        panelId: 'panel-1',
+      }),
+      makeArtwork({
+        id: 'p2-ink',
+        pipelineStageId: 'st-ink',
+        versionNumber: 1,
+        panelId: 'panel-2',
+      }),
+    ];
+
+    expect(pickLatestPageArtwork(panelOnly)).toBeNull();
+    expect(pickLatestPageArtwork(panelOnly, 'st-pencil')).toBeNull();
+
+    const stageOrder = new Map([
+      ['st-pencil', 1],
+      ['st-ink', 2],
+    ]);
+    const latestAll = pickLatestPanelArtworks(panelOnly, null, stageOrder);
+    expect(latestAll['panel-1']?.id).toBe('p1-v2');
+    expect(latestAll['panel-2']?.id).toBe('p2-ink');
+
+    const latestPencil = pickLatestPanelArtworks(panelOnly, 'st-pencil', stageOrder);
+    expect(latestPencil['panel-1']?.id).toBe('p1-v2');
+    expect(latestPencil['panel-2']).toBeUndefined();
+  });
+});
+
+describe('panel closeup hit-testing helpers', () => {
+  it('checks pointInPolygon accurately for slanted polygons', () => {
+    const triangle = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ];
+    expect(pointInPolygon(0.2, 0.2, triangle)).toBe(true);
+    expect(pointInPolygon(0.8, 0.8, triangle)).toBe(false);
+    expect(pointInPolygon(0.5, 0.5, triangle)).toBe(true); // on hypotenuse
+  });
+
+  it('prefers smaller inset panel when overlapping and returns null in gutters', () => {
+    const panels: PanelDto[] = [
+      {
+        id: 'bg-panel',
+        pageId: 'p1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({ normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.9 } }),
+        createdAt: '',
+      },
+      {
+        id: 'inset-panel',
+        pageId: 'p1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: JSON.stringify({ normalized: { x: 0.6, y: 0.6, w: 0.3, h: 0.3 } }),
+        createdAt: '',
+      },
+    ];
+
+    expect(findPanelAtPoint(panels, 0.75, 0.75)?.id).toBe('inset-panel');
+    expect(findPanelAtPoint(panels, 0.2, 0.2)?.id).toBe('bg-panel');
+    expect(findPanelAtPoint(panels, 0.01, 0.01)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 // Lucian UX/UI Prompt #460 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#460
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 
 export interface ScriptActionGooeyItem {
   id: string;
@@ -20,7 +21,6 @@ export interface ScriptActionGooeyMenuProps {
 }
 
 const RADIUS = 92;
-const ANGLES = [-150, -110, -70];
 
 export function ScriptActionGooeyMenu({
   label,
@@ -29,6 +29,9 @@ export function ScriptActionGooeyMenu({
   actions,
   triggerTestId,
 }: ScriptActionGooeyMenuProps) {
+  const startAngle = actions.length > 3 ? -170 : -150;
+  const angleAt = (index: number) =>
+    ((startAngle + ((-70 - startAngle) * index) / Math.max(1, actions.length - 1)) * Math.PI) / 180;
   const [isOpen, setIsOpen] = useState(false);
   const [gooActive, setGooActive] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -202,8 +205,8 @@ export function ScriptActionGooeyMenu({
               { '--u460-filter': gooActive ? `url(#${filterId})` : 'none' } as React.CSSProperties
             }
           >
-            {actions.slice(0, 3).map((_, index) => {
-              const angle = (ANGLES[index] * Math.PI) / 180;
+            {actions.map((_, index) => {
+              const angle = angleAt(index);
               const x = `${(Math.cos(angle) * RADIUS).toFixed(1)}px`;
               const y = `${(Math.sin(angle) * RADIUS).toFixed(1)}px`;
               return (
@@ -229,18 +232,17 @@ export function ScriptActionGooeyMenu({
           type='button'
           className='u460-fab'
           aria-label={isOpen ? closeLabel : openLabel}
+          title={isOpen ? closeLabel : openLabel}
           aria-expanded={isOpen}
           aria-controls={`${filterId}-actions`}
           data-testid={triggerTestId}
           onClick={() => (isOpen ? close() : open())}
         >
-          <svg viewBox='0 0 24 24' aria-hidden='true'>
-            <path d='M12 5v14M5 12h14' />
-          </svg>
+          <Plus aria-hidden='true' />
         </button>
         <div id={`${filterId}-actions`} className='u460-ic' role='group' aria-label={label}>
-          {actions.slice(0, 3).map((action, index) => {
-            const angle = (ANGLES[index] * Math.PI) / 180;
+          {actions.map((action, index) => {
+            const angle = angleAt(index);
             const x = `${(Math.cos(angle) * RADIUS).toFixed(1)}px`;
             const y = `${(Math.sin(angle) * RADIUS).toFixed(1)}px`;
             return (

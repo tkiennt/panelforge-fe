@@ -14,7 +14,9 @@ export interface WorkspacePaymentSummaryDto {
   paidTransactionsCount: number;
 }
 
-export type PaymentTransactionType = 'Topup' | 'ChapterUnlock' | 'VipSubscription';
+/** Khớp enum BE `PaymentTransactionType`; `VipSubscription` chỉ còn ở giao dịch cũ (OPS-11 đã gỡ VIP). */
+export type PaymentTransactionType =
+  'Topup' | 'ChapterUnlock' | 'VipSubscription' | 'Refund' | 'StudioPackage' | 'StudioResources';
 export type PaymentTransactionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired';
 export type PaymentStatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
 
@@ -205,10 +207,13 @@ export function buildVietQrImageUrl(opts: {
 
 // ─── Ngôn ngữ bản phát hành (ContentLanguages) ───────────────────────────────
 
-/** vi = bản gốc Studio; en = bản dịch. */
-export type ContentLanguage = 'vi' | 'en';
-export const CONTENT_LANGUAGES: ContentLanguage[] = ['vi', 'en'];
-export const TRANSLATION_LANGUAGES: ContentLanguage[] = ['en'];
+/** vi = bản gốc Studio (Q49c); en, ja = bản dịch. Khớp `ContentLanguages` của BE. */
+export type ContentLanguage = 'vi' | 'en' | 'ja';
+export const CONTENT_LANGUAGES: ContentLanguage[] = ['vi', 'en', 'ja'];
+export const TRANSLATION_LANGUAGES: ContentLanguage[] = ['en', 'ja'];
+
+export const isContentLanguage = (code: string | null | undefined): code is ContentLanguage =>
+  CONTENT_LANGUAGES.includes(code as ContentLanguage);
 
 // ─── Publisher: Manage chương (PublisherMonetizationController) ──────────────
 
@@ -225,10 +230,18 @@ export interface ChapterLanguageStatusDto {
   editionStatus?: string | null;
   /** D4: Publisher đã chốt Free/Trả phí; false → chưa được phát hành / hẹn giờ. */
   isMonetizationConfigured: boolean;
+  isPricingConfigured?: boolean;
+  publishBlockers?: (
+    'RequiresHandoff' | 'RequiresApproval' | 'MissingPricing' | 'InvalidPrice' | 'InvalidPreview'
+  )[];
   isPaid: boolean;
   priceVnd: number;
   /** N trang đầu người chưa mua được xem (Free = 0). */
   freePreviewPages: number;
+  /** IMP-6.1: Producer đã bàn giao ấn bản này. */
+  isHandedOver?: boolean;
+  sentBackAt?: string | null;
+  sendBackReason?: string | null;
 }
 
 /** ManagedPageDto */
@@ -329,7 +342,6 @@ export interface PublisherRevenueDto {
     pendingCount: number;
     totalViews: number;
     topupRevenueVnd?: number;
-    vipRevenueVnd?: number;
     /** D11: bán gói Mở Studio (doanh thu nền tảng, chỉ có khi không lọc Studio / tên truyện). */
     studioPackageRevenueVnd?: number;
     /** D12: Producer mua thêm dung lượng / token AI bằng Ví. */

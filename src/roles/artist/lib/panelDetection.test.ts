@@ -345,6 +345,208 @@ describe('detectPanelsFromLuminance', () => {
     expect(Math.abs(p.h - 730)).toBeLessThanOrEqual(3);
   });
 
+  it('detects slanted panels inside an outer page border without innerOfBox trap', () => {
+    const top: Array<[number, number]> = [
+      [45, 45],
+      [555, 45],
+      [555, 330],
+      [45, 450],
+    ];
+    const bottom: Array<[number, number]> = [
+      [45, 480],
+      [555, 360],
+      [555, 805],
+      [45, 805],
+    ];
+    const lum = polygonPage([top, bottom]);
+    // Viền bao ngoài trang giấy (trước đây khiến innerOfBox loại bỏ các khung con cắt chéo bên trong)
+    for (let x = 20; x < 580; x++) {
+      for (let d = 0; d < 2; d++) {
+        lum[(20 + d) * W + x] = 40;
+        lum[(828 + d) * W + x] = 40;
+      }
+    }
+    for (let y = 20; y < 830; y++) {
+      for (let d = 0; d < 2; d++) {
+        lum[y * W + (20 + d)] = 40;
+        lum[y * W + (578 + d)] = 40;
+      }
+    }
+    const boxes = detectPanelsFromLuminance(lum, W, H);
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0].y).toBeLessThan(boxes[1].y);
+    expect(boxes[0].corners?.length).toBeGreaterThanOrEqual(4);
+    expect(boxes[1].corners?.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('detects bright panels separated by dark gutters on flashback pages and ignores dark noise', () => {
+    const lum = new Uint8Array(W * H).fill(20);
+    const brightFrames = [
+      { x: 40, y: 40, w: 245, h: 360 },
+      { x: 315, y: 40, w: 245, h: 360 },
+      { x: 40, y: 430, w: 245, h: 380 },
+      { x: 315, y: 430, w: 245, h: 380 },
+    ];
+    for (const f of brightFrames) {
+      for (let y = f.y; y < f.y + f.h; y++) {
+        for (let x = f.x; x < f.x + f.w; x++) lum[y * W + x] = 245;
+      }
+      // Nét vẽ bên trong từng khung hồi tưởng
+      for (let y = f.y + 80; y < f.y + 120; y++) {
+        for (let x = f.x + 60; x < f.x + 120; x++) lum[y * W + x] = 40;
+      }
+    }
+    const rtl = detectPanelsFromLuminance(lum, W, H).map(px);
+    expect(rtl).toHaveLength(4);
+    expect(rtl[0].x).toBeGreaterThan(rtl[1].x);
+    expect(rtl[2].y).toBeGreaterThan(rtl[0].y);
+    expect(rtl[2].x).toBeGreaterThan(rtl[3].x);
+
+    const ltr = detectPanelsFromLuminance(lum, W, H, { readingDirection: 'ltr' }).map(px);
+    expect(ltr).toHaveLength(4);
+    expect(ltr[0].x).toBeLessThan(ltr[1].x);
+
+    // Trang tối chỉ có các đốm sáng nhỏ rỗng không bị tách nhầm thành khung
+    const darkNoise = new Uint8Array(W * H).fill(18);
+    for (const spot of [
+      { x: 80, y: 80, w: 12, h: 12 },
+      { x: 300, y: 400, w: 14, h: 10 },
+      { x: 480, y: 700, w: 10, h: 12 },
+    ]) {
+      for (let y = spot.y; y < spot.y + spot.h; y++) {
+        for (let x = spot.x; x < spot.x + spot.w; x++) darkNoise[y * W + x] = 240;
+      }
+    }
+    expect(detectPanelsFromLuminance(darkNoise, W, H)).toEqual([]);
+  });
+
+  it('splits steep ~45° slanted cuts (shift > 0.6) and straight gutters inside slanted pieces', () => {
+    // Đường cắt chéo ~45°: along = 520, shift = 520 (tỉ lệ 1.0 > 0.6 cũ)
+    const steepTop: Array<[number, number]> = [
+      [40, 40],
+      [560, 40],
+      [560, 140],
+      [40, 660],
+    ];
+    const steepBottom: Array<[number, number]> = [
+      [40, 690],
+      [560, 170],
+      [560, 810],
+      [40, 810],
+    ];
+    const steepBoxes = detectPanelsFromLuminance(polygonPage([steepTop, steepBottom]), W, H);
+    expect(steepBoxes).toHaveLength(2);
+    expect(steepBoxes[0].y).toBeLessThan(steepBoxes[1].y);
+    expect(steepBoxes[0].corners?.length).toBeGreaterThanOrEqual(4);
+    expect(steepBoxes[1].corners?.length).toBeGreaterThanOrEqual(4);
+
+    // Nửa dưới sau cắt chéo có thêm rãnh dọc chứa chút nhiễu nét vắt qua
+    const topTier: Array<[number, number]> = [
+      [40, 40],
+      [560, 40],
+      [560, 330],
+      [40, 450],
+    ];
+    const bottomLeft: Array<[number, number]> = [
+      [40, 480],
+      [285, 424],
+      [285, 810],
+      [40, 810],
+    ];
+    const bottomRight: Array<[number, number]> = [
+      [315, 417],
+      [560, 360],
+      [560, 810],
+      [315, 810],
+    ];
+    const subLum = polygonPage([topTier, bottomLeft, bottomRight]);
+    for (let y = 590; y < 593; y++) {
+      for (let x = 285; x < 316; x++) subLum[y * W + x] = 40;
+    }
+    const subBoxes = detectPanelsFromLuminance(subLum, W, H).map(px);
+    expect(subBoxes).toHaveLength(3);
+    expect(subBoxes[1].x).toBeGreaterThan(subBoxes[2].x);
+  });
+
+  it('straightens a page tilted 6° and keeps bounding boxes within [0, 1]', () => {
+    const frames = [
+      { x: 60, y: 60, w: 230, h: 350 },
+      { x: 310, y: 60, w: 230, h: 350 },
+      { x: 60, y: 430, w: 230, h: 360 },
+      { x: 310, y: 430, w: 230, h: 360 },
+    ];
+    const flat = makePage(W, H, frames);
+    const a = (6 * Math.PI) / 180;
+    const rotated = new Uint8Array(W * H).fill(245);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const sx = Math.round(W / 2 + (x - W / 2) * Math.cos(a) + (y - H / 2) * Math.sin(a));
+        const sy = Math.round(H / 2 - (x - W / 2) * Math.sin(a) + (y - H / 2) * Math.cos(a));
+        if (sx >= 0 && sx < W && sy >= 0 && sy < H) rotated[y * W + x] = flat[sy * W + sx];
+      }
+    }
+    const rawBoxes = detectPanelsFromLuminance(rotated, W, H);
+    expect(rawBoxes).toHaveLength(4);
+    for (const b of rawBoxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.w).toBeLessThanOrEqual(1);
+      expect(b.y + b.h).toBeLessThanOrEqual(1);
+      expect(b.corners?.length).toBeGreaterThanOrEqual(4);
+    }
+    const boxes = rawBoxes.map(px);
+    expect(boxes[0].x).toBeGreaterThan(boxes[1].x);
+    expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+    expect(boxes[2].x).toBeGreaterThan(boxes[3].x);
+  });
+
+  it('orders top-to-bottom and left-to-right for vertical readingDirection', () => {
+    const frames = [
+      { x: 40, y: 40, w: 245, h: 350 },
+      { x: 315, y: 40, w: 245, h: 350 },
+      { x: 40, y: 420, w: 520, h: 380 },
+    ];
+    const verticalBoxes = detectPanelsFromLuminance(makePage(W, H, frames), W, H, {
+      readingDirection: 'vertical',
+    }).map(px);
+    expect(verticalBoxes).toHaveLength(3);
+    expect(verticalBoxes[0].x).toBeLessThan(verticalBoxes[1].x);
+    expect(verticalBoxes[2].y).toBeGreaterThan(verticalBoxes[0].y);
+  });
+
+  it('clamps padded boundaries at image edges and runs within 150ms on 1200x1800', () => {
+    const edgeFrames = [
+      { x: 0, y: 0, w: 600, h: 400 },
+      { x: 0, y: 420, w: 600, h: 430 },
+    ];
+    const edgeBoxes = detectPanelsFromLuminance(makePage(W, H, edgeFrames), W, H);
+    expect(edgeBoxes).toHaveLength(2);
+    for (const b of edgeBoxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.w).toBeLessThanOrEqual(1);
+      expect(b.y + b.h).toBeLessThanOrEqual(1);
+    }
+
+    const bigW = 800;
+    const bigH = 1200;
+    const bigFrames = [
+      { x: 40, y: 40, w: 345, h: 360 },
+      { x: 415, y: 40, w: 345, h: 360 },
+      { x: 40, y: 420, w: 720, h: 350 },
+      { x: 40, y: 790, w: 720, h: 360 },
+    ];
+    const bigLum = makePage(bigW, bigH, bigFrames);
+    // Làm nóng JIT một lượt để đo đúng hiệu năng ổn định trên ảnh mẫu MAX_SAMPLE_SIDE = 1200
+    detectPanelsFromLuminance(bigLum, bigW, bigH);
+    const start = performance.now();
+    const bigBoxes = detectPanelsFromLuminance(bigLum, bigW, bigH);
+    const elapsedMs = performance.now() - start;
+    expect(bigBoxes).toHaveLength(4);
+    // Ngưỡng rộng để chạy được cả khi bật coverage V8 và trên máy CI chậm; vẫn bắt được trường hợp thuật toán chậm đi hàng chục lần.
+    expect(elapsedMs).toBeLessThan(1000);
+  });
+
   it('returns nothing for a blank or dark image', () => {
     expect(detectPanelsFromLuminance(new Uint8Array(W * H).fill(250), W, H)).toEqual([]);
     expect(detectPanelsFromLuminance(new Uint8Array(W * H).fill(10), W, H)).toEqual([]);

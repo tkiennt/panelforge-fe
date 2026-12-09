@@ -319,7 +319,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
           <div className='u011-item-inner'>
             <ShieldAlert className='w-4 h-4' />
           </div>
-          <span className='u011-item-label'>Safe Zone</span>
+          <span className='u011-item-label'>{t('radialMenu.safeZoneLabel')}</span>
         </button>
       ) : null}
 
@@ -349,11 +349,11 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
          ========================================================================= */}
       {storyboardSliderOpen && hasStoryboard && onStoryboardOpacityChange && (
         <div
-          className='absolute bottom-full right-0 mb-3 bg-white border border-[#D8D2C5] rounded-xl shadow-2xl p-2.5 z-50 flex items-center gap-2 min-w-[210px]'
+          className='absolute bottom-full right-0 mb-3 bg-studio-paper-pure border border-studio-line rounded-xl shadow-2xl p-2.5 z-50 flex items-center gap-2 min-w-[210px]'
           onClick={(e) => e.stopPropagation()}
         >
           <Eye className='w-3.5 h-3.5 text-orange-600 shrink-0' />
-          <span className='text-xs font-bold text-stone-700 whitespace-nowrap'>
+          <span className='text-xs font-bold text-studio-ink-muted whitespace-nowrap'>
             {t('radialMenu.opacityLabel')}
           </span>
           <input
@@ -365,7 +365,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
             onChange={(e) => onStoryboardOpacityChange(Number(e.target.value))}
             className='w-20 accent-orange-600 h-1 bg-stone-300 rounded cursor-pointer'
           />
-          <span className='text-xs font-mono font-bold text-stone-600 min-w-[2rem] text-right'>
+          <span className='text-xs font-mono font-bold text-studio-ink-muted min-w-[2rem] text-right'>
             {storyboardOpacity}%
           </span>
         </div>
@@ -377,10 +377,10 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
       {modelSheetOpen && onSelectBibleEntry && (
         <div
           data-testid='radial-model-sheet-dropdown'
-          className='absolute bottom-full right-0 mb-3 w-64 bg-white border border-stone-200 rounded-xl shadow-2xl p-2.5 z-50 space-y-1.5'
+          className='absolute bottom-full right-0 mb-3 w-64 bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-2xl p-2.5 z-50 space-y-1.5'
           onClick={(e) => e.stopPropagation()}
         >
-          <div className='text-xs font-bold text-stone-400 uppercase px-1 pb-1 border-b border-stone-100 flex items-center justify-between'>
+          <div className='text-xs font-bold text-studio-ink-faint uppercase px-1 pb-1 border-b border-studio-line-soft flex items-center justify-between'>
             <span>{t('radialMenu.modelSheetHeader')}</span>
             {selectedBibleEntryId && (
               <button
@@ -394,7 +394,9 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
           </div>
           <div className='max-h-48 overflow-y-auto space-y-1 py-1'>
             {bibleEntries.length === 0 ? (
-              <p className='text-xs text-stone-400 p-2 italic'>{t('radialMenu.emptyModelSheet')}</p>
+              <p className='text-xs text-studio-ink-faint p-2 italic'>
+                {t('radialMenu.emptyModelSheet')}
+              </p>
             ) : (
               bibleEntries.map((b) => (
                 <button
@@ -408,17 +410,17 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
                   className={`w-full flex items-center gap-2 p-1.5 rounded-lg text-xs text-left cursor-pointer transition-colors ${
                     selectedBibleEntryId === b.id
                       ? 'bg-purple-100 text-purple-900 font-bold'
-                      : 'hover:bg-stone-50 text-stone-800'
+                      : 'hover:bg-studio-paper-warm text-studio-ink'
                   }`}
                 >
                   {b.referenceImageUrl ? (
                     <img
                       src={b.referenceImageUrl}
                       alt={b.name}
-                      className='w-6 h-6 rounded object-cover border border-stone-200'
+                      className='w-6 h-6 rounded object-cover border border-studio-line-soft'
                     />
                   ) : (
-                    <div className='w-6 h-6 rounded bg-stone-100 flex items-center justify-center text-stone-400'>
+                    <div className='w-6 h-6 rounded bg-studio-hover flex items-center justify-center text-studio-ink-faint'>
                       <User className='w-3 h-3' />
                     </div>
                   )}

@@ -17,6 +17,20 @@ export default defineConfig({
     ],
     pool: 'forks',
     maxWorkers: 1,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'lcov'],
+      reportOnFailure: true,
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'node_modules/**',
+        'dist/**',
+        'e2e/**',
+        'src/test/**',
+        '**/*.{test,spec}.{ts,tsx}',
+        '**/*.d.ts',
+      ],
+    },
   },
   resolve: {
     alias: {

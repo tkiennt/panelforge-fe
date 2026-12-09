@@ -331,10 +331,10 @@ export const EmailTemplatesCard: React.FC<{
                   {t('admin.emailSettings.templates.previewHint')}
                 </p>
               </div>
-              <div className='rounded-xl border border-admin-line bg-white overflow-hidden'>
+              <div className='rounded-xl border border-admin-line bg-studio-paper-pure overflow-hidden'>
                 {preview.data ? (
                   <>
-                    <p className='px-4 py-2 border-b border-admin-line text-sm font-semibold text-stone-900 break-all'>
+                    <p className='px-4 py-2 border-b border-admin-line text-sm font-semibold text-studio-ink break-all'>
                       {preview.data.subject}
                     </p>
                     <iframe

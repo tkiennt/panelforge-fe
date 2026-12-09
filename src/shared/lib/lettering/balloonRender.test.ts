@@ -32,10 +32,10 @@ describe('balloonRender', () => {
     expect(defaultAppearance('SPEECH_BALLOON').shape).toBe('oval');
     expect(defaultAppearance('THOUGHT_BALLOON').shape).toBe('cloud');
     expect(defaultAppearance('NARRATION_BOX').shape).toBe('box');
-    expect(defaultAppearance('SOUND_EFFECT').shape).toBe('spiky');
-    const sfxTextOnly = resolveAppearance('SOUND_EFFECT', { shape: 'none' });
-    expect(sfxTextOnly.shape).toBe('none');
-    expect(sfxTextOnly.borderColor).toBe('#DC2626');
+    expect(defaultAppearance('SOUND_EFFECT').shape).toBe('none');
+    const sfxSpiky = resolveAppearance('SOUND_EFFECT', { shape: 'spiky' });
+    expect(sfxSpiky.shape).toBe('spiky');
+    expect(sfxSpiky.borderColor).toBe('#DC2626');
   });
 
   it('ngắt dòng: giữ xuống dòng thủ công, tiếng Việt có dấu theo từ, từ quá dài cắt theo ký tự', () => {

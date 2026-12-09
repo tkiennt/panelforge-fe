@@ -1,13 +1,9 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 
-// Request "start" đang chạy theo chapterId:assignmentId (chống gọi trùng)
-const startInflight = new Map<string, Promise<any>>();
 import {
   AssignmentDto,
   WorkspaceAssignmentDto,
-  CreateAssignmentRequest,
-  UpdateAssignmentRequest,
   StageProgressDto,
   AssignmentStatus,
   WorkflowEntityType,
@@ -17,25 +13,11 @@ import {
   ChangeRequestDto,
   ChangeRequestStatus,
   ChangeRequestItemRequest,
-  RequestAssignmentChangesRequest,
   ConsistencyCheckResultDto,
   ConsistencyFindingDto,
+  ImageConsistencyResultDto,
   VisualDeviationDto,
   VisualConsistencyReportDto,
-  ReturnWorkFromReviewRequest,
-  TransferAssignmentScopeRequest,
-  ResolveImpactReviewRequest,
-  CreateBulkAssignmentRequest,
-  BulkAssignmentItemDto,
-  BulkAssignmentResultDto,
-  AssigneeSuggestionDto,
-  AssignmentPlanStageRequest,
-  CreateAssignmentPlanRequest,
-  AssignmentPlanStageResultDto,
-  AssignmentPlanResultDto,
-  AssignmentPlanTemplateStageDto,
-  AssignmentPlanTemplateDto,
-  EditorReviewQueueItemDto,
   StageTaskStatus,
   StageTaskLotStatus,
   TaskGridStageDto,
@@ -58,15 +40,15 @@ import {
   ResolveStageTaskImpactRequest,
   ReopenStageTaskResultDto,
   RequestStageTaskChangesRequest,
+  StageTaskChangeItemRequest,
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
+  AiMarkDto,
   SubmissionPanelDto,
   MyTaskCellDto,
   MyTaskLotDto,
   MyWorkStudioDto,
   TaskGridReviewItemDto,
-  MigrateSkippedDto,
-  MigrateAssignmentsResultDto,
   parseStageTaskPanelLayout,
   parseStageTaskCanvasVersions,
   pickLatestDecisionComment,
@@ -85,19 +67,6 @@ export {
 export type {
   AssignmentDto,
   WorkspaceAssignmentDto,
-  CreateAssignmentRequest,
-  UpdateAssignmentRequest,
-  CreateBulkAssignmentRequest,
-  BulkAssignmentItemDto,
-  BulkAssignmentResultDto,
-  AssigneeSuggestionDto,
-  AssignmentPlanStageRequest,
-  CreateAssignmentPlanRequest,
-  AssignmentPlanStageResultDto,
-  AssignmentPlanResultDto,
-  AssignmentPlanTemplateStageDto,
-  AssignmentPlanTemplateDto,
-  EditorReviewQueueItemDto,
   StageTaskStatus,
   StageTaskLotStatus,
   TaskGridStageDto,
@@ -122,13 +91,12 @@ export type {
   RequestStageTaskChangesRequest,
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
+  AiMarkDto,
   SubmissionPanelDto,
   MyTaskCellDto,
   MyTaskLotDto,
   MyWorkStudioDto,
   TaskGridReviewItemDto,
-  MigrateSkippedDto,
-  MigrateAssignmentsResultDto,
   StageProgressDto,
   AssignmentStatus,
   WorkflowEntityType,
@@ -138,14 +106,11 @@ export type {
   ChangeRequestDto,
   ChangeRequestStatus,
   ChangeRequestItemRequest,
-  RequestAssignmentChangesRequest,
   ConsistencyCheckResultDto,
   ConsistencyFindingDto,
+  ImageConsistencyResultDto,
   VisualDeviationDto,
   VisualConsistencyReportDto,
-  ReturnWorkFromReviewRequest,
-  TransferAssignmentScopeRequest,
-  ResolveImpactReviewRequest,
 };
 
 export function extractError(error: any, defaultMsg: string): string {
@@ -194,419 +159,6 @@ export function extractBlockers<T = any>(error: any): T[] {
 
 export const assignmentService = {
   /**
-   * Việc cá nhân của người đang đăng nhập trên mọi series/chương của Studio
-   * (GET /api/workspaces/{workspaceId}/my-assignments)
-   */
-  getMyAssignments: async (
-    workspaceId: string,
-    params?: { status?: AssignmentStatus; seriesId?: string },
-  ): Promise<WorkspaceAssignmentDto[]> => {
-    const response = await axiosClient.get(`/workspaces/${workspaceId}/my-assignments`, {
-      params,
-    });
-    return response.data || [];
-  },
-
-  /**
-   * Lấy danh sách phân công nhiệm vụ của Chapter (GET /api/chapters/{chapterId}/assignments)
-   */
-  getAssignments: async (
-    chapterId: string,
-    params?: {
-      assigneeUserId?: string;
-      status?: AssignmentStatus;
-    },
-  ): Promise<AssignmentDto[]> => {
-    try {
-      const response = await axiosClient.get(`/chapters/${chapterId}/assignments`, {
-        params,
-      });
-      return response.data || [];
-    } catch (error: any) {
-      console.warn('Không thể nạp danh sách Assignment:', error);
-      return [];
-    }
-  },
-
-  /**
-   * Cùng endpoint với getAssignments nhưng ném lỗi thay vì trả [] để màn Quy trình sản xuất
-   * phân biệt "chương chưa có việc" với "lỗi tải" (GET /api/chapters/{chapterId}/assignments).
-   */
-  getAssignmentsStrict: async (chapterId: string): Promise<AssignmentDto[]> => {
-    const response = await axiosClient.get(`/chapters/${chapterId}/assignments`);
-    return response.data || [];
-  },
-
-  /**
-   * Danh sách toàn bộ việc được giao của một hoạ sĩ/biên kịch trên tất cả các chương trong Studio (Cross-Chapter Worklist).
-   * GET /api/workspaces/{workspaceId}/my-assignments
-   */
-  getMyWorkspaceAssignments: async (
-    workspaceId: string,
-    params?: {
-      status?: AssignmentStatus;
-      seriesId?: string;
-    },
-  ): Promise<WorkspaceAssignmentDto[]> => {
-    try {
-      const response = await axiosClient.get(`/workspaces/${workspaceId}/my-assignments`, {
-        params,
-      });
-      return response.data || [];
-    } catch (error: any) {
-      console.warn('Không thể nạp danh sách công việc toàn Studio:', error);
-      return [];
-    }
-  },
-
-  /**
-   * Lấy chi tiết Assignment theo ID (tìm kiếm từ Chapter assignments hoặc Workspace assignments)
-   */
-  getAssignmentById: async (
-    assignmentId: string,
-    chapterId?: string,
-    workspaceId?: string,
-  ): Promise<AssignmentDto | null> => {
-    try {
-      if (chapterId) {
-        const list = await assignmentService.getAssignments(chapterId);
-        const match = list.find((a) => a.id === assignmentId);
-        if (match) return match;
-      }
-      if (workspaceId) {
-        const list = await assignmentService.getMyWorkspaceAssignments(workspaceId);
-        const match = list.find((a) => a.id === assignmentId);
-        if (match) return match;
-      }
-      return null;
-    } catch (err: any) {
-      console.warn('Không thể nạp thông tin chi tiết Assignment:', err);
-      return null;
-    }
-  },
-
-  /**
-   * Producer giao việc cho Chapter, Page hoặc Panel (POST /api/chapters/{chapterId}/assignments)
-   */
-  createAssignment: async (
-    chapterId: string,
-    request: CreateAssignmentRequest,
-  ): Promise<AssignmentDto> => {
-    try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/assignments`, request);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(extractError(error, translate('errors.services.assignment.createFailed')));
-    }
-  },
-
-  /**
-   * Producer giao việc hàng loạt theo granularity của stage hoặc xem trước xung đột (dryRun)
-   * (POST /api/chapters/{chapterId}/assignments/bulk)
-   */
-  createBulkAssignments: async (
-    chapterId: string,
-    request: CreateBulkAssignmentRequest,
-  ): Promise<BulkAssignmentResultDto> => {
-    try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/assignments/bulk`, request);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.assignment.createBulkFailed')),
-      );
-    }
-  },
-
-  /**
-   * Ứng viên nhận việc đã xếp hạng theo stage cho Producer
-   * (GET /api/chapters/{chapterId}/assignments/assignee-suggestions?pipelineStageId=)
-   */
-  getAssigneeSuggestions: async (
-    chapterId: string,
-    pipelineStageId: string,
-  ): Promise<AssigneeSuggestionDto[]> => {
-    try {
-      const response = await axiosClient.get(
-        `/chapters/${chapterId}/assignments/assignee-suggestions`,
-        { params: { pipelineStageId } },
-      );
-      return response.data;
-    } catch (error: any) {
-      console.warn('Không thể nạp gợi ý người nhận việc:', error);
-      return [];
-    }
-  },
-
-  /**
-   * Producer giao nhiều stage/role một lần theo kế hoạch
-   * (POST /api/chapters/{chapterId}/assignments/plan)
-   */
-  createAssignmentPlan: async (
-    chapterId: string,
-    request: CreateAssignmentPlanRequest,
-  ): Promise<AssignmentPlanResultDto> => {
-    try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/assignments/plan`, request);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.assignment.createPlanFailed')),
-      );
-    }
-  },
-
-  /**
-   * Lấy mẫu "giao như chương trước" từ chương gần nhất đã có phân công việc
-   * (GET /api/chapters/{chapterId}/assignments/plan-template)
-   */
-  getAssignmentPlanTemplate: async (chapterId: string): Promise<AssignmentPlanTemplateDto> => {
-    try {
-      const response = await axiosClient.get(`/chapters/${chapterId}/assignments/plan-template`);
-      return response.data;
-    } catch (error: any) {
-      console.warn('Không thể nạp mẫu kế hoạch giao việc:', error);
-      return { sourceChapterId: null, sourceChapterNumber: null, stages: [] };
-    }
-  },
-
-  /**
-   * Producer chuyển giao trang/khung của việc cả chương sang người khác; trả các việc mới
-   * (POST /api/chapters/{chapterId}/assignments/{assignmentId}/transfer)
-   */
-  transferAssignmentScope: async (
-    chapterId: string,
-    assignmentId: string,
-    request: TransferAssignmentScopeRequest,
-  ): Promise<AssignmentDto[]> => {
-    try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/assignments/${assignmentId}/transfer`,
-        request,
-      );
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.assignment.transferScopeFailed')),
-      );
-    }
-  },
-
-  /**
-   * Editor/Producer quyết việc "cần kiểm tra ảnh hưởng": giữ kết quả hoặc làm lại
-   * (POST /api/chapters/{chapterId}/assignments/{assignmentId}/impact-review)
-   */
-  resolveImpactReview: async (
-    chapterId: string,
-    assignmentId: string,
-    request: ResolveImpactReviewRequest,
-  ): Promise<AssignmentDto> => {
-    try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/assignments/${assignmentId}/impact-review`,
-        request,
-      );
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.assignment.resolveImpactReviewFailed')),
-      );
-    }
-  },
-
-  /**
-   * Producer sửa, giao lại hoặc đổi dependency (PUT /api/chapters/{chapterId}/assignments/{assignmentId})
-   */
-  updateAssignment: async (
-    chapterId: string,
-    assignmentId: string,
-    request: UpdateAssignmentRequest,
-  ): Promise<AssignmentDto> => {
-    try {
-      const response = await axiosClient.put(
-        `/chapters/${chapterId}/assignments/${assignmentId}`,
-        request,
-      );
-      return response.data;
-    } catch (error: any) {
-      throw new Error(extractError(error, translate('errors.services.assignment.updateFailed')));
-    }
-  },
-
-  /**
-   * Producer huỷ phân công, lý do bắt buộc (DELETE /api/chapters/{chapterId}/assignments/{assignmentId}?reason=)
-   */
-  deleteAssignment: async (
-    chapterId: string,
-    assignmentId: string,
-    reason: string,
-  ): Promise<void> => {
-    try {
-      await axiosClient.delete(`/chapters/${chapterId}/assignments/${assignmentId}`, {
-        params: { reason },
-      });
-    } catch (error: any) {
-      throw new Error(extractError(error, translate('errors.services.assignment.deleteFailed')));
-    }
-  },
-
-  /**
-   * Người được giao việc bắt đầu làm (POST /api/chapters/{chapterId}/assignments/{assignmentId}/start)
-   * Tạo dòng InProgress trong StageProgress cho các Panel được giao
-   */
-  startAssignment: (chapterId: string, assignmentId: string): Promise<AssignmentDto> => {
-    // Bấm đúp / gọi trùng khi request trước chưa xong: dùng chung một request, tránh 409 do gọi start hai lần
-    const key = `${chapterId}:${assignmentId}`;
-    const inflight = startInflight.get(key);
-    if (inflight) return inflight;
-    const req = (async () => {
-      try {
-        const response = await axiosClient.post(
-          `/chapters/${chapterId}/assignments/${assignmentId}/start`,
-        );
-        return response.data as AssignmentDto;
-      } catch (error: any) {
-        // 409 ở đây là luật nghiệp vụ (việc phụ thuộc chưa Approved, chương không còn InProduction, BR-14...):
-        // giữ nguyên câu `error` của BE và mã lỗi để giao diện giải thích đúng lý do.
-        const err: any = new Error(
-          extractError(error, translate('errors.services.assignment.startFailed')),
-        );
-        err.status = error?.response?.status;
-        err.code =
-          error?.response?.data?.code || (error?.response?.status === 409 ? 'CONFLICT' : undefined);
-        throw err;
-      } finally {
-        startInflight.delete(key);
-      }
-    })();
-    startInflight.set(key, req);
-    return req;
-  },
-
-  /**
-   * Người được giao việc nộp sản phẩm (POST /api/chapters/{chapterId}/assignments/{assignmentId}/submit)
-   * Chuyển trạng thái sang Submitted, bắt buộc Assignment đang ở InProgress
-   */
-  submitAssignment: async (chapterId: string, assignmentId: string): Promise<AssignmentDto> => {
-    try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/assignments/${assignmentId}/submit`,
-      );
-      return response.data;
-    } catch (error: any) {
-      throw new Error(extractError(error, translate('errors.services.assignment.submitFailed')));
-    }
-  },
-
-  /**
-   * Lấy tiến độ sản xuất theo Panel × Stage của Chapter (GET /api/chapters/{chapterId}/stage-progress)
-   */
-  getStageProgress: async (chapterId: string, pageId?: string): Promise<StageProgressDto[]> => {
-    try {
-      const response = await axiosClient.get(`/chapters/${chapterId}/stage-progress`, {
-        params: pageId ? { pageId } : undefined,
-      });
-      return response.data || [];
-    } catch (error: any) {
-      console.warn('Không thể nạp StageProgress:', error);
-      return [];
-    }
-  },
-
-  /**
-   * Mở xét duyệt review cho Assignment đã nộp (POST /api/chapters/{chapterId}/assignments/{assignmentId}/open-review)
-   * Yêu cầu vai trò Editor hoặc Producer; chuyển Assignment sang UnderReview, StageProgress sang InReview
-   */
-  openReview: async (chapterId: string, assignmentId: string): Promise<AssignmentDto> => {
-    try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/assignments/${assignmentId}/open-review`,
-      );
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.assignment.openReviewFailed')),
-      );
-    }
-  },
-
-  /**
-   * Phê duyệt hoàn thành Assignment (POST /api/chapters/{chapterId}/assignments/{assignmentId}/approve)
-   * Chuyển Assignment sang Approved, StageProgress sang Approved (mở stage sau BR-19).
-   * expectedSubmissionId (tuỳ chọn): chống quyết định nhầm lần nộp; lệch → 409.
-   */
-  approveAssignment: async (
-    chapterId: string,
-    assignmentId: string,
-    expectedSubmissionId?: string,
-  ): Promise<AssignmentDto> => {
-    try {
-      const response = expectedSubmissionId
-        ? await axiosClient.post(`/chapters/${chapterId}/assignments/${assignmentId}/approve`, {
-            expectedSubmissionId,
-          })
-        : await axiosClient.post(`/chapters/${chapterId}/assignments/${assignmentId}/approve`);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(extractError(error, translate('errors.services.assignment.approveFailed')));
-    }
-  },
-
-  /**
-   * Yêu cầu sửa đổi / trả về Assignment (POST /api/chapters/{chapterId}/assignments/{assignmentId}/request-changes)
-   * Chuyển Assignment sang ReworkRequired, StageProgress sang ChangesRequested
-   */
-  requestChanges: async (
-    chapterId: string,
-    assignmentId: string,
-    req: RequestAssignmentChangesRequest,
-  ): Promise<AssignmentDto> => {
-    try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/assignments/${assignmentId}/request-changes`,
-        req,
-      );
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.assignment.requestChangesFailed')),
-      );
-    }
-  },
-
-  /**
-   * Helper requestAssignmentChanges tiện dụng
-   */
-  requestAssignmentChanges: async (
-    chapterId: string,
-    assignmentId: string,
-    comment: string,
-    changes?: ChangeRequestItemRequest[],
-    expectedSubmissionId?: string,
-  ): Promise<AssignmentDto> => {
-    return assignmentService.requestChanges(chapterId, assignmentId, {
-      comment,
-      changes,
-      expectedSubmissionId,
-    });
-  },
-
-  /**
-   * Lấy lịch sử các lần nộp bài (GET /api/chapters/{chapterId}/assignments/{assignmentId}/submissions)
-   */
-  getSubmissions: async (chapterId: string, assignmentId: string): Promise<SubmissionDto[]> => {
-    try {
-      const response = await axiosClient.get(
-        `/chapters/${chapterId}/assignments/${assignmentId}/submissions`,
-      );
-      return response.data || [];
-    } catch (error: any) {
-      console.warn('Không thể nạp danh sách Submission:', error);
-      return [];
-    }
-  },
-
-  /**
    * Lấy danh sách yêu cầu sửa đổi ChangeRequests (GET /api/chapters/{chapterId}/change-requests)
    */
   getChangeRequests: async (
@@ -615,6 +167,7 @@ export const assignmentService = {
       assignmentId?: string;
       status?: ChangeRequestStatus;
       responsibleUserId?: string;
+      stageTaskId?: string;
     },
   ): Promise<ChangeRequestDto[]> => {
     try {
@@ -624,6 +177,21 @@ export const assignmentService = {
       console.warn('Không thể nạp danh sách ChangeRequest:', error);
       return [];
     }
+  },
+
+  /**
+   * Lấy danh sách yêu cầu sửa đổi ChangeRequests không nuốt lỗi (để lỗi đi ra ngoài).
+   */
+  fetchChangeRequests: async (
+    chapterId: string,
+    params?: {
+      assignmentId?: string;
+      status?: ChangeRequestStatus;
+      responsibleUserId?: string;
+    },
+  ): Promise<ChangeRequestDto[]> => {
+    const response = await axiosClient.get(`/chapters/${chapterId}/change-requests`, { params });
+    return response.data || [];
   },
 
   /**
@@ -718,6 +286,30 @@ export const assignmentService = {
   },
 
   /**
+   * Bác phản đối, giữ yêu cầu sửa mở (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/keep)
+   */
+  keepChangeRequest: async (
+    chapterId: string,
+    changeRequestId: string,
+    reason: string,
+  ): Promise<ChangeRequestDto> => {
+    try {
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/change-requests/${changeRequestId}/keep`,
+        { reason },
+      );
+      return response.data;
+    } catch (error: unknown) {
+      // Giữ status để màn duyệt xử lý riêng 409 (tải lại) và 403 (hiện lý do)
+      const wrapped: Error & { status?: number } = new Error(
+        extractError(error, translate('errors.services.assignment.keepChangeRequestFailed')),
+      );
+      wrapped.status = (error as { response?: { status?: number } })?.response?.status;
+      throw wrapped;
+    }
+  },
+
+  /**
    * B4 / BR-40: Người chịu trách nhiệm phản đối Change Request (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/object)
    */
   objectChangeRequest: async (
@@ -744,32 +336,6 @@ export const assignmentService = {
     }
   },
 
-  /**
-   * CF3: Màn duyệt cả chương (7. Review): trả việc của một trang/khung về người làm
-   * (POST /api/chapters/{chapterId}/assignments/{reviewAssignmentId}/return-work)
-   */
-  returnWorkFromReview: async (
-    chapterId: string,
-    reviewAssignmentId: string,
-    data: ReturnWorkFromReviewRequest,
-  ): Promise<ChangeRequestDto> => {
-    try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/assignments/${reviewAssignmentId}/return-work`,
-        data,
-      );
-      return response.data;
-    } catch (error: any) {
-      const err = new Error(
-        extractError(error, translate('errors.services.assignment.returnWorkFailed')),
-      );
-      (err as any).status = error?.response?.status;
-      (err as any).data = error?.response?.data;
-      (err as any).rawError = error;
-      throw err;
-    }
-  },
-
   /** CF3: chạy kiểm tra nhất quán bằng code cho chương (POST /api/chapters/{chapterId}/consistency-check) */
   runConsistencyCheck: async (chapterId: string): Promise<ConsistencyCheckResultDto> => {
     try {
@@ -780,6 +346,12 @@ export const assignmentService = {
         extractError(error, translate('errors.services.assignment.runConsistencyCheckFailed')),
       );
     }
+  },
+
+  /** CF3: như getConsistencyFindings nhưng để lỗi nổi lên (màn cần Alert + thử lại). */
+  fetchConsistencyFindings: async (chapterId: string): Promise<ConsistencyFindingDto[]> => {
+    const response = await axiosClient.get(`/chapters/${chapterId}/consistency-findings`);
+    return response.data || [];
   },
 
   /** CF3: finding của chương (GET /api/chapters/{chapterId}/consistency-findings) */
@@ -793,7 +365,7 @@ export const assignmentService = {
     }
   },
 
-  /** CF3 (BR-21): phân loại finding; Ignored/NeedsClarification bắt buộc note */
+  /** CF3 (BR-21): phân loại finding; Rejected/Ignored/NeedsClarification yêu cầu note */
   triageConsistencyFinding: async (
     chapterId: string,
     findingId: string,
@@ -807,9 +379,14 @@ export const assignmentService = {
       );
       return response.data;
     } catch (error: any) {
-      throw new Error(
+      const err: any = new Error(
         extractError(error, translate('errors.services.assignment.triageFindingFailed')),
       );
+      err.status = error?.response?.status;
+      err.code =
+        error?.response?.data?.code || (error?.response?.status === 409 ? 'CONFLICT' : undefined);
+      err.data = error?.response?.data;
+      throw err;
     }
   },
 
@@ -848,21 +425,25 @@ export const assignmentService = {
     }
   },
 
-  /** Lấy danh sách hàng đợi duyệt của Editor theo Series (GET /api/series/{seriesId}/editor/review-queue) */
-  getEditorReviewQueue: async (
-    seriesId: string,
-    params?: { gate?: string; status?: string },
-  ): Promise<EditorReviewQueueItemDto[]> => {
+  /** TASK-420: Artist/Editor/Producer tự kiểm Vision cho một panel có ảnh riêng (POST /api/panels/{panelId}/check-image-consistency) */
+  checkPanelImageConsistency: async (
+    panelId: string,
+    params?: { revisionRef?: string; threshold?: number },
+  ): Promise<ImageConsistencyResultDto> => {
     try {
-      const response = await axiosClient.get(`/series/${seriesId}/editor/review-queue`, {
-        params,
-      });
+      const response = await axiosClient.post<ImageConsistencyResultDto>(
+        `/panels/${panelId}/check-image-consistency`,
+        undefined,
+        { params },
+      );
       return response.data;
     } catch (error: any) {
-      console.warn('Không thể nạp hàng đợi thẩm định Editor:', error);
-      throw new Error(
-        extractError(error, translate('errors.services.assignment.getEditorReviewQueueFailed')),
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.runVisualCheckFailed')),
       );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      throw err;
     }
   },
 
@@ -878,9 +459,7 @@ export const assignmentService = {
     }
   },
 
-  // ==========================================
   // Assignment Grid V3 (StageTask × StageTaskLot)
-  // ==========================================
 
   /** ART-06: gỡ cờ Check Balloon Fit của trang (POST /api/chapters/{chapterId}/task-grid/pages/{pageId}/balloon-check/ack) */
   acknowledgeBalloonCheck: async (
@@ -967,6 +546,9 @@ export const assignmentService = {
         ...(request.expectedRowVersions !== undefined
           ? { expectedRowVersions: request.expectedRowVersions }
           : {}),
+        ...(request.reason ? { reason: request.reason } : {}),
+        ...(request.note ? { note: request.note } : {}),
+        ...(request.takeover ? { takeover: request.takeover } : {}),
       };
       const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/lots`, payload);
       return response.data;
@@ -1025,11 +607,15 @@ export const assignmentService = {
   },
 
   /** Nộp một hoặc nhiều ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/submit) */
-  submitStageTasks: async (chapterId: string, taskIds: string[]): Promise<StageTaskDto[]> => {
+  submitStageTasks: async (
+    chapterId: string,
+    taskIds: string[],
+  ): Promise<StageTaskDto[]> => {
     try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/tasks/submit`, {
-        taskIds,
-      });
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/task-grid/tasks/submit`,
+        { taskIds },
+      );
       return response.data || [];
     } catch (error: any) {
       const err: any = new Error(
@@ -1097,10 +683,16 @@ export const assignmentService = {
   },
 
   /** Duyệt một ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/approve) — Editor/Producer khác người làm */
-  approveStageTask: async (chapterId: string, taskId: string): Promise<StageTaskDto> => {
+  /** `submissionId`: lần nộp Editor đang xem; Artist đã nộp bản mới thì BE trả 409 (BR-27). */
+  approveStageTask: async (
+    chapterId: string,
+    taskId: string,
+    submissionId?: string | null,
+  ): Promise<StageTaskDto> => {
     try {
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/approve`,
+        submissionId ? { submissionId } : undefined,
       );
       return response.data;
     } catch (error: any) {
@@ -1114,17 +706,92 @@ export const assignmentService = {
     }
   },
 
+  /** Q42: Editor đọc cả chương rồi xác nhận duyệt cấp chương (POST /api/chapters/{chapterId}/task-grid/chapter-review/confirm). */
+  confirmChapterReview: async (chapterId: string): Promise<StageTaskDto> => {
+    try {
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/task-grid/chapter-review/confirm`,
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.confirmChapterReviewFailed')),
+      );
+      err.status = error?.response?.status;
+      throw err;
+    }
+  },
+
   /** Duyệt nhiều ô StageTask một lần, tất cả hoặc không (POST /api/chapters/{chapterId}/task-grid/tasks/approve) — Editor/Producer */
-  approveStageTasks: async (chapterId: string, taskIds: string[]): Promise<StageTaskDto[]> => {
+  approveStageTasks: async (
+    chapterId: string,
+    taskIds: string[],
+    submissionIds?: string[],
+  ): Promise<StageTaskDto[]> => {
     try {
       const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/tasks/approve`, {
         taskIds,
+        ...(submissionIds && submissionIds.length > 0 ? { submissionIds } : {}),
       });
       return response.data || [];
     } catch (error: any) {
       const err: any = new Error(
         extractError(error, translate('errors.services.assignment.approveStageTasksFailed')),
       );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** Danh sách bản AI đã cho qua bước không cổng của chương, chờ Editor xác nhận (GET /api/chapters/{chapterId}/task-grid/ai-marks, TASK-425.22). */
+  getChapterAiMarks: async (chapterId: string): Promise<AiMarkDto[]> => {
+    try {
+      const response = await axiosClient.get<AiMarkDto[]>(
+        `/chapters/${chapterId}/task-grid/ai-marks`,
+      );
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.getAiMarksFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** Xác nhận gộp các bản AI đã cho qua (POST /api/chapters/{chapterId}/task-grid/ai-marks/acknowledge, TASK-425.22) — Editor/Producer. */
+  acknowledgeAiMarks: async (chapterId: string, submissionIds: string[]): Promise<string[]> => {
+    try {
+      const response = await axiosClient.post<string[]>(
+        `/chapters/${chapterId}/task-grid/ai-marks/acknowledge`,
+        { submissionIds },
+      );
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.acknowledgeAiMarksFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** Gỡ dấu tải AI theo từng panel khi duyệt (POST /api/chapters/{chapterId}/task-grid/ai-marks/clear-panels, TASK-425.28) — Editor/Producer. */
+  clearPanelAiMarks: async (chapterId: string, assetReferenceIds: string[]): Promise<string[]> => {
+    try {
+      const response = await axiosClient.post<string[]>(
+        `/chapters/${chapterId}/task-grid/ai-marks/clear-panels`,
+        { assetReferenceIds },
+      );
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(extractError(error, 'Không thể gỡ dấu AI cho panel đã chọn'));
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;
       err.data = error?.response?.data;
@@ -1147,32 +814,7 @@ export const assignmentService = {
             : { comment: commentOrRequest }
           : { ...commentOrRequest };
 
-      if (!payload.items || payload.items.length === 0) {
-        try {
-          const gridRes = await axiosClient.get(`/chapters/${chapterId}/task-grid`);
-          const task = gridRes?.data?.tasks?.find((t: any) => t.id === taskId);
-          if (task?.pageId) {
-            const panelsRes = await axiosClient.get(`/pages/${task.pageId}/panels`);
-            const panels = panelsRes?.data || [];
-            if (panels.length > 0) {
-              const stages = gridRes?.data?.stages || [];
-              const st = stages.find((s: any) => s.id === task.pipelineStageId);
-              const isLettering =
-                st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
-              const layer = isLettering ? 'Lettering' : 'Artwork';
-              const commentText = payload.comment || 'Yêu cầu sửa';
-              payload.items = panels.map((p: any) => ({
-                panelId: p.id,
-                layer,
-                comment: commentText,
-              }));
-            }
-          }
-        } catch {
-          // Bỏ qua nếu không tự động lấy được panel
-        }
-      }
-
+      // Q35 / BR-39: người duyệt phải tự chọn khung và nhận xét từng khung; không tự gắn cả trang.
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/request-changes`,
         payload,
@@ -1216,9 +858,15 @@ export const assignmentService = {
     taskId: string,
     reason: string,
     panelIds?: string[] | null,
+    items?: StageTaskChangeItemRequest[] | null,
   ): Promise<ReopenStageTaskResultDto> => {
     try {
-      const payload = panelIds && panelIds.length > 0 ? { reason, panelIds } : { reason };
+      // TASK-16.13: vùng khoanh đi kèm thành yêu cầu sửa của ô được mở lại, người làm thấy lại đúng vùng đó
+      const payload = {
+        reason,
+        ...(panelIds && panelIds.length > 0 ? { panelIds } : {}),
+        ...(items && items.length > 0 ? { items } : {}),
+      };
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/reopen`,
         payload,
@@ -1297,9 +945,7 @@ export const assignmentService = {
     }
   },
 
-  // ==========================================
   // Assignment Grid V3 — Clean Cutover (Lát cắt 4)
-  // ==========================================
 
   /** Lấy các lô công việc của người gọi xuyên chương (GET /api/workspaces/{workspaceId}/my-task-lots) */
   /** UIQ-11q: việc của tôi xuyên mọi Studio. */
@@ -1355,26 +1001,15 @@ export const assignmentService = {
     }
   },
 
-  /** Chuyển Assignment V2 còn sống của Series sang Lưới V3 (POST /api/series/{seriesId}/task-grid/migrate-assignments) — chỉ Producer */
-  migrateAssignmentsToGrid: async (seriesId: string): Promise<MigrateAssignmentsResultDto> => {
-    try {
-      const response = await axiosClient.post(`/series/${seriesId}/task-grid/migrate-assignments`);
-      return response.data;
-    } catch (error: any) {
-      const err: any = new Error(
-        extractError(error, translate('errors.services.assignment.migrateAssignmentsFailed')),
-      );
-      err.status = error?.response?.status;
-      err.code = error?.response?.data?.code;
-      err.data = error?.response?.data;
-      throw err;
-    }
-  },
-
   /** AG-16: Lấy các ô việc đang hoạt động trong series ở các chương InProduction (GET /api/series/{seriesId}/task-grid/active) — Producer/Editor */
-  getSeriesActiveTasks: async (seriesId: string): Promise<SeriesActiveTaskDto[]> => {
+  getSeriesActiveTasks: async (
+    seriesId: string,
+    options?: { includeApproved?: boolean },
+  ): Promise<SeriesActiveTaskDto[]> => {
     try {
-      const response = await axiosClient.get(`/series/${seriesId}/task-grid/active`);
+      const response = await axiosClient.get(`/series/${seriesId}/task-grid/active`, {
+        params: options?.includeApproved ? { includeApproved: true } : undefined,
+      });
       return response.data || [];
     } catch (error: any) {
       const err: any = new Error(

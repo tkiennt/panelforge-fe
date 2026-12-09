@@ -4,6 +4,9 @@ import { translate } from '@/lib/i18n';
 
 export type PipelineRole = 'Producer' | 'Writer' | 'Artist' | 'Letterer' | 'Editor';
 
+/** Công cụ AI sinh ảnh Producer gắn cho từng bước trong pipeline (KE_HOACH_AI_SINH_ANH mục 4). */
+export type AiImageTool = 'None' | 'TextToImage' | 'LineArt' | 'FlatColor';
+
 export interface PipelineStageDto {
   id: string;
   name: string;
@@ -18,6 +21,10 @@ export interface PipelineStageDto {
   isTerminal: boolean;
   estimatedDurationDays?: number | null;
   isEnabled?: boolean;
+  /** Công cụ AI sinh ảnh của bước (None = chỉ có ảnh tham khảo). */
+  aiImageTool?: AiImageTool;
+  /** Điểm ảnh của bước này đi vào bản phát hành cuối → góp vào cờ AI theo trang. */
+  aiPixelsInFinal?: boolean;
 }
 
 export interface StageTransitionDto {
@@ -37,6 +44,8 @@ export interface SeriesPipelineDto {
   description?: string | null;
   stages: PipelineStageDto[];
   transitions: StageTransitionDto[];
+  /** Các công cụ AI sinh ảnh đang bật và có thể gắn cho bước (bỏ qua None và các công cụ trong DisabledImageTools, TASK-425.21). */
+  availableAiImageTools?: AiImageTool[] | null;
 }
 
 export interface PipelineTemplateStageDto {
@@ -70,6 +79,8 @@ export interface AddPipelineStageRequest {
   allowedRole?: PipelineRole | null;
   isApprovalGate: boolean;
   estimatedDurationDays?: number | null;
+  aiImageTool?: AiImageTool | null;
+  aiPixelsInFinal?: boolean | null;
 }
 
 export interface UpdatePipelineStageRequest {
@@ -81,6 +92,8 @@ export interface UpdatePipelineStageRequest {
   isEnabled?: boolean;
   /** null/undefined = giữ nguyên, "" = bỏ nhánh (bước chung), "A" | "B" = đặt nhánh song song. */
   track?: string | null;
+  aiImageTool?: AiImageTool | null;
+  aiPixelsInFinal?: boolean | null;
 }
 
 export interface ReorderPipelineStagesRequest {
@@ -120,6 +133,14 @@ export const pipelineService = {
     } catch {
       return [];
     }
+  },
+
+  /**
+   * Lấy danh sách công đoạn trong Pipeline mà không nuốt lỗi (strict mode cho ReadTab).
+   */
+  fetchPipelineStages: async (seriesId: string): Promise<PipelineStageDto[]> => {
+    const response = await axiosClient.get(`/series/${seriesId}/pipeline`);
+    return response.data?.stages || [];
   },
 
   /**

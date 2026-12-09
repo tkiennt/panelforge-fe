@@ -1,6 +1,8 @@
 import React, { useRef } from 'react';
-import { AlertTriangle, Eye, ImagePlus, Loader2, Trash2, UploadCloud } from 'lucide-react';
+import { AlertTriangle, Eye, ImagePlus, Trash2, UploadCloud } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
+import { Badge } from '@/shared/ui/Badge';
 import type { PanelDto } from '@/types/pipeline';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 
@@ -29,6 +31,8 @@ interface PanelFrameOverlayProps {
   artworks: Record<string, PanelArtworkData>;
   isLayoutSaved: boolean;
   mode?: 'page' | 'panel' | 'highlight';
+  /** TASK-430: ở tab Cả trang khi chưa có ảnh nguyên trang, ghép ảnh các khung ở chế độ chỉ xem. */
+  showArtworksInPageMode?: boolean;
   uploadingPanelId?: string | null;
   canUploadArtwork?: boolean;
   canSelectPanel?: boolean;
@@ -60,6 +64,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
   artworks,
   isLayoutSaved,
   mode = 'panel',
+  showArtworksInPageMode = false,
   uploadingPanelId = null,
   canUploadArtwork = true,
   canSelectPanel = true,
@@ -125,7 +130,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                 ? ''
                 : isHighlightMode
                   ? 'border-2 border-[#EA580C] bg-orange-500/10'
-                  : isPageMode
+                  : isPageMode && !showArtworksInPageMode
                     ? 'border border-dashed border-stone-500 bg-transparent'
                     : frameClass(!!box.borderless, isLayoutSaved, isInset)
             } ${
@@ -224,14 +229,17 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
               </button>
             )}
             {isFlagged && (
-              <span
+              <Badge
+                tone='danger'
+                appearance='solid'
+                size='sm'
+                icon={<AlertTriangle aria-hidden='true' />}
                 data-testid={`canvas-panel-flagged-badge-${panelNum}`}
                 title={t('panelFrame.flaggedTitle')}
-                className='absolute top-2 left-9 z-20 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white shadow-2xs pointer-events-none'
+                className='absolute top-2 left-9 z-20 pointer-events-none shadow-2xs'
               >
-                <AlertTriangle className='w-3 h-3 shrink-0' aria-hidden='true' />
-                <span>{t('panelFrame.flaggedBadge')}</span>
-              </span>
+                {t('panelFrame.flaggedBadge')}
+              </Badge>
             )}
             {needsBalloonCheck && (
               <span
@@ -246,7 +254,16 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
               </span>
             )}
 
-            {isPageMode ? null : artwork ? (
+            {isPageMode ? (
+              showArtworksInPageMode && artwork ? (
+                <img
+                  src={artwork.imageUrl}
+                  alt={artwork.fileName}
+                  data-testid={`composed-panel-image-${panelNum}`}
+                  className='w-full h-full object-cover select-none'
+                />
+              ) : null
+            ) : artwork ? (
               <div className='relative w-full h-full group'>
                 <img
                   src={artwork.imageUrl}
@@ -284,7 +301,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                         aria-label={t('panelFrame.replaceAria', { panelNum })}
                       >
                         {isUploading ? (
-                          <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                          <Spinner />
                         ) : (
                           <UploadCloud className='h-4 w-4' aria-hidden='true' />
                         )}
@@ -334,7 +351,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                 <span className='text-xs font-semibold text-stone-800 text-center group-disabled:opacity-40'>
                   {t('panelFrame.uploadPanel', { panelNum })}
                 </span>
-                <span className='text-xs text-stone-500 text-center group-disabled:opacity-40'>
+                <span className='text-xs text-studio-ink-subtle text-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:hidden'>
                   {t('panelFrame.dropOrClick')}
                 </span>
               </button>

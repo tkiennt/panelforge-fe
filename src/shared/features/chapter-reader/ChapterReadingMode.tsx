@@ -1,13 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
-import { panelService } from '@/services/panel.service';
-import { elementService } from '@/services/element.service';
-import { pipelineService } from '@/services/pipeline.service';
-import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
-import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
-import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
+import { renderLetteredPage } from './letteredPage';
 import { pageStepForKey, toReadingDirection } from './readingDirection';
 
 interface ChapterReadingModeProps {
@@ -50,30 +46,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
       requested.current.add(page.id);
       let dataUrl = '';
       try {
-        const pipeline = await pipelineService.getSeriesPipeline(seriesId).catch(() => null);
-        const stages = pipeline?.stages ?? [];
-        const [panels, snapshot, artworks] = await Promise.all([
-          panelService.getPanelsByPage(page.id).catch(() => []),
-          elementService.getPageSnapshot(page.id).catch(() => ({ elements: [] })),
-          // Bản mới nhất ở mọi công đoạn (kể cả chưa duyệt): Editor đang đọc bản đang duyệt
-          loadPreviousStageArtworks(chapterId, seriesId, page.id, undefined, {
-            stages,
-            approvedStageIds: stages.map((s) => s.id),
-          }).catch(() => []),
-        ]);
-        if (artworks.length > 0 || (snapshot.elements ?? []).length > 0) {
-          const rendered = await buildPageComposite({
-            panels,
-            artworks,
-            elements: snapshot.elements ?? [],
-            drawText: true,
-            getAccessUrl: async (assetRefId) =>
-              resolveArtworkUrl(
-                (await artworkService.getArtworkAccessLink(chapterId, assetRefId)).url,
-              ),
-          });
-          dataUrl = rendered.dataUrl;
-        }
+        dataUrl = await renderLetteredPage(chapterId, seriesId, page.id);
       } finally {
         setImages((prev) => ({ ...prev, [page.id]: dataUrl }));
       }
@@ -111,14 +84,11 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
         onClick={() => onReviewPage(page.id)}
         title={t('readerView.readingModeOpenReview')}
         data-testid={`reading-page-${page.pageNumber}`}
-        className='block w-full max-w-3xl mx-auto bg-white shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
+        className='pf-paper-light block w-full max-w-3xl mx-auto bg-studio-paper-pure shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
       >
         {src === undefined ? (
-          <div className='flex aspect-[2/3] items-center justify-center text-stone-400'>
-            <Loader2
-              className='h-5 w-5 animate-spin'
-              aria-label={t('readerView.readingModeLoading')}
-            />
+          <div className='flex aspect-[2/3] items-center justify-center text-studio-ink-faint'>
+            <Spinner size='md' tone='current' label={t('readerView.readingModeLoading')} />
           </div>
         ) : src ? (
           <img
@@ -127,7 +97,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
             className='block w-full'
           />
         ) : (
-          <div className='flex aspect-[2/3] items-center justify-center border border-dashed border-stone-300 text-sm text-stone-500'>
+          <div className='flex aspect-[2/3] items-center justify-center border border-dashed border-studio-line text-sm text-studio-ink-subtle'>
             {t('readerView.readingModeEmptyPage', { page: page.pageNumber })}
           </div>
         )}
@@ -143,7 +113,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex flex-col bg-stone-950/95'
+      className='fixed inset-x-0 inset-y-0 z-50 flex flex-col bg-stone-950/95'
       role='dialog'
       aria-modal='true'
       aria-label={t('readerView.readingModeTitle')}

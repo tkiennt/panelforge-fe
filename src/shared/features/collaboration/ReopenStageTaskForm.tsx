@@ -1,7 +1,38 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
+import { ArtworkCanvas, type Box } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { Spinner } from '@/shared/ui';
+
+/** Vùng khoanh khi mở lại: luôn thuộc một Panel của trang (TASK-16.13). */
+export interface ReopenRegion {
+  panelId: string;
+  box: Box;
+}
+
+/** Panel chứa tâm vùng khoanh; null khi tâm nằm ngoài mọi Panel. */
+export function panelAtBoxCenter(box: Box, panels: PanelDto[]): PanelDto | null {
+  const cx = (box.x + box.w / 2) * 100;
+  const cy = (box.y + box.h / 2) * 100;
+  return (
+    panels.find((p) => {
+      if (!p.boundingBox) return false;
+      try {
+        const b = parseBoundingBox(p.boundingBox);
+        return (
+          cx >= b.percentX &&
+          cx <= b.percentX + b.percentW &&
+          cy >= b.percentY &&
+          cy <= b.percentY + b.percentH
+        );
+      } catch {
+        return false;
+      }
+    }) ?? null
+  );
+}
 
 export interface ReopenStageTaskFormProps {
   /** Các Panel thuộc trang của ô cần mở lại (bỏ trống khi là ô cấp Chương hoặc chưa tải xong). */
@@ -10,8 +41,11 @@ export interface ReopenStageTaskFormProps {
   errorMessage?: string | null;
   isGate3Conflict?: boolean;
   testIdPrefix?: string;
+  /** Ảnh trang để khoanh vùng cần sửa; bỏ trống = chỉ chọn Panel như trước. */
+  pageImageUrl?: string | null;
   onCancel: () => void;
-  onConfirm: (reason: string, panelIds: string[]) => Promise<void> | void;
+  /** panelIds đã gồm Panel của các vùng khoanh. */
+  onConfirm: (reason: string, panelIds: string[], regions: ReopenRegion[]) => Promise<void> | void;
 }
 
 export function isReopenConflictError(err: unknown): boolean {
@@ -29,12 +63,15 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
   errorMessage = null,
   isGate3Conflict = false,
   testIdPrefix = 'reopen-stage-task',
+  pageImageUrl = null,
   onCancel,
   onConfirm,
 }) => {
   const { t } = useTranslation('review');
   const [reason, setReason] = useState('');
   const [selectedPanelIds, setSelectedPanelIds] = useState<string[]>([]);
+  const [regions, setRegions] = useState<ReopenRegion[]>([]);
+  const [regionError, setRegionError] = useState<string | null>(null);
 
   const orderedPanels = useMemo(
     () =>
@@ -58,10 +95,27 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
     [orderedPanels, selectedPanelIds],
   );
 
+  const panelNumberOf = (panelId: string) => {
+    const idx = orderedPanels.findIndex((p) => p.id === panelId);
+    const panel = orderedPanels[idx];
+    return panel ? panel.panelNumber || panel.readingOrder || idx + 1 : '?';
+  };
+
+  const handleRegionDrawn = (box: Box) => {
+    const panel = panelAtBoxCenter(box, orderedPanels);
+    if (!panel) {
+      setRegionError(t('reopenForm.regionOutsidePanel'));
+      return;
+    }
+    setRegionError(null);
+    setRegions((prev) => [...prev, { panelId: panel.id, box }]);
+  };
+
   const handleSubmit = () => {
     const trimmed = reason.trim();
     if (!trimmed || busy) return;
-    void onConfirm(trimmed, selectedPanelIds);
+    const panelIds = [...new Set([...selectedPanelIds, ...regions.map((r) => r.panelId)])];
+    void onConfirm(trimmed, panelIds, regions);
   };
 
   return (
@@ -87,7 +141,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t('reopenForm.reasonPlaceholder')}
-          className='block w-full min-w-0 box-border resize-y rounded border border-amber-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-stone-900 focus:border-amber-500 focus:outline-none'
+          className='block w-full min-w-0 box-border resize-y rounded border border-amber-300 bg-studio-paper-pure px-2.5 py-1.5 text-xs leading-snug text-studio-ink focus:border-amber-500 focus:outline-none'
         />
       </div>
 
@@ -116,7 +170,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
                   className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold cursor-pointer select-none transition-colors ${
                     checked
                       ? 'border-rose-500 bg-rose-50 text-rose-900'
-                      : 'border-amber-200 bg-white text-stone-700 hover:border-amber-400'
+                      : 'border-amber-200 bg-studio-paper-pure text-studio-ink-muted hover:border-amber-400'
                   }`}
                 >
                   <input
@@ -135,6 +189,58 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
               ? t('reopenForm.selectedPanelsHint', { panels: selectedPanelNumbers.join(', ') })
               : t('reopenForm.wholePageHint')}
           </p>
+        </div>
+      )}
+
+      {pageImageUrl && orderedPanels.length > 0 && (
+        <div className='space-y-1.5' data-testid={`${testIdPrefix}-regions`}>
+          <span className='font-semibold text-amber-950'>{t('reopenForm.regionsLabel')}</span>
+          <p className='text-xs text-amber-900/80'>{t('reopenForm.regionsHint')}</p>
+          <div className='max-h-80 overflow-auto rounded border border-amber-200 bg-studio-paper-pure'>
+            <ArtworkCanvas
+              currentUrl={pageImageUrl}
+              currentCaption={t('reopenForm.regionsCanvasCaption')}
+              zoom={0.45}
+              canDraw={!busy}
+              regions={regions.map((r, i) => ({
+                id: `reopen-region-${i}`,
+                box: r.box,
+                label: `M${i + 1}`,
+                kind: 'draft' as const,
+              }))}
+              activeRegionId={null}
+              onSelectRegion={() => {}}
+              onDrawn={handleRegionDrawn}
+              emptyText={t('reopenForm.regionsCanvasCaption')}
+            />
+          </div>
+          {regionError && (
+            <p role='alert' className='text-xs text-rose-700'>
+              {regionError}
+            </p>
+          )}
+          {regions.length > 0 && (
+            <ul className='flex flex-wrap gap-1.5'>
+              {regions.map((r, i) => (
+                <li
+                  key={`${r.panelId}-${i}`}
+                  className='inline-flex items-center gap-1 rounded-md border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-900'
+                >
+                  <span>
+                    {t('reopenForm.regionItem', { index: i + 1, panel: panelNumberOf(r.panelId) })}
+                  </span>
+                  <button
+                    type='button'
+                    aria-label={t('reopenForm.removeRegion', { index: i + 1 })}
+                    onClick={() => setRegions((prev) => prev.filter((_, j) => j !== i))}
+                    className='cursor-pointer rounded p-0.5 hover:bg-orange-100'
+                  >
+                    <X className='w-3.5 h-3.5' aria-hidden='true' />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -158,7 +264,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           data-testid={`${testIdPrefix}-cancel-btn`}
           disabled={busy}
           onClick={onCancel}
-          className='shrink-0 whitespace-nowrap rounded border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 cursor-pointer disabled:opacity-50'
+          className='shrink-0 whitespace-nowrap rounded border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs font-medium text-studio-ink-muted cursor-pointer disabled:opacity-50'
         >
           {t('reopenForm.cancelBtn')}
         </button>
@@ -170,7 +276,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           className='inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded bg-amber-700 hover:bg-amber-800 text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
         >
           {busy ? (
-            <Loader2 className='w-3 h-3 animate-spin' aria-hidden='true' />
+            <Spinner size='xs' tone='current' />
           ) : (
             <RotateCcw className='w-3 h-3' aria-hidden='true' />
           )}

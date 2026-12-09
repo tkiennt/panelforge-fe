@@ -4,7 +4,6 @@ import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupMod
 import { ChangePasswordModal } from '@/shared/features/account/ChangePasswordModal';
 import { PageDetailModal } from '@/roles/artist/modals/PageDetailModal';
 import { AuditLogModal } from '@/shared/modals/AuditLogModal';
-import { NewPageCardModal } from '@/roles/artist/modals/NewPageCardModal';
 import { KanbanCard, BibleEntity, MangaProject, SystemRole, KanbanStageKey } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 
@@ -16,8 +15,6 @@ interface GlobalModalsProps {
   setSpreadModalOpen?: (open: boolean) => void;
   auditLogOpen: boolean;
   setAuditLogOpen: (open: boolean) => void;
-  newCardOpen: boolean;
-  setNewCardOpen: (open: boolean) => void;
   selectedCardForDetail: KanbanCard | null;
   setSelectedCardForDetail: (card: KanbanCard | null) => void;
 
@@ -34,7 +31,6 @@ interface GlobalModalsProps {
   setCurrentView: (view: string) => void;
   showToast: (title: string, desc: string) => void;
   handleUpdateCardStage: (cardId: string, newStage: KanbanStageKey) => void;
-  handleAddCard: (newCard: KanbanCard) => void;
 }
 
 export const GlobalModals: React.FC<GlobalModalsProps> = ({
@@ -44,8 +40,6 @@ export const GlobalModals: React.FC<GlobalModalsProps> = ({
   setSpreadModalOpen: _setSpreadModalOpen,
   auditLogOpen,
   setAuditLogOpen,
-  newCardOpen,
-  setNewCardOpen,
   selectedCardForDetail,
   setSelectedCardForDetail,
   cards,
@@ -58,7 +52,6 @@ export const GlobalModals: React.FC<GlobalModalsProps> = ({
   setCurrentView,
   showToast,
   handleUpdateCardStage,
-  handleAddCard,
 }) => {
   const { t } = useTranslation();
   return (
@@ -97,12 +90,6 @@ export const GlobalModals: React.FC<GlobalModalsProps> = ({
         workspaceName={activeWorkspace?.name}
         userRole={activeWorkspace?.currentUserRole || currentRole}
         logs={provenanceLogs}
-        onShowToast={showToast}
-      />
-      <NewPageCardModal
-        isOpen={newCardOpen}
-        onClose={() => setNewCardOpen(false)}
-        onAddCard={handleAddCard}
         onShowToast={showToast}
       />
     </>

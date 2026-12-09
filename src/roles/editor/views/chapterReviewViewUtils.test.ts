@@ -5,8 +5,6 @@ import {
   findIntersectingPanelIds,
   isRegionOverlappingText,
   suggestTargetAssignment,
-  buildReturnWorkPayload,
-  parse409AwaitingReview,
 } from './chapterReviewViewUtils';
 import type { AssignmentDto, PanelDto } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
@@ -266,112 +264,6 @@ describe('chapterReviewViewUtils', () => {
 
       const targetId = suggestTargetAssignment(artBox, assignments, elements, stages, 1200, 1800);
       expect(targetId).toBe('as-color');
-    });
-  });
-
-  describe('buildReturnWorkPayload', () => {
-    const pageAssignment: AssignmentDto = {
-      id: 'as-page-letter',
-      seriesId: 's1',
-      chapterId: 'c1',
-      entityType: 'Page',
-      targetEntityId: 'page-1',
-      pipelineStageId: 'st-letter',
-      assigneeUserId: 'letterer-1',
-      assignedRole: 'LETTERER',
-      brief: 'Letter trang 1',
-      priority: 'Medium',
-      status: 'Approved',
-      createdAt: '2026-10-17T00:00:00Z',
-    };
-
-    const panelAssignment: AssignmentDto = {
-      id: 'as-panel-ink',
-      seriesId: 's1',
-      chapterId: 'c1',
-      entityType: 'Panel',
-      targetEntityId: 'panel-2',
-      pipelineStageId: 'st-ink',
-      assigneeUserId: 'artist-1',
-      assignedRole: 'ARTIST',
-      brief: 'Ink khung 2',
-      priority: 'Medium',
-      status: 'Approved',
-      createdAt: '2026-10-17T00:00:00Z',
-    };
-
-    it('tạo payload chuẩn với regionJson {x,y,w,h} và panelId thuộc Page task', () => {
-      const payload = buildReturnWorkPayload({
-        targetAssignmentId: pageAssignment.id,
-        description: 'Bóng thoại che mắt nhân vật',
-        box: { x: 0.21234, y: 0.34567, w: 0.15555, h: 0.12222 },
-        panelId: 'panel-1',
-        targetAssignment: pageAssignment,
-      });
-
-      expect(payload.targetAssignmentId).toBe('as-page-letter');
-      expect(payload.description).toBe('Bóng thoại che mắt nhân vật');
-      expect(payload.panelId).toBe('panel-1');
-      expect(payload.regionJson).toBe(
-        JSON.stringify({ x: 0.2123, y: 0.3457, w: 0.1556, h: 0.1222 }),
-      );
-    });
-
-    it('loại trừ panelId khi khung không khớp targetEntityId của Panel task', () => {
-      const payload = buildReturnWorkPayload({
-        targetAssignmentId: panelAssignment.id,
-        description: 'Sửa nét vẽ khung 1',
-        box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
-        panelId: 'panel-1', // Khung 1 khác với targetEntityId panel-2
-        targetAssignment: panelAssignment,
-      });
-
-      expect(payload.panelId).toBeUndefined();
-    });
-
-    it('giữ panelId khi khung khớp targetEntityId của Panel task', () => {
-      const payload = buildReturnWorkPayload({
-        targetAssignmentId: panelAssignment.id,
-        description: 'Sửa nét vẽ khung 2',
-        box: { x: 0.1, y: 0.6, w: 0.2, h: 0.2 },
-        panelId: 'panel-2',
-        targetAssignment: panelAssignment,
-      });
-
-      expect(payload.panelId).toBe('panel-2');
-    });
-  });
-
-  describe('parse409AwaitingReview', () => {
-    it('nhận diện lỗi 409 việc đang chờ duyệt', () => {
-      const error = {
-        response: {
-          status: 409,
-          data: {
-            error: 'Việc này đang chờ duyệt: hãy trả về qua cổng duyệt của chính việc đó.',
-          },
-        },
-      };
-
-      const result = parse409AwaitingReview(error, 'target-as-1');
-      expect(result.isAwaitingReview).toBe(true);
-      expect(result.message).toContain('đang chờ duyệt');
-      expect(result.targetAssignmentId).toBe('target-as-1');
-    });
-
-    it('trả về isAwaitingReview = false với các lỗi khác', () => {
-      const error = {
-        response: {
-          status: 409,
-          data: {
-            error: 'Trang 2 chưa được duyệt ở stage Letter.',
-          },
-        },
-      };
-
-      const result = parse409AwaitingReview(error, 'target-as-1');
-      expect(result.isAwaitingReview).toBe(false);
-      expect(result.message).toContain('Trang 2');
     });
   });
 });

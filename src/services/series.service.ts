@@ -2,15 +2,68 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ChapterStatus } from './chapter.service';
+import type { TranslationStrategy } from './chapter-edition.service';
+
+/** Spec Q50: API dịch nằm ở tuyến Dịch của Admin; Series chỉ giữ cách dịch. */
+export interface SeriesTranslationSettings {
+  strategy: TranslationStrategy;
+  useBibleContext: boolean;
+  enforceBalloonFit: boolean;
+}
+
+export interface SeriesTranslationConfigDto {
+  seriesId: string;
+  settings: SeriesTranslationSettings;
+  version: number | null;
+  releaseLanguages: string[];
+}
 
 // axiosClient mặc định Content-Type JSON → axios 1.x đổi FormData thành JSON (415). Upload file phải ghi rõ multipart (axios tự thêm boundary).
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
 export type SeriesImageKind = 'avatar' | 'banner';
 
+/** Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5). */
+export type AiImageLevel = 'Off' | 'SuggestOnly' | 'DraftPerStep';
+
+export type SeriesColorMode = 'Monochrome' | 'FullColor' | 'ColorFirstPages';
+
+/** Chế độ duyệt bài nộp có ảnh AI ở bước không cổng duyệt (TASK-425.22 / TASK-425.40). */
+export type AiReviewMode = 'HoldForReview' | 'PassWithMark';
+
+/** Loại gói dữ liệu của khoá API sinh ảnh (TASK-425.33). */
+export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+
+/** CTR-01 `GET /api/me/series`: ô của tôi theo 5 trạng thái (BE `MyCellCountsDto`). */
+export interface MyCellCounts {
+  done: number;
+  pendingReview: number;
+  inProgress: number;
+  rework: number;
+  notStarted: number;
+  total: number;
+}
+
+/** CTR-01 (BE `MySeriesDto`): một series tôi tham gia, kèm vai của tôi trong series (D10). */
+export interface MySeriesDto {
+  workspaceId: string;
+  workspaceName: string;
+  seriesId: string;
+  title: string;
+  coverUrl: string | null;
+  /** Chuỗi enum BE: Producer | Writer | Artist | Letterer | Editor. */
+  myRole: string;
+  isCompleted: boolean;
+  chaptersInProduction: number;
+  myCells: MyCellCounts;
+  nextDueDate: string | null;
+}
+
 export interface SeriesDto {
   id: string;
   workspaceId: string;
+  /** Caller role supplied by the access-filtered workspace series list. */
+  currentUserRole?: string | number | null;
   title: string;
   synopsis?: string | null;
   storyArc?: string | null;
@@ -18,6 +71,8 @@ export interface SeriesDto {
   pipelineDefinitionId?: string | null;
   genre: string;
   format: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number | null;
   releaseScheduleJson?: string | null;
   createdAt: string;
   updatedAt?: string | null;
@@ -35,11 +90,25 @@ export interface SeriesDto {
   originalLanguage?: string;
   /** BR-34: Các ngôn ngữ phát hành (mặc định ['vi', 'en']) */
   releaseLanguages?: string[];
+  allowSoloCreatorReview?: boolean;
+  /** Mức AI sinh ảnh của Series (mặc định Off). */
+  aiImageLevel?: AiImageLevel;
+  /** Chế độ duyệt bài AI ở bước không cổng (mặc định HoldForReview). */
+  aiReviewMode?: AiReviewMode;
+  /** TASK-425.33: loại gói & số ngày lưu log của khoá sinh ảnh Studio đang dùng. */
+  aiImageKeyDataUse?: AiKeyDataUse;
+  aiImageKeyLogRetentionDays?: number | null;
+  /** Plan 24: Administrator đã tắt sinh ảnh AI cho mọi Studio. */
+  aiImageDisabledByAdmin?: boolean;
+  /** TASK-425.34: model ảnh đã ghim cho Series (null = chưa ghim). */
+  aiImageProvider?: string | null;
+  aiImageModel?: string | null;
+  aiImageFallbackModel?: string | null;
 }
 
 export interface SeriesDetailDto extends SeriesDto {
-  /** Spec D10: vai trò của người gọi trong Series (null = chưa được gán). */
-  currentUserRole?: string | number | null;
+  /** ASG-10: cách chia việc mặc định ở Gate 1 (null = chưa chọn). */
+  defaultSplitMode?: 'ByPage' | 'ByStage' | 'Combined' | null;
   bibleId?: string | null;
   chapters: Array<{
     id: string;
@@ -58,7 +127,11 @@ export interface CreateSeriesRequest {
   synopsis?: string;
   genre?: string;
   storyArc?: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
   pipelineTemplateId?: string;
+  /** Q45: bật AI sinh ảnh ngay khi tạo (BE từ chối AI_DISABLED nếu Studio chưa bật AI). */
+  aiImageLevel?: AiImageLevel;
 }
 
 export interface UpdateSeriesRequest {
@@ -73,6 +146,16 @@ export interface UpdateSeriesRequest {
   releaseScheduleJson?: string;
   /** null/undefined = giữ nguyên trạng thái hiện tại. */
   isCompleted?: boolean;
+  allowSoloCreatorReview?: boolean;
+  /** Mức AI sinh ảnh của Series (Off | SuggestOnly | DraftPerStep); null/undefined = giữ nguyên. */
+  aiImageLevel?: AiImageLevel | null;
+  /** Chế độ duyệt bài AI ở bước không cổng (HoldForReview | PassWithMark); null/undefined = giữ nguyên. */
+  aiReviewMode?: AiReviewMode | null;
+  /** TASK-425.34: true = bỏ ghim model ảnh của Series. */
+  resetAiImageModelPin?: boolean;
+  /** TASK-36: kiểu màu mới; undefined = giữ nguyên. ColorFirstPages cần colorFirstPageCount 1..100. */
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
 }
 
 // Series Progress (UC-16)
@@ -267,7 +350,55 @@ function extractError(err: any, defaultMsg: string): string {
   return err.response?.data?.error || err.response?.data?.message || defaultMsg;
 }
 
+/** Lỗi gọi API series còn giữ mã HTTP để màn hình phân biệt 403 (không có quyền) với lỗi khác. */
+export class SeriesRequestError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+    this.name = 'SeriesRequestError';
+  }
+}
+
+export const isForbiddenError = (error: unknown): boolean =>
+  error instanceof SeriesRequestError && error.status === 403;
+
+/** Không thử lại khi bị 403: quyền không đổi giữa các lần gọi. */
+export const retryUnlessForbidden = (failureCount: number, error: unknown): boolean =>
+  !isForbiddenError(error) && failureCount < 3;
+
 export const seriesService = {
+  getTranslationConfig: async (seriesId: string) =>
+    (await axiosClient.get<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`))
+      .data,
+  updateTranslationConfig: async (
+    seriesId: string,
+    settings: SeriesTranslationSettings,
+    expectedVersion: number | null,
+  ) =>
+    (
+      await axiosClient.put<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`, {
+        settings,
+        expectedVersion,
+      })
+    ).data,
+  /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
+  async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
+    const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
+      params: search ? { search } : undefined,
+    });
+    return res.data;
+  },
+
+  /** CTR-01: series của tôi xuyên studio; `workspaceId` lọc một studio (ngoài phạm vi → 403). */
+  async getMySeries(workspaceId?: string): Promise<MySeriesDto[]> {
+    const res = await axiosClient.get('/me/series', {
+      params: workspaceId ? { workspaceId } : undefined,
+    });
+    return res.data ?? [];
+  },
+
   async getSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
     try {
       const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
@@ -284,7 +415,10 @@ export const seriesService = {
       const res = await axiosClient.get(`/series/${seriesId}`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.getByIdFailed')));
+      throw new SeriesRequestError(
+        extractError(err, translate('errors.services.series.getByIdFailed')),
+        err.response?.status,
+      );
     }
   },
 
@@ -365,7 +499,10 @@ export const seriesService = {
       const res = await axiosClient.get(`/series/${seriesId}/progress`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.getProgressFailed')));
+      throw new SeriesRequestError(
+        extractError(err, translate('errors.services.series.getProgressFailed')),
+        err?.response?.status,
+      );
     }
   },
 

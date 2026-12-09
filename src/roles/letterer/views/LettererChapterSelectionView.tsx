@@ -1,50 +1,29 @@
 // src/roles/letterer/views/LettererChapterSelectionView.tsx
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import {
-  Type,
-  LayoutTemplate,
-  ArrowRight,
-  Search,
-  LayoutGrid,
-  List,
-  ArrowUpDown,
-  RotateCcw,
-  BookOpen,
-  FileText,
-  Layers,
-  AlertCircle,
-  Loader2,
-} from 'lucide-react';
+import { Type, LayoutTemplate, Lock, Clock, CheckCircle2, BookOpen } from 'lucide-react';
 import { PageContainer } from '@/shared/components/PageContainer';
-import { PageHeader, StatusBadge } from '@/shared/ui';
+import { Button, PageHeader, StatusBadge } from '@/shared/ui';
+import {
+  CompactChapterList,
+  chapterStatusRank,
+  type ChapterListFilter,
+} from '@/shared/features/chapter-list';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
+import { assignmentService } from '@/services/assignment.service';
+import { isOpenTaskLot } from '@/shared/lib/personalWork';
 import { useTranslation } from '@/lib/i18n';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 
 interface LettererChapterSelectionViewProps {
   onShowToast?: (title: string, desc: string) => void;
 }
 
-type StatusFilterType = 'all' | 'frozen' | 'in_progress' | 'approved';
-type SortByType = 'chapter_asc' | 'chapter_desc' | 'newest' | 'oldest';
-type ViewModeType = 'grid' | 'table';
-
-const getOpenBlockReason = (
-  chapter: ChapterDto,
-  t: (key: string, params?: Record<string, string | number>) => string,
-): string | null => {
-  if (String(chapter.status) === 'PreProduction') {
-    return t('production.lettering.chapterSelection.blockPreProduction');
-  }
-  if (!chapter.isScriptFrozen) {
-    return t('production.lettering.chapterSelection.blockNotFrozen');
-  }
-  return null;
-};
-
 const isCompletedChapter = (chapter: ChapterDto): boolean =>
   ['ChapterApproved', 'HandedOffAndPublished'].includes(String(chapter.status));
+
+const K = 'production.lettering.chapterSelection';
 
 export const LettererChapterSelectionView: React.FC<LettererChapterSelectionViewProps> = ({
   onShowToast,
@@ -55,14 +34,26 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
 
   const [seriesDetail, setSeriesDetail] = useState<SeriesDetailDto | null>(null);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
+  const [assignedChapterIds, setAssignedChapterIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Search, Filter, Sort, View Mode
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilterType>('all');
-  const [sortBy, setSortBy] = useState<SortByType>('chapter_asc');
-  const [viewMode, setViewMode] = useState<ViewModeType>('grid');
+  useEffect(() => {
+    setAssignedChapterIds(new Set());
+    if (!workspaceId || !seriesId) return;
+    let active = true;
+    void assignmentService
+      .getMyTaskLots(workspaceId, { seriesId, includeCompleted: false })
+      .then((lots) => {
+        if (active) {
+          setAssignedChapterIds(new Set(lots.filter(isOpenTaskLot).map((lot) => lot.chapterId)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [workspaceId, seriesId]);
 
   const loadData = useCallback(async () => {
     if (!seriesId) return;
@@ -71,15 +62,14 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
     try {
       const [seriesRes, chaptersRes] = await Promise.all([
         seriesService.getSeriesById(seriesId).catch(() => null),
-        chapterService.getChaptersBySeries(seriesId, 1, 100).catch(() => ({ items: [], total: 0 })),
+        chapterService.getChaptersBySeries(seriesId, 1, 100),
       ]);
-
       if (seriesRes) setSeriesDetail(seriesRes);
       setChapters(chaptersRes.items || []);
     } catch (err: any) {
-      const msg = err.message || t('production.lettering.chapterSelection.loadError');
+      const msg = err?.message || t(`${K}.loadError`);
       setError(msg);
-      onShowToast?.(t('production.lettering.chapterSelection.loadErrorTitle'), msg);
+      onShowToast?.(t(`${K}.loadErrorTitle`), msg);
     } finally {
       setLoading(false);
     }
@@ -89,67 +79,60 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
     loadData();
   }, [loadData]);
 
-  // Quick stats
-  const stats = useMemo(() => {
-    const total = chapters.length;
-    const frozen = chapters.filter((c) => !!c.isScriptFrozen).length;
-    const approved = chapters.filter(isCompletedChapter).length;
-    const inProgress = chapters.filter((c) => !c.isScriptFrozen && !isCompletedChapter(c)).length;
-    return { total, frozen, approved, inProgress };
-  }, [chapters]);
+  const getBlockReason = useCallback(
+    (chapter: ChapterDto): string | null => {
+      if (String(chapter.status) === 'PreProduction') return t(`${K}.blockPreProduction`);
+      if (!chapter.isScriptFrozen) return t(`${K}.blockNotFrozen`);
+      return null;
+    },
+    [t],
+  );
 
-  // Filter & Sort
-  const filteredChapters = useMemo(() => {
-    let list = [...chapters];
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const chapterWord = t('production.lettering.chapterSelection.chapterWord').toLowerCase();
-      list = list.filter((chap) => {
-        const matchNum =
-          String(chap.chapterNumber).includes(q) ||
-          `${chapterWord} ${chap.chapterNumber}`.includes(q);
-        const matchTitle = (chap.title || '').toLowerCase().includes(q);
-        const matchOutline = (chap.outline || '').toLowerCase().includes(q);
-        return matchNum || matchTitle || matchOutline;
-      });
-    }
-
-    if (statusFilter === 'frozen') {
-      list = list.filter((c) => !!c.isScriptFrozen);
-    } else if (statusFilter === 'in_progress') {
-      list = list.filter((c) => !c.isScriptFrozen && !isCompletedChapter(c));
-    } else if (statusFilter === 'approved') {
-      list = list.filter(isCompletedChapter);
-    }
-
-    list.sort((a, b) => {
-      if (sortBy === 'chapter_asc') return a.chapterNumber - b.chapterNumber;
-      if (sortBy === 'chapter_desc') return b.chapterNumber - a.chapterNumber;
-      const dateA = new Date(a.createdAt || 0).getTime();
-      const dateB = new Date(b.createdAt || 0).getTime();
-      return sortBy === 'newest' ? dateB - dateA : dateA - dateB;
-    });
-
-    return list;
-  }, [chapters, searchQuery, statusFilter, sortBy, t]);
-
-  const seriesTitle =
-    seriesDetail?.title || t('production.lettering.chapterSelection.defaultSeriesTitle');
+  const filters = useMemo<ChapterListFilter[]>(
+    () => [
+      { id: 'all', label: t(`${K}.filterAll`), tone: 'neutral', match: () => true },
+      {
+        id: 'frozen',
+        label: t(`${K}.filterFrozen`),
+        icon: <Lock aria-hidden='true' />,
+        tone: 'indigo',
+        match: (c) => !!c.isScriptFrozen,
+      },
+      {
+        id: 'in_progress',
+        label: t(`${K}.filterInProgress`),
+        icon: <Clock aria-hidden='true' />,
+        tone: 'amber',
+        match: (c) => !c.isScriptFrozen && !isCompletedChapter(c),
+      },
+      {
+        id: 'approved',
+        label: t(`${K}.filterApproved`),
+        icon: <CheckCircle2 aria-hidden='true' />,
+        tone: 'emerald',
+        match: isCompletedChapter,
+      },
+    ],
+    [t],
+  );
 
   const handleSelectChapter = (chapter: ChapterDto) => {
     if (!workspaceId || !seriesId) return;
-    const blockReason = getOpenBlockReason(chapter, t);
+    const blockReason = getBlockReason(chapter);
     if (blockReason) {
-      onShowToast?.(t('production.lettering.chapterSelection.cannotOpenTitle'), blockReason);
+      onShowToast?.(t(`${K}.cannotOpenTitle`), blockReason);
       return;
     }
-    navigate(
-      `/workspaces/${workspaceId}/series/${seriesId}/artist/desk?chapterId=${chapter.id}&tab=lettering`,
-    );
+    const targetUrl = buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id });
+    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+      (document as any).startViewTransition(() => navigate(targetUrl));
+    } else {
+      navigate(targetUrl);
+    }
   };
 
-  const getStatusBadge = (chapter: ChapterDto) => {
+  // Chương đã nghiệm thu/phát hành ưu tiên nhãn chương; còn lại kịch bản đã khóa thắng trạng thái chương.
+  const renderStatus = (chapter: ChapterDto) => {
     const status = String(chapter.status);
     if (status === 'ChapterApproved' || status === 'HandedOffAndPublished') {
       return (
@@ -157,345 +140,98 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
           kind='chapter'
           status={status}
           label={
-            status === 'ChapterApproved'
-              ? t('production.lettering.chapterSelection.statusApproved')
-              : t('production.lettering.chapterSelection.statusPublishedFull')
+            status === 'ChapterApproved' ? t(`${K}.statusApproved`) : t(`${K}.statusPublished`)
           }
         />
       );
     }
     if (chapter.isScriptFrozen) {
-      return (
-        <StatusBadge
-          kind='script'
-          status='Frozen'
-          label={t('production.lettering.chapterSelection.statusFrozen')}
-        />
-      );
+      return <StatusBadge kind='script' status='Frozen' label={t(`${K}.statusFrozen`)} />;
     }
     const label =
-      status === 'PreProduction'
-        ? t('production.lettering.chapterSelection.statusPreProduction')
-        : t('production.lettering.chapterSelection.statusInProduction');
+      status === 'PreProduction' ? t(`${K}.statusPreProduction`) : t(`${K}.statusInProduction`);
     return <StatusBadge kind='chapter' status={status || 'InProduction'} label={label} />;
   };
+
+  const seriesTitle = seriesDetail?.title || t(`${K}.defaultSeriesTitle`);
 
   return (
     <PageContainer
       data-testid='letterer-chapter-selection-view'
-      className='space-y-6 py-6 text-stone-900 font-sans'
+      className='space-y-4 py-6 text-studio-ink font-sans'
     >
-      {/* 1. TOP-BAR: TIÊU ĐỀ & THỐNG KÊ NHANH */}
       <PageHeader
         icon={<Type className='w-5 h-5' />}
-        eyebrow={t('production.lettering.chapterSelection.eyebrow')}
-        title={t('production.lettering.chapterSelection.heading', { series: seriesTitle })}
-        description={
-          <span>
-            <strong className='text-stone-900 font-semibold'>
-              {t('production.lettering.chapterSelection.subHeadingStrong')}
-            </strong>{' '}
-            {t('production.lettering.chapterSelection.subHeadingDesc')}
-          </span>
-        }
-        actions={
-          <div className='flex items-center gap-3 flex-wrap shrink-0'>
-            <div
-              data-testid='letterer-stats-total'
-              className='bg-white border border-head-line rounded-xl px-4 py-2.5 shadow-2xs min-w-[100px]'
-            >
-              <div className='text-xs uppercase font-bold tracking-wider text-stone-500'>
-                {t('production.lettering.chapterSelection.statsTotal')}
-              </div>
-              <div className='text-xl font-black text-stone-900 mt-0.5'>{stats.total}</div>
-            </div>
-
-            <div
-              data-testid='letterer-stats-progress'
-              className='bg-amber-50/70 border border-amber-200/80 rounded-xl px-4 py-2.5 shadow-2xs min-w-[100px]'
-            >
-              <div className='text-xs uppercase font-bold tracking-wider text-amber-800'>
-                {t('production.lettering.chapterSelection.statsInProgress')}
-              </div>
-              <div className='text-xl font-black text-amber-900 mt-0.5'>{stats.inProgress}</div>
-            </div>
-
-            <div
-              data-testid='letterer-stats-frozen'
-              className='bg-indigo-50/70 border border-indigo-200/80 rounded-xl px-4 py-2.5 shadow-2xs min-w-[100px]'
-            >
-              <div className='text-xs uppercase font-bold tracking-wider text-indigo-800'>
-                {t('production.lettering.chapterSelection.statsFrozen')}
-              </div>
-              <div className='text-xl font-black text-indigo-900 mt-0.5'>{stats.frozen}</div>
-            </div>
-          </div>
-        }
+        eyebrow={t(`${K}.eyebrow`)}
+        title={t(`${K}.heading`, { series: seriesTitle })}
+        description={t(`${K}.subHeadingDesc`)}
       />
 
-      {/* 2. THANH CÔNG CỤ TÌM KIẾM, BỘ LỌC VÀ CHUYỂN DẠNG HIỂN THỊ */}
-      <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-stone-200/80 shadow-2xs'>
-        <div className='flex-1 flex items-center gap-2.5 bg-white border border-head-line rounded-xl px-3.5 py-2 focus-within:border-[#C2410C] focus-within:ring-2 focus-within:ring-[#C2410C]/15 transition-all shadow-inner'>
-          <Search className='w-4 h-4 text-stone-500 shrink-0' />
-          <input
-            type='text'
-            data-testid='letterer-chapter-search-input'
-            placeholder={t('production.lettering.chapterSelection.searchPlaceholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className='w-full bg-transparent text-xs text-stone-900 placeholder:text-stone-400 outline-none'
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className='text-stone-500 hover:text-stone-900 text-xs font-bold px-1 cursor-pointer'
-            >
-              ✕
-            </button>
-          )}
-        </div>
-
-        <div className='flex items-center gap-2 flex-wrap'>
-          <div className='flex items-center bg-[#F3F0E9] p-1 rounded-xl border border-head-line text-xs'>
-            {(
-              [
-                { id: 'all', label: t('production.lettering.chapterSelection.filterAll') },
-                { id: 'frozen', label: t('production.lettering.chapterSelection.filterFrozen') },
-                {
-                  id: 'in_progress',
-                  label: t('production.lettering.chapterSelection.filterInProgress'),
-                },
-                {
-                  id: 'approved',
-                  label: t('production.lettering.chapterSelection.filterApproved'),
-                },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-                  statusFilter === tab.id
-                    ? 'bg-white text-[#C2410C] font-bold shadow-2xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
+      <CompactChapterList
+        testIdPrefix='letterer-chapter'
+        chapters={chapters}
+        loading={loading}
+        error={error}
+        onRetry={loadData}
+        filters={filters}
+        statusRank={chapterStatusRank}
+        renderStatus={renderStatus}
+        getBlockReason={getBlockReason}
+        renderNote={(chapter) => {
+          const blockReason = getBlockReason(chapter);
+          const mine = assignedChapterIds.has(chapter.id);
+          if (!blockReason && !mine) return null;
+          return (
+            <div className='truncate text-xs'>
+              {mine && (
+                <span className='font-semibold text-studio-accent-text'>
+                  {t('navigation.menu.myWork')}
+                </span>
+              )}
+              {mine && blockReason && <span className='text-studio-ink-faint'> · </span>}
+              {blockReason && <span className='text-amber-800'>{blockReason}</span>}
+            </div>
+          );
+        }}
+        onOpenChapter={handleSelectChapter}
+        renderActions={(chapter) => {
+          const blockReason = getBlockReason(chapter);
+          return (
+            <>
+              <Button
+                size='sm'
+                variant='ghost'
+                data-testid={`letterer-read-chapter-btn-${chapter.chapterNumber}`}
+                title={t('navigation.readChapterTooltip')}
+                aria-label={t('navigation.readChapterBtn')}
+                leadingIcon={<BookOpen className='text-studio-accent-text' />}
+                onClick={() => {
+                  if (workspaceId && seriesId) {
+                    navigate(
+                      `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapter.id}/reader`,
+                    );
+                  }
+                }}
               >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className='flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-head-line text-xs'>
-            <ArrowUpDown className='w-3.5 h-3.5 text-stone-500' />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortByType)}
-              className='bg-transparent text-xs font-medium text-stone-900 outline-none cursor-pointer'
-            >
-              <option value='chapter_asc'>
-                {t('production.lettering.chapterSelection.sortChapterAsc')}
-              </option>
-              <option value='chapter_desc'>
-                {t('production.lettering.chapterSelection.sortChapterDesc')}
-              </option>
-              <option value='newest'>
-                {t('production.lettering.chapterSelection.sortNewest')}
-              </option>
-              <option value='oldest'>
-                {t('production.lettering.chapterSelection.sortOldest')}
-              </option>
-            </select>
-          </div>
-
-          <div className='flex items-center bg-[#F3F0E9] p-1 rounded-xl border border-head-line'>
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                viewMode === 'grid'
-                  ? 'bg-white text-[#C2410C] shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-900'
-              }`}
-              title={t('production.lettering.chapterSelection.viewGridTitle')}
-            >
-              <LayoutGrid className='w-4 h-4' />
-            </button>
-            <button
-              onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                viewMode === 'table'
-                  ? 'bg-white text-[#C2410C] shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-900'
-              }`}
-              title={t('production.lettering.chapterSelection.viewTableTitle')}
-            >
-              <List className='w-4 h-4' />
-            </button>
-          </div>
-
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className='p-2 rounded-xl bg-white hover:bg-stone-50 border border-head-line text-stone-600 hover:text-stone-900 transition-colors shadow-2xs cursor-pointer'
-            title={t('production.lettering.chapterSelection.reloadTitle')}
-          >
-            <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin text-[#C2410C]' : ''}`} />
-          </button>
-        </div>
-      </div>
-
-      {/* 3. NỘI DUNG CHÍNH: DANH SÁCH CHƯƠNG */}
-      {loading ? (
-        <div className='bg-white rounded-2xl border border-head-line p-16 flex flex-col items-center justify-center gap-3 shadow-xs'>
-          <Loader2 className='w-8 h-8 text-[#C2410C] animate-spin' />
-          <span className='text-xs font-semibold text-stone-500'>
-            {t('production.lettering.chapterSelection.loading')}
-          </span>
-        </div>
-      ) : error ? (
-        <div className='bg-red-50 border border-red-200 rounded-2xl p-8 flex flex-col items-center text-center gap-3'>
-          <AlertCircle className='w-8 h-8 text-red-600' />
-          <p className='text-sm font-bold text-red-900'>{error}</p>
-          <button
-            onClick={loadData}
-            className='px-4 py-2 bg-white border border-red-300 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 shadow-xs cursor-pointer'
-          >
-            {t('production.lettering.chapterSelection.retry')}
-          </button>
-        </div>
-      ) : filteredChapters.length === 0 ? (
-        <div className='bg-head-wash rounded-2xl border border-dashed border-head-line p-12 text-center flex flex-col items-center gap-3'>
-          <div className='w-12 h-12 rounded-2xl bg-[#FFF2E6] border border-[#F97316]/30 flex items-center justify-center text-[#C2410C]'>
-            <Type className='w-6 h-6' />
-          </div>
-          <h3 className='text-sm font-bold font-serif text-stone-900'>
-            {searchQuery || statusFilter !== 'all'
-              ? t('production.lettering.chapterSelection.emptyFilteredTitle')
-              : t('production.lettering.chapterSelection.emptySeriesTitle')}
-          </h3>
-          <p className='text-xs text-stone-500 max-w-sm'>
-            {searchQuery || statusFilter !== 'all'
-              ? t('production.lettering.chapterSelection.emptyFilteredDesc')
-              : t('production.lettering.chapterSelection.emptySeriesDesc')}
-          </p>
-        </div>
-      ) : viewMode === 'grid' ? (
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
-          {filteredChapters.map((chap) => {
-            const blockReason = getOpenBlockReason(chap, t);
-            return (
-              <div
-                key={chap.id}
-                data-testid={`letterer-chapter-card-${chap.chapterNumber}`}
-                onClick={() => !blockReason && handleSelectChapter(chap)}
-                aria-disabled={blockReason ? 'true' : undefined}
+                <span className='hidden @5xl:inline'>{t('navigation.readChapterBtn')}</span>
+              </Button>
+              <Button
+                size='sm'
+                variant='secondary'
+                data-testid={`letterer-open-desk-btn-${chapter.chapterNumber}`}
+                disabled={Boolean(blockReason)}
                 title={blockReason || undefined}
-                className={`group bg-white border border-stone-200/80 rounded-2xl p-5 shadow-2xs transition-all duration-200 flex flex-col justify-between gap-4 ${
-                  blockReason
-                    ? 'cursor-not-allowed opacity-70'
-                    : 'hover:border-[#F97316]/60 hover:shadow-md cursor-pointer'
-                }`}
+                leadingIcon={<LayoutTemplate />}
+                onClick={() => handleSelectChapter(chapter)}
               >
-                <div className='space-y-3'>
-                  <div className='flex items-center justify-between gap-2 flex-wrap'>
-                    <span className='font-mono text-xs font-black px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E5E0D8] text-stone-900 group-hover:border-[#F97316]/50 transition-colors'>
-                      {t('production.lettering.chapterSelection.chapterBadge', {
-                        number: chap.chapterNumber,
-                      })}
-                    </span>
-                    {getStatusBadge(chap)}
-                  </div>
-
-                  <div>
-                    <h3 className='text-sm font-bold font-serif text-stone-900 group-hover:text-[#C2410C] transition-colors line-clamp-2 leading-snug'>
-                      {chap.title ||
-                        t('production.lettering.chapterSelection.chapterNumber', {
-                          number: chap.chapterNumber,
-                        })}
-                    </h3>
-                    {chap.outline && (
-                      <p className='text-xs text-[#57534E] line-clamp-3 mt-1.5 leading-relaxed bg-[#FAF8F5] p-2.5 rounded-xl border border-[#EBE7DF]'>
-                        {chap.outline}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className='pt-3 border-t border-[#EBE7DF] flex items-center justify-between text-xs text-stone-500'>
-                  <span className='flex items-center gap-1 font-mono text-xs'>
-                    <Type className='w-3 h-3 text-[#C2410C]' />
-                    <span>{t('production.lettering.chapterSelection.cardTag')}</span>
-                  </span>
-                  <span className='flex items-center gap-1 text-[#C2410C] font-bold group-hover:translate-x-0.5 transition-transform'>
-                    <span>{t('production.lettering.chapterSelection.enterDesk')}</span>
-                    <ArrowRight className='w-3.5 h-3.5' />
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className='bg-white rounded-2xl border border-head-line shadow-2xs overflow-hidden'>
-          <table className='w-full text-left text-xs'>
-            <thead className='bg-head-wash border-b border-head-line text-kraft-ink font-bold uppercase tracking-wider text-xs'>
-              <tr>
-                <th className='py-3 px-4'>
-                  {t('production.lettering.chapterSelection.colChapter')}
-                </th>
-                <th className='py-3 px-4'>{t('production.lettering.chapterSelection.colTitle')}</th>
-                <th className='py-3 px-4'>
-                  {t('production.lettering.chapterSelection.colStatus')}
-                </th>
-                <th className='py-3 px-4 text-right'>
-                  {t('production.lettering.chapterSelection.colAction')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-head-line text-stone-900'>
-              {filteredChapters.map((chap) => {
-                const blockReason = getOpenBlockReason(chap, t);
-                return (
-                  <tr
-                    key={chap.id}
-                    onClick={() => !blockReason && handleSelectChapter(chap)}
-                    aria-disabled={blockReason ? 'true' : undefined}
-                    title={blockReason || undefined}
-                    className={`transition-colors group ${
-                      blockReason
-                        ? 'cursor-not-allowed opacity-70'
-                        : 'hover:bg-[#FFF8F2] cursor-pointer'
-                    }`}
-                  >
-                    <td className='py-3 px-4 font-mono font-bold text-[#C2410C]'>
-                      {t('production.lettering.chapterSelection.chapterNumber', {
-                        number: chap.chapterNumber,
-                      })}
-                    </td>
-                    <td className='py-3 px-4 font-bold font-serif max-w-md truncate group-hover:text-[#C2410C]'>
-                      {chap.title ||
-                        t('production.lettering.chapterSelection.chapterNumber', {
-                          number: chap.chapterNumber,
-                        })}
-                    </td>
-                    <td className='py-3 px-4'>{getStatusBadge(chap)}</td>
-                    <td className='py-3 px-4 text-right'>
-                      <button
-                        type='button'
-                        disabled={Boolean(blockReason)}
-                        title={blockReason || undefined}
-                        className='inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] group-hover:underline disabled:cursor-not-allowed disabled:text-[#A8A29E] disabled:no-underline'
-                      >
-                        <span>{t('production.lettering.chapterSelection.openDesk')}</span>
-                        <ArrowRight className='w-3.5 h-3.5' />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                {t(`${K}.openDesk`)}
+              </Button>
+            </>
+          );
+        }}
+        emptyTitle={t(`${K}.emptySeriesTitle`)}
+        emptyDescription={t(`${K}.emptySeriesDesc`)}
+      />
     </PageContainer>
   );
 };

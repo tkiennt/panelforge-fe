@@ -1,0 +1,10 @@
+# Cấu hình quét bí mật (gitleaks) cho CI: dùng bộ luật mặc định, chỉ bỏ qua những chỗ đã rà.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Cấu hình web Firebase: apiKey là định danh công khai của dự án Firebase (giới hạn bằng API restrictions/App Check), không phải bí mật"
+paths = [
+  '''\.env\.[a-z]+\.example$''',
+  '''src/config/firebase\.ts$''',
+]

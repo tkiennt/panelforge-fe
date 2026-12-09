@@ -9,241 +9,6 @@ describe('assignmentService', () => {
     vi.clearAllMocks();
   });
 
-  it('getMyAssignments gọi /workspaces/{id}/my-assignments kèm bộ lọc', async () => {
-    const mockData = [{ id: 'asg-9', chapterId: 'chap-2', seriesTitle: 'S', chapterNumber: 2 }];
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockData });
-
-    const result = await assignmentService.getMyAssignments('ws-1', { status: 'InProgress' });
-    expect(axiosClient.get).toHaveBeenCalledWith('/workspaces/ws-1/my-assignments', {
-      params: { status: 'InProgress' },
-    });
-    expect(result).toEqual(mockData);
-  });
-
-  it('getAssignments trả về mảng phân công khi gọi thành công', async () => {
-    const mockData = [
-      {
-        id: 'asg-1',
-        chapterId: 'chap-1',
-        brief: 'Vẽ chì trang 1',
-        status: 'Assigned',
-      },
-    ];
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockData });
-
-    const result = await assignmentService.getAssignments('chap-1');
-    expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/assignments', {
-      params: undefined,
-    });
-    expect(result).toEqual(mockData);
-  });
-
-  it('getAssignments trả về mảng rỗng khi API lỗi', async () => {
-    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('Network error'));
-
-    const result = await assignmentService.getAssignments('chap-1');
-    expect(result).toEqual([]);
-  });
-
-  it('getMyWorkspaceAssignments gọi GET /workspaces/{id}/my-assignments thành công', async () => {
-    const mockList = [
-      {
-        id: 'asg-1',
-        seriesId: 'ser-1',
-        seriesTitle: 'Đại Chiến',
-        chapterId: 'chap-1',
-        chapterNumber: 1,
-        brief: 'Vẽ Lineart',
-        status: 'InProgress',
-      },
-    ];
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockList });
-
-    const result = await assignmentService.getMyWorkspaceAssignments('ws-1', { seriesId: 'ser-1' });
-    expect(axiosClient.get).toHaveBeenCalledWith('/workspaces/ws-1/my-assignments', {
-      params: { seriesId: 'ser-1' },
-    });
-    expect(result).toEqual(mockList);
-  });
-
-  it('getMyWorkspaceAssignments trả về mảng rỗng khi API lỗi', async () => {
-    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('Network error'));
-    const result = await assignmentService.getMyWorkspaceAssignments('ws-1');
-    expect(result).toEqual([]);
-  });
-
-  it('createAssignment gọi POST và trả về assignment mới', async () => {
-    const req = {
-      entityType: 'Page' as const,
-      targetEntityId: 'page-1',
-      pipelineStageId: 'stage-pencil',
-      assigneeUserId: 'user-artist',
-      brief: 'Phác thảo chì trang 1',
-    };
-    const mockCreated = { id: 'asg-2', ...req, status: 'Assigned' };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockCreated });
-
-    const result = await assignmentService.createAssignment('chap-1', req);
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/assignments', req);
-    expect(result).toEqual(mockCreated);
-  });
-
-  it('createBulkAssignments gọi POST /bulk và trả về kết quả hoặc xem trước dryRun', async () => {
-    const bulkReq = {
-      pipelineStageId: 'stage-pencil',
-      assigneeUserId: 'user-artist',
-      brief: 'Vẽ chì hàng loạt',
-      pageIds: ['page-1', 'page-2'],
-      dryRun: true,
-    };
-    const mockBulkResult = {
-      batchId: null,
-      dryRun: true,
-      granularity: 'Page' as const,
-      createdCount: 0,
-      items: [
-        {
-          entityType: 'Page' as const,
-          targetEntityId: 'page-1',
-          pageNumber: 1,
-          conflictReason: null,
-          assignmentId: null,
-          dependsOnAssignmentIds: ['asg-thumbnail-1'],
-        },
-      ],
-    };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockBulkResult });
-
-    const result = await assignmentService.createBulkAssignments('chap-1', bulkReq);
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/assignments/bulk', bulkReq);
-    expect(result).toEqual(mockBulkResult);
-  });
-
-  it('getAssigneeSuggestions gọi GET /assignee-suggestions với pipelineStageId', async () => {
-    const mockSuggestions = [
-      {
-        userId: 'user-artist-1',
-        fullName: 'Artist Một',
-        avatarUrl: null,
-        role: 3, // WorkspaceRole.Artist
-        activeAssignmentCount: 0,
-        overdueCount: 0,
-        stageExperienceCount: 4,
-        isSeriesMember: true,
-        reasons: ['Không có việc đang mở', 'Đã từng làm 4 việc ở stage này'],
-      },
-    ];
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockSuggestions });
-
-    const result = await assignmentService.getAssigneeSuggestions('chap-1', 'stage-pencil');
-    expect(axiosClient.get).toHaveBeenCalledWith(
-      '/chapters/chap-1/assignments/assignee-suggestions',
-      { params: { pipelineStageId: 'stage-pencil' } },
-    );
-    expect(result).toEqual(mockSuggestions);
-  });
-
-  it('getAssigneeSuggestions trả về mảng rỗng khi API bị lỗi', async () => {
-    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('Lỗi máy chủ'));
-    const result = await assignmentService.getAssigneeSuggestions('chap-1', 'stage-pencil');
-    expect(result).toEqual([]);
-  });
-
-  it('updateAssignment gọi PUT và trả về assignment đã cập nhật', async () => {
-    const req = {
-      brief: 'Cập nhật ghi chú chì',
-      priority: 'High' as const,
-      assigneeUserId: 'user-artist-2',
-    };
-    const mockUpdated = { id: 'asg-2', ...req, status: 'Assigned' };
-    vi.mocked(axiosClient.put).mockResolvedValueOnce({ data: mockUpdated });
-
-    const result = await assignmentService.updateAssignment('chap-1', 'asg-2', req);
-    expect(axiosClient.put).toHaveBeenCalledWith('/chapters/chap-1/assignments/asg-2', req);
-    expect(result).toEqual(mockUpdated);
-  });
-
-  it('startAssignment gọi POST /start để chuyển sang InProgress', async () => {
-    const mockStarted = { id: 'asg-1', status: 'InProgress', startedAt: '2026-10-06T19:00:00Z' };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockStarted });
-
-    const result = await assignmentService.startAssignment('chap-1', 'asg-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/assignments/asg-1/start');
-    expect(result).toEqual(mockStarted);
-  });
-
-  it('submitAssignment gọi POST /submit để chuyển sang Submitted', async () => {
-    const mockSubmitted = { id: 'asg-1', status: 'Submitted', completedAt: '2026-10-06T19:30:00Z' };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockSubmitted });
-
-    const result = await assignmentService.submitAssignment('chap-1', 'asg-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/assignments/asg-1/submit');
-    expect(result).toEqual(mockSubmitted);
-  });
-
-  it('getStageProgress gọi GET /stage-progress và trả về tiến độ panel', async () => {
-    const mockProgress = [
-      {
-        id: 'sp-1',
-        pageId: 'page-1',
-        panelId: 'panel-1',
-        pipelineStageId: 'stage-pencil',
-        status: 'InProgress',
-      },
-    ];
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockProgress });
-
-    const result = await assignmentService.getStageProgress('chap-1', 'page-1');
-    expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/stage-progress', {
-      params: { pageId: 'page-1' },
-    });
-    expect(result).toEqual(mockProgress);
-  });
-
-  it('openReview gọi POST /open-review và chuyển trạng thái sang UnderReview', async () => {
-    const mockUnderReview = { id: 'asg-1', status: 'UnderReview' };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockUnderReview });
-
-    const result = await assignmentService.openReview('chap-1', 'asg-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/assignments/asg-1/open-review');
-    expect(result).toEqual(mockUnderReview);
-  });
-
-  it('approveAssignment gọi POST /approve và chuyển trạng thái sang Approved', async () => {
-    const mockApproved = { id: 'asg-1', status: 'Approved' };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockApproved });
-
-    const result = await assignmentService.approveAssignment('chap-1', 'asg-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/assignments/asg-1/approve');
-    expect(result).toEqual(mockApproved);
-  });
-
-  it('requestChanges gọi POST /request-changes kèm comment và chuyển sang ReworkRequired', async () => {
-    const mockRework = { id: 'asg-1', status: 'ReworkRequired', lastFeedbackComment: 'Nét còn mờ' };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockRework });
-
-    const result = await assignmentService.requestChanges('chap-1', 'asg-1', {
-      comment: 'Nét còn mờ',
-    });
-    expect(axiosClient.post).toHaveBeenCalledWith(
-      '/chapters/chap-1/assignments/asg-1/request-changes',
-      { comment: 'Nét còn mờ' },
-    );
-    expect(result).toEqual(mockRework);
-  });
-
-  it('getSubmissions gọi GET /submissions và trả về danh sách các lần nộp', async () => {
-    const mockSubmissions = [
-      { id: 'sub-1', attemptNumber: 1, status: 'Rejected' },
-      { id: 'sub-2', attemptNumber: 2, status: 'Pending' },
-    ];
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockSubmissions });
-
-    const result = await assignmentService.getSubmissions('chap-1', 'asg-1');
-    expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/assignments/asg-1/submissions');
-    expect(result).toEqual(mockSubmissions);
-  });
-
   it('resolveChangeRequest gọi POST /resolve để đánh dấu đã sửa', async () => {
     const mockCR = { id: 'cr-1', status: 'Resolved', resolutionNote: 'Đã tỉa lại nét' };
     vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockCR });
@@ -253,6 +18,32 @@ describe('assignmentService', () => {
       note: 'Đã tỉa lại nét',
     });
     expect(result).toEqual(mockCR);
+  });
+
+  it('fetchChangeRequests gọi GET /change-requests và trả về danh sách', async () => {
+    const mockCrs = [{ id: 'cr-1', status: 'Open', description: 'Sửa mắt' }];
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockCrs });
+
+    const result = await assignmentService.fetchChangeRequests('chap-1', { status: 'Open' });
+    expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/change-requests', {
+      params: { status: 'Open' },
+    });
+    expect(result).toEqual(mockCrs);
+  });
+
+  it('fetchChangeRequests ném lỗi ra ngoài khi API thất bại', async () => {
+    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('500 Internal Server Error'));
+
+    await expect(assignmentService.fetchChangeRequests('chap-1')).rejects.toThrow(
+      '500 Internal Server Error',
+    );
+  });
+
+  it('getChangeRequests bắt lỗi và trả về mảng rỗng khi API thất bại', async () => {
+    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await assignmentService.getChangeRequests('chap-1');
+    expect(result).toEqual([]);
   });
 
   it('extractError trích xuất lỗi ASP.NET ProblemDetails errors (Point c)', () => {
@@ -327,50 +118,6 @@ describe('assignmentService', () => {
     });
     expect(result).toEqual(mockReport);
   });
-  it('transferAssignmentScope gọi đúng POST /transfer với nhiều targetIds và reason riêng', async () => {
-    const mockCreated = [{ id: 'asg-transfer-1', brief: 'Vẽ trang 1' }];
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockCreated });
-
-    const result = await assignmentService.transferAssignmentScope('chap-1', 'asg-orig', {
-      targetType: 'Page',
-      targetIds: ['page-1', 'page-2'],
-      newAssigneeUserId: 'user-artist-2',
-      reason: 'Phân tải tiến độ sang hoạ sĩ khác',
-      brief: 'Vẽ trang 1 và 2',
-    });
-
-    expect(axiosClient.post).toHaveBeenCalledWith(
-      '/chapters/chap-1/assignments/asg-orig/transfer',
-      {
-        targetType: 'Page',
-        targetIds: ['page-1', 'page-2'],
-        newAssigneeUserId: 'user-artist-2',
-        reason: 'Phân tải tiến độ sang hoạ sĩ khác',
-        brief: 'Vẽ trang 1 và 2',
-      },
-    );
-    expect(result).toEqual(mockCreated);
-  });
-
-  it('resolveImpactReview gọi POST /impact-review với decision và reason', async () => {
-    const mockResult = { id: 'asg-1', impactReviewReason: null, status: 'InProgress' };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockResult });
-
-    const result = await assignmentService.resolveImpactReview('chap-1', 'asg-1', {
-      decision: 'Keep',
-      reason: 'Đã rà soát, đầu ra vẫn tương thích',
-    });
-
-    expect(axiosClient.post).toHaveBeenCalledWith(
-      '/chapters/chap-1/assignments/asg-1/impact-review',
-      {
-        decision: 'Keep',
-        reason: 'Đã rà soát, đầu ra vẫn tương thích',
-      },
-    );
-    expect(result).toEqual(mockResult);
-  });
-
   it('extractError giữ nguyên thông báo nghiệp vụ của BE khi gặp 409 CONFLICT', () => {
     const err = {
       response: {
@@ -380,56 +127,6 @@ describe('assignmentService', () => {
     };
     const msg = extractError(err, 'Lỗi thao tác');
     expect(msg).toBe('Dữ liệu phân công đã thay đổi');
-  });
-
-  it('createAssignmentPlan gọi POST /chapters/{id}/assignments/plan với payload kế hoạch', async () => {
-    const mockPlanResult = {
-      batchId: 'batch-123',
-      dryRun: false,
-      createdCount: 3,
-      stages: [
-        {
-          pipelineStageId: 'stage-1',
-          stageName: 'Script',
-          assigneeUserId: 'user-w',
-          granularity: 'Chapter',
-          items: [],
-        },
-      ],
-    };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockPlanResult });
-
-    const request = {
-      stages: [{ pipelineStageId: 'stage-1', assigneeUserId: 'user-w', brief: 'Viết kịch bản' }],
-      brief: 'Kế hoạch chương 1',
-      dryRun: false,
-    };
-
-    const result = await assignmentService.createAssignmentPlan('chap-1', request as any);
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/assignments/plan', request);
-    expect(result).toEqual(mockPlanResult);
-  });
-
-  it('getAssignmentPlanTemplate gọi GET /chapters/{id}/assignments/plan-template thành công', async () => {
-    const mockTemplate = {
-      sourceChapterId: 'chap-0',
-      sourceChapterNumber: 1,
-      stages: [
-        {
-          pipelineStageId: 'stage-script',
-          stageName: 'Kịch bản',
-          stageOrder: 1,
-          assigneeUserId: 'user-writer',
-          assigneeName: 'Alex Writer',
-          brief: 'Kịch bản mẫu',
-        },
-      ],
-    };
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockTemplate });
-
-    const result = await assignmentService.getAssignmentPlanTemplate('chap-2');
-    expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-2/assignments/plan-template');
-    expect(result).toEqual(mockTemplate);
   });
 
   // ==========================================
@@ -493,7 +190,10 @@ describe('assignmentService', () => {
       data: { ...mockTask, status: 'Approved' },
     });
     const approved = await assignmentService.approveStageTask('chap-1', 't-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/task-grid/tasks/t-1/approve');
+    expect(axiosClient.post).toHaveBeenCalledWith(
+      '/chapters/chap-1/task-grid/tasks/t-1/approve',
+      undefined,
+    );
     expect(approved.status).toBe('Approved');
   });
 
@@ -570,6 +270,27 @@ describe('assignmentService', () => {
     });
     expect(reopened.outdatedTaskIds).toEqual(['t-2']);
 
+    // TASK-16.13: vùng khoanh gửi kèm khi mở lại
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { task: mockTask, outdatedTaskIds: [] },
+    });
+    const region = { x: 0.1, y: 0.2, w: 0.3, h: 0.25 };
+    await assignmentService.reopenStageTask(
+      'chap-1',
+      't-1',
+      'Tay lệch',
+      ['p-1'],
+      [{ panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region }],
+    );
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/chapters/chap-1/task-grid/tasks/t-1/reopen',
+      {
+        reason: 'Tay lệch',
+        panelIds: ['p-1'],
+        items: [{ panelId: 'p-1', layer: 'Artwork', comment: 'Tay lệch', region }],
+      },
+    );
+
     vi.mocked(axiosClient.post).mockResolvedValueOnce({
       data: { ...mockTask, status: 'InProgress', isInputOutdated: false },
     });
@@ -593,7 +314,7 @@ describe('assignmentService', () => {
   // ==========================================
   // Assignment Grid V3 – Lát cắt 4 (Clean Cutover)
   // ==========================================
-  it('getMyTaskLots, getTaskGridReviewQueue và migrateAssignmentsToGrid gọi đúng các route Lát cắt 4', async () => {
+  it('getMyTaskLots và getTaskGridReviewQueue gọi đúng các route Lát cắt 4', async () => {
     const mockLots = [
       {
         id: 'lot-1',
@@ -653,16 +374,6 @@ describe('assignmentService', () => {
       params: { seriesId: 'se-1' },
     });
     expect(queue).toEqual(mockQueue);
-
-    const mockMigrate = {
-      migrated: 3,
-      cellsAssigned: 12,
-      skipped: [{ assignmentId: 'asg-old', chapterId: 'chap-1', reason: 'Công đoạn đã tắt' }],
-    };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockMigrate });
-    const migrated = await assignmentService.migrateAssignmentsToGrid('se-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/series/se-1/task-grid/migrate-assignments');
-    expect(migrated).toEqual(mockMigrate);
   });
 
   // ==========================================
@@ -831,6 +542,52 @@ describe('assignmentService', () => {
     ).rejects.toMatchObject({
       message: 'Hạn mới phải ở tương lai.',
       status: 400,
+    });
+  });
+
+  it('triageConsistencyFinding giữ status 409 và code CONFLICT khi xảy ra xung đột đồng thời (BR-11)', async () => {
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          error:
+            'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+          code: 'CONFLICT',
+        },
+      },
+    });
+
+    await expect(
+      assignmentService.triageConsistencyFinding('chap-1', 'f-1', 'Rejected', 'Không phải lỗi'),
+    ).rejects.toMatchObject({
+      message:
+        'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+      status: 409,
+      code: 'CONFLICT',
+    });
+  });
+
+  describe('fetchChangeRequests', () => {
+    it('gọi đúng endpoint và trả về dữ liệu khi thành công', async () => {
+      const mockCrs = [
+        { id: 'cr-1', chapterId: 'chap-1', status: 'Open', description: 'Sửa mắt nhân vật' },
+      ];
+      vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockCrs });
+
+      const result = await assignmentService.fetchChangeRequests('chap-1', { status: 'Open' });
+      expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/change-requests', {
+        params: { status: 'Open' },
+      });
+      expect(result).toEqual(mockCrs);
+    });
+
+    it('ném lỗi ra ngoài khi API gặp lỗi (không nuốt lỗi thành mảng rỗng)', async () => {
+      const error = new Error('Network error 500');
+      vi.mocked(axiosClient.get).mockRejectedValueOnce(error);
+
+      await expect(assignmentService.fetchChangeRequests('chap-1')).rejects.toThrow(
+        'Network error 500',
+      );
     });
   });
 });

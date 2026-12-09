@@ -15,15 +15,27 @@ describe('ScriptCommentComposer - IME-safe Enter submit', () => {
     // Simulate Enter keydown while IME is composing text (Vietnamese Telex/VNI)
     fireEvent.keyDown(input, {
       key: 'Enter',
+      ctrlKey: true,
       isComposing: true,
       nativeEvent: { isComposing: true },
     });
 
     expect(onSave).not.toHaveBeenCalled();
 
-    // Now simulate normal Enter keydown after composition is complete
+    // Plain Enter should not trigger onSave (per E07 spec: textarea uses Enter for newline, submit only via button or Ctrl/Cmd+Enter)
     fireEvent.keyDown(input, {
       key: 'Enter',
+      ctrlKey: false,
+      isComposing: false,
+      nativeEvent: { isComposing: false },
+    });
+
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Now simulate Ctrl+Enter keydown after composition is complete
+    fireEvent.keyDown(input, {
+      key: 'Enter',
+      ctrlKey: true,
       isComposing: false,
       nativeEvent: { isComposing: false },
     });
@@ -42,6 +54,7 @@ describe('ScriptCommentComposer - IME-safe Enter submit', () => {
     // Simulate Enter keydown with keyCode 229
     fireEvent.keyDown(input, {
       key: 'Enter',
+      ctrlKey: true,
       keyCode: 229,
     });
 

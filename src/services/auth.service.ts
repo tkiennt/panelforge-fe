@@ -1,6 +1,7 @@
 // src/services/auth.service.ts
 import axiosClient, { REFRESH_TOKEN_KEY, storeRefreshToken } from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { disconnectRealtimeHubs } from './disconnectRealtimeHubs';
 
 export interface VerifyTwoFactorPayload {
   code: string;
@@ -38,6 +39,15 @@ export interface CurrentUserDto {
   avatarUrl?: string | null;
 }
 
+export interface ActiveAccountSession {
+  sessionId: string;
+  deviceName: string;
+  lastActiveAt: string;
+  isCurrent: boolean;
+  browser?: string | null;
+  operatingSystem?: string | null;
+}
+
 export interface LandingWorkspaceDto {
   workspaceId: string;
   name: string;
@@ -70,6 +80,11 @@ async function parseErrorResponse(error: any, defaultMessage: string): Promise<s
 }
 
 export const authService = {
+  getActiveSessions: async (): Promise<ActiveAccountSession[]> => {
+    const response = await axiosClient.get<{ sessions: ActiveAccountSession[] }>('/Auth/sessions');
+    return response.data.sessions;
+  },
+
   /**
    * Lấy thông tin người dùng đang đăng nhập từ BE qua cookie HttpOnly pf_access.
    * Đây là Single Source of Truth để xác định trạng thái đăng nhập khi mở app.
@@ -216,11 +231,13 @@ export const authService = {
 
   /** Đăng xuất: gọi POST /Auth/logout không body để BE thu hồi refresh token và xóa 2 cookie pf_access, pf_refresh */
   logout: async () => {
+    const disconnect = disconnectRealtimeHubs();
     try {
       await axiosClient.post('/Auth/logout', {});
     } catch {
       // bỏ qua: lỗi mạng không chặn việc dọn dẹp phiên phía FE
     }
+    await disconnect;
   },
 
   /** POST /Auth/2fa/recovery-codes { code }: tạo bộ mã khôi phục mới (mã cũ hết hiệu lực). code = mã 6 số hoặc một mã khôi phục. */

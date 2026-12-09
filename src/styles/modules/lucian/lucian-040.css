@@ -18,7 +18,7 @@
   flex: none;
   background: #1c1917;
   color: #fcfbf8;
-  border-right: 1px solid #292524;
+  border-right: 1px solid var(--studio-ink);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -50,7 +50,7 @@
   flex: none;
   margin-left: 8px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  background: linear-gradient(135deg, var(--studio-accent) 0%, var(--studio-accent-hover) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -113,7 +113,7 @@
 }
 
 .u040-tog:focus-visible {
-  outline: 2px solid #f97316;
+  outline: 2px solid var(--studio-accent);
   outline-offset: -2px;
 }
 
@@ -166,7 +166,7 @@
   bottom: 10px;
   width: 4px;
   border-radius: 0 4px 4px 0;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, var(--studio-accent), var(--studio-accent-hover));
 }
 
 .u040-it {
@@ -193,7 +193,7 @@
 }
 
 .u040-it:focus-visible {
-  outline: 2px solid #f97316;
+  outline: 2px solid var(--studio-accent);
   outline-offset: -2px;
 }
 
@@ -236,7 +236,7 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  background: #f97316;
+  background: var(--studio-accent);
   color: #ffffff;
   font-size: 10px;
   font-weight: 800;
@@ -269,7 +269,12 @@
   height: 32px;
   flex: none;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffd3a8, #f97316 60%, #c2410c);
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffd3a8,
+    var(--studio-accent) 60%,
+    var(--studio-accent-dark)
+  );
   display: flex;
   align-items: center;
   justify-content: center;

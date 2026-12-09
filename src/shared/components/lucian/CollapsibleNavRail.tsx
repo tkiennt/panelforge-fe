@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { SidebarItem, SidebarSection } from '@/shared/ui';
 import '@/styles/modules/lucian/lucian-040.css';
 
@@ -61,9 +62,7 @@ export function CollapsibleNavRail({
           onClick={toggle}
           data-testid='nav-rail-toggle'
         >
-          <svg viewBox='0 0 16 16' aria-hidden='true'>
-            <path d='M6 3.5L10.5 8 6 12.5' />
-          </svg>
+          <ChevronRight aria-hidden='true' />
         </button>
         <SidebarSection collapsed={!expanded} className='u040-nav'>
           {items.map((item) => (

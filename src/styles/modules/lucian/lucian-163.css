@@ -1,0 +1,32 @@
+/* Lucian UX/UI Prompt #163 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#163 */
+/* Ported: a bullet bar lays the actual value and a target mark on one line. The fill grows in and the
+   mark drops into place, so "over the line" reads without hovering. */
+
+.u163-fill {
+  animation: u163-grow 0.8s var(--ux-ease) backwards;
+  animation-delay: calc(var(--u163-i, 0) * 80ms + 100ms);
+}
+
+.u163-mark {
+  animation: u163-drop 0.4s var(--ux-ease) 0.5s backwards;
+}
+
+@keyframes u163-grow {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes u163-drop {
+  from {
+    transform: translate(-50%, -4px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u163-fill,
+  .u163-mark {
+    animation: none !important;
+  }
+}

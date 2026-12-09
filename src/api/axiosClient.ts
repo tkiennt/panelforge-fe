@@ -32,7 +32,10 @@ const axiosClient = axios.create({
 
 // 401 ở các endpoint này là lỗi nghiệp vụ (sai mật khẩu, sai mã...), không phải hết phiên → không refresh / không đăng xuất
 const AUTH_ENDPOINTS =
-  /\/Auth\/(login|register|verify-email|verify-2fa|disable-2fa|external-login|forgot-password|reset-password|resend-verification|refresh|logout)/i;
+  /\/Auth\/(login|register|verify-email|verify-2fa|external-login|forgot-password|reset-password|resend-verification|refresh|logout)/i;
+
+// Cần đăng nhập và còn đòi nhập lại mật khẩu / mã: 401 kèm message là nhập sai, 401 rỗng mới là access token hết hạn
+const REAUTH_ENDPOINTS = /\/Auth\/(change-password|disable-2fa|2fa\/recovery-codes)/i;
 
 // Các endpoint công khai (AllowAnonymous) như catalog, preview reader... không yêu cầu đăng nhập và không bị chặn khi sessionEnded
 const PUBLIC_ENDPOINTS = /(?:^|\/)(catalog|preview)(\/|$)/i;
@@ -189,6 +192,8 @@ axiosClient.interceptors.response.use(
       error.response?.status !== 401 ||
       !original ||
       AUTH_ENDPOINTS.test(original.url ?? '') ||
+      (REAUTH_ENDPOINTS.test(original.url ?? '') &&
+        (error.response.data as { message?: string } | undefined)?.message) ||
       PUBLIC_ENDPOINTS.test(original.url ?? '')
     ) {
       return Promise.reject(error);

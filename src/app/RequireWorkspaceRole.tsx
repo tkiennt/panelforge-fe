@@ -4,6 +4,7 @@ import { Alert } from '@/shared/ui';
 import { WorkspaceRole, SystemRole } from '@/types';
 import { resolveCurrentWorkspaceRole, isRoleAllowed, isAdminRole } from './workspaceRoleGuard';
 import { useTranslation } from '@/lib/i18n';
+import { workRoleLabel } from '@/shared/lib/workDisplay';
 
 export interface RequireWorkspaceRoleProps {
   allowedRoles: (WorkspaceRole | SystemRole | string)[];
@@ -20,7 +21,7 @@ export const RequireWorkspaceRole: React.FC<RequireWorkspaceRoleProps> = ({
   activeRoles,
   children,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const effectiveRole = resolveCurrentWorkspaceRole(currentWorkspaceRole, activeRoles, currentRole);
 
   const allowed = isRoleAllowed(effectiveRole, allowedRoles, activeRoles, currentRole);
@@ -32,8 +33,8 @@ export const RequireWorkspaceRole: React.FC<RequireWorkspaceRoleProps> = ({
     return (
       <div className='p-6 max-w-2xl mx-auto py-12' data-testid='workspace-role-forbidden'>
         <Alert tone='danger' title={t('navigation.guard.forbiddenTitle')} className='shadow-xs'>
-          <p className='text-sm text-stone-600 mt-1'>
-            {t('navigation.guard.forbiddenDesc', { role: effectiveRole })}
+          <p className='text-sm text-studio-ink-muted mt-1'>
+            {t('navigation.guard.forbiddenDesc', { role: workRoleLabel(effectiveRole ?? '', lang) })}
           </p>
         </Alert>
       </div>

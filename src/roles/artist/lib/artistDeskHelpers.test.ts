@@ -23,15 +23,22 @@ describe('buildArtistFocusStages', () => {
       stage({ id: 'letter', name: 'Letter', slug: 'lettering', stageOrder: 4 }),
     ]);
 
-    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'lettering']);
+    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink']);
   });
 
-  it('chèn Color trước Letter khi pipeline bật Color', () => {
+  it('vẫn hiển thị Color khi pipeline bật Color', () => {
     const result = buildArtistFocusStages([
       stage({ id: 'color', name: 'Color', slug: 'color', stageOrder: 3 }),
     ]);
 
-    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'color', 'lettering']);
+    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'color']);
+  });
+  it('giữ công đoạn Letter khi bàn làm việc yêu cầu', () => {
+    const lettering = stage({ id: 'letter', name: 'Letter', slug: 'lettering' });
+    expect(buildArtistFocusStages([lettering], true).at(-1)).toMatchObject({
+      id: 'letter',
+      key: 'lettering',
+    });
   });
 });
 

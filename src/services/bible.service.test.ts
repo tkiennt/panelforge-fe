@@ -29,6 +29,43 @@ describe('bibleService', () => {
     vi.resetAllMocks();
   });
 
+  describe('assignDesign (TASK-44.7)', () => {
+    it('một dòng cả mục → PUT entries/{id}/assignee', async () => {
+      put.mockResolvedValueOnce({ data: { entryId, assignedArtistUserId: 'a1' } });
+      const result = await bibleService.assignDesign(seriesId, [
+        { entryId, artistUserId: 'a1', dueDate: '2026-12-20' },
+      ]);
+      expect(put).toHaveBeenCalledWith(`/series/${seriesId}/bible/entries/${entryId}/assignee`, {
+        artistUserId: 'a1',
+        dueDate: '2026-12-20',
+      });
+      expect(result).toEqual([{ entryId, assignedArtistUserId: 'a1' }]);
+    });
+
+    it('một dòng thời kỳ, bỏ giao → PUT revisions/{rid}/assignee với artistUserId null', async () => {
+      put.mockResolvedValueOnce({ data: { entryId, revisionId } });
+      await bibleService.assignDesign(seriesId, [{ entryId, revisionId, artistUserId: null }]);
+      expect(put).toHaveBeenCalledWith(
+        `/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/assignee`,
+        { artistUserId: null, dueDate: null },
+      );
+    });
+
+    it('nhiều dòng → POST /bible/assignments', async () => {
+      post.mockResolvedValueOnce({ data: [] });
+      await bibleService.assignDesign(seriesId, [
+        { entryId, revisionId, artistUserId: 'a1', dueDate: '2026-12-20' },
+        { entryId: 'e2', artistUserId: 'a1' },
+      ]);
+      expect(post).toHaveBeenCalledWith(`/series/${seriesId}/bible/assignments`, {
+        items: [
+          { entryId, revisionId, artistUserId: 'a1', dueDate: '2026-12-20' },
+          { entryId: 'e2', revisionId: null, artistUserId: 'a1', dueDate: null },
+        ],
+      });
+    });
+  });
+
   describe('getSeriesBible', () => {
     it('gọi GET /series/{seriesId}/bible và trả về dữ liệu Bible', async () => {
       const mockData = { id: 'bible-1', seriesId, entries: [] };
@@ -361,6 +398,8 @@ describe('bibleService', () => {
         description: 'Trang phục chiến đấu',
         summary: 'Thêm biến thể mới',
         variantLabel: 'Trang phục chiến đấu',
+        chapterId: 'chapter-1',
+        bindTo: 'chapter' as const,
       };
       post.mockResolvedValueOnce({ data: { id: 'rev-var', stageName: 'Trang phục chiến đấu' } });
 
@@ -381,6 +420,79 @@ describe('bibleService', () => {
       expect(del).toHaveBeenCalledWith(
         `/series/${seriesId}/bible/revisions/${revisionId}/cancel-replacement`,
       );
+    });
+  });
+
+  describe('Translation Glossary (TASK-401 / TASK-407)', () => {
+    it('gọi GET /series/{seriesId}/bible/glossary?lang=en', async () => {
+      const mockRows = [
+        {
+          entryId,
+          entryName: 'Làng Lá',
+          category: 'Location',
+          languageCode: 'en',
+          term: 'Leaf Village',
+          updatedAt: '2026-11-30T03:00:00Z',
+        },
+        {
+          entryId: 'entry-char',
+          entryName: 'Lam',
+          category: 'Character',
+          languageCode: 'en',
+          term: null,
+          updatedAt: null,
+        },
+      ];
+      get.mockResolvedValueOnce({ data: mockRows });
+
+      const result = await bibleService.getGlossary(seriesId, 'en');
+
+      expect(get).toHaveBeenCalledWith(`/series/${seriesId}/bible/glossary`, {
+        params: { lang: 'en' },
+      });
+      expect(result).toEqual(mockRows);
+    });
+
+    it('gọi PUT /series/{seriesId}/bible/entries/{entryId}/glossary/{lang} và giữ nguyên status 409 khi xung đột', async () => {
+      const saved = {
+        entryId,
+        entryName: 'Làng Lá',
+        category: 'Location',
+        languageCode: 'en',
+        term: 'Hidden Leaf',
+        updatedAt: '2026-11-30T03:10:00Z',
+      };
+      put.mockResolvedValueOnce({ data: saved });
+
+      const result = await bibleService.upsertGlossaryTerm(seriesId, entryId, 'en', 'Hidden Leaf');
+      expect(put).toHaveBeenCalledWith(`/series/${seriesId}/bible/entries/${entryId}/glossary/en`, {
+        term: 'Hidden Leaf',
+      });
+      expect(result).toEqual(saved);
+
+      put.mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            error: 'Thuật ngữ của mục này vừa được người khác lưu, tải lại rồi sửa.',
+            code: 'CONFLICT',
+          },
+        },
+      });
+      await expect(
+        bibleService.upsertGlossaryTerm(seriesId, entryId, 'en', 'Leaf Village'),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'CONFLICT',
+      });
+    });
+
+    it('gọi DELETE /series/{seriesId}/bible/entries/{entryId}/glossary/{lang}', async () => {
+      del.mockResolvedValueOnce({});
+
+      await bibleService.deleteGlossaryTerm(seriesId, entryId, 'en');
+
+      expect(del).toHaveBeenCalledWith(`/series/${seriesId}/bible/entries/${entryId}/glossary/en`);
     });
   });
 });

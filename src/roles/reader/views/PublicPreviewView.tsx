@@ -15,7 +15,6 @@ import {
   MessageSquare,
   Sparkles,
   Send,
-  Loader2,
   CheckCircle2,
   AlertTriangle,
   Maximize2,
@@ -28,6 +27,7 @@ import {
   Rows3,
   FileImage,
 } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import { ReviewHandoffModal } from '@/shared/modals/ReviewHandoffModal';
 import { useTranslation } from '@/lib/i18n';
 
@@ -223,11 +223,11 @@ export const PublicPreviewView: React.FC = () => {
         className='min-h-screen bg-[#0E0E10] text-white flex flex-col items-center justify-center p-6'
         data-testid='preview-loading-screen'
       >
-        <Loader2 className='w-8 h-8 animate-spin text-[#F97316] mb-3' />
-        <h2 className='text-sm font-semibold text-neutral-300'>
+        <Spinner size='xl' tone='brand' className='mb-3' />
+        <h2 className='text-sm font-semibold text-stone-300'>
           {t('workspace.reader.preview.loadingTitle')}
         </h2>
-        <p className='text-xs text-neutral-500 mt-1 font-mono'>
+        <p className='text-xs text-stone-500 mt-1 font-mono'>
           {t('workspace.reader.preview.loadingSubtitle')}
         </p>
       </div>
@@ -253,11 +253,11 @@ export const PublicPreviewView: React.FC = () => {
               {errorMsg || t('workspace.reader.preview.invalidOrExpired')}
             </p>
           </div>
-          <p className='text-xs text-neutral-400'>{t('workspace.reader.preview.errorDesc')}</p>
+          <p className='text-xs text-stone-400'>{t('workspace.reader.preview.errorDesc')}</p>
           <div className='pt-2'>
             <Link
               to='/'
-              className='inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold text-neutral-200 transition-colors'
+              className='inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200 transition-colors'
             >
               {t('workspace.reader.preview.backHome')}
             </Link>
@@ -343,11 +343,11 @@ export const PublicPreviewView: React.FC = () => {
 
   return (
     <div
-      className='min-h-screen bg-[#0A0A0C] text-neutral-100 flex flex-col select-none'
+      className='min-h-screen bg-[#0A0A0C] text-stone-100 flex flex-col select-none'
       data-testid='public-preview-view'
     >
       {/* Top Header */}
-      <header className='h-14 bg-[#141416]/95 border-b border-neutral-800/80 px-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md'>
+      <header className='h-14 bg-[#141416]/95 border-b border-stone-800/80 px-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md'>
         <div className='flex items-center gap-3 min-w-0'>
           <div className='w-8 h-8 rounded-lg bg-orange-950/60 border border-orange-700/50 flex items-center justify-center text-[#F97316] shrink-0'>
             <BookOpen className='w-4 h-4' />
@@ -363,18 +363,18 @@ export const PublicPreviewView: React.FC = () => {
                   : t('workspace.reader.preview.ltrBadge')}
               </span>
             </div>
-            <div className='text-xs text-neutral-400 font-mono truncate'>
+            <div className='text-xs text-stone-400 font-mono truncate'>
               {t('workspace.reader.preview.chapterMeta', { number: chapterData.chapterNumber })}
               {chapterData.chapterTitle ? `: ${chapterData.chapterTitle}` : ''} •{' '}
               {t('workspace.reader.preview.recipientLabel')}{' '}
-              <span className='text-neutral-300'>{chapterData.recipientEmail}</span>
+              <span className='text-stone-300'>{chapterData.recipientEmail}</span>
             </div>
           </div>
         </div>
 
         {/* Right actions */}
         <div className='flex items-center gap-2 shrink-0'>
-          <div className='hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-xs font-mono text-neutral-400'>
+          <div className='hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-stone-900 border border-stone-800 text-xs font-mono text-stone-400'>
             <span>{t('workspace.reader.preview.expiresLabel')}</span>
             <span className='text-amber-400 font-semibold'>
               {new Date(chapterData.expiresAt).toLocaleString(dateLocale)}
@@ -392,7 +392,7 @@ export const PublicPreviewView: React.FC = () => {
           <button
             type='button'
             onClick={() => setShowHandoff(true)}
-            className='px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 cursor-pointer'
+            className='px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 cursor-pointer'
             data-testid='open-handoff-btn'
             title={t('workspace.reader.preview.handoffTitle')}
           >
@@ -405,8 +405,8 @@ export const PublicPreviewView: React.FC = () => {
             onClick={() => setIsFeedbackOpen(!isFeedbackOpen)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               isFeedbackOpen
-                ? 'bg-[#F97316] text-white shadow-xs'
-                : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700'
+                ? 'bg-studio-accent text-studio-accent-ink shadow-xs'
+                : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
             }`}
             data-testid='toggle-feedback-panel'
             title={t('workspace.reader.preview.feedbackToggleTitle')}
@@ -418,7 +418,7 @@ export const PublicPreviewView: React.FC = () => {
           <button
             type='button'
             onClick={toggleFullscreen}
-            className='p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer hidden sm:flex'
+            className='p-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-stone-800 text-stone-400 hover:text-white transition-colors cursor-pointer hidden sm:flex'
             title={
               isFullscreen
                 ? t('workspace.reader.preview.exitFullscreen')
@@ -435,14 +435,14 @@ export const PublicPreviewView: React.FC = () => {
         {/* Page Viewer Area */}
         <main className='flex-1 flex flex-col items-center justify-between p-2 sm:p-4 overflow-y-auto custom-scrollbar relative'>
           {/* Navigation Controls Bar */}
-          <div className='w-full max-w-4xl flex items-center justify-between mb-2 text-xs font-mono text-neutral-400 px-2'>
+          <div className='w-full max-w-4xl flex items-center justify-between mb-2 text-xs font-mono text-stone-400 px-2'>
             <div className='flex items-center gap-1.5'>
               <span>{t('workspace.reader.preview.pageLabel')}</span>
               <span className='text-white font-bold text-sm'>
                 {currentPageIndex + 1} / {totalPages}
               </span>
               {currentPage && (
-                <span className='text-xs text-neutral-500'>
+                <span className='text-xs text-stone-500'>
                   {t('workspace.reader.preview.versionBadge', {
                     version: currentPage.versionNumber,
                   })}
@@ -452,7 +452,7 @@ export const PublicPreviewView: React.FC = () => {
 
             <div className='flex items-center gap-2'>
               <div
-                className='flex rounded-lg border border-neutral-800 overflow-hidden'
+                className='flex rounded-lg border border-stone-800 overflow-hidden'
                 role='group'
                 aria-label={t('workspace.reader.preview.viewModeAria')}
               >
@@ -460,7 +460,7 @@ export const PublicPreviewView: React.FC = () => {
                   type='button'
                   onClick={() => setViewMode('single')}
                   aria-pressed={viewMode === 'single'}
-                  className={`px-2 py-1 flex items-center gap-1 cursor-pointer ${viewMode === 'single' ? 'bg-neutral-700 text-white' : 'bg-neutral-900 text-neutral-400 hover:text-white'}`}
+                  className={`px-2 py-1 flex items-center gap-1 cursor-pointer ${viewMode === 'single' ? 'bg-stone-700 text-white' : 'bg-stone-900 text-stone-400 hover:text-white'}`}
                   data-testid='view-mode-single'
                 >
                   <FileImage className='w-3.5 h-3.5' />
@@ -472,7 +472,7 @@ export const PublicPreviewView: React.FC = () => {
                   type='button'
                   onClick={() => setViewMode('scroll')}
                   aria-pressed={viewMode === 'scroll'}
-                  className={`px-2 py-1 flex items-center gap-1 cursor-pointer ${viewMode === 'scroll' ? 'bg-neutral-700 text-white' : 'bg-neutral-900 text-neutral-400 hover:text-white'}`}
+                  className={`px-2 py-1 flex items-center gap-1 cursor-pointer ${viewMode === 'scroll' ? 'bg-stone-700 text-white' : 'bg-stone-900 text-stone-400 hover:text-white'}`}
                   data-testid='view-mode-scroll'
                 >
                   <Rows3 className='w-3.5 h-3.5' />
@@ -486,7 +486,7 @@ export const PublicPreviewView: React.FC = () => {
                 type='button'
                 onClick={isRTL ? handleNextPage : handlePrevPage}
                 disabled={isRTL ? currentPageIndex >= totalPages - 1 : currentPageIndex <= 0}
-                className='px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 disabled:opacity-30 disabled:cursor-not-allowed text-white flex items-center gap-1 transition-colors cursor-pointer'
+                className='px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 disabled:opacity-30 disabled:cursor-not-allowed text-white flex items-center gap-1 transition-colors cursor-pointer'
                 data-testid='nav-prev-btn'
                 title={
                   isRTL
@@ -506,7 +506,7 @@ export const PublicPreviewView: React.FC = () => {
                 type='button'
                 onClick={isRTL ? handlePrevPage : handleNextPage}
                 disabled={isRTL ? currentPageIndex <= 0 : currentPageIndex >= totalPages - 1}
-                className='px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 disabled:opacity-30 disabled:cursor-not-allowed text-white flex items-center gap-1 transition-colors cursor-pointer'
+                className='px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 disabled:opacity-30 disabled:cursor-not-allowed text-white flex items-center gap-1 transition-colors cursor-pointer'
                 data-testid='nav-next-btn'
                 title={
                   isRTL
@@ -526,7 +526,7 @@ export const PublicPreviewView: React.FC = () => {
 
           {/* Page Image Container with Panels & Mandatory Diagonal Repeating Watermark */}
           <div
-            className='relative max-w-4xl w-full flex items-center justify-center bg-[#111114] border border-neutral-800/80 rounded-xl overflow-hidden shadow-2xl'
+            className='relative max-w-4xl w-full flex items-center justify-center bg-[#111114] border border-stone-800/80 rounded-xl overflow-hidden shadow-2xl'
             data-testid='preview-page-container'
           >
             {viewMode === 'scroll' && totalPages > 0 ? (
@@ -536,15 +536,15 @@ export const PublicPreviewView: React.FC = () => {
             ) : currentPage ? (
               renderPageCanvas(currentPage, currentPageIndex)
             ) : (
-              <div className='py-20 text-center text-neutral-500'>
-                <Info className='w-8 h-8 mx-auto mb-2 text-neutral-600' />
+              <div className='py-20 text-center text-stone-500'>
+                <Info className='w-8 h-8 mx-auto mb-2 text-stone-600' />
                 <p className='text-xs'>{t('workspace.reader.preview.emptyChapter')}</p>
               </div>
             )}
           </div>
 
           {/* Reading hint */}
-          <div className='mt-2 text-xs text-neutral-500 font-mono text-center'>
+          <div className='mt-2 text-xs text-stone-500 font-mono text-center'>
             {t('workspace.reader.preview.readingHint')}
           </div>
         </main>
@@ -552,12 +552,12 @@ export const PublicPreviewView: React.FC = () => {
         {/* Feedback Sidebar / Drawer */}
         {isFeedbackOpen && (
           <aside
-            className='w-80 sm:w-96 bg-[#141416] border-l border-neutral-800 p-4 flex flex-col z-30 animate-in slide-in-from-right duration-200 shrink-0'
+            className='w-80 sm:w-96 bg-[#141416] border-l border-stone-800 p-4 flex flex-col z-30 animate-in slide-in-from-right duration-200 shrink-0'
             data-testid='feedback-drawer'
           >
-            <div className='flex items-center justify-between border-b border-neutral-800 pb-3 mb-4'>
+            <div className='flex items-center justify-between border-b border-stone-800 pb-3 mb-4'>
               <div className='flex items-center gap-2'>
-                <MessageSquare className='w-4 h-4 text-[#F97316]' />
+                <MessageSquare className='w-4 h-4 text-studio-accent' />
                 <h2 className='text-xs font-bold text-white uppercase tracking-wider'>
                   {t('workspace.reader.preview.feedbackHeading')}
                 </h2>
@@ -565,7 +565,7 @@ export const PublicPreviewView: React.FC = () => {
               <button
                 type='button'
                 onClick={() => setIsFeedbackOpen(false)}
-                className='w-6 h-6 rounded hover:bg-neutral-800 flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer'
+                className='w-6 h-6 rounded hover:bg-stone-800 flex items-center justify-center text-stone-400 hover:text-white cursor-pointer'
               >
                 <X className='w-3.5 h-3.5' />
               </button>
@@ -573,10 +573,10 @@ export const PublicPreviewView: React.FC = () => {
 
             {/* Scope selector */}
             <div className='mb-3'>
-              <label className='block text-xs font-semibold text-neutral-300 mb-1.5'>
+              <label className='block text-xs font-semibold text-stone-300 mb-1.5'>
                 {t('workspace.reader.preview.scopeLabel')}
               </label>
-              <div className='grid grid-cols-3 gap-1 bg-neutral-900 p-1 rounded-lg border border-neutral-800 text-xs font-mono'>
+              <div className='grid grid-cols-3 gap-1 bg-stone-900 p-1 rounded-lg border border-stone-800 text-xs font-mono'>
                 <button
                   type='button'
                   onClick={() => {
@@ -585,8 +585,8 @@ export const PublicPreviewView: React.FC = () => {
                   }}
                   className={`py-1.5 rounded text-center transition-colors cursor-pointer ${
                     feedbackScope === 'chapter'
-                      ? 'bg-neutral-800 text-[#F97316] font-bold shadow-xs'
-                      : 'text-neutral-400 hover:text-white'
+                      ? 'bg-stone-800 text-[#F97316] font-bold shadow-xs'
+                      : 'text-stone-400 hover:text-white'
                   }`}
                   data-testid='scope-chapter-btn'
                 >
@@ -600,8 +600,8 @@ export const PublicPreviewView: React.FC = () => {
                   }}
                   className={`py-1.5 rounded text-center transition-colors cursor-pointer ${
                     feedbackScope === 'page'
-                      ? 'bg-neutral-800 text-[#F97316] font-bold shadow-xs'
-                      : 'text-neutral-400 hover:text-white'
+                      ? 'bg-stone-800 text-[#F97316] font-bold shadow-xs'
+                      : 'text-stone-400 hover:text-white'
                   }`}
                   data-testid='scope-page-btn'
                 >
@@ -612,8 +612,8 @@ export const PublicPreviewView: React.FC = () => {
                   onClick={() => setFeedbackScope('panel')}
                   className={`py-1.5 rounded text-center transition-colors cursor-pointer ${
                     feedbackScope === 'panel'
-                      ? 'bg-neutral-800 text-[#F97316] font-bold shadow-xs'
-                      : 'text-neutral-400 hover:text-white'
+                      ? 'bg-stone-800 text-[#F97316] font-bold shadow-xs'
+                      : 'text-stone-400 hover:text-white'
                   }`}
                   data-testid='scope-panel-btn'
                 >
@@ -627,8 +627,8 @@ export const PublicPreviewView: React.FC = () => {
             </div>
 
             {/* Scope details badge */}
-            <div className='mb-3 p-2 rounded-lg bg-neutral-900/80 border border-neutral-800 text-xs text-neutral-300 flex items-start gap-1.5'>
-              <Sparkles className='w-3.5 h-3.5 text-[#F97316] shrink-0 mt-0.5' />
+            <div className='mb-3 p-2 rounded-lg bg-stone-900/80 border border-stone-800 text-xs text-stone-300 flex items-start gap-1.5'>
+              <Sparkles className='w-3.5 h-3.5 text-studio-accent shrink-0 mt-0.5' />
               <div>
                 {feedbackScope === 'chapter' && (
                   <span>{t('workspace.reader.preview.scopeHintChapter')}</span>
@@ -694,7 +694,7 @@ export const PublicPreviewView: React.FC = () => {
               <div>
                 <label
                   htmlFor='reviewer-name'
-                  className='block text-xs font-semibold text-neutral-300 mb-1'
+                  className='block text-xs font-semibold text-stone-300 mb-1'
                 >
                   {t('workspace.reader.preview.reviewerNameLabel')}
                 </label>
@@ -704,7 +704,7 @@ export const PublicPreviewView: React.FC = () => {
                   maxLength={80}
                   onChange={(e) => setReviewerName(e.target.value)}
                   placeholder={t('workspace.reader.preview.reviewerNamePlaceholder')}
-                  className='w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#F97316]'
+                  className='w-full px-3 py-2 bg-stone-900 border border-stone-800 rounded-lg text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-studio-accent'
                   data-testid='reviewer-name-input'
                 />
               </div>
@@ -712,7 +712,7 @@ export const PublicPreviewView: React.FC = () => {
                 <div>
                   <label
                     htmlFor='feedback-page'
-                    className='block text-xs font-semibold text-neutral-300 mb-1'
+                    className='block text-xs font-semibold text-stone-300 mb-1'
                   >
                     {t('workspace.reader.preview.feedbackPageLabel')}
                   </label>
@@ -723,7 +723,7 @@ export const PublicPreviewView: React.FC = () => {
                       setCurrentPageIndex(Number(e.target.value));
                       setSelectedPanel(null);
                     }}
-                    className='w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-white focus:outline-none focus:border-[#F97316]'
+                    className='w-full px-3 py-2 bg-stone-900 border border-stone-800 rounded-lg text-xs text-white focus:outline-none focus:border-studio-accent'
                     data-testid='feedback-page-select'
                   >
                     {chapterData.pages.map((p, idx) => (
@@ -737,7 +737,7 @@ export const PublicPreviewView: React.FC = () => {
                 </div>
               )}
               <div className='flex-1 flex flex-col'>
-                <label className='block text-xs font-semibold text-neutral-300 mb-1'>
+                <label className='block text-xs font-semibold text-stone-300 mb-1'>
                   {t('workspace.reader.preview.feedbackMessageLabel')}
                 </label>
                 <textarea
@@ -746,10 +746,10 @@ export const PublicPreviewView: React.FC = () => {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={t('workspace.reader.preview.feedbackMessagePlaceholder')}
-                  className='w-full flex-1 min-h-[160px] p-3 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#F97316] resize-none custom-scrollbar'
+                  className='w-full flex-1 min-h-[160px] p-3 bg-stone-900 border border-stone-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-studio-accent resize-none custom-scrollbar'
                   data-testid='feedback-message-input'
                 />
-                <div className='text-right text-xs text-neutral-500 font-mono mt-1'>
+                <div className='text-right text-xs text-stone-500 font-mono mt-1'>
                   {t('workspace.reader.preview.charCount', { count: message.length })}
                 </div>
               </div>
@@ -761,40 +761,36 @@ export const PublicPreviewView: React.FC = () => {
                   !message.trim() ||
                   (feedbackScope === 'panel' && !selectedPanel)
                 }
-                className='w-full py-2.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer'
+                className='w-full py-2.5 rounded-full bg-studio-accent hover:bg-studio-accent-hover disabled:opacity-40 disabled:cursor-not-allowed text-studio-accent-ink font-medium text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer'
                 data-testid='submit-feedback-btn'
               >
-                {submittingFeedback ? (
-                  <Loader2 className='w-4 h-4 animate-spin' />
-                ) : (
-                  <Send className='w-4 h-4' />
-                )}
+                {submittingFeedback ? <Spinner size='sm' /> : <Send className='w-4 h-4' />}
                 <span>{t('workspace.reader.preview.submitFeedback')}</span>
               </button>
             </form>
 
             {sentFeedback.length > 0 && (
               <div
-                className='mt-4 border-t border-neutral-800 pt-3'
+                className='mt-4 border-t border-stone-800 pt-3'
                 data-testid='sent-feedback-list'
               >
-                <h3 className='text-xs font-bold text-neutral-300 mb-2'>
+                <h3 className='text-xs font-bold text-stone-300 mb-2'>
                   {t('workspace.reader.preview.sentFeedbackTitle', { count: sentFeedback.length })}
                 </h3>
                 <ul className='space-y-2 max-h-48 overflow-y-auto custom-scrollbar'>
                   {sentFeedback.map((fb) => (
                     <li
                       key={fb.id}
-                      className='p-2 rounded-lg bg-neutral-900 border border-neutral-800 text-xs'
+                      className='p-2 rounded-lg bg-stone-900 border border-stone-800 text-xs'
                     >
-                      <div className='flex items-center justify-between gap-2 text-neutral-500 font-mono'>
+                      <div className='flex items-center justify-between gap-2 text-stone-500 font-mono'>
                         <span className='text-emerald-400 flex items-center gap-1'>
                           <CheckCircle2 className='w-3 h-3' />
                           {fb.label}
                         </span>
                         <span>{new Date(fb.createdAt).toLocaleTimeString(dateLocale)}</span>
                       </div>
-                      <p className='mt-1 text-neutral-200 whitespace-pre-wrap break-words'>
+                      <p className='mt-1 text-stone-200 whitespace-pre-wrap break-words'>
                         {fb.message}
                       </p>
                     </li>

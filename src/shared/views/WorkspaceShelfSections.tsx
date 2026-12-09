@@ -3,9 +3,10 @@ import { ArrowRight, Check, ListTodo, Mail, X } from 'lucide-react';
 import type { WorkspaceDto, WorkspaceSeriesPreviewDto } from '@/types';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { dueTone, type TodayTask } from './workspaceShelfTasks';
-import { Alert, Card, CardBody, CardHeader } from '@/shared/ui';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { Alert, Badge, Card, CardBody, CardHeader, CountChip } from '@/shared/ui';
 
-type T = (key: string, params?: Record<string, string | number>) => string;
+type T = (key: string, paramsOrDefault?: Record<string, string | number> | string) => string;
 
 export interface PendingInvitation {
   workspaceId: string;
@@ -32,12 +33,12 @@ export const PendingInvitations: React.FC<{
       icon={<Mail className='w-4 h-4' aria-hidden='true' />}
       title={
         <div className='flex items-center gap-2'>
-          <h2 id='ws-invitations-title' className='text-sm font-bold text-stone-900'>
+          <h2 id='ws-invitations-title' className='text-sm font-bold text-studio-ink'>
             {t('workspace.shelf.invitations.title')}
           </h2>
-          <span className='rounded-full bg-kraft px-2 py-0.5 font-mono text-xs font-semibold text-kraft-ink tabular-nums'>
+          <CountChip className='font-mono tabular-nums'>
             {invitations.length}
-          </span>
+          </CountChip>
         </div>
       }
       subtitle={t('workspace.shelf.invitations.subtitle')}
@@ -48,7 +49,7 @@ export const PendingInvitations: React.FC<{
           {error}
         </Alert>
       )}
-      <ul className='divide-y divide-stone-100' role='list'>
+      <ul className='divide-y divide-studio-line-soft' role='list'>
         {invitations.map((inv) => {
           const busy = busyId === inv.workspaceId;
           return (
@@ -57,15 +58,18 @@ export const PendingInvitations: React.FC<{
               className='py-3 flex flex-wrap items-center justify-between gap-3'
             >
               <div className='min-w-0'>
-                <p className='text-base font-serif font-bold text-stone-900 truncate'>
+                <p className='text-base font-serif font-bold text-studio-ink truncate'>
                   {inv.workspaceName}
                 </p>
-                <p className='text-sm text-stone-600'>
+                <p className='text-sm text-studio-ink-muted'>
                   {t('workspace.shelf.invitations.from', {
                     owner: inv.ownerName,
                     role: roleLabel(inv.role),
                   })}
-                  <span className='text-xs text-stone-500'> · {timeAgo(inv.invitedAt)}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
+                    {' '}
+                    · {timeAgo(inv.invitedAt)}
+                  </span>
                 </p>
               </div>
               <div className='flex items-center gap-2 shrink-0'>
@@ -98,7 +102,7 @@ export const PendingInvitations: React.FC<{
   </Card>
 );
 
-/** "Việc của bạn": việc chưa xong trên mọi studio, lấy từ /workspaces/{id}/my-assignments. */
+/** "Việc của bạn": việc chưa xong trên mọi studio, lấy từ GET /me/work. */
 export const TodayTasks: React.FC<{
   tasks: TodayTask[];
   total: number;
@@ -106,83 +110,158 @@ export const TodayTasks: React.FC<{
   now: number;
   t: T;
   onOpen: (ws: WorkspaceDto) => void;
-}> = ({ tasks, total, error, now, t, onOpen }) => (
-  <Card as='section' tone='info' aria-labelledby='ws-today-title' data-testid='ws-today'>
-    <CardHeader
-      icon={<ListTodo className='w-4 h-4' aria-hidden='true' />}
-      title={
-        <div className='flex items-center gap-2'>
-          <h2 id='ws-today-title' className='text-sm font-bold text-stone-900'>
-            {t('workspace.shelf.today.title')}
-          </h2>
-          <span className='rounded-full bg-kraft px-2 py-0.5 font-mono text-xs font-semibold text-kraft-ink tabular-nums'>
-            {total}
-          </span>
-        </div>
-      }
-      subtitle={t('workspace.shelf.today.subtitle')}
-    />
-    <CardBody className='pt-2'>
-      {error ? (
-        <p className='text-sm text-rose-700 pt-1'>{t('workspace.shelf.today.error')}</p>
-      ) : (
-        <ul className='divide-y divide-stone-100' role='list'>
-          {tasks.map(({ workspace, assignment: a }) => {
-            const tone = dueTone(a.dueDate, now);
-            const date = a.dueDate ? new Date(a.dueDate).toLocaleDateString('vi-VN') : '';
-            return (
-              <li key={a.id} className='py-2.5 flex flex-wrap items-center justify-between gap-3'>
-                <div className='min-w-0 flex-1'>
-                  <p className='text-sm font-semibold text-stone-900 truncate'>
-                    {a.stageName}
-                    <span className='font-normal text-stone-600'>
-                      {' '}
-                      · {a.seriesTitle} · Ch.{a.chapterNumber}
-                      {a.scopeLabel ? ` · ${a.scopeLabel}` : ''}
-                    </span>
-                  </p>
-                  <p className='text-xs text-stone-500 truncate'>
-                    {workspace.name}
-                    {a.brief ? ` · ${a.brief}` : ''}
-                  </p>
-                </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${
-                    tone === 'overdue'
-                      ? 'bg-rose-50 text-rose-800 border-rose-200'
-                      : tone === 'soon'
-                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                        : 'bg-stone-100 text-stone-600 border-stone-200'
-                  }`}
-                >
-                  {tone === 'overdue'
-                    ? t('workspace.shelf.today.overdue')
-                    : tone === 'none'
-                      ? t('workspace.shelf.today.noDue')
-                      : t('workspace.shelf.today.due', { date })}
+  onOpenTask?: (task: TodayTask) => void;
+  /** Cột hẹp bên phải lưới studio: mỗi việc xếp dọc, nhãn hạn và nút mở xuống dòng dưới. */
+  compact?: boolean;
+}> = ({ tasks, total, error, now, t, onOpen, onOpenTask, compact = false }) => {
+  const reworkTotal = tasks.reduce((sum, item) => sum + (item.assignment.reworkCount ?? 0), 0);
+  const startableTotal = tasks.reduce(
+    (sum, item) => sum + (item.assignment.startableCount ?? 0),
+    0,
+  );
+  const overdueTotal = tasks.filter(
+    (item) => dueTone(item.assignment.dueDate, now) === 'overdue',
+  ).length;
+
+  return (
+    <Card
+      as='section'
+      featured
+      aria-labelledby='ws-today-title'
+      data-testid='ws-today'
+      className='border-l-4 border-l-orange-500 shadow-sm'
+    >
+      <CardHeader
+        icon={<ListTodo className='w-4 h-4 text-orange-600' aria-hidden='true' />}
+        className='bg-studio-accent-soft/70 border-b border-orange-100/80'
+        title={
+          <div className='flex items-center gap-2'>
+            <h2 id='ws-today-title' className='text-sm font-bold text-studio-ink'>
+              {t('workspace.shelf.today.title')}
+            </h2>
+            <CountChip className='font-mono tabular-nums'>
+              {total}
+            </CountChip>
+          </div>
+        }
+        subtitle={
+          reworkTotal > 0 || overdueTotal > 0 || startableTotal > 0 ? (
+            <span className='flex flex-wrap items-center gap-1.5 pt-0.5 text-xs'>
+              {reworkTotal > 0 && (
+                <span className='font-semibold text-rose-700 tabular-nums'>
+                  {reworkTotal} {t('workspace.shelf.today.reworkShort', 'cần sửa')}
                 </span>
-                <button
-                  type='button'
-                  onClick={() => onOpen(workspace)}
-                  className='ws-focus inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-800 rounded cursor-pointer'
-                  aria-label={`${t('workspace.shelf.today.open')}: ${workspace.name}`}
+              )}
+              {overdueTotal > 0 && (
+                <span className='font-semibold text-amber-800 tabular-nums'>
+                  {reworkTotal > 0 ? '· ' : ''}
+                  {overdueTotal} {t('workspace.shelf.today.overdueShort', 'quá hạn')}
+                </span>
+              )}
+              {startableTotal > 0 && (
+                <span className='font-medium text-emerald-700 tabular-nums'>
+                  {reworkTotal > 0 || overdueTotal > 0 ? '· ' : ''}
+                  {startableTotal} {t('workspace.shelf.today.startableShort', 'làm được')}
+                </span>
+              )}
+            </span>
+          ) : (
+            t('workspace.shelf.today.subtitle')
+          )
+        }
+      />
+      <CardBody className='pt-2'>
+        {error ? (
+          <p className='text-sm text-rose-700 pt-1'>{t('workspace.shelf.today.error')}</p>
+        ) : (
+          <ul className='divide-y divide-studio-line-soft' role='list'>
+            {tasks.map((task) => {
+              const { workspace, assignment: a } = task;
+              const tone = dueTone(a.dueDate, now);
+              const date = formatWorkDeadline(a.dueDate);
+              const hasRework = (a.reworkCount ?? 0) > 0;
+              const hasOutdated = (a.outdatedCount ?? 0) > 0;
+              const handleOpen = () =>
+                onOpenTask && a.seriesId ? onOpenTask(task) : onOpen(workspace);
+
+              return (
+                <li
+                  key={a.id}
+                  className={
+                    compact
+                      ? 'py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5'
+                      : 'py-2.5 flex flex-wrap items-center justify-between gap-3'
+                  }
                 >
-                  {t('workspace.shelf.today.open')}
-                  <ArrowRight className='w-4 h-4' aria-hidden='true' />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {!error && total > tasks.length && (
-        <p className='text-xs text-stone-500 mt-2'>
-          {t('workspace.shelf.today.more', { count: total - tasks.length })}
-        </p>
-      )}
-    </CardBody>
-  </Card>
-);
+                  <div className={compact ? 'min-w-0 basis-full' : 'min-w-0 flex-1'}>
+                    <p
+                      className={
+                        compact
+                          ? 'text-sm font-semibold text-studio-ink line-clamp-2'
+                          : 'text-sm font-semibold text-studio-ink truncate'
+                      }
+                    >
+                      {a.stageName}
+                      <span className='font-normal text-studio-ink-muted'>
+                        {' '}
+                        · {a.seriesTitle}
+                        {a.chapterNumber ? ` · Ch.${a.chapterNumber}` : ''}
+                        {a.scopeLabel ? ` · ${a.scopeLabel}` : ''}
+                      </span>
+                    </p>
+                    <p className='text-xs text-studio-ink-subtle truncate'>
+                      {workspace.name}
+                      {a.note ? ` · "${a.note}"` : a.brief ? ` · ${a.brief}` : ''}
+                    </p>
+                  </div>
+                  {hasRework && (
+                    <Badge tone='danger' size='sm' className='tabular-nums'>
+                      {a.reworkCount} {t('workspace.shelf.today.reworkShort', 'cần sửa')}
+                    </Badge>
+                  )}
+                  {hasOutdated && (
+                    <span className='text-xs font-medium text-amber-800 whitespace-nowrap'>
+                      {t('workspace.shelf.today.outdatedShort', 'Đầu vào đổi')}
+                    </span>
+                  )}
+                  {tone === 'overdue' ? (
+                    <Badge tone='danger' size='sm'>
+                      {t('workspace.shelf.today.overdue')}
+                    </Badge>
+                  ) : (
+                    <span
+                      className={`text-xs font-medium whitespace-nowrap ${
+                        tone === 'soon' ? 'text-amber-800' : 'text-studio-ink-muted'
+                      }`}
+                    >
+                      {tone === 'none'
+                        ? t('workspace.shelf.today.noDue')
+                        : t('workspace.shelf.today.due', { date })}
+                    </span>
+                  )}
+                  <button
+                    type='button'
+                    onClick={handleOpen}
+                    className='ws-focus ml-auto inline-flex items-center gap-1 rounded-full border border-orange-200 bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-600 hover:text-white cursor-pointer'
+                    aria-label={`${t('workspace.shelf.today.open')}: ${workspace.name}`}
+                  >
+                    {t('workspace.shelf.today.open')}
+                    <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {!error && total > tasks.length && (
+          <p className='text-xs text-studio-ink-subtle mt-2'>
+            {t('workspace.shelf.today.more', { count: total - tasks.length })}
+          </p>
+        )}
+      </CardBody>
+    </Card>
+  );
+};
 
 /**
  * Bìa card khi studio chưa có ảnh bìa riêng: series của studio đứng như các tập truyện trên kệ.
@@ -204,7 +283,7 @@ export const SeriesShelf: React.FC<{
           <div
             key={s.id}
             title={s.title}
-            className='relative h-full aspect-[2/3] rounded-sm overflow-hidden border border-black/10 shadow-sm bg-stone-200'
+            className='relative h-full aspect-[2/3] rounded-sm overflow-hidden border border-black/10 shadow-sm bg-studio-track'
           >
             <AuthenticatedImage
               src={s.coverUrl}
@@ -212,7 +291,7 @@ export const SeriesShelf: React.FC<{
               loading='lazy'
               className='absolute inset-0 w-full h-full object-cover !bg-transparent'
               fallback={
-                <span className='absolute inset-0 flex items-center justify-center p-2 text-center font-serif text-sm font-bold text-stone-700'>
+                <span className='absolute inset-0 flex items-center justify-center p-2 text-center font-serif text-sm font-bold text-studio-ink-muted'>
                   {s.title}
                 </span>
               }
@@ -235,7 +314,7 @@ export const SeriesShelf: React.FC<{
         ),
       )}
       {more > 0 && (
-        <div className='h-[70%] w-10 rounded-[3px] border border-stone-300 bg-white flex items-center justify-center text-xs font-mono font-semibold text-stone-600'>
+        <div className='h-[70%] w-10 rounded-[3px] border border-studio-line bg-studio-paper-pure flex items-center justify-center text-xs font-mono font-semibold text-studio-ink-muted'>
           +{more}
         </div>
       )}

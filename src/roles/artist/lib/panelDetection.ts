@@ -14,8 +14,10 @@ import { translate } from '@/lib/i18n';
  *    Giữ lại các khung nhỏ (ngưỡng 2.5% trang) nếu có viền khung khép kín (như khung "đôi mắt").
  *    Ảnh xoay nghiêng luôn trả toạ độ đỉnh polygon (corners) để cắt clip chính xác, tránh dính mép khung lân cận.
  *    Vùng không có rãnh mà là một khung bao nhiều khung con thì bóc viền rồi tách bên trong.
- *    Trước đó ước lượng góc nghiêng (ảnh scan/chụp lệch tới ±4°) và xoay thẳng mặt nạ.
- * 4. Thứ tự đọc theo cây cắt: trên → dưới; trong một hàng thì phải → trái (RTL) hoặc trái → phải.
+ *    Nếu dò rãnh trắng chỉ thu được ≤ 1 khung trên trang nền/rãnh tối (hồi tưởng), đảo mặt nạ vùng sáng
+ *    và chạy XY-cut theo rãnh đen dày ≥ minGutter.
+ *    Trước đó ước lượng góc nghiêng 2 pha (ảnh scan/chụp lệch tới ±8°) và xoay thẳng mặt nạ.
+ * 4. Thứ tự đọc theo cây cắt: trên → dưới; trong một hàng thì phải → trái (RTL) hoặc trái → phải (LTR / vertical).
  *
  * ĐẢM BẢO NGUYÊN TẮC: chỉ tách panel, KHÔNG xử lý thoại hay chữ.
  */
@@ -41,10 +43,10 @@ export interface PanelDetectionResult {
   imageHeight?: number;
 }
 
-export type ReadingDirection = 'rtl' | 'ltr';
+export type ReadingDirection = 'rtl' | 'ltr' | 'vertical';
 
 export interface PanelDetectionOptions {
-  /** Hướng đọc trong một hàng panel. Mặc định 'rtl' (manga). */
+  /** Hướng đọc ('rtl' mặc định, 'ltr', hoặc 'vertical' ưu tiên cắt tầng từ trên xuống và giữ trái→phải trong hàng). */
   readingDirection?: ReadingDirection;
   /** @deprecated Không còn dùng: toạ độ được chuẩn hoá theo chính ảnh. */
   pageWidth?: number;
@@ -80,18 +82,27 @@ const LOCAL_CONTRAST = 0.15;
 /** Điểm tối hơn mức này luôn là mực (mảng đen đặc như bầu trời đêm). */
 const ABSOLUTE_INK = 96;
 const MAX_DEPTH = 8;
-/** Chỉnh nghiêng: thử các góc trong ±MAX_SKEW_DEG, bước SKEW_STEP_DEG; bỏ qua góc rất nhỏ. */
-const MAX_SKEW_DEG = 4;
+/** Chỉnh nghiêng 2 pha: pha thô bước 1° trong ±MAX_SKEW_DEG, pha tinh bước 0.25° quanh góc tốt nhất. */
+const MAX_SKEW_DEG = 8;
+const SKEW_COARSE_STEP_DEG = 1;
 const SKEW_STEP_DEG = 0.25;
 const MIN_SKEW_DEG = 0.3;
-/** Rãnh chéo: hai đầu đường cắt lệch nhau tối đa tỉ lệ này của chiều dài đường. */
-const SLANT_MAX_SHIFT = 0.6;
+/** Rãnh chéo: hai đầu đường cắt lệch nhau tối đa tỉ lệ này của chiều dài đường (~50°). */
+const SLANT_MAX_SHIFT = 1.2;
 /** Rãnh chéo được phép chạm mực ở tối đa tỉ lệ này số điểm lấy mẫu (nét vắt qua). */
 const SLANT_NOISE = 0.03;
 /** Hai đầu đường cắt (tỉ lệ này mỗi đầu) phải sạch hẳn: không cắt xuyên viền khung. */
 const SLANT_CLEAN_ENDS = 0.04;
 /** Mỗi mảnh của đường cắt chéo phải dày ít nhất ngần này lần kích thước khung tối thiểu. */
 const SLANT_MIN_PIECE_FACTOR = 2;
+/** Trang hồi tưởng rãnh đen: dải mật độ điểm tối hợp lệ và ngưỡng rãnh đen (~88% mực). */
+const DARK_GUTTER_MIN_RATIO = 0.12;
+const DARK_GUTTER_MAX_RATIO = 0.92;
+const DARK_GUTTER_LUM = 120;
+const DARK_GUTTER_BRIGHT_TOL = 0.12;
+const DARK_PANEL_MIN_FACTOR = 1.5;
+const DARK_PANEL_MIN_BRIGHT_RATIO = 0.25;
+const DARK_PANEL_MIN_COVERAGE = 0.15;
 
 interface Region {
   x0: number;
@@ -115,46 +126,33 @@ export function rgbaToLuminance(rgba: Uint8ClampedArray, pixelCount: number): Ui
   return lum;
 }
 
-/**
- * Mặt nạ mực (1 = mực). Ngưỡng cục bộ: điểm tối hơn nền xung quanh ≥ LOCAL_CONTRAST là mực,
- * nên giấy tối dần ở mép, giấy ngả màu, nền xám quanh trang và nét chì nhạt đều xử lý được.
- * Bỏ các điểm mực đứng riêng lẻ (bụi scan).
- */
-function buildInkMask(lum: Uint8Array, width: number, height: number): Uint8Array {
-  const iw = width + 1;
-  const integral = new Float64Array(iw * (height + 1));
-  for (let y = 0; y < height; y++) {
-    let rowSum = 0;
-    for (let x = 0; x < width; x++) {
-      rowSum += lum[y * width + x];
-      integral[(y + 1) * iw + x + 1] = integral[y * iw + x + 1] + rowSum;
-    }
-  }
-  const half = Math.max(4, Math.round(Math.max(width, height) * LOCAL_WINDOW_RATIO));
-  const raw = new Uint8Array(width * height);
-  for (let y = 0; y < height; y++) {
-    const ya = Math.max(0, y - half);
-    const yb = Math.min(height, y + half + 1);
-    for (let x = 0; x < width; x++) {
-      const v = lum[y * width + x];
-      if (v < ABSOLUTE_INK) {
-        raw[y * width + x] = 1;
-        continue;
-      }
-      const xa = Math.max(0, x - half);
-      const xb = Math.min(width, x + half + 1);
-      const sum =
-        integral[yb * iw + xb] -
-        integral[ya * iw + xb] -
-        integral[yb * iw + xa] +
-        integral[ya * iw + xa];
-      const mean = sum / ((yb - ya) * (xb - xa));
-      if (v < mean * (1 - LOCAL_CONTRAST)) raw[y * width + x] = 1;
-    }
-  }
+/** Xoá các điểm đơn lẻ không có láng giềng 8-hướng (nhiễu scan/hạt bụi). */
+function removeIsolatedPixels(raw: Uint8Array, width: number, height: number): Uint8Array {
   const mask = new Uint8Array(raw.length);
+  for (let y = 1; y < height - 1; y++) {
+    const row = y * width;
+    const prev = row - width;
+    const next = row + width;
+    for (let x = 1; x < width - 1; x++) {
+      const i = row + x;
+      if (!raw[i]) continue;
+      if (
+        raw[prev + x - 1] |
+        raw[prev + x] |
+        raw[prev + x + 1] |
+        raw[row + x - 1] |
+        raw[row + x + 1] |
+        raw[next + x - 1] |
+        raw[next + x] |
+        raw[next + x + 1]
+      ) {
+        mask[i] = 1;
+      }
+    }
+  }
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
+      if (y > 0 && y < height - 1 && x > 0 && x < width - 1) continue;
       const i = y * width + x;
       if (!raw[i]) continue;
       search: for (let dy = -1; dy <= 1; dy++) {
@@ -174,6 +172,59 @@ function buildInkMask(lum: Uint8Array, width: number, height: number): Uint8Arra
   return mask;
 }
 
+/**
+ * Mặt nạ mực (1 = mực). Ngưỡng cục bộ: điểm tối hơn nền xung quanh ≥ LOCAL_CONTRAST là mực,
+ * nên giấy tối dần ở mép, giấy ngả màu, nền xám quanh trang và nét chì nhạt đều xử lý được.
+ * Bỏ các điểm mực đứng riêng lẻ (bụi scan).
+ */
+function buildInkMask(lum: Uint8Array, width: number, height: number): Uint8Array {
+  const iw = width + 1;
+  const integral = new Uint32Array(iw * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let rowSum = 0;
+    const rowOffset = y * width;
+    const prevInt = y * iw;
+    const curInt = (y + 1) * iw;
+    for (let x = 0; x < width; x++) {
+      rowSum += lum[rowOffset + x];
+      integral[curInt + x + 1] = integral[prevInt + x + 1] + rowSum;
+    }
+  }
+  const half = Math.max(4, Math.round(Math.max(width, height) * LOCAL_WINDOW_RATIO));
+  const raw = new Uint8Array(width * height);
+  const contrastFactor = 1 - LOCAL_CONTRAST;
+  for (let y = 0; y < height; y++) {
+    const ya = Math.max(0, y - half);
+    const yb = Math.min(height, y + half + 1);
+    const dy = yb - ya;
+    const yRow = y * width;
+    const intYa = ya * iw;
+    const intYb = yb * iw;
+    for (let x = 0; x < width; x++) {
+      const v = lum[yRow + x];
+      if (v < ABSOLUTE_INK) {
+        raw[yRow + x] = 1;
+        continue;
+      }
+      const xa = Math.max(0, x - half);
+      const xb = Math.min(width, x + half + 1);
+      const sum =
+        integral[intYb + xb] - integral[intYa + xb] - integral[intYb + xa] + integral[intYa + xa];
+      if (v * (dy * (xb - xa)) < sum * contrastFactor) raw[yRow + x] = 1;
+    }
+  }
+  return removeIsolatedPixels(raw, width, height);
+}
+
+/** Mặt nạ vùng sáng (1 = nền giấy sáng) dùng cho trang hồi tưởng rãnh đen. */
+function buildBrightMask(lum: Uint8Array, width: number, height: number): Uint8Array {
+  const raw = new Uint8Array(lum.length);
+  for (let i = 0; i < lum.length; i++) {
+    if (lum[i] >= DARK_GUTTER_LUM) raw[i] = 1;
+  }
+  return removeIsolatedPixels(raw, width, height);
+}
+
 /** Số điểm mực trên từng hàng (axis 'rows') hoặc từng cột ('cols') của vùng. */
 function project(mask: Uint8Array, width: number, r: Region, axis: Axis): Uint32Array {
   const out = new Uint32Array(axis === 'rows' ? r.y1 - r.y0 : r.x1 - r.x0);
@@ -187,28 +238,93 @@ function project(mask: Uint8Array, width: number, r: Region, axis: Axis): Uint32
   return out;
 }
 
+/** Khoảng giao của đa giác trên một hàng (axis 'rows') hoặc cột ('cols'), toạ độ tương đối [0..cross]. */
+function polySpanAt(
+  poly: Pt[],
+  axis: Axis,
+  absCoord: number,
+  crossMin: number,
+  crossMax: number,
+): [number, number] {
+  const linePos = absCoord + 0.5;
+  let minHit = Infinity;
+  let maxHit = -Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const ac = axis === 'rows' ? a.y : a.x;
+    const bc = axis === 'rows' ? b.y : b.x;
+    if ((ac <= linePos && bc > linePos) || (bc <= linePos && ac > linePos)) {
+      const t = (linePos - ac) / (bc - ac);
+      const hit = axis === 'rows' ? a.x + (b.x - a.x) * t : a.y + (b.y - a.y) * t;
+      if (hit < minHit) minHit = hit;
+      if (hit > maxHit) maxHit = hit;
+    }
+  }
+  const cross = crossMax - crossMin;
+  if (minHit > maxHit) return [0, cross];
+  const s = Math.max(0, Math.min(cross, Math.floor(minHit) - crossMin));
+  const e = Math.max(s, Math.min(cross, Math.ceil(maxHit) - crossMin));
+  return [s, e];
+}
+
 /**
- * Hàng/cột có mực ở cả hai đầu (trong dải EDGE_BAND_RATIO): nằm bên trong một khung có viền,
- * không thể là rãnh dù gần như trống.
+ * Hàng/cột có tín hiệu ở cả hai đầu (trong dải EDGE_BAND_RATIO): nằm bên trong một khung,
+ * không thể là rãnh dù gần như trống. Với mảnh đa giác (poly !== null), bám theo biên đa giác.
  */
-function framedEnds(mask: Uint8Array, width: number, r: Region, axis: Axis): Uint8Array {
+function framedEnds(
+  mask: Uint8Array,
+  width: number,
+  r: Region,
+  axis: Axis,
+  poly: Pt[] | null = null,
+): { framed: Uint8Array; spans: Int32Array | null } {
   const len = axis === 'rows' ? r.y1 - r.y0 : r.x1 - r.x0;
   const cross = axis === 'rows' ? r.x1 - r.x0 : r.y1 - r.y0;
-  const band = Math.max(2, Math.round(cross * EDGE_BAND_RATIO));
+  const crossMin = axis === 'rows' ? r.x0 : r.y0;
+  const crossMax = axis === 'rows' ? r.x1 : r.y1;
   const out = new Uint8Array(len);
+  const spans = poly ? new Int32Array(len * 2) : null;
+
   for (let i = 0; i < len; i++) {
+    let spanStart = 0;
+    let spanEnd = cross;
+    if (poly && spans) {
+      const [s, e] = polySpanAt(
+        poly,
+        axis,
+        (axis === 'rows' ? r.y0 : r.x0) + i,
+        crossMin,
+        crossMax,
+      );
+      spanStart = s;
+      spanEnd = e;
+      spans[i * 2] = s;
+      spans[i * 2 + 1] = e;
+    }
+    const spanLen = spanEnd - spanStart;
+    if (spanLen <= 4) {
+      out[i] = 1;
+      continue;
+    }
+    const band = Math.min(spanLen, Math.max(2, Math.round(spanLen * EDGE_BAND_RATIO)));
     let start = 0;
     let end = 0;
     for (let k = 0; k < band; k++) {
-      const a = axis === 'rows' ? (r.y0 + i) * width + r.x0 + k : (r.y0 + k) * width + r.x0 + i;
+      const a =
+        axis === 'rows'
+          ? (r.y0 + i) * width + r.x0 + spanStart + k
+          : (r.y0 + spanStart + k) * width + r.x0 + i;
       const b =
-        axis === 'rows' ? (r.y0 + i) * width + r.x1 - 1 - k : (r.y1 - 1 - k) * width + r.x0 + i;
+        axis === 'rows'
+          ? (r.y0 + i) * width + r.x0 + spanEnd - 1 - k
+          : (r.y0 + spanEnd - 1 - k) * width + r.x0 + i;
       start |= mask[a];
       end |= mask[b];
     }
     out[i] = start & end;
   }
-  return out;
+  return { framed: out, spans };
 }
 
 /**
@@ -279,24 +395,29 @@ function findSegments(
   minGutter: number,
   minSegment: number,
   allowLoose = true,
+  poly: Pt[] | null = null,
 ): { segments: Array<[number, number]>; loose: boolean } {
   const counts = project(mask, width, r, axis);
-  const framed = framedEnds(mask, width, r, axis);
+  const { framed, spans } = framedEnds(mask, width, r, axis, poly);
   const len = counts.length;
   const cross = axis === 'rows' ? r.x1 - r.x0 : r.y1 - r.y0;
   const strictTol = Math.floor(cross * STRICT_GUTTER_NOISE);
-  const looseTol = Math.max(1, Math.floor(cross * LOOSE_GUTTER_NOISE));
+  const looseRatio = poly === null ? LOOSE_GUTTER_NOISE : LOOSE_GUTTER_NOISE * 0.5;
+  const looseTol = Math.max(1, Math.floor(cross * looseRatio));
   const maxObstacleSpan = Math.floor(cross * GUTTER_OBSTACLE_MAX_RATIO);
 
   type Span = { first: number; last: number };
   const obstacleSpans: Array<Span | null> = new Array(len).fill(null);
+  const bridgedEdges = poly ? new Uint8Array(len) : null;
 
   if (allowLoose) {
     for (let k = 0; k < len; k++) {
       if (counts[k] <= strictTol || framed[k]) continue;
+      const spanStart = spans ? spans[k * 2] : 0;
+      const spanEnd = spans ? spans[k * 2 + 1] : cross;
       let first = -1;
       let last = -1;
-      for (let c = 0; c < cross; c++) {
+      for (let c = spanStart; c < spanEnd; c++) {
         const x = axis === 'rows' ? r.x0 + c : r.x0 + k;
         const y = axis === 'rows' ? r.y0 + k : r.y0 + c;
         if (mask[y * width + x]) {
@@ -304,15 +425,29 @@ function findSegments(
           last = c;
         }
       }
-      if (first !== -1 && last - first + 1 <= maxObstacleSpan) {
-        obstacleSpans[k] = { first, last };
+      if (first !== -1) {
+        const inkSpan = last - first + 1;
+        if (inkSpan <= maxObstacleSpan) {
+          obstacleSpans[k] = { first, last };
+        }
+        // Trong mảnh cắt chéo, hàng có mực ở hai phía đối diện (viền trái + viền chéo) không phải nhiễu rãnh.
+        if (
+          bridgedEdges &&
+          counts[k] <= looseTol &&
+          inkSpan > Math.floor((spanEnd - spanStart) * 0.45)
+        ) {
+          bridgedEdges[k] = 1;
+        }
       }
     }
   }
 
   const canBeGutterLine = (k: number) =>
     counts[k] <= strictTol ||
-    (allowLoose && !framed[k] && (counts[k] <= looseTol || obstacleSpans[k] !== null));
+    (allowLoose &&
+      !framed[k] &&
+      ((poly === null && counts[k] <= looseTol && (!bridgedEdges || !bridgedEdges[k])) ||
+        obstacleSpans[k] !== null));
 
   const segments: Array<[number, number]> = [];
   let loose = false;
@@ -330,7 +465,7 @@ function findSegments(
 
     while (j < len && canBeGutterLine(j)) {
       const span = obstacleSpans[j];
-      if (span && counts[j] > looseTol) {
+      if (span && (poly !== null || counts[j] > looseTol)) {
         const newMaxFirst = Math.max(runMaxFirst, span.first);
         const newMinLast = Math.min(runMinLast, span.last);
         if (hasObstacle && newMaxFirst > newMinLast) {
@@ -418,33 +553,57 @@ function findSegments(
 }
 
 /**
- * Ước lượng góc nghiêng (radian) của trang: góc làm biểu đồ chiếu theo hàng "sắc" nhất
- * (tổng bình phương lớn nhất), tức các viền ngang và rãnh nằm thẳng hàng. 0 nếu gần như thẳng.
+ * Ước lượng góc nghiêng (radian) theo 2 pha (thô ±8° bước 1°, tinh ±1° bước 0.25°):
+ * góc làm biểu đồ chiếu theo hàng "sắc" nhất. 0 nếu gần như thẳng.
  */
 function estimateSkew(mask: Uint8Array, width: number, height: number, inkCount: number): number {
   const cx = width / 2;
   const cy = height / 2;
-  const step = Math.max(1, Math.floor(inkCount / 200000));
-  const xs: number[] = [];
-  const ys: number[] = [];
+  const step = Math.max(1, Math.floor(inkCount / 60000));
+  const capacity = Math.ceil(inkCount / step) + 1;
+  const xs = new Float32Array(capacity);
+  const ys = new Float32Array(capacity);
+  let count = 0;
   let seen = 0;
-  for (let i = 0; i < mask.length; i++) {
-    if (!mask[i] || seen++ % step) continue;
-    xs.push((i % width) - cx);
-    ys.push(Math.floor(i / width) - cy);
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    const dy = y - cy;
+    for (let x = 0; x < width; x++) {
+      if (!mask[row + x] || seen++ % step) continue;
+      xs[count] = x - cx;
+      ys[count] = dy;
+      count++;
+    }
   }
   const diag = Math.ceil(Math.hypot(width, height));
   const hist = new Uint32Array(diag * 2 + 1);
-  let bestDeg = 0;
-  let bestScore = -1;
-  for (let deg = -MAX_SKEW_DEG; deg <= MAX_SKEW_DEG + 1e-9; deg += SKEW_STEP_DEG) {
+  const scoreAngle = (deg: number) => {
     const a = (deg * Math.PI) / 180;
     const s = Math.sin(a);
     const c = Math.cos(a);
     hist.fill(0);
-    for (let k = 0; k < xs.length; k++) hist[Math.round(-xs[k] * s + ys[k] * c) + diag]++;
+    for (let k = 0; k < count; k++) hist[Math.round(-xs[k] * s + ys[k] * c) + diag]++;
     let score = 0;
     for (let k = 0; k < hist.length; k++) score += hist[k] * hist[k];
+    return score;
+  };
+
+  let coarseBest = 0;
+  let coarseScore = -1;
+  for (let deg = -MAX_SKEW_DEG; deg <= MAX_SKEW_DEG + 1e-9; deg += SKEW_COARSE_STEP_DEG) {
+    const score = scoreAngle(deg);
+    if (score > coarseScore) {
+      coarseScore = score;
+      coarseBest = deg;
+    }
+  }
+
+  let bestDeg = coarseBest;
+  let bestScore = -1;
+  const fineMin = Math.max(-MAX_SKEW_DEG, coarseBest - SKEW_COARSE_STEP_DEG);
+  const fineMax = Math.min(MAX_SKEW_DEG, coarseBest + SKEW_COARSE_STEP_DEG);
+  for (let deg = fineMin; deg <= fineMax + 1e-9; deg += SKEW_STEP_DEG) {
+    const score = scoreAngle(deg);
     if (score > bestScore) {
       bestScore = score;
       bestDeg = deg;
@@ -462,25 +621,30 @@ function toSource(x: number, y: number, width: number, height: number, angle: nu
   return { x: cx + (x - cx) * c - (y - cy) * s, y: cy + (x - cx) * s + (y - cy) * c };
 }
 
-/** Xoay mặt nạ cho thẳng (láng giềng gần nhất); phần ngoài ảnh gốc là giấy trắng. */
+/** Xoay mặt nạ cho thẳng (láng giềng gần nhất); phần ngoài ảnh gốc nhận giá trị 0. */
 function rotateMask(mask: Uint8Array, width: number, height: number, angle: number): Uint8Array {
   const out = new Uint8Array(mask.length);
+  const cx = width / 2;
+  const cy = height / 2;
+  const s = Math.sin(angle);
+  const c = Math.cos(angle);
   for (let y = 0; y < height; y++) {
+    const dy = y - cy;
+    const row = y * width;
+    const baseX = cx - dy * s;
+    const baseY = cy + dy * c;
     for (let x = 0; x < width; x++) {
-      const p = toSource(x, y, width, height, angle);
-      const sx = Math.round(p.x);
-      const sy = Math.round(p.y);
-      if (sx >= 0 && sx < width && sy >= 0 && sy < height)
-        out[y * width + x] = mask[sy * width + sx];
+      const dx = x - cx;
+      const sx = Math.round(baseX + dx * c);
+      const sy = Math.round(baseY + dx * s);
+      if (sx >= 0 && sx < width && sy >= 0 && sy < height) out[row + x] = mask[sy * width + sx];
     }
   }
   return out;
 }
 
 /**
- * Đường cắt chéo qua vùng: đi từ cạnh này sang cạnh đối diện (axis 'rows' = từ trái sang phải,
- * chia trên/dưới; 'cols' = từ trên xuống dưới, chia trái/phải). Trả về hai đầu mút (toạ độ ảnh)
- * của đường có dải rãnh (dày minGutter) ít mực nhất, hoặc null nếu không có rãnh chéo hợp lệ.
+ * Đường cắt chéo qua vùng (tìm kiếm 2 pha thô-tinh, hỗ trợ độ dốc tới ±SLANT_MAX_SHIFT ~50°).
  */
 function findSlantedCut(
   mask: Uint8Array,
@@ -493,6 +657,69 @@ function findSlantedCut(
   const along = axis === 'rows' ? r.x1 - r.x0 : r.y1 - r.y0;
   const across = axis === 'rows' ? r.y1 - r.y0 : r.x1 - r.x0;
   if (along < 8 || across < minPiece * 2) return null;
+
+  const half = Math.max(1, Math.floor(minGutter / 2));
+  const sampleStep = Math.max(1, Math.round(along / 300));
+  const cleanEnd = Math.max(sampleStep, Math.round(along * SLANT_CLEAN_ENDS));
+  const lastI = Math.floor((along - 1) / sampleStep) * sampleStep;
+
+  // Lọc nhanh hai đầu đường cắt trên 1D trước khi cấp phát bảng prefix 2D.
+  const linePrefix = (i: number) => {
+    const p = new Int32Array(across + 1);
+    let acc = 0;
+    for (let j = 0; j < across; j++) {
+      const x = axis === 'rows' ? r.x0 + i : r.x0 + j;
+      const y = axis === 'rows' ? r.y0 + j : r.y0 + i;
+      acc += mask[y * width + x];
+      p[j + 1] = acc;
+    }
+    return p;
+  };
+  const isBandClean = (p: Int32Array, rowOffset: number, c: number) => {
+    const lo = Math.max(0, c - half);
+    const hi = Math.min(across, c + half + 1);
+    return p[rowOffset + hi] - p[rowOffset + lo] === 0;
+  };
+
+  const coarseStep = Math.max(2, Math.round(across / 100));
+  const scanStep = Math.max(1, Math.floor(minGutter / 2));
+  const p0 = linePrefix(0);
+  const startS: number[] = [];
+  let runStart = -1;
+  for (let s = minPiece; s <= across - minPiece; s += scanStep) {
+    if (isBandClean(p0, 0, s)) {
+      if (runStart === -1) runStart = s;
+    } else if (runStart !== -1) {
+      const runEnd = s - scanStep;
+      if (runEnd - runStart <= coarseStep * 1.5) {
+        startS.push(Math.round((runStart + runEnd) / 2));
+      } else {
+        for (let k = runStart; k <= runEnd; k += coarseStep) startS.push(k);
+      }
+      runStart = -1;
+    }
+  }
+  if (runStart !== -1) {
+    const runEnd = across - minPiece;
+    if (runEnd - runStart <= coarseStep * 1.5) {
+      startS.push(Math.round((runStart + runEnd) / 2));
+    } else {
+      for (let k = runStart; k <= runEnd; k += coarseStep) startS.push(k);
+    }
+  }
+  if (startS.length === 0) return null;
+
+  const pLast = linePrefix(lastI);
+  const cleanLast = new Uint8Array(across);
+  let hasCleanEnd = false;
+  for (let c = minPiece; c <= across - minPiece; c++) {
+    if (isBandClean(pLast, 0, c)) {
+      cleanLast[c] = 1;
+      hasCleanEnd = true;
+    }
+  }
+  if (!hasCleanEnd) return null;
+
   const stride = across + 1;
   const prefix = new Int32Array(along * stride);
   for (let i = 0; i < along; i++) {
@@ -504,39 +731,82 @@ function findSlantedCut(
       prefix[i * stride + j + 1] = acc;
     }
   }
-  const half = Math.max(1, Math.floor(minGutter / 2));
-  const step = Math.max(2, Math.round(across / 120));
-  const sampleStep = Math.max(1, Math.round(along / 300));
-  const samples = Math.ceil(along / sampleStep);
-  const budget = Math.floor(samples * SLANT_NOISE);
-  const cleanEnd = Math.max(sampleStep, Math.round(along * SLANT_CLEAN_ENDS));
+
   const maxShift = Math.round(along * SLANT_MAX_SHIFT);
-  const minShift = Math.max(minGutter * 2, step);
-  let best: [number, number] | null = null;
-  let bestInk = Infinity;
-  for (let s = minPiece; s <= across - minPiece; s += step) {
+  const minShift = Math.max(minGutter * 2, coarseStep);
+  const eCoarseStep = Math.max(2, Math.min(Math.max(3, minGutter), coarseStep));
+  const coarseMidStep = Math.max(sampleStep, Math.round(along / 90));
+  const endSamples = Math.ceil(cleanEnd / sampleStep) * 2;
+  const coarseSamples = endSamples + Math.ceil(Math.max(0, along - cleanEnd * 2) / coarseMidStep);
+  const coarseBudget = Math.floor(coarseSamples * SLANT_NOISE);
+  const fineSamples = Math.ceil(along / sampleStep);
+  const fineBudget = Math.floor(fineSamples * SLANT_NOISE);
+
+  const evalCut = (s: number, e: number, midStep: number, cutBudget: number, limitInk: number) => {
+    const cLast = Math.round(s + ((e - s) * lastI) / (along - 1));
+    if (cLast < 0 || cLast >= across || !cleanLast[cLast]) return Infinity;
+    for (let i = sampleStep; i < cleanEnd; i += sampleStep) {
+      const c = Math.round(s + ((e - s) * i) / (along - 1));
+      if (!isBandClean(prefix, i * stride, c)) return Infinity;
+    }
+    for (let i = Math.max(cleanEnd, along - cleanEnd); i < lastI; i += sampleStep) {
+      const c = Math.round(s + ((e - s) * i) / (along - 1));
+      if (!isBandClean(prefix, i * stride, c)) return Infinity;
+    }
+    let ink = 0;
+    const midEnd = along - cleanEnd;
+    for (let i = cleanEnd; i < midEnd; i += midStep) {
+      const c = Math.round(s + ((e - s) * i) / (along - 1));
+      if (isBandClean(prefix, i * stride, c)) continue;
+      if (++ink > cutBudget || ink >= limitInk) return Infinity;
+    }
+    return ink;
+  };
+
+  let coarseBest: [number, number] | null = null;
+  let coarseBestInk = Infinity;
+  for (const s of startS) {
     const eFrom = Math.max(minPiece, s - maxShift);
     const eTo = Math.min(across - minPiece, s + maxShift);
-    for (let e = eFrom; e <= eTo; e += step) {
-      if (Math.abs(e - s) < minShift) continue; // gần như thẳng: việc của rãnh thẳng
-      let ink = 0;
-      for (let i = 0; i < along; i += sampleStep) {
-        const c = Math.round(s + ((e - s) * i) / (along - 1));
-        const lo = Math.max(0, c - half);
-        const hi = Math.min(across, c + half + 1);
-        if (prefix[i * stride + hi] - prefix[i * stride + lo] === 0) continue;
-        if (i < cleanEnd || i >= along - cleanEnd || ++ink > budget || ink >= bestInk) {
-          ink = Infinity;
-          break;
-        }
+    for (let e = eFrom; e <= eTo; e += eCoarseStep) {
+      if (Math.abs(e - s) < minShift) continue;
+      const ink = evalCut(s, e, coarseMidStep, coarseBudget, coarseBestInk);
+      if (ink < coarseBestInk) {
+        coarseBestInk = ink;
+        coarseBest = [s, e];
       }
+    }
+  }
+  if (!coarseBest) return null;
+
+  const [cs, ce] = coarseBest;
+  const fineStep = Math.max(1, Math.floor(minGutter / 3));
+  const fineMinShift = Math.max(minGutter * 2, fineStep);
+  const sLo = Math.max(minPiece, cs - coarseStep);
+  const sHi = Math.min(across - minPiece, cs + coarseStep);
+  const eLo = Math.max(minPiece, ce - eCoarseStep);
+  const eHi = Math.min(across - minPiece, ce + eCoarseStep);
+  let best: [number, number] | null = null;
+  let bestInk = Infinity;
+
+  for (let s = sLo; s <= sHi; s += fineStep) {
+    if (!isBandClean(p0, 0, s)) continue;
+    for (let e = Math.max(eLo, s - maxShift); e <= Math.min(eHi, s + maxShift); e += fineStep) {
+      if (Math.abs(e - s) < fineMinShift) continue;
+      const ink = evalCut(s, e, sampleStep, fineBudget, bestInk);
       if (ink < bestInk) {
         bestInk = ink;
         best = [s, e];
       }
     }
   }
-  if (!best) return null;
+  if (!best) {
+    const fallbackInk = evalCut(cs, ce, sampleStep, fineBudget, Infinity);
+    if (!Number.isFinite(fallbackInk)) return null;
+    best = coarseBest;
+    bestInk = fallbackInk;
+  }
+
   const [s, e] = best;
   return axis === 'rows'
     ? { a: { x: r.x0, y: r.y0 + s }, b: { x: r.x1, y: r.y0 + e }, ink: bestInk }
@@ -574,6 +844,288 @@ const rectPolygon = (r: Region): Pt[] => [
   { x: r.x0, y: r.y1 },
 ];
 
+function polygonArea(poly: Pt[]): number {
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    area += a.x * b.y - b.x * a.y;
+  }
+  return Math.abs(area) * 0.5;
+}
+
+/** Loại bỏ đỉnh trùng lặp hoặc thẳng hàng sau khi cắt đa giác theo biên ảnh. */
+function dedupePolygon(pts: Pt[]): Pt[] {
+  const unique: Pt[] = [];
+  for (const p of pts) {
+    const prev = unique[unique.length - 1];
+    if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 1e-3) unique.push(p);
+  }
+  if (
+    unique.length > 1 &&
+    Math.hypot(
+      unique[0].x - unique[unique.length - 1].x,
+      unique[0].y - unique[unique.length - 1].y,
+    ) <= 1e-3
+  ) {
+    unique.pop();
+  }
+  if (unique.length <= 3) return unique;
+  const clean: Pt[] = [];
+  for (let i = 0; i < unique.length; i++) {
+    const a = unique[(i - 1 + unique.length) % unique.length];
+    const b = unique[i];
+    const c = unique[(i + 1) % unique.length];
+    const len = Math.hypot(c.x - a.x, c.y - a.y);
+    const cross = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+    if (len > 1e-3 && cross / len > 1e-3) clean.push(b);
+  }
+  return clean.length >= 3 ? clean : unique;
+}
+
+function clipToBounds(pts: Pt[], width: number, height: number): Pt[] {
+  let out = clipPolygon(pts, (p) => -p.x);
+  out = clipPolygon(out, (p) => p.x - width);
+  out = clipPolygon(out, (p) => -p.y);
+  out = clipPolygon(out, (p) => p.y - height);
+  return dedupePolygon(out);
+}
+
+/** Chấp nhận kết quả bóc viền bao ngoài khi các khung con phủ phần lớn vùng inner hoặc có viền/cắt chéo rõ ràng. */
+function isAcceptedInnerSplit(
+  mask: Uint8Array,
+  width: number,
+  inner: Region,
+  children: Array<{ r: Region; poly: Pt[] | null }>,
+  minPanelW: number,
+  minPanelH: number,
+): boolean {
+  if (children.length < 2) return false;
+  if (children.every((c) => innerOfBox(mask, width, c.r) !== null)) return true;
+
+  const innerArea = (inner.x1 - inner.x0) * (inner.y1 - inner.y0);
+  if (innerArea <= 0) return false;
+
+  let coveredArea = 0;
+  let validCount = 0;
+  let hasStandardPanel = false;
+  let hasFrameEvidence = false;
+
+  for (const c of children) {
+    const cw = c.r.x1 - c.r.x0;
+    const ch = c.r.y1 - c.r.y0;
+    const boxed = innerOfBox(mask, width, c.r) !== null;
+    if ((cw >= minPanelW && ch >= minPanelH) || boxed) validCount++;
+    if (cw >= minPanelW * 2 && ch >= minPanelH * 2) hasStandardPanel = true;
+    if (boxed || c.poly !== null) hasFrameEvidence = true;
+    coveredArea += c.poly && c.poly.length >= 3 ? polygonArea(c.poly) : cw * ch;
+  }
+
+  if (validCount < 2 || !hasStandardPanel) return false;
+  const coverage = coveredArea / innerArea;
+  return coverage >= 0.5 || (hasFrameEvidence && coverage >= 0.35);
+}
+
+/**
+ * Tìm các đoạn sáng tách biệt bởi rãnh đen dày >= minGutter (mật độ tối >= ~88% cross).
+ */
+function findDarkSegments(
+  brightMask: Uint8Array,
+  width: number,
+  r: Region,
+  axis: Axis,
+  minGutter: number,
+  minSegment: number,
+): Array<[number, number]> {
+  const counts = project(brightMask, width, r, axis);
+  const { framed } = framedEnds(brightMask, width, r, axis);
+  const len = counts.length;
+  const cross = axis === 'rows' ? r.x1 - r.x0 : r.y1 - r.y0;
+  const strictBrightTol = Math.floor(cross * STRICT_GUTTER_NOISE);
+  const looseBrightTol = Math.max(1, Math.floor(cross * DARK_GUTTER_BRIGHT_TOL));
+
+  const isDarkGutterLine = (k: number) =>
+    counts[k] <= strictBrightTol || (!framed[k] && counts[k] <= looseBrightTol);
+
+  const segments: Array<[number, number]> = [];
+  let segStart = 0;
+  let i = 0;
+  while (i < len) {
+    if (!isDarkGutterLine(i)) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < len && isDarkGutterLine(j)) j++;
+
+    let cleanRun = 0;
+    let separated = false;
+    for (let k = i; k < j && !separated; k++) {
+      cleanRun = counts[k] <= strictBrightTol ? cleanRun + 1 : 0;
+      if (cleanRun >= minGutter) separated = true;
+    }
+    if (i === 0 && separated) {
+      segStart = j;
+    } else if (j === len && separated) {
+      segments.push([segStart, i]);
+      segStart = len;
+    } else if (i === 0 || j === len) {
+      // Giữ phần sát mép nếu chưa tạo thành rãnh đen phân tách hoàn chỉnh.
+    } else if (j - i >= minGutter && i > segStart) {
+      segments.push([segStart, i]);
+      segStart = j;
+    }
+    i = j;
+  }
+  if (segStart < len) segments.push([segStart, len]);
+  return segments.filter(([s, e]) => e - s >= minSegment);
+}
+
+/** Chế độ dự phòng cho trang hồi tưởng rãnh đen: tách các vùng sáng và kiểm chứng có nét vẽ bên trong. */
+function detectDarkGutterLeaves(
+  lum: Uint8Array,
+  inkMask: Uint8Array,
+  width: number,
+  height: number,
+  angle: number,
+  rtl: boolean,
+  minGutter: number,
+  minPanelW: number,
+  minPanelH: number,
+): Array<{ r: Region; poly: Pt[] | null }> {
+  const rawBright = buildBrightMask(lum, width, height);
+  const brightMask = angle ? rotateMask(rawBright, width, height, angle) : rawBright;
+  const minBrightW = Math.max(6, Math.round(minPanelW * DARK_PANEL_MIN_FACTOR));
+  const minBrightH = Math.max(6, Math.round(minPanelH * DARK_PANEL_MIN_FACTOR));
+  const leaves: Array<{ r: Region; poly: Pt[] | null }> = [];
+
+  const visitDark = (region: Region, depth: number) => {
+    const r = trimRegion(brightMask, width, region);
+    if (!r) return;
+    if (r.x1 - r.x0 < minBrightW || r.y1 - r.y0 < minBrightH) return;
+
+    if (depth < MAX_DEPTH) {
+      for (const axis of ['rows', 'cols'] as const) {
+        const minSeg = axis === 'rows' ? minBrightH : minBrightW;
+        const segments = findDarkSegments(brightMask, width, r, axis, minGutter, minSeg);
+        const length = axis === 'rows' ? r.y1 - r.y0 : r.x1 - r.x0;
+        if (!(segments.length >= 2 || (segments.length === 1 && isShrunk(segments[0], length)))) {
+          continue;
+        }
+        const ordered = axis === 'cols' && rtl ? [...segments].reverse() : segments;
+        for (const [s, e] of ordered) {
+          const child =
+            axis === 'rows'
+              ? { ...r, y0: r.y0 + s, y1: r.y0 + e }
+              : { ...r, x0: r.x0 + s, x1: r.x0 + e };
+          visitDark(child, depth + 1);
+        }
+        return;
+      }
+    }
+    leaves.push({ r, poly: null });
+  };
+
+  visitDark({ x0: 0, y0: 0, x1: width, y1: height }, 0);
+  if (leaves.length < 2) return [];
+
+  const valid = leaves.filter(({ r }) => {
+    const cw = r.x1 - r.x0;
+    const ch = r.y1 - r.y0;
+    if (cw < minBrightW || ch < minBrightH) return false;
+    let brightPixels = 0;
+    for (let y = r.y0; y < r.y1; y++) {
+      const row = y * width;
+      for (let x = r.x0; x < r.x1; x++) brightPixels += brightMask[row + x];
+    }
+    if (brightPixels < cw * ch * DARK_PANEL_MIN_BRIGHT_RATIO) return false;
+
+    const insetX = Math.min(Math.floor(cw / 6), Math.max(3, Math.round(cw * 0.05)));
+    const insetY = Math.min(Math.floor(ch / 6), Math.max(3, Math.round(ch * 0.05)));
+    let interiorInk = 0;
+    for (let y = r.y0 + insetY; y < r.y1 - insetY; y++) {
+      const row = y * width;
+      for (let x = r.x0 + insetX; x < r.x1 - insetX; x++) interiorInk += inkMask[row + x];
+    }
+    return interiorInk >= 4;
+  });
+
+  if (valid.length < 2) return [];
+  const totalArea = valid.reduce((sum, { r }) => sum + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
+  return totalArea >= width * height * DARK_PANEL_MIN_COVERAGE ? valid : [];
+}
+
+function leavesToBoxes(
+  leaves: Array<{ r: Region; poly: Pt[] | null }>,
+  width: number,
+  height: number,
+  angle: number,
+  pad: number,
+): DetectedBox[] {
+  const round4 = (v: number) => Number(v.toFixed(4));
+  const boxes: DetectedBox[] = [];
+  for (const { r, poly } of leaves) {
+    // Nới tối đa pad px trong giới hạn ảnh; cắt đa giác theo [0, width] × [0, height] để giữ đúng hình học.
+    const padded = {
+      x0: Math.max(0, r.x0 - pad),
+      y0: Math.max(0, r.y0 - pad),
+      x1: Math.min(width, r.x1 + pad),
+      y1: Math.min(height, r.y1 + pad),
+    };
+    if (padded.x1 <= padded.x0 || padded.y1 <= padded.y0) continue;
+
+    let shape = rectPolygon(padded);
+    if (poly) {
+      let clipped = poly;
+      clipped = clipPolygon(clipped, (p) => padded.x0 - p.x);
+      clipped = clipPolygon(clipped, (p) => p.x - padded.x1);
+      clipped = clipPolygon(clipped, (p) => padded.y0 - p.y);
+      clipped = clipPolygon(clipped, (p) => p.y - padded.y1);
+      if (clipped.length >= 3) shape = clipped;
+    }
+
+    const rotatedPts = angle ? shape.map((p) => toSource(p.x, p.y, width, height, angle)) : shape;
+    const clippedPts = clipToBounds(rotatedPts, width, height);
+    if (clippedPts.length < 3) continue;
+
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const p of clippedPts) {
+      if (p.x < x0) x0 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.x > x1) x1 = p.x;
+      if (p.y > y1) y1 = p.y;
+    }
+    x0 = Math.max(0, x0);
+    y0 = Math.max(0, y0);
+    x1 = Math.min(width, x1);
+    y1 = Math.min(height, y1);
+    if (x1 <= x0 || y1 <= y0) continue;
+
+    const nx = round4(x0 / width);
+    const ny = round4(y0 / height);
+    const box: DetectedBox = {
+      x: nx,
+      y: ny,
+      w: round4(Math.min(1 - nx, (x1 - x0) / width)),
+      h: round4(Math.min(1 - ny, (y1 - y0) / height)),
+    };
+    if (poly || angle !== 0) {
+      const corners = clippedPts.map((p) => ({
+        x: round4(Math.min(1, Math.max(0, (p.x - x0) / (x1 - x0)))),
+        y: round4(Math.min(1, Math.max(0, (p.y - y0) / (y1 - y0)))),
+      }));
+      // Mọi đỉnh sát góc hộp → thực chất là hình chữ nhật, không cần corners.
+      const nearCorner = (c: Pt) => (c.x <= 0.03 || c.x >= 0.97) && (c.y <= 0.03 || c.y >= 0.97);
+      if (!corners.every(nearCorner)) box.corners = corners;
+    }
+    boxes.push(box);
+  }
+  return boxes;
+}
+
 /**
  * Lõi thuần (không cần canvas): nhận ảnh độ sáng, trả về các khung đã chuẩn hoá 0..1
  * theo thứ tự đọc. Trả về mảng rỗng nếu ảnh trống hoặc gần như toàn mực.
@@ -588,11 +1140,21 @@ export function detectPanelsFromLuminance(
   const rawMask = buildInkMask(lum, width, height);
   let inkCount = 0;
   for (let i = 0; i < rawMask.length; i++) inkCount += rawMask[i];
-  if (inkCount === 0 || inkCount > rawMask.length * 0.85) return [];
+
+  let darkCount = 0;
+  for (let i = 0; i < lum.length; i++) if (lum[i] < DARK_GUTTER_LUM) darkCount++;
+  const darkRatio = darkCount / lum.length;
+
+  if (inkCount === 0) return [];
+  if (inkCount > rawMask.length * DARK_GUTTER_MAX_RATIO && darkRatio > DARK_GUTTER_MAX_RATIO) {
+    return [];
+  }
+
   // Ảnh scan/chụp hơi nghiêng làm rãnh chéo đi: xoay thẳng trước khi tìm rãnh.
   const angle = estimateSkew(rawMask, width, height, inkCount);
   const mask = angle ? rotateMask(rawMask, width, height, angle) : rawMask;
-  const rtl = (options.readingDirection ?? 'rtl') === 'rtl';
+  const direction = options.readingDirection ?? 'rtl';
+  const rtl = direction === 'rtl';
   const minGutter = Math.max(3, Math.round(Math.min(width, height) * MIN_GUTTER_RATIO));
   const minPanelW = Math.max(4, Math.round(width * MIN_PANEL_RATIO));
   const minPanelH = Math.max(4, Math.round(height * MIN_PANEL_RATIO));
@@ -631,8 +1193,6 @@ export function detectPanelsFromLuminance(
       // "ít nét vắt qua" có thể là viền chéo của hai khung cắt xéo: khi có rãnh chéo sạch hẳn,
       // dùng rãnh chéo.
       for (const axis of ['rows', 'cols'] as const) {
-        // Trong mảnh đã cắt chéo, cạnh hộp không còn là viền khung nên phép thử "hai đầu chạm
-        // viền" vô nghĩa: chỉ nhận rãnh sạch hẳn.
         const { segments, loose } = findSegments(
           m,
           width,
@@ -640,7 +1200,8 @@ export function detectPanelsFromLuminance(
           axis,
           minGutter,
           minPiece(axis),
-          poly === null,
+          true,
+          poly,
         );
         const length = axis === 'rows' ? r.y1 - r.y0 : r.x1 - r.x0;
         if (!(segments.length >= 2 || (segments.length === 1 && isShrunk(segments[0], length))))
@@ -670,58 +1231,46 @@ export function detectPanelsFromLuminance(
         return;
       }
     }
-    // Không có rãnh: nếu đây là một khung viền bao nhiều khung con (viền trang, mép tờ giấy),
-    // bóc viền và tách bên trong; chỉ nhận khi mọi khung con đều có viền riêng.
+    // Không có rãnh: nếu đây là khung viền bao nhiều khung con, bóc viền và tách bên trong.
     if (depth < MAX_DEPTH) {
       const inner = innerOfBox(m, width, r);
       if (inner) {
         const before = leaves.length;
         visit(inner, depth + 1, m, poly);
         const children = leaves.slice(before);
-        if (children.length >= 2 && children.every((c) => innerOfBox(m, width, c.r))) return;
+        if (isAcceptedInnerSplit(m, width, inner, children, minPanelW, minPanelH)) return;
         leaves.length = before;
       }
     }
     leaves.push({ r, poly });
   };
 
-  visit({ x0: 0, y0: 0, x1: width, y1: height }, 0, mask, null);
+  if (inkCount <= rawMask.length * 0.85) {
+    visit({ x0: 0, y0: 0, x1: width, y1: height }, 0, mask, null);
+  }
 
-  const round4 = (v: number) => Number(v.toFixed(4));
-  return leaves.map(({ r, poly }) => {
-    // Nới 1px để giữ trọn nét khung khi cắt; đưa các đỉnh về ảnh gốc (bỏ xoay) rồi lấy khung bao.
-    const padded = { x0: r.x0 - 1, y0: r.y0 - 1, x1: r.x1 + 1, y1: r.y1 + 1 };
-    let shape = rectPolygon(padded);
-    if (poly) {
-      let clipped = poly;
-      clipped = clipPolygon(clipped, (p) => padded.x0 - p.x);
-      clipped = clipPolygon(clipped, (p) => p.x - padded.x1);
-      clipped = clipPolygon(clipped, (p) => padded.y0 - p.y);
-      clipped = clipPolygon(clipped, (p) => p.y - padded.y1);
-      if (clipped.length >= 3) shape = clipped;
+  if (
+    leaves.length <= 1 &&
+    darkRatio >= DARK_GUTTER_MIN_RATIO &&
+    darkRatio <= DARK_GUTTER_MAX_RATIO
+  ) {
+    const darkLeaves = detectDarkGutterLeaves(
+      lum,
+      mask,
+      width,
+      height,
+      angle,
+      rtl,
+      minGutter,
+      minPanelW,
+      minPanelH,
+    );
+    if (darkLeaves.length >= 2) {
+      return leavesToBoxes(darkLeaves, width, height, angle, 0);
     }
-    const pts = shape.map((p) => toSource(p.x, p.y, width, height, angle));
-    const x0 = Math.max(0, Math.min(...pts.map((p) => p.x)));
-    const y0 = Math.max(0, Math.min(...pts.map((p) => p.y)));
-    const x1 = Math.min(width, Math.max(...pts.map((p) => p.x)));
-    const y1 = Math.min(height, Math.max(...pts.map((p) => p.y)));
-    const box: DetectedBox = {
-      x: round4(x0 / width),
-      y: round4(y0 / height),
-      w: round4((x1 - x0) / width),
-      h: round4((y1 - y0) / height),
-    };
-    if ((poly || angle !== 0) && x1 > x0 && y1 > y0) {
-      const corners = pts.map((p) => ({
-        x: round4(Math.min(1, Math.max(0, (p.x - x0) / (x1 - x0)))),
-        y: round4(Math.min(1, Math.max(0, (p.y - y0) / (y1 - y0)))),
-      }));
-      // Mọi đỉnh sát góc hộp → thực chất là hình chữ nhật, không cần corners.
-      const nearCorner = (c: Pt) => (c.x <= 0.03 || c.x >= 0.97) && (c.y <= 0.03 || c.y >= 0.97);
-      if (!corners.every(nearCorner)) box.corners = corners;
-    }
-    return box;
-  });
+  }
+
+  return leavesToBoxes(leaves, width, height, angle, 1);
 }
 
 /** Một đoạn duy nhất nhưng ngắn hơn vùng: đã bỏ được nhiễu, cần xét lại phần còn lại. */

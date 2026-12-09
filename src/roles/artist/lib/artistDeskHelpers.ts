@@ -1,29 +1,39 @@
 import { translate } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
+import type { ChapterDto } from '@/services/chapter.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { FocusStageItem } from '@/app/FocusWorkspaceLayout';
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getArtistStageKind } from '../utils/artistStage';
+import { mapBibleCategory } from '@/shared/lib/bibleColoring';
+export { mapBibleCategory };
+
+export { getDeterministicColor } from '@/shared/features/lettering/deskScript';
 import type { PageStage } from '../components/desk/ArtistPageSidebar';
 
-const CHARACTER_COLORS = [
-  '#F97316',
-  '#06B6D4',
-  '#8B5CF6',
-  '#10B981',
-  '#E11D48',
-  '#D97706',
-  '#2563EB',
-];
+export const getArtistChapterBlockKey = (chapter: ChapterDto): string | null => {
+  const status = String(chapter.status);
+  if (status === 'PreProduction' || status === '1') return 'chapterSelection.blockPreProduction';
+  if (!chapter.isScriptFrozen) return 'chapterSelection.blockNotFrozen';
+  return null;
+};
 
 export const DEFAULT_ARTIST_STAGES: FocusStageItem[] = [
   { id: 'stage-pencil', label: 'Pencil', key: 'pencil' },
   { id: 'stage-ink', label: 'Ink', key: 'ink' },
-  { id: 'stage-letter', label: 'Letter', key: 'lettering' },
 ];
 
-export function buildArtistFocusStages(stages: PipelineStageDto[]): FocusStageItem[] {
+const DEFAULT_LETTER_STAGE: FocusStageItem = {
+  id: 'stage-letter',
+  label: 'Letter',
+  key: 'lettering',
+};
+
+export function buildArtistFocusStages(
+  stages: PipelineStageDto[],
+  includeLettering = false,
+): FocusStageItem[] {
   const enabled = [...stages]
     .filter((stage) => stage.isEnabled !== false)
     .sort((a, b) => a.stageOrder - b.stageOrder);
@@ -32,20 +42,25 @@ export function buildArtistFocusStages(stages: PipelineStageDto[]): FocusStageIt
   const pencil = find('pencil');
   const ink = find('ink');
   const color = find('color');
-  const lettering =
-    find('lettering') ||
-    enabled.find((stage) => {
-      const name = stage.name.toLowerCase();
-      return (
-        stageKindOf(stage.name) === 'letter' || name.includes('dialogue') || name.includes('thoại')
-      );
-    });
+  const lettering = includeLettering
+    ? find('lettering') ||
+      enabled.find((stage) => {
+        const name = stage.name.toLowerCase();
+        return (
+          stageKindOf(stage.name) === 'letter' ||
+          name.includes('dialogue') ||
+          name.includes('thoại')
+        );
+      })
+    : undefined;
 
   return [
     { id: pencil?.id || 'stage-pencil', label: 'Pencil', key: 'pencil' },
     { id: ink?.id || 'stage-ink', label: 'Ink', key: 'ink' },
     ...(color ? [{ id: color.id, label: 'Color', key: 'color' }] : []),
-    { id: lettering?.id || 'stage-letter', label: 'Letter', key: 'lettering' },
+    ...(includeLettering
+      ? [{ ...DEFAULT_LETTER_STAGE, id: lettering?.id || DEFAULT_LETTER_STAGE.id }]
+      : []),
   ];
 }
 
@@ -91,27 +106,6 @@ export function resolveStageKey(stage: Pick<PipelineStageDto, 'name' | 'slug'>):
   if (boardKind === 'letter') return 'lettering';
   if (boardKind === 'color') return 'ink';
   return 'pencil';
-}
-
-export function getDeterministicColor(key: string): string {
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 31 + key.charCodeAt(i)) | 0;
-  }
-  return CHARACTER_COLORS[Math.abs(hash) % CHARACTER_COLORS.length];
-}
-
-// Backend serialises BibleCategory either as its name or its numeric enum value.
-export function mapBibleCategory(cat: string | number): 'character' | 'location' | 'lore' {
-  if (typeof cat === 'string') {
-    const s = cat.toLowerCase();
-    if (s.includes('char')) return 'character';
-    if (s.includes('loc')) return 'location';
-    return 'lore';
-  }
-  if (cat === 0 || cat === 1) return 'character';
-  if (cat === 2) return 'location';
-  return 'lore';
 }
 
 export function getBibleCategoryTag(cat: string | number, subtitle?: string | null): string {
@@ -191,4 +185,37 @@ export function extractBibleVisualDetails(entry: BibleEntryDto): {
   }
 
   return { visualNotes: notes, gallery };
+}
+
+export interface PageMissingPanelInfo {
+  isMissing: boolean;
+  noPanels: boolean;
+  missingCount: number;
+}
+
+/**
+ * Checks whether a page has panels and artwork for every panel in stages that require complete artwork.
+ */
+export function getPageMissingPanelInfo(
+  pageId: string | null | undefined,
+  stageKey: string | undefined,
+  panelsByPageId: Record<string, Array<{ id: string }>>,
+  panelArtworksByPageId: Record<string, Record<string, unknown>>,
+): PageMissingPanelInfo {
+  const requiresCompletePageArtwork =
+    stageKey === 'pencil' || stageKey === 'ink' || stageKey === 'color';
+  if (!requiresCompletePageArtwork || !pageId) {
+    return { isMissing: false, noPanels: false, missingCount: 0 };
+  }
+  const pagePanels = panelsByPageId[pageId] ?? [];
+  if (pagePanels.length === 0) {
+    return { isMissing: true, noPanels: true, missingCount: 0 };
+  }
+  const pageArtworks = panelArtworksByPageId[pageId] ?? {};
+  const missingCount = pagePanels.filter((panel) => !pageArtworks[panel.id]).length;
+  return {
+    isMissing: missingCount > 0,
+    noPanels: false,
+    missingCount,
+  };
 }

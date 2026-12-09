@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StudioPlansCard } from './StudioPlansCard';
@@ -20,9 +20,12 @@ const catalog = (plans: AdminStudioPlansDto['plans'] = []): AdminStudioPlansDto 
   maxPriceVnd: 50_000_000,
   nameMaxLength: 80,
   descriptionMaxLength: 500,
+  maxStudiosLimit: 100,
 });
-const STARTER = {
+const STARTER: AdminStudioPlansDto['plans'][number] = {
   id: 'p1',
+  kind: 'OpenStudio',
+  maxStudios: 3,
   name: 'Khởi đầu',
   description: null,
   priceVnd: 199_000,
@@ -34,6 +37,23 @@ const STARTER = {
   purchaseCount: 3,
   updatedAt: '2026-11-28T10:00:00Z',
   changedByName: 'Ada',
+};
+const FREE: AdminStudioPlansDto['plans'][number] = {
+  ...STARTER,
+  id: 'p0',
+  name: 'Miễn phí',
+  priceVnd: 0,
+  maxStudios: 1,
+  purchaseCount: 7,
+};
+const COMBO: AdminStudioPlansDto['plans'][number] = {
+  ...STARTER,
+  id: 't1',
+  kind: 'TopUp',
+  maxStudios: null,
+  name: 'Combo',
+  priceVnd: 50_000,
+  purchaseCount: 0,
 };
 
 const renderCard = () => {
@@ -59,7 +79,75 @@ describe('StudioPlansCard', () => {
     expect(await screen.findByText('Khởi đầu')).toBeInTheDocument();
     expect(screen.getByText('5 GB')).toBeInTheDocument();
     expect(screen.getByText('Đang bán')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('3 Studio')).toBeInTheDocument();
+  });
+
+  it('splits open Studio and top-up plans, showing free price and claim count', async () => {
+    vi.mocked(adminService.getStudioPlans).mockResolvedValue(catalog([FREE, COMBO]));
+    renderCard();
+
+    await screen.findByText('Combo');
+    const openSection = screen.getByRole('heading', { name: 'Gói mở Studio' }).closest('section')!;
+    const topUpSection = screen.getByRole('heading', { name: 'Gói mua thêm' }).closest('section')!;
+    expect(within(openSection).getByText('Miễn phí', { selector: 'td' })).toBeInTheDocument();
+    expect(within(openSection).getByText('7')).toBeInTheDocument();
+    expect(within(openSection).queryByText('Combo')).not.toBeInTheDocument();
+    expect(within(topUpSection).getByText('Combo')).toBeInTheDocument();
+    expect(
+      within(topUpSection).queryByText(/Studio$/, { selector: 'div' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('creates a free open Studio plan with a studio count', async () => {
+    vi.mocked(adminService.getStudioPlans).mockResolvedValue(catalog());
+    vi.mocked(adminService.saveStudioPlan).mockResolvedValue(catalog([FREE]));
+    renderCard();
+
+    await screen.findByText('Chưa có gói mở Studio');
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói mở Studio' }));
+    fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Miễn phí' } });
+    fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText(/Số Studio tối đa/), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), {
+      target: { value: '0.2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
+
+    await waitFor(() =>
+      expect(adminService.saveStudioPlan).toHaveBeenCalledWith(
+        null,
+        expect.objectContaining({
+          kind: 'OpenStudio',
+          priceVnd: 0,
+          maxStudios: 1,
+          aiTokens: 200_000,
+        }),
+      ),
+    );
+  });
+
+  it('rejects a free top-up plan and sends no studio count for top-ups', async () => {
+    vi.mocked(adminService.getStudioPlans).mockResolvedValue(catalog());
+    vi.mocked(adminService.saveStudioPlan).mockResolvedValue(catalog([COMBO]));
+    renderCard();
+
+    await screen.findByText('Chưa có gói mua thêm');
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói mua thêm' }));
+    expect(screen.queryByLabelText(/Số Studio tối đa/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Combo' } });
+    fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Lưu trữ (GB)'), { target: { value: '3' } });
+    expect(screen.getByRole('button', { name: 'Lưu gói' })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '50000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
+
+    await waitFor(() =>
+      expect(adminService.saveStudioPlan).toHaveBeenCalledWith(
+        null,
+        expect.objectContaining({ kind: 'TopUp', priceVnd: 50_000, maxStudios: null }),
+      ),
+    );
   });
 
   it('creates a plan converting GB and million tokens to raw units', async () => {
@@ -67,17 +155,21 @@ describe('StudioPlansCard', () => {
     vi.mocked(adminService.saveStudioPlan).mockResolvedValue(catalog([STARTER]));
     const { onSaved } = renderCard();
 
-    await screen.findByText('Chưa có gói nào');
-    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói' }));
+    await screen.findByText('Chưa có gói mở Studio');
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói mở Studio' }));
     fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Studio' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '499000' } });
     fireEvent.change(screen.getByLabelText('Lưu trữ (GB)'), { target: { value: '20' } });
-    fireEvent.change(screen.getByLabelText('Token AI (triệu)'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), {
+      target: { value: '5' },
+    });
     fireEvent.click(screen.getByLabelText('Đánh dấu Phổ biến'));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
 
     await waitFor(() =>
       expect(adminService.saveStudioPlan).toHaveBeenCalledWith(null, {
+        kind: 'OpenStudio',
+        maxStudios: 1,
         name: 'Studio',
         description: null,
         priceVnd: 499_000,
@@ -95,8 +187,8 @@ describe('StudioPlansCard', () => {
     vi.mocked(adminService.getStudioPlans).mockResolvedValue(catalog());
     renderCard();
 
-    await screen.findByText('Chưa có gói nào');
-    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói' }));
+    await screen.findByText('Chưa có gói mở Studio');
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói mở Studio' }));
     fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Rỗng' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '10000' } });
     fireEvent.change(screen.getByLabelText('Lưu trữ (GB)'), { target: { value: '0' } });
@@ -111,7 +203,7 @@ describe('StudioPlansCard', () => {
     renderCard();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Sửa' }));
-    expect(screen.getByText(/đã bán 3 lần/)).toBeInTheDocument();
+    expect(screen.getByText(/đã có 3 lượt mua/)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Đang bán'));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
 

@@ -185,4 +185,56 @@ describe('panelService', () => {
     await expect(fallback).rejects.toThrow('Phần này thuộc việc của người khác / đang chờ duyệt');
     await expect(fallback).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
+
+  it('splitArtwork giữ tương thích 3 tham số cũ và gửi đúng readingDirection cho OpenCV Backend', async () => {
+    const splitResponse = {
+      width: 1200,
+      height: 1800,
+      panels: [{ order: 1, bbox: [0, 0, 1200, 900] }],
+      bubbles: [],
+    };
+    const file = new File(['png'], 'sketch.png', { type: 'image/png' });
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
+    const legacyRes = await panelService.splitArtwork('page-1', file, true);
+    expect(legacyRes).toEqual(splitResponse);
+    const legacyCall = vi.mocked(axiosClient.post).mock.calls[0];
+    expect(legacyCall[0]).toBe('/pages/page-1/split-artwork');
+    const legacyForm = legacyCall[1] as FormData;
+    expect(legacyForm.get('file')).toBe(file);
+    expect(legacyForm.get('rightToLeft')).toBe('true');
+    expect(legacyForm.get('readingDirection')).toBeNull();
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
+    await panelService.splitArtwork('page-1', file, false, 'vertical');
+    const verticalForm = vi.mocked(axiosClient.post).mock.calls[1][1] as FormData;
+    expect(verticalForm.get('rightToLeft')).toBeNull();
+    expect(verticalForm.get('readingDirection')).toBe('Vertical');
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
+    await panelService.splitArtwork('page-1', file, false, 'ltr');
+    const ltrForm = vi.mocked(axiosClient.post).mock.calls[2][1] as FormData;
+    expect(ltrForm.get('readingDirection')).toBe('LeftToRight');
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
+    await panelService.splitArtwork('page-1', file, true, 'rtl');
+    const rtlForm = vi.mocked(axiosClient.post).mock.calls[3][1] as FormData;
+    expect(rtlForm.get('rightToLeft')).toBe('true');
+    expect(rtlForm.get('readingDirection')).toBe('RightToLeft');
+  });
+
+  it('splitArtwork chuẩn hoá lỗi 503 khi dịch vụ tách khung không sẵn sàng', async () => {
+    const file = new File(['png'], 'sketch.png', { type: 'image/png' });
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 503,
+        data: { code: 'PANEL_SPLITTER_UNAVAILABLE' },
+      },
+    });
+
+    await expect(panelService.splitArtwork('page-1', file, true, 'rtl')).rejects.toMatchObject({
+      code: 'PANEL_SPLITTER_UNAVAILABLE',
+      status: 503,
+    });
+  });
 });

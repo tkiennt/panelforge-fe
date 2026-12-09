@@ -7,6 +7,7 @@ import { AdminDashboard } from './AdminDashboard';
 
 vi.mock('@/services/admin.service', () => ({
   adminService: {
+    getAuditLogs: vi.fn().mockResolvedValue({ items: [], totalCount: 0 }),
     getEmailHealth: vi.fn().mockResolvedValue({ status: 'OK' }),
     getSystemStats: vi.fn().mockResolvedValue({
       totalUsers: 10,
@@ -36,7 +37,8 @@ vi.mock('@/services/quota.service', async (importOriginal) => ({
   },
 }));
 
-vi.mock('@/services/payment.service', () => ({
+vi.mock('@/services/payment.service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/payment.service')>()),
   monetizationService: {
     getReaderStats: vi.fn().mockResolvedValue({
       workspaceId: 'ws-1',
@@ -87,7 +89,7 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
 
   it('hiển thị Thống kê độc giả khi URL có ?tab=analytics (Row #13)', async () => {
     renderAt('/admin?tab=analytics');
-    expect(await screen.findByText('Lượt đọc bộ truyện')).toBeInTheDocument();
+    expect(await screen.findByText('Độc giả & doanh thu (360°)')).toBeInTheDocument();
   });
 
   it('Cần xử lý: yêu cầu chờ duyệt dẫn tới Tài nguyên › Yêu cầu', async () => {
@@ -114,5 +116,12 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(shortcut).toBeDefined();
     fireEvent.click(shortcut!);
     expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=users');
+  });
+
+  it('link cũ ?userEmail= vẫn lọc nhật ký nhưng email bị xoá khỏi URL (TASK-63)', async () => {
+    renderAt('/admin?tab=audit&userEmail=artist%40studio.com');
+    expect(await screen.findByDisplayValue('artist@studio.com')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=audit');
+    expect(screen.getByTestId('location')).not.toHaveTextContent('userEmail');
   });
 });

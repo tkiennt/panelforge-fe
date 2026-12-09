@@ -1,7 +1,14 @@
+import { workNotificationCopy } from '@/shared/lib/workDisplay';
 // Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { notificationService } from '@/services/notification.service';
+import {
+  CONNECTED_POLL_INTERVAL_MS,
+  DISCONNECTED_POLL_INTERVAL_MS,
+  notificationHubService,
+} from '@/services/notificationHub.service';
 import { workspaceService } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
 import type { NotificationDto } from '@/types';
@@ -10,10 +17,10 @@ import { getNotificationBadge, resolveNotificationTargetPath } from './notificat
 import '@/styles/modules/lucian/lucian-074.css';
 
 interface NotificationBellProps {
-  workspaceId?: string;
-  seriesId?: string;
-  /** Chu kỳ hỏi Backend (BE chưa đẩy realtime nên dùng polling). Mặc định 30 giây. */
+  /** Chu kỳ polling dự phòng khi mất kết nối SignalR. Mặc định 30 giây. */
   pollIntervalMs?: number;
+  /** Chu kỳ polling dự phòng khi SignalR đang kết nối. Mặc định 90 giây (60–120s). */
+  connectedPollIntervalMs?: number;
 }
 
 const KNOWN_NOTIFICATION_TYPES = new Set<string>([
@@ -25,6 +32,7 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'AssignmentChangesRequested',
   'ChangeRequestResolved',
   'ChangeRequestReopened',
+  'ChangeRequestObjected',
   'ChapterReadyForPublication',
   'ChapterReopened',
   'ChapterPublished',
@@ -36,12 +44,19 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'ExportCompleted',
   'ExportFailed',
   'ChapterHandedOff',
+  'EditionSentBack',
   'ScriptCommentAdded',
   'PageCommentAdded',
   'PageCommentResolved',
   'PageCommentReopened',
   'ConceptCommentAdded',
   'ConceptCommentReplied',
+  'BibleConceptSubmitted',
+  'BibleConceptReworkRequested',
+  'BibleCanonLocked',
+  'BibleDesignAssigned',
+  'ReworkLoopWarning',
+  'BibleChangeAffectsChapters',
   'AiRunCompleted',
   'AiRunFailed',
   'AiRunWaitingForHuman',
@@ -51,14 +66,13 @@ type PendingInvitation = Awaited<ReturnType<typeof workspaceService.getPendingIn
 
 /**
  * Chuông thông báo chuẩn Lucian UX/UI Element #074 kết hợp logic Backend thực tế (UC-14).
- * Cung cấp animation rung động lực học khi có tin mới, badge đếm co giãn spring, popover có tab và đánh dấu đã đọc mượt mà.
+ * Nghe SignalR `/api/hubs/notifications` (sự kiện NotificationsChanged) và giữ polling dự phòng thích ứng.
  */
 export const NotificationBell: React.FC<NotificationBellProps> = ({
-  workspaceId,
-  seriesId,
-  pollIntervalMs = 30_000,
+  pollIntervalMs = DISCONNECTED_POLL_INTERVAL_MS,
+  connectedPollIntervalMs = CONNECTED_POLL_INTERVAL_MS,
 }) => {
-  const { t } = useTranslation('collaboration');
+  const { t, lang } = useTranslation('collaboration');
   const navigate = useNavigate();
   const rootRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
@@ -70,6 +84,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const [unreadCount, setUnreadCount] = useState(0);
   const [activeTab, setActiveTab] = useState<'all' | 'unread'>('all');
   const [isRinging, setIsRinging] = useState(false);
+  const [hubConnected, setHubConnected] = useState<boolean>(() =>
+    notificationHubService.isConnected(),
+  );
 
   const prevCountRef = useRef(0);
 
@@ -95,11 +112,19 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
   useEffect(() => {
     void refresh();
+    return notificationHubService.subscribe(() => void refresh(), setHubConnected);
+  }, [refresh]);
+
+  useEffect(() => {
+    const intervalMs = hubConnected ? connectedPollIntervalMs : pollIntervalMs;
     const timer = window.setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, pollIntervalMs);
+      if (!document.hidden) {
+        if (!hubConnected) notificationHubService.ensureConnected();
+        void refresh();
+      }
+    }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [refresh, pollIntervalMs]);
+  }, [refresh, hubConnected, pollIntervalMs, connectedPollIntervalMs]);
 
   const handleToggle = () => {
     const next = !open;
@@ -117,11 +142,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         setUnreadCount((c) => Math.max(0, c - 1));
       }
     }
-    const targetPath = await resolveNotificationTargetPath(n, { workspaceId, seriesId });
-    if (targetPath) {
-      setOpen(false);
-      navigate(targetPath);
-    }
+    setOpen(false);
+    navigate(await resolveNotificationTargetPath(n));
   };
 
   const handleReadAll = async () => {
@@ -189,9 +211,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         className={`u074-bell ${isRinging ? 'ring' : ''}`}
         style={{ width: '36px', height: '36px' }}
       >
-        <svg viewBox='0 0 22 22' aria-hidden='true'>
-          <path d='M5.5 15V10a5.5 5.5 0 0 1 11 0v5l1.5 1.5h-14zM9 18.5a2 2 0 0 0 4 0' />
-        </svg>
+        <Bell aria-hidden='true' />
         {unreadCount > 0 && (
           <span
             data-testid='notification-badge'
@@ -208,7 +228,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       <div
         className='u074-pan'
         role='region'
-        aria-label='Notification list'
+        aria-label={t('notificationBell.listAria')}
         aria-hidden={!open}
         style={{
           width: '360px',
@@ -219,7 +239,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         }}
       >
         {/* Panel Header & Tabs */}
-        <div className='u074-ph' role='tablist' aria-label='Notification type'>
+        <div className='u074-ph' role='tablist' aria-label={t('notificationBell.typeAria')}>
           <button
             className='u074-tab'
             type='button'
@@ -261,17 +281,17 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   style={{ padding: '10px 14px', background: 'rgba(249, 115, 22, 0.05)' }}
                 >
                   <span
-                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-orange-50 border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
+                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
                     aria-hidden='true'
                   >
-                    ✉
+                    <Mail className='w-4 h-4' />
                   </span>
                   <div className='u074-tx' style={{ flex: 1 }}>
                     <div className='flex items-center justify-between text-xs mb-0.5'>
                       <span className='text-orange-700 font-bold'>
                         {t('notifications.types.WorkspaceInvitation')}
                       </span>
-                      <small className='font-mono text-[10.5px] text-[#8E8A97]'>
+                      <small className='font-mono text-xs text-studio-ink-subtle'>
                         {formatRelativeTime(inv.invitedAt)}
                       </small>
                     </div>
@@ -281,7 +301,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         fontSize: '12.5px',
                         lineHeight: '1.35',
                         marginBottom: '2px',
-                        color: '#1C1917',
+                        color: 'var(--studio-ink)',
                       }}
                     >
                       {t('notifications.invitationTitle', {
@@ -290,7 +310,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                       })}
                     </b>
                     <p
-                      style={{ margin: 0, fontSize: '11.5px', color: '#57534E', lineHeight: '1.4' }}
+                      style={{
+                        margin: 0,
+                        fontSize: '11.5px',
+                        color: 'var(--studio-ink-muted)',
+                        lineHeight: '1.4',
+                      }}
                     >
                       {t('notifications.invitationDesc', {
                         owner: inv.ownerName || inv.ownerEmail,
@@ -303,11 +328,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             </li>
           ))}
           {filteredItems.length === 0 && invitations.length === 0 ? (
-            <li className='p-6 text-center text-xs text-[#888888] font-medium'>
+            <li className='p-6 text-center text-xs text-studio-ink-subtle font-medium'>
               {t('notifications.empty')}
             </li>
           ) : (
             filteredItems.map((n) => {
+              const copy = workNotificationCopy(n, lang);
               const badge = getNotificationBadge(n.type);
               const BadgeIcon = badge.icon;
               const isOverdue = n.type === 'AssignmentOverdue' || n.type === 'ChangeRequestOverdue';
@@ -342,7 +368,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                 : isDueSoon
                                   ? 'text-amber-600 font-bold flex items-center gap-1'
                                   : n.readAt
-                                    ? 'text-[#888888]'
+                                    ? 'text-studio-ink-subtle'
                                     : `${badge.text} font-bold flex items-center gap-1`
                             }
                           >
@@ -356,7 +382,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                               ? t(`notifications.types.${String(n.type)}`)
                               : t('notifications.defaultLabel')}
                           </span>
-                          <small className='font-mono text-[10.5px] text-[#8E8A97]'>
+                          <small className='font-mono text-xs text-studio-ink-subtle'>
                             {formatRelativeTime(n.createdAt)}
                           </small>
                         </div>
@@ -367,20 +393,20 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             fontSize: '12.5px',
                             lineHeight: '1.35',
                             marginBottom: '2px',
-                            color: n.readAt ? '#44403C' : '#1C1917',
+                            color: n.readAt ? 'var(--studio-ink-muted)' : 'var(--studio-ink)',
                           }}
                         >
-                          {n.title}
+                          {copy.title}
                         </b>
                         <p
                           style={{
                             margin: 0,
                             fontSize: '11.5px',
-                            color: '#57534E',
+                            color: 'var(--studio-ink-muted)',
                             lineHeight: '1.4',
                           }}
                         >
-                          {n.message}
+                          {copy.message}
                         </p>
                       </div>
 
@@ -392,6 +418,21 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             })
           )}
         </ul>
+
+        <div className='border-t border-studio-line-soft p-2'>
+          <button
+            type='button'
+            data-testid='notification-view-all'
+            onClick={() => {
+              setOpen(false);
+              navigate('/notifications');
+            }}
+            className='focus-ring flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-studio-accent-hover transition-colors hover:bg-studio-hover'
+          >
+            {t('notifications.viewAll')}
+            <span aria-hidden='true'>→</span>
+          </button>
+        </div>
       </div>
     </div>
   );

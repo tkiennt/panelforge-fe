@@ -10,10 +10,28 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 | -------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `editor/dashboard`                                       | `EditorSeriesDashboardView`  | Tổng quan duyệt cả Series: chờ duyệt, chờ xác minh, yêu cầu sửa mở, lỗi nhất quán, tỉ lệ duyệt lần đầu theo chương (`GET /series/{id}/editor/review-stats`) |
 | `editor/dashboard/:chapterId`                            | `EditorChapterDashboardView` | Tổng quan duyệt một chương: yêu cầu sửa chờ xác minh / còn mở, lỗi nhất quán chưa xử lý                                                                     |
-| `editor/desk`                                            | `EditorDeskView`             | Hàng đợi bài chờ duyệt của cả Series, lọc Gate 1 / Gate 2                                                                                                   |
+| `review-queue` (cấp workspace)                           | `EditorReviewQueueView`      | Hàng đợi bài chờ duyệt phân loại theo giai đoạn (E02)                                                                        |
+| `editor/desk`                                            | `EditorDeskView`             | Bàn duyệt cũ cấp Series cho Producer; Editor được chuyển sang `review-queue`                                                                                  |
+| `script`                                                 | `ScriptChapterList` (shared) | Danh sách kịch bản chung (bảng gọn, có sắp xếp); bấm chương mở `ScriptReviewView` |
 | `chapters/:chapterId/script/review?assignmentId=`        | `ScriptReviewView`           | Duyệt kịch bản: nhận xét theo dòng/phân cảnh                                                                                                                |
 | `chapters/:chapterId/review/:taskId`                     | `ReviewView`                 | Duyệt tranh của một việc Page/Panel; việc Review cả chương chuyển sang `ChapterReviewView`                                                                  |
-| `editor/bible`                                           | `BibleReviewView`            | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
+| `editor/bible`                                           | chuyển hướng `../bible` | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
+
+## 2B. Cấp Studio (Editor UI v2, TASK-19 lượt 2)
+
+- **Tổng quan** (`views/studio/EditorStudioOverview`): header "Chào {tên}" + số mục chờ. KPI có hình: Chờ bạn duyệt kèm vòng tròn theo loại việc (`QueueKindRing`), Yêu cầu sửa đang mở, Đang tranh luận, Thời gian duyệt TB kèm cột 7 ngày (`MiniBars`). Ô không có số liệu (nguồn chưa có hoặc lỗi) thì ẩn, không hiện "—".
+- **Làm ngay** dùng `NeedsYouPanel` dùng chung với Producer (8/12 cột): tranh luận hoặc chờ quá 48 giờ là mức gấp (rose), còn lại amber; hiện 8 mục, bấm "Xem tất cả" để mở hết. **Tình trạng việc theo series** ở 4/12 cột.
+- **Series bạn phụ trách duyệt** dùng `SeriesCompactList` (bảng gọn chung với Producer); cột cuối là số việc chờ Editor (`attention`) thay cho CR mở.
+- **Cần duyệt** (`EditorReviewQueueView`): 3 cột theo giai đoạn giữ nguyên; lọc Series ▸ Chương ▸ Loại bằng select trên URL (`?series=&chapter=&kind=`, đổi series thì bỏ chương, có "Xoá lọc"); cột có nhiều series chia làn theo series gập được; thời gian chờ trên thẻ đổi màu (>24h amber, >48h rose).
+- **Lịch hạn**: dùng chung `StudioScheduleView` với mọi vai (CTR-10, `defaultScope='mine'`, `readOnly`): mặc định chỉ series mình tham gia, có công tắc Của tôi / Cả studio (`?scope=studio`), khối Cần chú ý, lọc `?series=`; không có form đặt hạn.
+
+## 2C. Cấp Series (Editor UI v2, TASK-19 lượt 3)
+
+- **Tổng quan series** (`views/series/EditorSeriesOverview`): KPI Chờ bạn duyệt kèm vòng tròn theo loại việc của series; ô CR mở ẩn khi lỗi số liệu (đã có Alert), ô Vòng sửa TB ẩn khi chưa có số. Panel **Việc chờ bạn ở series** dùng `NeedsYouPanel` dạng `compact` (tối đa 5, rỗng = 1 dòng emerald). **Tiến độ công đoạn** lấy từ lưới việc của chương đang sản xuất qua `buildPipelineSummary` (bỏ công đoạn tắt, có vạch cổng `StageGateMarker` dùng chung với Producer); tên công đoạn và đoạn thanh mở `production?tab=grid&stage=`. Hạn đã qua tô rose ở bảng chương.
+- **Nhân sự** (`EditorSeriesCrewView`): khối lượng theo người là `HBarList` (độ dài = việc mở, đỏ khi có việc trễ, tooltip đủ 4 số).
+- **Sản xuất chương**: đã dùng `ChapterRail` (dựa trên `ChapterPicker` dùng chung) từ trước, không đổi.
+- **Màn duyệt kịch bản chuẩn** là `ScriptReviewView` (`chapters/:id/script/review`, đọc đúng bản Writer đã gửi): hàng đợi (E08), thông báo và danh sách tiền sản xuất ở tổng quan series cùng dẫn về đây. Tab Kịch bản trong sản xuất chương là bản xem nhanh, có link "Mở màn duyệt đầy đủ".
+- Dòng hàng đợi → `NeedsYouItem` dùng chung ở `utils/queueNeedsYou.ts` cho cả cấp Studio và Series.
 
 ## 3. Bố cục chung của màn duyệt
 
@@ -24,6 +42,20 @@ Bản nộp ở giữa, cột phải có hai tab **Nhận xét** / **Kiểm tra*
 - Yêu cầu sửa `Resolved`: **Đạt** (Verified) hoặc **Chưa đạt** (mở lại, bắt buộc lý do). Yêu cầu `Open`: **Bỏ yêu cầu** (Rejected, bắt buộc lý do).
 - Phát hiện nhất quán: Bỏ qua / Cần làm rõ bắt buộc ghi lý do (BR-21). Lý do nhập tại chỗ (`shared/components/ReasonForm`), không dùng `window.prompt`.
 - Người nhận việc không duyệt được việc của mình; backend chặn (403), giao diện chỉ báo lý do.
+
+## 3B. Màn Sản xuất chương của Editor (`production`, `EditorChapterProductionView`)
+
+Bố cục theo màn Producer (`ChapterProductionView`):
+
+- **Danh sách chương là rail thu gọn được** (`shared/features/production/ChapterRail`), dùng chung khoá `pf.chapterProduction.railOpen` với Producer. Màn 64–100rem tự thu rail khi mở tab Duyệt trang / Bản dịch (chỉ trong phiên). Rail đóng thì nút mở rail hiện số mục chờ duyệt của cả series.
+- Hàng đầu: nút rail, `Ch.N · tên` (chưa có tên thì "Chưa đặt tên"), pha, số trang, ngày hạn/phát hành (chỉ hiện khi có ngày), Lịch sử, các tab. Dưới đó là `ProductionStageStepper` của Producer, hiện các công đoạn sản xuất thật của series.
+- **Tab Duyệt trang** (`views/production/ChapterReviewTab`): một hàng điều hướng trang duy nhất (‹ dải trang ›, trạng thái trang, phím tắt, "Trang chờ duyệt tiếp"). Cột phải rộng 340px, cột tranh `min-w-0` để không tràn trên màn cao.
+- **Đầu tab ghi cổng duyệt của trang đang mở:** `Pencil · Bố cục › Final · Ink / Color / Letter` (cổng đã qua có dấu ✓) kèm một dòng trạng thái. Trang chưa nộp hoặc đã duyệt xong thì chỉ xem: ẩn form yêu cầu sửa và nút Duyệt, phiếu sửa và phân loại nhất quán vẫn thao tác được. Bản dịch (chữ gốc và chữ dịch đặt trên tranh Ink/Color đã ghép) duyệt ở tab Bản dịch.
+- **Final chờ đủ Ink/Color và Letter, trả về theo lớp (Q41):** chọn lớp Tranh thì chỉ Artist nộp lại Ink/Color, lớp Chữ thì chỉ Letterer nộp lại Letter; dòng gợi ý dưới ô Lớp ghi rõ ai nộp lại. Lớp không có ô đang chờ (vd Ink đã tự duyệt) thì phiếu gửi qua ô đang chờ của lớp kia, backend chuyển sang ô đúng lớp (`getTargetTaskForLayer`).
+- **Tab Đọc chương và duyệt cả chương (Q42)** (`shared/features/production/ReadTab`, `ChapterReviewBar`): nút chuyển Từng trang / Cả chương. Cả hai chế độ hiện tranh đã ghép thoại và SFX (`chapter-reader/letteredPage.renderLetteredPage`). Khi series bật công đoạn Review cấp chương (vai Editor), thanh "Duyệt cả chương" ở đầu tab đếm số trang đã qua Final; nút **Xác nhận duyệt chương** chỉ bật khi mọi trang đã qua Final, gọi `POST /chapters/{id}/task-grid/chapter-review/confirm`. Bảng việc của Producer tách cột Duyệt trang (trang đã nộp chờ duyệt) và Duyệt cả chương; thẻ duyệt chương mở thẳng tab Đọc chương cho Editor. Lưới ô việc ghi nhãn cổng là Duyệt từng trang hoặc Duyệt cả chương.
+- **Duyệt phác thảo (Gate 1) là giao diện riêng:** khi trang đang chờ duyệt bố cục, ẩn chế độ xem (Tranh + chữ / Chỉ tranh / So với phác thảo), nút Chỉ SFX và ô chọn Lớp. Chỉ còn ảnh phác thảo, chọn/khoanh khung và banner "Duyệt bố cục". Các công đoạn sau vẫn có đủ công cụ.
+- Hàng đợi (`hooks/editorQueueText.ts`): tên mục Bible không kèm mã, loại Bible và tên ngôn ngữ được dịch; ô lọc loại có 0 mục bị ẩn (trừ ô đang chọn).
+- Việc của tôi: mục Editor mở thẳng tab Duyệt trang của chương. Link Bible có `rev=` mở đúng era chứa bản đó; Editor không có `era` thì mở era đang chờ duyệt.
 
 ## 4. Cấu trúc thư mục
 

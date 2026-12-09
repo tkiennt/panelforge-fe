@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
+import { ProgressBar } from '@/shared/ui';
 import { AdminBadge } from '../../components/AdminUi';
 import { formatAmount, useLocale } from './resourceFormat';
 import {
@@ -21,8 +22,7 @@ export const UsageBar: React.FC<{
   const { t } = useTranslation();
   const locale = useLocale();
   const pct = meter.percentUsed ?? 0;
-  const tone =
-    pct >= 100 ? 'bg-red-500' : pct >= warningPercent ? 'bg-amber-500' : 'bg-emerald-500';
+  const tone = pct >= 100 ? 'danger' : pct >= warningPercent ? 'warning' : 'success';
   return (
     <div className='min-w-[140px]'>
       <div className='flex items-baseline justify-between gap-2 text-sm tabular-nums'>
@@ -35,19 +35,13 @@ export const UsageBar: React.FC<{
       </div>
       {!meter.isUnlimited && (
         <>
-          <div
-            className='mt-1 w-full bg-admin-hover h-1.5 rounded-full overflow-hidden'
-            role='progressbar'
-            aria-valuenow={Math.round(pct)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={label}
-          >
-            <div
-              className={`h-full rounded-full ${tone}`}
-              style={{ width: `${Math.min(100, pct)}%` }}
-            />
-          </div>
+          <ProgressBar
+            value={Math.round(pct)}
+            max={100}
+            tone={tone}
+            label={label}
+            className='mt-1 w-full h-1.5 bg-admin-hover'
+          />
           <div
             className={cn(
               'mt-0.5 text-xs text-right tabular-nums',

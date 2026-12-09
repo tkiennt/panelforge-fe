@@ -74,6 +74,7 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/bible.service', () => ({
   bibleService: {
     getSeriesBible: vi.fn(),
+    createVariant: vi.fn(),
   },
 }));
 
@@ -104,7 +105,6 @@ vi.mock('@/services/assignment.service', () => ({
     runConsistencyCheck: vi.fn(),
     getConsistencyFindings: vi.fn(),
     triageConsistencyFinding: vi.fn(),
-    getAssignments: vi.fn(),
     getChangeRequests: vi.fn().mockResolvedValue([]),
   },
 }));
@@ -295,7 +295,6 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
     vi.mocked(chapterService.getScriptComments).mockResolvedValue([]);
     vi.mocked(assignmentService.getConsistencyFindings).mockResolvedValue([]);
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
   });
@@ -304,9 +303,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     const user = userEvent.setup();
     renderView();
 
-    expect(
-      await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Bàn viết kịch bản')).toBeInTheDocument();
     // Tiêu đề cảnh nằm trong ngăn kéo phân cảnh; bàn viết hiện thoại và chỉ dẫn cảnh của dòng
     expect(await screen.findByText(/Họ đang di chuyển/)).toBeInTheDocument();
     expect(screen.getByText(/Akira nhìn xuống đoàn xe/)).toBeInTheDocument();
@@ -345,6 +342,136 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     const drawer = await screen.findByTestId('script-right-bible-panel');
     expect(drawer).toBeInTheDocument();
+  });
+
+  it('tạo thời kỳ ở thẻ chương với chapter binding rồi tải lại cast', async () => {
+    const user = userEvent.setup();
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Khởi đầu',
+      entities: [
+        {
+          bibleEntryId: 'char-1',
+          code: 'AKIRA',
+          name: 'Akira',
+          category: 'Character',
+          isStub: false,
+          isCrowd: false,
+          source: 'Speaker',
+          bibleStatus: 'Draft',
+          boundRevision: {
+            revisionId: 'rev-default',
+            versionNumber: 1,
+            variantLabel: 'Mặc định',
+            status: 'CanonLocked',
+            isCanonLocked: true,
+          },
+          chosenByWriter: false,
+          panelRevisions: [],
+          availableRevisions: [],
+          mentions: [],
+        },
+      ],
+      submitGate: { canSubmit: true, blockers: [] },
+      gate: { canStart: true, blockers: [] },
+    });
+    vi.mocked(bibleService.createVariant).mockResolvedValue({
+      id: 'rev-teen',
+      bibleEntryId: 'char-1',
+      versionNumber: 2,
+      summary: '',
+      snapshotJson: '{}',
+      contentHash: 'hash',
+      isInitialVersion: false,
+      createdAt: '2026-12-04',
+      stageName: 'Thiếu niên',
+      reviewStatus: 'Draft',
+    });
+
+    renderView({ workspaceRole: 'WRITER' });
+    await user.click(await screen.findByTestId('rail-characters-btn'));
+    const drawer = await screen.findByTestId('script-right-bible-panel');
+    fireEvent.change(within(drawer).getByRole('combobox'), {
+      target: { value: '__new-era__' },
+    });
+    await user.type(within(drawer).getByLabelText(/Tên thời kỳ/), 'Thiếu niên');
+    await user.type(within(drawer).getByLabelText('Tuổi'), '15');
+    await user.type(within(drawer).getByLabelText('Ghi chú cho Artist'), 'Áo khoác ngắn');
+    await user.click(within(drawer).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() =>
+      expect(bibleService.createVariant).toHaveBeenCalledWith('se-1', 'char-1', {
+        stageName: 'Thiếu niên',
+        age: '15',
+        artistNotes: 'Áo khoác ngắn',
+        chapterId: 'chap-1',
+        bindTo: 'chapter',
+      }),
+    );
+    await waitFor(() => expect(chapterCastService.getChapterCast).toHaveBeenCalledTimes(2));
+  });
+
+  it('tạo thời kỳ theo Panel rồi đặt revision mới vào bản thảo chưa lưu', async () => {
+    const user = userEvent.setup();
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Khởi đầu',
+      entities: [
+        {
+          bibleEntryId: 'char-1',
+          code: 'AKIRA',
+          name: 'Akira',
+          category: 'Character',
+          isStub: false,
+          isCrowd: false,
+          source: 'Speaker',
+          bibleStatus: 'Draft',
+          chosenByWriter: false,
+          panelRevisions: [],
+          availableRevisions: [],
+          mentions: [],
+        },
+      ],
+      submitGate: { canSubmit: true, blockers: [] },
+      gate: { canStart: true, blockers: [] },
+    });
+    vi.mocked(bibleService.createVariant).mockResolvedValue({
+      id: 'rev-teen',
+      bibleEntryId: 'char-1',
+      versionNumber: 2,
+      summary: '',
+      snapshotJson: '{}',
+      contentHash: 'hash',
+      isInitialVersion: false,
+      createdAt: '2026-12-04',
+      stageName: 'Thiếu niên',
+      reviewStatus: 'Draft',
+    });
+
+    renderView({ workspaceRole: 'WRITER' });
+    await user.click(await screen.findByTestId('rail-characters-btn'));
+    await user.click(await screen.findByRole('button', { name: 'Đặt theo Panel' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('checkbox'));
+    const [entitySelect, revisionSelect] = within(dialog).getAllByRole('combobox');
+    fireEvent.change(entitySelect, { target: { value: 'char-1' } });
+    fireEvent.change(revisionSelect, { target: { value: '__new-era__' } });
+    await user.type(within(dialog).getByLabelText(/Tên thời kỳ/), 'Thiếu niên');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() =>
+      expect(bibleService.createVariant).toHaveBeenCalledWith('se-1', 'char-1', {
+        stageName: 'Thiếu niên',
+        chapterId: 'chap-1',
+        bindTo: 'panel',
+      }),
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-label*="Akira · Thiếu niên"]')).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
   });
 
   it('bỏ phần chọn phân cảnh và tự động khởi tạo cảnh đầu tiên khi chương chưa có phân cảnh nào', async () => {
@@ -500,11 +627,15 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     renderView({ onShowToast });
 
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
 
     // Chèn mẫu định dạng nhanh để tạo thay đổi chưa lưu
     await user.click(await screen.findByTestId('script-actions-trigger'));
+    expect(screen.getByRole('button', { name: 'Thêm dòng kịch bản' })).toHaveAttribute(
+      'title',
+      'Thêm dòng kịch bản',
+    );
     await user.click(screen.getByTestId('rail-ai-btn'));
     await user.click(await screen.findByTestId('quick-template-sfx'));
 
@@ -558,7 +689,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     ]);
 
     renderView();
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
     await user.click(await screen.findByTestId('script-actions-trigger'));
     await user.click(screen.getByTestId('rail-ai-btn'));
@@ -803,7 +934,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
 
     renderView({ onShowToast });
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
 
     fireEvent.click(await screen.findByTestId('script-actions-trigger'));
@@ -984,6 +1115,59 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         (await screen.findAllByText('Kịch bản chương này đã đóng băng (Frozen).')).length,
       ).toBeGreaterThanOrEqual(1);
     }, 15000);
+
+    it('Accept LineRewrite trả 409 do Series Bible đổi (TASK-397): hiện đúng thông điệp và nút Chạy lại AI', async () => {
+      const user = userEvent.setup();
+      const { AiApiError } = await import('@/services/aiAgents.service');
+      const lineSuggestion = {
+        id: 'sug-rw-bible',
+        runId: 'run-rw-bible',
+        stepId: 'step-rw-bible',
+        sceneId: 'sc-1',
+        kind: 'LineRewrite' as const,
+        status: 'Pending' as const,
+        summary: 'Viết gọn hơn',
+        payload: {
+          task: 'writer.rewrite',
+          lineId: 'line-1',
+          originalText: 'Họ đang di chuyển',
+          suggestedText: 'Họ đang tới gần!',
+          reason: 'Nhịp nhanh hơn',
+        },
+        payloadHash: 'hash1234567890',
+        baseChapterVersion: 5,
+        bibleRevisionIds: [],
+        hasBlockingFindings: false,
+        createdAt: '2026-11-30T08:00:00Z',
+        decisions: [],
+        canDecide: true,
+        canAccept: true,
+      };
+      const bibleChangedMsg =
+        'Series Bible đã đổi sau khi AI chạy (Kael). Chạy lại AI để đề xuất dựa trên Bible hiện tại.';
+      const runCopilotSpy = vi
+        .spyOn(aiAgentsService, 'runCopilot')
+        .mockResolvedValueOnce(lineSuggestion)
+        .mockResolvedValueOnce({ ...lineSuggestion, id: 'sug-rw-bible-2' });
+      vi.spyOn(aiAgentsService, 'review').mockRejectedValueOnce(
+        new AiApiError(bibleChangedMsg, 'CONFLICT', 409),
+      );
+
+      renderView({ workspaceRole: 'WRITER' });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      await user.click(await screen.findByTestId('script-actions-trigger'));
+      await user.click(screen.getByTestId('rail-ai-btn'));
+      await user.click(await screen.findByRole('button', { name: /Viết lại bằng AI/i }));
+      await screen.findByText('Đề xuất Viết lại / Rút gọn thoại');
+
+      await user.click(screen.getByRole('button', { name: /Accept/i }));
+      expect(await screen.findByTestId('copilot-ai-error')).toHaveTextContent(bibleChangedMsg);
+
+      const rerunBtn = await screen.findByTestId('copilot-rerun-ai-btn');
+      await user.click(rerunBtn);
+      await waitFor(() => expect(runCopilotSpy).toHaveBeenCalledTimes(2));
+    }, 15000);
   });
 
   describe('TASK-357 / TASK-358: Mẫu nhanh định dạng & AI Copilot sinh dòng tiếp theo', () => {
@@ -1049,12 +1233,12 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await user.click(await screen.findByTestId('script-actions-trigger'));
       await user.click(screen.getByTestId('rail-ai-btn'));
       await user.click(await screen.findByTestId('open-ai-draft-btn'));
-      expect(await screen.findByText('Trợ lý AI · Viết nháp script')).toBeInTheDocument();
+      expect(await screen.findByText('AI · Viết nháp')).toBeInTheDocument();
 
       await user.click(await screen.findByTestId('script-actions-trigger'));
       await user.click(screen.getByTestId('rail-ai-btn'));
       await user.click(await screen.findByTestId('open-ai-storyboard-btn'));
-      expect(await screen.findByText('Trợ lý AI · Phân khung Storyboard')).toBeInTheDocument();
+      expect(await screen.findByText('AI · Phân khung')).toBeInTheDocument();
     });
 
     it('"Yêu cầu sửa" đề xuất dòng tiếp theo: ghi quyết định kèm lý do rồi chạy lại AI với revisionOfSuggestionId (BR-02)', async () => {
@@ -1458,6 +1642,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         ...mockChapters[0],
         status: 'PreProduction' as const,
         scriptStatus: 'Draft' as const,
+        targetReleaseDate: '2026-12-27',
       };
       vi.mocked(chapterService.getChaptersBySeries).mockResolvedValueOnce({
         items: [draftChapter],
@@ -1481,6 +1666,12 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         );
         return (
           <FocusHeaderContext.Provider value={headerCtx}>
+            <div data-testid='test-header-script-status'>{config?.chapterMeta}</div>
+            <div data-testid='test-header-series-path'>{config?.seriesPath}</div>
+            {config?.onWithdrawStage && <button type='button'>Rút về bản thảo</button>}
+            {config && !config.showScriptSuffix && (
+              <div data-testid='test-header-script-title'>{config.chapters?.[0]?.title}</div>
+            )}
             {config?.onSubmitStage && (
               <button
                 type='button'
@@ -1508,6 +1699,15 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await screen.findByText(/Họ đang di chuyển/);
 
       const submitBtn = await screen.findByTestId('test-header-submit-script-btn');
+      expect(screen.getByTestId('test-header-script-status')).toHaveTextContent(
+        /Đang viết.*27\/12/,
+      );
+      expect(screen.getByTestId('test-header-script-title')).not.toHaveTextContent('(Kịch bản)');
+      // CTR-05: nút quay về của bàn viết đưa về đúng chương, tab Việc của tôi của khung chương.
+      expect(screen.getByTestId('test-header-series-path')).toHaveTextContent(
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-1&tab=work',
+      );
+      expect(screen.queryByRole('button', { name: 'Rút về bản thảo' })).not.toBeInTheDocument();
       await user.click(submitBtn);
 
       const banner = await screen.findByTestId('unsaved-draft-submit-banner');
@@ -1521,6 +1721,154 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       });
       await waitFor(() => {
         expect(screen.queryByTestId('unsaved-draft-submit-banner')).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('TASK-418: Lỗi nhất quán ngay trong màn soạn kịch bản', () => {
+    const sampleFindings = [
+      {
+        id: 'f-warn',
+        chapterId: 'chap-1',
+        ruleCode: 'DIALOGUE_OVERFLOW',
+        severity: 'Warning' as const,
+        message: 'Thoại vượt quá 120 ký tự',
+        evidence: 'Họ đang di chuyển...',
+        scriptLineId: 'line-1',
+        status: 'Open' as const,
+        lastDetectedAt: '2026-11-30T08:00:00Z',
+        createdAt: '2026-11-30T08:00:00Z',
+      },
+      {
+        id: 'f-block',
+        chapterId: 'chap-1',
+        ruleCode: 'BANNED_PATTERN',
+        severity: 'Blocking' as const,
+        message: 'Phát hiện từ cấm trong lời thoại',
+        evidence: 'đồ ngốc',
+        scriptLineId: 'line-2',
+        status: 'Confirmed' as const,
+        triageNote: 'Cần đổi từ trước khi duyệt',
+        lastDetectedAt: '2026-11-30T08:01:00Z',
+        createdAt: '2026-11-30T08:01:00Z',
+      },
+      {
+        id: 'f-stale',
+        chapterId: 'chap-1',
+        ruleCode: 'CHARACTER_DEATH',
+        severity: 'Blocking' as const,
+        message: 'Lỗi cũ do Bible đổi',
+        status: 'Stale' as const,
+        lastDetectedAt: '2026-11-29T08:00:00Z',
+        createdAt: '2026-11-29T08:00:00Z',
+      },
+      {
+        id: 'f-ignored',
+        chapterId: 'chap-1',
+        ruleCode: 'STYLE_NOTE',
+        severity: 'Warning' as const,
+        message: 'Editor đã bỏ qua',
+        status: 'Ignored' as const,
+        lastDetectedAt: '2026-11-29T08:00:00Z',
+        createdAt: '2026-11-29T08:00:00Z',
+      },
+    ];
+
+    it('tải findings khi mở chương, hiện badge đỏ khi có Blocking (không đếm Stale/Ignored), hiện gutter icon và drawer sắp xếp Blocking trước không có nút triage', async () => {
+      vi.mocked(assignmentService.getConsistencyFindings).mockResolvedValue(sampleFindings);
+      renderView();
+
+      await screen.findByText(/Họ đang di chuyển/);
+
+      const badge = await screen.findByTestId('toolbar-consistency-badge');
+      expect(badge).toHaveAttribute('data-severity', 'blocking');
+      expect(screen.getByTestId('toolbar-consistency-count')).toHaveTextContent('2');
+
+      // Gutter icon theo scriptLineId
+      await waitFor(() => {
+        expect(screen.getByTestId('line-finding-gutter-line-1')).toBeInTheDocument();
+        expect(screen.getByTestId('line-finding-gutter-line-2')).toBeInTheDocument();
+      });
+
+      // Mở drawer Nhất quán
+      fireEvent.click(badge);
+      const drawer = await screen.findByTestId('script-consistency-drawer');
+      const openList = within(drawer).getByTestId('consistency-open-findings-list');
+      const items = within(openList).getAllByRole('listitem');
+      expect(items).toHaveLength(2);
+      // Blocking phải đứng trước Warning
+      expect(items[0]).toHaveAttribute('data-testid', 'consistency-finding-item-f-block');
+      expect(items[0]).toHaveTextContent('Phát hiện từ cấm trong lời thoại');
+      expect(items[0]).toHaveTextContent('đồ ngốc');
+      expect(items[1]).toHaveAttribute('data-testid', 'consistency-finding-item-f-warn');
+
+      // Không có nút triage (Confirm/Ignore/Reject) cho Writer
+      expect(
+        within(drawer).queryByRole('button', { name: /Bỏ qua|Xác nhận|Bác bỏ/i }),
+      ).not.toBeInTheDocument();
+
+      // Lỗi Stale & Ignored hiện mờ ở mục riêng
+      const muted = within(drawer).getByTestId('consistency-muted-findings-section');
+      expect(muted).toHaveTextContent('Lỗi cũ do Bible đổi');
+      expect(muted).toHaveTextContent('Editor đã bỏ qua');
+
+      // Bấm một lỗi -> nhảy tới dòng kịch bản và highlight
+      fireEvent.click(within(drawer).getByTestId('consistency-finding-jump-f-block'));
+      await waitFor(() => {
+        const activeLine = document.querySelector('[data-finding-line-id="line-2"]');
+        expect(activeLine).toHaveAttribute('data-finding-active', 'true');
+      });
+    });
+
+    it('hiện badge vàng khi chỉ có lỗi Warning và bấm Kiểm lại gọi runConsistencyCheck rồi tải lại', async () => {
+      vi.mocked(assignmentService.getConsistencyFindings)
+        .mockResolvedValueOnce([sampleFindings[0]])
+        .mockResolvedValueOnce([]);
+      vi.mocked(assignmentService.runConsistencyCheck).mockResolvedValue({
+        chapterId: 'chap-1',
+        checkedAt: '2026-11-30T09:00:00Z',
+        newCount: 0,
+        openCount: 0,
+        blockingOpenCount: 0,
+        clearedCount: 1,
+        findings: [],
+      });
+
+      renderView();
+      await screen.findByText(/Họ đang di chuyển/);
+
+      const badge = await screen.findByTestId('toolbar-consistency-badge');
+      expect(badge).toHaveAttribute('data-severity', 'warning');
+      expect(screen.getByTestId('toolbar-consistency-count')).toHaveTextContent('1');
+
+      fireEvent.click(badge);
+      const recheckBtn = await screen.findByTestId('consistency-recheck-btn');
+      fireEvent.click(recheckBtn);
+
+      await waitFor(() => {
+        expect(assignmentService.runConsistencyCheck).toHaveBeenCalledWith('chap-1');
+        expect(assignmentService.getConsistencyFindings).toHaveBeenCalledTimes(2);
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('toolbar-consistency-badge')).toHaveAttribute(
+          'data-severity',
+          'clean',
+        );
+      });
+    });
+
+    it('tải lại findings sau khi lưu kịch bản (Ctrl+S)', async () => {
+      vi.mocked(assignmentService.getConsistencyFindings).mockResolvedValue([sampleFindings[0]]);
+      renderView();
+      await screen.findByText(/Họ đang di chuyển/);
+      await waitFor(() => {
+        expect(assignmentService.getConsistencyFindings).toHaveBeenCalledTimes(1);
+      });
+
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+      await waitFor(() => {
+        expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1);
+        expect(assignmentService.getConsistencyFindings).toHaveBeenCalledTimes(2);
       });
     });
   });

@@ -1,5 +1,5 @@
 {
-  "title": "Artwork Review",
+  "title": "Artwork review",
   "subtitle": "Compare artwork diffs, verify AI consistency, and handle submissions",
   "charts": {
     "queueByStage": "Review queue by stage",
@@ -9,12 +9,12 @@
   "submission": {
     "title": "Submission",
     "status": {
-      "pendingReview": "Pending Review",
+      "pendingReview": "Awaiting review",
       "approved": "Approved",
       "rejected": "Rework Required"
     },
-    "approveAction": "Approve Submission",
-    "rejectAction": "Request Changes",
+    "approveAction": "Approve submission",
+    "rejectAction": "Request changes",
     "notes": "Review notes",
     "openReview": "Open Review",
     "returnReasonPlaceholder": "Return reason (required)",
@@ -24,7 +24,7 @@
     "returnedToast": "Returned for rework"
   },
   "changeRequest": {
-    "title": "Change Request",
+    "title": "Change requests",
     "create": "Create Change Request",
     "severity": {
       "blocking": "Blocking",
@@ -42,7 +42,7 @@
     "addSpecific": "Add specific change request"
   },
   "diff": {
-    "title": "Artwork Diff View",
+    "title": "Artwork diff view",
     "previousStage": "Previous Stage",
     "currentSubmission": "Current Submission",
     "slider": "Split Slider",
@@ -51,7 +51,7 @@
     "pixelDiff": "Pixel Diff"
   },
   "consistency": {
-    "title": "AI Consistency Check",
+    "title": "Consistency check",
     "passed": "Visual Consistency: PASSED",
     "failed": "Character Deviation Detected",
     "score": "Similarity: {score}%",
@@ -64,13 +64,13 @@
     }
   },
   "provenance": {
-    "title": "Content Provenance Report",
+    "title": "Provenance report",
     "humanContribution": "Human Artist: {percent}%",
     "aiAssisted": "AI Assisted: {percent}%",
     "auditTrail": "Audit Trail"
   },
   "desk": {
-    "title": "Review & Proofing",
+    "title": "Review & proofing",
     "seriesOverview": "Series overview",
     "chapterFilterChip": "Chapter {number}",
     "chapterFilterChipGeneric": "Chapter",
@@ -91,12 +91,12 @@
     "emptyPreDesc": "No scripts pending review or concept Bible awaiting confirmation.",
     "emptyPostTitle": "Post-production queue clear",
     "emptyPostDesc": "No editions pending review or chapters waiting for finalization/handoff.",
-    "statusSubmitted": "Pending Review",
+    "statusSubmitted": "Awaiting review",
     "statusUnderReview": "Under Review",
-    "antiSelfApproval": "4-Eyes Principle (BR-26): You are the author of this submission and cannot review your own work.",
-    "openReviewAction": "Open Review",
-    "continueReviewAction": "Continue Review",
-    "lockedSelfAction": "Locked: Requires Another Editor",
+    "antiSelfApproval": "4-eyes rule: You are the author of this submission and cannot review your own work.",
+    "openReviewAction": "Open review",
+    "continueReviewAction": "Continue review",
+    "lockedSelfAction": "Other Editor",
     "scriptsReview": "Scripts to review ({count})",
     "bibleReview": "Bible designs to review ({count})",
     "unknownArtist": "Unknown artist",
@@ -106,11 +106,11 @@
     "refresh": "Refresh",
     "kpiPending": "Pending review:",
     "kpiUnderReview": "Under review:",
-    "kpiFourEyes": "4-Eyes Lock (BR-26):",
+    "kpiFourEyes": "4-eyes lock:",
     "totalSubmissions": "Total: {count} submissions",
     "filterStatusAria": "Filter by status",
     "filterStatusAll": "All statuses",
-    "filterStatusSubmitted": "Pending review (Submitted)",
+    "filterStatusSubmitted": "Waiting for review",
     "filterStatusUnderReview": "Under review (UnderReview)",
     "scopeFilterAria": "Filter by assigned reviewer",
     "scopeAll": "All",
@@ -119,9 +119,9 @@
     "searchPlaceholder": "Search chapter, artist, page...",
     "retry": "Retry",
     "loadingQueue": "Loading Editor review queue...",
-    "emptyTitle": "Review Queue Clear (Inbox Zero)",
-    "emptyDesc": "No submissions are awaiting review in this phase. All work has been handled or artists are still finishing up.",
-    "emptyFilteredTitle": "No matching submissions",
+    "emptyTitle": "Review queue clear",
+    "emptyDesc": "No submissions awaiting review.",
+    "emptyFilteredTitle": "No matching results",
     "emptyFilteredDesc": "No submissions match your active filters or search query.",
     "clearFilters": "Clear filters",
     "quickReadSeries": "Read series",
@@ -132,8 +132,8 @@
     "submittedAt": "Submitted: {date}",
     "priorityUrgent": "Urgent",
     "openChangeRequests": "{count} change requests to verify",
-    "selfSubmissionNotice": "You submitted this work. Please pass it to another Editor.",
-    "lockedSelfTitle": "You cannot review your own submission",
+    "selfSubmissionNotice": "You submitted this work. Pass it to another Editor.",
+    "lockedSelfTitle": "Cannot self-review",
     "opening": "Opening...",
     "openGridV3": "Open Grid V3",
     "approving": "Approving...",
@@ -146,8 +146,8 @@
       "loadQueue": "Could not load the review queue."
     },
     "toast": {
-      "fourEyesTitle": "4-Eyes Principle (BR-26)",
-      "fourEyesDesc": "You cannot review your own submission. Please hand it off to another Editor.",
+      "fourEyesTitle": "4-eyes rule",
+      "fourEyesDesc": "Cannot review your own submission. Hand it off to another Editor.",
       "startReviewTitle": "Review started",
       "startReviewDesc": "Opened review session for {scope}",
       "openErrorTitle": "Failed to open review",
@@ -168,7 +168,7 @@
     "common": {
       "cancel": "Cancel",
       "retry": "Reload",
-      "backToDesk": "Back to review desk"
+      "backToDesk": "Back to chapter production"
     },
     "header": {
       "title": "Chapter {number}",
@@ -187,7 +187,10 @@
       "notes": "Notes ({count})",
       "checks": "Checks",
       "changes": "Changes",
-      "entities": "Entities"
+      "entities": "Entities",
+      "references": "References",
+      "versions": "Versions",
+      "ariaLabel": "Review tabs"
     },
     "sidePanel": {
       "expand": "Expand reference panel",
@@ -209,15 +212,24 @@
       "commentScene": "Note scene",
       "sceneLabel": "SCENE {number}",
       "emptyScene": "This scene has no script lines.",
-      "emptyTitle": "This chapter has no script",
+      "emptyTitle": "No script yet",
       "emptyBody": "The submitted version has no lines.",
-      "viewerTitle": "Script content & Editorial notes",
+      "viewerTitle": "Script & notes",
       "viewerSubtitle": "Read-only Script Viewer",
+      "writerLabel": "Writer:",
+      "artworkLocked": "Artwork locked",
+      "noArtwork": "No artwork yet",
+      "notDefined": "Not defined",
+      "crowd": "Crowd",
       "itemCount": "{count} items",
       "pageNumber": "Page {page}",
       "panelCode": "Panel {page}.{panel}",
       "defaultAuthor": "Editor",
-      "thoughtTag": "thought"
+      "thoughtTag": "thought",
+      "legendArtworkLocked": "Artwork locked",
+      "legendNoArtwork": "No artwork yet",
+      "legendUndefined": "Not defined",
+      "defaultWriter": "Writer"
     },
     "location": {
       "line": "Scene {scene} · line {line}",
@@ -287,8 +299,8 @@
       "rejectReopen": "Decline",
       "recheck": "Check again",
       "checkedAt": "Checked at {time} · code rules, no AI",
-      "codeRules": "Code rules, no AI. Runs when the review opens.",
-      "entitiesTitle": "Entities in script ({count})",
+      "codeRules": "Code rules, no AI. Runs automatically when starting production, accepting an AI script, or when the Producer approves the chapter.",
+      "entitiesTitle": "References ({count})",
       "entitiesSubtitle": "Check artwork & character sheet readiness (Bible Gate)",
       "filterAll": "All ({count})",
       "filterMain": "Main ({count})",
@@ -297,13 +309,15 @@
       "entitySourceSpeaker": "Speaker",
       "entitySourceMentioned": "Mentioned",
       "entityStatusIncomplete": "Incomplete",
-      "entityStatusLocked": "Canon locked ✓",
+      "entityStatusLocked": "Canon locked",
       "entityStatusExempt": "Exempt",
-      "entityStatusPending": "Pending review",
+      "entityStatusPending": "Awaiting review",
       "entityRoleCrowd": "Crowd",
       "entityRoleMain": "Main",
       "blockedByEntitiesPrefix": "Script approval is blocked because",
-      "blockedByEntitiesSuffix": "has incomplete canon design sheets."
+      "blockedByEntitiesSuffix": "has incomplete canon design sheets.",
+      "rejectReason": "Reason it is not an issue (required)",
+      "triageConflict": "This finding was just updated by another check or reviewer. Reload and triage again."
     },
     "severity": {
       "Blocking": "Blocking",
@@ -332,8 +346,6 @@
       "noAssignment": "Viewing the script without a submission, so notes and decisions are unavailable.",
       "selfReview": "You are the assignee, so you cannot review your own work (reviewer must differ from submitter).",
       "notReviewer": "Your role can view but not review scripts.",
-      "notOpened": "This submission is waiting. Open the review to start adding notes.",
-      "openAction": "Open review",
       "status": "This work {status}; view only.",
       "lastFeedback": "Previous general note:"
     },
@@ -359,12 +371,13 @@
       "crFailed": "Could not update the change request",
       "triageFailed": "Could not save the triage",
       "checkFailed": "Could not run the consistency check",
-      "canonFailed": "Could not update the script state"
+      "canonFailed": "Could not update the script state",
+      "triageConflictTitle": "Triage conflict (409)"
     },
     "errors": {
-      "loadTitle": "Could not open the script",
+      "loadTitle": "Could not open script",
       "load": "Could not load this chapter's script.",
-      "generic": "Something went wrong."
+      "generic": "Couldn't process script. Reload and try again."
     },
     "lifecycle": {
       "status": {
@@ -372,7 +385,7 @@
         "InReview": "In review",
         "Frozen": "Approved"
       },
-      "draftNotice": "The Writer has not submitted this script yet. You can read it; comments open once it is in review.",
+      "draftNotice": "Writer hasn't submitted this script yet. Read-only until it enters review.",
       "frozenNotice": "The script is approved for production. New comments are closed.",
       "inReviewNotice": "The script is in review. Comment line by line for the Writer; comments do not change the script status.",
       "startProduction": "Start production",
@@ -390,41 +403,44 @@
       "saveFailed": "Could not send the comment",
       "saved": "Comment sent",
       "staleChanged": "Line changed after the comment",
-      "staleRemoved": "Line was removed"
+      "staleRemoved": "Line was removed",
+      "withdrawFailed": "Could not withdraw the comment"
     },
     "desk": {
       "scriptsInReview": "Scripts in review ({count})",
       "openComments": "Open to comment"
     },
     "pushed": {
-      "version": "Submitted version v{n} · #{hash}",
+      "version": "Submitted version v{n}",
       "none": "The Writer has not submitted a version of this chapter yet.",
       "firstSubmit": "First submission: compared with an empty script.",
       "sincePrevious": "Compared with the previous submission.",
-      "workingCopyDraft": "Writing draft"
+      "workingCopyDraft": "Writing draft",
+      "firstSubmitVsSaved": "First submission: compared with the previous saved version."
     },
     "entities": {
-      "title": "Entities in Script",
+      "title": "Script references",
       "subtitle": "Verify readiness of character designs & profiles",
       "filterMain": "Main",
       "filterCrowd": "Crowd",
       "empty": "No matching entities",
-      "statusLocked": "Canon Locked",
+      "statusLocked": "Canon locked",
       "statusApproved": "Design Approved",
       "statusInReview": "Awaiting Art Review",
       "statusExempt": "Exempt",
       "statusMissing": "No Model Sheet",
       "typeMain": "Main",
       "typeCrowd": "Crowd",
-      "blockerTitle": "Script is blocked from starting production:",
-      "openDesignSheet": "Open design sheet"
+      "blockerTitle": "Script blocked:",
+      "openDesignSheet": "Open design sheet",
+      "statusRework": "Needs redraw"
     },
     "stitch": {
-      "readerTitle": "Script Content & Editorial Comments",
+      "readerTitle": "Script & notes",
       "readerSubtitle": "Read-only Script Viewer",
       "dialogueCount": "{count} lines",
       "panelsLayout": "{count} panels layout",
-      "entitiesTitle": "Script Entities ({count})",
+      "entitiesTitle": "References ({count})",
       "entitiesSubtitle": "Verify readiness of character sheets and designs",
       "mainEntities": "Main ({count})",
       "crowdEntities": "Crowd ({count})",
@@ -433,7 +449,7 @@
       "pendingEditorReview": "Pending editor drawing review",
       "noDrawing": "No drawing yet",
       "exempt": "Exempt",
-      "lockAction": "Lock canon",
+      "lockAction": "Lock Canon",
       "reopenScript": "Reopen script",
       "approveStartProduction": "Approve & Start production",
       "authorPrefix": "Author: {author}",
@@ -444,8 +460,7 @@
   },
   "artworkReview": {
     "header": {
-      "page": "Page {number}",
-      "editionBadge": "Edition {lang}"
+      "page": "Page {number}"
     },
     "toolbar": {
       "compare": "Compare with previous",
@@ -463,6 +478,7 @@
       "orphan": "Submission {attempt}: its panel layout no longer exists, so the page cannot be composed; only individual panel images are shown."
     },
     "notes": {
+      "aiDeviatesReason": "Deviates from the previous step",
       "region": "Area {label}",
       "whole": "Whole page",
       "draftsHint": "Not sent yet. Each area becomes a change request when you return the work.",
@@ -488,7 +504,8 @@
       "sheet": "Character sheet",
       "artwork": "Artwork",
       "clarifyQuestion": "Question for the artist",
-      "runAi": "Run AI check"
+      "runAi": "Run AI check",
+      "staleVisualBadge": "Stale – needs image re-check"
     },
     "impact": {
       "title": "Impact review needed",
@@ -516,7 +533,7 @@
       "impactFailed": "Could not save the decision"
     },
     "errors": {
-      "loadTitle": "Could not open the submission",
+      "loadTitle": "Could not open item",
       "load": "Could not load the review data.",
       "notFound": "The work to review was not found.",
       "noChapter": "Missing chapter. Open the review from the review desk.",
@@ -527,8 +544,8 @@
     "title": "Series Bible design review",
     "subtitle": "Compare the artist's design with the spec and story. The Editor locks canon or requests a redraw.",
     "listLabel": "Bible entries to review",
-    "emptyTitle": "No designs waiting for review",
-    "emptyBody": "When an artist submits concept art or a model sheet for a Bible entry, it shows up here for you to check.",
+    "emptyTitle": "No pending designs",
+    "emptyBody": "Submitted concept art appears here for review.",
     "groups": {
       "pending": "Waiting for you",
       "pendingHint": "The artist submitted a design.",
@@ -552,13 +569,13 @@
       "PlotFact": "Plot fact"
     },
     "decisionHint": "Does the design match the spec and story? Editor confirmation locks this revision as canon.",
-    "lockCanon": "Confirm & Lock Canon",
+    "lockCanon": "Lock Canon",
     "requestRework": "Request redraw",
-    "endorseBtn": "Endorse Design",
-    "endorsedToggleBtn": "Design endorsed v{version}",
+    "endorseBtn": "Endorse concept",
+    "endorsedToggleBtn": "Endorsed v{version}",
     "writerEndorsedBadge": "Writer endorsed v{version}",
-    "writerNotEndorsedBanner": "Writer has not endorsed concept v{version} yet. You can still Lock Canon if aligned.",
-    "producerReworkModalTitle": "Producer: Request redraw (production reason)",
+    "writerNotEndorsedBanner": "Writer hasn't endorsed concept v{version} yet. Lock Canon if aligned.",
+    "producerReworkModalTitle": "Producer: request redraw",
     "producerReworkReasonLabel": "Production reason / scope adjustment",
     "producerReworkReasonPlaceholder": "e.g. armor details exceed weekly schedule capacity, simplify motifs...",
     "producerReworkReasonHelp": "The Artist will see this as a priority item at the top of the design queue.",
@@ -608,20 +625,20 @@
     "consistency": "Consistency",
     "changeRequests": "Change Requests",
     "returnWork": "Submit Change Request (Return)",
-    "gate2GridTitle": "Grid V3 Cell Review · Page {page}",
+    "gate2GridTitle": "Grid V3 · Page {page}",
     "gate2GridApproveCell": "Approve cell",
     "gate2GridRequestChanges": "Request changes",
-    "gate2GridCommentPlaceholder": "Enter required change request feedback (BR-06)...",
-    "gate2GridConfirmReturn": "Send change request",
+    "gate2GridCommentPlaceholder": "Enter required change request feedback...",
+    "gate2GridConfirmReturn": "Request changes",
     "gate2GridSubmitChapterReview": "Complete page review",
-    "gate2GridSelfReviewLocked": "Cannot review your own cell (BR-06)",
+    "gate2GridSelfReviewLocked": "Cannot review your own cell",
     "gate2GridLastComment": "Latest review comment",
     "reopenReasonPrefix": "Reopened by Producer:",
     "openDetailReview": "Open Review",
     "underReviewBy": "Being reviewed by {name}",
     "underReviewByYou": "Locked by you for review",
     "releaseReviewBtn": "Release review",
-    "forceReleaseReviewBtn": "Force release review",
+    "forceReleaseReviewBtn": "Release review",
     "releaseReviewToast": "Review lock released",
     "inputOutdatedBadge": "Input changed",
     "awaitingStageBadge": "Waiting for {stage}",
@@ -632,13 +649,13 @@
     "roleLabel": "Role",
     "finishedPagesCount": "{count} finished pages",
     "provenanceTitle": "View chapter history and provenance (CF4)",
-    "submissionsTitle": "View Review submission history",
+    "submissionsTitle": "View review submission history",
     "historyCount": "History ({count})",
     "startReviewBtn": "Start review",
     "approveBlockedTitle": "Some pages have unfinished stages; cannot complete page review yet.",
     "approveTooltip": "Approve artwork page review",
     "approveGate2Btn": "Complete review",
-    "approvedChapterBadge": "Chapter review approved",
+    "approvedChapterBadge": "Approved",
     "unfinishedBannerPrefix": "Cannot complete chapter Review because some pages are unfinished:",
     "pageListTitle": "Pages ({count})",
     "selectedPageLabel": "Selected: P.{page}",
@@ -674,7 +691,11 @@
     "viewOnImage": "View on image",
     "reopenBtn": "Reopen",
     "verifyBtn": "Verify",
-    "checklistTitle": "Manga Quality Checklist",
+    "pageApprovalSuggestion": {
+      "message": "All change requests for page {page} are complete. Approve this page?",
+      "approveButton": "Approve page"
+    },
+    "checklistTitle": "Manga quality checklist",
     "checklistHint": "Checked items are automatically attached to notes when you Approve or Submit.",
     "runScriptConsistency": "Run consistency check (Script ↔ Bible)",
     "noScriptFindings": "No script consistency issues detected.",
@@ -683,11 +704,11 @@
     "triageIgnoreTitle": "Ignore (enter reason)",
     "triageClarifyTitle": "Needs clarification",
     "aiThresholdLabel": "AI consistency threshold",
-    "runVisualCheckBtn": "Run character visual check",
+    "runVisualCheckBtn": "Check consistency",
     "visualTotalPanels": "Total panels",
     "visualPassed": "Matched",
     "visualDeviations": "Deviations",
-    "submissionsModalTitle": "Review Submission History",
+    "submissionsModalTitle": "Review submission history",
     "closeBtn": "Close",
     "checklistItems": {
       "script": "Dialogue matches storyboard script",
@@ -706,7 +727,7 @@
       "Stale": "Stale"
     },
     "form": {
-      "title": "Return work for Page {page}",
+      "title": "Return page {page}",
       "clearRegion": "Clear area",
       "regionLabel": "Area",
       "stageLabel": "Stage to fix",
@@ -714,15 +735,11 @@
       "descLabel": "Issue description",
       "descPlaceholder": "Describe what needs to be fixed in detail...",
       "dueDateLabel": "Fix due date (optional)",
-      "openTaskReview": "Open review for this task",
-      "missingFields": "Please select a stage and enter a description."
+      "missingFields": "Select a stage and enter a description."
     },
     "prompts": {
       "reopenReason": "Enter reason for reopening the change request:",
       "triageReason": "Enter reason for decision \"{decision}\":"
-    },
-    "errors": {
-      "returnWorkConflict": "Conflict while returning work (409 Conflict)."
     },
     "toast": {
       "errorTitle": "Error",
@@ -742,7 +759,6 @@
       "cellReopenedDesc": "Moved the approved cell back to Rework Required.",
       "returnSuccessTitle": "Work returned",
       "returnGridSuccessDesc": "Sent change request to the Grid V3 cell.",
-      "returnStageSuccessDesc": "Sent change request to the stage.",
       "returnErrorTitle": "Could not send request",
       "returnErrorDesc": "Could not send change request.",
       "verifyDefaultNote": "Verified from chapter review",
@@ -761,7 +777,7 @@
       "approvedGate2Title": "Pages approved",
       "approvedGate2Desc": "Artwork review stage is complete.",
       "approveErrorDesc": "Could not approve the Review stage.",
-      "approveBlockedTitle": "Approval blocked (409 Conflict)",
+      "approveBlockedTitle": "Approval blocked (409 conflict)",
       "triagedTitle": "Triaged",
       "triageErrorDesc": "Could not triage finding",
       "consistencyDoneTitle": "Check complete",
@@ -771,16 +787,17 @@
       "visualDoneDesc": "Threshold: {threshold}%",
       "visualErrorDesc": "Could not run visual check"
     },
-    "redrawRequestsBtn": "Redraw requests ({count})",
+    "redrawRequestsBtn": "Redraw ({count})",
     "scriptTab": "Script",
     "scriptReferenceTitle": "Reference script",
     "pageBadge": "Page {page}",
     "scriptReferenceHint": "Follows the panel you are reviewing",
     "noPanelsOnPage": "This page has no panels yet.",
     "panelLabel": "Panel {page}.{panel}",
-    "panelOpenCrs": "{count} change requests ⚑",
-    "panelMatched": "Matches ✓",
-    "panelDirectionFallback": "Panel content from the scene script..."
+    "panelOpenCrs": "{count} change requests",
+    "panelMatched": "Matched",
+    "panelDirectionFallback": "Panel content from the scene script...",
+    "staleVisualBadge": "Stale image"
   },
   "readerView": {
     "chapterLabel": "Chapter {number}",
@@ -792,29 +809,29 @@
         "eyebrow": "Writer desk",
         "badge": "Writer · Read only",
         "description": "Compare the script with artwork and follow feedback without entering the review workflow.",
-        "title": "Chapter {number}: {title} — Script comparison",
+        "title": "Ch.{number}: {title}",
         "back": "Back to scripts",
-        "readOnlyNotice": "You are viewing as a Writer. You can compare the script and follow discussions; page approval, review comments, and rework requests belong to the Editor or fallback Producer."
+        "readOnlyNotice": "Viewing as Writer. Compare the script and follow discussions; approval and rework belong to the Editor or Producer."
       },
       "editor": {
         "eyebrow": "Editor desk",
         "badge": "Editor · Quality review",
         "description": "Inspect every panel, leave review notes, request changes, and approve artwork pages.",
-        "title": "Chapter {number}: {title} — Artwork review",
+        "title": "Ch.{number}: {title}",
         "back": "Back to review queue"
       },
       "producer": {
         "eyebrow": "Production desk",
         "badge": "Producer · Oversight",
         "description": "Monitor chapter quality and use fallback review authority when necessary.",
-        "title": "Chapter {number}: {title} — Production acceptance",
+        "title": "Ch.{number}: {title}",
         "back": "Back to chapter management"
       }
     },
-    "title": "Chapter {number}: {title} — Artwork Review",
+    "title": "Ch.{number}: {title}",
     "pageIndicator": "Page {current} / {total}",
-    "readingModeBtn": "Read through",
-    "readingModeTitle": "Read the chapter like a comic",
+    "readingModeBtn": "Scroll reading",
+    "readingModeTitle": "Comic reading mode",
     "readingModeClose": "Exit reading mode",
     "readingModePrev": "Previous page",
     "readingModeNext": "Next page",
@@ -826,15 +843,15 @@
     "scriptRefTitle": "Script reference",
     "scriptRefSubtitle": "Synchronized with selected panel",
     "panelBadge": "Panel {page}.{panel}",
-    "statusMatched": "Matched ✓",
-    "statusHasComment": "{count} rework comments ⚑",
+    "statusMatched": "Matched",
+    "statusHasComment": "{count} rework comments",
     "statusChecking": "Checking",
-    "statusApproved": "Panel #{number} · Approved ✓",
+    "statusApproved": "Panel #{number} · Approved",
     "statusNeedsFix": "Panel #{number} · Needs fix",
     "statusReviewing": "Panel #{number} · Reviewing",
     "toolPan": "Pan",
     "toolCrop": "Focus & Pin Panel",
-    "feedbackTitle": "Review & Comments",
+    "feedbackTitle": "Review & comments",
     "itemsCount": "{count} items",
     "selectedPanelBadge": "Selected: Panel #{number}",
     "artistLabel": "Artist: {name}",
@@ -854,14 +871,14 @@
     "approvePageSuccessTitle": "Page approved",
     "approvePageSuccessDesc": "Page {page} has been approved",
     "approvePageErrorTitle": "Page approval error",
-    "emptyDraftTitle": "No drafts for this chapter yet",
-    "emptyDraftDesc": "This chapter has no pages yet or is waiting for artist submissions. Check back once drafts are submitted.",
+    "emptyDraftTitle": "No drafts yet",
+    "emptyDraftDesc": "No pages yet. Check back after artist submissions.",
     "draftFallback": "Draft",
     "pageShort": "Page {page}",
     "noMatchingScript": "No script matched this page yet.",
     "panelCode": "Panel {page}.{panel}",
-    "hasReworkFlag": "Rework flagged ⚑",
-    "matchedBadge": "Matched ✓",
+    "hasReworkFlag": "Rework flagged",
+    "matchedBadge": "Matched",
     "actionPanelNoDialogue": "Action panel (no dialogue).",
     "noPanelsInPage": "No panels on this page yet.",
     "pageArtworkAlt": "Completed artwork for page {page}",
@@ -869,9 +886,9 @@
     "panelAlt": "Panel {number}",
     "panelHash": "Panel #{number}",
     "statusNeedsRework": "Needs rework",
-    "statusNeedsReworkFlag": "Needs rework ⚑",
-    "needsReworkPin": "⚑ Needs rework",
-    "pageReworkSuffix": "(rework ⚑)",
+    "statusNeedsReworkFlag": "Needs rework",
+    "needsReworkPin": "Rework required",
+    "pageReworkSuffix": "(rework)",
     "itemCount": "{count} items",
     "defaultArtistName": "Artist",
     "noPanelFeedback": "No feedback for this panel yet.",
@@ -879,7 +896,7 @@
     "statusCompleted": "Completed"
   },
   "handoffView": {
-    "title": "Package manuscript for publisher",
+    "title": "Manuscript handoff",
     "subtitle": "Standard PDF/X-1a publisher file standard.",
     "createPackage": "Create package",
     "securityTitle": "Copyright security",
@@ -889,14 +906,14 @@
     "readinessReady": "Ready for publication export."
   },
   "seriesReader": {
-    "headerSubtitle": "Read chapters continuously and pin page-level feedback directly on artwork.",
+    "headerSubtitle": "Read chapters that have artwork and pin feedback on the page.",
     "close": "Close",
     "cancel": "Cancel",
     "loadErrorTitle": "Failed to load series",
     "loadError": "Could not load series reader data.",
     "loadingChapter": "Loading chapter pages and artwork...",
     "noPagesInChapter": "This chapter has no pages yet.",
-    "emptyChaptersTitle": "No matching chapters to read",
+    "emptyChaptersTitle": "No chapters to read",
     "emptyChaptersDesc": "Adjust the status filter or enable showing empty chapters in the table of contents.",
     "chapterSectionTitle": "Chapter {number}: {title}",
     "untitledChapter": "Untitled",
@@ -957,7 +974,7 @@
       "resolveNotePlaceholder": "Resolution note (optional)...",
       "confirmResolve": "Confirm",
       "reopenBtn": "Reopen",
-      "convertToReworkBtn": "Convert to rework",
+      "convertToReworkBtn": "Request changes",
       "reopenChapterFirst": "Reopen chapter first",
       "needProducerReopenChapter": "Chapter passed Gate 3 — Producer must reopen the chapter before converting to rework",
       "reopenChapterBtn": "Reopen chapter",
@@ -965,7 +982,8 @@
       "clearPin": "Clear pin",
       "inputPlaceholder": "Write feedback for this page or chapter...",
       "shortcutHint": "Ctrl/Cmd + Enter to send",
-      "submitBtn": "Post comment"
+      "submitBtn": "Post comment",
+      "clearPanel": "Clear panel"
     },
     "reworkModal": {
       "title": "Convert comment to rework request",
@@ -980,10 +998,10 @@
       "statusUnderReview": "Under review",
       "statusReworkRequired": "Rework required",
       "pinnedPanelNote": "Pinned to Panel {panel}: only Panel {panel} will be flagged for rework (other panels remain intact).",
-      "reasonLabel": "Rework reason (required - BR-06)",
+      "reasonLabel": "Rework reason (required)",
       "reasonPlaceholder": "Describe the required changes...",
       "reasonHint": "Approved, Submitted, Under review, or Rework required tasks can be selected.",
-      "submitBtn": "Send rework request"
+      "submitBtn": "Request redraw"
     },
     "reopenChapterDialog": {
       "title": "Reopen chapter for production",
@@ -1004,10 +1022,17 @@
       "chapterReopenedTitle": "Chapter reopened",
       "chapterReopenedDesc": "Chapter {number} is now back in production.",
       "actionFailedTitle": "Action failed",
-      "actionFailed": "Could not complete the action. Please try again."
-    }
+      "actionFailed": "Couldn't complete the action. Try again."
+    },
+    "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}"
   },
   "reopenForm": {
+    "regionsLabel": "Mark areas to fix (optional)",
+    "regionsHint": "Drag on the page to mark what needs fixing. Each area must sit inside a panel; the assignee sees the same area.",
+    "regionsCanvasCaption": "Page to reopen",
+    "regionOutsidePanel": "A marked area must sit inside a panel",
+    "regionItem": "M{index} · panel {panel}",
+    "removeRegion": "Remove area M{index}",
     "openBtn": "Reopen for edits",
     "reasonLabel": "Reason for reopening",
     "reasonPlaceholder": "Enter required reason for reopening this approved page...",
@@ -1060,7 +1085,7 @@
       "verifyAction": "Verify",
       "openTitle": "Open change requests ({count})",
       "openEmpty": "No open change requests",
-      "findingsTitle": "Open consistency issues ({count})",
+      "findingsTitle": "Open findings ({count})",
       "findingsEmpty": "No open consistency issues",
       "more": "+{count} more"
     },
@@ -1088,7 +1113,7 @@
     "overdueTasks": "{count} overdue",
     "details": "Details",
     "openDesk": "Open review desk",
-    "workBoard": "Work board"
+    "workBoard": "Task board"
   },
   "phaseWorkBoard": {
     "ariaLabel": "Work in progress by phase",
@@ -1130,90 +1155,11 @@
     "actionCloseChapter": "Approve chapter",
     "actionReviewEditions": "Review editions",
     "actionApprovePublish": "Allow release",
-    "actionHandoff": "Handoff",
+    "actionHandoff": "Hand off",
     "actionViewPublished": "View handoff"
   },
   "scrollReview": {
-    "openPrototypeBtn": "Scroll view (beta)",
-    "prototypeBadge": "Prototype",
-    "desk": {
-      "eyebrow": "Chapter review prototype",
-      "title": "Chapters review desk",
-      "subtitle": "Pending pages grouped by chapter; pick a chapter to review in vertical scroll.",
-      "backToClassic": "Classic desk",
-      "refresh": "Refresh",
-      "filterPending": "Pending ({count})",
-      "filterAll": "All chapters ({count})",
-      "pendingPages": "{count} cells pending",
-      "noPending": "No pending items",
-      "oldestWaiting": "Oldest wait: {duration}",
-      "oldestMeta": "{stage} · Page {page}",
-      "oldestMetaChapter": "{stage}",
-      "openChapter": "Open scroll review",
-      "openScroll": "Review chapter",
-      "openReviewBoard": "Open review board",
-      "phaseTab": {
-        "tablistAria": "Chapter review phases",
-        "preprod": "Pre-production",
-        "production": "Production",
-        "acceptance": "Acceptance"
-      },
-      "phaseEmpty": {
-        "preprod": "No chapters in pre-production",
-        "production": "No chapters in production",
-        "acceptance": "No chapters in acceptance"
-      },
-      "preprod": {
-        "scriptLabel": "Script",
-        "scriptDraft": "Writing",
-        "scriptInReview": "Submitted, pending review",
-        "scriptFrozen": "Approved",
-        "bibleLabel": "Series Bible",
-        "bibleReady": "Ready",
-        "bibleRemaining": "{count} remaining to lock",
-        "submittedAt": "Submitted {date}"
-      },
-      "production": {
-        "firstGateProgress": "{stage} done {done}/{total} pages",
-        "allDoneProgress": "All stages done {done}/{total} pages"
-      },
-      "acceptance": {
-        "waitingProducer": "Waiting for Producer approval",
-        "approvedWaitingHandoff": "Producer approved, awaiting handoff",
-        "handedOff": "Handed off",
-        "readChapter": "Read chapter"
-      },
-      "approvedProgress": "{approved}/{total} pages approved",
-      "pendingAtStage": "{count} pages pending",
-      "reworkCount": "{count} in rework",
-      "oldestPage": "Page {page}",
-      "gate1Label": "Scripts in review (Gate 1)",
-      "preProductionTitle": "Pre-production",
-      "chaptersSectionTitle": "Chapters ({count})",
-      "clearKpiFilter": "Clear filter",
-      "emptyFilteredTitle": "No chapters match this filter",
-      "gatePendingSegment": "{stage}: {count} pending",
-      "donePagesProgress": "Done {done}/{total} pages",
-      "verifyBadgeCount": "{count} to verify",
-      "findingsBadgeCount": "{count} findings",
-      "statsTitle": "Statistics",
-      "statsProductionShort": "Production {percent}%",
-      "statsProductionLabel": "Production progress",
-      "statsProductionHint": "{overdue} overdue · {rework} rework",
-      "statsFirstPassLabel": "First-pass rate",
-      "statsAvgHoursLabel": "Avg hours/review",
-      "statsAvgHoursValue": "{hours} h",
-      "statsChart30dTitle": "Review decisions (last 30 days)",
-      "statsChart30dSummary": "Approved: {approved} · Returned: {rejected}",
-      "statsChartValueLabel": "Decisions",
-      "statsChartEmpty": "No review decisions in the last 30 days.",
-      "noGateStages": "No stage approval gates enabled for this series.",
-      "emptyPendingTitle": "No chapters pending",
-      "emptyPendingAction": "Show all chapters",
-      "emptyAllTitle": "No chapters yet",
-      "emptyAllAction": "Back to classic desk",
-      "loadError": "Failed to load chapters."
-    },
+    "openPrototypeBtn": "Scroll view",
     "toolbar": {
       "backToChapters": "Chapters",
       "classicDesk": "Classic desk",
@@ -1264,7 +1210,7 @@
       "finalCompositeCaption": "Final composite (with lettering)",
       "pencilCaption": "Pencil · Attempt #{attempt}",
       "approveBtn": "Approve",
-      "approveAndNextBtn": "Approve & next pending",
+      "approveAndNextBtn": "Approve & next",
       "commentBtn": "Comment",
       "notStarted": "Not started",
       "inProgress": "In progress",
@@ -1273,10 +1219,43 @@
       "reworkFeedbackTitle": "Requested fixes",
       "balloonCheckWarning": "{count} panel(s) awaiting Balloon Fit check",
       "balloonCheckBlocker": "Awaiting Balloon Fit check before approval.",
-      "stageNotAssigned": "Not submitted for {stage}"
+      "stageNotAssigned": "Not submitted for {stage}",
+      "stageHasAiBadge": "AI Step",
+      "pageAiFinalBadge": "AI Final Flag",
+      "pageUneditedAiBadge": "Unedited AI",
+      "pageUneditedAiTitle": "Current version uses an AI image directly without a subsequent manual edit upload.",
+      "basedOnAiBadge": "Based on AI {refs}",
+      "basedOnAiFallback": "Based on AI",
+      "previouslyDownloadedAiBadge": "downloaded AI {refs}",
+      "previouslyDownloadedAiFallback": "downloaded AI",
+      "previouslyDownloadedAiTitle": "Artist downloaded an original AI draft PNG at this step and declared not using it.",
+      "openAiVersionGraphBtn": "AI graph"
+    },
+    "aiMarks": {
+      "btnLabel": "Pending AI marks ({count})",
+      "deskBadge": "{count} AI mark(s) pending",
+      "modalTitle": "AI marks to confirm",
+      "modalEmpty": "No pending AI marks in this chapter.",
+      "acknowledgeOne": "Acknowledge",
+      "acknowledgeAll": "Acknowledge all AI marks in chapter ({count})",
+      "reopenBtn": "Reopen to fix",
+      "reopenReasonLabel": "Reason to reopen cell (required)",
+      "reopenConfirm": "Confirm reopen",
+      "reopenedToast": "Cell reopened for rework",
+      "acknowledgedToast": "Acknowledged {count} AI mark(s)",
+      "conflictBannerTitle": "Gate approval blocked by unreviewed AI marks from earlier steps",
+      "openListLink": "Open chapter AI marks list",
+      "bulkApproveAiBtn": "Approve ({count})",
+      "bulkApproveAiSuccess": "Approved {count} AI submission(s) in chapter",
+      "pageLabel": "Page {number}",
+      "chapterScope": "Whole chapter",
+      "artworksCount": "{count} image(s)",
+      "submissionAiMarkedPending": "Passed with AI mark · pending",
+      "submissionAiMarkedReviewed": "AI mark acknowledged"
     },
     "gateTab": {
       "label": "{stage} review",
+      "aiHeldSuffix": "AI",
       "finalLabel": "{stage} review (final)",
       "tablistAria": "Stage review gates"
     },
@@ -1338,6 +1317,56 @@
       "loadingImage": "Loading submission image...",
       "noImage": "No image for this attempt"
     }
-
+  },
+  "queue": {
+    "bibleDefaultTitle": "Bible entry",
+    "bibleDefaultSubtitle": "Bible",
+    "bibleCategorySubtitle": "Bible · {category}",
+    "bibleCategory": {
+      "char": "Character",
+      "loc": "Location",
+      "prop": "Prop",
+      "term": "Term",
+      "style": "Style rule",
+      "plot": "Plot fact"
+    },
+    "scriptChapterTitle": "Ch.{chapter} · Script",
+    "scriptDefaultTitle": "Script",
+    "scriptDefaultSubtitle": "Script pending review",
+    "gridPageTitle": "Ch.{chapter} · {pages}",
+    "gridStageTitle": "Ch.{chapter} · {stage}",
+    "layoutStagePagesSubtitle": "{count} draft pages · {stage} awaiting review",
+    "layoutPagesSubtitle": "{count} draft pages",
+    "layoutDefaultSubtitle": "Layout awaiting review",
+    "pageStagePagesSubtitle": "{count} pages · {stage} awaiting review",
+    "pagePagesSubtitle": "{count} pages awaiting review",
+    "pageDefaultSubtitle": "Finished pages awaiting review",
+    "disputePageTitle": "Ch.{chapter} · P.{page}",
+    "disputeChapterTitle": "Ch.{chapter} · Dispute",
+    "disputeDefaultSubtitle": "Open dispute requiring resolution",
+    "resubmittedTitle": "Ch.{chapter} · Resubmitted",
+    "resubmittedDefaultSubtitle": "Revisions addressed, awaiting re-check",
+    "translationTitle": "Ch.{chapter} · {lang}",
+    "translationDefaultSubtitle": "Translation pending review",
+    "seriesDefaultTitle": "Series",
+    "changeRequestOpenTitle": "Ch.{chapter} · Change request",
+    "waitingFixBy": "Waiting for {name} to fix",
+    "waitingFix": "Waiting for the assignee to fix"
+  },
+  "changeItemsPicker": {
+    "label": "Frames to fix",
+    "panelOption": "Frame {number}",
+    "commentLabel": "Comment for frame {number}",
+    "commentPlaceholder": "What needs fixing in frame {number}?",
+    "loading": "Loading frames...",
+    "loadFailed": "Could not load this page's frames.",
+    "noPanels": "This cell has no frames to attach a change request to.",
+    "needFrame": "Choose at least one frame to fix.",
+    "needComment": "Add a comment for {count} frame(s) left empty.",
+    "summaryLabel": "Overall note (optional)",
+    "summaryPlaceholder": "Overall note for this return (optional)...",
+    "noFrameSelected": "No frame selected",
+    "pickFrameOnPage": "Click a frame on the page to request changes.",
+    "draftsWithoutFrame": "{count} marked region(s) are not on any frame. Mark them again inside a frame."
   }
 }

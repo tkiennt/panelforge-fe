@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MyWorkHubView } from './MyWorkHubView';
 import { flattenMyWork, lotHref } from './myWorkItems';
 import { assignmentService } from '@/services/assignment.service';
 import { panelService } from '@/services/panel.service';
+import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
+import { seriesService } from '@/services/series.service';
+import { notificationService } from '@/services/notification.service';
+import { bibleCell } from '@/test/bibleCells';
 
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
 vi.mock('@/services/panel.service', () => ({
@@ -13,6 +18,28 @@ vi.mock('@/services/panel.service', () => ({
 vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: { getMyEditionTasks: vi.fn().mockResolvedValue([]) },
 }));
+vi.mock('@/services/series.service', () => ({
+  seriesService: { getMySeries: vi.fn().mockResolvedValue([]) },
+}));
+vi.mock('@/services/notification.service', () => ({
+  notificationService: {
+    getNotifications: vi
+      .fn()
+      .mockResolvedValue({ items: [], totalCount: 0, unreadCount: 0, pageIndex: 1, pageSize: 5 }),
+    markAsRead: vi.fn().mockResolvedValue(0),
+  },
+}));
+
+const renderHub = (path = '/my-work', props: { workspaceId?: string } = {}) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <MyWorkHubView {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
 
 const lot = (id: string, role: string, statuses: string[]) =>
   ({
@@ -23,6 +50,7 @@ const lot = (id: string, role: string, statuses: string[]) =>
     chapterNumber: 2,
     stageName: role === 'WRITER' ? 'Script' : 'Pencil',
     assignedRole: role,
+    status: 'Active',
     isOverdue: false,
     tasks: statuses.map((status, i) => ({ id: `${id}-t${i}`, pageNumber: i + 1, status })),
   }) as any;
@@ -71,43 +99,211 @@ describe('MyWorkHubView helpers', () => {
     expect(lotHref('w2', lot('c', 'WRITER', ['Assigned']))).toContain(
       '/workspaces/w2/series/s1/script/editor',
     );
+    const lettererHref = lotHref('w1', lot('d', 'LETTERER', ['Assigned']));
+    expect(lettererHref).toContain('/workspaces/w1/series/s1/letterer/desk');
+    expect(lettererHref).toContain('chapter=c1');
+    expect(lettererHref).toContain('page=1');
   });
 });
 
 describe('MyWorkHubView', () => {
-  it('shows the studio directory header with a way back to the studio list and logout', async () => {
+  it('renders inside the app shell without its own directory header (CTR-09)', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
-    const onLogout = vi.fn();
-    render(
-      <MemoryRouter>
-        <MyWorkHubView currentUser={{ name: 'Alex Producer', role: 'USER' }} onLogout={onLogout} />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByRole('link', { name: /Workspaces/ })).toHaveAttribute(
-      'href',
-      '/workspaces',
-    );
-    expect(screen.getByText('Alex Producer')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất|Log out|Logout/i }));
-    expect(onLogout).toHaveBeenCalled();
+    renderHub();
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Đăng xuất|Log out|Logout/i })).toBeNull();
   });
 
-  it('lists work across studios and filters by studio', async () => {
+  it('lists work across studios and filters by studio SegTabs when >= 2 studios', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
+    expect(screen.getByTestId('my-todo-studio-lot-c')).toHaveTextContent('Moonlight');
+
+    expect(screen.getByRole('tab', { name: /Tất cả studio/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /GG/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Moonlight/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
+  });
+
+  it('CTR-03: KPI tiles count like the sidebar and filter the list when clicked', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    // 4 open items (sidebar counts the same todosFromMyWork)
+    expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
+    const rework = screen.getByTestId('my-todo-kpi-rework');
+    expect(rework).toHaveTextContent('1');
+    expect(screen.getByTestId('my-todo-kpi-inProgress')).toHaveTextContent('1');
+    fireEvent.click(rework);
+    expect(rework).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('my-todo-lot-b')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.queryByTestId('my-todo-review-rv1')).toBeNull();
+    fireEvent.click(rework);
+    expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
+  });
+
+  it('CTR-03: shows the focus task and my studios with merged roles; notifications stay in the bell', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    vi.mocked(notificationService.getNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: 'n1',
+          type: 'AssignmentReworkRequired',
+          title: 'Cần sửa trang 3',
+          message: 'Editor trả Ink chương 2',
+          createdAt: '2026-12-05T00:00:00Z',
+        },
+      ],
+      totalCount: 1,
+      unreadCount: 1,
+      pageIndex: 1,
+      pageSize: 5,
+    } as any);
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        seriesId: 's1',
+        title: 'Brainrot',
+        coverUrl: null,
+        myRole: 'Artist',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 0, pendingReview: 0, inProgress: 1, rework: 1, notStarted: 0, total: 2 },
+        nextDueDate: null,
+      },
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        seriesId: 's9',
+        title: 'Trăng Giấy',
+        coverUrl: null,
+        myRole: 'Editor',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
+        nextDueDate: null,
+      },
+      {
+        workspaceId: 'w2',
+        workspaceName: 'Moonlight',
+        seriesId: 's2',
+        title: 'Moon',
+        coverUrl: null,
+        myRole: 'Writer',
+        isCompleted: false,
+        chaptersInProduction: 0,
+        myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
+        nextDueDate: null,
+      },
+    ]);
+    renderHub();
+    expect(await screen.findByTestId('my-work-focus')).toBeInTheDocument();
+    expect(screen.queryByTestId('unread-notification-n1')).not.toBeInTheDocument();
+    const gg = await screen.findByTestId('my-studio-w1');
+    expect(gg).toHaveTextContent('GG');
+    // Artist ×1 · Editor ×1: one chip per role held in that studio
+    expect(gg.textContent?.match(/×1/g)).toHaveLength(2);
+    expect(gg).toHaveTextContent('3 việc mở');
+    expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc mở');
+  });
+
+  it('CTR-03: hides notifications and studios inside one studio', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub('/workspaces/w1/my-work', { workspaceId: 'w1' });
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-todo-lot-c')).toBeNull();
+    expect(screen.queryByTestId('my-studios')).toBeNull();
+    expect(screen.queryByTestId('unread-notifications')).toBeNull();
+    expect(notificationService.getNotifications).not.toHaveBeenCalledWith(true, 1, 5);
+  });
+
+  it('does not show studio filter tabs when there is only 1 studio', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([studios[0]]);
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Tất cả studio/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /GG/ })).toBeNull();
+  });
+
+  it('filters edition tasks by studio and shows studio name when >= 2 studios', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    const editionList: EditionTaskDto[] = [
+      {
+        editionId: 'ed1',
+        chapterId: 'c1',
+        chapterNumber: 2,
+        chapterTitle: 'Ch2',
+        seriesId: 's1',
+        seriesTitle: 'Brainrot',
+        workspaceId: 'w1',
+        languageCode: 'en',
+        originalLanguage: 'vi',
+        status: 'Draft',
+        isSourceOutdated: false,
+        pageCount: 10,
+        isLead: false,
+        myPageNumbers: [1, 2, 3, 7],
+      },
+      {
+        editionId: 'ed2',
+        chapterId: 'c2',
+        chapterNumber: 1,
+        seriesId: 's2',
+        seriesTitle: 'Moonlight Series',
+        workspaceId: 'w2',
+        languageCode: 'en',
+        originalLanguage: 'vi',
+        status: 'Draft',
+        isSourceOutdated: false,
+        pageCount: 5,
+        isLead: false,
+        myPageNumbers: [],
+      },
+    ];
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue(editionList);
+
+    renderHub();
+
+    const task1 = await screen.findByTestId('my-translation-task-ed1');
+    expect(task1).toHaveTextContent('GG');
+    expect(screen.getByText('6 việc cần bạn')).toBeInTheDocument();
+    expect(screen.getByTestId('my-translation-task-ed2')).toHaveTextContent('Moonlight');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
+    expect(screen.queryByTestId('my-translation-task-ed1')).toBeNull();
+    expect(screen.getByTestId('my-translation-task-ed2')).toBeInTheDocument();
+    expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
+  });
+
+  it('shows error banner with retry button when loading edition tasks fails', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockRejectedValueOnce(
+      new Error('Edition load failed'),
     );
-    expect(await screen.findByTestId('my-work-item-lot-a')).toBeInTheDocument();
-    expect(screen.getByTestId('my-work-item-lot-c')).toBeInTheDocument();
 
-    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'w2' } });
-    expect(screen.queryByTestId('my-work-item-lot-a')).toBeNull();
-    expect(screen.getByTestId('my-work-item-lot-c')).toBeInTheDocument();
+    renderHub();
 
-    fireEvent.click(screen.getByTestId('my-work-bucket-toReview'));
-    expect(screen.queryByTestId('my-work-item-review-rv1')).toBeNull(); // đang lọc Studio Moonlight
+    expect(await screen.findByTestId('edition-tasks-error')).toHaveTextContent(
+      'Edition load failed',
+    );
+    expect(screen.getByRole('button', { name: /Thử lại|Retry/i })).toBeInTheDocument();
+  });
+
+  it('shows empty state with retry button when loading main work fails', async () => {
+    vi.mocked(assignmentService.getMyWork).mockRejectedValueOnce(new Error('Network error'));
+
+    renderHub();
+
+    expect(await screen.findByText('Network error')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Thử lại|Retry/i })).toBeInTheDocument();
   });
 
   it('TASK-381.4: ghi số Panel cần sửa (vd Panel 2, 4) khi ô có flaggedPanelIds', async () => {
@@ -128,6 +324,7 @@ describe('MyWorkHubView', () => {
             chapterNumber: 2,
             stageName: 'Pencil',
             assignedRole: 'ARTIST',
+            status: 'Active',
             isOverdue: false,
             tasks: [
               {
@@ -146,15 +343,73 @@ describe('MyWorkHubView', () => {
       },
     ] as any);
 
-    render(
-      <MemoryRouter>
-        <MyWorkHubView />
-      </MemoryRouter>,
-    );
+    renderHub();
 
-    fireEvent.click(await screen.findByTestId('my-work-bucket-rework'));
-    expect(await screen.findByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent(
-      'Panel 2, 4',
+    fireEvent.click(await screen.findByTestId('my-todo-kpi-rework'));
+    await waitFor(() => {
+      expect(screen.getByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent(
+        'Panel 2, 4',
+      );
+    });
+  });
+
+  it('TASK-44.3: hiện ô việc Bible của Artist, Editor, Writer xuyên studio, có chip Bible và mở đúng mục', async () => {
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        lots: [],
+        reviewQueue: [],
+        bibleCells: [
+          bibleCell({
+            workspaceId: 'w1',
+            status: 'ReworkRequired',
+            reworkFeedback: 'Tóc sai màu',
+          }),
+          bibleCell({
+            workspaceId: 'w1',
+            kind: 'EditorLock',
+            entryId: 'e2',
+            revisionId: 'r2',
+            entryName: 'Vegeta',
+            status: 'ConceptSubmitted',
+          }),
+        ],
+      },
+      {
+        workspaceId: 'w2',
+        workspaceName: 'Moonlight',
+        lots: [],
+        reviewQueue: [],
+        bibleCells: [
+          bibleCell({
+            workspaceId: 'w2',
+            kind: 'WriterComplete',
+            entryId: 'e3',
+            revisionId: null,
+            entryName: 'NARUTO',
+            status: null,
+          }),
+        ],
+      },
+    ] as any);
+    renderHub();
+    const artist = await screen.findByTestId('my-todo-bible-ArtistDesign-b1-r1');
+    expect(artist).toHaveTextContent('Cần vẽ concept');
+    expect(screen.getByTestId('my-todo-note-bible-ArtistDesign-b1-r1')).toHaveTextContent(
+      'Tóc sai màu',
     );
+    expect(screen.getByTestId('my-todo-bible-chip-bible-ArtistDesign-b1-r1')).toHaveTextContent(
+      'Bible',
+    );
+    expect(screen.getByTestId('my-todo-bible-EditorLock-e2-r2')).toHaveTextContent(
+      'Chờ khoá Canon',
+    );
+    expect(screen.getByTestId('my-todo-bible-WriterComplete-e3-stub')).toHaveTextContent(
+      'Hoàn thiện mục nháp',
+    );
+    expect(await screen.findByText('3 việc cần bạn')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('my-todo-open-bible-EditorLock-e2-r2'));
   });
 });

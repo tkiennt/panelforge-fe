@@ -1,45 +1,62 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.service';
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
-  Flag,
-  ListOrdered,
-  Loader2,
-  RefreshCw,
-  Send,
-  ShieldAlert,
-} from 'lucide-react';
+  buildChapterProductionUrl,
+  buildLettererDeskUrl,
+  buildPageReviewUrl,
+} from '@/app/routePaths';
+import { isPageApprovedError } from '@/lib/api-error';
+import { translate } from '@/lib/i18n';
+import { AlertTriangle, Flag, Loader2, MessageSquare, RotateCcw } from 'lucide-react';
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
-import {
-  chapterEditionService,
-  type ChapterEditionDto,
-  type EditionStatus,
-} from '@/services/chapter-edition.service';
-import { IMAGE_LAYER_TYPES } from '@/services/element.service';
 import { scriptLineService } from '@/services/scriptLine.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
-import { pipelineService } from '@/services/pipeline.service';
-import { assignmentService, AssignmentDto, StageTaskDto } from '@/services/assignment.service';
+import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
+import { assignmentService, StageTaskDto } from '@/services/assignment.service';
 import { frameTemplateService, FrameTemplateDto } from '@/services/frameTemplate.service';
-import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
+import { artworkService } from '@/services/artwork.service';
 import { PanelDto, ChangeRequestDto, AssetReferenceDto } from '@/types/pipeline';
 import { parseBoundingBox } from '../utils/panelBoundingBox';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { Modal } from '@/shared/ui/Modal';
-import { Badge } from '@/shared/ui/Badge';
-import { useConfirm } from '@/shared/context/ConfirmContext';
-import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
 import {
+  isWaitingForPreviousStage,
+  needsStartBeforeSubmit,
+  readStageTaskError,
+} from '@/shared/features/production/stageTaskSubmit';
+import { Drawer } from '@/shared/ui/Drawer';
+import { Alert } from '@/shared/ui/Alert';
+import { Badge } from '@/shared/ui/Badge';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
+import { useConfirm } from '@/shared/context/ConfirmContext';
+import {
+  detectPanelsFromSketchImage,
+  type DetectedPanelBox,
+  type ReadingDirection,
+} from '../lib/panelDetection';
+import { cropNormalizedBoxes, type NormalizedCropBox } from '../utils/cropPanelArtwork';
+import { imageNormalizedBoxToPage, pageNormalizedBoxToImage } from '../utils/splitDraft';
+import {
+  ASPECT_RATIO_CONFIRM_TOLERANCE,
   canApplyDetectedPanels,
+  fetchSketchFile,
   hasPanelCountChanged,
   isAspectRatioMismatched,
+  isPanelImageAspectRatioMismatched,
+  preflightPanelArtworkBlobs,
+  resolveArtistReadingDirection,
+  resolveRecutStrategy,
+  shouldFallbackToBackendSplit,
+  shouldUseBackendSplitResult,
+  splitResultToDetectedPanels,
+  type PreflightArtworkFailure,
 } from './artistDeskSplit';
 import {
   carryArtworksByReadingOrder,
@@ -66,37 +83,41 @@ import {
   DEFAULT_FRAME_TEMPLATES,
   DEFAULT_SCRIPT_LINES,
 } from '../components/desk/artistSidebarDefaults';
-import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
 import { ArtistBottomPageStrip } from '../components/desk/ArtistBottomPageStrip';
 import { PageStage } from '../components/desk/ArtistPageSidebar';
 import { ArtistCanvasViewport, type PageSketch } from '../components/desk/ArtistCanvasViewport';
 import { PanelFrameOverlay, type PanelArtworkData } from '../components/desk/PanelFrameOverlay';
 import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegionOverlay';
 import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
+import { ArtistVisualConsistencyPanel } from '../components/desk/ArtistVisualConsistencyPanel';
 import { ArtworkVersionStrip } from '../components/desk/ArtworkVersionStrip';
-import { LetteringBalloonOverlay } from '../components/desk/LetteringBalloonOverlay';
-import { KeepOutZoneOverlay } from '../components/desk/KeepOutZoneOverlay';
+import {
+  OPEN_FINDING_STATUSES,
+  deviationMatchesPage,
+} from '@/shared/features/script-review/reviewModel';
+import type { ImageConsistencyResultDto, VisualConsistencyReportDto } from '@/types/pipeline';
+import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
 import { scriptPanelCounts } from '../lib/scriptPanelCounts';
-import { useLetteringBalloons, type BalloonType } from '../hooks/useLetteringBalloons';
-import { useKeepOutZones } from '../hooks/useKeepOutZones';
+import { useLetteringBalloons } from '@/shared/features/lettering/useLetteringBalloons';
 import {
-  findKeepOutCollision,
-  rectsOverlap,
-  suggestBalloonPosition,
-  type Rect,
-} from '@/shared/lib/lettering/keepOutZones';
-import { suggestBalloonType } from '../utils/letteringScript';
-import { LetteringPropertyPanel } from '../components/desk/LetteringPropertyPanel';
-import { PanelAiTools } from '@/shared/features/ai-agents/PanelAiTools';
-import { classifyScriptLine } from '@/shared/utils/textStyle';
+  buildCharacterLookup,
+  buildScriptLinesFromScenes,
+  panelPageRefs,
+  resolveScriptLines,
+  sortPanelsByReadingOrder,
+} from '@/shared/features/lettering/deskScript';
+import { fetchPageArtworks, type FullPageArtwork } from '@/shared/features/lettering/pageArtworks';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import {
   DEFAULT_ARTIST_STAGES,
   DEFAULT_INITIAL_PAGES,
   buildArtistFocusStages,
   extractBibleVisualDetails,
+  getArtistChapterBlockKey,
   getBibleCategoryTag,
   getDeterministicColor,
+  getPageMissingPanelInfo,
   localizeArtistStageLabel,
   mapBibleCategory,
   resolveStageKey,
@@ -109,6 +130,10 @@ import { getStoredCurrentUserId } from '@/types/workspace';
 import { normalizeWorkspaceRole, resolveReworkReasonDisplay } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 
+/** Từ bề rộng này ngăn công cụ mở sẵn mà tranh vẫn đủ chỗ. */
+const WIDE_DESK_MIN_WIDTH = 1536;
+const DIALOGUE_LAYER_KEY = 'pf.artist.showDialogue';
+
 export type { PanelArtworkData };
 
 export interface ArtistDeskViewProps {
@@ -118,60 +143,29 @@ export interface ArtistDeskViewProps {
   initialSidebarTab?: CanvaSidebarTab;
 }
 
-const EDITION_STATUS_STYLES: Record<
-  string,
-  { fallbackLabel: string; bg: string; text: string; border: string }
-> = {
-  Draft: {
-    fallbackLabel: 'Draft',
-    bg: 'bg-stone-100',
-    text: 'text-stone-700',
-    border: 'border-stone-300',
-  },
-  ReworkRequired: {
-    fallbackLabel: 'Rework Required',
-    bg: 'bg-rose-50',
-    text: 'text-rose-700',
-    border: 'border-rose-200',
-  },
-  InReview: {
-    fallbackLabel: 'In Review',
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    border: 'border-amber-200',
-  },
-  EditorApproved: {
-    fallbackLabel: 'Editor Approved',
-    bg: 'bg-orange-50',
-    text: 'text-orange-800',
-    border: 'border-orange-300',
-  },
-  Approved: {
-    fallbackLabel: 'Approved',
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-800',
-    border: 'border-emerald-300',
-  },
-  Published: {
-    fallbackLabel: 'Published',
-    bg: 'bg-stone-900',
-    text: 'text-stone-50',
-    border: 'border-stone-800',
-  },
-};
-
-function normalizeEditionStatus(status?: EditionStatus | string | number | null): string {
-  if (status === null || status === undefined || status === 0) return 'Draft';
-  if (status === 1) return 'InReview';
-  if (status === 2) return 'EditorApproved';
-  if (status === 3) return 'Approved';
-  if (status === 4) return 'Published';
-  return String(status).trim() || 'Draft';
+async function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    if (typeof image.decode === 'function') {
+      await image.decode().catch(() => undefined);
+    } else if (!image.complete) {
+      return null;
+    }
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+    return width > 0 && height > 0 ? { width, height } : null;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
-function isEditionEditableStatus(status?: EditionStatus | string | number | null): boolean {
-  const norm = normalizeEditionStatus(status);
-  return norm === 'Draft' || norm === 'ReworkRequired' || norm === 'ChangesRequested';
+function formatAspectRatio(width: number, height: number): string {
+  return (width / height)
+    .toFixed(2)
+    .replace(/\.00$/, '')
+    .replace(/(\.\d)0$/, '$1');
 }
 
 /**
@@ -199,9 +193,17 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const toast = useToast();
   const confirm = useConfirm();
   const focusHeader = useFocusHeaderContext();
-  const { t } = useTranslation('pipeline');
+  const { t, lang } = useTranslation('pipeline');
   // Gán sau khi có hook bóng thoại (khai báo phía dưới); trả thông báo lỗi hoặc null nếu đủ chữ
-  const letteringCheckRef = useRef<(() => Promise<string | null>) | null>(null);
+
+  const normalizedDeskRole =
+    normalizeWorkspaceRole(workspaceRole) ||
+    (typeof window !== 'undefined'
+      ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole'))
+      : null);
+  const isLettererRole = normalizedDeskRole === 'LETTERER';
+  const includeLettering =
+    isLettererRole || normalizedDeskRole === 'EDITOR' || normalizedDeskRole === 'PRODUCER';
 
   const chapterIdFromUrl = chapterIdFromParam || searchParams.get('chapterId');
   const assignmentIdFromUrl = searchParams.get('assignmentId');
@@ -210,21 +212,49 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [currentChapterId, setCurrentChapterId] = useState<string | null>(chapterIdFromUrl);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
   const [seriesTitle, setSeriesTitle] = useState<string | undefined>(undefined);
+  const [pipelineStagesMeta, setPipelineStagesMeta] = useState<PipelineStageDto[]>([]);
   const [pages, setPages] = useState<PageDto[]>(DEFAULT_INITIAL_PAGES);
   const [selectedPageId, setSelectedPageId] = useState<string | null>(DEFAULT_INITIAL_PAGES[0].id);
 
+  // BC-03: trang đã duyệt thì không sửa thẳng. Editor/Producer có lối mở lại ngay ở màn duyệt trang; vai khác chỉ đọc lời nhắn.
+  const canReopenPage = normalizedDeskRole === 'EDITOR' || normalizedDeskRole === 'PRODUCER';
+  const notifyPageApproved = useCallback(
+    (err: unknown, pageId?: string | null) => {
+      const message =
+        (err as { message?: string } | null)?.message || translate('errors.PAGE_APPROVED');
+      const reviewChapterId = currentChapterId;
+      toast.error(translate('errors.pageApproved.title'), message, {
+        action:
+          canReopenPage && workspaceId && seriesId && reviewChapterId
+            ? {
+                label: translate('errors.pageApproved.reopenAction'),
+                onClick: () =>
+                  navigate(
+                    buildPageReviewUrl(workspaceId, seriesId, reviewChapterId, {
+                      pageId: pageId ?? selectedPageId,
+                    }),
+                  ),
+              }
+            : undefined,
+      });
+    },
+    [canReopenPage, currentChapterId, navigate, selectedPageId, seriesId, toast, workspaceId],
+  );
+
   // Tiến độ công đoạn (Stage progression trên Header)
-  const [artistStages, setArtistStages] = useState<FocusStageItem[]>(DEFAULT_ARTIST_STAGES);
+  const [artistStages, setArtistStages] = useState<FocusStageItem[]>(() =>
+    includeLettering ? buildArtistFocusStages([], true) : DEFAULT_ARTIST_STAGES,
+  );
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
   const [viewStageIndex, setViewStageIndex] = useState<number | null>(null);
   const [isStageFlowCompleted, setIsStageFlowCompleted] = useState<boolean>(false);
   const [isSubmittingStage, setIsSubmittingStage] = useState<boolean>(false);
-  const [isBatchSubmitModalOpen, setIsBatchSubmitModalOpen] = useState<boolean>(false);
+  const [isBatchSubmitDrawerOpen, setIsBatchSubmitDrawerOpen] = useState<boolean>(false);
   const [batchCandidateTasks, setBatchCandidateTasks] = useState<StageTaskDto[]>([]);
   const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
-  const [chapterAssignments, setChapterAssignments] = useState<AssignmentDto[]>([]);
   const [gridTasks, setGridTasks] = useState<StageTaskDto[]>([]);
+  const [gridLotDeadlines, setGridLotDeadlines] = useState<Record<string, string | null>>({});
   const [gridStages, setGridStages] = useState<
     Array<{ id: string; name: string; allowedRole?: string | null; isEnabled?: boolean }>
   >([]);
@@ -259,6 +289,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // A saved layout may receive artwork; any layout edit makes the page dirty again.
   const [savedLayoutByPageId, setSavedLayoutByPageId] = useState<Record<string, boolean>>({});
+  const savedLayoutsRef = useRef(savedLayoutByPageId);
+  savedLayoutsRef.current = savedLayoutByPageId;
+  const storedLayoutsRef = useRef(persistedPanelsByPageId);
+  storedLayoutsRef.current = persistedPanelsByPageId;
   const [panelArtworksByPageId, setPanelArtworksByPageId] = useState<
     Record<string, Record<string, PanelArtworkData>>
   >({});
@@ -275,33 +309,60 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [previewArtwork, setPreviewArtwork] = useState<{ imageUrl: string; title: string } | null>(
     null,
   );
-  const [seriesLanguages, setSeriesLanguages] = useState<string[]>(['vi', 'en']);
   const [originalLang, setOriginalLang] = useState<string>('vi');
-  const [activeLang, setActiveLang] = useState<string>('vi');
-  const [isRTL, setIsRTL] = useState<boolean>(true);
-  const [chapterEditions, setChapterEditions] = useState<ChapterEditionDto[]>([]);
-  const [isSubmittingEdition, setIsSubmittingEdition] = useState<boolean>(false);
+  const [artistReadingDirection, setArtistReadingDirection] = useState<ReadingDirection>('rtl');
+  const isRTL = artistReadingDirection === 'rtl';
+  const [manuallyEditedByPageId, setManuallyEditedByPageId] = useState<Record<string, boolean>>({});
+  const manuallyEditedPagesRef = useRef<Record<string, boolean>>({});
+  const setPageManuallyEdited = useCallback((pageId: string, edited: boolean) => {
+    manuallyEditedPagesRef.current = { ...manuallyEditedPagesRef.current, [pageId]: edited };
+    setManuallyEditedByPageId((prev) =>
+      prev[pageId] === edited ? prev : { ...prev, [pageId]: edited },
+    );
+  }, []);
 
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [artworkUploadModeByPageId, setArtworkUploadModeByPageId] = useState<
     Record<string, 'page' | 'panel'>
   >({});
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
-  const [selectedPanelNumberOverride, setSelectedPanelNumberOverride] = useState<number | null>(
-    null,
-  );
   const handleSelectPanelById = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
-    setSelectedPanelNumberOverride(null);
   }, []);
 
+  // TASK-429: Phím Esc bỏ chọn khung hiện tại (bỏ qua khi đang gõ input/textarea/IME hoặc khi có dialog đang mở)
+  useEffect(() => {
+    if (!selectedPanelId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      handleSelectPanelById(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedPanelId, handleSelectPanelById]);
+
   const tabFromUrl = searchParams.get('tab') as CanvaSidebarTab | null;
-  const isLettererRoute = location.pathname.includes('/letterer');
-  const defaultTab = initialSidebarTab || tabFromUrl || (isLettererRoute ? 'lettering' : 'script');
+  const requestedTab = initialSidebarTab || tabFromUrl;
+  const defaultTab = requestedTab === 'lettering' ? 'script' : requestedTab || 'script';
 
   const [activeSidebarTab, setActiveSidebarTab] = useState<CanvaSidebarTab | undefined>(defaultTab);
+  // Ngăn công cụ (Kịch bản…) chỉ mở sẵn trên màn rộng hoặc khi URL chỉ định tab; laptop 1366px
+  // để chỗ cho tranh, bấm icon ở thanh trái để mở.
   const [isSidebarDrawerOpen, setIsSidebarDrawerOpen] = useState<boolean | undefined>(
-    defaultTab ? true : undefined,
+    () =>
+      Boolean(requestedTab) ||
+      (typeof window !== 'undefined' && window.innerWidth >= WIDE_DESK_MIN_WIDTH),
   );
 
   // Yêu cầu chỉnh sửa công đoạn (Sidetab Change Requests)
@@ -317,7 +378,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Điều khiển thanh trang & khung vẽ
   const [isFilmstripOpen, setIsFilmstripOpen] = useState(true);
+  // Lớp bóng thoại (việc của Letterer) mặc định mờ để không che nét vẽ; lựa chọn được nhớ lại.
+  const [showDialogue, setShowDialogue] = useState(() => {
+    try {
+      return localStorage.getItem(DIALOGUE_LAYER_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleDialogue = useCallback(() => {
+    setShowDialogue((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DIALOGUE_LAYER_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  // 100% = trang vừa khung canvas; đổi trang thì về lại vừa khung.
   const [zoomScale, setZoomScale] = useState(1.0);
+  useEffect(() => {
+    setZoomScale(1.0);
+  }, [selectedPageId]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -388,7 +473,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       .getSeriesPipeline(seriesId)
       .then((pipeline) => {
         if (!alive || !Array.isArray(pipeline?.stages)) return;
-        setArtistStages(buildArtistFocusStages(pipeline.stages));
+        setPipelineStagesMeta(pipeline.stages);
+        setArtistStages(buildArtistFocusStages(pipeline.stages, includeLettering));
       })
       .catch(() => {
         // Giữ bộ công đoạn mặc định nếu chưa kết nối quy trình
@@ -397,9 +483,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return () => {
       alive = false;
     };
-  }, [seriesId]);
+  }, [seriesId, includeLettering]);
 
-  // Nạp công việc phân công của chương để đồng bộ công đoạn đang thực hiện (ưu tiên Lưới V3, lùi về V2 nếu chương cũ)
+  const [liveRevision, setLiveRevision] = useState(0);
+  // Nạp công việc phân công của chương để đồng bộ công đoạn đang thực hiện (Lưới V3)
   useEffect(() => {
     let alive = true;
     if (stageIdFromUrl) {
@@ -422,10 +509,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           const fetchedGridTasks = (grid?.tasks ?? []).filter((t) => t.status !== 'Cancelled');
           if (alive) {
             setGridStages(grid?.stages ?? []);
+            setGridLotDeadlines(
+              Object.fromEntries((grid?.lots ?? []).map((lot) => [lot.id, lot.dueDate ?? null])),
+            );
           }
           if (alive && fetchedGridTasks.length > 0) {
             setGridTasks(fetchedGridTasks);
-            setChapterAssignments([]);
             if (stageIdFromUrl && artistStages.some((s) => s.id === stageIdFromUrl)) return;
 
             if (assignmentIdFromUrl) {
@@ -453,62 +542,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             setGridTasks([]);
           }
         }
-
-        if (!assignmentService?.getAssignments) return;
-        const list = await assignmentService.getAssignments(currentChapterId);
-        if (!alive || !Array.isArray(list)) return;
-        setChapterAssignments(list);
-
-        if (stageIdFromUrl && artistStages.some((s) => s.id === stageIdFromUrl)) return;
-
-        if (assignmentIdFromUrl) {
-          const target = list.find((a) => a.id === assignmentIdFromUrl);
-          if (target) {
-            const idx = artistStages.findIndex((s) => s.id === target.pipelineStageId);
-            if (idx >= 0) {
-              const st = String(target.status || '').toLowerCase();
-              if (st === 'submitted' || st === 'underreview' || st === 'approved') {
-                if (idx < artistStages.length - 1) {
-                  setCurrentStageIndex(idx + 1);
-                  setIsStageFlowCompleted(false);
-                } else {
-                  setCurrentStageIndex(idx);
-                  setIsStageFlowCompleted(true);
-                }
-              } else {
-                setCurrentStageIndex(idx);
-                setIsStageFlowCompleted(false);
-              }
-              return;
-            }
-          }
-        }
-
-        const stageIds = new Set(artistStages.map((s) => s.id));
-        const related = list.filter((a) => stageIds.has(a.pipelineStageId));
-        if (related.length === 0) return;
-
-        const activeAssignment = related.find((a) => {
-          const st = String(a.status || '').toLowerCase();
-          return st === 'inprogress' || st === 'reworkrequired' || st === 'assigned';
-        });
-
-        if (activeAssignment) {
-          const idx = artistStages.findIndex((s) => s.id === activeAssignment.pipelineStageId);
-          if (idx >= 0) {
-            setCurrentStageIndex(idx);
-            setIsStageFlowCompleted(false);
-          }
-        } else {
-          const allSubmittedOrDone = related.every((a) => {
-            const st = String(a.status || '').toLowerCase();
-            return st === 'submitted' || st === 'underreview' || st === 'approved';
-          });
-          if (allSubmittedOrDone) {
-            setCurrentStageIndex(Math.max(0, artistStages.length - 1));
-            setIsStageFlowCompleted(true);
-          }
-        }
       } catch {
         // Bỏ qua nếu API phân công chưa sẵn sàng
       }
@@ -517,7 +550,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return () => {
       alive = false;
     };
-  }, [currentChapterId, assignmentIdFromUrl, stageIdFromUrl, artistStages]);
+  }, [currentChapterId, assignmentIdFromUrl, stageIdFromUrl, artistStages, liveRevision]);
 
   const isFallbackStageId = (id?: string | null): boolean =>
     !id ||
@@ -545,113 +578,17 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
       try {
         const pageArtworkResults = await Promise.all(
-          pageList.map(async (pg) => {
-            if (!pg.id || pg.id.startsWith('default-page-') || pg.id.startsWith('page-default-')) {
-              return {
-                pageId: pg.id,
-                artworks: [] as AssetReferenceDto[],
-                stageArtworks: [] as AssetReferenceDto[],
-              };
-            }
-            try {
-              const stageRaw = await artworkService.getArtworks(chapId, pg.id, stageId);
-              const stageArtworks = Array.isArray(stageRaw) ? stageRaw : [];
-              let artworks = stageArtworks;
-              // Công đoạn đang xem chưa có tranh -> dùng tranh mới nhất của các công đoạn trước
-              // (vd tranh nạp ở Thumbnail khi đang xem Pencil), để Artist vẽ tiếp trên bản cũ.
-              if (stageId && artworks.length === 0) {
-                const fallbackRaw = await artworkService.getArtworks(chapId, pg.id);
-                artworks = Array.isArray(fallbackRaw) ? fallbackRaw : [];
-              }
-              return { pageId: pg.id, artworks, stageArtworks };
-
-            } catch {
-              return {
-                pageId: pg.id,
-                artworks: [] as AssetReferenceDto[],
-                stageArtworks: [] as AssetReferenceDto[],
-              };
-            }
-          }),
+          pageList.map((pg) =>
+            fetchPageArtworks(chapId, pg, stageId, currentPanelsByPage?.[pg.id] || []),
+          ),
         );
 
         const nextArtworksByPageId: Record<string, Record<string, PanelArtworkData>> = {};
-        const nextFullPageSketches: Record<
-          string,
-          {
-            id?: string;
-            versionNumber?: number;
-            imageUrl: string;
-            fileName: string;
-            isVisible: boolean;
-          }
-        > = {};
-
-        await Promise.all(
-          pageArtworkResults.map(async ({ pageId, artworks }) => {
-            if (!artworks.length) return;
-
-            // Nhóm theo panelId (hoặc '__PAGE__' cho tranh cả trang null/undefined)
-            // Lấy phiên bản versionNumber lớn nhất của từng khung/trang
-            const latestByGroup = new Map<string, AssetReferenceDto>();
-            artworks.forEach((art) => {
-              const key = art.panelId || '__PAGE__';
-              const existing = latestByGroup.get(key);
-              // versionNumber chỉ tăng trong cùng công đoạn, nên khác công đoạn thì so theo thời điểm tạo
-              const isNewer = !existing
-                ? true
-                : art.pipelineStageId === existing.pipelineStageId
-                  ? art.versionNumber > existing.versionNumber
-                  : Date.parse(art.createdAt) > Date.parse(existing.createdAt);
-              if (isNewer) {
-                latestByGroup.set(key, art);
-              }
-            });
-
-            const pagePanels = currentPanelsByPage?.[pageId] || [];
-            const panelMap = new Map<string, PanelDto>();
-            pagePanels.forEach((p) => panelMap.set(p.id, p));
-
-            const pageArtMap: Record<string, PanelArtworkData> = {};
-
-            await Promise.all(
-              Array.from(latestByGroup.values()).map(async (art) => {
-                try {
-                  const link = await artworkService.getArtworkAccessLink(chapId, art.id);
-                  if (!link?.url) return;
-                  const imageUrl = resolveArtworkUrl(link.url);
-
-                  if (!art.panelId || art.panelId === '__PAGE__') {
-                    nextFullPageSketches[pageId] = {
-                      id: art.id,
-                      versionNumber: art.versionNumber,
-                      imageUrl,
-                      fileName: art.fileName || 'sketch.png',
-                      isVisible: true,
-                    };
-                  } else {
-                    const pnl = panelMap.get(art.panelId);
-                    const panelNum = pnl?.panelNumber || pnl?.readingOrder || 1;
-                    pageArtMap[art.panelId] = {
-                      id: art.id,
-                      panelId: art.panelId,
-                      panelNumber: panelNum,
-                      imageUrl,
-                      fileName: art.fileName || `Khung #${panelNum}`,
-                      uploadedAt: art.createdAt || new Date().toISOString(),
-                    };
-                  }
-                } catch {
-                  // Bỏ qua lỗi nạp link của từng ảnh để không ảnh hưởng các ảnh khác
-                }
-              }),
-            );
-
-            if (Object.keys(pageArtMap).length > 0) {
-              nextArtworksByPageId[pageId] = pageArtMap;
-            }
-          }),
-        );
+        const nextFullPageSketches: Record<string, FullPageArtwork> = {};
+        pageArtworkResults.forEach(({ pageId, fullPage, panelArtworks }) => {
+          if (fullPage) nextFullPageSketches[pageId] = fullPage;
+          if (Object.keys(panelArtworks).length > 0) nextArtworksByPageId[pageId] = panelArtworks;
+        });
 
         setStageArtworksByPageId((prev) => {
           const next = { ...prev };
@@ -664,7 +601,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         setPanelArtworksByPageId((prev) => {
           const next = { ...prev };
           pageList.forEach((pg) => {
-            next[pg.id] = nextArtworksByPageId[pg.id] || {};
+            const pendingUploads = Object.fromEntries(
+              Object.entries(prev[pg.id] ?? {}).filter(([, artwork]) => artwork.pendingUpload),
+            );
+            next[pg.id] = { ...nextArtworksByPageId[pg.id], ...pendingUploads };
           });
           return next;
         });
@@ -689,14 +629,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Tải danh sách trang từ API backend nếu có chapterId + ánh xạ panel -> trang để đồng bộ kịch bản
   const loadPages = useCallback(
-    async (chapId: string, targetStageId?: string) => {
+    async (chapId: string, targetStageId?: string, background = false) => {
       try {
         const fetched = await pageService.getPagesByChapter(chapId);
-        if (Array.isArray(fetched) && fetched.length > 0) {
+        if (background && currentChapterIdRef.current !== chapId) return;
+        if (Array.isArray(fetched) && (fetched.length > 0 || background)) {
           const sortedPages = [...fetched].sort((a, b) => a.pageNumber - b.pageNumber);
           setPages(sortedPages);
           setSelectedPageId((prev) =>
-            sortedPages.some((p) => p.id === prev) ? prev : sortedPages[0].id,
+            sortedPages.some((p) => p.id === prev) ? prev : (sortedPages[0]?.id ?? null),
           );
 
           // Tải danh sách khung của từng trang để đồng bộ chính xác dòng kịch bản thuộc về trang & khung nào
@@ -709,14 +650,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   .then((panels) => ({
                     pageId: pg.id,
                     pageNumber: pg.pageNumber,
-                    panels: (panels || []).sort(
-                      (a, b) =>
-                        (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber),
-                    ),
+                    panels: sortPanelsByReadingOrder(panels || []),
                   }))
-                  .catch(() => ({ pageId: pg.id, pageNumber: pg.pageNumber, panels: [] })),
+                  .catch(() => ({ pageId: pg.id, pageNumber: pg.pageNumber, panels: null })),
               ),
             );
+            if (background && currentChapterIdRef.current !== chapId) return;
             const nextMap: Record<
               string,
               { pageId: string; pageNumber: number; panelNumber: number }
@@ -724,23 +663,43 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             const nextPanelsByPage: Record<string, PanelDto[]> = {};
             const backendSavedMap: Record<string, boolean> = {};
             panelResults.forEach(({ pageId, pageNumber, panels }) => {
-              if (panels && panels.length > 0) {
+              if (panels && (panels.length > 0 || background)) {
                 nextPanelsByPage[pageId] = panels;
-                backendSavedMap[pageId] = true;
-                panels.forEach((pnl) => {
-                  nextMap[pnl.id] = {
-                    pageId,
-                    pageNumber,
-                    panelNumber: pnl.panelNumber || pnl.readingOrder || 1,
-                  };
-                });
+                backendSavedMap[pageId] = panels.length > 0;
+                Object.assign(nextMap, panelPageRefs(pageId, pageNumber, panels));
               }
             });
             resolvedPanelsByPage = nextPanelsByPage;
-            setPanelsByPageId((prev) => ({ ...prev, ...nextPanelsByPage }));
+            const livePanels = background
+              ? Object.fromEntries(
+                  Object.entries(nextPanelsByPage).filter(
+                    ([pageId]) =>
+                      savedLayoutsRef.current[pageId] !== false ||
+                      storedLayoutsRef.current[pageId] === panelsByPageIdRef.current[pageId],
+                  ),
+                )
+              : nextPanelsByPage;
+            setPanelsByPageId((prev) => ({ ...prev, ...livePanels }));
             setPersistedPanelsByPageId((prev) => ({ ...prev, ...nextPanelsByPage }));
-            setPanelPageMap((prev) => ({ ...prev, ...nextMap }));
-            setSavedLayoutByPageId((prev) => ({ ...prev, ...backendSavedMap }));
+            setPanelPageMap((prev) => {
+              if (!background) return { ...prev, ...nextMap };
+              const kept = Object.fromEntries(
+                Object.entries(prev).filter(([, reference]) => !(reference.pageId in livePanels)),
+              );
+              const refreshed = Object.fromEntries(
+                Object.entries(nextMap).filter(([, reference]) => reference.pageId in livePanels),
+              );
+              return { ...kept, ...refreshed };
+            });
+            setSavedLayoutByPageId((prev) => {
+              if (!background) return { ...prev, ...backendSavedMap };
+              return {
+                ...prev,
+                ...Object.fromEntries(
+                  Object.entries(backendSavedMap).filter(([pageId]) => pageId in livePanels),
+                ),
+              };
+            });
           }
 
           // Tải danh sách tranh đã lưu trên R2 cho các trang
@@ -776,42 +735,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 : Promise.resolve(null),
             ),
           );
-          const combined: ScriptLineItem[] = [];
-          sceneDetails.forEach((detail, idx) => {
-            const sc = sortedScenes[idx];
-            const rawLines = detail?.scriptLines || [];
-            const sortedLines = [...rawLines].sort(
-              (a, b) => (a.lineOrder ?? 0) - (b.lineOrder ?? 0),
-            );
-            sortedLines.forEach((l: any) => {
-              combined.push({
-                id: l.id,
-                pageId: l.pageId ?? undefined,
-                panelNumber: l.panelNumber ?? undefined,
-                pageNumber: l.pageNumber ?? undefined,
-                sceneId: sc.id,
-                sceneNumber: sc.sceneNumber,
-                sceneTitle:
-                  detail?.heading ||
-                  detail?.sceneName ||
-                  sc.heading ||
-                  sc.sceneName ||
-                  t('artist.deskView.sceneTitleFallback', { number: sc.sceneNumber }),
-                sceneSlugline: detail?.slugline || sc.slugline || undefined,
-                speakerCharacterId: l.speakerCharacterId,
-                speakerLabel: l.speakerLabel ?? null,
-                characterName: l.characterName || (l as any).speakerLabel,
-                characterColor: l.characterColor,
-                dialogueText: l.dialogueText ?? l.content ?? undefined,
-                stageDirection: l.stageDirection ?? l.actionDescription ?? undefined,
-                narrationMode: l.narrationMode || l.type,
-                kind: l.kind ?? l.type ?? null,
-                text: l.text ?? null,
-                panelId: l.panelId || undefined,
-                lineOrder: l.lineOrder,
-              });
-            });
-          });
+          const combined = buildScriptLinesFromScenes(sortedScenes, sceneDetails, (number) =>
+            t('artist.deskView.sceneTitleFallback', { number }),
+          );
           setRawScriptLines(combined);
           setHasLoadedRealScript(true);
         }
@@ -855,19 +781,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setChangeRequests([]);
     } finally {
       setIsLoadingChangeRequests(false);
-    }
-  }, []);
-
-  // Tải danh sách ấn bản ngôn ngữ của chương (BR-34)
-  const loadChapterEditions = useCallback(async (chapId: string) => {
-    if (!chapId || !chapterEditionService?.getChapterEditions) return;
-    try {
-      const list = await chapterEditionService.getChapterEditions(chapId);
-      if (Array.isArray(list)) {
-        setChapterEditions(list);
-      }
-    } catch {
-      // Giữ danh sách ấn bản hiện có nếu chưa kết nối backend
     }
   }, []);
 
@@ -982,16 +895,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         .then((ser) => {
           if (alive && ser) {
             if (ser.title) setSeriesTitle(ser.title);
-            if (ser.releaseLanguages && ser.releaseLanguages.length > 0) {
-              setSeriesLanguages(ser.releaseLanguages);
-            }
             if (ser.originalLanguage) {
               setOriginalLang(ser.originalLanguage);
-              setActiveLang(ser.originalLanguage);
             }
-            if (ser.readingDirection !== undefined && ser.readingDirection !== null) {
-              setIsRTL(ser.readingDirection === 0 || ser.readingDirection === 'RightToLeft');
-            }
+            setArtistReadingDirection(
+              resolveArtistReadingDirection(ser.readingDirection, ser.format),
+            );
           }
         })
         .catch(() => {});
@@ -1066,14 +975,35 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       loadPages(currentChapterId);
       loadScriptLines(currentChapterId);
       loadChangeRequests(currentChapterId);
-      loadChapterEditions(currentChapterId);
-    } else {
-      setChapterEditions([]);
     }
-  }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests, loadChapterEditions]);
+  }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests]);
+
+  useChapterLiveUpdates(currentChapterId, () => {
+    if (!currentChapterId) return;
+    setLiveRevision((revision) => revision + 1);
+    void loadPages(currentChapterId, undefined, true);
+    void loadScriptLines(currentChapterId);
+    void loadChangeRequests(currentChapterId);
+  });
 
   const activeStageIndex = viewStageIndex !== null ? viewStageIndex : currentStageIndex;
   const isViewingPreviousStage = viewStageIndex !== null && viewStageIndex !== currentStageIndex;
+  // Mở bàn vẽ thẳng vào Ink/Color từ link công việc: công đoạn trước chỉ hiện "xong" khi ô của trang đang chọn đã được Editor duyệt.
+  const headerStages = useMemo(
+    () =>
+      artistStages.map((stage, idx) => {
+        if (idx >= currentStageIndex) return stage;
+        const cells = gridTasks.filter(
+          (t) =>
+            t.pipelineStageId === stage.id &&
+            t.status !== 'Cancelled' &&
+            (!t.pageId || t.pageId === selectedPageId),
+        );
+        if (cells.length === 0) return stage;
+        return { ...stage, completed: cells.every((t) => t.status === 'Approved') };
+      }),
+    [artistStages, currentStageIndex, gridTasks, selectedPageId],
+  );
   const currentStage = artistStages[activeStageIndex];
   const currentStageId =
     currentStage?.id && !isFallbackStageId(currentStage.id) ? currentStage.id : undefined;
@@ -1219,7 +1149,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (isSubmittingStage || isStageFlowCompleted || artistStages.length === 0) return;
 
     const currentStage = artistStages[currentStageIndex];
-    if (!currentStage) return;
+    if (!currentStage || currentStage.key === 'lettering') return;
 
     if (currentStage.key === 'pencil' && scriptCoverage.percent < 100) {
       toast.warning(
@@ -1251,19 +1181,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       }
     }
 
-    // Công đoạn Letter: kiểm tra đủ chữ trước khi nộp (mọi dòng thoại đã có bóng, không bóng trống)
-    if (currentStage.label === 'Letter' && letteringCheckRef.current) {
-      const problem = await letteringCheckRef.current();
-      if (problem) {
-        toast.warning(t('artist.deskView.submitLetterBlockedTitle'), problem);
-        return;
-      }
-    }
-
     if (!currentChapterId) {
       toast.warning(
         t('artist.deskView.cannotSubmitStageTitle'),
-        t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
+        t('artist.deskView.noAssignmentForStageDesc', {
+          stage: workStageLabel(currentStage.label),
+        }),
       );
       return;
     }
@@ -1280,7 +1203,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           setGridTasks(latestGridTasks);
           const me = getStoredCurrentUserId();
 
-          // Kiểm tra xem người dùng có từ 2 trang trở lên đủ điều kiện nộp trong cùng công đoạn không
+          // Kiểm tra xem người dùng có từ 2 trang trở lên đủ điều kiện nộp trong cùng công đoạn không.
+          // Ô còn chờ công đoạn trước được duyệt thì không nộp được, nên không đưa vào danh sách.
           const userSubmittableCells = latestGridTasks.filter(
             (t) =>
               t.pipelineStageId === currentStage.id &&
@@ -1288,13 +1212,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               (!me || !t.assigneeUserId || t.assigneeUserId === me) &&
               (t.status === 'Assigned' ||
                 t.status === 'InProgress' ||
-                t.status === 'ReworkRequired'),
+                t.status === 'ReworkRequired') &&
+              !isWaitingForPreviousStage(t),
           );
 
           if (userSubmittableCells.length >= 2) {
             setBatchCandidateTasks(userSubmittableCells);
             setSelectedBatchTaskIds(userSubmittableCells.map((c) => c.id));
-            setIsBatchSubmitModalOpen(true);
+            setIsBatchSubmitDrawerOpen(true);
             return;
           }
 
@@ -1317,33 +1242,41 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           if (!targetCell) {
             toast.warning(
               t('artist.deskView.cannotSubmitStageTitle'),
-              t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
+              t('artist.deskView.noAssignmentForStageDesc', {
+                stage: workStageLabel(currentStage.label),
+              }),
+            );
+            return;
+          }
+          if (isWaitingForPreviousStage(targetCell)) {
+            toast.warning(
+              t('artist.deskView.cannotSubmitStageTitle'),
+              t('artist.deskView.waitingPreviousStageDesc', {
+                stage: workStageLabel(currentStage.label),
+              }),
             );
             return;
           }
           submittedPageViaGrid = Boolean(targetCell.pageId);
 
-          const requiresCompletePageArtwork = ['pencil', 'ink', 'color'].includes(currentStage.key);
-          if (requiresCompletePageArtwork && targetCell.pageId && selectedPageId) {
-            const pagePanels = panelsByPageId[selectedPageId] ?? [];
-            const pageArtworks = panelArtworksByPageId[selectedPageId] ?? {};
-            if (pagePanels.length === 0) {
+          if (targetCell.pageId && selectedPageId) {
+            const missingInfo = getPageMissingPanelInfo(
+              selectedPageId,
+              currentStage.key,
+              panelsByPageId,
+              panelArtworksByPageId,
+            );
+            if (missingInfo.isMissing) {
               toast.warning(
                 t('artist.deskView.submitPageMissingPanelsTitle'),
-                t('artist.deskView.submitPageNoPanelsDesc', {
-                  page: selectedPage?.pageNumber ?? 1,
-                }),
-              );
-              return;
-            }
-            const missingPanelCount = pagePanels.filter((panel) => !pageArtworks[panel.id]).length;
-            if (missingPanelCount > 0) {
-              toast.warning(
-                t('artist.deskView.submitPageMissingPanelsTitle'),
-                t('artist.deskView.submitPageMissingPanelsDesc', {
-                  page: selectedPage?.pageNumber ?? 1,
-                  count: missingPanelCount,
-                }),
+                missingInfo.noPanels
+                  ? t('artist.deskView.submitPageNoPanelsDesc', {
+                      page: selectedPage?.pageNumber ?? 1,
+                    })
+                  : t('artist.deskView.submitPageMissingPanelsDesc', {
+                      page: selectedPage?.pageNumber ?? 1,
+                      count: missingInfo.missingCount,
+                    }),
               );
               return;
             }
@@ -1351,8 +1284,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
           try {
             if (
-              (targetCell.status === 'Assigned' || targetCell.status === 'ReworkRequired') &&
-              targetCell.isStartable &&
+              needsStartBeforeSubmit(targetCell) &&
               typeof assignmentService.startStageTask === 'function'
             ) {
               const started = await assignmentService.startStageTask(
@@ -1407,20 +1339,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               }
             }
           } catch (err: any) {
-            const backendMsg =
-              err?.response?.data?.message ||
-              err?.response?.data?.error ||
-              err?.data?.message ||
-              err?.data?.error ||
-              err?.message;
-            const status = err?.status || err?.response?.status;
-            const isDirectBackendErr =
-              status === 409 ||
-              status === 403 ||
-              status === 400 ||
-              err?.code === 'CONFLICT' ||
-              err?.code === 'FORBIDDEN' ||
-              /^Trang\s+\d+\s*:/i.test(backendMsg || '');
+            const {
+              status,
+              message: backendMsg,
+              isRuleViolation: isDirectBackendErr,
+            } = readStageTaskError(err);
             if (isDirectBackendErr && backendMsg) {
               toast.error(backendMsg);
             } else {
@@ -1443,65 +1366,16 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       }
 
       if (!handledViaGrid) {
-        const matchingAssignment =
-          (assignmentIdFromUrl
-            ? chapterAssignments.find(
-                (a) => a.id === assignmentIdFromUrl && a.pipelineStageId === currentStage.id,
-              )
-            : undefined) ||
-          chapterAssignments.find((a) => {
-            const st = String(a.status || '').toLowerCase();
-            return (
-              a.pipelineStageId === currentStage.id &&
-              (st === 'assigned' || st === 'inprogress' || st === 'reworkrequired')
-            );
-          });
-
-        if (!matchingAssignment) {
-          toast.warning(
-            t('artist.deskView.cannotSubmitStageTitle'),
-            t('artist.deskView.noAssignmentForStageDesc', { stage: currentStage.label }),
-          );
-          return;
-        }
-
-        try {
-          const statusLower = String(matchingAssignment.status || '').toLowerCase();
-          if (
-            (statusLower === 'assigned' || statusLower === 'reworkrequired') &&
-            assignmentService?.startAssignment
-          ) {
-            await assignmentService.startAssignment(currentChapterId, matchingAssignment.id);
-          }
-          if (assignmentService?.submitAssignment) {
-            const updated = await assignmentService.submitAssignment(
-              currentChapterId,
-              matchingAssignment.id,
-            );
-            if (updated) {
-              setChapterAssignments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-            }
-          }
-        } catch (err: any) {
-          const backendMsg =
-            err?.response?.data?.message ||
-            err?.response?.data?.error ||
-            err?.data?.message ||
-            err?.data?.error ||
-            err?.message;
-          const isConflict409 =
-            err?.status === 409 ||
-            err?.response?.status === 409 ||
-            err?.code === 'CONFLICT' ||
-            /^Trang\s+\d+\s*:/i.test(backendMsg || '');
-          if (isConflict409 && backendMsg) {
-            toast.error(backendMsg);
-            return;
-          }
-        }
+        toast.warning(
+          t('artist.deskView.cannotSubmitStageTitle'),
+          t('artist.deskView.noAssignmentForStageDesc', {
+            stage: workStageLabel(currentStage.label),
+          }),
+        );
+        return;
       }
 
-      if (handledViaGrid && submittedPageViaGrid) {
+      if (submittedPageViaGrid) {
         toast.success(
           t('artist.deskView.submitPageSuccessTitle', {
             page: selectedPage?.pageNumber ?? 1,
@@ -1533,15 +1407,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         toast.success(
           t('artist.deskView.handoffSuccessTitle'),
           t('artist.deskView.handoffSuccessDesc', {
-            from: currentStage.label,
-            to: artistStages[nextIdx].label,
+            from: workStageLabel(currentStage.label),
+            to: workStageLabel(artistStages[nextIdx].label),
           }),
         );
       } else {
         setIsStageFlowCompleted(true);
         toast.success(
           t('artist.deskView.stageCompleteTitle'),
-          t('artist.deskView.stageCompleteDesc', { stage: currentStage.label }),
+          t('artist.deskView.stageCompleteDesc', { stage: workStageLabel(currentStage.label) }),
         );
       }
     } finally {
@@ -1555,7 +1429,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     currentChapterId,
     selectedPageId,
     assignmentIdFromUrl,
-    chapterAssignments,
     scriptCoverage,
     panelsByPageId,
     panelArtworksByPageId,
@@ -1569,9 +1442,32 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const handleExecuteBatchSubmit = useCallback(async () => {
     if (!currentChapterId || selectedBatchTaskIds.length === 0 || isSubmittingStage) return;
 
+    const tasksToSubmit = batchCandidateTasks.filter((t) => selectedBatchTaskIds.includes(t.id));
+    for (const task of tasksToSubmit) {
+      const missingInfo = getPageMissingPanelInfo(
+        task.pageId,
+        currentStage?.key,
+        panelsByPageId,
+        panelArtworksByPageId,
+      );
+      if (missingInfo.isMissing) {
+        const matchedPage = pages.find((p) => p.id === task.pageId);
+        const pageNum = matchedPage?.pageNumber ?? 1;
+        toast.warning(
+          t('artist.deskView.submitPageMissingPanelsTitle'),
+          missingInfo.noPanels
+            ? t('artist.deskView.submitPageNoPanelsDesc', { page: pageNum })
+            : t('artist.deskView.submitPageMissingPanelsDesc', {
+                page: pageNum,
+                count: missingInfo.missingCount,
+              }),
+        );
+        return;
+      }
+    }
+
     setIsSubmittingStage(true);
     try {
-      const tasksToSubmit = batchCandidateTasks.filter((t) => selectedBatchTaskIds.includes(t.id));
       for (const task of tasksToSubmit) {
         if (
           (task.status === 'Assigned' || task.status === 'ReworkRequired') &&
@@ -1590,7 +1486,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         t('artist.deskView.batchSubmitSuccessTitle', { count: selectedBatchTaskIds.length }),
         t('artist.deskView.batchSubmitSuccessDesc'),
       );
-      setIsBatchSubmitModalOpen(false);
+      setIsBatchSubmitDrawerOpen(false);
 
       if (typeof assignmentService.getTaskGrid === 'function') {
         const refreshedGrid = await assignmentService
@@ -1626,31 +1522,61 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     selectedBatchTaskIds,
     isSubmittingStage,
     batchCandidateTasks,
+    currentStage?.key,
+    panelsByPageId,
+    panelArtworksByPageId,
+    pages,
     artistStages,
     toast,
     t,
   ]);
 
+  const fromGrid = searchParams.get('from') === 'grid';
   const seriesPath = useMemo(() => {
     if (workspaceId && seriesId) {
-      return `/workspaces/${workspaceId}/series/${seriesId}/artist`;
+      return normalizedDeskRole === 'ARTIST'
+        ? buildChapterProductionUrl(workspaceId, seriesId, {
+            chapterId: currentChapterId ?? undefined,
+            tab: fromGrid ? 'grid' : 'work',
+            page: fromGrid ? selectedPage?.pageNumber : undefined,
+          })
+        : `/workspaces/${workspaceId}/series/${seriesId}/artist`;
     }
     return workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces';
-  }, [workspaceId, seriesId]);
+  }, [
+    workspaceId,
+    seriesId,
+    normalizedDeskRole,
+    currentChapterId,
+    fromGrid,
+    selectedPage?.pageNumber,
+  ]);
 
   const chapterPath = useMemo(() => {
     if (workspaceId && seriesId && currentChapterId) {
-      return `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(currentChapterId)}`;
+      return buildChapterProductionUrl(workspaceId, seriesId, {
+        chapterId: currentChapterId,
+        page: fromGrid ? selectedPage?.pageNumber : undefined,
+        tab: fromGrid
+          ? 'grid'
+          : normalizedDeskRole === 'ARTIST'
+            ? 'work'
+            : normalizedDeskRole === 'LETTERER'
+              ? 'letter'
+              : undefined,
+      });
     }
     return seriesPath;
-  }, [workspaceId, seriesId, currentChapterId, seriesPath]);
+  }, [
+    workspaceId,
+    seriesId,
+    currentChapterId,
+    seriesPath,
+    normalizedDeskRole,
+    fromGrid,
+    selectedPage?.pageNumber,
+  ]);
 
-  const normalizedDeskRole =
-    normalizeWorkspaceRole(workspaceRole) ||
-    (typeof window !== 'undefined'
-      ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole'))
-      : null);
-  const isLettererRole = normalizedDeskRole === 'LETTERER';
   // Yêu cầu sửa của người đang làm: mình chịu trách nhiệm, hoặc gắn ô lưới mình đang giữ
   const myChangeRequests = useMemo(() => {
     const me = getStoredCurrentUserId();
@@ -1765,17 +1691,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         t('artist.deskView.withdrawSuccessDesc'),
       );
     } catch (err: any) {
-      const backendMsg =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.data?.message ||
-        err?.data?.error ||
-        err?.message;
+      const { status, message: backendMsg } = readStageTaskError(err);
       toast.error(backendMsg || t('artist.deskView.withdrawErrorFallback'));
-      if (
-        (err?.status === 409 || err?.response?.status === 409) &&
-        typeof assignmentService.getTaskGrid === 'function'
-      ) {
+      if (status === 409 && typeof assignmentService.getTaskGrid === 'function') {
         const refreshed = await assignmentService.getTaskGrid(currentChapterId).catch(() => null);
         if (refreshed?.tasks) {
           setGridTasks(refreshed.tasks.filter((t) => t.status !== 'Cancelled'));
@@ -1786,23 +1704,82 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   }, [isWithdrawingStage, currentChapterId, withdrawableCell, artistStages, toast, t]);
 
+  // BR-27 (chốt 2026-12-03): ô của mình ở trang này Editor đã mở duyệt → không nộp bản mới, hiện lý do
+  const underReviewCell = useMemo(() => {
+    if (!currentChapterId || !selectedPage || withdrawableCell) return null;
+    const me = getStoredCurrentUserId();
+    const mine = gridTasks.filter(
+      (t) =>
+        t.status === 'UnderReview' &&
+        (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)) &&
+        (!t.pageId || t.pageId === selectedPage.id),
+    );
+    return (
+      (currentStage && mine.find((t) => t.pipelineStageId === currentStage.id)) || mine[0] || null
+    );
+  }, [currentChapterId, selectedPage, withdrawableCell, gridTasks, currentStage]);
+
+  // BR-27: ô còn chờ duyệt (Submitted) → nộp bản mới thay bản đang chờ, không cần rút bài
+  const [isResubmittingStage, setIsResubmittingStage] = useState(false);
+  const handleResubmitStage = useCallback(async () => {
+    if (isResubmittingStage || !currentChapterId || !withdrawableCell) return;
+    setIsResubmittingStage(true);
+    try {
+      await assignmentService.submitStageTasks(currentChapterId, [withdrawableCell.id]);
+      toast.success(
+        t('artist.deskView.resubmitSuccessTitle'),
+        t('artist.deskView.resubmitSuccessDesc'),
+      );
+    } catch (err: any) {
+      const { message: backendMsg } = readStageTaskError(err);
+      toast.error(backendMsg || t('artist.deskView.resubmitErrorFallback'));
+    } finally {
+      const refreshed = await assignmentService.getTaskGrid(currentChapterId).catch(() => null);
+      if (refreshed?.tasks) setGridTasks(refreshed.tasks.filter((t) => t.status !== 'Cancelled'));
+      setIsResubmittingStage(false);
+    }
+  }, [isResubmittingStage, currentChapterId, withdrawableCell, toast, t]);
+  const resubmitLockedReason = underReviewCell
+    ? t('artist.deskView.resubmitLockedReason')
+    : undefined;
+
+  const chapterBlockKey =
+    activeChapter && (activeChapter.status != null || activeChapter.isScriptFrozen != null)
+      ? getArtistChapterBlockKey(activeChapter)
+      : null;
+  const viewedTask = gridTasks.find(
+    (task) =>
+      task.pipelineStageId === currentStageId && task.pageId === selectedPage?.id && task.lotId,
+  );
+  const viewedTaskDeadline = viewedTask?.lotId ? gridLotDeadlines[viewedTask.lotId] : undefined;
+  const viewedTaskDueDate = formatWorkDeadline(viewedTaskDeadline, lang);
+  const chapterMeta = viewedTaskDueDate
+    ? t('production.dueDate', { date: viewedTaskDueDate })
+    : undefined;
+
   // Đồng bộ thông tin Header lên FocusWorkspaceLayout (đường dẫn Series/Chương + công đoạn + nút Nộp / Rút bài)
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout) return;
+    if (chapterBlockKey) {
+      focusHeader.setHeaderConfig(null);
+      return;
+    }
     focusHeader.setHeaderConfig({
       seriesTitle,
       seriesPath,
       chapters,
       currentChapterId,
+      chapterMeta,
       chapterPath,
       onSelectChapter: handleSelectChapter,
-      stages: artistStages,
+      stages: headerStages,
       currentStageIndex,
       isStageFlowCompleted,
       isSubmittingStage,
       onSubmitStage: handleSubmitStage,
       submitButtonLabel: t('artist.deskView.submitButtonLabel'),
       showWithdrawButton: true,
+      withdrawInMenu: true,
       onWithdrawStage: withdrawableCell
         ? handleWithdrawStage
         : rollbackablePencilCell
@@ -1815,6 +1792,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         !withdrawableCell && rollbackablePencilCell
           ? t('artist.deskView.rollbackPencilButton')
           : t('artist.deskView.withdrawButtonLabel'),
+      onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
+      isResubmittingStage,
+      resubmitLockedReason,
       readerUrl:
         workspaceId && seriesId && currentChapterId
           ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`
@@ -1827,9 +1807,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     seriesPath,
     chapters,
     currentChapterId,
+    chapterBlockKey,
+    chapterMeta,
     chapterPath,
     handleSelectChapter,
-    artistStages,
+    headerStages,
     currentStageIndex,
     isStageFlowCompleted,
     isSubmittingStage,
@@ -1839,6 +1821,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     isWithdrawingStage,
     rollbackablePencilCell,
     isRollingBack,
+    handleResubmitStage,
+    isResubmittingStage,
+    resubmitLockedReason,
     workspaceId,
     seriesId,
   ]);
@@ -1850,6 +1835,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       }
     };
   }, [focusHeader]);
+
+  // UIQ-11n: biến thể tạo hình của nhân vật trong chương, để dòng kịch bản và panel Hồ sơ dùng đúng thời kỳ gắn cho chương
+  const [chapterCast, setChapterCast] = useState<ChapterCastDto | null>(null);
+  useEffect(() => {
+    setChapterCast(null);
+    if (!currentChapterId) return;
+    let active = true;
+    chapterCastService
+      .getChapterCast(currentChapterId)
+      .then((cast) => active && setChapterCast(cast))
+      .catch(() => active && setChapterCast(null));
+    return () => {
+      active = false;
+    };
+  }, [currentChapterId]);
+  const castVariantOf = useMemo(() => buildCastVariantLookup(chapterCast), [chapterCast]);
 
   // Chuyển đổi danh sách Hồ sơ truyện thực tế + bản đồ tra cứu tên nhân vật cho Kịch bản
   const { bibleEntities, characterById } = useMemo(() => {
@@ -1867,21 +1868,32 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       return { bibleEntities: initialBibleEntities, characterById: charMap };
     }
 
+    for (const [key, ref] of buildCharacterLookup(rawBibleEntries)) {
+      charMap.set(key, ref);
+    }
+
+    const castByEntryId = new Map(
+      (chapterCast?.entities ?? []).map((item) => [item.bibleEntryId, item]),
+    );
+
     const adapted: BibleEntityItem[] = rawBibleEntries
       .filter((e) => e.isActive !== false)
       .map((e) => {
         const category = mapBibleCategory(e.category);
         const color = getDeterministicColor(e.id || e.name);
-        const resolvedImage =
+        const castEntry = castByEntryId.get(e.id);
+        const bound = castEntry?.boundRevision ?? null;
+        const fallbackImage =
           e.referenceImageUrl ||
           e.effectiveRevision?.referenceImageUrl ||
           e.effectiveRevision?.conceptImageUrl ||
           undefined;
-        // Lưu tất cả thực thể vào charMap theo id và code để tra cứu người nói (kèm ảnh đại diện)
-        charMap.set(e.id, { name: e.name, color, avatarUrl: resolvedImage });
-        if (e.code) {
-          charMap.set(e.code, { name: e.name, color, avatarUrl: resolvedImage });
-        }
+        const resolvedImage = bound
+          ? bound.referenceImageUrl ||
+            ((bound.variantLabel ?? '') === (e.effectiveRevision?.stageName ?? '')
+              ? fallbackImage
+              : undefined)
+          : fallbackImage;
         const { visualNotes, gallery } = extractBibleVisualDetails(e);
 
         return {
@@ -1889,8 +1901,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           code: e.code || `BE-${e.id.slice(0, 4)}`,
           name: e.name,
           subtitle: e.subtitle || undefined,
-          variantLabel: e.effectiveRevision?.stageName || undefined,
-          versionNumber: e.effectiveRevision?.versionNumber ?? undefined,
+          variantLabel: bound
+            ? bound.variantLabel?.trim() || undefined
+            : e.effectiveRevision?.stageName || undefined,
+          versionNumber: bound
+            ? bound.versionNumber
+            : (e.effectiveRevision?.versionNumber ?? undefined),
           category,
           tag: getBibleCategoryTag(e.category, e.subtitle),
           description: e.description || '',
@@ -1898,152 +1914,30 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           color,
           imageUrl: resolvedImage,
           gallery,
-          status: e.effectiveRevision?.reviewStatus
-            ? String(e.effectiveRevision.reviewStatus)
-            : undefined,
+          status: bound
+            ? bound.status
+            : e.effectiveRevision?.reviewStatus
+              ? String(e.effectiveRevision.reviewStatus)
+              : undefined,
         };
       });
 
     return { bibleEntities: adapted, characterById: charMap };
-  }, [hasLoadedRealBible, rawBibleEntries, initialBibleEntities]);
-
-  // Đồng bộ các dòng kịch bản với Trang, Khung và Tên/Màu nhân vật từ Hồ sơ truyện
-  // UIQ-11n: biến thể tạo hình của nhân vật trong chương, để dòng kịch bản ghi rõ đang dùng biến thể nào
-  const [chapterCast, setChapterCast] = useState<ChapterCastDto | null>(null);
-  useEffect(() => {
-    setChapterCast(null);
-    if (!currentChapterId) return;
-    let active = true;
-    chapterCastService
-      .getChapterCast(currentChapterId)
-      .then((cast) => active && setChapterCast(cast))
-      .catch(() => active && setChapterCast(null));
-    return () => {
-      active = false;
-    };
-  }, [currentChapterId]);
-  const castVariantOf = useMemo(() => buildCastVariantLookup(chapterCast), [chapterCast]);
+  }, [hasLoadedRealBible, rawBibleEntries, initialBibleEntities, chapterCast]);
 
   const resolvedScriptLines = useMemo(() => {
     if (!hasLoadedRealScript && !initialScriptLines) return undefined;
     const source: ScriptLineItem[] | undefined = rawScriptLines || initialScriptLines;
     if (!source) return undefined;
 
-    const sceneToPageMap = new Map<string, number>();
-    pages.forEach((p) => {
-      if (p.sceneId && !sceneToPageMap.has(p.sceneId)) {
-        sceneToPageMap.set(p.sceneId, p.pageNumber);
-      }
-    });
-
-    return source.map((line): ScriptLineItem => {
-      const fromPanel = line.panelId ? panelPageMap[line.panelId] : undefined;
-      const resolvedPageId = fromPanel?.pageId ?? line.pageId;
-      const resolvedPageNum =
-        fromPanel?.pageNumber ??
-        line.pageNumber ??
-        (resolvedPageId ? pages.find((p) => p.id === resolvedPageId)?.pageNumber : undefined) ??
-        (line.sceneId ? sceneToPageMap.get(line.sceneId) : undefined);
-      const resolvedPanelNum = fromPanel?.panelNumber ?? line.panelNumber;
-
-      // Phân tích người nói và nội dung hội thoại
-      const rawKind = String(line.kind ?? line.narrationMode ?? '').toLowerCase();
-      const isActionOrSfxOnly =
-        rawKind === '1' ||
-        rawKind === 'action' ||
-        rawKind === '5' ||
-        rawKind === 'sfx' ||
-        (!line.dialogueText &&
-          Boolean(line.stageDirection) &&
-          !line.speakerCharacterId &&
-          !line.speakerLabel);
-      const rawText = (line.dialogueText || line.text || line.stageDirection || '').trim();
-      let speaker = (line.characterName || line.speakerLabel || '').trim();
-      if (speaker && characterById.has(speaker)) {
-        speaker = characterById.get(speaker)!.name;
-      }
-      let cleanText = rawText;
-
-      // 1. Tra cứu theo speakerCharacterId trong bản đồ nhân vật
-      if (!speaker && line.speakerCharacterId && characterById.has(line.speakerCharacterId)) {
-        speaker = characterById.get(line.speakerCharacterId)!.name;
-      }
-
-      if (!isActionOrSfxOnly) {
-        // 2. Tách cú pháp @TênNhânVật: "Lời thoại" hoặc @Tên: Lời thoại
-        const atMatch = rawText.match(/^@([a-zA-ZÀ-ỹ0-9_\s]{2,30})\s*:\s*["“]?(.*?)["”]?$/);
-        if (atMatch) {
-          if (!speaker) speaker = atMatch[1].trim();
-          cleanText = atMatch[2].trim();
-        } else {
-          // 3. Tách cú pháp Tên: "Lời thoại" hoặc Tên: Lời thoại
-          const colonMatch = rawText.match(
-            /^([A-ZÀ-Ỹ][a-zA-ZÀ-ỹ0-9_\s]{1,25})\s*:\s*["“]?(.*?)["”]?$/,
-          );
-          if (colonMatch) {
-            const prefix = colonMatch[1].trim();
-            if (!speaker) speaker = prefix;
-            cleanText = colonMatch[2].trim();
-          } else {
-            // 4. Tách cú pháp [Tên] Lời thoại
-            const bracketMatch = rawText.match(/^\[([a-zA-ZÀ-ỹ0-9_\s]{2,25})\]\s*["“]?(.*?)["”]?$/);
-            if (bracketMatch) {
-              if (!speaker) speaker = bracketMatch[1].trim();
-              cleanText = bracketMatch[2].trim();
-            } else {
-              // 5. Nếu có ngoặc kép "..." mà chưa rõ người nói
-              const quotedMatch = rawText.match(/^["“](.*?)["”]$/);
-              if (quotedMatch) {
-                if (!speaker) speaker = t('artist.deskView.characterFallback');
-                cleanText = quotedMatch[1].trim();
-              } else if (!speaker && line.dialogueText) {
-                speaker = t('artist.deskView.characterFallback');
-              }
-            }
-          }
-        }
-      }
-
-      const resolvedCharName = isActionOrSfxOnly
-        ? speaker || undefined
-        : speaker || t('artist.deskView.narratorFallback');
-      const resolvedCharColor = resolvedCharName
-        ? rawBibleEntries.length > 0
-          ? BIBLE_STATUS_STYLES[getCharacterStatusTone(resolvedCharName, rawBibleEntries, null)]
-              .textColor
-          : line.characterColor ||
-            (line.speakerCharacterId && characterById.get(line.speakerCharacterId)?.color) ||
-            getDeterministicColor(resolvedCharName)
-        : undefined;
-
-      const resolvedStageDirection =
-        line.stageDirection ||
-        (rawKind === '1' || rawKind === 'action' ? line.text || undefined : undefined);
-      const resolvedDialogueText =
-        line.dialogueText !== undefined
-          ? cleanText || line.dialogueText
-          : isActionOrSfxOnly
-            ? undefined
-            : cleanText || line.text || undefined;
-
-      return {
-        ...line,
-        pageId: resolvedPageId,
-        pageNumber: resolvedPageNum,
-        panelNumber: resolvedPanelNum,
-        characterName: resolvedCharName,
-        characterColor: resolvedCharColor,
-        stageDirection: resolvedStageDirection,
-        dialogueText: resolvedDialogueText,
-        characterAvatarUrl:
-          (line.speakerCharacterId && characterById.get(line.speakerCharacterId)?.avatarUrl) ||
-          undefined,
-        characterVariant: castVariantOf({
-          entryId: line.speakerCharacterId,
-          name: resolvedCharName,
-          panelId: line.panelId,
-        }),
-      };
+    return resolveScriptLines(source, {
+      pages,
+      panelPageMap,
+      characterById,
+      bibleEntries: rawBibleEntries,
+      castVariantOf,
+      characterFallback: t('artist.deskView.characterFallback'),
+      narratorFallback: t('artist.deskView.narratorFallback'),
     });
   }, [
     rawBibleEntries,
@@ -2076,13 +1970,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   }, [isStageFlowCompleted, artistStages, currentStageIndex]);
 
   const isLetterStage = activeStageKey === 'lettering';
-
-  useEffect(() => {
-    if (isLetterStage) {
-      setActiveSidebarTab('lettering');
-      setIsSidebarDrawerOpen(true);
-    }
-  }, [isLetterStage]);
 
   // Tổng hợp khung toàn bộ chương từ db.Panels (Left-join SSOT cho ArtistScriptReader và LetteringScriptPanel)
   const allChapterPanels = useMemo(() => {
@@ -2234,13 +2121,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (!selectedPage) return;
       setArtworkUploadModeByPageId((prev) => ({ ...prev, [selectedPage.id]: mode }));
       setSelectedPanelId(null);
-      setSelectedPanelNumberOverride(null);
     },
     [selectedPage],
   );
 
-  // FE #31: AI cho Panel đang chọn — chỉ Panel đã lưu (có id thật ở Backend)
-  const aiPanel = useMemo(
+  const selectedPersistedPanel = useMemo(
     () =>
       selectedPage && selectedPanelId
         ? ((persistedPanelsByPageId[selectedPage.id] || []).find((p) => p.id === selectedPanelId) ??
@@ -2248,42 +2133,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         : null,
     [selectedPage, selectedPanelId, persistedPanelsByPageId],
   );
-  const aiNameById = useMemo(
-    () => Object.fromEntries(rawBibleEntries.map((e) => [e.id, e.name])),
-    [rawBibleEntries],
-  );
-  // ART-06: khung có tranh vừa đổi dưới bóng thoại; người làm tranh/chữ xác nhận đã kiểm tra để gỡ cờ
-  const balloonCheckCount = useMemo(
-    () => currentPagePanels.filter((p) => p.balloonCheckRequired).length,
-    [currentPagePanels],
-  );
-  const [isAckingBalloonCheck, setIsAckingBalloonCheck] = useState(false);
-  const handleAcknowledgeBalloonCheck = useCallback(async () => {
-    if (!currentChapterId || !selectedPage || isAckingBalloonCheck) return;
-    const pageId = selectedPage.id;
-    setIsAckingBalloonCheck(true);
-    try {
-      await assignmentService.acknowledgeBalloonCheck(currentChapterId, pageId);
-      setPanelsByPageId((prev) => ({
-        ...prev,
-        [pageId]: (prev[pageId] || []).map((p) => ({ ...p, balloonCheckRequired: false })),
-      }));
-      toast.success(t('artist.deskView.balloonCheckAckSuccess'));
-    } catch (err: any) {
-      toast.error(err?.message || t('artist.deskView.balloonCheckAckError'));
-    } finally {
-      setIsAckingBalloonCheck(false);
-    }
-  }, [currentChapterId, selectedPage, isAckingBalloonCheck, toast, t]);
   const selectedPanelNumber = useMemo(() => {
-    if (!selectedPanelId) return selectedPanelNumberOverride;
+    if (!selectedPanelId) return null;
     const found = currentPagePanels.find((p) => p.id === selectedPanelId);
     if (found) return found.panelNumber || found.readingOrder || 1;
     const fromMap = panelPageMap[selectedPanelId];
     if (fromMap) return fromMap.panelNumber;
     const match = selectedPanelId.match(/(\d+)$/);
-    return match ? Number(match[1]) : selectedPanelNumberOverride;
-  }, [selectedPanelId, selectedPanelNumberOverride, currentPagePanels, panelPageMap]);
+    return match ? Number(match[1]) : null;
+  }, [selectedPanelId, currentPagePanels, panelPageMap]);
   const currentTemplateId = selectedPage ? activeTemplateByPageId[selectedPage.id] || null : null;
   const currentSketch = useMemo(
     () => (selectedPage ? fullPageSketchesByPageId[selectedPage.id] || null : null),
@@ -2295,14 +2153,105 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
     [selectedPage, panelArtworksByPageId],
   );
-  const artworkPanelKeys = useMemo<Set<string | number>>(() => {
-    const keys = new Set<string | number>();
-    Object.values(currentPageArtworks).forEach((artwork) => {
-      keys.add(artwork.panelId);
-      keys.add(artwork.panelNumber);
+
+  // TASK-419 + TASK-420: Báo cáo lệch Vision của chương & nút Tự kiểm thiết kế cho panel đang chọn
+  const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
+  const [selfCheckLoading, setSelfCheckLoading] = useState(false);
+  const [selfCheckResult, setSelfCheckResult] = useState<ImageConsistencyResultDto | null>(null);
+  const [selfCheckError, setSelfCheckError] = useState<string | null>(null);
+
+  const loadVisualConsistencyReport = useCallback(async (chapId: string | null) => {
+    if (!chapId || typeof assignmentService.getVisualConsistencyReport !== 'function') {
+      setVisualReport(null);
+      return;
+    }
+    try {
+      const report = await assignmentService.getVisualConsistencyReport(chapId);
+      setVisualReport(report ?? null);
+    } catch {
+      setVisualReport(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    setSelfCheckResult(null);
+    setSelfCheckError(null);
+    void loadVisualConsistencyReport(currentChapterId);
+  }, [currentChapterId, loadVisualConsistencyReport]);
+
+  useEffect(() => {
+    setSelfCheckResult(null);
+    setSelfCheckError(null);
+  }, [selectedPageId, selectedPanelId]);
+
+  const visionDeviationPageIds = useMemo(() => {
+    const ids = new Set<string>();
+    const deviations = visualReport?.deviations ?? [];
+    if (deviations.length === 0) return ids;
+    const openSet = new Set(OPEN_FINDING_STATUSES);
+    const pageByNumber = new Map(pages.map((p) => [p.pageNumber, p.id]));
+    const pageIdByPanelId = new Map<string, string>();
+    for (const [pgId, list] of Object.entries(panelsByPageId)) {
+      for (const panel of list) pageIdByPanelId.set(panel.id, pgId);
+    }
+    for (const d of deviations) {
+      if (!d.isDeviation || !openSet.has(String(d.status))) continue;
+      if (d.pageId) {
+        ids.add(d.pageId);
+      } else if (d.panelId && pageIdByPanelId.has(d.panelId)) {
+        ids.add(pageIdByPanelId.get(d.panelId)!);
+      } else if (d.pageNumber != null && pageByNumber.has(d.pageNumber)) {
+        ids.add(pageByNumber.get(d.pageNumber)!);
+      }
+    }
+    return ids;
+  }, [visualReport, pages, panelsByPageId]);
+
+  const currentPageVisualDeviations = useMemo(() => {
+    const deviations = visualReport?.deviations ?? [];
+    if (!selectedPage || deviations.length === 0) return [];
+    const panelIds = new Set(currentPagePanels.map((p) => p.id));
+    return deviations.filter((d) => {
+      if (!d.isDeviation) return false;
+      const st = String(d.status);
+      if (st === 'Ignored' || st === 'Rejected' || st === 'Resolved') return false;
+      if (d.pageId || (d.panelId && panelIds.size > 0)) {
+        return deviationMatchesPage(d, selectedPage.id, panelIds);
+      }
+      if (d.pageNumber != null) return d.pageNumber === selectedPage.pageNumber;
+      return false;
     });
-    return keys;
-  }, [currentPageArtworks]);
+  }, [visualReport, selectedPage, currentPagePanels]);
+
+  const selectedPanelForVisionCheck = useMemo(() => {
+    if (!selectedPersistedPanel || !currentPageArtworks[selectedPersistedPanel.id]?.imageUrl) {
+      return null;
+    }
+    return {
+      id: selectedPersistedPanel.id,
+      panelNumber: selectedPersistedPanel.panelNumber || selectedPersistedPanel.readingOrder || 1,
+    };
+  }, [selectedPersistedPanel, currentPageArtworks]);
+
+  const handleSelfCheckSelectedPanel = useCallback(
+    async (panelId: string) => {
+      if (!panelId || selfCheckLoading) return;
+      setSelfCheckLoading(true);
+      setSelfCheckError(null);
+      try {
+        const result = await assignmentService.checkPanelImageConsistency(panelId);
+        setSelfCheckResult(result);
+        if (!result.skipped && currentChapterId) {
+          void loadVisualConsistencyReport(currentChapterId);
+        }
+      } catch (err: any) {
+        setSelfCheckError(err?.message || t('artist.visualConsistency.selfCheck.errorFallback'));
+      } finally {
+        setSelfCheckLoading(false);
+      }
+    },
+    [selfCheckLoading, currentChapterId, loadVisualConsistencyReport, t],
+  );
   const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
   const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
     (artwork) => artwork.pendingUpload,
@@ -2408,9 +2357,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         (t.status === 'InProgress' || t.status === 'ReworkRequired') &&
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
     );
+    // Submitted: người giữ ô được tải ảnh để nộp bản mới khi còn chờ duyệt (TASK-38, BR-27).
     const holdsOpenStageCell = stagePageCells.some(
       (t) =>
-        (t.status === 'InProgress' || t.status === 'ReworkRequired') &&
+        (t.status === 'InProgress' || t.status === 'ReworkRequired' || t.status === 'Submitted') &&
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
     );
     const isProducerOnUnassignedStage =
@@ -2429,6 +2379,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     workspaceRole,
     currentStage?.id,
   ]);
+  // Ô đang Chờ duyệt (TASK-38, BR-27): được tải/tách ảnh để nộp bản mới nhưng bố cục khung giữ nguyên
+  // (Backend từ chối đổi khung khi ô Submitted). Ảnh mới thành phiên bản mới, bản cũ vẫn dùng lại được.
+  const isResubmitArtworkOnly = isPageReadOnly && canUploadCurrentPageArtwork;
+  const isLayoutLockedForArtwork = isInkOrColorStage || isResubmitArtworkOnly;
 
   // Ô của công đoạn hiện tại trên trang này đã giao cho mình và đến lượt làm nhưng chưa bấm Bắt đầu
   const startableCurrentCell = useMemo(() => {
@@ -2571,27 +2525,58 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [t, toast],
   );
 
+  const reportPreflightFailures = useCallback(
+    (failures: PreflightArtworkFailure[]) => {
+      const panelNums = failures.map((f) => `#${f.panelNumber}`).join(', ');
+      const hasOversized = failures.some((f) => f.reason === 'oversized');
+      toast.error(
+        t('artist.deskView.preflightArtworkErrorTitle'),
+        hasOversized
+          ? t('artist.deskView.preflightArtworkOversizedDesc', {
+              panels: panelNums,
+              max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+            })
+          : t('artist.deskView.preflightArtworkCorruptDesc', { panels: panelNums }),
+      );
+    },
+    [t, toast],
+  );
+
   // Persist the current dirty layout. Saving never prevents later layout changes.
   const handleSaveLayout = useCallback(async () => {
-    if (isPageReadOnly) {
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
     }
     if (!selectedPage || currentPagePanels.length === 0) return;
     const targetPage = selectedPage;
-    if (isInkOrColorStage) {
+    if (isLayoutLockedForArtwork) {
       const pending = [...currentPagePanels]
         .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
-        .map((panel) => ({ panel, artwork: currentPageArtworks[panel.id] }))
-        .filter(({ artwork }) => artwork?.pendingUpload);
+        .map((panel, idx) => ({ panel, idx, artwork: currentPageArtworks[panel.id] }))
+        .filter((entry): entry is { panel: PanelDto; idx: number; artwork: PanelArtworkData } =>
+          Boolean(entry.artwork?.pendingUpload),
+        );
       if (!currentChapterId || pending.length === 0) return;
       setIsApplyingTemplate(true);
       try {
+        const preflight = await preflightPanelArtworkBlobs(
+          pending.map(({ panel, idx, artwork }) => ({
+            panelId: panel.id,
+            panelNumber: panel.panelNumber || panel.readingOrder || idx + 1,
+            imageUrl: artwork.imageUrl,
+            fileName: artwork.fileName,
+          })),
+          MAX_ARTWORK_IMAGE_BYTES,
+        );
+        if (!preflight.ok) {
+          reportPreflightFailures(preflight.failures);
+          return;
+        }
         const currentStg = artistStages[currentStageIndex];
         const stageId = currentStg?.id && isGuid(currentStg.id) ? currentStg.id : undefined;
-        for (const { panel, artwork } of pending) {
-          const blob = await (await fetch(artwork.imageUrl)).blob();
-          const file = new File([blob], artwork.fileName, { type: blob.type || 'image/png' });
+        for (const { panel } of pending) {
+          const file = preflight.filesByPanelId.get(panel.id)!;
           await artworkService.uploadArtwork(
             currentChapterId,
             targetPage.id,
@@ -2620,7 +2605,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       } catch (err: any) {
         toast.error(
           t('artist.deskView.uploadErrorTitle'),
-          err?.response?.data?.message || err?.message || t('artist.deskView.uploadR2Error'),
+          err?.response?.data?.error ||
+            err?.response?.data?.message ||
+            err?.message ||
+            t('artist.deskView.uploadR2Error'),
         );
       } finally {
         setIsApplyingTemplate(false);
@@ -2636,6 +2624,38 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (isGuid(targetPage.id)) {
       setIsApplyingTemplate(true);
       try {
+        const preflightItems = currentChapterId
+          ? [...currentPagePanels]
+              .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
+              .map((panel, idx) => ({ panel, idx, artwork: currentPageArtworks[panel.id] }))
+              .filter(
+                (entry): entry is { panel: PanelDto; idx: number; artwork: PanelArtworkData } =>
+                  Boolean(
+                    entry.artwork &&
+                    (entry.artwork.pendingUpload || entry.artwork.imageUrl.startsWith('blob:')),
+                  ),
+              )
+              .map(({ panel, idx, artwork }) => ({
+                panelId: panel.id,
+                panelNumber: panel.panelNumber || panel.readingOrder || idx + 1,
+                imageUrl: artwork.imageUrl,
+                fileName: artwork.fileName,
+              }))
+          : [];
+
+        let preflightFiles = new Map<string, File>();
+        if (preflightItems.length > 0) {
+          const preflight = await preflightPanelArtworkBlobs(
+            preflightItems,
+            MAX_ARTWORK_IMAGE_BYTES,
+          );
+          if (!preflight.ok) {
+            reportPreflightFailures(preflight.failures);
+            return;
+          }
+          preflightFiles = preflight.filesByPanelId;
+        }
+
         const requestPanels = currentPagePanels.map((panel) => ({
           panelNumber: panel.panelNumber,
           readingOrder: panel.readingOrder,
@@ -2694,8 +2714,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             // mới nạp, hoặc ảnh cũ được chuyển theo thứ tự đọc) phải gán lại vào khung mới.
             if (!artwork || !target || artwork.panelId === target.id) continue;
             try {
-              const blob = await (await fetch(artwork.imageUrl)).blob();
-              const file = new File([blob], artwork.fileName, { type: blob.type || 'image/png' });
+              const preflightedFile = preflightFiles.get(oldPanel.id);
+              const file =
+                preflightedFile ??
+                (await (async () => {
+                  const blob = await (await fetch(artwork.imageUrl)).blob();
+                  return new File([blob], artwork.fileName, { type: blob.type || 'image/png' });
+                })());
               await artworkService.uploadArtwork(
                 currentChapterId,
                 targetPage.id,
@@ -2750,7 +2775,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           err?.message;
         setTemplateError(backendMsg || t('artist.deskView.saveLayoutServerError'));
         const status = err?.status || err?.response?.status;
-        if (
+        if (isPageApprovedError(err)) {
+          notifyPageApproved(err, targetPage.id);
+        } else if (
           (status === 403 ||
             status === 409 ||
             status === 400 ||
@@ -2800,8 +2827,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     fullPageSketchesByPageId,
     isCurrentPageLayoutSaved,
     isInkOrColorStage,
+    isLayoutLockedForArtwork,
     isPageReadOnly,
+    isResubmitArtworkOnly,
     loadPageArtworks,
+    reportPreflightFailures,
     selectedPage,
     toast,
   ]);
@@ -2815,6 +2845,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         toast.error(t('artist.deskView.noUploadPermission'));
         return;
       }
+
+      const targetPanel = currentPagePanels.find(
+        (panel) => panel.id === panelId || panel.panelNumber === panelNum,
+      );
+      if (targetPanel) {
+        const pageWidth = selectedPage.widthPx || 1200;
+        const pageHeight = selectedPage.heightPx || 1800;
+        const frame = parseBoundingBox(targetPanel.boundingBox, pageWidth, pageHeight);
+        const image = await readImageDimensions(file);
+        if (
+          image &&
+          isPanelImageAspectRatioMismatched(image.width, image.height, frame.pixelW, frame.pixelH)
+        ) {
+          const accepted = await confirm({
+            title: t('artist.deskView.panelAspectRatioMismatchTitle'),
+            description: t('artist.deskView.panelAspectRatioMismatchDesc', {
+              panel: targetPanel.panelNumber || panelNum,
+              expected: formatAspectRatio(frame.pixelW, frame.pixelH),
+              actual: formatAspectRatio(image.width, image.height),
+            }),
+            confirmLabel: t('artist.deskView.panelAspectRatioKeep'),
+            cancelLabel: t('artist.canvaSidebar.cancelBtn'),
+            variant: 'warning',
+          });
+          if (!accepted) return;
+        }
+      }
+
       setUploadingPanelId(panelId);
       // Bố cục chưa lưu thì khung chưa có mã trên server: giữ ảnh ở máy, tải lên khi lưu bố cục.
       const isLayoutSaved = Boolean(savedLayoutByPageId[selectedPage.id]);
@@ -2861,7 +2919,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             status === 400 ||
             err?.code === 'FORBIDDEN' ||
             err?.code === 'CONFLICT';
-          if (isDirectBackendErr) {
+          if (isPageApprovedError(err)) {
+            notifyPageApproved(err);
+          } else if (isDirectBackendErr) {
             toast.error(errorMsg);
           } else {
             toast.error(
@@ -2908,7 +2968,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       uploadingPanelId,
       validateArtworkFile,
       canUploadCurrentPageArtwork,
+      currentPagePanels,
       currentChapterId,
+      confirm,
       artistStages,
       currentStageIndex,
       savedLayoutByPageId,
@@ -2990,6 +3052,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       orphanedArtworksByPageId[targetPage.id] || [],
     );
     setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: localPanels }));
+    setPageManuallyEdited(targetPage.id, true);
     setPanelArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.mapped }));
     setOrphanedArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.orphans }));
     setSavedLayoutByPageId((prev) => ({ ...prev, [targetPage.id]: false }));
@@ -3046,6 +3109,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       delete next[targetPage.id];
       return next;
     });
+    setPageManuallyEdited(targetPage.id, false);
     setActiveTemplateByPageId((prev) => {
       const next = { ...prev };
       delete next[targetPage.id];
@@ -3064,13 +3128,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   };
 
   // Nạp ảnh cả trang để tách khung: CHỈ giữ trên máy (blob URL), không tải lên máy chủ.
-  // Nhận diện gửi file sang split-artwork (BE không lưu); khi xác nhận chỉ các khung đã cắt
-  // được tải lên. Lý do: ảnh cả trang trên máy chủ được ghép trang (Editor / Reader) ưu tiên hơn
-  // ảnh từng khung, và tốn quota cho một bản không dùng tới.
+  // Tầng 1 nhận diện trực tiếp trên trình duyệt (XY-cut); khi <= 1 khung hoặc Artist bấm "Cắt lại"
+  // (chưa chỉnh tay ở Pencil) sẽ gọi Tầng 2 sang Backend OpenCV (/split-artwork, không lưu gì).
+  // Khi lưu bố cục chỉ các khung đã cắt được tải lên, tránh ảnh cả trang đè thứ tự ưu tiên ghép trang.
   const handleUploadFullPageSketch = async (file: File) => {
     if (!selectedPage) return;
     if (artworkUploadMode !== 'page' || !validateArtworkFile(file)) return;
-    if (isPageReadOnly) {
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
     }
@@ -3093,7 +3157,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           Object.entries(prev[targetPage.id] || {}).filter(([, artwork]) => !artwork.pendingUpload),
         ),
       }));
-      if (!isInkOrColorStage) {
+      if (!isLayoutLockedForArtwork) {
         const persistedPanels = persistedPanelsByPageId[targetPage.id] || [];
         setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: persistedPanels }));
         setSavedLayoutByPageId((prev) => ({
@@ -3115,6 +3179,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         isVisible: true,
       },
     }));
+    setPageManuallyEdited(targetPage.id, false);
 
     toast.success(t('artist.deskView.sketchUploadedTitle'), '');
   };
@@ -3152,99 +3217,286 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     toast.info(t('artist.deskView.sketchRemovedTitle'), '');
   };
 
-  // Tự động tách panel từ ảnh phác thảo toàn trang (Chỉ nhận diện Panel, KHÔNG đụng đến thoại)
+  // Cắt lại ảnh từng khung từ ảnh cả trang theo đúng bố cục khung hiện tại (hỗ trợ corners và inset lồng nhau).
+  const cropPanelsFromSketch = async (
+    targetPage: PageDto,
+    sketch: PageSketch,
+    successToastKey: string,
+  ) => {
+    if (currentPagePanels.length === 0) {
+      toast.warning(
+        t(
+          isInkOrColorStage
+            ? 'artist.deskView.noPencilPanelsTitle'
+            : 'artist.deskView.noPanelsFoundTitle',
+        ),
+        '',
+      );
+      return;
+    }
+    setIsDetectingPanels(true);
+    try {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error(t('artist.crop.loadSourceError')));
+        img.src = sketch.imageUrl;
+      });
+      const naturalW = img.naturalWidth || img.width;
+      const naturalH = img.naturalHeight || img.height;
+      if (!naturalW || !naturalH) {
+        throw new Error(t('artist.crop.loadSourceError'));
+      }
+
+      const pageW = targetPage.widthPx || 1200;
+      const pageH = targetPage.heightPx || 1800;
+
+      if (
+        isAspectRatioMismatched(naturalW, naturalH, pageW, pageH, ASPECT_RATIO_CONFIRM_TOLERANCE)
+      ) {
+        const accepted = await confirm({
+          title: t('artist.deskView.aspectRatioMismatchTitle'),
+          description: t('artist.deskView.aspectRatioMismatchConfirmDesc', {
+            imageSize: `${naturalW}×${naturalH}`,
+            pageSize: `${pageW}×${pageH}`,
+          }),
+          confirmLabel: t('artist.deskView.aspectRatioMismatchConfirm'),
+          cancelLabel: t('artist.canvaSidebar.cancelBtn'),
+          variant: 'warning',
+        });
+        if (!accepted) return;
+      } else if (isAspectRatioMismatched(naturalW, naturalH, pageW, pageH)) {
+        toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
+      }
+
+      const boxes: NormalizedCropBox[] = currentPagePanels.map((panel, index) => {
+        const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
+        const mappedBox = pageNormalizedBoxToImage(
+          {
+            x: box.percentX / 100,
+            y: box.percentY / 100,
+            w: box.percentW / 100,
+            h: box.percentH / 100,
+          },
+          naturalW,
+          naturalH,
+          pageW,
+          pageH,
+        );
+        return {
+          ...mappedBox,
+          corners: box.corners || undefined,
+          fileNameBase: `panel-${panel.panelNumber || index + 1}`,
+        };
+      });
+      const croppedResults = await cropNormalizedBoxes(img, boxes, {
+        maxBytes: MAX_ARTWORK_IMAGE_BYTES,
+      });
+      const nowIso = new Date().toISOString();
+      const nextArtworks: Record<string, PanelArtworkData> = {};
+      const oversizedPanels: number[] = [];
+      currentPagePanels.forEach((panel, index) => {
+        const result = croppedResults[index];
+        if (!result) return;
+        const panelNum = panel.panelNumber || index + 1;
+        if (result.oversized) oversizedPanels.push(panelNum);
+        nextArtworks[panel.id] = {
+          id: `art-${panel.id}-${Date.now()}-${index}`,
+          panelId: panel.id,
+          panelNumber: panelNum,
+          imageUrl: result.url,
+          fileName: result.file.name,
+          uploadedAt: nowIso,
+          source: 'auto-split',
+          pendingUpload: true,
+        };
+      });
+      const emptyCount = currentPagePanels.length - Object.keys(nextArtworks).length;
+      if (emptyCount > 0) {
+        toast.warning(
+          t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
+          t('artist.deskView.panelCropFailedDesc'),
+        );
+      }
+      if (oversizedPanels.length > 0) {
+        toast.warning(
+          t('artist.deskView.cropOversizedWarningTitle'),
+          t('artist.deskView.cropOversizedWarningDesc', {
+            panels: oversizedPanels.map((n) => `#${n}`).join(', '),
+            max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+          }),
+        );
+      }
+      revokeArtworkUrls(
+        Object.values(currentPageArtworks).filter((artwork) => artwork.pendingUpload),
+      );
+      setPanelArtworksByPageId((prev) => {
+        const retained = Object.fromEntries(
+          Object.entries(prev[targetPage.id] || {}).filter(([, artwork]) => !artwork.pendingUpload),
+        );
+        return {
+          ...prev,
+          [targetPage.id]: { ...retained, ...nextArtworks },
+        };
+      });
+      toast.success(t(successToastKey), '');
+    } catch (err) {
+      console.error('Lỗi cắt ảnh theo bố cục hiện tại:', err);
+      toast.error(
+        t('artist.deskView.panelsSplitErrorTitle'),
+        t('artist.deskView.panelsSplitErrorDesc'),
+      );
+    } finally {
+      setIsDetectingPanels(false);
+    }
+  };
+
+  // Quy đổi danh sách DetectedPanelBox (0..1 theo ảnh) sang toạ độ trang và cắt ảnh từng khung.
+  const applyDetectedPanelsToPage = async (
+    targetPage: PageDto,
+    detectedBoxes: DetectedPanelBox[],
+    imageW: number,
+    imageH: number,
+    sketchImageUrl: string,
+    successToastKey: string,
+  ) => {
+    const pageW = targetPage.widthPx || 1200;
+    const pageH = targetPage.heightPx || 1800;
+
+    const nowIso = new Date().toISOString();
+    const detectedPanels: PanelDto[] = detectedBoxes.map((p) => {
+      const pageBox = imageNormalizedBoxToPage(
+        { x: p.x, y: p.y, w: p.w, h: p.h },
+        imageW,
+        imageH,
+        pageW,
+        pageH,
+      );
+      return {
+        id: `detected-panel-${targetPage.id}-${p.panelNumber}-${Date.now()}`,
+        pageId: targetPage.id,
+        panelNumber: p.panelNumber,
+        readingOrder: p.readingOrder,
+        boundingBox: JSON.stringify({
+          normalized: { x: pageBox.x, y: pageBox.y, w: pageBox.w, h: pageBox.h },
+          corners: p.corners,
+          borderless: Boolean(p.borderless),
+          pageWidthPx: pageW,
+          pageHeightPx: pageH,
+        }),
+        createdAt: nowIso,
+      };
+    });
+
+    // Tự động cắt các ô tranh tương ứng từ ảnh phác thảo toàn trang (theo toạ độ gốc trên ảnh)
+    const newArtworks: Record<string, PanelArtworkData> = {};
+    let croppedResults: Array<Awaited<ReturnType<typeof cropNormalizedBoxes>>[number]> = [];
+    try {
+      const cropBoxes: NormalizedCropBox[] = detectedBoxes.map((p) => ({
+        x: p.x,
+        y: p.y,
+        w: p.w,
+        h: p.h,
+        corners: p.corners,
+        fileNameBase: `panel-${p.panelNumber}`,
+      }));
+      croppedResults = await cropNormalizedBoxes(sketchImageUrl, cropBoxes, {
+        maxBytes: MAX_ARTWORK_IMAGE_BYTES,
+      });
+    } catch (cropErr) {
+      console.warn('Lỗi tải ảnh phác thảo để cắt khung:', cropErr);
+    }
+    const oversizedPanels: number[] = [];
+    detectedBoxes.forEach((p, idx) => {
+      const panel = detectedPanels[idx];
+      const result = croppedResults[idx];
+      if (!result) return;
+      if (result.oversized) oversizedPanels.push(p.panelNumber);
+      newArtworks[panel.id] = {
+        id: `art-${panel.id}-${Date.now()}`,
+        panelId: panel.id,
+        panelNumber: p.panelNumber,
+        imageUrl: result.url,
+        fileName: result.file.name,
+        uploadedAt: nowIso,
+        source: 'auto-split',
+        pendingUpload: true,
+      };
+    });
+    const emptyCount = detectedPanels.length - Object.keys(newArtworks).length;
+    if (emptyCount > 0) {
+      toast.warning(
+        t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
+        t('artist.deskView.panelCropFailedDesc'),
+      );
+    }
+    if (oversizedPanels.length > 0) {
+      toast.warning(
+        t('artist.deskView.cropOversizedWarningTitle'),
+        t('artist.deskView.cropOversizedWarningDesc', {
+          panels: oversizedPanels.map((n) => `#${n}`).join(', '),
+          max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+        }),
+      );
+    }
+
+    // Khi tách từ bản phác thảo mới: khung mới nhận ảnh vừa cắt; tranh upload cũ được bảo toàn vào orphans.
+    const carried = mergeResplitArtworks(
+      currentPagePanels,
+      detectedPanels,
+      currentPageArtworks,
+      newArtworks,
+      orphanedArtworksByPageId[targetPage.id] || [],
+      { mode: 'replace-all' },
+    );
+    revokeArtworkUrls(carried.discarded);
+    setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: detectedPanels }));
+    setPageManuallyEdited(targetPage.id, false);
+    setPanelArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.mapped }));
+    setOrphanedArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.orphans }));
+    setSavedLayoutByPageId((prev) => ({ ...prev, [targetPage.id]: false }));
+    setActiveTemplateByPageId((prev) => {
+      const next = { ...prev };
+      delete next[targetPage.id];
+      return next;
+    });
+
+    setPages((prev) =>
+      prev.map((pg) =>
+        pg.id === targetPage.id ? { ...pg, elementsCount: detectedPanels.length } : pg,
+      ),
+    );
+
+    toast.success(t(successToastKey), '');
+    if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
+      toast.warning(
+        t('artist.deskView.panelCountChangedTitle', {
+          old: currentPagePanels.length,
+          new: detectedPanels.length,
+        }),
+        '',
+      );
+    }
+    if (carried.orphans.length > 0) {
+      toast.warning(
+        t('artist.deskView.unassignedArtworksWarning', { count: carried.orphans.length }),
+        t('artist.deskView.artworksInHistoryDesc'),
+      );
+    }
+  };
+
+  // Tự động tách panel 2 tầng (Tầng 1 trình duyệt XY-cut -> Tầng 2 Backend OpenCV khi <= 1 khung)
   const handleAutoDetectPanels = async () => {
     if (!selectedPage || !currentSketch) return;
-    if (isPageReadOnly) {
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
     }
     const targetPage = selectedPage;
 
-    if (isInkOrColorStage) {
-      if (currentPagePanels.length === 0) {
-        toast.warning(t('artist.deskView.noPencilPanelsTitle'), '');
-        return;
-      }
-      setIsDetectingPanels(true);
-      try {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        await new Promise<void>((resolve) => {
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-          img.src = currentSketch.imageUrl;
-        });
-        const naturalW = img.naturalWidth || img.width;
-        const naturalH = img.naturalHeight || img.height;
-        if (
-          naturalW &&
-          naturalH &&
-          isAspectRatioMismatched(
-            naturalW,
-            naturalH,
-            targetPage.widthPx || 1200,
-            targetPage.heightPx || 1800,
-          )
-        ) {
-          toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
-        }
-
-        const boxes = currentPagePanels.map((panel) => {
-          const box = parseBoundingBox(
-            panel.boundingBox,
-            targetPage.widthPx || 1200,
-            targetPage.heightPx || 1800,
-          );
-          return {
-            x: box.percentX / 100,
-            y: box.percentY / 100,
-            w: box.percentW / 100,
-            h: box.percentH / 100,
-            corners: box.corners || undefined,
-          };
-        });
-        const croppedUrls = await cropImagesByBoundingBoxes(currentSketch.imageUrl, boxes);
-        const nowIso = new Date().toISOString();
-        const nextArtworks: Record<string, PanelArtworkData> = {};
-        currentPagePanels.forEach((panel, index) => {
-          const croppedUrl = croppedUrls[index];
-          if (!croppedUrl) return;
-          nextArtworks[panel.id] = {
-            id: `art-${panel.id}-${Date.now()}-${index}`,
-            panelId: panel.id,
-            panelNumber: panel.panelNumber || index + 1,
-            imageUrl: croppedUrl,
-            fileName: `panel-${panel.panelNumber || index + 1}.png`,
-            uploadedAt: nowIso,
-            source: 'auto-split',
-            pendingUpload: true,
-          };
-        });
-        const emptyCount = currentPagePanels.length - Object.keys(nextArtworks).length;
-        if (emptyCount > 0) {
-          toast.warning(
-            t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
-            t('artist.deskView.panelCropFailedDesc'),
-          );
-        }
-        revokeArtworkUrls(
-          Object.values(currentPageArtworks).filter((artwork) => artwork.pendingUpload),
-        );
-        setPanelArtworksByPageId((prev) => ({
-          ...prev,
-          [targetPage.id]: { ...(prev[targetPage.id] || {}), ...nextArtworks },
-        }));
-        toast.success(t('artist.deskView.panelsSplitSuccess'), '');
-      } catch (err) {
-        console.error('Lỗi cắt ảnh theo bố cục đã lưu:', err);
-        toast.error(
-          t('artist.deskView.panelsSplitErrorTitle'),
-          t('artist.deskView.panelsSplitErrorDesc'),
-        );
-      } finally {
-        setIsDetectingPanels(false);
-      }
+    if (isLayoutLockedForArtwork) {
+      await cropPanelsFromSketch(targetPage, currentSketch, 'artist.deskView.panelsSplitSuccess');
       return;
     }
 
@@ -3264,101 +3516,50 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
     try {
       const detection = await detectPanelsFromSketchImage(currentSketch.imageUrl, {
-        readingDirection: isRTL ? 'rtl' : 'ltr',
+        readingDirection: artistReadingDirection,
       });
-      if (!canApplyDetectedPanels(detection.panels)) {
+      const pageW = targetPage.widthPx || 1200;
+      const pageH = targetPage.heightPx || 1800;
+      let finalPanels = detection.panels;
+      let imageW = detection.imageWidth || pageW;
+      let imageH = detection.imageHeight || pageH;
+
+      // Fallback sang OpenCV Backend khi Tầng 1 chỉ tách được <= 1 khung (vd: bố cục chữ T/pinwheel)
+      if (shouldFallbackToBackendSplit(detection.panels.length, isGuid(targetPage.id))) {
+        try {
+          const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
+          const beResult = await panelService.splitArtwork(
+            targetPage.id,
+            sketchFile,
+            isRTL,
+            artistReadingDirection,
+          );
+          const converted = splitResultToDetectedPanels(beResult);
+          if (shouldUseBackendSplitResult(detection.panels.length, converted.panels.length)) {
+            finalPanels = converted.panels;
+            if (converted.imageWidth > 0 && converted.imageHeight > 0) {
+              imageW = converted.imageWidth;
+              imageH = converted.imageHeight;
+            }
+          }
+        } catch (fallbackErr) {
+          console.warn('Lỗi tách khung dự phòng qua máy chủ:', fallbackErr);
+        }
+      }
+
+      if (!canApplyDetectedPanels(finalPanels)) {
         toast.error(t('artist.deskView.noPanelsFoundTitle'), '');
         return;
       }
 
-      const nowIso = new Date().toISOString();
-      const detectedPanels: PanelDto[] = detection.panels.map((p) => ({
-        id: `detected-panel-${targetPage.id}-${p.panelNumber}-${Date.now()}`,
-        pageId: targetPage.id,
-        panelNumber: p.panelNumber,
-        readingOrder: p.readingOrder,
-        boundingBox: JSON.stringify({
-          normalized: { x: p.x, y: p.y, w: p.w, h: p.h },
-          corners: p.corners,
-          borderless: Boolean(p.borderless),
-          pageWidthPx: targetPage.widthPx || 1200,
-          pageHeightPx: targetPage.heightPx || 1800,
-        }),
-        createdAt: nowIso,
-      }));
-
-      // Tự động cắt các ô tranh tương ứng từ ảnh phác thảo toàn trang
-      const newArtworks: Record<string, PanelArtworkData> = {};
-      let croppedUrls: Array<string | null> = [];
-      try {
-        croppedUrls = await cropImagesByBoundingBoxes(currentSketch.imageUrl, detection.panels);
-      } catch (cropErr) {
-        console.warn('Lỗi tải ảnh phác thảo để cắt khung:', cropErr);
-      }
-      detection.panels.forEach((p, idx) => {
-        const panel = detectedPanels[idx];
-        const croppedUrl = croppedUrls[idx];
-        if (!croppedUrl) return;
-        newArtworks[panel.id] = {
-          id: `art-${panel.id}-${Date.now()}`,
-          panelId: panel.id,
-          panelNumber: p.panelNumber,
-          imageUrl: croppedUrl,
-          fileName: `panel-${p.panelNumber}.png`,
-          uploadedAt: nowIso,
-          source: 'auto-split',
-          pendingUpload: true,
-        };
-      });
-      const emptyCount = detectedPanels.length - Object.keys(newArtworks).length;
-      if (emptyCount > 0) {
-        toast.warning(
-          t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
-          t('artist.deskView.panelCropFailedDesc'),
-        );
-      }
-
-      // Tranh đã tải lên vẫn chuyển theo thứ tự đọc; khung còn trống nhận ảnh vừa cắt.
-      const carried = mergeResplitArtworks(
-        currentPagePanels,
-        detectedPanels,
-        currentPageArtworks,
-        newArtworks,
-        orphanedArtworksByPageId[targetPage.id] || [],
+      await applyDetectedPanelsToPage(
+        targetPage,
+        finalPanels,
+        imageW,
+        imageH,
+        currentSketch.imageUrl,
+        'artist.deskView.panelsSplitSuccess',
       );
-      revokeArtworkUrls(carried.discarded);
-      setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: detectedPanels }));
-      setPanelArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.mapped }));
-      setOrphanedArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.orphans }));
-      setSavedLayoutByPageId((prev) => ({ ...prev, [targetPage.id]: false }));
-      setActiveTemplateByPageId((prev) => {
-        const next = { ...prev };
-        delete next[targetPage.id];
-        return next;
-      });
-
-      setPages((prev) =>
-        prev.map((pg) =>
-          pg.id === targetPage.id ? { ...pg, elementsCount: detectedPanels.length } : pg,
-        ),
-      );
-
-      toast.success(t('artist.deskView.panelsSplitSuccess'), '');
-      if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
-        toast.warning(
-          t('artist.deskView.panelCountChangedTitle', {
-            old: currentPagePanels.length,
-            new: detectedPanels.length,
-          }),
-          '',
-        );
-      }
-      if (carried.orphans.length > 0) {
-        toast.warning(
-          t('artist.deskView.unassignedArtworksWarning', { count: carried.orphans.length }),
-          t('artist.deskView.artworksInHistoryDesc'),
-        );
-      }
     } catch (err) {
       console.error('Lỗi nhận diện panel:', err);
       toast.error(
@@ -3370,76 +3571,103 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   };
 
+  // Nút "Cắt lại": bảo toàn bố cục khi ở Ink/Color hoặc khi đã chỉnh tay ở Pencil; ngược lại gọi OpenCV Backend.
+  const handleRecutPanels = async () => {
+    if (!selectedPage || !currentSketch) return;
+    if (isPageReadOnly && !isResubmitArtworkOnly) {
+      toast.error(t('artist.deskView.noOpenSlotOnPage'));
+      return;
+    }
+    const targetPage = selectedPage;
+    const manuallyEdited = Boolean(
+      manuallyEditedPagesRef.current[targetPage.id] ?? manuallyEditedByPageId[targetPage.id],
+    );
+    const strategy = resolveRecutStrategy({
+      isInkOrColorStage: isLayoutLockedForArtwork,
+      manuallyEdited,
+    });
+
+    if (strategy === 'crop-existing-panels') {
+      await cropPanelsFromSketch(
+        targetPage,
+        currentSketch,
+        'artist.deskView.recutFromLayoutSuccess',
+      );
+      return;
+    }
+
+    if (!isGuid(targetPage.id)) {
+      toast.warning(
+        t('artist.deskView.recutBackendErrorTitle'),
+        t('artist.deskView.recutLocalPageUnsupportedDesc'),
+      );
+      return;
+    }
+
+    const hasUploadedArtwork = Object.values(currentPageArtworks).some(
+      (artwork) => artwork.source !== 'auto-split',
+    );
+    if (hasUploadedArtwork) {
+      const accepted = await confirm({
+        title: t('artist.deskView.resplitTitle'),
+        description: t('artist.deskView.switchTemplateDesc'),
+        confirmLabel: t('artist.deskView.resplitConfirm'),
+        cancelLabel: t('artist.deskView.keepCurrentLayout'),
+        variant: 'warning',
+      });
+      if (!accepted) return;
+    }
+
+    setIsDetectingPanels(true);
+    setTemplateError(null);
+    try {
+      const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
+      const beResult = await panelService.splitArtwork(
+        targetPage.id,
+        sketchFile,
+        isRTL,
+        artistReadingDirection,
+      );
+      const converted = splitResultToDetectedPanels(beResult);
+      if (!canApplyDetectedPanels(converted.panels)) {
+        toast.warning(
+          t('artist.deskView.recutBackendErrorTitle'),
+          t('artist.deskView.recutBackendEmptyError'),
+        );
+        return;
+      }
+
+      const pageW = targetPage.widthPx || 1200;
+      const pageH = targetPage.heightPx || 1800;
+      await applyDetectedPanelsToPage(
+        targetPage,
+        converted.panels,
+        converted.imageWidth || pageW,
+        converted.imageHeight || pageH,
+        currentSketch.imageUrl,
+        'artist.deskView.recutBackendSuccess',
+      );
+    } catch (err: any) {
+      console.error('Lỗi cắt lại khung qua máy chủ:', err);
+      toast.error(
+        t('artist.deskView.recutBackendErrorTitle'),
+        err?.message || t('artist.deskView.panelsSplitErrorDesc'),
+      );
+    } finally {
+      setIsDetectingPanels(false);
+    }
+  };
+
   const balloons = useLetteringBalloons(
     selectedPage,
     currentPagePanels,
     zoomScale,
     toast,
-    isPageReadOnly,
-    activeLang,
+    true,
     originalLang,
+    originalLang,
+    { keyboardNudge: false, onPageApproved: notifyPageApproved },
   );
-  const keepOut = useKeepOutZones(selectedPage, currentPagePanels, toast, isPageReadOnly);
-  const [showBalloonOrder, setShowBalloonOrder] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('pf.artist.lettering.showOrder') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const toggleBalloonOrder = useCallback(() => {
-    setShowBalloonOrder((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('pf.artist.lettering.showOrder', String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-  const selectedBalloon =
-    balloons.pageElements.find((el) => el.elementId === balloons.selectedElementId) ?? null;
-
-  const selectedKeepOutCollision = useMemo(() => {
-    if (!selectedBalloon || keepOut.zones.length === 0) return null;
-    return findKeepOutCollision(
-      {
-        x: selectedBalloon.x,
-        y: selectedBalloon.y,
-        width: selectedBalloon.width,
-        height: selectedBalloon.height,
-      },
-      keepOut.zones,
-    );
-  }, [selectedBalloon, keepOut.zones]);
-  const handleSuggestBalloonPosition = useCallback(() => {
-    if (!selectedBalloon || !selectedPage) return;
-    const pageW = selectedPage.widthPx || 1200;
-    const pageH = selectedPage.heightPx || 1800;
-    let targetPanelRect: Rect = { x: 0, y: 0, width: pageW, height: pageH };
-    const balloonRect: Rect = {
-      x: selectedBalloon.x,
-      y: selectedBalloon.y,
-      width: selectedBalloon.width,
-      height: selectedBalloon.height,
-    };
-    for (const panel of currentPagePanels) {
-      const pBox = parseBoundingBox(panel.boundingBox, pageW, pageH);
-      const pr: Rect = { x: pBox.pixelX, y: pBox.pixelY, width: pBox.pixelW, height: pBox.pixelH };
-      if (rectsOverlap(balloonRect, pr)) {
-        targetPanelRect = pr;
-        break;
-      }
-    }
-    const suggested = suggestBalloonPosition(
-      { width: selectedBalloon.width, height: selectedBalloon.height },
-      targetPanelRect,
-      keepOut.zones,
-      isRTL,
-    );
-    void balloons.moveElementTo(selectedBalloon.elementId, suggested.x, suggested.y);
-  }, [selectedBalloon, selectedPage, currentPagePanels, keepOut.zones, isRTL, balloons]);
   const currentVisualImpactCell = useMemo(() => {
     if (gridTasks.length === 0 || isLettererRole) return null;
     const me = getStoredCurrentUserId();
@@ -3456,248 +3684,17 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       ) ?? null
     );
   }, [gridTasks, isLettererRole, selectedPage, currentStage?.id]);
-  const handleReloadLetteringPage = useCallback(async () => {
-    await Promise.all([balloons.reloadElements(), keepOut.reload()]);
-    if (currentChapterId) {
-      await loadPages(currentChapterId);
-    }
-  }, [balloons, keepOut, currentChapterId, loadPages]);
-  // Số dòng của bóng đang chọn, đánh số giống cột "Script truyện" (chỉ dòng có chữ để đặt)
-  const selectedLineNumber = useMemo(() => {
-    if (!selectedBalloon?.scriptLineId) return undefined;
-    const letterable = (resolvedScriptLines ?? []).filter((l) => suggestBalloonType(l).letterable);
-    const idx = letterable.findIndex((l) => l.id === selectedBalloon.scriptLineId);
-    return idx >= 0 ? idx + 1 : undefined;
-  }, [selectedBalloon, resolvedScriptLines]);
-  const linkedScriptLineIds = useMemo(
-    () => new Set(balloons.linkedByScriptLine.keys()),
-    [balloons.linkedByScriptLine],
-  );
-
-  const isTranslationMode = Boolean(
-    activeLang && originalLang && activeLang.toLowerCase() !== originalLang.toLowerCase(),
-  );
-  const activeEdition = useMemo(
-    () =>
-      chapterEditions.find(
-        (ed) => ed.languageCode.toLowerCase() === (activeLang || '').toLowerCase(),
-      ) ?? null,
-    [chapterEditions, activeLang],
-  );
-  const activeEditionStatus = normalizeEditionStatus(activeEdition?.status);
-  const isActiveEditionEditable = isEditionEditableStatus(activeEdition?.status);
-  const canEditCurrentTranslation = isTranslationMode && isActiveEditionEditable;
 
   // UIQ-11e: bỏ nút "Bắt đầu làm" — mở trang đến lượt mình thì tự chuyển nhiệm vụ sang InProgress
   // (BE vẫn yêu cầu InProgress trước khi nộp). Mỗi ô chỉ tự thử một lần để không lặp khi lỗi.
   const autoStartedCellRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!startableCurrentCell || canEditCurrentTranslation) return;
+    if (!startableCurrentCell || isLetterStage || requestedTab === 'lettering') return;
     if (autoStartedCellRef.current === startableCurrentCell.id) return;
     autoStartedCellRef.current = startableCurrentCell.id;
     void handleStartCurrentCell();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startableCurrentCell?.id, canEditCurrentTranslation]);
-  const editionBadgeStyle =
-    EDITION_STATUS_STYLES[activeEditionStatus] || EDITION_STATUS_STYLES.Draft;
-
-  // Tính số bóng thoại chưa có bản dịch trên các trang đã nạp của chương hiện tại (theo từng ngôn ngữ phát hành khác ngôn ngữ gốc)
-  const currentChapterPageIds = useMemo(() => new Set(pages.map((p) => p.id)), [pages]);
-  const chapterLoadedBalloons = useMemo(() => {
-    const entries = Object.entries(balloons.elementsByPageId || {});
-    const matching = entries.filter(([pageId]) => currentChapterPageIds.has(pageId));
-    const list = (matching.length > 0 ? matching : entries).flatMap(([, els]) => els);
-    return list.filter(
-      (el) =>
-        !el.isRemoved &&
-        !IMAGE_LAYER_TYPES.includes(el.elementType as any) &&
-        el.elementType !== 'KEY_ARTWORK_REGION',
-    );
-  }, [balloons.elementsByPageId, currentChapterPageIds]);
-
-  const untranslatedCounts = useMemo<Record<string, number>>(() => {
-    const counts: Record<string, number> = {};
-    const origLower = (originalLang || 'vi').toLowerCase();
-    for (const lang of seriesLanguages) {
-      if (!lang || lang.toLowerCase() === origLower) continue;
-      const missing = chapterLoadedBalloons.filter((el) => {
-        const val =
-          el.texts?.[lang] ?? el.texts?.[lang.toLowerCase()] ?? el.texts?.[lang.toUpperCase()];
-        return !val || !val.trim();
-      }).length;
-      counts[lang] = missing;
-    }
-    return counts;
-  }, [seriesLanguages, originalLang, chapterLoadedBalloons]);
-
-  const handleSubmitEditionTranslation = useCallback(async () => {
-    if (
-      !currentChapterId ||
-      !isTranslationMode ||
-      !isActiveEditionEditable ||
-      isSubmittingEdition
-    ) {
-      return;
-    }
-    const langUpper = activeLang.toUpperCase();
-    const missingCount =
-      untranslatedCounts[activeLang] ??
-      untranslatedCounts[activeLang.toLowerCase()] ??
-      chapterLoadedBalloons.filter((el) => {
-        const val =
-          el.texts?.[activeLang] ??
-          el.texts?.[activeLang.toLowerCase()] ??
-          el.texts?.[activeLang.toUpperCase()];
-        return !val || !val.trim();
-      }).length;
-
-    const description =
-      chapterLoadedBalloons.length === 0
-        ? t(
-            'production.lettering.edition.confirmNoBalloons',
-            { lang: langUpper },
-            `Chương chưa có bóng thoại nào để dịch. Vẫn gửi ấn bản ${langUpper} cho Editor thẩm định?`,
-          )
-        : missingCount > 0
-          ? t(
-              'production.lettering.edition.confirmMissingWarning',
-              { count: missingCount, lang: langUpper },
-              `Cảnh báo: Còn ${missingCount} bóng thoại chưa có bản dịch cho ngôn ngữ ${langUpper}. Bạn có chắc muốn nộp ấn bản ${langUpper} không?`,
-            )
-          : t(
-              'production.lettering.edition.confirmDescription',
-              { lang: langUpper },
-              `Tất cả bóng thoại đã có bản dịch ${langUpper}. Gửi ấn bản này cho Editor thẩm định?`,
-            );
-
-    const accepted = await confirm({
-      title: t(
-        'production.lettering.edition.confirmTitle',
-        { lang: langUpper },
-        `Nộp ấn bản ${langUpper}?`,
-      ),
-      description,
-      confirmLabel: t(
-        'production.lettering.edition.submitBtn',
-        { lang: langUpper },
-        `Nộp ấn bản ${langUpper}`,
-      ),
-      cancelLabel: t('common.actions.cancel', 'Hủy'),
-      variant: missingCount > 0 ? 'warning' : 'default',
-    });
-    if (!accepted) return;
-
-    setIsSubmittingEdition(true);
-    try {
-      const updated = await chapterEditionService.submitEditionTranslation(
-        currentChapterId,
-        activeLang,
-      );
-      if (updated && updated.languageCode) {
-        setChapterEditions((prev) => {
-          const exists = prev.some(
-            (e) => e.languageCode.toLowerCase() === updated.languageCode.toLowerCase(),
-          );
-          return exists
-            ? prev.map((e) =>
-                e.languageCode.toLowerCase() === updated.languageCode.toLowerCase() ? updated : e,
-              )
-            : [...prev, updated];
-        });
-      }
-      await loadChapterEditions(currentChapterId);
-      toast.success(
-        t(
-          'production.lettering.edition.submitSuccessTitle',
-          { lang: langUpper },
-          `Đã nộp ấn bản ${langUpper}`,
-        ),
-        t(
-          'production.lettering.edition.submitSuccessDesc',
-          { lang: langUpper },
-          `Ấn bản ${langUpper} đã chuyển sang trạng thái chờ Editor thẩm định.`,
-        ),
-      );
-    } catch (err: any) {
-      const serverMsg =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        err?.message ||
-        t('production.lettering.edition.submitErrorTitle', 'Không thể nộp ấn bản');
-      toast.error(
-        t('production.lettering.edition.submitErrorTitle', 'Không thể nộp ấn bản'),
-        serverMsg,
-      );
-    } finally {
-      setIsSubmittingEdition(false);
-    }
-  }, [
-    currentChapterId,
-    isTranslationMode,
-    isActiveEditionEditable,
-    isSubmittingEdition,
-    activeLang,
-    untranslatedCounts,
-    chapterLoadedBalloons,
-    confirm,
-    t,
-    loadChapterEditions,
-    toast,
-  ]);
-
-  // Kéo loại bóng / dòng script từ tab Letter thả lên trang → tạo bóng tại điểm thả (BR-05)
-  const handleLetteringDrop = (e: React.DragEvent) => {
-    const raw = e.dataTransfer?.getData?.('application/json');
-    if (!raw || !selectedPage) return;
-    let payload: { type?: BalloonType; scriptLine?: ScriptLineItem };
-    try {
-      payload = JSON.parse(raw);
-    } catch {
-      return;
-    }
-    if (!payload.type) return;
-    e.preventDefault();
-    const surface = document.querySelector('[data-testid="artist-canvas-surface"]');
-    const rect = surface?.getBoundingClientRect();
-    const at =
-      rect && rect.width > 0
-        ? {
-            x: ((e.clientX - rect.left) / rect.width) * (selectedPage.widthPx || 1200),
-            y: ((e.clientY - rect.top) / rect.height) * (selectedPage.heightPx || 1800),
-          }
-        : undefined;
-    balloons.addElement(payload.type, payload.scriptLine, { at });
-  };
-
-  // Kiểm tra đủ chữ trước khi nộp Letter: mọi dòng thoại (không phải chỉ dẫn) đã có bóng, không bóng trống
-  letteringCheckRef.current = async () => {
-    const byPage = await balloons.prefetchPages(pages.map((p) => p.id));
-    const all = Object.values(byPage).flat();
-    const linked = new Set(all.map((el) => el.scriptLineId).filter(Boolean));
-    // Chỉ đối chiếu với kịch bản thật đã nạp (không dùng dữ liệu mẫu)
-    const unplaced = (hasLoadedRealScript ? (resolvedScriptLines ?? []) : []).filter(
-      (l) => classifyScriptLine(l).isLetterable && !linked.has(l.id),
-    );
-    const empty = all.filter((el) => !(el.content || el.renderedText || '').trim());
-    const issues: string[] = [];
-    if (unplaced.length > 0) {
-      issues.push(t('artist.deskView.unplacedLinesIssue', { count: unplaced.length }));
-    }
-    if (empty.length > 0) {
-      issues.push(t('artist.deskView.emptyBalloonsIssue', { count: empty.length }));
-    }
-    return issues.length > 0
-      ? t('artist.deskView.letteringCheckHint', { issues: issues.join(', ') })
-      : null;
-  };
-
-  // Biết dòng nào đã gắn trên toàn chương: nạp bóng của mọi trang khi đang ở tab Letter
-  useEffect(() => {
-    if (activeSidebarTab === 'lettering' && pages.length > 0) {
-      balloons.prefetchPages(pages.map((p) => p.id));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSidebarTab, pages]);
+  }, [startableCurrentCell?.id, isLetterStage, requestedTab]);
 
   // Bật/tắt toàn màn hình
   const handleToggleFullscreen = () => {
@@ -3709,11 +3706,37 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsFullscreen(false);
     }
   };
+  if (chapterBlockKey) {
+    return (
+      <EmptyState
+        className='m-6 self-start'
+        title={t(`artist.${chapterBlockKey}`)}
+        data-testid='artist-desk-chapter-blocked'
+      />
+    );
+  }
+  if (
+    workspaceId &&
+    seriesId &&
+    currentChapterId &&
+    (isLetterStage || requestedTab === 'lettering')
+  ) {
+    return (
+      <Navigate
+        replace
+        to={buildLettererDeskUrl(workspaceId, seriesId, {
+          chapterId: currentChapterId,
+          page: selectedPage?.pageNumber,
+          pageId: isGuid(searchParams.get('page') ?? '') ? searchParams.get('page') : undefined,
+        })}
+      />
+    );
+  }
 
   return (
     <div
       ref={containerRef}
-      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-[#FAF9F5] text-[#1C1917] overflow-hidden select-none relative animate-in fade-in duration-300'
+      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-studio-paper-warm text-studio-ink overflow-hidden select-none relative animate-in fade-in duration-300'
       data-testid='artist-desk'
     >
       {/* Fallback Header khi màn hình ArtistDeskView được render độc lập bên ngoài FocusWorkspaceLayout */}
@@ -3730,9 +3753,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             seriesPath,
             chapters,
             currentChapterId,
+            chapterMeta,
             chapterPath,
             onSelectChapter: handleSelectChapter,
-            stages: artistStages,
+            stages: headerStages,
             currentStageIndex,
             viewStageIndex,
             onSelectStage: (idx: number) => {
@@ -3747,6 +3771,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onSubmitStage: handleSubmitStage,
             submitButtonLabel: t('artist.deskView.submitButtonLabel'),
             showWithdrawButton: true,
+            withdrawInMenu: true,
             onWithdrawStage: withdrawableCell
               ? handleWithdrawStage
               : rollbackablePencilCell
@@ -3759,6 +3784,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               !withdrawableCell && rollbackablePencilCell
                 ? t('artist.deskView.rollbackPencilButton')
                 : t('artist.deskView.withdrawButtonLabel'),
+            onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
+            isResubmittingStage,
+            resubmitLockedReason,
             readerUrl:
               workspaceId && seriesId && currentChapterId
                 ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`
@@ -3768,129 +3796,120 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         />
       )}
 
-      {balloonCheckCount > 0 && (
-        <div
-          data-testid='balloon-check-banner'
-          role='status'
-          className='shrink-0 border-b border-orange-200 bg-orange-50 px-4 py-2 text-xs font-medium text-orange-900 flex items-center gap-2'
-        >
-          <AlertTriangle className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
-          <span className='flex-1'>
-            {t('artist.deskView.balloonCheckBanner', { count: balloonCheckCount })}
-          </span>
-          <Button
-            size='sm'
-            data-testid='balloon-check-ack'
-            onClick={handleAcknowledgeBalloonCheck}
-            disabled={isAckingBalloonCheck}
-          >
-            {t('artist.deskView.balloonCheckAck')}
-          </Button>
-        </div>
-      )}
-
       {isViewingPreviousStage && (
-        <div
+        <Alert
+          tone='warning'
+          announce
           data-testid='artist-viewing-previous-stage-banner'
-          role='status'
-          className='shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 flex items-center justify-between'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => setViewStageIndex(null)}
+              className='h-7 text-xs'
+            >
+              {t('artist.deskView.backToCurrentStage', {
+                current: artistStages[currentStageIndex]?.label ?? '',
+              })}
+            </Button>
+          }
         >
-          <span>
+          <span className='font-semibold'>
             {t('artist.deskView.viewingPreviousStageNotice', {
               stage: currentStage?.label ?? '',
             })}
           </span>
-          <Button
-            size='sm'
-            variant='secondary'
-            onClick={() => setViewStageIndex(null)}
-            className='h-7 text-xs'
-          >
-            {t('artist.deskView.backToCurrentStage', {
-              current: artistStages[currentStageIndex]?.label ?? '',
-            })}
-          </Button>
-        </div>
+        </Alert>
       )}
 
       {isPageReadOnly && !isViewingPreviousStage && (
-        <div
+        <Alert
+          tone='warning'
+          announce
           data-testid='artist-page-readonly-banner'
-          role='status'
-          className='shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          {canEditCurrentTranslation
-            ? t(
-                'production.lettering.edition.translationModeAllowedBanner',
-                { lang: activeLang.toUpperCase() },
-                `Chế độ dịch (${activeLang.toUpperCase()}) — Cho phép chỉnh sửa bản dịch; khung tranh và chữ gốc chỉ đọc`,
-              )
-            : startableCurrentCell
+          <span className='font-semibold'>
+            {startableCurrentCell
               ? t('artist.deskView.readyToStartBanner', { stage: currentStage?.label ?? '' })
               : t('artist.deskView.readOnlyBanner')}
-          {startableCurrentCell && isStartingCell && (
-            <span className='ml-3'>{t('artist.deskView.startingCell')}</span>
-          )}
-        </div>
+            {startableCurrentCell && isStartingCell && (
+              <span className='ml-3'>{t('artist.deskView.startingCell')}</span>
+            )}
+          </span>
+        </Alert>
       )}
 
       {activeReworkDisplay && (
-        <div
+        <Alert
+          tone='danger'
+          announce
           data-testid='artist-rework-banner'
-          role='status'
-          className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 whitespace-pre-line break-words flex flex-wrap items-center gap-2'
+          className='shrink-0 rounded-none border-x-0 border-t-0 whitespace-pre-line break-words'
         >
-          <span>
-            {activeReworkDisplay.kind === 'reopen' ? (
-              <>
-                🔄{' '}
-                <span className='font-semibold'>
-                  {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
-                </span>{' '}
-                <span>{activeReworkDisplay.text}</span>
-              </>
-            ) : (
-              <>
-                💬{' '}
-                <span className='font-semibold'>
-                  {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
-                </span>{' '}
-                <span>{activeReworkDisplay.text}</span>
-              </>
-            )}
-          </span>
-          {flaggedPanelNumbers.length > 0 && (
-            <span
-              data-testid='artist-flagged-panels-summary'
-              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
-            >
-              {t('artist.artworkVersions.flaggedPanelsSummary', {
-                panels: flaggedPanelNumbers.join(', '),
-              })}
+          <div className='flex flex-wrap items-center gap-2'>
+            <span>
+              {activeReworkDisplay.kind === 'reopen' ? (
+                <>
+                  <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                  <span className='font-semibold'>
+                    {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
+                  </span>{' '}
+                  <span>{activeReworkDisplay.text}</span>
+                </>
+              ) : (
+                <>
+                  <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                  <span className='font-semibold'>
+                    {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
+                  </span>{' '}
+                  <span>{activeReworkDisplay.text}</span>
+                </>
+              )}
             </span>
-          )}
-        </div>
+            {flaggedPanelNumbers.length > 0 && (
+              <Badge
+                tone='danger'
+                size='sm'
+                appearance='solid'
+                data-testid='artist-flagged-panels-summary'
+              >
+                {t('artist.artworkVersions.flaggedPanelsSummary', {
+                  panels: flaggedPanelNumbers.join(', '),
+                })}
+              </Badge>
+            )}
+          </div>
+        </Alert>
       )}
 
       {!activeReworkDisplay &&
         flaggedPanelNumbers.length > 0 &&
         (activeFlaggedCell?.status === 'ReworkRequired' || activeFlaggedCell?.isInputOutdated) && (
-          <div
+          <Alert
+            tone='danger'
+            announce
             data-testid='artist-flagged-panels-banner'
-            role='status'
-            className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 flex flex-wrap items-center gap-2'
+            icon={<AlertTriangle className='size-4' aria-hidden='true' />}
+            className='shrink-0 rounded-none border-x-0 border-t-0'
           >
-            <AlertTriangle className='w-4 h-4 text-rose-600 shrink-0' aria-hidden='true' />
-            <span
-              data-testid='artist-flagged-panels-summary'
-              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
-            >
-              {t('artist.artworkVersions.flaggedPanelsSummary', {
-                panels: flaggedPanelNumbers.join(', '),
-              })}
-            </span>
-            {activeFlaggedCell.outdatedReason && <span>{activeFlaggedCell.outdatedReason}</span>}
-          </div>
+            <div className='flex flex-wrap items-center gap-2'>
+              <Badge
+                tone='danger'
+                size='sm'
+                appearance='solid'
+                data-testid='artist-flagged-panels-summary'
+              >
+                {t('artist.artworkVersions.flaggedPanelsSummary', {
+                  panels: flaggedPanelNumbers.join(', '),
+                })}
+              </Badge>
+              {activeFlaggedCell.outdatedReason && (
+                <span>{activeFlaggedCell.outdatedReason}</span>
+              )}
+            </div>
+          </Alert>
         )}
 
       <div className='flex-1 min-h-0 w-full flex flex-row overflow-hidden relative'>
@@ -3906,7 +3925,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             isVisible: true,
           }))}
           selectedPageId={selectedPageId || ''}
-          onSelectPage={(id) => setSelectedPageId(id)}
+          suggestedPanelCount={
+            selectedPage ? expectedPanelCounts[selectedPage.pageNumber] : undefined
+          }
+          visionDeviationPageIds={visionDeviationPageIds}
+          onSelectPage={(id) => {
+            setSelectedPageId(id);
+            handleSelectPanelById(null);
+          }}
           onAddPage={handleAddPage}
           onDuplicatePage={() => {
             if (selectedPage) handleDuplicatePage(selectedPage);
@@ -3921,9 +3947,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           sceneTitle={firstSceneMeta.title}
           sceneSlugline={firstSceneMeta.slugline}
           chapterTitle={activeChapterTitle}
-          chapters={chapters}
-          selectedChapterId={currentChapterId}
-          onSelectChapter={handleSelectChapter}
           isLoadingScript={isLoadingScript}
           selectedPanelId={selectedPanelId}
           selectedPanelNumber={selectedPanelNumber}
@@ -3942,10 +3965,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           layoutLocked={isInkOrColorStage || isLetterStage}
           canEditPages={!isLetterStage}
           activeTab={activeSidebarTab}
-          onTabChange={(tab) => {
-            setActiveSidebarTab(tab);
-            balloons.setSelectedElementId(null);
-          }}
+          onTabChange={setActiveSidebarTab}
+          showLetteringTab={false}
           isDrawerOpen={isSidebarDrawerOpen}
           onToggleDrawer={(open) => setIsSidebarDrawerOpen(open)}
           changeRequests={myChangeRequests}
@@ -3963,223 +3984,61 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               loadPageHistory(selectedPageId);
             }
           }}
-          letteringElements={balloons.pageElements}
-          onAddLetteringElement={balloons.addElement}
-          onDeleteLetteringElement={balloons.deleteElement}
-          selectedElementId={balloons.selectedElementId}
-          pendingElementIds={balloons.pendingElementIds}
-          onSelectElementId={balloons.setSelectedElementId}
-          artworkPanelKeys={artworkPanelKeys}
-          onSelectPanel={(pageNumber, panelNumber) => {
-            const targetPage = pages.find((page) => page.pageNumber === pageNumber);
-            if (!targetPage) return;
-            setSelectedPageId(targetPage.id);
-            const targetPanel = (panelsByPageId[targetPage.id] || []).find(
-              (panel) => (panel.panelNumber || panel.readingOrder) === panelNumber,
-            );
-            setSelectedPanelId(targetPanel?.id || null);
-            setSelectedPanelNumberOverride(panelNumber);
-          }}
-          activeLang={activeLang}
-          originalLang={originalLang}
-          translationReadOnly={isTranslationMode && !isActiveEditionEditable}
-          letteringReadOnly={isPageReadOnly}
-          onUpdateElementText={balloons.updateElementText}
-          onUpdateElementTranslation={balloons.updateElementText}
-          linkedScriptLineIds={linkedScriptLineIds}
-          letteringHeaderSlot={
-            <div className='w-full flex flex-col gap-2'>
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <div className='flex items-center gap-1.5'>
-                  <button
-                    type='button'
-                    data-testid='tool-keepout'
-                    onClick={keepOut.toggleDrawingMode}
-                    disabled={isPageReadOnly || keepOut.isSaving}
-                    aria-pressed={keepOut.isDrawingMode}
-                    title={
-                      isPageReadOnly
-                        ? t(
-                            'lettering.keepOut.disabledReadOnly',
-                            'Trang đang khoá — không thể vẽ vùng cấm',
-                          )
-                        : keepOut.isSaving
-                          ? t('lettering.keepOut.disabledSaving', 'Đang lưu...')
-                          : t(
-                              'lettering.keepOut.title',
-                              'Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)',
-                            )
-                    }
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ${
-                      keepOut.isDrawingMode
-                        ? 'bg-red-600 text-white border-red-700 shadow-2xs'
-                        : 'bg-white text-stone-700 border-stone-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
-                    }`}
-                  >
-                    <ShieldAlert className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
-                    <span>{t('lettering.keepOut.button', 'Vùng cấm')}</span>
-                    {keepOut.zones.length > 0 && (
-                      <span
-                        data-testid='keepout-count-badge'
-                        className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
-                          keepOut.isDrawingMode
-                            ? 'bg-white/20 text-white'
-                            : 'bg-red-100 text-red-700'
-                        }`}
-                      >
-                        {keepOut.zones.length}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type='button'
-                    data-testid='tool-reading-order'
-                    onClick={toggleBalloonOrder}
-                    aria-pressed={showBalloonOrder}
-                    title={t('artist.lettering.readingOrder')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      showBalloonOrder
-                        ? 'bg-orange-600 text-white border-orange-700 shadow-2xs'
-                        : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50 hover:text-stone-900 hover:border-stone-300'
-                    }`}
-                  >
-                    <ListOrdered className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
-                    <span>{t('artist.lettering.readingOrder')}</span>
-                  </button>
-                </div>
-              </div>
-              {keepOut.conflictMessage && (
-                <div
-                  role='alert'
-                  data-testid='keepout-conflict-banner'
-                  className='flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900'
-                >
-                  <span className='leading-snug'>{keepOut.conflictMessage}</span>
-                  <button
-                    type='button'
-                    data-testid='keepout-reload-btn'
-                    onClick={() => void keepOut.reload()}
-                    disabled={keepOut.isLoading}
-                    className='inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50'
-                  >
-                    <RefreshCw
-                      className={`w-3 h-3 ${keepOut.isLoading ? 'animate-spin' : ''}`}
-                      aria-hidden='true'
-                    />
-                    {t('lettering.keepOut.reload', 'Tải lại')}
-                  </button>
-                </div>
-              )}
-              {isTranslationMode && (
-                <div
-                  data-testid='lettering-edition-bar'
-                  className='flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs'
-                >
-                  <div className='flex items-center gap-1.5 min-w-0'>
-                    <span className='text-xs text-stone-500 font-medium'>
-                      {t('production.lettering.edition.label', 'Ấn bản')}:
-                    </span>
-                    <span
-                      data-testid='lettering-edition-status'
-                      data-edition-status={activeEditionStatus}
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${editionBadgeStyle.bg} ${editionBadgeStyle.text} ${editionBadgeStyle.border}`}
-                    >
-                      {t(
-                        `production.lettering.edition.status.${activeEditionStatus}`,
-                        editionBadgeStyle.fallbackLabel,
-                      )}
-                    </span>
-                  </div>
-                  <button
-                    type='button'
-                    data-testid='lettering-submit-edition-btn'
-                    onClick={handleSubmitEditionTranslation}
-                    disabled={!isActiveEditionEditable || isSubmittingEdition || !currentChapterId}
-                    className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:bg-stone-200 disabled:text-stone-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs shrink-0'
-                  >
-                    {isSubmittingEdition ? (
-                      <>
-                        <Loader2 className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
-                        <span>
-                          {t('production.lettering.edition.submittingBtn', 'Đang nộp...')}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className='w-3.5 h-3.5' aria-hidden='true' />
-                        <span>
-                          {t(
-                            'production.lettering.edition.submitBtn',
-                            { lang: activeLang.toUpperCase() },
-                            `Nộp ấn bản ${activeLang.toUpperCase()}`,
-                          )}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-          }
           theme='paper'
         />
 
-        <div
-          className='flex-1 min-h-0 min-w-0 h-full flex flex-col overflow-hidden relative'
-          onDragOver={(e) => {
-            if (e.dataTransfer.types.includes('application/json')) e.preventDefault();
-          }}
-          onDrop={handleLetteringDrop}
-        >
+        <div className='flex-1 min-h-0 min-w-0 h-full flex flex-col overflow-hidden relative'>
           <div className='flex-1 min-h-0 min-w-0 flex'>
             <ArtistCanvasViewport
               pageKey={selectedPageId || 'default'}
               zoomScale={zoomScale}
               sketch={currentSketch}
               hasPanels={currentPagePanels.length > 0}
+              hasPanelArtworks={Object.keys(currentPageArtworks).length > 0}
               isLayoutSaved={isCurrentPageLayoutSaved}
               hasPendingArtwork={hasPendingCurrentPageArtwork}
               isDetectingPanels={isDetectingPanels}
               isSavingLayout={isApplyingTemplate}
-              readOnly={isPageReadOnly}
-              isInkOrColorStage={isInkOrColorStage}
+              readOnly={isPageReadOnly && !isResubmitArtworkOnly}
+              isInkOrColorStage={isLayoutLockedForArtwork}
               hideArtTools={isLetterStage}
               uploadMode={artworkUploadMode}
               onUploadModeChange={handleArtworkUploadModeChange}
-              onCanvasClick={() => {
-                balloons.setSelectedElementId(null);
-                handleSelectPanelById(null);
-              }}
+              onCanvasClick={() => handleSelectPanelById(null)}
               onUploadSketch={handleUploadFullPageSketch}
               onSplitPanels={handleAutoDetectPanels}
+              onRecutPanels={handleRecutPanels}
               onOpenTemplates={() => {
                 setActiveSidebarTab('templates');
                 setIsSidebarDrawerOpen(true);
               }}
               onSaveLayout={handleSaveLayout}
             >
-              {currentPagePanels.length > 0 && artworkUploadMode === 'panel' && (
-                <PanelFrameOverlay
-                  panels={currentPagePanels}
-                  pageWidth={selectedPage?.widthPx || 1200}
-                  pageHeight={selectedPage?.heightPx || 1800}
-                  templateCode={currentTemplate?.code}
-                  artworks={currentPageArtworks}
-                  isLayoutSaved={isCurrentPageLayoutSaved}
-                  mode={artworkUploadMode}
-                  uploadingPanelId={uploadingPanelId}
-                  canUploadArtwork={
-                    !isLetterStage && canUploadCurrentPageArtwork && artworkUploadMode === 'panel'
-                  }
-                  canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
-                  selectedPanelId={selectedPanelId}
-                  flaggedPanelIds={flaggedPanelIdSet}
-                  onSelectPanel={handleSelectPanelById}
-                  onUploadArtwork={handleUploadPanelArtwork}
-                  onRemoveArtwork={handleRemovePanelArtwork}
-                  onPreviewArtwork={setPreviewArtwork}
-                />
-              )}
+              {currentPagePanels.length > 0 &&
+                (artworkUploadMode === 'panel' ||
+                  (artworkUploadMode === 'page' && !currentSketch)) && (
+                  <PanelFrameOverlay
+                    panels={currentPagePanels}
+                    pageWidth={selectedPage?.widthPx || 1200}
+                    pageHeight={selectedPage?.heightPx || 1800}
+                    templateCode={currentTemplate?.code}
+                    artworks={currentPageArtworks}
+                    isLayoutSaved={isCurrentPageLayoutSaved}
+                    mode={artworkUploadMode}
+                    showArtworksInPageMode={artworkUploadMode === 'page' && !currentSketch}
+                    uploadingPanelId={uploadingPanelId}
+                    canUploadArtwork={
+                      !isLetterStage && canUploadCurrentPageArtwork && artworkUploadMode === 'panel'
+                    }
+                    canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
+                    selectedPanelId={selectedPanelId}
+                    flaggedPanelIds={flaggedPanelIdSet}
+                    onSelectPanel={handleSelectPanelById}
+                    onUploadArtwork={handleUploadPanelArtwork}
+                    onRemoveArtwork={handleRemovePanelArtwork}
+                    onPreviewArtwork={setPreviewArtwork}
+                  />
+                )}
               {selectedPage && (
                 <ChangeRequestRegionOverlay
                   marks={currentPageChangeMarks}
@@ -4189,115 +4048,106 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   focusedId={focusedChangeRequestId}
                 />
               )}
-              {selectedPage && (activeSidebarTab === 'lettering' || keepOut.zones.length > 0) && (
-                <KeepOutZoneOverlay
-                  zones={keepOut.zones}
-                  pageWidth={selectedPage.widthPx || 1200}
-                  pageHeight={selectedPage.heightPx || 1800}
-                  isDrawingMode={keepOut.isDrawingMode}
-                  readOnly={isPageReadOnly}
-                  onAddZone={(rect) => {
-                    void keepOut.addZone(rect);
-                  }}
-                  onDeleteZone={(id) => {
-                    void keepOut.deleteZone(id);
-                  }}
-                  onExitDrawingMode={() => keepOut.setIsDrawingMode(false)}
-                />
-              )}
               {selectedPage && balloons.pageElements.length > 0 && (
-                <LetteringBalloonOverlay
-                  elements={balloons.pageElements}
-                  pageWidth={selectedPage.widthPx || 1200}
-                  pageHeight={selectedPage.heightPx || 1800}
-                  activeLang={activeLang}
-                  selectedId={balloons.selectedElementId}
-                  activeGestureId={balloons.draggingId || balloons.resizingId}
-                  readOnly={isPageReadOnly}
-                  keepOutZones={keepOut.zones}
-                  showOrder={showBalloonOrder}
-                  onSelect={balloons.setSelectedElementId}
-                  onScale={balloons.scaleElement}
-                  onCopy={balloons.copyElement}
-                  onDelete={balloons.deleteElement}
-                  onDragStart={balloons.onDragStart}
-                  onDragMove={balloons.onDragMove}
-                  onDragEnd={balloons.onDragEnd}
-                  onResizeStart={balloons.onResizeStart}
-                  onResizeMove={balloons.onResizeMove}
-                  onResizeEnd={balloons.onResizeEnd}
-                  onTailChange={(id, tail) => void balloons.updateElementTail(id, tail)}
-                />
+                <div
+                  inert
+                  data-testid='artist-dialogue-layer'
+                  data-visible={showDialogue ? 'true' : 'false'}
+                  className={`absolute inset-0 pointer-events-none transition-opacity duration-150 motion-reduce:transition-none ${
+                    showDialogue ? 'opacity-100' : 'opacity-20'
+                  }`}
+                >
+                  <LetteringBalloonOverlay
+                    elements={balloons.pageElements}
+                    pageWidth={selectedPage.widthPx || 1200}
+                    pageHeight={selectedPage.heightPx || 1800}
+                    activeLang={originalLang}
+                    selectedId={null}
+                    activeGestureId={null}
+                    readOnly
+                    onSelect={balloons.setSelectedElementId}
+                    onScale={balloons.scaleElement}
+                    onCopy={balloons.copyElement}
+                    onDelete={balloons.deleteElement}
+                    onDragStart={balloons.onDragStart}
+                    onDragMove={balloons.onDragMove}
+                    onDragEnd={balloons.onDragEnd}
+                    onResizeStart={balloons.onResizeStart}
+                    onResizeMove={balloons.onResizeMove}
+                    onResizeEnd={balloons.onResizeEnd}
+                  />
+                </div>
               )}
             </ArtistCanvasViewport>
-            {!isLetterStage &&
-              currentPagePanels.length > 0 &&
-              activeSidebarTab !== 'lettering' &&
-              !selectedBalloon && (
-                <SplitPanelStrip
-                  panels={currentPagePanels}
-                  artworks={currentPageArtworks}
-                  canEdit={canUploadCurrentPageArtwork}
-                  canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
-                  isSaving={isApplyingTemplate}
-                  saveLabel={t(
-                    isInkOrColorStage
-                      ? 'artist.layoutToolbar.saveImages'
-                      : 'artist.layoutToolbar.saveLayout',
-                  )}
-                  selectedPanelId={selectedPanelId}
-                  flaggedPanelIds={flaggedPanelIdSet}
-                  onSelectPanel={handleSelectPanelById}
-                  onPreviewArtwork={setPreviewArtwork}
-                  onRemoveArtwork={handleRemovePanelArtwork}
-                  onSave={handleSaveLayout}
-                />
-              )}
-            {selectedBalloon && (
-              <LetteringPropertyPanel
-                element={selectedBalloon}
-                scriptLine={resolvedScriptLines?.find((l) => l.id === selectedBalloon.scriptLineId)}
-                activeLang={activeLang}
-                originalLang={originalLang}
-                textReadOnly={isTranslationMode ? !isActiveEditionEditable : isPageReadOnly}
-                styleReadOnly={isPageReadOnly}
-                onCommitText={(text) => balloons.updateElementText(selectedBalloon.elementId, text)}
-                onSyncScriptText={() => balloons.syncElementText(selectedBalloon.elementId)}
-                onChangeStyle={(patch) =>
-                  balloons.updateElementStyle(selectedBalloon.elementId, patch)
-                }
-                onFitBalloon={() => void balloons.fitElementToText(selectedBalloon.elementId)}
-                lineNumber={selectedLineNumber}
-                displayNumber={
-                  (selectedBalloon.readingOrder ??
-                    balloons.pageElements.indexOf(selectedBalloon) + 1) ||
-                  undefined
-                }
-                onDelete={
-                  !isPageReadOnly
-                    ? () => balloons.deleteElement(selectedBalloon.elementId)
-                    : undefined
-                }
-                onClose={() => balloons.setSelectedElementId(null)}
-                seriesId={seriesId}
-                pageId={selectedPage?.id}
-                canUseAiShorten={Boolean(
-                  isLettererRole &&
-                  seriesId &&
-                  selectedPage?.id &&
-                  !selectedPage.id.startsWith('page-default-'),
+            {currentPagePanels.length > 0 && (
+              <SplitPanelStrip
+                panels={currentPagePanels}
+                artworks={currentPageArtworks}
+                canEdit={canUploadCurrentPageArtwork}
+                canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
+                isSaving={isApplyingTemplate}
+                saveLabel={t(
+                  isLayoutLockedForArtwork
+                    ? 'artist.layoutToolbar.saveImages'
+                    : 'artist.layoutToolbar.saveLayout',
                 )}
-                onReloadPage={handleReloadLetteringPage}
-                keepOutCollision={selectedKeepOutCollision}
-                onSuggestPosition={!isPageReadOnly ? handleSuggestBalloonPosition : undefined}
-              />
+                selectedPanelId={selectedPanelId}
+                flaggedPanelIds={flaggedPanelIdSet}
+                onSelectPanel={handleSelectPanelById}
+                onPreviewArtwork={setPreviewArtwork}
+                onRemoveArtwork={handleRemovePanelArtwork}
+                onSave={handleSaveLayout}
+              >
+                {currentChapterId &&
+                  selectedPage &&
+                  !isLettererRole &&
+                  currentPageStageArtworks.length > 0 &&
+                  selectedPanelId && (
+                    <ArtworkVersionStrip
+                      chapterId={currentChapterId}
+                      versions={currentPageStageArtworks}
+                      selectedPanelId={selectedPanelId}
+                      panels={currentPagePanels}
+                      canRestore={canUploadCurrentPageArtwork}
+                      isApprovedCell={isCurrentStageCellApproved}
+                      onRestored={async () => {
+                        await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                          [selectedPage.id]: currentPagePanels,
+                        });
+                      }}
+                      onPreviewArtwork={setPreviewArtwork}
+                      onToast={(kind, title, desc) =>
+                        kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+                      }
+                    />
+                  )}
+                {!isLetterStage &&
+                  activeSidebarTab !== 'lettering' &&
+                  (currentPageVisualDeviations.length > 0 ||
+                    Boolean(selectedPanelForVisionCheck) ||
+                    Boolean(selfCheckResult) ||
+                    Boolean(selfCheckError)) && (
+                    <ArtistVisualConsistencyPanel
+                      deviations={currentPageVisualDeviations}
+                      panels={currentPagePanels}
+                      selectedPanel={selectedPanelForVisionCheck}
+                      selfCheckLoading={selfCheckLoading}
+                      selfCheckResult={selfCheckResult}
+                      selfCheckError={selfCheckError}
+                      onSelfCheckPanel={handleSelfCheckSelectedPanel}
+                      onPreviewArtwork={setPreviewArtwork}
+                    />
+                  )}
+              </SplitPanelStrip>
             )}
           </div>
 
+          {/* Trang chưa có khung: phiên bản ảnh cả trang vẫn xem/dùng lại được dưới trang. */}
           {currentChapterId &&
             selectedPage &&
             !isLettererRole &&
-            currentPageStageArtworks.length > 0 && (
+            currentPageStageArtworks.length > 0 &&
+            currentPagePanels.length === 0 && (
               <ArtworkVersionStrip
                 chapterId={currentChapterId}
                 versions={currentPageStageArtworks}
@@ -4317,27 +4167,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               />
             )}
 
-          {aiPanel &&
-            seriesId &&
-            currentChapterId &&
-            selectedPage &&
-            (normalizedDeskRole === 'ARTIST' || normalizedDeskRole === 'PRODUCER') && (
-              <PanelAiTools
-                seriesId={seriesId}
-                chapterId={currentChapterId}
-                panelId={aiPanel.id}
-                sceneId={aiPanel.sceneId}
-                chapterVersion={chapters.find((c) => c.id === currentChapterId)?.versionVector ?? 0}
-                readingDirection={isRTL ? 'RightToLeft' : 'LeftToRight'}
-                nameById={aiNameById}
-                onReload={() =>
-                  loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                    [selectedPage.id]: currentPagePanels,
-                  })
-                }
-              />
-            )}
-
           <ArtistBottomPageStrip
             pages={pages}
             selectedPageId={selectedPageId}
@@ -4345,36 +4174,39 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onAddPage={handleAddPage}
             onDeletePage={handleDeletePage}
             onDuplicatePage={handleDuplicatePage}
-            isFilmstripOpen={isFilmstripOpen}
+            // Danh sách trang bên trái đang mở thì không lặp lại dải trang ở dưới.
+            isFilmstripOpen={
+              isFilmstripOpen && !(activeSidebarTab === 'pages' && isSidebarDrawerOpen)
+            }
             onToggleFilmstrip={() => setIsFilmstripOpen((v) => !v)}
             zoomScale={zoomScale}
             onZoomChange={setZoomScale}
             isFullscreen={isFullscreen}
             onToggleFullscreen={handleToggleFullscreen}
+            dialogueVisible={showDialogue}
+            onToggleDialogue={
+              selectedPage && balloons.pageElements.length > 0 ? toggleDialogue : undefined
+            }
             canEdit={!isPageReadOnly && !isLetterStage}
             dirtyPageIds={dirtyArtworkPageIds}
+            visionDeviationPageIds={visionDeviationPageIds}
             expectedPanelCounts={expectedPanelCounts}
             panelCountsByPageId={panelCountsByPageId}
-            onOpenReader={
-              workspaceId && seriesId && currentChapterId
-                ? () =>
-                    navigate(
-                      `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`,
-                    )
-                : undefined
-            }
           />
         </div>
       </div>
 
-      <Modal
-        isOpen={isBatchSubmitModalOpen}
-        onClose={() => setIsBatchSubmitModalOpen(false)}
+      <Drawer
+        isOpen={isBatchSubmitDrawerOpen}
+        onClose={() => setIsBatchSubmitDrawerOpen(false)}
+        placement='right'
+        size='md'
         closeLabel={t('common.actions.close', 'Đóng')}
         title={t('artist.deskView.batchSubmitModalTitle', 'Nộp các trang hoàn tất')}
+        data-testid='batch-submit-drawer'
         footer={
           <div className='flex items-center justify-end gap-2'>
-            <Button variant='secondary' size='sm' onClick={() => setIsBatchSubmitModalOpen(false)}>
+            <Button variant='secondary' size='sm' onClick={() => setIsBatchSubmitDrawerOpen(false)}>
               {t('common.actions.cancel', 'Hủy')}
             </Button>
             <Button
@@ -4383,27 +4215,57 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               disabled={selectedBatchTaskIds.length === 0 || isSubmittingStage}
               loading={isSubmittingStage}
               onClick={() => void handleExecuteBatchSubmit()}
+              data-testid='batch-submit-confirm-btn'
             >
               {t('artist.deskView.batchSubmitActionBtn', { count: selectedBatchTaskIds.length })}
             </Button>
           </div>
         }
       >
-        <div className='space-y-3 py-1'>
-          <p className='text-xs text-stone-600'>
+        <div className='space-y-3 p-4'>
+          <p className='text-xs text-studio-ink-muted'>
             {t('artist.deskView.batchSubmitModalDesc', { stage: currentStage?.label ?? '' })}
           </p>
-          <div className='max-h-60 overflow-y-auto divide-y divide-stone-100 rounded-lg border border-stone-200'>
+          {batchCandidateTasks.some(
+            (task) =>
+              selectedBatchTaskIds.includes(task.id) &&
+              getPageMissingPanelInfo(
+                task.pageId,
+                currentStage?.key,
+                panelsByPageId,
+                panelArtworksByPageId,
+              ).isMissing,
+          ) && (
+            <Alert
+              tone='warning'
+              title={t(
+                'artist.deskView.batchSubmitIncompleteWarningTitle',
+                'Có trang đã chọn chưa đủ khung',
+              )}
+            >
+              {t(
+                'artist.deskView.batchSubmitIncompleteWarningDesc',
+                'Hoàn tất và lưu đủ ảnh cho các khung còn thiếu hoặc bỏ chọn trang chưa xong trước khi nộp.',
+              )}
+            </Alert>
+          )}
+          <div className='divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft'>
             {batchCandidateTasks.map((task) => {
               const matchedPage = pages.find((p) => p.id === task.pageId);
               const pageNum = matchedPage?.pageNumber ?? 1;
               const isChecked = selectedBatchTaskIds.includes(task.id);
+              const missingInfo = getPageMissingPanelInfo(
+                task.pageId,
+                currentStage?.key,
+                panelsByPageId,
+                panelArtworksByPageId,
+              );
               return (
                 <label
                   key={task.id}
-                  className='flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-stone-50 cursor-pointer select-none'
+                  className='flex items-center justify-between gap-3 px-3 py-2.5 text-xs hover:bg-studio-paper-warm cursor-pointer select-none'
                 >
-                  <div className='flex items-center gap-2.5'>
+                  <div className='flex items-center gap-2.5 min-w-0'>
                     <input
                       type='checkbox'
                       checked={isChecked}
@@ -4414,11 +4276,20 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                           setSelectedBatchTaskIds((prev) => prev.filter((id) => id !== task.id));
                         }
                       }}
-                      className='rounded border-stone-300 text-[#EA580C] focus:ring-[#EA580C]'
+                      className='rounded border-studio-line text-studio-accent-hover focus:ring-studio-accent-hover'
                     />
-                    <span className='font-medium text-stone-800'>
+                    <span className='font-medium text-studio-ink'>
                       {t('artist.deskView.pageItemLabel', { page: pageNum })}
                     </span>
+                    {missingInfo.isMissing && (
+                      <Badge tone='warning' size='sm'>
+                        {missingInfo.noPanels
+                          ? t('artist.deskView.batchSubmitNoPanelsBadge', 'Chưa tách khung')
+                          : t('artist.deskView.batchSubmitMissingPanelsBadge', {
+                              count: missingInfo.missingCount,
+                            })}
+                      </Badge>
+                    )}
                   </div>
                   <Badge
                     tone={
@@ -4436,7 +4307,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             })}
           </div>
         </div>
-      </Modal>
+      </Drawer>
 
       <ConfirmDialog
         isOpen={isRollbackDialogOpen}
@@ -4451,14 +4322,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           setRollbackReason('');
         }}
       >
-        <label className='block text-xs font-medium text-stone-700'>
+        <label className='block text-xs font-medium text-studio-ink-muted'>
           {t('artist.deskView.rollbackPencilReasonLabel')}
           <textarea
             data-testid='rollback-pencil-reason'
             value={rollbackReason}
             onChange={(e) => setRollbackReason(e.target.value)}
             rows={3}
-            className='mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-[#F97316] focus:outline-none'
+            className='mt-1 w-full rounded-lg border border-studio-line-soft px-3 py-2 text-sm focus:border-studio-accent focus:outline-none'
           />
         </label>
       </ConfirmDialog>

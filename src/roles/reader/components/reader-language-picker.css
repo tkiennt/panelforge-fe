@@ -1,0 +1,38 @@
+.pf-reader-language-picker {
+  --reader-language-text: #f1ebee;
+  --reader-language-bg: #2c272b;
+  --reader-language-border: #4e454d;
+  --reader-language-hover: #3d343c;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  min-height: 2.25rem;
+  flex: none;
+  padding-inline: 0.4rem;
+  border: 1px solid var(--reader-language-border);
+  border-radius: 0.55rem;
+  background: var(--reader-language-bg);
+  color: var(--reader-language-text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pf-reader-language-picker:hover {
+  background-color: var(--reader-language-hover);
+}
+.pf-reader-language-picker:focus-within {
+  outline: 2px solid var(--color-studio-accent, #f97316);
+  outline-offset: 2px;
+}
+
+.pf-reader-language-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  color-scheme: dark;
+}

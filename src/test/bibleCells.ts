@@ -1,0 +1,30 @@
+import type { BibleWorkCellDto } from '@/types/pipeline';
+
+/** Ô việc Bible mẫu (TASK-44) cho test; mặc định là ô Artist cần vẽ của series s1. */
+export const bibleCell = (over: Partial<BibleWorkCellDto> = {}): BibleWorkCellDto => ({
+  kind: 'ArtistDesign',
+  isMine: true,
+  workspaceId: 'ws1',
+  seriesId: 's1',
+  seriesTitle: 'Kiếm Sĩ Mực',
+  entryId: 'b1',
+  revisionId: 'r1',
+  entryName: 'Goku',
+  category: 'Character',
+  stageName: null,
+  status: 'Draft',
+  versionNumber: 1,
+  reworkFeedback: null,
+  conceptEventId: null,
+  conceptArtistUserId: null,
+  conceptImageUrl: null,
+  waitingChapterNumbers: [],
+  panelUsages: [],
+  chapterId: null,
+  chapterNumber: null,
+  chapterTitle: null,
+  blockerCount: null,
+  earliestWaitingDueDate: null,
+  updatedAt: '2026-12-05T08:00:00Z',
+  ...over,
+});

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import React, { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,24 +7,27 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Command,
-  FileText,
-  Loader2,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   RotateCcw,
   Send,
   UploadCloud,
-  Layers,
   LayoutTemplate,
   Type,
   ShieldCheck,
   BookMarked,
   Kanban,
   Users,
-  MessageSquare,
 } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
+import { RouteFallback } from '@/shared/components/RouteFallback';
+import { CountChip } from '@/shared/ui';
+import { Spinner } from '@/shared/ui/Spinner';
+import { FocusResubmitControl } from './FocusResubmitControl';
 import { MangaProject } from '@/types';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { seriesService } from '@/services/series.service';
@@ -32,7 +35,22 @@ import { formatChapterLabel } from '@/shared/features/pipeline-board/productionB
 import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
+import {
+  hasNativeInvoker,
+  invokerAttrs,
+  positionPopoverFallback,
+  safeHidePopover,
+  safeShowPopover,
+} from '@/shared/views/studio-overview/popoverMenu';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { useSidebarTheme } from './useSidebarTheme';
+import { buildNav, isNavRole, markActiveNavItem } from './nav/buildNav';
+import { workStageLabel } from '@/shared/lib/workDisplay';
+import {
+  buildChapterProductionUrl,
+  buildEditorReviewQueueUrl,
+  LETTERER_DESK_ROUTE,
+} from './routePaths';
 import {
   FocusHeaderContext,
   useFocusHeaderContext,
@@ -68,7 +86,10 @@ export interface FocusStudioHeaderBarProps {
   showFocusControls?: boolean;
 }
 
-function getReadableWorkspaceTitle(pathname: string, t: (k: string) => string): string {
+function getReadableWorkspaceTitle(
+  pathname: string,
+  t: (k: string, fallback?: string) => string,
+): string {
   if (pathname.includes('/artist')) return t('navigation.focus.workspaceTitle.artist');
   if (pathname.includes('/script/review')) return t('navigation.focus.workspaceTitle.scriptReview');
   if (pathname.includes('/script')) return t('navigation.focus.workspaceTitle.script');
@@ -76,7 +97,8 @@ function getReadableWorkspaceTitle(pathname: string, t: (k: string) => string): 
   if (pathname.includes('/chapter-review'))
     return t('navigation.focus.workspaceTitle.chapterReview');
   if (pathname.includes('/editor/bible')) return t('navigation.focus.workspaceTitle.bibleReview');
-  if (pathname.includes('/editor/desk')) return t('navigation.focus.workspaceTitle.editorDesk');
+  if (pathname.includes('/editor/desk') || pathname.includes('/review-queue'))
+    return t('workspace.editorReviewQueue.title', 'Cần duyệt');
   if (pathname.includes('/review/')) return t('navigation.focus.workspaceTitle.review');
   if (pathname.includes('/task/')) return t('navigation.focus.workspaceTitle.task');
   return t('navigation.focus.workspaceTitle.default');
@@ -119,12 +141,19 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
     (pathname.includes('/script') &&
       !pathname.includes('/review') &&
       !pathname.includes('/editor/desk') &&
+      !pathname.includes('/review-queue') &&
       !pathname.includes('/artist'));
 
+  const normalizedRole = String(userRole ?? '').toUpperCase();
+  const isAuthoringDesk =
+    (normalizedRole === 'WRITER' && isWriterScriptEditor) ||
+    (normalizedRole === 'ARTIST' && pathname.includes('/artist'));
   const resolvedSeriesPath =
     headerConfig?.seriesPath ||
     (workspaceId && seriesId
-      ? getRoleDefaultPath(userRole || 'ARTIST', workspaceId, seriesId)
+      ? isAuthoringDesk
+        ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapterId ?? undefined })
+        : getRoleDefaultPath(userRole || 'ARTIST', workspaceId, seriesId)
       : workspaceId
         ? `/workspaces/${workspaceId}/series`
         : '/workspaces');
@@ -144,8 +173,10 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   const resolvedChapterPath =
     headerConfig?.chapterPath ||
     (workspaceId && seriesId && activeChapterId
-      ? `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(activeChapterId)}`
+      ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: activeChapterId })
       : resolvedSeriesPath);
+  // Plan 17 §4.3: bàn làm việc quay về khung chương ("‹ Ch.N"); chưa biết số chương thì về series.
+  const backChapterNumber = activeChapter?.chapterNumber ?? null;
 
   const stages = headerConfig?.stages ?? [];
   const currentStageIndex = headerConfig?.currentStageIndex ?? 0;
@@ -159,29 +190,76 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   const showWithdrawBtn = Boolean(
     headerConfig?.onWithdrawStage || headerConfig?.showWithdrawButton,
   );
+  const withdrawInMenu = Boolean(headerConfig?.withdrawInMenu);
+
+  // Menu ⋯ (Popover API) cho thao tác lùi công đoạn khi withdrawInMenu
+  const stageMenuId = useId();
+  const stageMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const stageMenuRef = useRef<HTMLDivElement>(null);
+  const [stageMenuOpen, setStageMenuOpen] = useState(false);
+  useEffect(() => {
+    const menu = stageMenuRef.current;
+    if (!menu) return;
+    const onToggle = (e: Event) => {
+      const open = (e as ToggleEvent).newState === 'open';
+      setStageMenuOpen(open);
+      if (open) positionPopoverFallback(stageMenuTriggerRef.current, menu);
+    };
+    menu.addEventListener('toggle', onToggle);
+    return () => menu.removeEventListener('toggle', onToggle);
+  }, [withdrawInMenu, showWithdrawBtn]);
+  const toggleStageMenu = () => {
+    if (hasNativeInvoker()) return;
+    const menu = stageMenuRef.current;
+    if (!stageMenuOpen) {
+      positionPopoverFallback(stageMenuTriggerRef.current, menu);
+      safeShowPopover(menu, stageMenuTriggerRef.current);
+      setStageMenuOpen(true);
+    } else {
+      safeHidePopover(menu);
+      setStageMenuOpen(false);
+    }
+  };
+  const runWithdrawFromMenu = () => {
+    safeHidePopover(stageMenuRef.current);
+    setStageMenuOpen(false);
+    headerConfig?.onWithdrawStage?.();
+  };
 
   return (
     <header
-      className='h-16 bg-white border-b border-stone-200 px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none'
+      className='h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none'
       data-testid='focus-studio-header'
     >
       {/* Phía trái: Breadcrumb Series › Chương n: <title> (Stitch) */}
       <nav
         aria-label={t('navigation.focus.breadcrumbAria')}
-        className='flex items-center gap-1 min-w-0 shrink-0 text-xs text-stone-600'
+        className='flex items-center gap-1 min-w-0 shrink-0 text-xs text-studio-ink-muted'
       >
         <Link
-          to={resolvedSeriesPath}
+          to={backChapterNumber != null ? resolvedChapterPath : resolvedSeriesPath}
           data-testid='focus-series-link'
-          title={t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })}
-          className='font-semibold text-stone-900 hover:text-[#EA580C] transition-colors truncate max-w-[140px] sm:max-w-[165px] shrink-0'
+          title={
+            backChapterNumber != null
+              ? t('navigation.focus.backToChapterTooltip', {
+                  number: backChapterNumber,
+                  title: resolvedSeriesTitle,
+                })
+              : t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })
+          }
+          className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate max-w-[140px] sm:max-w-[165px] shrink-0'
         >
-          {resolvedSeriesTitle}
+          {backChapterNumber != null
+            ? t('navigation.focus.backToChapter', { number: backChapterNumber })
+            : resolvedSeriesTitle}
         </Link>
 
         {(chapters.length > 0 || activeChapterId) && (
           <>
-            <ChevronRight className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
+            <ChevronRight
+              className='w-3.5 h-3.5 text-studio-ink-faint shrink-0'
+              aria-hidden='true'
+            />
             <div
               data-testid='focus-chapter-breadcrumb'
               className='inline-flex items-center min-w-0 shrink-0 max-w-[240px]'
@@ -192,13 +270,14 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                   data-testid='focus-chapter-select'
                   value={activeChapterId || chapters[0].id}
                   onChange={(e) => headerConfig.onSelectChapter?.(e.target.value)}
-                  className='w-auto max-w-[240px] bg-[#FAF9F5] border border-[#E7E5E4] hover:border-orange-300 rounded px-2 py-1 text-xs font-medium text-stone-800 hover:text-[#EA580C] focus:outline-none focus:ring-1 focus:ring-[#EA580C] cursor-pointer transition-colors'
+                  className='w-auto max-w-[240px] bg-studio-paper-warm border border-studio-line-soft hover:border-studio-accent-border rounded px-2 py-1 text-xs font-medium text-studio-ink hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover cursor-pointer transition-colors'
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
-                    const displayLabel = isWriterScriptEditor
-                      ? `${baseLabel} ${t('navigation.breadcrumbs.scriptSuffix', '(Kịch bản)')}`
-                      : baseLabel;
+                    const displayLabel =
+                      isWriterScriptEditor && headerConfig?.showScriptSuffix !== false
+                        ? `${baseLabel} ${t('navigation.breadcrumbs.scriptSuffix', '(Kịch bản)')}`
+                        : baseLabel;
                     return (
                       <option key={ch.id} value={ch.id}>
                         {displayLabel}
@@ -210,7 +289,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 <Link
                   to={resolvedChapterPath}
                   data-testid='focus-chapter-link'
-                  className='font-semibold text-stone-900 hover:text-[#EA580C] transition-colors truncate'
+                  className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate'
                 >
                   {(() => {
                     const base = activeChapter
@@ -218,20 +297,28 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       : activeChapterId
                         ? formatFallbackChapterText(activeChapterId, t)
                         : t('navigation.header.currentChapter', 'Chương đang mở');
-                    return isWriterScriptEditor
+                    return isWriterScriptEditor && headerConfig?.showScriptSuffix !== false
                       ? `${base} ${t('navigation.breadcrumbs.scriptSuffix', '(Kịch bản)')}`
                       : base;
                   })()}
                 </Link>
               )}
             </div>
+            {headerConfig?.chapterMeta && (
+              <span className='text-xs text-studio-ink-muted' data-testid='focus-chapter-meta'>
+                {headerConfig.chapterMeta}
+              </span>
+            )}
           </>
         )}
 
         {stages.length === 0 && !activeChapterId && chapters.length === 0 && (
           <>
-            <ChevronRight className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
-            <span className='font-semibold text-stone-900 truncate'>
+            <ChevronRight
+              className='w-3.5 h-3.5 text-studio-ink-faint shrink-0'
+              aria-hidden='true'
+            />
+            <span className='font-semibold text-studio-ink truncate'>
               {getReadableWorkspaceTitle(pathname, t)}
             </span>
           </>
@@ -245,14 +332,25 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             data-testid='focus-stage-stepper'
             role='list'
             aria-label={t('navigation.focus.stageProgressAria')}
-            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
+            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-studio-paper-warm border border-studio-line-soft text-xs shrink-0'
           >
             {stages.map((stage, idx) => {
-              const isCompleted = isStageFlowCompleted || idx < currentStageIndex;
+              const isAwaitingApproval =
+                !isStageFlowCompleted && idx < currentStageIndex && stage.completed === false;
+              const isCompleted =
+                isStageFlowCompleted || (idx < currentStageIndex && !isAwaitingApproval);
               const isCurrent = !isStageFlowCompleted && idx === currentStageIndex;
               const isViewing = viewStageIndex !== null && viewStageIndex === idx;
-              const isClickable = Boolean(onSelectStage && (isCompleted || isCurrent));
-              const stepState = isCompleted ? 'completed' : isCurrent ? 'current' : 'upcoming';
+              const isClickable = Boolean(
+                onSelectStage && (isCompleted || isCurrent || isAwaitingApproval),
+              );
+              const stepState = isCompleted
+                ? 'completed'
+                : isAwaitingApproval
+                  ? 'awaiting-approval'
+                  : isCurrent
+                    ? 'current'
+                    : 'upcoming';
 
               const content = (
                 <>
@@ -261,9 +359,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       className='w-3.5 h-3.5 text-emerald-600 shrink-0'
                       aria-hidden='true'
                     />
+                  ) : isAwaitingApproval ? (
+                    <Clock className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
                   ) : isCurrent ? (
                     <span
-                      className='w-1.5 h-1.5 rounded-full bg-white shrink-0'
+                      className='w-1.5 h-1.5 rounded-full bg-studio-accent-ink shrink-0'
                       aria-hidden='true'
                     />
                   ) : (
@@ -273,8 +373,14 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     />
                   )}
                   <span>
-                    {idx + 1}. {stage.label}
+                    {idx + 1}.{' '}
+                    {normalizedRole === 'ARTIST' || normalizedRole === 'LETTERER'
+                      ? workStageLabel(stage.label)
+                      : stage.label}
                     {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
+                    {isAwaitingApproval
+                      ? ` (${t('navigation.focus.awaitingApprovalTag', 'chờ duyệt')})`
+                      : ''}
                     {isViewing && !isCurrent
                       ? ` (${t('navigation.focus.viewingTag', 'đang xem')})`
                       : ''}
@@ -285,7 +391,10 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               return (
                 <React.Fragment key={stage.id}>
                   {idx > 0 && (
-                    <ChevronRight className='w-3 h-3 text-stone-400 shrink-0' aria-hidden='true' />
+                    <ChevronRight
+                      className='w-3 h-3 text-studio-ink-faint shrink-0'
+                      aria-hidden='true'
+                    />
                   )}
                   {isClickable ? (
                     <button
@@ -300,10 +409,12 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                         isViewing && !isCurrent
                           ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-400 px-2 py-0.5 font-semibold shadow-2xs'
                           : isCurrent
-                            ? 'bg-[#EA580C] text-white px-2 py-0.5 font-semibold shadow-2xs'
+                            ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 font-semibold shadow-2xs'
                             : isCompleted
-                              ? 'text-emerald-600 hover:bg-stone-200/60 font-medium px-1.5 py-0.5'
-                              : 'text-stone-400 font-medium px-0.5 cursor-not-allowed'
+                              ? 'text-emerald-600 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
+                              : isAwaitingApproval
+                                ? 'text-amber-700 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
+                                : 'text-studio-ink-subtle font-medium px-0.5 cursor-not-allowed'
                       }`}
                     >
                       {content}
@@ -317,10 +428,12 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       aria-current={isCurrent ? 'step' : undefined}
                       className={`flex items-center gap-1 transition-all whitespace-nowrap select-none ${
                         isCurrent
-                          ? 'bg-[#EA580C] text-white px-2 py-0.5 rounded-full font-semibold shadow-2xs'
+                          ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 rounded-full font-semibold shadow-2xs'
                           : isCompleted
                             ? 'text-emerald-600 font-medium px-0.5'
-                            : 'text-stone-400 font-medium px-0.5'
+                            : isAwaitingApproval
+                              ? 'text-amber-700 font-medium px-0.5'
+                              : 'text-studio-ink-faint font-medium px-0.5'
                       }`}
                     >
                       {content}
@@ -340,16 +453,70 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             to={headerConfig.readerUrl}
             data-testid='focus-header-read-btn'
             title={t('navigation.focus.readChapterTooltip', 'Đọc thử toàn bộ chương')}
-            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-stone-50 border border-[#E7E5E4] text-stone-700 text-xs font-medium active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap'
+            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap'
           >
             <BookOpen className='w-3.5 h-3.5 text-orange-600' />
             <span className='hidden sm:inline'>
-              {t('navigation.focus.readChapterBtn', 'Đọc demo')}
+              {t('navigation.focus.readChapterBtn', 'Đọc thử')}
             </span>
           </Link>
         )}
 
-        {showWithdrawBtn && (
+        {showWithdrawBtn && withdrawInMenu && (
+          <div className='shrink-0'>
+            <button
+              ref={stageMenuTriggerRef}
+              type='button'
+              data-testid='focus-stage-menu-btn'
+              aria-label={t('navigation.focus.moreActions')}
+              title={t('navigation.focus.moreActions')}
+              aria-expanded={stageMenuOpen}
+              aria-controls={stageMenuId}
+              {...invokerAttrs(stageMenuId)}
+              onClick={toggleStageMenu}
+              className='focus-ring inline-flex size-8 items-center justify-center rounded border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink cursor-pointer'
+            >
+              <MoreHorizontal className='w-4 h-4' aria-hidden='true' />
+            </button>
+            <div
+              ref={stageMenuRef}
+              id={stageMenuId}
+              popover='auto'
+              data-placement='bottom-end'
+              aria-label={t('navigation.focus.moreActions')}
+              className={`pf-sb-popover-menu w-60 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-1.5 text-studio-ink shadow-xl ${
+                !hasNativeInvoker() && !stageMenuOpen ? 'hidden' : ''
+              }`}
+            >
+              <button
+                type='button'
+                onClick={canWithdraw ? runWithdrawFromMenu : undefined}
+                disabled={Boolean(headerConfig?.isWithdrawingStage) || !canWithdraw}
+                data-testid='artist-withdraw-btn'
+                title={
+                  canWithdraw
+                    ? t('navigation.focus.withdrawTooltip')
+                    : headerConfig?.withdrawDisabledReason ||
+                      t('navigation.focus.withdrawDisabledTooltip')
+                }
+                className='focus-ring flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
+              >
+                {headerConfig?.isWithdrawingStage ? (
+                  <Spinner />
+                ) : (
+                  <RotateCcw className='w-3.5 h-3.5 text-studio-ink-subtle' aria-hidden='true' />
+                )}
+                <span>
+                  {headerConfig?.isWithdrawingStage
+                    ? t('navigation.focus.withdrawing')
+                    : headerConfig?.withdrawButtonLabel || t('navigation.focus.withdrawBtn')}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showWithdrawBtn && !withdrawInMenu && (
           <button
             type='button'
             onClick={canWithdraw ? headerConfig?.onWithdrawStage : undefined}
@@ -361,13 +528,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 : headerConfig?.withdrawDisabledReason ||
                   t('navigation.focus.withdrawDisabledTooltip')
             }
-            className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white hover:bg-stone-50 border border-[#E7E5E4] text-stone-700 text-xs font-medium active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shrink-0 whitespace-nowrap'
+            className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shrink-0 whitespace-nowrap'
           >
-            {headerConfig?.isWithdrawingStage ? (
-              <Loader2 className='w-3.5 h-3.5 animate-spin' />
-            ) : (
-              <RotateCcw className='w-3.5 h-3.5' />
-            )}
+            {headerConfig?.isWithdrawingStage ? <Spinner /> : <RotateCcw className='w-3.5 h-3.5' />}
             <span>
               {headerConfig?.isWithdrawingStage
                 ? t('navigation.focus.withdrawing')
@@ -375,6 +538,12 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             </span>
           </button>
         )}
+
+        <FocusResubmitControl
+          onResubmit={headerConfig?.onResubmitStage}
+          isResubmitting={headerConfig?.isResubmittingStage}
+          lockedReason={headerConfig?.resubmitLockedReason}
+        />
 
         {headerConfig?.onSubmitStage &&
           (isStageFlowCompleted ? (
@@ -400,10 +569,10 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     ? t('navigation.focus.submitFinalTooltip')
                     : t('navigation.focus.submitStageTooltip')
               }
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
             >
               {isSubmittingStage ? (
-                <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                <Spinner />
               ) : isLastStage ? (
                 <Send className='w-3.5 h-3.5' />
               ) : (
@@ -423,9 +592,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             onClick={onEnterFocusMode}
             title={t('navigation.focus.zenModeTooltip')}
             data-testid='focus-zen-toggle-btn'
-            className='flex items-center gap-1 px-2 py-1.5 rounded bg-white border border-[#E7E5E4] text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-50 active:scale-95 transition-all cursor-pointer shrink-0'
+            className='flex items-center gap-1 px-2 py-1.5 rounded bg-studio-paper-pure border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper-warm active:scale-95 transition-all cursor-pointer shrink-0'
           >
-            <Maximize2 className='w-3.5 h-3.5 text-stone-500' />
+            <Maximize2 className='w-3.5 h-3.5 text-studio-ink-subtle' />
             <span className='hidden 2xl:inline'>{t('navigation.focus.zenModeBtn')}</span>
             <span className='sr-only 2xl:hidden'>{t('navigation.focus.zenModeBtn')}</span>
           </button>
@@ -434,7 +603,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
         {!isWriterScriptEditor && (
           <div className='flex items-center gap-1.5 pl-0.5'>
             <div
-              className='w-8 h-8 rounded-full bg-[#EA580C] text-white flex items-center justify-center text-xs font-semibold shrink-0'
+              className='w-8 h-8 rounded-full bg-studio-accent-hover text-studio-accent-ink flex items-center justify-center text-xs font-semibold shrink-0'
               title={resolvedUserName}
             >
               {userInitials || 'PF'}
@@ -475,7 +644,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     }
   });
 
+  // Bàn vẽ Artist cần chỗ cho tranh: sidebar app tự thu gọn ở đó (mở tạm bằng nút, không lưu lại).
+  const isArtistDesk = /\/artist\/desk\/?$/.test(location.pathname);
+  const [deskSidebarOpen, setDeskSidebarOpen] = useState(false);
+  const sidebarCollapsed = isArtistDesk ? !deskSidebarOpen : isSidebarCollapsed;
+
   const handleToggleSidebar = () => {
+    if (isArtistDesk) {
+      setDeskSidebarOpen((v) => !v);
+      return;
+    }
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       try {
@@ -497,7 +675,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     (location.pathname.includes('/script') &&
       !location.pathname.includes('/review') &&
       !location.pathname.includes('/editor/desk') &&
+      !location.pathname.includes('/review-queue') &&
       !location.pathname.includes('/artist'));
+  // L09: bàn chữ có header và cột riêng, chiếm trọn màn hình
+  const isLettererDesk = matchPath(LETTERER_DESK_ROUTE, location.pathname) !== null;
 
   useEffect(() => {
     let alive = true;
@@ -619,204 +800,45 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             : 'WRITER';
 
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
+  const activeChapterId = headerConfig?.currentChapterId ?? chapterId ?? undefined;
 
+  const contributor = ['WRITER', 'ARTIST', 'LETTERER'].includes(effectiveRole);
+  const {
+    todos,
+    isLoading: todosLoading,
+    isError: todosError,
+  } = useMyTodos(Boolean(contributor && workspaceId && seriesId));
+  const myWorkCount =
+    !todosLoading && !todosError && contributor
+      ? todos.filter((todo) => todo.workspaceId === workspaceId && todo.seriesId === seriesId)
+          .length
+      : undefined;
+
+  // Cùng hàm dựng sidebar với khung studio (plan 17 §3.7) để đi qua lại không đổi mục.
   const navSections = useMemo(() => {
-    if (effectiveRole === 'WRITER') {
-      return [
-        {
-          section: t('navigation.writerSections.overview', 'TỔNG QUAN'),
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.writerWorkspace', 'Không gian sáng tác'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
-        {
-          section: t('navigation.writerSections.writing', 'SÁNG TÁC'),
-          items: [
-            {
-              icon: FileText,
-              label: t('navigation.menu.chapterScript', 'Kịch bản Chương'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-            },
-          ],
-        },
-        {
-          section: t('navigation.writerSections.storyWorld', 'THẾ GIỚI TRUYỆN'),
-          items: [
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
-            },
-          ],
-        },
-        {
-          section: t('navigation.writerSections.collaboration', 'PHỐI HỢP'),
-          items: [
-            {
-              icon: MessageSquare,
-              label: t('navigation.menu.writerFeedback', 'Góp ý & Yêu cầu chỉnh sửa'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work?view=feedback`,
-            },
-          ],
-        },
-      ];
-    }
-
-    if (effectiveRole === 'ARTIST') {
-      return [
-        {
-          section: '',
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.artistMyWork', 'Công việc của tôi'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
-        {
-          section: t('navigation.sidebar.comicProduction', 'SẢN XUẤT TRUYỆN'),
-          items: [
-            {
-              icon: LayoutTemplate,
-              label: t('navigation.menu.artistDesk', 'Bàn vẽ truyện'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/artist`,
-              isActive: location.pathname.includes('/artist'),
-            },
-            {
-              icon: FileText,
-              label: t('navigation.menu.productionScript', 'Kịch bản'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-              readOnly: true,
-              tooltip: t(
-                'navigation.sidebar.scriptReadOnlyTooltip',
-                'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
-              ),
-            },
-          ],
-        },
-        {
-          section: t('navigation.sidebar.designAssets', 'THIẾT KẾ TÀI NGUYÊN'),
-          items: [
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-            },
-          ],
-        },
-      ];
-    }
-
-    if (effectiveRole === 'LETTERER') {
-      return [
-        {
-          section: '',
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.myWork', 'Việc của tôi'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
-        {
-          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-          items: [
-            {
-              icon: Type,
-              label: t('navigation.menu.letteringAndBalloons', 'Chèn chữ & Bóng thoại'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/letterer`,
-            },
-            {
-              icon: FileText,
-              label: t('navigation.menu.productionScript', 'Kịch bản'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-              readOnly: true,
-              tooltip: t(
-                'navigation.sidebar.scriptReadOnlyTooltip',
-                'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
-              ),
-            },
-          ],
-        },
-        {
-          section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-          items: [
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-            },
-          ],
-        },
-      ];
-    }
-
-    if (effectiveRole === 'EDITOR') {
-      return [
-        {
-          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-          items: [
-            {
-              icon: ShieldCheck,
-              label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
-            },
-          ],
-        },
-        {
-          section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-          items: [
-            {
-              icon: BookOpen,
-              label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
-            },
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
-            },
-          ],
-        },
-      ];
-    }
-
-    return [
-      {
-        section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-        items: [
-          {
-            icon: Kanban,
-            label: t('navigation.menu.progressAndTasks', 'Tiến độ & Giao việc'),
-            href: `/workspaces/${workspaceId}/series/${seriesId}/workspace${chapterQuery}`,
-          },
-          {
-            icon: BookOpen,
-            label: t('navigation.menu.artworkReview', 'Đọc duyệt tranh'),
-            href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk${chapterQuery}`,
-          },
-        ],
-      },
-      {
-        section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-        items: [
-          {
-            icon: BookMarked,
-            label: t('navigation.menu.bible', 'Series Bible'),
-            href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-          },
-        ],
-      },
-    ];
-  }, [t, workspaceId, seriesId, effectiveRole, chapterQuery, location.pathname]);
+    if (!workspaceId || !seriesId) return [];
+    const sections = buildNav({
+      level: 'series',
+      role: isNavRole(effectiveRole) ? effectiveRole : 'PRODUCER',
+      workspaceId,
+      seriesId,
+      chapterId: activeChapterId,
+      pathname: location.pathname,
+      search: location.search,
+      counts: { myWork: myWorkCount },
+      t,
+    });
+    return markActiveNavItem(sections, location.pathname, location.search);
+  }, [
+    t,
+    workspaceId,
+    seriesId,
+    effectiveRole,
+    location.pathname,
+    location.search,
+    activeChapterId,
+    myWorkCount,
+  ]);
 
   const handleNavClick = useCallback(
     (e: React.MouseEvent, href: string) => {
@@ -829,18 +851,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   const renderBadge = useCallback((badge: any) => {
     if (!badge) return null;
     if (typeof badge === 'number' || typeof badge === 'string') {
-      return (
-        <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
-          {badge}
-        </span>
-      );
+      return <CountChip className='shrink-0'>{badge}</CountChip>;
     }
     if (badge.type === 'count') {
-      return (
-        <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
-          {badge.count}
-        </span>
-      );
+      return <CountChip className='shrink-0'>{badge.count}</CountChip>;
     }
     if (badge.type === 'dot') {
       return (
@@ -850,7 +864,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (badge.type === 'text') {
       return (
         <span
-          className={`text-xs font-mono px-1.5 py-0.5 rounded font-semibold ${badge.color || 'bg-stone-100 text-stone-600'} shrink-0 max-w-[80px] truncate`}
+          className={`text-xs font-mono px-1.5 py-0.5 rounded font-semibold ${badge.color || 'bg-studio-hover text-studio-ink-muted'} shrink-0 max-w-[80px] truncate`}
         >
           {badge.text}
         </span>
@@ -872,14 +886,14 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   return (
     <FocusHeaderContext.Provider value={contextValue}>
       <div
-        className={`h-screen w-full flex overflow-hidden bg-[#FAF9F5] text-stone-900 select-none transition-all duration-200 ease-out ${
+        className={`h-screen w-full flex overflow-hidden bg-studio-canvas text-studio-ink select-none transition-all duration-200 ease-out ${
           isExiting
             ? 'opacity-0 scale-[0.995] filter blur-[0.5px] pointer-events-none'
             : 'opacity-100 scale-100 filter-none'
         }`}
         data-testid='focus-workspace-layout'
       >
-        {isZenMode && !isWriterScriptEditor ? (
+        {isZenMode && !isWriterScriptEditor && !isLettererDesk ? (
           <div
             data-testid='focus-zen-pill'
             className='absolute top-3 right-4 z-50 animate-in fade-in zoom-in-95 duration-200'
@@ -887,7 +901,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             <button
               type='button'
               onClick={() => setIsZenMode(false)}
-              className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-stone-200 text-xs text-stone-900 hover:bg-stone-50 shadow-md cursor-pointer transition-all active:scale-95'
+              className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft text-xs text-studio-ink hover:bg-studio-paper-warm shadow-md cursor-pointer transition-all active:scale-95'
               title={t('navigation.focus.exitZenTooltip')}
             >
               <Minimize2 className='w-3.5 h-3.5 text-orange-600' />
@@ -905,7 +919,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             handleNavClick={handleNavClick}
             renderBadge={renderBadge}
             onLogout={onLogout}
-            isCollapsed={isSidebarCollapsed}
+            isCollapsed={sidebarCollapsed}
             onToggleSidebar={handleToggleSidebar}
             isMobileDrawer={false}
             theme={sidebarTheme}
@@ -914,14 +928,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           />
         )}
 
-        <div className='flex-1 flex flex-col min-w-0 h-full bg-[#FAF9F5] relative overflow-hidden'>
-          {!isZenMode && (
+        <div className='flex-1 flex flex-col min-w-0 h-full bg-studio-canvas relative overflow-hidden'>
+          {!isZenMode && !isLettererDesk && (
             <FocusStudioHeaderBar
               workspaceId={workspaceId}
               seriesId={seriesId}
               chapterId={chapterId}
               pathname={location.pathname}
-              userRole={currentUser.workspaceRole || currentUser.role}
+              userRole={
+                currentUser.workspaceRole || currentUser.activeRoles?.[0] || currentUser.role
+              }
               userName={currentUser.name}
               userInitials={currentUser.avatarInitials}
               workspaceName={activeWorkspace?.name}
@@ -942,7 +958,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               key={location.pathname}
               className='w-full h-full flex-1 flex flex-col overflow-hidden animate-in fade-in duration-200'
             >
-              {children ?? <Outlet />}
+              {/* Lỗi của bàn làm việc chỉ thay vùng này, sidebar vẫn còn để đi trang khác. */}
+              <ErrorBoundary resetKey={location.pathname}>
+                <Suspense fallback={<RouteFallback />}>{children ?? <Outlet />}</Suspense>
+              </ErrorBoundary>
             </div>
           </main>
         </div>

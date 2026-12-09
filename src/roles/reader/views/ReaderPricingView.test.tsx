@@ -32,7 +32,17 @@ const plan = (over: Partial<StudioPlanDto> = {}): StudioPlanDto => ({
   aiTokens: 1_000_000,
   isHighlighted: false,
   sortOrder: 1,
+  kind: 'OpenStudio',
+  maxStudios: 3,
   ...over,
+});
+const FREE = plan({ id: 'plan-free', name: 'Miễn phí', priceVnd: 0, maxStudios: 1, sortOrder: 0 });
+const TOPUP = plan({
+  id: 'plan-topup',
+  name: 'Combo thêm',
+  kind: 'TopUp',
+  maxStudios: null,
+  priceVnd: 50_000,
 });
 const PRO = plan({
   id: 'plan-pro',
@@ -54,6 +64,7 @@ const purchased = (over: Partial<PurchaseStudioPlanResponseDto> = {}) => ({
   orderCode: 'PF1',
   openedStudio: true,
   canCreateStudio: true,
+  maxStudios: 3,
   ...over,
 });
 
@@ -91,6 +102,46 @@ describe('ReaderPricingView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(walletService.getStudioPlans).mockResolvedValue([plan(), PRO]);
+  });
+
+  it('claims the Free plan without a wallet balance and opens studio creation', async () => {
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([FREE, plan(), TOPUP]);
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    vi.mocked(walletService.purchaseStudioPlan).mockResolvedValue(
+      purchased({
+        planId: 'plan-free',
+        priceVnd: 0,
+        remainingBalanceVnd: 0,
+        orderCode: '',
+        maxStudios: 1,
+      }),
+    );
+    const { onStudioUnlocked } = renderView();
+
+    const free = await card('Miễn phí');
+    expect(within(free).getByText('Mở 1 Studio')).toBeInTheDocument();
+    expect(within(await card('Khởi đầu')).getByText('Mở tối đa 3 Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Combo thêm', level: 3 })).not.toBeInTheDocument();
+
+    fireEvent.click(within(free).getByRole('button', { name: 'Dùng miễn phí' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nhận gói Miễn phí' });
+    expect(within(dialog).queryByText('Số dư sau khi mua')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Nhận gói' }));
+
+    await waitFor(() =>
+      expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('plan-free', 0),
+    );
+    await waitFor(() => expect(onStudioUnlocked).toHaveBeenCalled());
+  });
+
+  it('does not offer the Free plan to an account that can already create a Studio', async () => {
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([FREE, plan()]);
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView({ canCreateStudio: true });
+
+    const free = await card('Miễn phí');
+    expect(within(free).queryByRole('button', { name: 'Dùng miễn phí' })).not.toBeInTheDocument();
+    expect(within(free).getByText(/chỉ dùng để mở Studio đầu tiên/)).toBeInTheDocument();
   });
 
   it('lists every plan on sale with its price and resources', async () => {
@@ -156,6 +207,7 @@ describe('ReaderPricingView', () => {
     renderView();
 
     expect(await screen.findByText(/Chưa có gói Studio nào/)).toBeInTheDocument();
+    expect(screen.getByTestId('pricing-empty')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mua bằng Ví' })).not.toBeInTheDocument();
   });
 
@@ -184,6 +236,64 @@ describe('ReaderPricingView', () => {
 
     expect(await screen.findByText(/Đã mua Khởi đầu/)).toBeInTheDocument();
     expect(onStudioUnlocked).not.toHaveBeenCalled();
+  });
+
+  it('tells a producer this page buys more resources and hides the newcomer steps', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    renderView({ canCreateStudio: true });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mua thêm tài nguyên cho Studio' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('pricing-owned-chip')).toBeInTheDocument();
+    expect(screen.queryByText('Bắt đầu trong 3 bước')).not.toBeInTheDocument();
+    expect(screen.queryByText('Đội ngũ trong một Studio')).not.toBeInTheDocument();
+  });
+
+  it('shows the wallet top-up next to the balance and whether the wallet covers each plan', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(150_000));
+    renderView();
+
+    expect(await screen.findByTestId('pricing-topup-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('pricing-see-plans-btn')).toBeInTheDocument();
+    const lines = [...document.querySelectorAll('[data-testid^="plan-wallet-"]')].map(
+      (n) => n.textContent ?? '',
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.some((l) => /Ví đủ|Ví còn thiếu/.test(l))).toBe(true);
+  });
+
+  it('compares plans by price per GB and marks the cheapest one', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView();
+
+    const table = await screen.findByTestId('pricing-compare');
+    expect(within(table).getByText('Giá mỗi GB')).toBeInTheDocument();
+    expect(screen.getByTestId('plan-unit-plan-starter')).toHaveTextContent('/ GB');
+    expect(
+      within(screen.getByTestId('plan-unit-plan-pro')).getByText('Rẻ nhất mỗi GB'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('plan-unit-plan-starter')).queryByText('Rẻ nhất mỗi GB'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('skips the comparison when only one plan is on sale', async () => {
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([plan()]);
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView();
+
+    expect(await screen.findByText('Khởi đầu')).toBeInTheDocument();
+    expect(screen.queryByTestId('pricing-compare')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('plan-unit-plan-starter')).not.toBeInTheDocument();
+  });
+
+  it('puts the producer role on its own row as the role a newcomer gets', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView();
+
+    expect(await screen.findByTestId('pricing-role-producer')).toHaveTextContent('Vai trò của bạn');
+    expect(screen.getByTestId('pricing-role-editor')).not.toHaveTextContent('Vai trò của bạn');
   });
 
   it('sends only one purchase when the confirm button is clicked twice', async () => {

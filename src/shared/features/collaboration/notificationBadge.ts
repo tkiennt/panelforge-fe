@@ -4,16 +4,39 @@ import {
   FileEdit,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   XCircle,
   Bell,
   MessageSquare,
   type LucideIcon,
 } from 'lucide-react';
 import type { NotificationDto } from '@/types';
+import { normalizeWorkspaceRole, type WorkspaceRole } from '@/types/auth';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
-import { buildChapterScrollReviewUrl, buildEditorDeskUrl } from '@/app/routePaths';
+import {
+  buildArtistTaskGridUrl,
+  buildBibleUrl,
+  buildChapterProductionUrl,
+  buildChapterReleaseUrl,
+  buildChapterReviewUrl,
+  buildPageReviewUrl,
+  buildReviewInboxUrl,
+  buildScriptReviewUrl,
+  buildSeriesOverviewUrl,
+  buildSeriesPath,
+} from '@/app/routePaths';
+
+const BIBLE_NOTIFICATION_TYPES = new Set<string>([
+  'ConceptCommentAdded',
+  'ConceptCommentReplied',
+  'BibleConceptSubmitted',
+  'BibleConceptReworkRequested',
+  'BibleCanonLocked',
+  'BibleDesignAssigned',
+  'ReworkLoopWarning',
+]);
 
 export interface NotificationBadgeConfig {
   icon: LucideIcon;
@@ -28,15 +51,16 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     // 1. "Chá» duyá»‡t" (Pending Review / Submitted): DÃ¹ng icon Ä‘á»“ng há»“ (Clock) tÃ´ng cam (amber/orange) Ä‘á»“ng bá»™ vá»›i text "Chá» duyá»‡t"
     case 'AssignmentSubmitted':
     case 'ChapterReadyForPublication':
+    case 'BibleConceptSubmitted':
       return {
         icon: Clock,
-        bg: 'bg-orange-50',
+        bg: 'bg-studio-accent-soft',
         text: 'text-orange-600',
         border: 'border-orange-200',
-        containerClass: 'bg-orange-50 text-orange-600 border-orange-200',
+        containerClass: 'bg-studio-accent-soft text-orange-600 border-orange-200',
       };
 
-    // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
+    // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
     case 'ChangeRequestResolved':
       return {
         icon: FileEdit,
@@ -52,6 +76,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AssignmentReady':
     case 'PageCommentResolved':
     case 'AiRunCompleted':
+    case 'BibleCanonLocked':
       return {
         icon: CheckCircle2,
         bg: 'bg-emerald-50',
@@ -68,6 +93,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'ChangeRequestOverdue':
     case 'PageCommentReopened':
     case 'AiRunFailed':
+    case 'BibleConceptReworkRequested':
       return {
         icon: AlertCircle,
         bg: 'bg-rose-50',
@@ -76,7 +102,27 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-rose-50 text-rose-600 border-rose-200',
       };
 
-    // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
+    case 'ReworkLoopWarning':
+    case 'ChangeRequestObjected':
+      return {
+        icon: AlertCircle,
+        bg: 'bg-amber-50',
+        text: 'text-amber-600',
+        border: 'border-amber-200',
+        containerClass: 'bg-amber-50 text-amber-600 border-amber-200',
+      };
+
+    case 'BibleChangeAffectsChapters':
+    case 'AiImageQuotaWarning':
+      return {
+        icon: AlertTriangle,
+        bg: 'bg-amber-50',
+        text: 'text-amber-700',
+        border: 'border-amber-200',
+        containerClass: 'bg-amber-50 text-amber-700 border-amber-200',
+      };
+
+    // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
     case 'AssignmentDueSoon':
     case 'ChangeRequestDueSoon':
     case 'AiRunWaitingForHuman':
@@ -90,6 +136,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 
     // 5. ThÃ´ng bÃ¡o há»‡ thá»‘ng / tin nháº¯n / viá»‡c má»›i
     case 'AssignmentAssigned':
+    case 'BibleDesignAssigned':
       return {
         icon: Bell,
         bg: 'bg-indigo-50',
@@ -98,7 +145,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-indigo-50 text-indigo-600 border-indigo-200',
       };
 
-    // GÃ³p Ã½ (ká»‹ch báº£n, trang, concept) vÃ  tráº£ lá»i: dÃ¹ng icon tin nháº¯n tÃ´ng xanh da trá»i
+    // GÃ³p Ã½ (ká»‹ch báº£n, trang, concept) vÃ  tráº£ lá»i: dÃ¹ng icon tin nháº¯n tÃ´ng xanh da trá»i
     case 'ScriptCommentAdded':
     case 'PageCommentAdded':
     case 'ConceptCommentAdded':
@@ -115,74 +162,95 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AssignmentUnassigned':
       return {
         icon: XCircle,
-        bg: 'bg-stone-100',
-        text: 'text-stone-600',
-        border: 'border-stone-200',
-        containerClass: 'bg-stone-100 text-stone-600 border-stone-200',
+        bg: 'bg-studio-hover',
+        text: 'text-studio-ink-muted',
+        border: 'border-studio-line-soft',
+        containerClass: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
       };
 
     default:
       return {
         icon: Bell,
-        bg: 'bg-stone-100',
-        text: 'text-stone-600',
-        border: 'border-stone-200',
-        containerClass: 'bg-stone-100 text-stone-600 border-stone-200',
+        bg: 'bg-studio-hover',
+        text: 'text-studio-ink-muted',
+        border: 'border-studio-line-soft',
+        containerClass: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
       };
   }
 };
 
+/** Series đích của thông báo, studio và vai của tôi trong series đó, đều lấy từ Backend. */
+interface NotificationTarget {
+  workspaceId: string;
+  seriesId: string;
+  role: WorkspaceRole | null;
+}
+
+async function resolveTarget(n: NotificationDto): Promise<NotificationTarget | null> {
+  let seriesId = n.seriesId || undefined;
+  if (!seriesId && n.chapterId) {
+    const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
+    seriesId = chap?.seriesId || undefined;
+  }
+  if (!seriesId) return null;
+  const ser = await seriesService.getSeriesById(seriesId).catch(() => null);
+  if (!ser?.workspaceId) return null;
+  return {
+    workspaceId: ser.workspaceId,
+    seriesId,
+    role: normalizeWorkspaceRole(ser.currentUserRole),
+  };
+}
+
+const CREATOR_ROLES = new Set<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER']);
+
 /**
- * XÃ¡c Ä‘á»‹nh Ä‘Æ°á»ng dáº«n Ä‘iá»u hÆ°á»›ng khi ngÆ°á»i dÃ¹ng báº¥m vÃ o má»™t thÃ´ng bÃ¡o:
- * - ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' (`AssignmentSubmitted`, TASK-390): má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang
- *   (Æ°u tiÃªn `pageId`/`stageId` cÃ³ sáºµn trÃªn thÃ´ng bÃ¡o hoáº·c tra Ã´ cá»•ng duyá»‡t chá» duyá»‡t trÃªn lÆ°á»›i chÆ°Æ¡ng; thiáº¿u thÃ¬ má»Ÿ BÃ n duyá»‡t).
- * - ThÃ´ng bÃ¡o LÆ°á»›i V3 (`assignmentId == null`, cÃ³ `chapterId`): má»Ÿ tháº³ng LÆ°á»›i V3 cá»§a chÆ°Æ¡ng (`.../workspace?chapterId=...&board=grid-v3`),
- *   tuyá»‡t Ä‘á»‘i khÃ´ng Ä‘iá»u hÆ°á»›ng sang trang Assignment V2 vá»›i id null.
- * - ThÃ´ng bÃ¡o Assignment V2 (cÃ³ `assignmentId` + `chapterId`): má»Ÿ `.../my-work?chapterId=...&assignmentId=...`.
- * - Tá»± Ä‘á»™ng tra cá»©u `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi ngÆ°á»i dÃ¹ng Ä‘ang Ä‘á»©ng ngoÃ i mÃ n Series.
+ * Đường dẫn khi người dùng bấm một thông báo (plan 17 §4.3). Studio luôn là studio của series đích và
+ * vai là vai của tôi trong series đó (Backend xác nhận), không lấy từ trang đang đứng hay localStorage:
+ * thông báo của studio B bấm khi đang ở studio A phải mở studio B.
+ * - Không tìm được series (thông báo cấp studio, hoặc mất quyền xem series): `/my-work`.
+ * - Bible (`bibleEntryId` hoặc loại Bible không có chương): Series Bible mở thẳng workbench Chi tiết của mục
+ *   (mọi vai; thông báo chưa mang revision nên mở thời kỳ mặc định của workbench).
+ * - `BibleChangeAffectsChapters` có chương: tab Nhất quán (Writer → tab Kiểm tra của duyệt kịch bản).
+ * - Writer / Artist / Letterer: có chương → khung chương `production?chapter=&tab=mine`; không có → tổng quan series.
+ * - Producer / Editor / Publisher: đường dẫn điều phối của routePaths, route chuyển 1 bước theo vai series.
  */
-export async function resolveNotificationTargetPath(
-  n: NotificationDto,
-  ctx?: { workspaceId?: string; seriesId?: string },
-): Promise<string | null> {
-  let resolvedWsId = ctx?.workspaceId || undefined;
-  let resolvedSeriesId = ctx?.seriesId || undefined;
+export async function resolveNotificationTargetPath(n: NotificationDto): Promise<string> {
+  const target = await resolveTarget(n);
+  if (!target) return '/my-work';
+  const { workspaceId: resolvedWsId, seriesId: resolvedSeriesId, role } = target;
 
-  if (!resolvedWsId) {
-    try {
-      const savedWs = localStorage.getItem('activeWorkspace');
-      const parsed = savedWs ? JSON.parse(savedWs) : null;
-      if (parsed?.id && typeof parsed.id === 'string') {
-        resolvedWsId = parsed.id;
-      }
-    } catch {
-      // ignore malformed storage
+  // TASK-417 (BE TASK-416): Bible đổi làm chương đang làm có lỗi kịch bản mới hoặc lỗi ảnh cần kiểm lại.
+  // Thông báo luôn mang bibleEntryId nên phải xét trước nhánh Bible chung.
+  if (n.type === 'BibleChangeAffectsChapters') {
+    if (!n.chapterId)
+      return buildBibleUrl(resolvedWsId, resolvedSeriesId, { workbench: n.bibleEntryId });
+    if (role === 'WRITER') {
+      return buildScriptReviewUrl(resolvedWsId, resolvedSeriesId, n.chapterId, 'checks');
     }
+    return buildChapterReviewUrl(resolvedWsId, resolvedSeriesId, n.chapterId, 'consistency');
   }
 
-  // ThÃ´ng bÃ¡o chá» duyá»‡t nhÆ°ng thiáº¿u chapterId: má»Ÿ BÃ n duyá»‡t náº¿u Ä‘Ã£ cÃ³ ngá»¯ cáº£nh Series
+  // ReworkLoopWarning dùng chung cho ô việc (có chapterId, không có bibleEntryId) và concept Bible.
+  const isBibleNotification =
+    Boolean(n.bibleEntryId) || (BIBLE_NOTIFICATION_TYPES.has(String(n.type)) && !n.chapterId);
+  if (isBibleNotification) {
+    return buildBibleUrl(resolvedWsId, resolvedSeriesId, { workbench: n.bibleEntryId });
+  }
+
+  if (role && CREATOR_ROLES.has(role)) {
+    return n.chapterId
+      ? buildChapterProductionUrl(resolvedWsId, resolvedSeriesId, {
+          chapterId: n.chapterId,
+          tab: 'mine',
+        })
+      : buildSeriesOverviewUrl(resolvedWsId, resolvedSeriesId);
+  }
+
   if (!n.chapterId) {
-    if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
-      return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId);
-    }
-    return null;
-  }
-
-  // LuÃ´n tra chÆ°Æ¡ng: thÃ´ng bÃ¡o cÃ³ thá»ƒ thuá»™c Series khÃ¡c Series Ä‘ang má»Ÿ (ctx.seriesId), dÃ¹ng ctx sáº½ má»Ÿ nháº§m Series.
-  const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
-  if (chap?.seriesId) {
-    resolvedSeriesId = chap.seriesId;
-  }
-
-  if (resolvedSeriesId && (!resolvedWsId || (chap?.seriesId && chap.seriesId !== ctx?.seriesId))) {
-    const ser = await seriesService.getSeriesById(resolvedSeriesId).catch(() => null);
-    if (ser?.workspaceId) {
-      resolvedWsId = ser.workspaceId;
-    }
-  }
-
-  if (!resolvedWsId || !resolvedSeriesId) {
-    return resolvedWsId ? `/workspaces/${resolvedWsId}` : null;
+    if (n.type === 'AssignmentSubmitted')
+      return buildReviewInboxUrl(resolvedWsId, resolvedSeriesId);
+    return buildSeriesOverviewUrl(resolvedWsId, resolvedSeriesId);
   }
 
   if (
@@ -190,18 +258,19 @@ export async function resolveNotificationTargetPath(
     n.type === 'ChapterReopened' ||
     n.type === 'ChapterPublished'
   ) {
-    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/publishing`;
+    return buildChapterReleaseUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
   }
 
   if (n.type === 'AssignmentApproved') {
-    if (!n.assignmentId) {
-      const query = new URLSearchParams({ chapterId: n.chapterId, board: 'grid-v3' });
-      return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/workspace?${query.toString()}`;
-    }
-    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/artist?chapterId=${encodeURIComponent(n.chapterId)}`;
+    if (!n.assignmentId) return buildArtistTaskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
+    return buildSeriesPath(
+      resolvedWsId,
+      resolvedSeriesId,
+      `artist?chapterId=${encodeURIComponent(n.chapterId)}`,
+    );
   }
 
-  // TASK-390 (D): ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' â†’ má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang; khÃ´ng cÃ³ thÃ¬ má»Ÿ BÃ n duyá»‡t.
+  // TASK-390 (D): thông báo có trang chờ duyệt → mở đúng chương + công đoạn + trang; không có trang thì mở hộp duyệt.
   if (n.type === 'AssignmentSubmitted') {
     let targetPageId = n.pageId ?? null;
     let targetStageId = n.stageId ?? null;
@@ -209,11 +278,11 @@ export async function resolveNotificationTargetPath(
     if ((!targetPageId || !targetStageId) && typeof assignmentService?.getTaskGrid === 'function') {
       const grid = await assignmentService.getTaskGrid(n.chapterId).catch(() => null);
       if (grid) {
-        const enabledGates = [...(grid.stages ?? [])]
-          .filter((s) => s.isEnabled !== false && s.isApprovalGate)
+        const enabledStages = [...(grid.stages ?? [])]
+          .filter((s) => s.isEnabled !== false)
           .sort((a, b) => a.stageOrder - b.stageOrder);
-        const gateOrder = new Map<string, number>(
-          enabledGates.map((s) => [s.id, Number(s.stageOrder)]),
+        const stageOrder = new Map<string, number>(
+          enabledStages.map((s) => [s.id, Number(s.stageOrder)]),
         );
         const pageNumberById = new Map<string, number>(
           (grid.pages ?? []).map((p) => [p.id, Number(p.pageNumber)]),
@@ -222,7 +291,7 @@ export async function resolveNotificationTargetPath(
           if (!tk.pageId) return false;
           const st = String(tk.status);
           if (st !== 'Submitted' && st !== 'UnderReview') return false;
-          if (gateOrder.size > 0 && !gateOrder.has(tk.pipelineStageId)) return false;
+          if (stageOrder.size > 0 && !stageOrder.has(tk.pipelineStageId)) return false;
           return true;
         });
 
@@ -233,13 +302,13 @@ export async function resolveNotificationTargetPath(
                 .filter((tk) => tk.pageId === targetPageId)
                 .sort(
                   (a, b) =>
-                    (gateOrder.get(a.pipelineStageId) ?? 99) -
-                    (gateOrder.get(b.pipelineStageId) ?? 99),
+                    (stageOrder.get(a.pipelineStageId) ?? 99) -
+                    (stageOrder.get(b.pipelineStageId) ?? 99),
                 )[0]
             : undefined) ??
           pendingTasks.sort((a, b) => {
             const stageDiff =
-              (gateOrder.get(a.pipelineStageId) ?? 99) - (gateOrder.get(b.pipelineStageId) ?? 99);
+              (stageOrder.get(a.pipelineStageId) ?? 99) - (stageOrder.get(b.pipelineStageId) ?? 99);
             if (stageDiff !== 0) return stageDiff;
             return (
               (pageNumberById.get(a.pageId ?? '') ?? 9999) -
@@ -255,25 +324,19 @@ export async function resolveNotificationTargetPath(
     }
 
     if (targetPageId) {
-      return buildChapterScrollReviewUrl(
-        resolvedWsId,
-        resolvedSeriesId,
-        n.chapterId,
-        targetStageId,
-        targetPageId,
-      );
+      return buildPageReviewUrl(resolvedWsId, resolvedSeriesId, n.chapterId, {
+        pageId: targetPageId,
+        stage: targetStageId,
+      });
     }
-    return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId, { chapterId: n.chapterId });
+    return buildReviewInboxUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
   }
 
-  if (!n.assignmentId) {
-    const query = new URLSearchParams({ chapterId: n.chapterId, board: 'grid-v3' });
-    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/workspace?${query.toString()}`;
-  }
+  if (!n.assignmentId) return buildArtistTaskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
 
   const query = new URLSearchParams({
     chapterId: n.chapterId,
     assignmentId: n.assignmentId,
   });
-  return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/my-work?${query.toString()}`;
+  return buildSeriesPath(resolvedWsId, resolvedSeriesId, `my-work?${query.toString()}`);
 }

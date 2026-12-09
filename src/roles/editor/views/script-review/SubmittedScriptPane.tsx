@@ -16,6 +16,7 @@ import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
+import { Badge, EmptyState } from '@/shared/ui';
 
 /**
  * Hiển thị nội dung lời thoại/SFX không lặp lại tiền tố tên nhân vật ("GOKU: GOKU: ...")
@@ -67,6 +68,9 @@ interface SubmittedScriptPaneProps {
   writerName?: string | null;
   cast?: ChapterCastDto | null;
   bibleEntries?: BibleEntryDto[] | null;
+  /** Bấm tên nhân vật (đã có trong Bible) để mở mục đó; không truyền thì tên chỉ để xem. */
+  onSelectEntity?: (entryId: string) => void;
+  variant?: 'standalone' | 'embedded';
 }
 
 // Một màu = một nghĩa: cam = có góp ý, tím = phát hiện AI, hổ phách = phát hiện nhất quán khác
@@ -93,6 +97,8 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   writerName,
   cast,
   bibleEntries,
+  onSelectEntity,
+  variant = 'standalone',
 }) => {
   const { t } = useTranslation('review');
 
@@ -146,271 +152,306 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
 
   if (rows.length === 0) {
     return (
-      <div className='m-6 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 p-8 text-center'>
-        <p className='font-serif text-base font-bold text-stone-900'>
-          {t('scriptReview.manuscript.emptyTitle')}
-        </p>
-        <p className='mt-1 text-xs text-stone-500'>{t('scriptReview.manuscript.emptyBody')}</p>
-      </div>
+      <EmptyState
+        className='m-6'
+        title={t('scriptReview.manuscript.emptyTitle')}
+        description={t('scriptReview.manuscript.emptyBody')}
+      />
     );
+  }
+
+  const content = (
+    <div
+      className={
+        variant === 'embedded'
+          ? 'rounded-b-xl bg-white dark:bg-stone-900 px-6 sm:px-9 py-6 space-y-4 text-[14px] leading-relaxed text-[#18181B] dark:text-stone-100'
+          : 'space-y-4 text-[14px] leading-relaxed text-[#18181B] dark:text-stone-100'
+      }
+    >
+      {blocks.map((block, blockIdx) => {
+        if (block.kind === 'page') {
+          return (
+            <div
+              key={block.row.key}
+              className={`flex items-baseline justify-between gap-2 ${
+                blockIdx > 0
+                  ? 'mt-8 pt-4 border-t-2 border-[#D4CBBF] dark:border-stone-700'
+                  : 'pt-1'
+              }`}
+            >
+              <h3 className='font-extrabold text-base tracking-wider uppercase text-[#18181B] dark:text-stone-100'>
+                {t(
+                  'production.scriptTab.pageHeading',
+                  { page: block.row.page },
+                  `Trang ${block.row.page}`,
+                )}
+              </h3>
+            </div>
+          );
+        }
+
+        const panelRow = block.row;
+        const panelNote = panelRow.text?.trim();
+        return (
+          <div
+            key={panelRow.key}
+            className='pt-4 border-t border-dashed border-[#E7E5E4] dark:border-stone-800 space-y-2'
+          >
+            <div className='space-y-1'>
+              <h4 className='font-extrabold text-sm tracking-wide uppercase text-[#18181B] dark:text-stone-100'>
+                {t(
+                  'production.lettererScript.panel',
+                  { n: panelRow.panel },
+                  `Khung ${panelRow.panel}`,
+                )}
+              </h4>
+              {panelNote && (
+                <p className='text-[14px] text-[#18181B] dark:text-stone-200 break-words'>
+                  {panelNote}
+                </p>
+              )}
+            </div>
+
+            <div className='space-y-1.5'>
+              {block.lines.map((row, lineIdx) => {
+                const lineId = rowLineId(row);
+                if (!lineId) return null;
+                const m = marks.get(lineId);
+                const text = renderText(row);
+                const isActive = activeLineId === lineId;
+                const isDialogue = row.type === 'Dialogue' || row.type === 'Thought';
+                const isSfx = row.type === 'Sfx';
+                const lineComments = comments?.filter(
+                  (c) => c.scriptLineId === lineId && !c.resolvedAt,
+                );
+                const highlightedQuery =
+                  (composer && composer.scriptLineId === lineId ? composer.quotedText : null) ||
+                  lineComments?.[0]?.quotedText ||
+                  null;
+
+                return (
+                  <div
+                    key={row.key || lineId}
+                    data-line-id={lineId}
+                    className='scroll-mt-24 space-y-2'
+                  >
+                    <div
+                      className={`group flex items-start gap-2.5 rounded-md px-2.5 py-1.5 transition-colors duration-150 border-l-2 ${markerClass(m)} ${
+                        isActive
+                          ? 'bg-studio-accent-soft/70 ring-1 ring-orange-200'
+                          : 'hover:bg-stone-50 dark:hover:bg-stone-800/50'
+                      }`}
+                      onClick={() => onSelectLine(lineId)}
+                    >
+                      <div className='min-w-0 flex-1'>
+                        {isDialogue ? (
+                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 gap-y-1 items-baseline'>
+                            <div>
+                              {row.label &&
+                                (() => {
+                                  const tone = getCharacterStatusTone(
+                                    row.label,
+                                    bibleEntries,
+                                    cast,
+                                  );
+                                  const style = BIBLE_STATUS_STYLES[tone];
+                                  const matchedEntry = bibleEntries?.find(
+                                    (b) =>
+                                      b.name?.trim().toLowerCase() ===
+                                      row.label?.trim().toLowerCase(),
+                                  );
+                                  const thumbUrl =
+                                    matchedEntry?.effectiveRevision?.conceptImageUrl ||
+                                    matchedEntry?.effectiveRevision?.referenceImageUrl ||
+                                    null;
+                                  const ChipTag =
+                                    onSelectEntity && matchedEntry ? 'button' : 'span';
+                                  return (
+                                    <ChipTag
+                                      {...(ChipTag === 'button'
+                                        ? {
+                                            type: 'button' as const,
+                                            onClick: (e: React.MouseEvent) => {
+                                              e.stopPropagation();
+                                              if (matchedEntry) onSelectEntity?.(matchedEntry.id);
+                                            },
+                                          }
+                                        : {})}
+                                      className={`inline-flex items-center gap-1.5 font-bold uppercase px-2 py-0.5 rounded text-xs align-middle ${style.bg} ${style.text} border ${style.border}`}
+                                      title={`${row.label} — ${style.label}`}
+                                    >
+                                      {thumbUrl ? (
+                                        <span className='w-4 h-4 rounded-full overflow-hidden shrink-0 border border-studio-line-soft bg-studio-paper-pure'>
+                                          <AuthenticatedImage
+                                            src={thumbUrl}
+                                            alt=''
+                                            className='w-full h-full object-cover'
+                                          />
+                                        </span>
+                                      ) : (
+                                        <span
+                                          className={`w-1.5 h-1.5 rounded-full ${style.dot}`}
+                                          aria-hidden='true'
+                                        />
+                                      )}
+                                      <span>{row.label}</span>
+                                      {row.type === 'Thought' && (
+                                        <span className='font-normal lowercase opacity-75'>
+                                          ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
+                                        </span>
+                                      )}
+                                    </ChipTag>
+                                  );
+                                })()}
+                            </div>
+                            <p className='text-[#18181B] dark:text-stone-100 break-words'>
+                              {renderQuotedHighlight(
+                                stripDuplicatePrefix(text, row),
+                                highlightedQuery,
+                              )}
+                            </p>
+                          </div>
+                        ) : isSfx ? (
+                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'>
+                            <span className='font-extrabold uppercase text-[#EA580C]'>
+                              {t('production.lettererScript.kind.sfx', 'SFX')}:
+                            </span>
+                            <span className='font-bold text-[#EA580C] break-words'>
+                              {renderQuotedHighlight(
+                                stripDuplicatePrefix(text, row),
+                                highlightedQuery,
+                              )}
+                            </span>
+                          </div>
+                        ) : (
+                          <p className='text-[#18181B] dark:text-stone-200 break-words'>
+                            {renderQuotedHighlight(text, highlightedQuery)}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className='flex shrink-0 items-center gap-1.5 pt-0.5'>
+                        {(m?.comments ?? 0) > 0 && (
+                          <Badge
+                            tone='neutral'
+                            size='sm'
+                            title={t('scriptReview.manuscript.noteCount', {
+                              count: m!.comments,
+                            })}
+                          >
+                            <MessageSquare className='h-3 w-3 text-orange-600' aria-hidden='true' />
+                            {m!.comments}
+                          </Badge>
+                        )}
+                        {canComment && (
+                          <button
+                            type='button'
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectLine(lineId);
+                              const sel = window.getSelection()?.toString().trim();
+                              const quote = sel && text.includes(sel) ? sel : text;
+                              onStartComment({ scriptLineId: lineId, quotedText: quote });
+                            }}
+                            title={t('scriptReview.manuscript.commentLineTitle')}
+                            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted transition-opacity duration-150 hover:border-studio-accent-border hover:text-orange-700 shadow-2xs focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer'
+                          >
+                            <MessageSquarePlus
+                              className='h-3 w-3 text-orange-600'
+                              aria-hidden='true'
+                            />
+                            <span>{t('scriptReview.manuscript.commentLine')}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Inline existing comments if any */}
+                    {lineComments && lineComments.length > 0 && (
+                      <div className='space-y-1.5 pl-8 pr-2'>
+                        {lineComments.map((c) => (
+                          <div
+                            key={c.id}
+                            className='bg-amber-50/80 border-l-2 border-amber-500 p-2.5 rounded-r-lg text-xs text-amber-900 flex items-start gap-2 shadow-2xs'
+                          >
+                            <MessageSquare className='w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5' />
+                            <div className='min-w-0 flex-1'>
+                              <div className='font-semibold text-amber-800 text-xs'>
+                                {c.authorName || t('scriptReview.manuscript.defaultAuthor')}
+                              </div>
+                              <p className='mt-0.5 text-studio-ink leading-normal'>{c.body}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Inline composer when active */}
+                    {composer && composer.scriptLineId === lineId && (
+                      <div className='my-2 pl-8 pr-2'>
+                        <ScriptCommentComposer
+                          key={lineId}
+                          initialText={composer.initialText}
+                          quotedText={composer.quotedText}
+                          onSave={onSaveComment}
+                          onCancel={onCancelComment}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  if (variant === 'embedded') {
+    return content;
   }
 
   return (
     <div className='mx-auto w-full max-w-4xl px-4 py-6 sm:px-6'>
-      <div className='rounded-xl border border-stone-200 bg-white p-6 shadow-xs space-y-6'>
-        <div className='flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-200'>
+      <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-6 shadow-xs space-y-6'>
+        <div className='flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-studio-line-soft'>
           <div>
             <div className='flex flex-wrap items-center gap-2'>
-              <h3 className='text-sm font-bold text-stone-900'>
+              <h3 className='text-sm font-bold text-studio-ink'>
                 {t('scriptReview.manuscript.viewerTitle', 'Bản thảo kịch bản')}
               </h3>
               {writerName && (
-                <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200'>
-                  <span className='text-stone-400 font-normal'>Biên kịch:</span>
-                  <span className='text-stone-900 font-bold'>{writerName}</span>
+                <span className='text-xs text-studio-ink-muted'>
+                  {t('scriptReview.manuscript.writerLabel')}{' '}
+                  <span className='font-semibold text-studio-ink'>{writerName}</span>
                 </span>
               )}
             </div>
-            <p className='text-xs text-stone-500 mt-0.5'>
+            <p className='text-xs text-studio-ink-subtle mt-0.5'>
               {t('scriptReview.manuscript.viewerSubtitle')}
             </p>
           </div>
           <div className='flex flex-wrap items-center gap-2 text-xs'>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' aria-hidden='true' /> Đã
-              chốt artwork
+              <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.legendArtworkLocked')}
             </span>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-amber-500' aria-hidden='true' /> Chưa có
-              artwork
+              <span className='w-1.5 h-1.5 rounded-full bg-amber-500' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.legendNoArtwork')}
             </span>
-            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-orange-300 bg-orange-50 text-orange-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-orange-500' aria-hidden='true' /> Chưa
-              định nghĩa
+            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-studio-accent-border bg-studio-accent-soft text-orange-800 font-medium'>
+              <span className='w-1.5 h-1.5 rounded-full bg-orange-500' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.legendUndefined')}
             </span>
-            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-stone-200 bg-stone-100 text-stone-600 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-stone-400' aria-hidden='true' /> Quần
-              chúng
+            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-studio-line-soft bg-studio-hover text-studio-ink-muted font-medium'>
+              <span className='w-1.5 h-1.5 rounded-full bg-stone-400' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.crowd', 'Quần chúng')}
             </span>
           </div>
         </div>
-
-        <div className='space-y-6'>
-          {blocks.map((block) => {
-            if (block.kind === 'page') {
-              return (
-                <div key={block.row.key} className='flex items-center justify-between pt-2'>
-                  <span className='text-xs font-bold text-stone-900 uppercase tracking-wider bg-stone-100 px-2.5 py-1 rounded border border-stone-200'>
-                    {renderText(block.row)}
-                  </span>
-                  <span className='text-xs text-stone-400 font-mono'>
-                    {t('scriptReview.manuscript.pageNumber', { page: block.row.page })}
-                  </span>
-                </div>
-              );
-            }
-
-            const panelRow = block.row;
-            return (
-              <div key={panelRow.key} className='space-y-2.5 pl-2 border-l-2 border-stone-200'>
-                <div className='p-3.5 rounded-lg bg-stone-50 border border-stone-200 space-y-2.5 shadow-2xs'>
-                  <div className='flex justify-between items-center text-xs pb-1 border-b border-stone-200/70'>
-                    <span className='font-semibold text-stone-900'>{renderText(panelRow)}</span>
-                    <span className='text-stone-400 font-mono text-xs'>
-                      {t('scriptReview.manuscript.panelCode', {
-                        page: panelRow.page,
-                        panel: panelRow.panel,
-                      })}
-                    </span>
-                  </div>
-
-                  {block.lines.map((row, lineIdx) => {
-                    const lineId = rowLineId(row);
-                    if (!lineId) return null;
-                    const m = marks.get(lineId);
-                    const text = renderText(row);
-                    const isActive = activeLineId === lineId;
-                    const isDialogue = row.type === 'Dialogue' || row.type === 'Thought';
-                    const isSfx = row.type === 'Sfx';
-                    const lineComments = comments?.filter(
-                      (c) => c.scriptLineId === lineId && !c.resolvedAt,
-                    );
-
-                    return (
-                      <div
-                        key={row.key || lineId}
-                        data-line-id={lineId}
-                        className='scroll-mt-24 space-y-2'
-                      >
-                        <div
-                          className={`group flex items-start gap-2.5 rounded-md p-2 transition-colors duration-150 border-l-2 ${markerClass(m)} ${
-                            isActive
-                              ? 'bg-orange-50/70 ring-1 ring-orange-200'
-                              : 'hover:bg-white bg-white/70'
-                          }`}
-                          onClick={() => onSelectLine(lineId)}
-                        >
-                          <div className='min-w-0 flex-1 text-sm leading-relaxed'>
-                            {isDialogue ? (
-                              <p className='text-stone-900'>
-                                {row.label &&
-                                  (() => {
-                                    const tone = getCharacterStatusTone(
-                                      row.label,
-                                      bibleEntries,
-                                      cast,
-                                    );
-                                    const style = BIBLE_STATUS_STYLES[tone];
-                                    const matchedEntry = bibleEntries?.find(
-                                      (b) =>
-                                        b.name?.trim().toLowerCase() ===
-                                        row.label?.trim().toLowerCase(),
-                                    );
-                                    const thumbUrl =
-                                      matchedEntry?.effectiveRevision?.conceptImageUrl ||
-                                      matchedEntry?.effectiveRevision?.referenceImageUrl ||
-                                      null;
-                                    return (
-                                      <span
-                                        className={`inline-flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded mr-2 text-xs align-middle ${style.bg} ${style.text} border ${style.border}`}
-                                        title={`${row.label} — ${style.label}`}
-                                      >
-                                        {thumbUrl ? (
-                                          <span className='w-4 h-4 rounded-full overflow-hidden shrink-0 border border-stone-200 bg-white'>
-                                            <AuthenticatedImage
-                                              src={thumbUrl}
-                                              alt=''
-                                              className='w-full h-full object-cover'
-                                            />
-                                          </span>
-                                        ) : (
-                                          <span
-                                            className={`w-1.5 h-1.5 rounded-full ${style.dot}`}
-                                            aria-hidden='true'
-                                          />
-                                        )}
-                                        <span>{row.label}</span>
-                                        {row.type === 'Thought' && (
-                                          <span className='font-normal opacity-75'>
-                                            ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
-                                          </span>
-                                        )}
-                                      </span>
-                                    );
-                                  })()}
-                                {renderQuotedHighlight(
-                                  stripDuplicatePrefix(text, row),
-                                  (composer && composer.scriptLineId === lineId
-                                    ? composer.quotedText
-                                    : null) ||
-                                    lineComments?.[0]?.quotedText ||
-                                    null,
-                                )}
-                              </p>
-                            ) : isSfx ? (
-                              <div className='font-mono text-xs text-stone-700'>
-                                <strong className='text-orange-700'>SFX: </strong>
-                                {renderQuotedHighlight(
-                                  stripDuplicatePrefix(text, row),
-                                  (composer && composer.scriptLineId === lineId
-                                    ? composer.quotedText
-                                    : null) ||
-                                    lineComments?.[0]?.quotedText ||
-                                    null,
-                                )}
-                              </div>
-                            ) : (
-                              <p className='italic text-stone-600 text-xs sm:text-sm'>
-                                {renderQuotedHighlight(
-                                  text,
-                                  (composer && composer.scriptLineId === lineId
-                                    ? composer.quotedText
-                                    : null) ||
-                                    lineComments?.[0]?.quotedText ||
-                                    null,
-                                )}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className='flex shrink-0 items-center gap-1.5 pt-0.5'>
-                            {(m?.comments ?? 0) > 0 && (
-                              <span
-                                className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-0.5 text-xs font-medium text-stone-700 shadow-2xs'
-                                title={t('scriptReview.manuscript.noteCount', {
-                                  count: m!.comments,
-                                })}
-                              >
-                                <MessageSquare
-                                  className='h-3 w-3 text-orange-600'
-                                  aria-hidden='true'
-                                />
-                                {m!.comments}
-                              </span>
-                            )}
-                            {canComment && (
-                              <button
-                                type='button'
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onSelectLine(lineId);
-                                  const sel = window.getSelection()?.toString().trim();
-                                  const quote = sel && text.includes(sel) ? sel : text;
-                                  onStartComment({ scriptLineId: lineId, quotedText: quote });
-                                }}
-                                title={t('scriptReview.manuscript.commentLineTitle')}
-                                className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-0.5 text-xs font-semibold text-stone-700 transition-opacity duration-150 hover:border-orange-300 hover:text-orange-700 shadow-2xs focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer'
-                              >
-                                <MessageSquarePlus
-                                  className='h-3 w-3 text-orange-600'
-                                  aria-hidden='true'
-                                />
-                                <span>{t('scriptReview.manuscript.commentLine')}</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Inline existing comments if any */}
-                        {lineComments && lineComments.length > 0 && (
-                          <div className='space-y-1.5 pl-8 pr-2'>
-                            {lineComments.map((c) => (
-                              <div
-                                key={c.id}
-                                className='bg-amber-50/80 border-l-2 border-amber-500 p-2.5 rounded-r-lg text-xs text-amber-900 flex items-start gap-2 shadow-2xs'
-                              >
-                                <MessageSquare className='w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5' />
-                                <div className='min-w-0 flex-1'>
-                                  <div className='font-semibold text-amber-800 text-xs'>
-                                    {c.authorName || t('scriptReview.manuscript.defaultAuthor')}
-                                  </div>
-                                  <p className='mt-0.5 text-stone-800 leading-normal'>{c.body}</p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Inline composer when active */}
-                        {composer && composer.scriptLineId === lineId && (
-                          <div className='my-2 pl-8 pr-2'>
-                            <ScriptCommentComposer
-                              key={lineId}
-                              initialText={composer.initialText}
-                              quotedText={composer.quotedText}
-                              onSave={onSaveComment}
-                              onCancel={onCancelComment}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {content}
       </div>
     </div>
   );

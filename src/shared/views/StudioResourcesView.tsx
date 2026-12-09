@@ -23,16 +23,17 @@ import {
   type StudioResourcesDto,
 } from '@/services/studioResources.service';
 import { walletService } from '@/services/wallet.service';
+import { TopUpPlansCard } from './TopUpPlansCard';
 import { useTranslation } from '@/lib/i18n';
 
 const WALLET_QUERY_KEY = ['studioResourcesWallet'];
 
 const inputClass =
-  'w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-stone-800 text-sm tabular-nums focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs';
+  'w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3 py-2 text-studio-ink text-sm tabular-nums focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs';
 
 /**
  * D12: kho tài nguyên của Producer (dung lượng + token AI mua một lần). Chia cho từng Studio mình sở hữu,
- * xem phần còn lại, dùng hết thì mua thêm bằng Ví theo đơn giá Admin đặt.
+ * xem phần còn lại, dùng hết thì mua thêm bằng Ví: theo gói mua thêm Admin cấu hình (OPS-43) hoặc theo đơn giá Admin đặt.
  */
 export const StudioResourcesView: React.FC = () => {
   const { t, lang } = useTranslation();
@@ -70,12 +71,12 @@ export const StudioResourcesView: React.FC = () => {
   const data = resources.data;
 
   return (
-    <div className='min-h-screen bg-[#FAF9F5] text-stone-900 font-sans'>
+    <div className='min-h-screen bg-studio-paper-warm text-studio-ink font-sans'>
       <PageContainer className='py-6 md:py-8 flex flex-col gap-6 max-w-6xl mx-auto'>
         <button
           type='button'
           onClick={() => navigate('/workspaces')}
-          className='focus-ring self-start inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 rounded cursor-pointer'
+          className='focus-ring self-start inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink rounded cursor-pointer'
         >
           <ArrowLeft className='w-4 h-4' aria-hidden='true' />
           {t('workspace.resources.back')}
@@ -104,7 +105,7 @@ export const StudioResourcesView: React.FC = () => {
           <div aria-busy='true' className='grid gap-4 md:grid-cols-2'>
             <span className='sr-only'>{t('workspace.loading')}</span>
             {[0, 1].map((i) => (
-              <div key={i} className='h-36 rounded-xl bg-stone-200/60 animate-pulse' />
+              <div key={i} className='h-36 rounded-xl bg-studio-track/60 animate-pulse' />
             ))}
           </div>
         )}
@@ -142,9 +143,17 @@ export const StudioResourcesView: React.FC = () => {
                 id='resources-studios'
                 title={t('workspace.resources.studiosTitle')}
                 count={data.studios.length}
+                note={
+                  data.maxStudios != null
+                    ? t('workspace.resources.studioLimit', {
+                        used: data.studios.length,
+                        max: data.maxStudios,
+                      })
+                    : undefined
+                }
               />
               {data.studios.length === 0 ? (
-                <p className='rounded-xl border-2 border-dashed border-head-line bg-head-wash/50 p-6 text-center text-sm text-stone-600'>
+                <p className='rounded-xl border-2 border-dashed border-head-line bg-head-wash/50 p-6 text-center text-sm text-studio-ink-muted'>
                   {t('workspace.resources.noStudios')}
                 </p>
               ) : (
@@ -162,6 +171,19 @@ export const StudioResourcesView: React.FC = () => {
                 </ul>
               )}
             </section>
+
+            {data.hasPool && (
+              <TopUpPlansCard
+                balanceVnd={wallet.data?.balanceVnd ?? null}
+                money={money}
+                onBought={(balance) => {
+                  void resources.refetch();
+                  queryClient.setQueryData(WALLET_QUERY_KEY, (prev: unknown) =>
+                    prev && typeof prev === 'object' ? { ...prev, balanceVnd: balance } : prev,
+                  );
+                }}
+              />
+            )}
 
             <BuyMoreCard
               ref={buyRef}
@@ -196,8 +218,10 @@ const BudgetCard: React.FC<{
       <CardHeader icon={icon} title={title} titleAs='h2' />
       <CardBody className='flex flex-col gap-3'>
         <div className='flex items-baseline justify-between gap-2'>
-          <span className='text-xs text-stone-600'>{t('workspace.resources.remaining')}</span>
-          <span className='font-mono text-2xl font-bold tabular-nums text-stone-900'>
+          <span className='text-xs text-studio-ink-muted'>
+            {t('workspace.resources.remaining')}
+          </span>
+          <span className='font-mono text-2xl font-bold tabular-nums text-studio-ink'>
             {format(budget.remaining)}
           </span>
         </div>
@@ -209,17 +233,17 @@ const BudgetCard: React.FC<{
         />
         <dl className='grid grid-cols-2 gap-2 text-xs'>
           <div>
-            <dt className='text-stone-500'>{t('workspace.resources.total')}</dt>
-            <dd className='font-semibold tabular-nums text-stone-800'>{format(budget.total)}</dd>
+            <dt className='text-studio-ink-subtle'>{t('workspace.resources.total')}</dt>
+            <dd className='font-semibold tabular-nums text-studio-ink'>{format(budget.total)}</dd>
           </div>
           <div>
-            <dt className='text-stone-500'>{t('workspace.resources.allocated')}</dt>
-            <dd className='font-semibold tabular-nums text-stone-800'>
+            <dt className='text-studio-ink-subtle'>{t('workspace.resources.allocated')}</dt>
+            <dd className='font-semibold tabular-nums text-studio-ink'>
               {format(budget.allocated)}
             </dd>
           </div>
         </dl>
-        {note && <p className='text-xs text-stone-500'>{note}</p>}
+        {note && <p className='text-xs text-studio-ink-subtle'>{note}</p>}
       </CardBody>
     </Card>
   );
@@ -266,11 +290,11 @@ const AllocationRow: React.FC<{
       <Card>
         <CardBody className='flex flex-col gap-4 lg:flex-row lg:items-end'>
           <div className='min-w-0 lg:w-64 shrink-0'>
-            <p className='inline-flex items-center gap-1.5 font-serif text-base font-bold text-stone-900'>
+            <p className='inline-flex items-center gap-1.5 font-serif text-base font-bold text-studio-ink'>
               <Crown className='w-3.5 h-3.5 text-accent-dark' aria-hidden='true' />
               <span className='truncate'>{studio.name}</span>
             </p>
-            <p className='mt-1 text-xs text-stone-600 tabular-nums'>
+            <p className='mt-1 text-xs text-studio-ink-muted tabular-nums'>
               {t('workspace.resources.usedLine', {
                 storage: gb(studio.usedStorageBytes),
                 tokens: mt(studio.usedTokens),
@@ -281,7 +305,7 @@ const AllocationRow: React.FC<{
             )}
           </div>
           <div className='grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2'>
-            <label className='flex flex-col gap-1 text-xs font-medium text-stone-700'>
+            <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
               {t('workspace.resources.create.storageGb')}
               <input
                 type='number'
@@ -293,11 +317,11 @@ const AllocationRow: React.FC<{
                 className={inputClass}
                 disabled={!resources.hasPool || save.isPending}
               />
-              <span className='font-normal text-stone-500'>
+              <span className='font-normal text-studio-ink-subtle'>
                 {t('workspace.resources.maxHint', { value: gb(maxStorage) })}
               </span>
             </label>
-            <label className='flex flex-col gap-1 text-xs font-medium text-stone-700'>
+            <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
               {t('workspace.resources.create.tokenMillions')}
               <input
                 type='number'
@@ -309,7 +333,7 @@ const AllocationRow: React.FC<{
                 className={inputClass}
                 disabled={!resources.hasPool || save.isPending}
               />
-              <span className='font-normal text-stone-500'>
+              <span className='font-normal text-studio-ink-subtle'>
                 {t('workspace.resources.maxHint', { value: mt(maxTokens) })}
               </span>
             </label>
@@ -394,9 +418,9 @@ const BuyMoreCard = React.forwardRef<
         ) : (
           <>
             <div className='grid gap-3 sm:grid-cols-2'>
-              <label className='flex flex-col gap-1 text-xs font-medium text-stone-700'>
+              <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
                 <span className='inline-flex items-center gap-1'>
-                  <HardDrive className='w-3.5 h-3.5 text-stone-500' aria-hidden='true' />
+                  <HardDrive className='w-3.5 h-3.5 text-studio-ink-subtle' aria-hidden='true' />
                   {t('workspace.resources.buy.storage')}
                 </span>
                 <input
@@ -412,11 +436,11 @@ const BuyMoreCard = React.forwardRef<
                   }}
                   className={inputClass}
                 />
-                <span className='font-normal text-stone-500'>
+                <span className='font-normal text-studio-ink-subtle'>
                   {t('workspace.resources.buy.unitPriceGb', { price: money.format(priceGb) })}
                 </span>
               </label>
-              <label className='flex flex-col gap-1 text-xs font-medium text-stone-700'>
+              <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
                 <span className='inline-flex items-center gap-1'>
                   <Sparkles className='w-3.5 h-3.5 text-violet-600' aria-hidden='true' />
                   {t('workspace.resources.buy.tokens')}
@@ -434,7 +458,7 @@ const BuyMoreCard = React.forwardRef<
                   }}
                   className={inputClass}
                 />
-                <span className='font-normal text-stone-500'>
+                <span className='font-normal text-studio-ink-subtle'>
                   {t('workspace.resources.buy.unitPriceTokens', {
                     price: money.format(priceTokens),
                   })}
@@ -442,23 +466,23 @@ const BuyMoreCard = React.forwardRef<
               </label>
             </div>
 
-            <div className='flex flex-col gap-3 rounded-xl bg-[#FAF9F5] border border-stone-200/80 p-4 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='flex flex-col gap-3 rounded-xl bg-studio-paper-warm border border-studio-line-soft/80 p-4 sm:flex-row sm:items-center sm:justify-between'>
               <dl className='flex flex-wrap gap-x-8 gap-y-1 text-xs'>
                 <div>
-                  <dt className='text-stone-500'>{t('workspace.resources.buy.total')}</dt>
+                  <dt className='text-studio-ink-subtle'>{t('workspace.resources.buy.total')}</dt>
                   <dd
-                    className='font-mono text-xl font-bold tabular-nums text-stone-900'
+                    className='font-mono text-xl font-bold tabular-nums text-studio-ink'
                     data-testid='buy-resources-total'
                   >
                     {money.format(total)}
                   </dd>
                 </div>
                 <div>
-                  <dt className='inline-flex items-center gap-1 text-stone-500'>
+                  <dt className='inline-flex items-center gap-1 text-studio-ink-subtle'>
                     <Wallet className='w-3.5 h-3.5' aria-hidden='true' />
                     {t('workspace.resources.buy.balance')}
                   </dt>
-                  <dd className='font-mono text-xl font-bold tabular-nums text-stone-900'>
+                  <dd className='font-mono text-xl font-bold tabular-nums text-studio-ink'>
                     {balanceVnd == null ? '…' : money.format(balanceVnd)}
                   </dd>
                 </div>
@@ -492,7 +516,6 @@ const BuyMoreCard = React.forwardRef<
             {message.text}
           </Alert>
         )}
-        <p className='text-xs text-stone-500'>{t('workspace.resources.buy.adminNote')}</p>
       </CardBody>
     </Card>
   );

@@ -10,6 +10,7 @@ import {
   quotaService,
 } from '@/services/quota.service';
 import { StorageReconcileCard } from '../StorageReconcileCard';
+import { SegTabs } from '@/shared/ui';
 import {
   AdminBadge,
   AdminButton,
@@ -151,33 +152,17 @@ export const ResourcesView: React.FC = () => {
         />
       </div>
 
-      <div
-        role='tablist'
+      <SegTabs
         aria-label={t('admin.resources.tabsAria')}
-        className='flex flex-wrap gap-1 p-1 bg-admin-card border border-admin-line rounded-xl w-fit max-w-full'
-      >
-        {VIEWS.map((v) => (
-          <button
-            key={v}
-            type='button'
-            role='tab'
-            aria-selected={view === v}
-            onClick={() => setParam('view', v === 'allocation' ? null : v)}
-            className={cn(
-              'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer',
-              adminFocusRing,
-              view === v
-                ? 'bg-admin-accent-soft text-admin-accent-text'
-                : 'text-admin-muted hover:bg-admin-hover',
-            )}
-          >
-            {t(`admin.resources.tabs.${v}`)}
-            {v === 'requests' && !!overview?.pendingRequests && (
-              <span className='ml-1.5 tabular-nums'>({overview.pendingRequests})</span>
-            )}
-          </button>
-        ))}
-      </div>
+        value={view}
+        onChange={(next) => setParam('view', next === 'allocation' ? null : next)}
+        items={VIEWS.map((v) => ({
+          id: v,
+          label: t(`admin.resources.tabs.${v}`),
+          count:
+            v === 'requests' && overview?.pendingRequests ? overview.pendingRequests : undefined,
+        }))}
+      />
 
       {view === 'policy' && (
         <div className='space-y-6'>

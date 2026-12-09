@@ -12,7 +12,11 @@ import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import { anchorKey } from '@/shared/features/script-review/scriptReviewModel';
-import { OPEN_FINDING_STATUSES, isAiFinding } from '@/shared/features/script-review/reviewModel';
+import {
+  OPEN_FINDING_STATUSES,
+  isAiFinding,
+  isVisualFinding,
+} from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 
 export type FindingDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification';
@@ -22,19 +26,23 @@ interface ChecksTabProps {
   cast: ChapterCastDto | null;
   findings: ConsistencyFindingDto[];
   locateLabel: (sceneId: string | null | undefined, lineId: string | null | undefined) => string;
+  locatePanelLabel?: (panelId: string) => string;
   onSelectAnchor: (key: string) => void;
   canTriage: boolean;
   canComment: boolean;
   isProducer: boolean;
   busy: string | null;
   onRunCheck: () => void;
-  /** Thời điểm kiểm tra gần nhất (tự chạy khi mở phiên duyệt). */
+  /** Thời điểm kiểm tra gần nhất (BE tự kiểm khi bắt đầu sản xuất, khi Accept script AI và khi Producer duyệt chương). */
   checkedAt: string | null;
+  triageConflict?: string | null;
+  onReloadFindings?: () => void;
   onTriage: (finding: ConsistencyFindingDto, decision: FindingDecision, note?: string) => void;
   onFindingToComment: (finding: ConsistencyFindingDto) => void;
   openComments?: number;
   onOpenEntities?: () => void;
-  onFreeze: () => void;
+  /** Chỉ Producer bắt đầu sản xuất; bỏ trống thì không hiện nút. */
+  onFreeze?: () => void;
 }
 
 const OPEN_FINDING = new Set(OPEN_FINDING_STATUSES);
@@ -42,7 +50,7 @@ const OPEN_FINDING = new Set(OPEN_FINDING_STATUSES);
 const SEVERITY_BADGE: Record<string, string> = {
   Blocking: 'bg-rose-50 text-rose-800 border-rose-200',
   Warning: 'bg-amber-50 text-amber-800 border-amber-200',
-  Info: 'bg-stone-100 text-stone-600 border-stone-200',
+  Info: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
 };
 
 export const ChecksTab: React.FC<ChecksTabProps> = ({
@@ -50,6 +58,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   cast,
   findings,
   locateLabel,
+  locatePanelLabel,
   onSelectAnchor,
   canTriage,
   canComment,
@@ -57,6 +66,8 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   busy,
   onRunCheck,
   checkedAt,
+  triageConflict,
+  onReloadFindings,
   onTriage,
   onFindingToComment,
   openComments,
@@ -80,10 +91,13 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   return (
     <div className='space-y-5 p-4'>
       {/* Compact Bible Gate Summary (không lặp lại toàn bộ danh sách thực thể đã có ở tab Tài liệu tham chiếu) */}
-      <section className='space-y-2.5 rounded-xl border border-stone-200 bg-[#FAF9F5] p-3.5'>
+      <section className='space-y-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3.5'>
         <div className='flex items-center justify-between gap-2'>
-          <h3 className='text-sm font-bold text-stone-900'>
-            {t('scriptReview.checks.entitiesTitle', { count: allEntities.length })}
+          <h3 className='text-sm font-bold text-studio-ink'>
+            {/* Không có link sang danh sách nghĩa là danh sách nằm ngay bên dưới: chỉ nêu kết quả Gate. */}
+            {onOpenEntities
+              ? t('scriptReview.checks.entitiesTitle', { count: allEntities.length })
+              : t('scriptReview.checks.bibleTitle', 'Bible Gate của chương')}
           </h3>
           {onOpenEntities && (
             <button
@@ -97,7 +111,9 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
         </div>
 
         {!cast ? (
-          <p className='text-xs text-stone-500'>{t('scriptReview.checks.bibleUnavailable')}</p>
+          <p className='text-xs text-studio-ink-subtle'>
+            {t('scriptReview.checks.bibleUnavailable')}
+          </p>
         ) : (
           <>
             <p
@@ -132,14 +148,14 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
       {/* Kiểm tra nhất quán: AI và luật code nêu phát hiện, người quyết (BR-02, BR-21) */}
       <section>
         <div className='flex items-center justify-between gap-2'>
-          <h3 className='text-sm font-semibold text-stone-800'>
+          <h3 className='text-sm font-semibold text-studio-ink'>
             {t('scriptReview.checks.consistencyTitle')}
           </h3>
           <button
             type='button'
             onClick={onRunCheck}
             disabled={busy === 'consistency'}
-            className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-50'
+            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover disabled:opacity-50'
           >
             <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
             {busy === 'consistency'
@@ -147,7 +163,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
               : t('scriptReview.checks.recheck')}
           </button>
         </div>
-        <p className='mt-1 text-xs text-stone-500'>
+        <p className='mt-1 text-xs text-studio-ink-subtle'>
           {checkedAt
             ? t('scriptReview.checks.checkedAt', {
                 time: new Date(checkedAt).toLocaleTimeString(lang === 'vi' ? 'vi-VN' : 'en-GB', {
@@ -157,7 +173,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
               })
             : t('scriptReview.checks.codeRules')}
         </p>
-        <p className='mt-1 text-xs text-stone-500'>
+        <p className='mt-1 text-xs text-studio-ink-subtle'>
           {findings.length === 0
             ? t('scriptReview.checks.noFindings')
             : t('scriptReview.checks.findingSummary', {
@@ -165,20 +181,45 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                 blocking: blockingOpen,
               })}
         </p>
+        {triageConflict && (
+          <div
+            role='alert'
+            data-testid='checks-triage-conflict'
+            className='mt-2 flex items-start justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+          >
+            <span className='min-w-0 flex-1'>{triageConflict}</span>
+            {onReloadFindings && (
+              <button
+                type='button'
+                data-testid='checks-triage-reload-btn'
+                onClick={onReloadFindings}
+                className='shrink-0 rounded-full border border-amber-400 bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60'
+              >
+                {t('scriptReview.common.retry')}
+              </button>
+            )}
+          </div>
+        )}
         {openFindings.length > 0 && (
           <ul className='mt-2 space-y-2'>
             {openFindings.map((f) => {
               const severity = String(f.severity);
-              const hasAnchor = !!(f.sceneId || f.scriptLineId);
+              const visual = isVisualFinding(f.ruleCode);
+              const hasAnchor = !visual && !!(f.sceneId || f.scriptLineId);
+              const panelBadge = f.panelId
+                ? (locatePanelLabel?.(f.panelId) ??
+                  t('artworkReview.checks.panel', { number: `#${f.panelId.slice(0, 8)}` }))
+                : null;
               return (
                 <li
                   key={f.id}
-                  className={`rounded-lg border border-l-2 border-stone-200/80 bg-white p-3 ${
+                  data-panel-id={f.panelId ?? undefined}
+                  className={`rounded-lg border border-l-2 border-studio-line-soft/80 bg-studio-paper-pure p-3 ${
                     isAiFinding(f.ruleCode) ? 'border-l-violet-500' : 'border-l-amber-500'
                   }`}
                 >
                   <div className='flex items-start justify-between gap-2'>
-                    <span className='font-mono text-xs text-stone-500'>{f.ruleCode}</span>
+                    <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
                     <span
                       className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${
                         SEVERITY_BADGE[severity] ?? SEVERITY_BADGE.Info
@@ -187,23 +228,31 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                       {t(`scriptReview.severity.${severity}`, severity)}
                     </span>
                   </div>
-                  <p className='mt-1 text-sm leading-relaxed text-stone-800'>{f.message}</p>
+                  <p className='mt-1 text-sm leading-relaxed text-studio-ink'>{f.message}</p>
                   {f.evidence && (
-                    <p className='mt-1 border-l-2 border-stone-200 pl-2 text-xs italic text-stone-600'>
+                    <p className='mt-1 border-l-2 border-studio-line-soft pl-2 text-xs italic text-studio-ink-muted'>
                       {f.evidence}
+                    </p>
+                  )}
+                  {panelBadge && (
+                    <p
+                      data-panel-id={f.panelId ?? undefined}
+                      className='mt-1 font-mono text-xs text-stone-600'
+                    >
+                      {panelBadge}
                     </p>
                   )}
                   {hasAnchor && (
                     <button
                       type='button'
                       onClick={() => onSelectAnchor(anchorKey(f.sceneId, f.scriptLineId))}
-                      className='mt-1 font-mono text-xs text-stone-600 hover:text-orange-700 hover:underline'
+                      className='mt-1 font-mono text-xs text-studio-ink-muted hover:text-orange-700 hover:underline'
                     >
                       {locateLabel(f.sceneId, f.scriptLineId)}
                     </button>
                   )}
                   {String(f.status) !== 'Open' && (
-                    <p className='mt-1 text-xs text-stone-500'>
+                    <p className='mt-1 text-xs text-studio-ink-subtle'>
                       {t(`scriptReview.findingStatus.${String(f.status)}`, String(f.status))}
                       {f.triageNote ? ` · ${f.triageNote}` : ''}
                     </p>
@@ -215,7 +264,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                         <button
                           type='button'
                           onClick={() => onFindingToComment(f)}
-                          className='inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-800 hover:bg-orange-100'
+                          className='inline-flex items-center gap-1 rounded-full border border-orange-200 bg-studio-accent-soft px-2.5 py-0.5 text-xs font-semibold text-orange-800 hover:bg-orange-100'
                         >
                           <MessageSquarePlus className='h-3.5 w-3.5' aria-hidden='true' />
                           {t('scriptReview.checks.toComment')}
@@ -225,29 +274,29 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                         <button
                           type='button'
                           onClick={() => onTriage(f, 'Confirmed')}
-                          className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                          className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                         >
                           {t('scriptReview.checks.confirm')}
                         </button>
                       )}
                       <button
                         type='button'
-                        onClick={() => onTriage(f, 'Rejected')}
-                        className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                        onClick={() => setNoteFor({ id: f.id, decision: 'Rejected' })}
+                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                       >
                         {t('scriptReview.checks.notAnIssue')}
                       </button>
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'Ignored' })}
-                        className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                       >
                         {t('scriptReview.checks.ignore')}
                       </button>
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'NeedsClarification' })}
-                        className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                       >
                         {t('scriptReview.checks.clarify')}
                       </button>
@@ -259,12 +308,16 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                       label={
                         noteFor.decision === 'Ignored'
                           ? t('scriptReview.checks.ignoreReason')
-                          : t('scriptReview.checks.clarifyQuestion')
+                          : noteFor.decision === 'Rejected'
+                            ? t('scriptReview.checks.rejectReason')
+                            : t('scriptReview.checks.clarifyQuestion')
                       }
                       confirmLabel={
                         noteFor.decision === 'Ignored'
                           ? t('scriptReview.checks.ignore')
-                          : t('scriptReview.checks.clarify')
+                          : noteFor.decision === 'Rejected'
+                            ? t('scriptReview.checks.notAnIssue')
+                            : t('scriptReview.checks.clarify')
                       }
                       onCancel={() => setNoteFor(null)}
                       onConfirm={(note) => {
@@ -282,10 +335,10 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
 
       {/* Cổng canon: Producer đóng băng kịch bản sau khi đã duyệt và qua Bible Gate (CF2 bước 7) */}
       <section>
-        <h3 className='text-sm font-semibold text-stone-800'>
+        <h3 className='text-sm font-semibold text-studio-ink'>
           {t('scriptReview.checks.canonTitle')}
         </h3>
-        <p className='mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-stone-700'>
+        <p className='mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-studio-ink-muted'>
           {isFrozen ? (
             <Lock className='h-3.5 w-3.5' aria-hidden='true' />
           ) : (
@@ -293,16 +346,8 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
           )}
           {isFrozen ? t('scriptReview.checks.frozen') : t('scriptReview.checks.notFrozen')}
         </p>
-        {isFrozen && chapter.scriptContentHash && (
-          <p
-            className='mt-1 truncate font-mono text-xs text-stone-500'
-            title={chapter.scriptContentHash}
-          >
-            SHA-256 {chapter.scriptContentHash}
-          </p>
-        )}
 
-        {isProducer && !isFrozen && (
+        {isProducer && onFreeze && !isFrozen && (
           <div className='mt-2'>
             {openComments !== undefined && openComments > 0 && (
               <p
@@ -318,7 +363,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                 type='button'
                 disabled={!!freezeBlocked || busy === 'freeze'}
                 onClick={onFreeze}
-                className='inline-flex items-center gap-1 rounded-full bg-[#EA580C] px-3 py-1 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:opacity-50'
+                className='inline-flex items-center gap-1 rounded-full bg-studio-accent-hover px-3 py-1 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark disabled:cursor-not-allowed disabled:opacity-50'
               >
                 <Lock className='h-3.5 w-3.5' aria-hidden='true' />
                 {t('scriptReview.checks.freeze')}

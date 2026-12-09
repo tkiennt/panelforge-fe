@@ -103,6 +103,15 @@ export interface TextStyleDto {
   /** Chóp đuôi bóng: px trang tính từ góc trên-trái của bóng (có thể âm). null = đuôi mặc định. */
   tailX?: number | null;
   tailY?: number | null;
+  /** Plan 14 §3.1: dáng chữ SFX (BE TextStyle). null = chữ thẳng; công thức ở lib/lettering/sfxWarp. */
+  warp?: 'none' | 'arc' | 'arch' | 'wave' | 'bulge' | 'flag' | 'rise' | null;
+  warpAmount?: number | null; // -1..1
+  skew?: number | null; // -30..30 độ
+  outerStrokeColor?: string | null; // viền ngoài thứ hai
+  outerStrokeWidth?: number | null; // 0..16px
+  textOpacity?: number | null; // 0..1, 0 + viền = chữ rỗng ruột
+  letterSpacing?: number | null; // -0.1..0.5 em
+  taper?: number | null; // -1..1
 }
 
 export interface PageSnapshotDto {
@@ -193,7 +202,8 @@ function extractError(error: any, defaultMsg: string): any {
   }
   const err: any = new Error(msg);
   // BR-12: chương đã duyệt/phát hành chỉ đọc cũng là 409 nhưng không phải xung đột phiên bản
-  const readOnly = data?.code === 'CHAPTER_READ_ONLY';
+  // BC-03: trang đã duyệt (PAGE_APPROVED) cũng là 409 nhưng phải mở lại trang, tải lại không giải quyết được
+  const readOnly = data?.code === 'CHAPTER_READ_ONLY' || data?.code === 'PAGE_APPROVED';
   err.conflict =
     data?.conflict ||
     (error.response?.status === 409 && !readOnly ? 'ELEMENT_VERSION_CONFLICT' : undefined);
@@ -251,6 +261,14 @@ export const elementService = {
         elements: [],
       };
     }
+  },
+
+  /** Như getPageSnapshot nhưng để lỗi đi ra ngoài (không trả snapshot rỗng giả). */
+  fetchPageSnapshot: async (pageId: string): Promise<PageSnapshotDto> => {
+    const response = await axiosClient.get(`/pages/${toValidPageGuid(pageId)}/elements`, {
+      params: { includeRemoved: false },
+    });
+    return response.data;
   },
 
   addElement: async (pageId: string, request: AddElementRequest): Promise<AddElementResponse> => {

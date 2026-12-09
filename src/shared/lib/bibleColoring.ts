@@ -68,20 +68,20 @@ export const BIBLE_STATUS_STYLES: Record<
   undefined_no_artwork: {
     status: 'undefined_no_artwork',
     textColor: '#c2410c', // Orange-700
-    bg: 'bg-orange-50',
+    bg: 'bg-studio-accent-soft',
     text: 'text-orange-800',
-    border: 'border-orange-300',
-    badge: 'bg-orange-100 text-orange-800 border-orange-300',
+    border: 'border-studio-accent-border',
+    badge: 'bg-orange-100 text-orange-800 border-studio-accent-border',
     dot: 'bg-orange-500',
     label: 'Chưa định nghĩa, chưa có artwork',
   },
   crowd: {
     status: 'crowd',
     textColor: '#78716c', // Stone-500 (Nhạt)
-    bg: 'bg-stone-100',
-    text: 'text-stone-600',
-    border: 'border-stone-200',
-    badge: 'bg-stone-100 text-stone-600 border-stone-200',
+    bg: 'bg-studio-hover',
+    text: 'text-studio-ink-muted',
+    border: 'border-studio-line-soft',
+    badge: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
     dot: 'bg-stone-400',
     label: 'Quần chúng',
   },
@@ -163,4 +163,17 @@ export function getCharacterStatusTone(
 
   // 3. Mặc định: Chưa có trong Series Bible và chưa có artwork
   return 'undefined_no_artwork';
+}
+
+// Backend serialises BibleCategory either as its name or its numeric enum value.
+export function mapBibleCategory(cat: string | number): 'character' | 'location' | 'lore' {
+  if (typeof cat === 'string') {
+    const s = cat.toLowerCase();
+    if (s.includes('char')) return 'character';
+    if (s.includes('loc')) return 'location';
+    return 'lore';
+  }
+  if (cat === 0 || cat === 1) return 'character';
+  if (cat === 2) return 'location';
+  return 'lore';
 }

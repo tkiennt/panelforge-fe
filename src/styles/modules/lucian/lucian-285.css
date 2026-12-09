@@ -45,7 +45,7 @@
 .u285-hd-title span.u285-ct {
   padding: 1.5px 7px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   border: 1px solid var(--u285-border);
   font-size: 11px;
   font-weight: 700;
@@ -65,7 +65,7 @@
 }
 
 .u285-fm:focus-within {
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   border-color: var(--u285-accent);
   box-shadow: 0 0 0 1px var(--u285-accent);
 }
@@ -98,7 +98,7 @@
   padding: 0 10px;
   border: 1px solid var(--u285-border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   color: var(--u285-ink);
   font: inherit;
   font-size: 11px;
@@ -279,7 +279,7 @@
   padding: 0 8px;
   border: 1px solid var(--u285-border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   color: var(--u285-ink);
   font: inherit;
   font-size: 10px;
@@ -329,14 +329,14 @@
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  background: #fcfbf8;
+  background: var(--studio-paper-card);
   border: 1px solid #e7e7e7;
   border-radius: 20px;
   box-shadow:
     0 20px 45px -10px rgba(0, 0, 0, 0.24),
     0 0 0 1px rgba(0, 0, 0, 0.04);
   overflow: hidden;
-  color: #171717;
+  color: var(--studio-ink);
   animation: u285-zoom-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -346,7 +346,7 @@
   padding: 0 12px;
   border: 1px solid var(--u285-border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   color: var(--u285-ink);
   font: inherit;
   font-size: 12px;
@@ -375,39 +375,39 @@
 }
 
 .u285-role-badge.writer {
-  background: #ecfdf5;
+  background: var(--color-emerald-50, #ecfdf5);
   color: #047857;
-  border-color: #a7f3d0;
+  border-color: var(--color-emerald-200, #a7f3d0);
 }
 
 .u285-role-badge.artist {
-  background: #eff6ff;
+  background: var(--color-blue-50, #eff6ff);
   color: #1d4ed8;
-  border-color: #bfdbfe;
+  border-color: var(--color-blue-200, #bfdbfe);
 }
 
 .u285-role-badge.letterer {
-  background: #fdf2f8;
+  background: var(--color-pink-50, #fdf2f8);
   color: #be185d;
-  border-color: #fbcfe8;
+  border-color: var(--color-pink-200, #fbcfe8);
 }
 
 .u285-role-badge.editor {
-  background: #fef3c7;
+  background: var(--color-amber-100, #fef3c7);
   color: #b45309;
-  border-color: #fde68a;
+  border-color: var(--color-amber-200, #fde68a);
 }
 
 .u285-role-badge.publisher {
-  background: #f5f3ff;
+  background: var(--color-violet-50, #f5f3ff);
   color: #6d28d9;
-  border-color: #ddd6fe;
+  border-color: var(--color-violet-200, #ddd6fe);
 }
 
 .u285-role-badge.producer {
-  background: #fffbeb;
+  background: var(--color-amber-50, #fffbeb);
   color: #d97706;
-  border-color: #fde68a;
+  border-color: var(--color-amber-200, #fde68a);
 }
 
 @keyframes u285-fade-in {
@@ -489,3 +489,11 @@ select.u285-rb {
   cursor: default;
   color: var(--u285-ink-subtle);
 }
+
+/* Dark mode: nền/viền lấy biến màu Tailwind đã được tối hoá ở studio-tokens.css; chữ sáng lên để đủ tương phản. */
+:root[data-theme='dark'] .u285-role-badge.writer { color: #6ee7b7; }
+:root[data-theme='dark'] .u285-role-badge.artist { color: #93c5fd; }
+:root[data-theme='dark'] .u285-role-badge.letterer { color: #f9a8d4; }
+:root[data-theme='dark'] .u285-role-badge.editor { color: #fcd34d; }
+:root[data-theme='dark'] .u285-role-badge.publisher { color: #c4b5fd; }
+:root[data-theme='dark'] .u285-role-badge.producer { color: #fcd34d; }

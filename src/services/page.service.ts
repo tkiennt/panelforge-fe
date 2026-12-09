@@ -32,28 +32,16 @@ export interface PageDto {
   isContentReady?: boolean;
   contentReadyAt?: string | null;
   contentReadyById?: string | null;
+  /** Cờ AI theo trang: ảnh AI ở bước "điểm ảnh vào bản cuối" (luật 4, TASK-425.7). */
+  hasAiInFinal?: boolean;
+  /** Dấu "AI chưa sửa": version hiện hành của một khung/bước là ảnh AI dùng nguyên. */
+  hasUneditedAi?: boolean;
 }
 
 export interface ReorderPageRequest {
   newPageNumber: number;
 }
 
-export interface AutoAssignScriptLinesRequest {
-  sceneId: string;
-  dryRun?: boolean;
-}
-
-export interface PanelLineGroup {
-  panelId: string;
-  scriptLineIds: string[];
-}
-
-export interface AutoAssignScriptLinesResult {
-  assignments: PanelLineGroup[];
-  unassignedLineIds: string[];
-  missingPanels: number;
-  applied: boolean;
-}
 export interface PageDetailDto {
   id: string;
   chapterId: string;
@@ -68,6 +56,10 @@ export interface PageDetailDto {
   isContentReady?: boolean;
   contentReadyAt?: string | null;
   contentReadyById?: string | null;
+  /** Cờ AI theo trang: ảnh AI ở bước "điểm ảnh vào bản cuối" (luật 4, TASK-425.7). */
+  hasAiInFinal?: boolean;
+  /** Dấu "AI chưa sửa": version hiện hành của một khung/bước là ảnh AI dùng nguyên. */
+  hasUneditedAi?: boolean;
 }
 
 async function parseErrorResponse(error: any, defaultMsg: string): Promise<string> {
@@ -125,6 +117,15 @@ export const pageService = {
       console.warn('pageService.getPagesByChapter fallback:', error.message);
       return [];
     }
+  },
+
+  /**
+   * Lấy danh sách trang thật của chương không nuốt lỗi và không dùng MOCK_PAGES.
+   */
+  fetchPagesByChapter: async (chapterId: string): Promise<PageDto[]> => {
+    const validChapterId = toValidChapterGuid(chapterId);
+    const response = await axiosClient.get(`/chapters/${validChapterId}/pages`);
+    return response.data || [];
   },
 
   getPageById: async (pageId: string): Promise<PageDetailDto> => {
@@ -232,24 +233,6 @@ export const pageService = {
     }
   },
 
-  /**
-   * Tự động phân bổ kịch bản vào Panel của trang (BE 2026-11-03).
-   * POST /api/pages/{pageId}/script-lines/auto-assign
-   */
-  autoAssignScriptLines: async (
-    pageId: string,
-    body: AutoAssignScriptLinesRequest,
-  ): Promise<AutoAssignScriptLinesResult> => {
-    try {
-      const response = await axiosClient.post(
-        `/pages/${toValidPageGuid(pageId)}/script-lines/auto-assign`,
-        body,
-      );
-      return response.data;
-    } catch (error) {
-      throw await toPageError(error, translate('errors.services.page.autoAssignScriptLinesFailed'));
-    }
-  },
   reorderPage: async (pageId: string, newPageNumber: number): Promise<PageDto> => {
     const validPageId = toValidPageGuid(pageId);
     try {

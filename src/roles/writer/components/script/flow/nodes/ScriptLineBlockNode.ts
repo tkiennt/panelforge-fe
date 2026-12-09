@@ -127,6 +127,19 @@ export const ScriptLineBlockNode = Node.create({
         renderHTML: (a) =>
           a.castRevisions ? { 'data-cast-revisions': JSON.stringify(a.castRevisions) } : {},
       },
+      /** Gợi ý SFX của Writer trên dòng sfx: { entryId, fontFamily, sizeLevel } (TASK-14.11) */
+      sfx: {
+        default: null,
+        parseHTML: (e) => {
+          const raw = e.getAttribute('data-sfx');
+          try {
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        },
+        renderHTML: (a) => (a.sfx ? { 'data-sfx': JSON.stringify(a.sfx) } : {}),
+      },
     };
   },
 
@@ -364,6 +377,28 @@ export function actionToCharacterAndDialogue(editor: Editor, name: string): bool
   editor.view.dispatch(tr);
 
   return applyMove(editor, onEnter('character'));
+}
+
+/** Từ khoá trước ":" là nhãn loại dòng, không phải tên nhân vật. */
+const LABEL_KEYWORDS: Record<string, 'sfx' | 'action'> = { SFX: 'sfx', CAPTION: 'action' };
+
+export function labelKeywordElement(text: string): 'sfx' | 'action' | null {
+  return LABEL_KEYWORDS[text.replace(/:+$/, '').trim().toUpperCase()] ?? null;
+}
+
+/**
+ * Khi gõ "SFX:" / "CAPTION:" trên dòng Hành động: đổi dòng sang loại đó và xoá từ khoá
+ * (nhãn đã vẽ bằng decoration), thay vì hiểu nhầm là tên nhân vật rồi sang dòng Thoại.
+ */
+export function actionToLabeledLine(editor: Editor, el: 'sfx' | 'action'): boolean {
+  const line = currentLine(editor.state);
+  if (!line || line.el !== 'action') return false;
+  const start = line.pos + 1;
+  let tr = editor.state.tr.setNodeMarkup(line.pos, undefined, { ...line.node.attrs, el });
+  tr = tr.delete(start, start + line.node.content.size);
+  tr = tr.setSelection(TextSelection.create(tr.doc, start));
+  editor.view.dispatch(tr);
+  return true;
 }
 
 // ───────────────────────── tự dựng lại khung Trang / Panel ─────────────────────────
@@ -629,6 +664,8 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
             // Đang ở dòng Hành động (action) mà gõ tên nhân vật rồi gõ ":"
             if (line.el === 'action') {
               const typed = line.node.textContent.trim();
+              const labelEl = labelKeywordElement(typed);
+              if (labelEl) return actionToLabeledLine(editor, labelEl);
               if (isValidCharacterNameInput(typed)) {
                 return actionToCharacterAndDialogue(editor, typed);
               }

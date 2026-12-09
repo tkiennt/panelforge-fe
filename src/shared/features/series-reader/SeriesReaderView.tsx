@@ -4,7 +4,6 @@ import {
   BookOpen,
   ImageOff,
   Layers,
-  Loader2,
   MapPin,
   MessageSquare,
   PanelLeftClose,
@@ -31,8 +30,11 @@ import {
   EmptyState,
   StatusBadge,
   Tabs,
+  Spinner,
 } from '@/shared/ui';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import {
+  findPanelAtPoint,
   getReadablePageStages,
   useChapterPagesLoader,
   type LoadedReaderPage,
@@ -46,6 +48,8 @@ import { ReworkFromCommentModal } from './ReworkFromCommentModal';
 
 export interface SeriesReaderViewProps {
   workspaceRole?: string;
+  /** Q6 (plan 17): Artist, Letterer chỉ đọc chương đã duyệt (ChapterApproved, đã phát hành). */
+  approvedOnly?: boolean;
   onShowToast: (title: string, desc: string) => void;
 }
 
@@ -59,8 +63,11 @@ const PIN_COLOR_CLASS: Record<PageCommentStatus, string> = {
   ConvertedToRework: 'bg-rose-600 text-white border-white',
 };
 
+const APPROVED_CHAPTER_STATUSES = new Set(['ChapterApproved', 'HandedOffAndPublished']);
+
 export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   workspaceRole,
+  approvedOnly = false,
   onShowToast,
 }) => {
   const { workspaceId = '', seriesId = '' } = useParams<{
@@ -107,7 +114,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     return () => mq.removeEventListener('change', onChange);
   }, []);
   const openCommentPanel = () => {
-    if (!isWide) setDrawerOpen(true);
+    if (canViewComments && !isWide) setDrawerOpen(true);
   };
   const [commentStatusFilter, setCommentStatusFilter] = useState<PageCommentStatus>('Open');
   const [commentScopeFilter, setCommentScopeFilter] = useState<CommentScopeFilter>('series');
@@ -138,6 +145,15 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   const [reopenChapterReason, setReopenChapterReason] = useState('');
   const [reopenChapterBusy, setReopenChapterBusy] = useState(false);
 
+  // Selected panel (in-place highlight + comment target) & hover preview
+  const [selectedPanel, setSelectedPanel] = useState<{
+    pageId: string;
+    panelId: string;
+  } | null>(null);
+  const [hoveredPanel, setHoveredPanel] = useState<{ pageId: string; panelId: string } | null>(
+    null,
+  );
+
   const { chapterDataMap, loadChapter, refreshTaskGrid } = useChapterPagesLoader(selectedStageId);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -150,8 +166,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   tRef.current = t;
   const initialChapterParamRef = useRef(initialChapterParam);
   const initialPageParamRef = useRef(initialPageParam);
-  const searchParamsRef = useRef(searchParams);
-  searchParamsRef.current = searchParams;
+  const lastRenderedSearchRef = useRef(searchParams.toString());
+  const searchParamsRef = useRef(new URLSearchParams(searchParams));
+  const currentSearchStr = searchParams.toString();
+  if (currentSearchStr !== lastRenderedSearchRef.current) {
+    lastRenderedSearchRef.current = currentSearchStr;
+    searchParamsRef.current = new URLSearchParams(searchParams);
+  }
   const setSearchParamsRef = useRef(setSearchParams);
   setSearchParamsRef.current = setSearchParams;
 
@@ -173,9 +194,9 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       ]);
 
       setSeries(seriesRes);
-      const sortedChapters = [...(chaptersRes?.items ?? [])].sort(
-        (a, b) => a.chapterNumber - b.chapterNumber,
-      );
+      const sortedChapters = (chaptersRes?.items ?? [])
+        .filter((c) => !approvedOnly || APPROVED_CHAPTER_STATUSES.has(c.status ?? ''))
+        .sort((a, b) => a.chapterNumber - b.chapterNumber);
       setChapters(sortedChapters);
       setComments(commentsRes);
 
@@ -215,16 +236,33 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [seriesId, workspaceId, loadChapter, canViewComments]);
+  }, [seriesId, workspaceId, loadChapter, canViewComments, approvedOnly]);
 
   useEffect(() => {
     void loadInitialData();
   }, [loadInitialData]);
 
-  // Keyboard shortcut: C toggles pin mode when not typing
+  const clearSelectedPanel = useCallback(() => {
+    setSelectedPanel(null);
+    setDraftTarget((prev) =>
+      prev?.panelId != null ? { ...prev, panelId: null, panelNumber: null } : prev,
+    );
+  }, []);
+
+  // Keyboard shortcut: C toggles pin mode when not typing; Esc exits pin mode or clears selected panel
+  const hasOpenModal = Boolean(reworkComment || reopenChapterTarget);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (hasOpenModal) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape') {
+        if (pinMode) {
+          setPinMode(false);
+        } else if (selectedPanel) {
+          clearSelectedPanel();
+        }
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -235,16 +273,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       ) {
         return;
       }
-      if (e.key === 'c' || e.key === 'C') {
+      if (canViewComments && (e.key === 'c' || e.key === 'C')) {
         e.preventDefault();
         setPinMode((prev) => !prev);
-      } else if (e.key === 'Escape' && pinMode) {
-        setPinMode(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pinMode]);
+  }, [pinMode, selectedPanel, hasOpenModal, clearSelectedPanel, canViewComments]);
 
   const chaptersById = useMemo(
     () => Object.fromEntries(chapters.map((c) => [c.id, c])),
@@ -397,11 +433,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   const handleJumpToChapter = (chap: ChapterDto) => {
     setActiveChapterId(chap.id);
+    setSelectedPanel(null);
     setDraftTarget({
       chapterId: chap.id,
       chapterNumber: chap.chapterNumber,
       pageId: null,
       pageNumber: null,
+      panelId: null,
+      panelNumber: null,
       assetReferenceId: null,
       pinX: null,
       pinY: null,
@@ -420,12 +459,48 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     chap: ChapterDto,
     loadedPage: LoadedReaderPage,
   ) => {
-    if (!pinMode) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const pinX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const pinY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
 
+    // Chế độ Thêm góp ý (phím C) luôn ưu tiên ghim góp ý; không chọn panel
+    if (pinMode) {
+      setSelectedPanel(null);
+      setActiveChapterId(chap.id);
+      setActivePageId(loadedPage.page.id);
+      setDraftTarget({
+        chapterId: chap.id,
+        chapterNumber: chap.chapterNumber,
+        pageId: loadedPage.page.id,
+        pageNumber: loadedPage.page.pageNumber,
+        panelId: null,
+        panelNumber: null,
+        assetReferenceId: loadedPage.assetReferenceId,
+        pinX: Number(nx.toFixed(4)),
+        pinY: Number(ny.toFixed(4)),
+      });
+      openCommentPanel();
+      setTimeout(() => textareaRef.current?.focus(), 60);
+      return;
+    }
+
+    const hasVisual = Boolean(
+      loadedPage.imageUrl || Object.keys(loadedPage.panelImageUrls).length > 0,
+    );
+    if (!hasVisual || loadedPage.panels.length === 0) return;
+    const pageW = loadedPage.page.widthPx > 0 ? loadedPage.page.widthPx : 1200;
+    const pageH = loadedPage.page.heightPx > 0 ? loadedPage.page.heightPx : 1800;
+    const hitPanel = findPanelAtPoint(loadedPage.panels, nx, ny, pageW, pageH);
+    if (!hitPanel) return;
+
+    // Bấm lại panel đang chọn -> bỏ chọn
+    if (selectedPanel?.pageId === loadedPage.page.id && selectedPanel.panelId === hitPanel.id) {
+      clearSelectedPanel();
+      return;
+    }
+
+    setSelectedPanel({ pageId: loadedPage.page.id, panelId: hitPanel.id });
     setActiveChapterId(chap.id);
     setActivePageId(loadedPage.page.id);
     setDraftTarget({
@@ -433,12 +508,37 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       chapterNumber: chap.chapterNumber,
       pageId: loadedPage.page.id,
       pageNumber: loadedPage.page.pageNumber,
-      assetReferenceId: loadedPage.assetReferenceId,
-      pinX: Number(pinX.toFixed(4)),
-      pinY: Number(pinY.toFixed(4)),
+      panelId: hitPanel.id,
+      panelNumber: hitPanel.panelNumber,
+      assetReferenceId: loadedPage.panelArtworks[hitPanel.id]?.id ?? loadedPage.assetReferenceId,
+      pinX: null,
+      pinY: null,
     });
-    openCommentPanel();
-    setTimeout(() => textareaRef.current?.focus(), 60);
+  };
+
+  const handlePageImageMouseMove = (
+    e: React.MouseEvent<HTMLDivElement>,
+    loadedPage: LoadedReaderPage,
+  ) => {
+    const hasVisual = Boolean(
+      loadedPage.imageUrl || Object.keys(loadedPage.panelImageUrls).length > 0,
+    );
+    if (pinMode || !hasVisual || loadedPage.panels.length === 0) {
+      setHoveredPanel((prev) => (prev?.pageId === loadedPage.page.id ? null : prev));
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    const pageW = loadedPage.page.widthPx > 0 ? loadedPage.page.widthPx : 1200;
+    const pageH = loadedPage.page.heightPx > 0 ? loadedPage.page.heightPx : 1800;
+    const hit = findPanelAtPoint(loadedPage.panels, nx, ny, pageW, pageH);
+    setHoveredPanel((prev) => {
+      if (!hit) return prev?.pageId === loadedPage.page.id ? null : prev;
+      if (prev?.pageId === loadedPage.page.id && prev.panelId === hit.id) return prev;
+      return { pageId: loadedPage.page.id, panelId: hit.id };
+    });
   };
 
   const handleSelectComment = (comment: PageCommentDto) => {
@@ -467,6 +567,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     try {
       const created = await pageCommentService.create(draftTarget.chapterId, {
         pageId: draftTarget.pageId,
+        panelId: draftTarget.panelId ?? null,
         assetReferenceId: draftTarget.assetReferenceId,
         pinX: draftTarget.pinX,
         pinY: draftTarget.pinY,
@@ -614,7 +715,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     onScopeFilterChange: setCommentScopeFilter,
     onSelectComment: handleSelectComment,
     onDraftMessageChange: setDraftMessage,
-    onClearPin: () => setDraftTarget((prev) => (prev ? { ...prev, pinX: null, pinY: null } : null)),
+    onClearPin: () => {
+      setSelectedPanel(null);
+      setDraftTarget((prev) =>
+        prev ? { ...prev, pinX: null, pinY: null, panelId: null, panelNumber: null } : null,
+      );
+    },
     onSubmitComment: handleSubmitComment,
     onResolveComment: handleResolveComment,
     onReopenComment: handleReopenComment,
@@ -627,7 +733,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   return (
     <div
-      className='w-full h-screen overflow-hidden bg-[#FAF9F5] font-sans text-stone-900 flex flex-col'
+      className='w-full h-screen overflow-hidden bg-studio-paper-warm font-sans text-studio-ink flex flex-col'
       data-testid='series-reader-view'
     >
       <ProducerSharedHeader
@@ -638,39 +744,42 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         seriesFormat={series?.format}
         subtitle={t('seriesReader.headerSubtitle')}
         actionCta={
-          <div className='flex items-center gap-2'>
-            <Button
-              variant={pinMode ? 'primary' : 'secondary'}
-              size='sm'
-              leadingIcon={<MapPin aria-hidden='true' />}
-              onClick={() => setPinMode((prev) => !prev)}
-              data-testid='series-reader-pin-mode-btn'
-            >
-              {pinMode
-                ? t('seriesReader.toolbar.pinModeActive')
-                : t('seriesReader.toolbar.addCommentMode')}
-            </Button>
-            <Button
-              variant='secondary'
-              size='sm'
-              leadingIcon={<MessageSquare aria-hidden='true' />}
-              className='xl:hidden'
-              onClick={() => setDrawerOpen(true)}
-              data-testid='series-reader-open-drawer-btn'
-            >
-              {t('seriesReader.toolbar.commentsBtn', { count: totalOpenComments })}
-            </Button>
-          </div>
+          // Artist, Letterer (Q6) chỉ đọc: PageCommentsController trả 403 nên không mở góp ý.
+          canViewComments && (
+            <div className='flex items-center gap-2'>
+              <Button
+                variant={pinMode ? 'primary' : 'secondary'}
+                size='sm'
+                leadingIcon={<MapPin aria-hidden='true' />}
+                onClick={() => setPinMode((prev) => !prev)}
+                data-testid='series-reader-pin-mode-btn'
+              >
+                {pinMode
+                  ? t('seriesReader.toolbar.pinModeActive')
+                  : t('seriesReader.toolbar.addCommentMode')}
+              </Button>
+              <Button
+                variant='secondary'
+                size='sm'
+                leadingIcon={<MessageSquare aria-hidden='true' />}
+                className='xl:hidden'
+                onClick={() => setDrawerOpen(true)}
+                data-testid='series-reader-open-drawer-btn'
+              >
+                {t('seriesReader.toolbar.commentsBtn', { count: totalOpenComments })}
+              </Button>
+            </div>
+          )
         }
       />
 
       {!loading && !loadError && availableStages.length > 0 && (
         <div
           data-testid='series-reader-stage-bar'
-          className='w-full bg-white border-b border-stone-200 px-4 sm:px-6 lg:px-8 shrink-0'
+          className='w-full bg-studio-paper-pure border-b border-studio-line-soft px-4 sm:px-6 lg:px-8 shrink-0'
         >
           <div className='max-w-[1640px] mx-auto flex items-center gap-3'>
-            <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 shrink-0'>
+            <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-subtle shrink-0'>
               <Layers className='w-3.5 h-3.5' aria-hidden='true' />
               <span>{t('seriesReader.stageSelector.label')}</span>
             </span>
@@ -686,8 +795,8 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       )}
 
       {loading ? (
-        <div className='flex flex-1 items-center justify-center py-24 text-stone-500'>
-          <Loader2 className='w-6 h-6 animate-spin' aria-hidden='true' />
+        <div className='flex flex-1 items-center justify-center py-24 text-studio-ink-subtle'>
+          <Spinner size='lg' tone='current' />
         </div>
       ) : loadError ? (
         <div className='max-w-xl mx-auto p-6 w-full'>
@@ -698,13 +807,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           {/* Left Column: Table of Contents (~240px, collapsible) */}
           <aside
             data-testid='series-reader-toc'
-            className={`shrink-0 border-r border-stone-200 bg-white flex flex-col transition-all ${
+            className={`shrink-0 border-r border-studio-line-soft bg-studio-paper-pure flex flex-col transition-all ${
               tocCollapsed ? 'w-12' : 'w-[240px]'
             }`}
           >
-            <div className='p-2.5 border-b border-stone-200 flex items-center justify-between gap-2'>
+            <div className='p-2.5 border-b border-studio-line-soft flex items-center justify-between gap-2'>
               {!tocCollapsed && (
-                <span className='text-xs font-bold uppercase tracking-wider text-stone-700 truncate'>
+                <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-muted truncate'>
                   {t('seriesReader.toc.title')}
                 </span>
               )}
@@ -714,7 +823,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                 aria-label={
                   tocCollapsed ? t('seriesReader.toc.expand') : t('seriesReader.toc.collapse')
                 }
-                className='p-1 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 cursor-pointer'
+                className='p-1 rounded-lg text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink cursor-pointer'
               >
                 {tocCollapsed ? (
                   <PanelLeftOpen className='w-4 h-4' aria-hidden='true' />
@@ -726,12 +835,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
             {!tocCollapsed && (
               <>
-                <div className='p-2.5 border-b border-stone-100 space-y-2 bg-[#FAF9F5]'>
+                <div className='p-2.5 border-b border-studio-line-soft space-y-2 bg-studio-paper-warm'>
                   <select
                     aria-label={t('seriesReader.toc.statusFilterLabel')}
                     value={chapterStatusFilter}
                     onChange={(e) => setChapterStatusFilter(e.target.value)}
-                    className='w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-800 focus:border-orange-500 focus:outline-none'
+                    className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink focus:border-orange-500 focus:outline-none'
                   >
                     <option value='ALL'>{t('seriesReader.toc.allStatuses')}</option>
                     <option value='PreProduction'>
@@ -744,7 +853,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     </option>
                   </select>
 
-                  <label className='flex items-center gap-2 text-xs text-stone-600 cursor-pointer select-none'>
+                  <label className='flex items-center gap-2 text-xs text-studio-ink-muted cursor-pointer select-none'>
                     <input
                       type='checkbox'
                       checked={showEmptyChapters}
@@ -760,7 +869,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                   className='flex-1 overflow-y-auto p-2 space-y-1'
                 >
                   {visibleChapters.length === 0 ? (
-                    <p className='p-3 text-xs text-stone-500 text-center'>
+                    <p className='p-3 text-xs text-studio-ink-subtle text-center'>
                       {t('seriesReader.toc.empty')}
                     </p>
                   ) : (
@@ -775,8 +884,8 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                           onClick={() => handleJumpToChapter(chap)}
                           className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
                             isActive
-                              ? 'bg-orange-50 border-orange-300 text-stone-900'
-                              : 'bg-white border-transparent hover:bg-stone-50 hover:border-stone-200 text-stone-800'
+                              ? 'bg-studio-accent-soft border-studio-accent-border text-studio-ink'
+                              : 'bg-studio-paper-pure border-transparent hover:bg-studio-paper-warm hover:border-studio-line-soft text-studio-ink'
                           }`}
                         >
                           <div className='flex items-center justify-between gap-1.5'>
@@ -786,11 +895,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                             {openCount > 0 && <CountChip>{openCount}</CountChip>}
                           </div>
                           {chap.title && (
-                            <div className='text-xs text-stone-600 truncate'>{chap.title}</div>
+                            <div className='text-xs text-studio-ink-muted truncate'>
+                              {chap.title}
+                            </div>
                           )}
                           <div className='flex items-center justify-between gap-1'>
                             <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
-                            <span className='text-xs font-mono text-stone-500'>
+                            <span className='text-xs font-mono text-studio-ink-subtle'>
                               {t('seriesReader.toc.pagesCount', { count: chap.pagesCount })}
                             </span>
                           </div>
@@ -806,7 +917,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           {/* Center: Continuous Vertical Reader */}
           <main
             data-testid='series-reader-canvas'
-            className='flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-6 space-y-10 bg-stone-100/70'
+            className='flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-6 space-y-10 bg-studio-hover/70'
           >
             {visibleChapters.length === 0 ? (
               <div className='max-w-lg mx-auto py-16'>
@@ -830,10 +941,10 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     className='max-w-[900px] mx-auto space-y-4'
                   >
                     {/* Chapter Section Header */}
-                    <div className='sticky top-0 z-10 bg-white/95 backdrop-blur-md border border-stone-200 rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
+                    <div className='sticky top-0 z-10 bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
                       <div className='flex items-center gap-2.5 min-w-0'>
                         <BookOpen className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
-                        <h3 className='text-sm font-bold text-stone-900 truncate'>
+                        <h3 className='text-sm font-bold text-studio-ink truncate'>
                           {t('seriesReader.chapterSectionTitle', {
                             number: chap.chapterNumber,
                             title: chap.title || t('seriesReader.untitledChapter'),
@@ -859,23 +970,54 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
                     {/* Chapter Pages */}
                     {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
-                      <div className='bg-white border border-stone-200 rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-stone-500'>
-                        <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />
+                      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
+                        <Spinner size='sm' tone='current' />
                         <span>{t('seriesReader.loadingChapter')}</span>
                       </div>
                     ) : loaded.pages.length === 0 ? (
-                      <div className='bg-white border border-dashed border-stone-300 rounded-xl p-8 text-center text-xs text-stone-500'>
+                      <div className='bg-studio-paper-pure border border-dashed border-studio-line rounded-xl p-8 text-center text-xs text-studio-ink-subtle'>
                         {t('seriesReader.noPagesInChapter')}
                       </div>
                     ) : (
                       <div className='space-y-4'>
                         {loaded.pages.map((loadedPage) => {
-                          const { page, imageUrl, currentStageName } = loadedPage;
+                          const { page, panels, imageUrl, panelImageUrls, currentStageName } =
+                            loadedPage;
                           const pagePins = commentsByPageId[page.id] ?? [];
-                          const ratio =
-                            page.widthPx > 0 && page.heightPx > 0
-                              ? `${page.widthPx} / ${page.heightPx}`
-                              : '2 / 3';
+                          const pageW = page.widthPx > 0 ? page.widthPx : 1200;
+                          const pageH = page.heightPx > 0 ? page.heightPx : 1800;
+                          const ratio = `${pageW} / ${pageH}`;
+                          const hasPanelOnlyComposite =
+                            !imageUrl &&
+                            panels.length > 0 &&
+                            Object.keys(panelImageUrls).length > 0;
+                          const hasPageVisual = Boolean(imageUrl || hasPanelOnlyComposite);
+                          const activeSelectedPanel =
+                            hasPageVisual && selectedPanel?.pageId === page.id
+                              ? (panels.find((p) => p.id === selectedPanel.panelId) ?? null)
+                              : null;
+                          const selectedBox = activeSelectedPanel
+                            ? parseBoundingBox(activeSelectedPanel.boundingBox, pageW, pageH)
+                            : null;
+                          const selectedCorners =
+                            selectedBox?.corners && selectedBox.corners.length >= 3
+                              ? selectedBox.corners
+                              : null;
+                          const activeHoveredPanel =
+                            !pinMode && hoveredPanel?.pageId === page.id
+                              ? (panels.find((p) => p.id === hoveredPanel.panelId) ?? null)
+                              : null;
+                          const visibleHoveredPanel =
+                            activeHoveredPanel && activeHoveredPanel.id !== activeSelectedPanel?.id
+                              ? activeHoveredPanel
+                              : null;
+                          const hoveredBox = visibleHoveredPanel
+                            ? parseBoundingBox(visibleHoveredPanel.boundingBox, pageW, pageH)
+                            : null;
+                          const hoveredCorners =
+                            hoveredBox?.corners && hoveredBox.corners.length >= 3
+                              ? hoveredBox.corners
+                              : null;
 
                           return (
                             <div
@@ -886,11 +1028,11 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                               data-chapter-id={chap.id}
                               data-page-id={page.id}
                               data-testid={`reader-page-${page.id}`}
-                              className='bg-white border border-stone-200/80 rounded-xl overflow-hidden shadow-xs'
+                              className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl overflow-hidden shadow-xs'
                             >
                               {/* Page strip */}
-                              <div className='px-3.5 py-2 bg-[#FAF9F5] border-b border-stone-200/70 flex items-center justify-between gap-2 text-xs text-stone-600'>
-                                <span className='font-mono font-semibold text-stone-800'>
+                              <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
+                                <span className='font-mono font-semibold text-studio-ink'>
                                   {t('seriesReader.pageHeader', { number: page.pageNumber })}
                                 </span>
                                 <div className='flex items-center gap-2'>
@@ -902,11 +1044,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                   <button
                                     type='button'
                                     onClick={() => {
+                                      setSelectedPanel(null);
                                       setDraftTarget({
                                         chapterId: chap.id,
                                         chapterNumber: chap.chapterNumber,
                                         pageId: page.id,
                                         pageNumber: page.pageNumber,
+                                        panelId: null,
+                                        panelNumber: null,
                                         assetReferenceId: loadedPage.assetReferenceId,
                                         pinX: null,
                                         pinY: null,
@@ -921,11 +1066,22 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                 </div>
                               </div>
 
-                              {/* Page image or placeholder */}
+                              {/* Page image, panel composite, or placeholder */}
                               <div
+                                data-testid={`reader-page-surface-${page.id}`}
                                 onClick={(e) => handlePageImageClick(e, chap, loadedPage)}
-                                className={`relative w-full bg-stone-50 ${
-                                  pinMode ? 'cursor-crosshair' : ''
+                                onMouseMove={(e) => handlePageImageMouseMove(e, loadedPage)}
+                                onMouseLeave={() =>
+                                  setHoveredPanel((prev) =>
+                                    prev?.pageId === page.id ? null : prev,
+                                  )
+                                }
+                                className={`relative w-full bg-studio-paper-warm ${
+                                  pinMode
+                                    ? 'cursor-crosshair'
+                                    : activeHoveredPanel
+                                      ? 'cursor-pointer'
+                                      : ''
                                 }`}
                               >
                                 {imageUrl ? (
@@ -936,21 +1092,91 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                       page: page.pageNumber,
                                     })}
                                     loading='lazy'
-                                    width={page.widthPx || 1200}
-                                    height={page.heightPx || 1800}
+                                    width={pageW}
+                                    height={pageH}
                                     style={{ aspectRatio: ratio }}
                                     className='w-full h-auto block select-none'
                                   />
+                                ) : hasPanelOnlyComposite ? (
+                                  <div
+                                    data-testid={`reader-page-composite-${page.id}`}
+                                    style={{ aspectRatio: ratio }}
+                                    className='relative w-full bg-white select-none overflow-hidden'
+                                  >
+                                    {panels.map((pnl) => {
+                                      const box = parseBoundingBox(pnl.boundingBox, pageW, pageH);
+                                      const panelUrl = panelImageUrls[pnl.id];
+                                      const corners =
+                                        box.corners && box.corners.length >= 3 ? box.corners : null;
+                                      return (
+                                        <div
+                                          key={pnl.id}
+                                          data-testid={`reader-composite-panel-${pnl.id}`}
+                                          style={{
+                                            left: `${box.percentX}%`,
+                                            top: `${box.percentY}%`,
+                                            width: `${box.percentW}%`,
+                                            height: `${box.percentH}%`,
+                                            clipPath: corners
+                                              ? `polygon(${corners.map((c) => `${c.x * 100}% ${c.y * 100}%`).join(', ')})`
+                                              : undefined,
+                                          }}
+                                          className={`absolute overflow-hidden ${
+                                            panelUrl ? 'bg-white' : 'bg-stone-50'
+                                          } ${
+                                            corners || box.borderless
+                                              ? ''
+                                              : 'border border-stone-900'
+                                          }`}
+                                        >
+                                          {panelUrl ? (
+                                            <img
+                                              src={panelUrl}
+                                              alt={t('seriesReader.panelAlt', {
+                                                chapter: chap.chapterNumber,
+                                                page: page.pageNumber,
+                                                panel: pnl.panelNumber,
+                                              })}
+                                              loading='lazy'
+                                              className='w-full h-full object-contain block select-none'
+                                            />
+                                          ) : (
+                                            <div className='w-full h-full flex items-center justify-center text-xs font-mono text-stone-400'>
+                                              #{pnl.panelNumber}
+                                            </div>
+                                          )}
+                                          {corners && !box.borderless && (
+                                            <svg
+                                              aria-hidden='true'
+                                              viewBox='0 0 100 100'
+                                              preserveAspectRatio='none'
+                                              className='absolute inset-0 w-full h-full pointer-events-none'
+                                            >
+                                              <polygon
+                                                points={corners
+                                                  .map((c) => `${c.x * 100},${c.y * 100}`)
+                                                  .join(' ')}
+                                                fill='none'
+                                                stroke='#171717'
+                                                strokeWidth='2'
+                                                vectorEffect='non-scaling-stroke'
+                                              />
+                                            </svg>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
                                 ) : (
                                   <div
                                     style={{ aspectRatio: '16 / 9' }}
-                                    className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-stone-500 bg-stone-50'
+                                    className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-studio-ink-subtle bg-studio-paper-warm'
                                   >
                                     <ImageOff
-                                      className='w-6 h-6 text-stone-400'
+                                      className='w-6 h-6 text-studio-ink-faint'
                                       aria-hidden='true'
                                     />
-                                    <p className='text-xs font-semibold text-stone-700'>
+                                    <p className='text-xs font-semibold text-studio-ink-muted'>
                                       {selectedStage
                                         ? t('seriesReader.noStageArtworkPlaceholder', {
                                             stage: selectedStage.name,
@@ -958,12 +1184,98 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         : t('seriesReader.noArtworkPlaceholder')}
                                     </p>
                                     {loadedPage.progressStageName && (
-                                      <p className='text-xs text-stone-500'>
+                                      <p className='text-xs text-studio-ink-subtle'>
                                         {t('seriesReader.currentStageLabel', {
                                           stage: loadedPage.progressStageName,
                                         })}
                                       </p>
                                     )}
+                                  </div>
+                                )}
+
+                                {/* Selected panel persistent in-place highlight */}
+                                {activeSelectedPanel && selectedBox && (
+                                  <div
+                                    aria-hidden='true'
+                                    data-testid={`reader-panel-selected-${activeSelectedPanel.id}`}
+                                    data-panel-selected='true'
+                                    style={{
+                                      left: `${selectedBox.percentX}%`,
+                                      top: `${selectedBox.percentY}%`,
+                                      width: `${selectedBox.percentW}%`,
+                                      height: `${selectedBox.percentH}%`,
+                                    }}
+                                    className={`pointer-events-none absolute z-10 ${
+                                      selectedCorners
+                                        ? ''
+                                        : 'ring-[3px] ring-inset ring-orange-600 bg-orange-500/12'
+                                    }`}
+                                  >
+                                    {selectedCorners && (
+                                      <svg
+                                        viewBox='0 0 100 100'
+                                        preserveAspectRatio='none'
+                                        className='absolute inset-0 w-full h-full overflow-visible'
+                                      >
+                                        <polygon
+                                          points={selectedCorners
+                                            .map((c) => `${c.x * 100},${c.y * 100}`)
+                                            .join(' ')}
+                                          fill='rgba(234, 88, 12, 0.14)'
+                                          stroke='#ea580c'
+                                          strokeWidth='3'
+                                          vectorEffect='non-scaling-stroke'
+                                        />
+                                      </svg>
+                                    )}
+                                    <span className='absolute left-1.5 top-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
+                                      {t('seriesReader.comments.panelShort', {
+                                        number: activeSelectedPanel.panelNumber,
+                                      })}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Subtle panel hover highlight when not in pin mode */}
+                                {visibleHoveredPanel && hoveredBox && (
+                                  <div
+                                    aria-hidden='true'
+                                    data-testid={`reader-panel-hover-${visibleHoveredPanel.id}`}
+                                    style={{
+                                      left: `${hoveredBox.percentX}%`,
+                                      top: `${hoveredBox.percentY}%`,
+                                      width: `${hoveredBox.percentW}%`,
+                                      height: `${hoveredBox.percentH}%`,
+                                    }}
+                                    className={`pointer-events-none absolute z-10 ${
+                                      hoveredCorners
+                                        ? ''
+                                        : 'ring-2 ring-inset ring-orange-500/75 bg-orange-500/5'
+                                    }`}
+                                  >
+                                    {hoveredCorners && (
+                                      <svg
+                                        viewBox='0 0 100 100'
+                                        preserveAspectRatio='none'
+                                        className='absolute inset-0 w-full h-full overflow-visible'
+                                      >
+                                        <polygon
+                                          points={hoveredCorners
+                                            .map((c) => `${c.x * 100},${c.y * 100}`)
+                                            .join(' ')}
+                                          fill='rgba(249, 115, 22, 0.08)'
+                                          stroke='#ea580c'
+                                          strokeWidth='2'
+                                          strokeDasharray='6 4'
+                                          vectorEffect='non-scaling-stroke'
+                                        />
+                                      </svg>
+                                    )}
+                                    <span className='absolute left-1.5 top-1.5 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
+                                      {t('seriesReader.comments.panelShort', {
+                                        number: visibleHoveredPanel.panelNumber,
+                                      })}
+                                    </span>
                                   </div>
                                 )}
 
@@ -976,7 +1288,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         left: `${draftTarget.pinX * 100}%`,
                                         top: `${draftTarget.pinY * 100}%`,
                                       }}
-                                      className='absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-orange-600 text-white border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-orange-400/50'
+                                      className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-orange-600 text-white border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-orange-400/50'
                                     >
                                       +
                                     </div>
@@ -1004,7 +1316,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         setCommentStatusFilter(pin.status);
                                         openCommentPanel();
                                       }}
-                                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 shadow-md flex items-center justify-center text-xs font-bold cursor-pointer transition-transform ${
+                                      className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 shadow-md flex items-center justify-center text-xs font-bold cursor-pointer transition-transform ${
                                         PIN_COLOR_CLASS[pin.status]
                                       } ${isSelected ? 'scale-125 ring-4 ring-orange-300' : 'hover:scale-110'} ${
                                         isFlashing ? 'animate-ping' : ''
@@ -1027,12 +1339,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           </main>
 
           {/* Right Column: Comments Panel (~360px on >= 1280px) */}
-          <aside
-            data-testid='series-reader-comments-panel'
-            className='hidden xl:flex w-[360px] shrink-0 border-l border-stone-200 bg-white flex-col min-h-0'
-          >
-            <CommentPanelContent {...commentPanelProps} />
-          </aside>
+          {canViewComments && (
+            <aside
+              data-testid='series-reader-comments-panel'
+              className='hidden xl:flex w-[360px] shrink-0 border-l border-studio-line-soft bg-studio-paper-pure flex-col min-h-0'
+            >
+              <CommentPanelContent {...commentPanelProps} />
+            </aside>
+          )}
         </div>
       )}
 
@@ -1093,7 +1407,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         <div className='space-y-1.5 mt-2'>
           <label
             htmlFor='reopen-chapter-reason'
-            className='block text-xs font-semibold text-stone-700'
+            className='block text-xs font-semibold text-studio-ink-muted'
           >
             {t('seriesReader.reopenChapterDialog.reasonLabel')}
           </label>
@@ -1110,7 +1424,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
               }
             }}
             placeholder={t('seriesReader.reopenChapterDialog.reasonPlaceholder')}
-            className='w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-orange-500 focus:outline-none'
+            className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink focus:border-orange-500 focus:outline-none'
           />
         </div>
       </ConfirmDialog>

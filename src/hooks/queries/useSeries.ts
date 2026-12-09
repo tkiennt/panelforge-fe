@@ -2,8 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { seriesService, CreateSeriesRequest, UpdateSeriesRequest } from '@/services/series.service';
 
 export const SERIES_QUERY_KEYS = {
-  all: (workspaceId: string) => ['series', 'list', workspaceId] as const,
-  detail: (seriesId: string) => ['series', 'detail', seriesId] as const,
+  all: (workspaceId: string) => ['workspace', workspaceId, 'series'] as const,
+  detail: (seriesId: string) => ['series', seriesId] as const,
 };
 
 export function useSeriesList(workspaceId?: string | null) {

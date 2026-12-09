@@ -28,6 +28,8 @@ import viAdmin from '@/locales/vi/admin.json';
 import enAdmin from '@/locales/en/admin.json';
 import viLanding from '@/locales/vi/landing.json';
 import enLanding from '@/locales/en/landing.json';
+import viLandingReader from '@/locales/vi/landingReader.json';
+import enLandingReader from '@/locales/en/landingReader.json';
 import viMembers from '@/locales/vi/members.json';
 import enMembers from '@/locales/en/members.json';
 import viErrors from '@/locales/vi/errors.json';
@@ -60,6 +62,7 @@ export const DICTIONARIES = {
     publisher: viPublisher,
     admin: viAdmin,
     landing: viLanding,
+    landingReader: viLandingReader,
     members: viMembers,
     errors: viErrors,
     payments: viPayments,
@@ -82,6 +85,7 @@ export const DICTIONARIES = {
     publisher: enPublisher,
     admin: enAdmin,
     landing: enLanding,
+    landingReader: enLandingReader,
     members: enMembers,
     errors: enErrors,
     payments: enPayments,
@@ -330,17 +334,18 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
 
   return (
     <div
-      className={`inline-flex items-center p-0.5 bg-stone-100 rounded-full border border-stone-200 shadow-2xs ${className}`}
+      className={`inline-flex items-center p-0.5 bg-studio-hover rounded-full border border-studio-line-soft shadow-2xs ${className}`}
       data-testid='language-switcher'
     >
       <button
         type='button'
         onClick={() => setLang('vi')}
         data-testid='lang-btn-vi'
+        aria-pressed={lang === 'vi'}
         className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
           lang === 'vi'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
-            : 'text-stone-500 hover:text-stone-800'
+            : 'text-studio-ink-subtle hover:text-studio-ink'
         }`}
         title='Tiếng Việt'
       >
@@ -350,10 +355,11 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         type='button'
         onClick={() => setLang('en')}
         data-testid='lang-btn-en'
+        aria-pressed={lang === 'en'}
         className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
           lang === 'en'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
-            : 'text-stone-500 hover:text-stone-800'
+            : 'text-studio-ink-subtle hover:text-studio-ink'
         }`}
         title='English'
       >

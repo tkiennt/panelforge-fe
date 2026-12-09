@@ -11,7 +11,7 @@ import {
   User,
   Activity,
 } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { ProvenanceLogItem } from '@/types';
 import { workspaceService } from '@/services/workspace.service';
@@ -176,7 +176,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
       details: log.details,
       timestamp: log.timeAgo,
       statusTag: formatActionLabel(log.statusTag) || log.statusTag,
-      statusTagColor: log.statusTagColor || 'bg-stone-100 text-stone-700',
+      statusTagColor: log.statusTagColor || 'bg-studio-hover text-studio-ink-muted',
       hash: log.hash,
     }));
   }, [apiLogs, fallbackLogs, lang, t]);
@@ -243,62 +243,47 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('common.modals.auditLog.title')}
-    >
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[88vh]'>
-        {/* Header */}
-        <div className='p-4 bg-[#F8F6F0] border-b border-[#D8D2C5] flex items-center justify-between shrink-0'>
-          <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-[#FFF2E6] border border-[#F97316]/30 flex items-center justify-center text-[#F97316]'>
-              <ShieldCheck className='w-5 h-5' />
-            </div>
-            <div>
-              <div className='flex items-center gap-2'>
-                <h3 className='font-serif font-bold text-base text-[#1C1917] tracking-tight'>
-                  {t('common.modals.auditLog.title')}
-                </h3>
-                {effectiveWorkspaceName && (
-                  <span className='px-2 py-0.5 rounded-full bg-[#EAE5DC] text-[#57534E] text-xs font-mono font-medium'>
-                    {effectiveWorkspaceName}
-                  </span>
-                )}
-              </div>
-              <div className='text-xs font-mono text-[#78716C] flex items-center gap-1.5'>
-                <span>BR-18 PROVENANCE GUARANTEE</span>
-                <span>•</span>
-                <span>SHA-256 IMMUTABLE LEDGER</span>
-              </div>
-            </div>
-          </div>
+      description={
+        effectiveWorkspaceName
+          ? `${effectiveWorkspaceName} · BR-18 PROVENANCE GUARANTEE · SHA-256 IMMUTABLE LEDGER`
+          : 'BR-18 PROVENANCE GUARANTEE · SHA-256 IMMUTABLE LEDGER'
+      }
+      footer={
+        <div className='flex w-full items-center justify-between text-xs text-studio-ink-subtle font-mono'>
+          <span>
+            {t('common.modals.auditLog.totalRecords')} <strong>{filteredLogs.length}</strong>
+          </span>
           <button
             type='button'
             onClick={onClose}
-            aria-label={t('common.actions.close')}
-            className='w-8 h-8 rounded-lg hover:bg-[#EFECE6] border border-transparent hover:border-[#D8D2C5] flex items-center justify-center text-[#78716C] hover:text-[#1C1917] transition-all cursor-pointer'
+            className='px-4 py-1.5 bg-studio-paper-card hover:bg-[#EFECE6] border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer'
           >
-            <X className='w-4 h-4' />
+            {t('common.actions.close')}
           </button>
         </div>
-
+      }
+    >
+      <div className='space-y-4'>
         {/* Toolbar: Search, Filters & Refresh */}
-        <div className='p-3 bg-[#FAF8F4] border-b border-[#D8D2C5] flex flex-wrap items-center justify-between gap-2 text-xs'>
+        <div className='p-3 bg-studio-paper-warm border-b border-studio-line flex flex-wrap items-center justify-between gap-2 text-xs'>
           <div className='flex items-center gap-2 flex-1 min-w-[240px]'>
             <div className='relative flex-1'>
-              <Search className='w-3.5 h-3.5 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2' />
+              <Search className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2' />
               <input
                 type='text'
                 placeholder={t('common.modals.auditLog.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className='w-full pl-8 pr-3 py-1.5 bg-[#FCFBF8] border border-[#D8D2C5] rounded-lg text-xs text-[#1C1917] placeholder-[#78716C] focus:outline-none focus:border-[#C2410C]'
+                className='w-full pl-8 pr-3 py-1.5 bg-studio-paper-card border border-studio-line rounded-lg text-xs text-studio-ink placeholder-[#78716C] focus:outline-none focus:border-studio-accent-dark'
               />
             </div>
 
             <div className='flex items-center gap-1 shrink-0'>
-              <Filter className='w-3.5 h-3.5 text-[#78716C]' />
+              <Filter className='w-3.5 h-3.5 text-studio-ink-subtle' />
               <select
                 value={filterAction}
                 onChange={(e) => setFilterAction(e.target.value)}
-                className='px-2 py-1.5 bg-[#FCFBF8] border border-[#D8D2C5] rounded-lg text-xs text-[#57534E] focus:outline-none focus:border-[#C2410C] font-mono'
+                className='px-2 py-1.5 bg-studio-paper-card border border-studio-line rounded-lg text-xs text-studio-ink-muted focus:outline-none focus:border-studio-accent-dark font-mono'
               >
                 <option value='ALL'>{t('common.modals.auditLog.filterAll')}</option>
                 <option value='SECURITY'>{t('common.modals.auditLog.filterSecurity')}</option>
@@ -322,7 +307,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
               onClick={() => void loadLogs()}
               disabled={loading}
               title={t('common.modals.auditLog.refreshTitle')}
-              className='px-2.5 py-1.5 rounded-lg border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-[#57534E] hover:text-[#1C1917] flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50'
+              className='px-2.5 py-1.5 rounded-lg border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50'
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>{t('common.actions.refresh')}</span>
@@ -346,58 +331,60 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
               <CheckCircle className='w-4 h-4' />
               {t('common.modals.auditLog.integrityBanner')}
             </span>
-            <span className='text-xs bg-white px-2 py-0.5 rounded border border-[#10B981]/40 font-semibold'>
+            <span className='text-xs bg-studio-paper-pure px-2 py-0.5 rounded border border-[#10B981]/40 font-semibold'>
               {t('common.modals.auditLog.verifiedBadge')}
             </span>
           </div>
 
           {loading ? (
-            <div className='py-16 text-center text-[#78716C] flex flex-col items-center justify-center gap-2'>
-              <RefreshCw className='w-6 h-6 animate-spin text-[#F97316]' />
+            <div className='py-16 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-2'>
+              <Spinner size='md' tone='brand' />
               <span className='text-xs'>{t('common.modals.auditLog.loading')}</span>
             </div>
           ) : filteredLogs.length === 0 ? (
-            <div className='py-16 text-center text-[#78716C] flex flex-col items-center justify-center gap-2'>
-              <Activity className='w-8 h-8 text-[#A8A29E]' />
-              <span className='text-sm font-medium text-[#57534E]'>
+            <div className='py-16 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-2'>
+              <Activity className='w-8 h-8 text-studio-ink-faint' />
+              <span className='text-sm font-medium text-studio-ink-muted'>
                 {t('common.modals.auditLog.emptyTitle')}
               </span>
-              <span className='text-xs text-[#78716C]'>
+              <span className='text-xs text-studio-ink-subtle'>
                 {searchQuery
                   ? t('common.modals.auditLog.emptySearchHint')
                   : t('common.modals.auditLog.emptyDefaultHint')}
               </span>
             </div>
           ) : (
-            <div className='divide-y divide-[#E7E2D9] border border-[#D8D2C5] rounded-xl overflow-hidden bg-[#FCFBF8]'>
+            <div className='divide-y divide-[#E7E2D9] border border-studio-line rounded-xl overflow-hidden bg-studio-paper-card'>
               {filteredLogs.map((log) => (
                 <div
                   key={log.id}
-                  className='p-3.5 space-y-1.5 hover:bg-[#F3F0E9]/50 transition-colors'
+                  className='p-3.5 space-y-1.5 hover:bg-studio-paper/50 transition-colors'
                 >
                   <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-2'>
-                      <span className='font-semibold text-[#1C1917] flex items-center gap-1.5'>
-                        <User className='w-3.5 h-3.5 text-[#78716C]' />
+                      <span className='font-semibold text-studio-ink flex items-center gap-1.5'>
+                        <User className='w-3.5 h-3.5 text-studio-ink-subtle' />
                         {log.actor}
                       </span>
-                      <span className='text-xs font-mono text-[#78716C]'>
+                      <span className='text-xs font-mono text-studio-ink-subtle'>
                         ({formatEntityLabel(log.entityName)}
                         {log.entityId ? ` #${String(log.entityId).slice(0, 8)}` : ''})
                       </span>
                     </div>
-                    <span className='text-[#78716C] text-xs font-mono flex items-center gap-1'>
+                    <span className='text-studio-ink-subtle text-xs font-mono flex items-center gap-1'>
                       <Clock className='w-3 h-3' />
                       {log.timestamp}
                     </span>
                   </div>
 
-                  <p className='text-xs text-[#57534E] font-sans leading-relaxed'>{log.details}</p>
+                  <p className='text-xs text-studio-ink-muted font-sans leading-relaxed'>
+                    {log.details}
+                  </p>
 
                   <div className='flex items-center justify-between pt-1 text-xs font-mono'>
                     {log.hash ? (
                       <span
-                        className='text-[#78716C] bg-[#F1EEE8] px-2 py-0.5 rounded border border-[#D8D2C5]'
+                        className='text-[#78716C] bg-[#F1EEE8] px-2 py-0.5 rounded border border-studio-line'
                         title={log.hash}
                       >
                         {t('common.modals.auditLog.hashLabel', { hash: log.hash.slice(0, 8) })}
@@ -420,20 +407,6 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
               ))}
             </div>
           )}
-        </div>
-
-        {/* Footer */}
-        <div className='p-3.5 bg-[#F8F6F0] border-t border-[#D8D2C5] flex items-center justify-between shrink-0 text-xs text-[#78716C] font-mono'>
-          <span>
-            {t('common.modals.auditLog.totalRecords')} <strong>{filteredLogs.length}</strong>
-          </span>
-          <button
-            type='button'
-            onClick={onClose}
-            className='px-4 py-1.5 bg-[#FCFBF8] hover:bg-[#EFECE6] border border-[#D8D2C5] text-[#57534E] text-xs font-semibold rounded-lg transition-colors cursor-pointer'
-          >
-            {t('common.actions.close')}
-          </button>
         </div>
       </div>
     </Modal>

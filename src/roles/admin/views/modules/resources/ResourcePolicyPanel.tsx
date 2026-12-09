@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
+import { Skeleton } from '@/shared/ui';
 import { GB, quotaService, QuotaPolicyDto } from '@/services/quota.service';
 import { AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
 import { adminFieldClass } from '../../components/adminUiStyles';
@@ -71,7 +72,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
   if (!form || !policy)
     return (
       <AdminCard>
-        <div className='h-40 animate-pulse bg-admin-hover rounded-xl' aria-busy='true' />
+        <Skeleton className='h-40 rounded-xl bg-admin-hover' aria-busy='true' />
       </AdminCard>
     );
 

@@ -68,7 +68,7 @@ describe('AdminAuditLogView Component', () => {
       expect(adminService.getAuditLogs).toHaveBeenCalled();
       // Nhãn tiếng Việt
       expect(screen.getByText('Đăng nhập')).toBeInTheDocument();
-      expect(screen.getByText('Thu hồi phiên hàng loạt')).toBeInTheDocument();
+      expect(screen.getAllByText('Thu hồi phiên').length).toBeGreaterThan(0);
       expect(screen.getByText('Cấp mã phiên (cũ)')).toBeInTheDocument();
 
       // Entity nhãn tiếng Việt
@@ -111,7 +111,7 @@ describe('AdminAuditLogView Component', () => {
     expect(screen.queryByText('Cấp mã phiên (cũ)')).not.toBeInTheDocument();
     // Bản ghi có user vẫn hiển thị
     expect(screen.getByText('Đăng nhập')).toBeInTheDocument();
-    expect(screen.getByText('Thu hồi phiên hàng loạt')).toBeInTheDocument();
+    expect(screen.getAllByText('Thu hồi phiên').length).toBeGreaterThan(0);
   });
 
   it('mở modal chi tiết khi bấm Xem', async () => {

@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShellSidebar, AppShellSidebarProps } from './AppShellSidebar';
 import { AppShell, CurrentUser } from './AppShell';
 import { notificationService } from '@/services/notification.service';
@@ -181,13 +182,18 @@ describe('AppShell Navbar/Sidebar 3 Functions: Notifications, Global Search, My 
   describe('AppShell Component integration with header actions', () => {
     it('kích hoạt onOpenCommandPalette khi nhấn tổ hợp phím ⌘K / Ctrl+K', async () => {
       const onOpenCommandPalette = vi.fn();
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
 
       render(
-        <MemoryRouter>
-          <AppShell currentUser={defaultUser} onOpenCommandPalette={onOpenCommandPalette}>
-            <div>Nội dung</div>
-          </AppShell>
-        </MemoryRouter>,
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <AppShell currentUser={defaultUser} onOpenCommandPalette={onOpenCommandPalette}>
+              <div>Nội dung</div>
+            </AppShell>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       fireEvent.keyDown(window, { key: 'k', metaKey: true });

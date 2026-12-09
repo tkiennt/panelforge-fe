@@ -25,7 +25,7 @@ describe('ElementConflictModal', () => {
       />,
     );
 
-    expect(screen.getByText(/Xung Đột Phiên Bản Phần Tử/i)).toBeInTheDocument();
+    expect(screen.getByText(/Xung đột phiên bản phần tử/i)).toBeInTheDocument();
     expect(screen.getByText(/Element ID: elem-123/i)).toBeInTheDocument();
     expect(screen.getAllByText(/ELEMENT_VERSION_CONFLICT/i).length).toBeGreaterThanOrEqual(1);
 

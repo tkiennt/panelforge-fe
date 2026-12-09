@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axiosClient from '@/api/axiosClient';
-import { ImageOff, Loader2 } from 'lucide-react';
+import { ImageOff, RotateCw } from 'lucide-react';
+import { Spinner } from '@/shared/ui/Spinner';
 
 interface AuthenticatedImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src?: string | null;
   alt: string;
   fallback?: React.ReactNode;
   showLoader?: boolean;
+  /** Khi có: ảnh lỗi hiện dòng chữ này kèm nút thử lại thay cho biểu tượng trống. */
+  errorText?: string;
+  retryLabel?: string;
 }
 
 // In-memory cache for blob URLs to avoid re-fetching the same hash repeatedly in the same session
@@ -44,6 +48,10 @@ const isDirectUrl = (url: string): boolean => {
   );
 };
 
+/** Đổi URL ảnh cần xác thực (`/api/...`) thành blob URL đã cache; URL trực tiếp trả về nguyên vẹn. */
+export const resolveImageUrl = (src: string): Promise<string> =>
+  isDirectUrl(src) ? Promise.resolve(src) : loadBlobUrl(src);
+
 /**
  * Component hiển thị ảnh cần xác thực (Bearer / cookie HttpOnly) như /api/series/.../bible/assets/{sha256}.
  * Tự động gọi API lấy blob và gán URL.createObjectURL, đồng thời tương thích với URL ngoại bộ, static assets và data-uri.
@@ -53,6 +61,8 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
   alt,
   fallback,
   showLoader = false,
+  errorText,
+  retryLabel,
   className = '',
   ...props
 }) => {
@@ -71,6 +81,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     return !blobCache.has(src);
   });
   const [hasError, setHasError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const placeholderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,10 +148,39 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
       isCancelled = true;
       observer.disconnect();
     };
-  }, [src]);
+  }, [src, attempt]);
 
   if (!src || hasError) {
     if (fallback) return <>{fallback}</>;
+    if (src && errorText) {
+      return (
+        <div
+          className={`flex flex-col items-center justify-center gap-2 bg-stone-800 p-3 text-center text-stone-200 ${className}`}
+          data-testid='authenticated-image-error'
+          role='alert'
+        >
+          <ImageOff className='size-6 text-stone-400' aria-hidden='true' />
+          <span className='text-sm font-semibold'>{errorText}</span>
+          {retryLabel && (
+            <button
+              type='button'
+              onClick={(event) => {
+                event.stopPropagation();
+                // Không revoke: ảnh khác cùng nguồn có thể vẫn đang dùng blob URL này.
+                blobCache.delete(src);
+                setHasError(false);
+                setAttempt((n) => n + 1);
+              }}
+              className='inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-900 hover:bg-orange-50'
+              data-testid='authenticated-image-retry'
+            >
+              <RotateCw className='size-3.5' aria-hidden='true' />
+              {retryLabel}
+            </button>
+          )}
+        </div>
+      );
+    }
     return (
       <div
         className={`flex flex-col items-center justify-center bg-stone-800 text-stone-500 ${className}`}
@@ -159,13 +199,14 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
         className={`flex items-center justify-center bg-stone-900 text-stone-400 ${className}`}
         data-testid='authenticated-image-loading'
       >
-        {showLoader ? <Loader2 className='w-4 h-4 animate-spin text-[#F97316]' /> : null}
+        {showLoader ? <Spinner tone='brand' /> : null}
       </div>
     );
   }
 
   return (
     <img
+      key={attempt}
       src={resolvedUrl || ''}
       alt={alt}
       className={className}

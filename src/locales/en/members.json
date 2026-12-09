@@ -1,11 +1,11 @@
 {
   "modal": {
-    "title": "Series Production Team",
+    "title": "Series production team",
     "seriesSubtitle": "Series: {seriesTitle}",
     "membersBadge": "{count} members"
   },
   "candidatePool": {
-    "title": "Available Workspace Talent",
+    "title": "Available workspace talent",
     "subtitle": "Select role and assign directly to Series",
     "countBadge": "{count} available",
     "searchPlaceholder": "Search by name, email, role...",
@@ -16,7 +16,7 @@
     "emptyAllAssignedDesc": "Invite more members to the Workspace Studio to expand your team."
   },
   "seriesRoster": {
-    "title": "Series Team Members",
+    "title": "Series team members",
     "subtitle": "Currently assigned to production and permissions",
     "countBadge": "{count} members",
     "searchPlaceholder": "Search by name, email, role...",
@@ -33,10 +33,10 @@
     "emptyRosterDesc": "Select a role and click \"+ Add to Series\" from the list on the left."
   },
   "alerts": {
-    "addSuccessTitle": "Member added successfully",
+    "addSuccessTitle": "Member added",
     "addSuccessMsg": "Assigned \"{name}\" to Series team with role {role}.",
     "addErrorTitle": "Failed to add member",
-    "updateRoleSuccessTitle": "Role updated successfully",
+    "updateRoleSuccessTitle": "Role updated",
     "updateRoleSuccessMsg": "Updated role of \"{name}\" to {role}.",
     "updateRoleErrorTitle": "Failed to update role",
     "removeSuccessTitle": "Removed from Series",
@@ -69,16 +69,16 @@
   "view": {
     "selectProjectTitle": "Select Series",
     "selectProjectDesc": "Choose a series below to view and manage the production team",
-    "projectMembersTitle": "Production Team",
-    "manageRosterBtn": "Manage Series Team",
+    "projectMembersTitle": "Production team",
+    "manageRosterBtn": "Manage Series team",
     "searchMembers": "Search members...",
     "noMembers": "No members in this series yet.",
     "backToProjects": "Back to Series list"
   },
   "inviteResult": {
-    "title": "Invitation Results",
+    "title": "Invitation results",
     "close": "Close",
-    "successTitle": "Sent successfully",
+    "successTitle": "Sent",
     "pendingConfirm": "Awaiting email confirmation",
     "failureTitle": "Failed",
     "checkEmail": "Check email addresses",
@@ -94,7 +94,7 @@
     "failureText": "Failed ({error})"
   },
   "inviteModal": {
-    "title": "Invite Members",
+    "title": "Invite members",
     "tabInteractive": "Single",
     "tabBatch": "Batch",
     "interactiveHint": "Members need to confirm via email to complete joining.",
@@ -104,11 +104,11 @@
     "emailPlaceholder": "artist@studio.com, writer@studio.com",
     "addToListHint": "Add to list to assign individual roles.",
     "addToListBtn": "Add to list",
-    "listTitle": "Invite List ({count})",
+    "listTitle": "Invite list ({count})",
     "commonRole": "Default role:",
     "removeEntry": "Remove from list",
     "cancel": "Cancel",
-    "submitBtn": "Send invitations ({count})",
+    "submitBtn": "Invite ({count})",
     "submitting": "Sending...",
     "errorInvalidEmail": "Enter a valid email format.",
     "errorEmailExists": "Email is already in the list below.",
@@ -126,7 +126,7 @@
     "addedEmailSent": "Invitation email sent"
   },
   "crewTab": {
-    "title": "Studio Team Roster",
+    "title": "Studio crew",
     "memberCountUnit": "Members",
     "subtitle": "Permission assignment for creators, character model sheets, and editorial supervision",
     "inviteBtn": "Invite member",
@@ -142,6 +142,9 @@
     "actionDetails": "Details",
     "actionAdjust": "Adjust",
     "actionResend": "Resend",
+    "actionResendInvitation": "Resend invitation",
+    "actionResending": "Sending...",
+    "emailNotSentBadge": "Email not sent",
     "actionDelete": "Delete",
     "empty": "No members match the filter.",
     "roleProducer": "Producer / Lead",
@@ -174,7 +177,7 @@
     }
   },
   "studioInviteModal": {
-    "title": "Invite New Member to Studio",
+    "title": "Invite new member to Studio",
     "subtitle": "Add collaborators and assign creative tasks in the Studio system",
     "closeLabel": "Close",
     "emailLabel": "Member Email or Name",
@@ -183,9 +186,9 @@
     "roles": {
       "writerTitle": "Writer",
       "writerDesc": "Create scripts, dialogue branches & Series Bible",
-      "leadArtistTitle": "Lead Artist / Storyboard",
+      "leadArtistTitle": "Lead Artist / storyboard",
       "leadArtistDesc": "Rough layout sketches & thumbnails",
-      "lettererTitle": "Letterer (Dialogue & SFX)",
+      "lettererTitle": "Letterer (dialogue & SFX)",
       "lettererDesc": "Places speech balloons, SFX lettering and captions",
       "editorTitle": "Editor",
       "editorDesc": "Edit, review scripts & approve artwork",
@@ -195,13 +198,15 @@
       "producerDesc": "Runs the studio: creates series, invites people and assigns work"
     },
     "cancelBtn": "Cancel",
-    "submitBtn": "Send Invitation & Grant Role",
+    "submitBtn": "Send invite",
     "submitting": "Sending...",
-    "toastSuccessTitle": "Invitation Sent Successfully",
+    "toastSuccessTitle": "Invitation sent",
     "toastSuccessDesc": "Collaboration invite sent to {email}",
-    "errorEmptyEmail": "Please enter recipient email.",
-    "errorInvalidEmail": "Please enter a valid email address.",
-    "errorSendFailed": "Failed to send invitation. Please try again."
+    "toastEmailFailedTitle": "Invitation email not sent",
+    "toastEmailFailedDesc": "{email} was added to the Studio, but the invitation email could not be sent. Check the email settings, then use \"Resend invitation\" in the member list.",
+    "errorEmptyEmail": "Recipient email is required.",
+    "errorInvalidEmail": "Enter a valid email address.",
+    "errorSendFailed": "Couldn't send invitation. Try again."
   },
   "schedule": {
     "title": "Release schedule",
@@ -230,7 +235,8 @@
       "InProduction": "In production",
       "ChapterApproved": "Approved",
       "HandedOffAndPublished": "Released"
-    }
+    },
+    "openChapterLateAria": "Open {series} – chapter {number} (overdue)"
   },
   "audit": {
     "title": "Activity log",

@@ -21,38 +21,40 @@ export const ROLE_MANIFEST = {
     label: 'Producer',
     scope: 'workspace',
     folder: 'roles/producer',
-    // Spec §5.3 Bước 4: vào Series mở Tổng quan chương, không nhảy vào tab Sản xuất.
-    defaultRoute: 'chapters',
+    // Spec §2.1/§2.2: vào Series mở Tổng quan series (overview)
+    defaultRoute: 'overview',
   },
   WRITER: {
     label: 'Writer',
     scope: 'workspace',
     folder: 'roles/writer',
-    defaultRoute: 'my-work',
+    // Plan 17 Q2: vào Series mở Tổng quan series, việc của tôi ở trên cùng
+    defaultRoute: 'overview',
   },
   ARTIST: {
     label: 'Artist',
     scope: 'workspace',
     folder: 'roles/artist',
-    defaultRoute: 'my-work',
+    defaultRoute: 'overview',
   },
   LETTERER: {
     label: 'Letterer',
     scope: 'workspace',
     folder: 'roles/letterer',
-    defaultRoute: 'my-work',
+    defaultRoute: 'overview',
   },
   EDITOR: {
     label: 'Editor',
     scope: 'workspace',
     folder: 'roles/editor',
-    defaultRoute: 'editor/desk',
+    defaultRoute: 'overview',
   },
+  // Spec Q44: Publisher là vai cấp Studio, đi qua mô hình 4 cấp như các vai khác.
   PUBLISHER: {
     label: 'Publisher',
-    scope: 'system',
+    scope: 'workspace',
     folder: 'roles/publisher',
-    defaultRoute: '/publisher/desk',
+    defaultRoute: 'overview',
   },
   READER: {
     label: 'Reader',
@@ -75,10 +77,9 @@ export function getRoleDefaultPath(
   if (!role) return '/workspaces';
   const upperRole = String(role).toUpperCase();
   if (upperRole === 'ADMINISTRATOR') return '/admin';
-  if (upperRole === 'PUBLISHER') return '/publisher/desk';
 
   if (!workspaceId) return '/workspaces';
-  if (!seriesId) return `/workspaces/${workspaceId}/series`;
+  if (!seriesId) return `/workspaces/${workspaceId}`;
 
   const manifest = ROLE_MANIFEST[upperRole as AppRoleKey];
   const subPath = manifest?.defaultRoute || 'dashboard';

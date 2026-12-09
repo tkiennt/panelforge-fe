@@ -7,6 +7,7 @@ import { seriesService } from './services/series.service';
 import { WorkspaceDto, readCachedWorkspace, writeCachedWorkspace } from './types';
 import axiosClient from './api/axiosClient';
 import { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Mặc định mọi request HTTP trả 404 (các service tự rơi vào nhánh fallback) để test không phụ thuộc
 // vào backend thật đang chạy ở localhost:5044
@@ -46,6 +47,14 @@ const mockStudioUserSession = (user: { id: string; fullName: string; email: stri
   } as never);
 };
 
+// Giống main.tsx: App cần QueryClientProvider (màn Admin, Producer dùng useQuery). Mỗi test một client mới.
+const renderApp = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) =>
+  render(
+    <QueryClientProvider client={client}>
+      <App />
+    </QueryClientProvider>,
+  );
+
 describe('App Integration Smoke Test', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -59,7 +68,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('khởi chạy ứng dụng thành công và render landing page / header chính', () => {
-    render(<App />);
+    renderApp();
 
     // Kiểm tra thương hiệu PanelForge được hiển thị
     const brandElements = screen.getAllByText(/PANELFORGE/i);
@@ -117,44 +126,59 @@ describe('App Integration Smoke Test', () => {
     vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([
       { id: 's-1', title: 'Series One', createdAt: '2026-01-01T00:00:00Z' } as any,
     ]);
+    vi.spyOn(seriesService, 'getMySeries').mockResolvedValue([
+      {
+        workspaceId: 'ws-b',
+        workspaceName: 'Workspace Beta (Artist)',
+        seriesId: 's-1',
+        title: 'Series One',
+        coverUrl: null,
+        myRole: 'Artist',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 0, pendingReview: 0, inProgress: 1, rework: 0, notStarted: 0, total: 1 },
+        nextDueDate: null,
+      },
+    ]);
 
-    render(<App />);
+    renderApp();
 
-    // 3. Đợi WorkspaceListView hiển thị danh sách 2 workspace (App nạp lười nhiều route: cho thời gian khi máy bận)
+    // 3. Đợi WorkspaceListView hiển thị 2 workspace (tên có thể xuất hiện ở hero lẫn card, nên dùng getAll).
+    // App nạp lười nhiều route: cho thời gian khi máy bận.
     await waitFor(
       () => {
-        expect(screen.getByText('Workspace Alpha (Producer)')).toBeInTheDocument();
-        expect(screen.getByText('Workspace Beta (Artist)')).toBeInTheDocument();
+        expect(screen.getAllByText('Workspace Alpha (Producer)').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Workspace Beta (Artist)').length).toBeGreaterThan(0);
       },
       { timeout: 10000 },
     );
 
     // 4. User chọn vào Workspace Alpha (Producer)
-    fireEvent.click(screen.getByRole('button', { name: 'Vào studio: Workspace Alpha (Producer)' }));
-
-    // 5. Xác nhận giao diện Studio hiển thị menu / hành động dành riêng cho Producer
-    await waitFor(
-      () => {
-        // Menu Members & Roles đã gộp vào ProducerWorkspaceView, chỉ cần kiểm tra nút của Producer
-        expect(screen.getByText('Tạo bộ truyện')).toBeInTheDocument();
-      },
-      { timeout: 10000 },
+    // Tên studio đã có ở sidebar trước khi trang danh sách (lazy) tải xong: chờ nút của trang.
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Vào studio: Workspace Alpha (Producer)' },
+        { timeout: 10000 },
+      ),
     );
+
+    // 5. Tổng quan studio của Producer có nút tạo series
+    expect(
+      await screen.findByTestId('btn-create-series', {}, { timeout: 10000 }),
+    ).toBeInTheDocument();
 
     // 6. User mở Studio Switcher và chọn "Xem tất cả Studio" để rời khỏi Workspace
     fireEvent.click(screen.getByTestId('studio-switcher-trigger'));
     fireEvent.click(await screen.findByTestId('studio-switcher-view-all-btn'));
 
-    // 7. Xác nhận đã quay lại WorkspaceListView và currentWorkspaceRole đã được reset
+    // 7. Quay lại danh sách studio, quyền Producer đã được reset
     await waitFor(
       () => {
-        // Alpha xuất hiện cả ở card và dòng "Truy cập gần đây"
         expect(
-          screen.getByRole('button', { name: /Workspace Alpha \(Producer\)/ }),
+          screen.getByRole('button', { name: 'Vào studio: Workspace Beta (Artist)' }),
         ).toBeInTheDocument();
-        expect(screen.getByText('Workspace Beta (Artist)')).toBeInTheDocument();
-        // Menu / hành động của Producer đã biến mất hoàn toàn
-        expect(screen.queryByText('Tạo bộ truyện')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
       },
       { timeout: 10000 },
     );
@@ -162,26 +186,19 @@ describe('App Integration Smoke Test', () => {
     // 8. User chọn vào Workspace Beta (Artist)
     fireEvent.click(screen.getByRole('button', { name: 'Vào studio: Workspace Beta (Artist)' }));
 
-    // 9. Xác nhận chuyển vào màn chọn Series của Workspace B (/workspaces/ws-b/series)
-    // và không có quyền / nút tạo của Producer
-    await waitFor(
-      () => {
-        expect(window.location.pathname).toBe('/workspaces/ws-b/series');
-        expect(screen.getByText('Series One')).toBeInTheDocument();
-      },
-      { timeout: 10000 },
-    );
-    expect(screen.queryByText('Tạo bộ truyện')).not.toBeInTheDocument();
+    // 9. Artist vào tổng quan studio gộp vai (CTR-03), không có hành động của Producer
+    expect(
+      await screen.findByTestId('studio-series-s-1', {}, { timeout: 10000 }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname.startsWith('/workspaces/ws-b')).toBe(true);
+    expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
 
-    // 10. User chọn Series One để vào môi trường làm việc chính của Artist
-    fireEvent.click(screen.getByRole('button', { name: /Xem việc của tôi/i }));
-
+    // 10. Vào series: Artist mở Tổng quan series
+    fireEvent.click(screen.getByRole('button', { name: 'Vào series' }));
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/my-work');
+      expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/overview');
     });
-    // Menu / hành động dành riêng cho Producer TUYỆT ĐỐI KHÔNG xuất hiện
-    expect(screen.queryByText('Members & Roles')).not.toBeInTheDocument();
-    expect(screen.queryByText('Tạo bộ truyện')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
   }, 30000);
 
   it('đăng nhập ADMINISTRATOR -> điều hướng tới /admin và render AdminDashboardView, TUYỆT ĐỐI KHÔNG bị đẩy về /workspaces', async () => {
@@ -197,12 +214,12 @@ describe('App Integration Smoke Test', () => {
       }),
     );
 
-    render(<App />);
+    renderApp();
 
     // Phải render Admin Console và System Admin Zone
     await waitFor(
       () => {
-        expect(screen.getByText('PanelForge // Cổng Quản Trị')).toBeInTheDocument();
+        expect(screen.getByText('PanelForge // Cổng quản trị')).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
         // Menu của Admin phải hiện đầy đủ
         expect(screen.getAllByText('Tổng quan').length).toBeGreaterThan(0);
@@ -236,7 +253,7 @@ describe('App Integration Smoke Test', () => {
 
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
 
-    render(<App />);
+    renderApp();
 
     // Phải render Workspace Catalog
     await waitFor(() => {
@@ -247,6 +264,35 @@ describe('App Integration Smoke Test', () => {
         screen.queryByText('PanelForge System Administration Console'),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it('BẢO MẬT: đăng xuất xoá cache TanStack Query để user đăng nhập sau trên cùng tab không thấy dữ liệu cũ', async () => {
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u-prev', fullName: 'Previous User', email: 'prev@panelforge.com' }),
+    );
+    mockStudioUserSession({
+      id: 'u-prev',
+      fullName: 'Previous User',
+      email: 'prev@panelforge.com',
+    });
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderApp(client);
+    await waitFor(() =>
+      expect(screen.getByText('Chào mừng đến với PanelForge')).toBeInTheDocument(),
+    );
+    // Dữ liệu của user trước nằm dưới khoá không gắn user; khoá giả để không màn nào đọc nó
+    client.setQueryData(['previous-user-data'], ['studio-of-previous-user']);
+
+    fireEvent.click(screen.getByTestId('sidebar-user-menu-btn'));
+    fireEvent.click(await screen.findByTestId('sidebar-logout-btn'));
+
+    expect(await screen.findByText('Đã đăng xuất')).toBeInTheDocument();
+    expect(client.getQueryData(['previous-user-data'])).toBeUndefined();
   });
 
   it('BẢO MẬT: Giả mạo localStorage userRole = ADMINISTRATOR khi JWT token là USER -> Không bị đánh lừa, KHÔNG vào /admin', async () => {
@@ -281,7 +327,7 @@ describe('App Integration Smoke Test', () => {
       suggestedLanding: 'YourWorkspaces',
     } as never);
 
-    render(<App />);
+    renderApp();
 
     // Sau khi đã vá: Hệ thống giải mã token JWT thật ra claim USER,
     // TUYỆT ĐỐI KHÔNG render Admin Console, tự động chuyển về /workspaces và ghi đè lại userRole = 'USER'
@@ -354,7 +400,7 @@ describe('App Integration Smoke Test', () => {
     });
     axiosClient.defaults.adapter = adapterMock;
 
-    render(<App />);
+    renderApp();
 
     // Kiểm tra: ở lại /admin, render Admin Dashboard, KHÔNG bị bật ngược về /workspaces
     await waitFor(() => {
@@ -379,7 +425,7 @@ describe('App Integration Smoke Test', () => {
     localStorage.setItem('pf_remember_device', 'remember-token-xyz');
     localStorage.setItem('refreshToken', 'refresh-token-xyz');
 
-    render(<App />);
+    renderApp();
 
     // Tìm và nhấn nút Đăng xuất trong App shell
     await waitFor(() => {
@@ -421,7 +467,9 @@ describe('App Integration Smoke Test', () => {
       }),
     );
 
-    render(<App />);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderApp(client);
+    client.setQueryData(['previous-user-data'], ['studio-of-expired-user']);
 
     // Giả lập 3 request đồng thời cùng nhận lỗi hết phiên và phát auth:unauthorized
     act(() => {
@@ -437,12 +485,13 @@ describe('App Integration Smoke Test', () => {
       expect(screen.getByText('Vui lòng đăng nhập lại để tiếp tục.')).toBeInTheDocument();
       expect(screen.getByTestId('toast-icon-warning')).toBeInTheDocument();
     });
+    expect(client.getQueryData(['previous-user-data'])).toBeUndefined();
   });
 
   it('khách chưa từng có phiên đăng nhập (chưa lưu user/token/cờ) TUYỆT ĐỐI KHÔNG hiện toast "Phiên đăng nhập đã hết hạn"', async () => {
     localStorage.clear();
 
-    render(<App />);
+    renderApp();
 
     // Giả lập backend trả 401 khi kiểm tra me/refresh và phát auth:unauthorized
     act(() => {
@@ -523,7 +572,7 @@ describe('App Integration Smoke Test', () => {
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
     vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([]);
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(getWsByIdSpy).toHaveBeenCalledWith('ws-shared');

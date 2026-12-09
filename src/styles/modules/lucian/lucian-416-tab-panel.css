@@ -1,0 +1,35 @@
+/* Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416 */
+/* Ported for SegTabPanel: after a tab switch the panel content glides in from the direction the tab
+   moved (--d = 1 to the right, -1 to the left) instead of swapping in place. The original's blur is
+   left out because these panels are large. Layout stays in Tailwind. */
+
+/* #416: transform .6s cubic-bezier(.3,1.3,.45,1) .04s, opacity .35s ease .06s, 22px offset */
+.u416p[data-moved='true'] {
+  animation:
+    u416p-glide 0.6s cubic-bezier(0.3, 1.3, 0.45, 1) 0.04s both,
+    u416p-fade 0.35s var(--ux-ease) 0.06s both;
+}
+
+@keyframes u416p-glide {
+  from {
+    transform: translateX(calc(var(--d, 1) * 22px));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes u416p-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u416p[data-moved='true'] {
+    animation: none !important;
+  }
+}

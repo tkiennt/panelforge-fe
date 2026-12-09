@@ -166,8 +166,14 @@ describe('EmailSettingsView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Gửi email thử' }));
 
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Không gửi được email thử');
+    // Các thẻ lịch sử và mẫu email cũng có thể hiện alert riêng, nên chọn đúng alert của email thử.
+    const alert = await waitFor(() => {
+      const found = screen
+        .getAllByRole('alert')
+        .find((el) => el.textContent?.includes('Không gửi được email thử'));
+      if (!found) throw new Error('test email alert not shown');
+      return found;
+    });
     expect(alert.textContent).toContain('Máy chủ SMTP từ chối đăng nhập');
     expect(alert.textContent).toContain('5.7.8 Username and Password not accepted');
   });
