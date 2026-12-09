@@ -64,17 +64,14 @@ interface PaymentLedgerProps {
   initialStatus?: PaymentStatusFilter;
   /** null: gói Studio và tài nguyên (Admin). Có giá trị: giao dịch của một Studio. */
   workspaceId: string | null;
-  /**
-   * Q52: người xem được duyệt / từ chối dòng nào. Studio: tiền vào tài khoản Studio và người xem là Producer/Owner;
-   * nền tảng: tiền vào tài khoản nền tảng. Máy chủ vẫn kiểm lại.
-   */
+  /** Người xem được duyệt / từ chối dòng nào: chỉ Admin với gói Studio / tài nguyên. Máy chủ vẫn kiểm lại. */
   canReview: (tx: PaymentTransactionDto) => boolean;
   seriesId?: string;
   onClearSeries?: () => void;
   onShowToast?: (title: string, desc: string, variant?: 'success' | 'error') => void;
 }
 
-/** Bảng tiền VietQR: KPI theo nơi tiền về (Q52), doanh thu theo ngôn ngữ ấn bản và danh sách đối soát. */
+/** Bảng tiền VietQR (mọi tiền vào tài khoản nền tảng, Q13): KPI, doanh thu theo ngôn ngữ ấn bản và danh sách giao dịch. */
 export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
   workspaceId,
   renderSales,
@@ -125,7 +122,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
   const refresh = () => queryClient.invalidateQueries({ queryKey: paymentsKey(workspaceId) });
 
   const approve = useMutation({
-    mutationFn: (tx: PaymentTransactionDto) => paymentService.approvePayment(tx.id, workspaceId),
+    mutationFn: (tx: PaymentTransactionDto) => paymentService.approvePayment(tx.id),
     onSuccess: (res, tx) => {
       setActionError(null);
       onShowToast?.(
@@ -144,7 +141,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
 
   const reject = useMutation({
     mutationFn: (tx: PaymentTransactionDto) =>
-      paymentService.rejectPayment(tx.id, rejectionReason.trim(), workspaceId),
+      paymentService.rejectPayment(tx.id, rejectionReason.trim()),
     onSuccess: (res, tx) => {
       setActionError(null);
       setRejectTx(null);
@@ -163,11 +160,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
   });
 
   const unlockTotal = summary?.totalUnlockRevenueVnd ?? summary?.totalRevenueVnd ?? 0;
-  const studioTotal = summary?.studioAccountRevenueVnd ?? 0;
-  const platformUnlock = Math.max(0, unlockTotal - studioTotal);
-  const pendingStudio = summary?.pendingStudioCount ?? 0;
-  const pendingPlatform = Math.max(0, (summary?.pendingCount ?? 0) - pendingStudio);
-  const pendingMine = workspaceId ? pendingStudio : (summary?.pendingCount ?? 0);
+  const pendingCount = summary?.pendingCount ?? 0;
   const byLanguage = summary?.byLanguage ?? [];
   const languageMax = Math.max(0, ...byLanguage.map((l) => l.revenueVnd));
   const languageLabel = (code: string) =>
@@ -188,16 +181,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
               subLine={t('ledger.kpiUnlockSub', { count: summary?.paidTransactionsCount ?? 0 })}
             />
           )}
-          {workspaceId ? (
-            <KpiCard
-              loading={loading}
-              data-testid='kpi-studio-account'
-              label={t('ledger.kpiStudioAccount')}
-              value={formatVnd(studioTotal)}
-              subLine={t('ledger.kpiViaPlatform', { amount: formatVnd(platformUnlock) })}
-              bar={{ value: studioTotal, max: unlockTotal || 1, tone: 'ok' }}
-            />
-          ) : (
+          {!workspaceId && (
             <KpiCard
               loading={loading}
               data-testid='kpi-package-revenue'
@@ -209,14 +193,9 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
           <KpiCard
             loading={loading}
             data-testid='kpi-pending'
-            label={t('ledger.kpiPendingMine')}
-            value={String(pendingMine)}
-            subLine={
-              workspaceId
-                ? t('ledger.kpiPendingOthersAdmin', { count: pendingPlatform })
-                : undefined
-            }
-            subLineTone={pendingMine > 0 ? 'warn' : undefined}
+            label={workspaceId ? t('ledger.kpiPendingAuto') : t('ledger.kpiPendingMine')}
+            value={String(pendingCount)}
+            subLineTone={pendingCount > 0 ? 'warn' : undefined}
           />
         </KpiRow>
       )}
@@ -386,12 +365,10 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
                         </div>
                       </td>
                       <td>
-                        <Badge tone={tx.paidToStudio ? 'success' : 'neutral'} size='sm'>
+                        <Badge tone='neutral' size='sm'>
                           {!tx.qrImageUrl && tx.status === 'Approved'
                             ? t('ledger.wallet')
-                            : tx.paidToStudio
-                              ? t('ledger.accountStudio')
-                              : t('ledger.accountPlatform')}
+                            : t('ledger.accountPlatform')}
                         </Badge>
                       </td>
                       <td className='text-right font-mono font-bold text-studio-ink tabular-nums'>
@@ -451,11 +428,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
                           </div>
                         ) : tx.status === 'Pending' ? (
                           <span className='text-xs text-studio-ink-subtle'>
-                            {tx.paidToStudio
-                              ? t('ledger.reviewedByStudio')
-                              : workspaceId
-                                ? t('ledger.automatic')
-                                : t('ledger.reviewedByAdmin')}
+                            {workspaceId ? t('ledger.automatic') : t('ledger.reviewedByAdmin')}
                           </span>
                         ) : (
                           <span className='text-studio-ink-subtle'>—</span>
