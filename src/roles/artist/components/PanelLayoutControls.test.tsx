@@ -46,7 +46,6 @@ describe('PanelLayoutToolbar', () => {
       pageId: 'page-1',
       panelNumber: 1,
       readingOrder: 1,
-      sceneId: 'sc-10',
     } as any;
     const panelRect = { x: 5, y: 5, w: 90, h: 28.7 };
 

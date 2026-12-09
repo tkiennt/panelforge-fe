@@ -20,7 +20,6 @@ describe('panelService', () => {
     createdAt: '2026-10-08T00:00:00Z',
     updatedAt: null,
     createdBy: 'user-1',
-    sceneId: 'scene-99',
   };
 
   const mockPanelDetail: PanelDetailDto = {
@@ -92,18 +91,6 @@ describe('panelService', () => {
       boundingBox: '{"x": 20, "y": 20, "width": 60, "height": 50}',
     });
     expect(result.readingOrder).toBe(2);
-  });
-
-  it('assignPanelScene gọi đúng PUT /api/panels/{panelId}/scene', async () => {
-    const assigned = { ...mockPanel, sceneId: 'scene-new' };
-    vi.mocked(axiosClient.put).mockResolvedValueOnce({ data: assigned });
-
-    const result = await panelService.assignPanelScene('panel-1', 'scene-new');
-
-    expect(axiosClient.put).toHaveBeenCalledWith('/panels/panel-1/scene', {
-      sceneId: 'scene-new',
-    });
-    expect(result.sceneId).toBe('scene-new');
   });
 
   it('assignPanelScriptLines gọi đúng PUT /api/panels/{panelId}/script-lines', async () => {

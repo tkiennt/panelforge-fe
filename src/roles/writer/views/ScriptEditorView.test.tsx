@@ -35,16 +35,7 @@ vi.mock('@/services/panel.service', () => ({
 vi.mock('@/services/scriptLine.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/scriptLine.service')>()),
   scriptLineService: {
-    getScenesByChapter: vi.fn(),
-    getSceneById: vi.fn(),
-    createScene: vi.fn(),
-    updateScene: vi.fn(),
-    deleteScene: vi.fn(),
-    reorderScenes: vi.fn(),
-    createScriptLine: vi.fn(),
-    updateScriptLine: vi.fn(),
-    deleteScriptLine: vi.fn(),
-    restoreScriptRevision: vi.fn(),
+    getChapterScriptLines: vi.fn(),
   },
 }));
 
@@ -122,49 +113,27 @@ const mockChapters = [
     title: 'Khởi đầu',
     versionVector: 5,
     status: 'InProduction' as const,
-    scenesCount: 1,
     pagesCount: 2,
     createdAt: '2026-10-01',
   },
 ];
 
-const mockScenes = [
+const mockScriptLines = [
   {
-    id: 'sc-1',
-    chapterId: 'chap-1',
-    sceneNumber: 1,
-    heading: 'Cảnh 1: Neo Tokyo - Đêm',
-    summary: 'Mưa rơi tầm tã trên nóc toà nhà',
-    createdAt: '2026-10-01',
-    scriptLinesCount: 1,
-    pagesCount: 1,
+    id: 'line-1',
+    lineOrder: 1,
+    speakerLabel: 'Akira',
+    dialogueText: 'Họ đang di chuyển. Chuẩn bị đi!',
+    panelId: null,
+  },
+  {
+    id: 'line-2',
+    lineOrder: 2,
+    kind: 'Action' as const,
+    stageDirection: 'Akira nhìn xuống đoàn xe',
+    panelId: null,
   },
 ];
-
-const mockSceneDetail = {
-  id: 'sc-1',
-  chapterId: 'chap-1',
-  sceneNumber: 1,
-  heading: 'Cảnh 1: Neo Tokyo - Đêm',
-  summary: 'Mưa rơi tầm tã trên nóc toà nhà',
-  createdAt: '2026-10-01',
-  scriptLines: [
-    {
-      id: 'line-1',
-      lineOrder: 1,
-      speakerLabel: 'Akira',
-      dialogueText: 'Họ đang di chuyển. Chuẩn bị đi!',
-      panelId: null,
-    },
-    {
-      id: 'line-2',
-      lineOrder: 2,
-      kind: 'Action' as const,
-      stageDirection: 'Akira nhìn xuống đoàn xe',
-      panelId: null,
-    },
-  ],
-};
 
 const mockBible = {
   id: 'b-1',
@@ -198,7 +167,7 @@ const renderView = (
 ) =>
   render(
     <MemoryRouter
-      initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1&sceneId=sc-1']}
+      initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}
     >
       <Routes>
         <Route
@@ -258,8 +227,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       },
     ]);
     vi.mocked(bibleService.getSeriesBible).mockResolvedValue(mockBible as any);
-    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue(mockScenes);
-    vi.mocked(scriptLineService.getSceneById).mockResolvedValue(mockSceneDetail);
+    vi.mocked(scriptLineService.getChapterScriptLines).mockResolvedValue(mockScriptLines);
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({
       id: 'se-1',
       workspaceId: 'ws-1',
@@ -298,12 +266,11 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
   });
 
-  it('nạp và hiển thị danh sách Chapters, Scenes, ScriptLines và Characters', async () => {
+  it('nạp và hiển thị danh sách Chapters, ScriptLines và Characters', async () => {
     const user = userEvent.setup();
     renderView();
 
     expect(await screen.findByText('Bàn viết kịch bản')).toBeInTheDocument();
-    // Tiêu đề cảnh nằm trong ngăn kéo phân cảnh; bàn viết hiện thoại và chỉ dẫn cảnh của dòng
     expect(await screen.findByText(/Họ đang di chuyển/)).toBeInTheDocument();
     expect(screen.getByText(/Akira nhìn xuống đoàn xe/)).toBeInTheDocument();
     expect(screen.getAllByText(/^AKIRA:?$/).length).toBeGreaterThan(0);
@@ -317,19 +284,6 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     expect(formatChapterOption(2, 'Khởi đầu mới')).toBe('Chương 2: Khởi đầu mới');
     expect(formatChapterOption(3, null)).toBe('Chương 3');
     expect(formatChapterOption(3, '')).toBe('Chương 3');
-  });
-
-  it('mở và đóng ngăn kéo phân cảnh từ thanh biểu tượng', async () => {
-    const user = userEvent.setup();
-    renderView();
-
-    expect(screen.queryByTestId('script-scenes-drawer')).not.toBeInTheDocument();
-    await user.click(await screen.findByTestId('rail-scenes-btn'));
-    const drawer = await screen.findByTestId('script-scenes-drawer');
-    expect(within(drawer).getByText('Cảnh 1: Neo Tokyo - Đêm')).toBeInTheDocument();
-
-    await user.click(within(drawer).getByRole('button', { name: 'Đóng' }));
-    expect(screen.queryByTestId('script-scenes-drawer')).not.toBeInTheDocument();
   });
 
   it('cho phép mở Series Bible qua nút trên header', async () => {
@@ -474,58 +428,16 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
   });
 
-  it('bỏ phần chọn phân cảnh và tự động khởi tạo cảnh đầu tiên khi chương chưa có phân cảnh nào', async () => {
-    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValueOnce([]);
-    vi.mocked(scriptLineService.createScene).mockResolvedValueOnce({
-      id: 'sc-auto-1',
-      chapterId: 'chap-1',
-      sceneNumber: 1,
-      heading: 'CẢNH 1: MỞ ĐẦU',
-      summary: null,
-      createdAt: '2026-10-01',
-      scriptLinesCount: 0,
-      pagesCount: 0,
-    });
-    vi.mocked(scriptLineService.getSceneById).mockResolvedValueOnce({
-      id: 'sc-auto-1',
-      chapterId: 'chap-1',
-      sceneNumber: 1,
-      heading: 'CẢNH 1: MỞ ĐẦU',
-      summary: null,
-      createdAt: '2026-10-01',
-      scriptLines: [],
-    });
-
-    renderView();
-
-    // Tuyệt đối không còn hiển thị màn hình rào cản "Chưa chọn Phân cảnh"
-    expect(screen.queryByText('Chưa chọn Phân cảnh')).not.toBeInTheDocument();
-
-    // Tự động gọi API createScene để tạo cảnh 1 và vào thẳng trang soạn kịch bản
-    await waitFor(() => {
-      expect(scriptLineService.createScene).toHaveBeenCalledWith(
-        'chap-1',
-        expect.objectContaining({
-          sceneNumber: 1,
-          heading: 'CẢNH 1: MỞ ĐẦU',
-        }),
-      );
-    });
-  });
-
   it('không cho phép Writer tạo chapter, chỉ Producer mới có quyền tạo và xoá chapter (Zero-Trust RBAC)', async () => {
     // 1. Khi vai trò là WRITER
     renderView({ workspaceRole: 'WRITER' });
     await screen.findByText(/Họ đang di chuyển/);
-    fireEvent.click(await screen.findByTestId('rail-scenes-btn'));
-    await screen.findByTestId('script-scenes-drawer');
     // Nút xoá chapter không xuất hiện cho Writer
     expect(screen.queryByTestId('delete-current-chapter-btn')).not.toBeInTheDocument();
 
     // 2. Khi vai trò là PRODUCER
     cleanup();
     renderView({ workspaceRole: 'PRODUCER' });
-    fireEvent.click(await screen.findByTestId('rail-scenes-btn'));
     expect(await screen.findByTestId('delete-current-chapter-btn')).toBeInTheDocument();
   });
 
@@ -813,7 +725,6 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     await waitFor(() => {
       expect(chapterService.restoreScriptVersion).toHaveBeenCalledWith('chap-1', 'rev-9', 'rev-10');
     });
-    expect(scriptLineService.restoreScriptRevision).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(chapterService.getScriptWorkingCopy).toHaveBeenCalledWith('chap-1');
     });
@@ -853,10 +764,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         contentHash: 'hash-10',
       },
     ]);
-    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([
-      { ...mockScenes[0], pagesCount: 0 },
-    ]);
-    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([]);
+    vi.spyOn(aiAgentsService, 'getChapterRevisions').mockResolvedValue([]);
 
     renderView();
     await screen.findByText(/Họ đang di chuyển/);
@@ -893,7 +801,6 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         new CustomEvent('panelforge:script-working-copy-changed', {
           detail: {
             chapterId: 'chap-1',
-            sceneId: 'sc-1',
             source: 'ai-accept',
             kind: 'LineRewrite',
           },
@@ -990,14 +897,14 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         id: 'sug-rw-1',
         runId: 'run-rw-1',
         stepId: 'step-rw-1',
-        sceneId: 'sc-1',
+        chapterId: 'chap-1',
         kind: 'LineRewrite' as const,
         status: 'Pending' as const,
         summary: 'Viết lại thoại theo giọng nhân vật',
         payload: {
           schemaVersion: 1,
           runId: 'run-rw-1',
-          sceneId: 'sc-1',
+          chapterId: 'chap-1',
           task: 'writer.rewrite',
           sourceScriptLineId: 'line-1',
           originalText: 'Họ đang di chuyển. Chuẩn bị đi!',
@@ -1123,7 +1030,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         id: 'sug-rw-bible',
         runId: 'run-rw-bible',
         stepId: 'step-rw-bible',
-        sceneId: 'sc-1',
+        chapterId: 'chap-1',
         kind: 'LineRewrite' as const,
         status: 'Pending' as const,
         summary: 'Viết gọn hơn',
@@ -1198,7 +1105,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       render(
         <ScreenplayFlowEditor
           chapterId='chap-standalone'
-          scenes={[mockSceneDetail as any]}
+          scriptLines={mockScriptLines as any}
           pages={[]}
           panels={[]}
           canEditScript={true}
@@ -1217,7 +1124,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       expect(screen.queryByTestId('ai-next-line-Dialogue')).not.toBeInTheDocument();
     });
 
-    it('nối nút "Viết nháp kịch bản" và "Phân khung bằng AI" mở AiAssistPanel thật cho Scene đang chọn', async () => {
+    it('nối nút "Viết nháp kịch bản" và "Phân khung bằng AI" mở AiAssistPanel thật cho chương đang mở', async () => {
       const user = userEvent.setup();
       vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
         enabled: true,
@@ -1246,7 +1153,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       const base = {
         runId: 'run-rc-1',
         stepId: 'step-rc-1',
-        sceneId: 'sc-1',
+        chapterId: 'chap-1',
         kind: 'ScriptLineInsert' as const,
         status: 'Pending' as const,
         summary: 'Gợi ý 1 dòng Sfx tiếp theo',
@@ -1262,7 +1169,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       const payload = (text: string) => ({
         schemaVersion: 1,
         runId: 'run-rc-1',
-        sceneId: 'sc-1',
+        chapterId: 'chap-1',
         afterLineId: 'line-1',
         kind: 'Sfx' as const,
         speaker: null,
@@ -1298,7 +1205,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
       await waitFor(() =>
         expect(runNextLineSpy).toHaveBeenLastCalledWith('se-1', {
-          sceneId: 'sc-1',
+          chapterId: 'chap-1',
           kind: 'Sfx',
           afterLineId: 'line-1',
           revisionOfSuggestionId: 'sug-rc-1',
@@ -1313,14 +1220,14 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         id: 'sug-nl-1',
         runId: 'run-nl-1',
         stepId: 'step-nl-1',
-        sceneId: 'sc-1',
+        chapterId: 'chap-1',
         kind: 'ScriptLineInsert' as const,
         status: 'Pending' as const,
         summary: 'Gợi ý 1 dòng Sfx tiếp theo',
         payload: {
           schemaVersion: 1,
           runId: 'run-nl-1',
-          sceneId: 'sc-1',
+          chapterId: 'chap-1',
           afterLineId: null,
           kind: 'Sfx' as const,
           speaker: null,
@@ -1356,7 +1263,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await user.click(await screen.findByTestId('ai-next-line-Sfx'));
 
       expect(runNextLineSpy).toHaveBeenCalledWith('se-1', {
-        sceneId: 'sc-1',
+        chapterId: 'chap-1',
         kind: 'Sfx',
         afterLineId: null,
       });
@@ -1682,7 +1589,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
               </button>
             )}
             <MemoryRouter
-              initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1&sceneId=sc-1']}
+              initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}
             >
               <Routes>
                 <Route

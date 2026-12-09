@@ -25,7 +25,6 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
     status: 'PreProduction',
     versionVector: 1,
     createdAt: '2026-11-01T00:00:00Z',
-    scenesCount: 1,
     pagesCount: 20,
     ...overrides,
   });

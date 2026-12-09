@@ -47,8 +47,8 @@ const step = (over: Partial<AiStepDto>): AiStepDto => ({
 const suggestion = (over: Partial<AiSuggestionDto> = {}): AiSuggestionDto => ({
   id: 'sg1',
   runId: 'r1',
+  chapterId: 'c1',
   stepId: 'st1',
-  sceneId: 'sc1',
   kind: 'Script',
   status: 'Pending',
   summary: 'Bản nháp 1 dòng',
@@ -94,7 +94,6 @@ const run = (over: Partial<AiRunDto> = {}): AiRunDto => ({
   id: 'r1',
   seriesId: 's1',
   chapterId: 'c1',
-  sceneId: 'sc1',
   requestedByUserId: 'u1',
   status: 'Completed',
   provider: 'Mock',
@@ -121,7 +120,6 @@ const renderPanel = (over: Partial<React.ComponentProps<typeof AiAssistPanel>> =
     <AiAssistPanel
       seriesId='s1'
       chapterId='c1'
-      sceneId='sc1'
       workflowType='Script'
       suggestionKind='Script'
       title='Trợ lý AI · Viết nháp script'
@@ -148,10 +146,9 @@ describe('AiAssistPanel (Writer · Script)', () => {
     vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([]);
     vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
       chapterId: 'c1',
-      sceneId: 'sc1',
       workflows: [avail({ workflowType: 'FullScene' }), avail()],
     });
-    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([
+    vi.spyOn(aiAgentsService, 'getChapterRevisions').mockResolvedValue([
       { id: 'rev-old', kind: 'Script', versionNumber: 1 },
       { id: 'rev-new', kind: 'Script', versionNumber: 2 },
       { id: 'lay', kind: 'Layout', versionNumber: 9 },
@@ -213,7 +210,6 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(runWorkflow).toHaveBeenCalledWith('s1', {
       workflowType: 'Script',
       chapterId: 'c1',
-      sceneId: 'sc1',
       brief: 'Cảnh mở đầu',
       readingDirection: 'RightToLeft',
       chapterVersion: 3,
@@ -254,7 +250,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
       return unsubStatus;
     });
 
-    sessionStorage.setItem('ai-run:sc1:Script', 'r1');
+    sessionStorage.setItem('ai-run:c1:Script', 'r1');
     const getRun = vi
       .spyOn(aiAgentsService, 'getRun')
       .mockResolvedValueOnce(run({ id: 'r1', status: 'Running', steps: [], suggestions: [] }))
@@ -296,7 +292,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
   });
 
   it('baseScriptRevisionId = null khi Scene chưa có revision Script', async () => {
-    vi.mocked(aiAgentsService.getSceneRevisions).mockResolvedValue([]);
+    vi.mocked(aiAgentsService.getChapterRevisions).mockResolvedValue([]);
     const runWorkflow = vi
       .spyOn(aiAgentsService, 'runWorkflow')
       .mockResolvedValue({ runId: 'r1', status: 'Completed', provider: 'Mock', model: 'm' });
@@ -380,7 +376,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
       payload: {
         schemaVersion: 1,
         runId: 'r1',
-        sceneId: 'sc1',
+        chapterId: 'c1',
         task: 'writer.rewrite',
         sourceScriptLineId: 'l1',
         originalText: 'Cũ',
@@ -515,7 +511,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
         } as never,
       ],
     });
-    sessionStorage.setItem('ai-run:sc1:Script', 'r1');
+    sessionStorage.setItem('ai-run:c1:Script', 'r1');
     const getRun = vi
       .spyOn(aiAgentsService, 'getRun')
       .mockResolvedValue(run({ id: 'r1', suggestions: [changesSuggestion] }));
@@ -534,7 +530,6 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(runWorkflow).toHaveBeenLastCalledWith('s1', {
       workflowType: 'Script',
       chapterId: 'c1',
-      sceneId: 'sc1',
       brief: 'Sửa lại nhịp thoại cảnh này',
       readingDirection: 'RightToLeft',
       chapterVersion: 3,
@@ -550,7 +545,6 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(runWorkflow).toHaveBeenLastCalledWith('s1', {
       workflowType: 'Script',
       chapterId: 'c1',
-      sceneId: 'sc1',
       brief: 'Brief viết mới',
       readingDirection: 'RightToLeft',
       chapterVersion: 3,
@@ -685,7 +679,6 @@ describe('AiAssistPanel (Writer · Script)', () => {
       expect.objectContaining({
         workflowType: 'Script',
         chapterId: 'c1',
-        sceneId: 'sc1',
         brief: 'Cảnh gặp lại ở sân ga',
       }),
     );
@@ -801,10 +794,9 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(onReload).not.toHaveBeenCalled();
   });
 
-  it('availability trả SCRIPT_FROZEN và SCENE_LINES_LINKED: khoá nút chạy và hiện lý do', async () => {
+  it('availability trả SCRIPT_FROZEN và SCRIPT_LINES_LINKED: khoá nút chạy và hiện lý do', async () => {
     vi.mocked(aiAgentsService.getWorkflowAvailability).mockResolvedValue({
       chapterId: 'c1',
-      sceneId: 'sc1',
       workflows: [
         avail({
           canRun: false,
@@ -815,10 +807,10 @@ describe('AiAssistPanel (Writer · Script)', () => {
               message: 'Kịch bản của chương đã đóng băng.',
             },
             {
-              code: 'SCENE_LINES_LINKED',
+              code: 'SCRIPT_LINES_LINKED',
               kind: 'State',
               message:
-                'Scene có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
+                'Kịch bản có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
             },
           ],
         }),
@@ -829,7 +821,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(await screen.findByText('Kịch bản của chương đã đóng băng.')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Scene có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
+        'Kịch bản có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
       ),
     ).toBeInTheDocument();
     typeBrief();
@@ -869,7 +861,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
 });
 
 describe('AiAssistPanel · mở lại panel thấy lại lượt chạy / đề xuất chưa duyệt', () => {
-  const KEY = 'ai-run:sc1:Script';
+  const KEY = 'ai-run:c1:Script';
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -877,21 +869,20 @@ describe('AiAssistPanel · mở lại panel thấy lại lượt chạy / đề 
     onReload.mockReset();
     vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
       chapterId: 'c1',
-      sceneId: 'sc1',
       workflows: [avail()],
     });
-    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([]);
+    vi.spyOn(aiAgentsService, 'getChapterRevisions').mockResolvedValue([]);
   });
   afterEach(() => vi.useRealTimers());
 
-  it('(1) có đề xuất Pending của đúng Scene + kind: lấy cái mới nhất, hiện bản nháp, đối chiếu Bible và thẻ đề xuất', async () => {
+  it('(1) có đề xuất Pending của đúng chương + kind: lấy cái mới nhất, hiện bản nháp, đối chiếu Bible và thẻ đề xuất', async () => {
     vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([
       suggestion({ id: 'old', runId: 'r-old', createdAt: '2026-10-12T08:00:00Z' }),
       suggestion({ id: 'new', runId: 'r-new', createdAt: '2026-10-12T09:00:00Z' }),
       suggestion({
-        id: 'other-scene',
+        id: 'other-chapter',
         runId: 'r-x',
-        sceneId: 'sc2',
+        chapterId: 'c2',
         createdAt: '2026-10-12T10:00:00Z',
       }),
       suggestion({
@@ -930,7 +921,9 @@ describe('AiAssistPanel · mở lại panel thấy lại lượt chạy / đề 
   });
 
   it('(1) không có đề xuất Pending: không gọi GET run, không có banner', async () => {
-    vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([suggestion({ sceneId: 'sc2' })]);
+    vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([
+      suggestion({ chapterId: 'c2' }),
+    ]);
     const getRun = vi.spyOn(aiAgentsService, 'getRun');
 
     renderPanel();
@@ -956,7 +949,7 @@ describe('AiAssistPanel · mở lại panel thấy lại lượt chạy / đề 
     await waitFor(() => expect(screen.getByTestId('ai-run-btn')).toBeEnabled());
   });
 
-  it('(2) POST run xong lưu runId theo sceneId + workflowType', async () => {
+  it('(2) POST run xong lưu runId theo chapterId + workflowType', async () => {
     vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([]);
     vi.spyOn(aiAgentsService, 'runWorkflow').mockResolvedValue({
       runId: 'r1',
@@ -1097,7 +1090,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     const layoutPayload = {
       schemaVersion: 1,
       runId: 'r-storyboard-1',
-      sceneId: 'sc1',
+      chapterId: 'c1',
       readingDirection: 'RightToLeft' as const,
       pages: [
         {
@@ -1149,7 +1142,6 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
       <AiAssistPanel
         seriesId='s1'
         chapterId='c1'
-        sceneId='sc1'
         workflowType='Storyboard'
         suggestionKind='Layout'
         title='Trợ lý AI · Phân khung Storyboard'
@@ -1188,7 +1180,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     expect(toAiReadingDirection('Unknown')).toBe('LeftToRight');
     expect(toAiReadingDirection(99)).toBe('LeftToRight');
 
-    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([]);
+    vi.spyOn(aiAgentsService, 'getChapterRevisions').mockResolvedValue([]);
     const runWorkflow = vi
       .spyOn(aiAgentsService, 'runWorkflow')
       .mockResolvedValue({ runId: 'r-vert', status: 'Completed', provider: 'Mock', model: 'm' });
@@ -1200,7 +1192,6 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
       <AiAssistPanel
         seriesId='s1'
         chapterId='c1'
-        sceneId='sc1'
         workflowType='Storyboard'
         suggestionKind='Layout'
         title='Trợ lý AI · Phân khung Storyboard'
@@ -1236,7 +1227,6 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
       <AiAssistPanel
         seriesId='s1'
         chapterId='c1'
-        sceneId='sc1'
         workflowType='Storyboard'
         suggestionKind='Layout'
         title='Trợ lý AI · Phân khung Storyboard'
@@ -1276,29 +1266,24 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([]);
     vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
       chapterId: 'c1',
-      sceneId: 'sc1',
       workflows: [avail()],
     });
-    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([]);
+    vi.spyOn(aiAgentsService, 'getChapterRevisions').mockResolvedValue([]);
   });
 
   afterEach(() => vi.useRealTimers());
 
-  it('hiện đúng phân cảnh, nút mở danh sách phân cảnh, khối AI sẽ dựa trên và cảnh báo thay N dòng', async () => {
-    const onOpenScenes = vi.fn();
+  it('hiện khối AI sẽ dựa trên và cảnh báo thay N dòng', async () => {
     const onOpenNarrative = vi.fn();
     const onOpenBible = vi.fn();
 
     renderPanel({
       scriptContext: {
-        sceneTitle: 'Cảnh 2 · Giao lộ mưa',
-        sceneSummary: 'An chạm mặt Kiên dưới ánh đèn neon',
-        onOpenScenes,
         hasStoryArc: true,
         hasChapterOutline: false,
         chapterOutline: '',
         bibleEntryCount: 0,
-        sceneLineCount: 6,
+        scriptLineCount: 6,
         linkedPanelLineCount: 0,
         bibleCharacters: [{ id: 'an', name: 'An' }],
         onOpenNarrative,
@@ -1306,14 +1291,7 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
       },
     });
 
-    const sceneHeader = await screen.findByTestId('ai-script-scene-header');
-    expect(sceneHeader).toHaveTextContent('Đang viết cho: Cảnh 2 · Giao lộ mưa');
-    expect(sceneHeader).toHaveTextContent('An chạm mặt Kiên dưới ánh đèn neon');
-
-    fireEvent.click(screen.getByTestId('ai-open-scenes-btn'));
-    expect(onOpenScenes).toHaveBeenCalledTimes(1);
-
-    const ctx = screen.getByTestId('ai-script-context');
+    const ctx = await screen.findByTestId('ai-script-context');
     expect(ctx).toHaveTextContent('Story arc Series');
     expect(ctx).toHaveTextContent('Đã có');
     expect(ctx).toHaveTextContent('Đề cương chương');
@@ -1336,8 +1314,7 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
 
     renderPanel({
       scriptContext: {
-        sceneTitle: 'Cảnh 3 · Kho hàng',
-        sceneLineCount: 5,
+        scriptLineCount: 5,
         linkedPanelLineCount: 2,
       },
     });
@@ -1361,7 +1338,6 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
 
     renderPanel({
       scriptContext: {
-        sceneTitle: 'Cảnh 1 · Mở màn',
         bibleCharacters: [
           { id: 'an', name: 'An' },
           { id: 'kien', name: 'Kiên' },
@@ -1424,7 +1400,6 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
 
     renderPanel({
       scriptContext: {
-        sceneTitle: 'Cảnh 1',
         chapterOutline: 'Đề cương chương: An tìm thấy chiếc chìa khoá cũ.',
       },
     });
@@ -1536,7 +1511,6 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
   it('workflow Storyboard không hiện giao diện mới của Script kể cả khi truyền scriptContext', async () => {
     vi.mocked(aiAgentsService.getWorkflowAvailability).mockResolvedValue({
       chapterId: 'c1',
-      sceneId: 'sc1',
       workflows: [
         avail({
           workflowType: 'Storyboard',
@@ -1552,15 +1526,12 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
       title: 'Trợ lý AI · Phân khung Storyboard',
       runLabel: 'Phân khung',
       scriptContext: {
-        sceneTitle: 'Cảnh 1',
-        sceneSummary: 'Tóm tắt',
         hasStoryArc: true,
         hasChapterOutline: true,
         chapterOutline: 'Đề cương',
         bibleEntryCount: 3,
-        sceneLineCount: 4,
+        scriptLineCount: 4,
         linkedPanelLineCount: 2,
-        onOpenScenes: vi.fn(),
         onOpenStoryboard: vi.fn(),
       },
     });
@@ -1595,7 +1566,6 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
 
     renderPanel({
       scriptContext: {
-        sceneTitle: 'Cảnh 1',
         onOpenStoryboard,
       },
     });
@@ -1614,21 +1584,20 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     expect(onOpenStoryboard).toHaveBeenCalledTimes(1);
   });
 
-  it('TASK-363: khi availability trả SCENE_LINES_LINKED, bật "Viết nối thêm" gọi lại availability với appendScript=true, mở khoá nút chạy và gửi appendScript: true', async () => {
+  it('TASK-363: khi availability trả SCRIPT_LINES_LINKED, bật "Viết nối thêm" gọi lại availability với appendScript=true, mở khoá nút chạy và gửi appendScript: true', async () => {
     const getAvail = vi
       .mocked(aiAgentsService.getWorkflowAvailability)
       .mockResolvedValueOnce({
         chapterId: 'c1',
-        sceneId: 'sc1',
         workflows: [
           avail({
             canRun: false,
             missing: [
               {
-                code: 'SCENE_LINES_LINKED',
+                code: 'SCRIPT_LINES_LINKED',
                 kind: 'State',
                 message:
-                  'Scene có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
+                  'Kịch bản có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
               },
             ],
           }),
@@ -1636,21 +1605,19 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
       })
       .mockResolvedValueOnce({
         chapterId: 'c1',
-        sceneId: 'sc1',
         workflows: [avail({ canRun: true, missing: [] })],
       })
       .mockResolvedValueOnce({
         chapterId: 'c1',
-        sceneId: 'sc1',
         workflows: [
           avail({
             canRun: false,
             missing: [
               {
-                code: 'SCENE_LINES_LINKED',
+                code: 'SCRIPT_LINES_LINKED',
                 kind: 'State',
                 message:
-                  'Scene có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
+                  'Kịch bản có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
               },
             ],
           }),
@@ -1663,15 +1630,14 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
 
     renderPanel({
       scriptContext: {
-        sceneTitle: 'Cảnh 3 · Kho hàng',
-        sceneLineCount: 5,
+        scriptLineCount: 5,
         linkedPanelLineCount: 2,
       },
     });
 
     const toggle = await screen.findByTestId('ai-append-script-toggle');
     expect(toggle).not.toBeChecked();
-    expect(getAvail).toHaveBeenNthCalledWith(1, 's1', 'c1', 'sc1');
+    expect(getAvail).toHaveBeenNthCalledWith(1, 's1', 'c1');
 
     typeBrief('Viết nối cảnh rượt đuổi ra ngoài bến cảng');
     expect(screen.getByTestId('ai-run-btn')).toBeDisabled();
@@ -1679,7 +1645,7 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     // Bật toggle Viết nối thêm -> gọi lại availability với appendScript=true và mở khoá nút chạy
     fireEvent.click(toggle);
     await waitFor(() => {
-      expect(getAvail).toHaveBeenNthCalledWith(2, 's1', 'c1', 'sc1', true);
+      expect(getAvail).toHaveBeenNthCalledWith(2, 's1', 'c1', true);
       expect(screen.getByTestId('ai-run-btn')).toBeEnabled();
     });
     expect(screen.queryByTestId('ai-script-linked-panels-warning')).not.toBeInTheDocument();
@@ -1693,7 +1659,6 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
         expect.objectContaining({
           workflowType: 'Script',
           chapterId: 'c1',
-          sceneId: 'sc1',
           appendScript: true,
         }),
       );
@@ -1702,16 +1667,15 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     // Tắt lại toggle -> gọi lại availability mặc định và khoá nút chạy lại
     fireEvent.click(screen.getByTestId('ai-append-script-toggle'));
     await waitFor(() => {
-      expect(getAvail).toHaveBeenNthCalledWith(3, 's1', 'c1', 'sc1');
+      expect(getAvail).toHaveBeenNthCalledWith(3, 's1', 'c1');
       expect(screen.getByTestId('ai-run-btn')).toBeDisabled();
     });
   });
 
-  it('TASK-363: khi chương đang đóng băng (SCRIPT_FROZEN + SCENE_LINES_LINKED), bật "Viết nối thêm" vẫn giữ khoá nút chạy theo BR-12', async () => {
+  it('TASK-363: khi chương đang đóng băng (SCRIPT_FROZEN + SCRIPT_LINES_LINKED), bật "Viết nối thêm" vẫn giữ khoá nút chạy theo BR-12', async () => {
     vi.mocked(aiAgentsService.getWorkflowAvailability)
       .mockResolvedValueOnce({
         chapterId: 'c1',
-        sceneId: 'sc1',
         workflows: [
           avail({
             canRun: false,
@@ -1722,10 +1686,10 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
                 message: 'Kịch bản của chương đã đóng băng.',
               },
               {
-                code: 'SCENE_LINES_LINKED',
+                code: 'SCRIPT_LINES_LINKED',
                 kind: 'State',
                 message:
-                  'Scene có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
+                  'Kịch bản có dòng đã gắn Panel; thay cả script bằng AI sẽ làm mất liên kết này.',
               },
             ],
           }),
@@ -1733,7 +1697,6 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
       })
       .mockResolvedValueOnce({
         chapterId: 'c1',
-        sceneId: 'sc1',
         workflows: [
           avail({
             canRun: false,
@@ -1754,13 +1717,7 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     fireEvent.click(toggle);
 
     await waitFor(() => {
-      expect(aiAgentsService.getWorkflowAvailability).toHaveBeenNthCalledWith(
-        2,
-        's1',
-        'c1',
-        'sc1',
-        true,
-      );
+      expect(aiAgentsService.getWorkflowAvailability).toHaveBeenNthCalledWith(2, 's1', 'c1', true);
     });
     expect(screen.getByText('Kịch bản của chương đã đóng băng.')).toBeInTheDocument();
     expect(screen.getByTestId('ai-run-btn')).toBeDisabled();
@@ -1772,10 +1729,9 @@ describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
     vi.restoreAllMocks();
     sessionStorage.clear();
     vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([suggestion()]);
-    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([]);
+    vi.spyOn(aiAgentsService, 'getChapterRevisions').mockResolvedValue([]);
     vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
       chapterId: 'c1',
-      sceneId: 'sc1',
       workflows: [avail({ workflowType: 'Editor', resultKinds: [] })],
     });
   });
@@ -1813,13 +1769,13 @@ describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
     expect(await screen.findByTestId('ai-editor-report')).toHaveTextContent('Thoại cảnh 2 quá dài');
     expect(runWorkflow).toHaveBeenCalledWith(
       's1',
-      expect.objectContaining({ workflowType: 'Editor', sceneId: 'sc1' }),
+      expect.objectContaining({ workflowType: 'Editor', chapterId: 'c1' }),
     );
     expect(screen.queryByTestId('ai-suggestions')).not.toBeInTheDocument();
   });
 
   it('tách sessionStorage key theo panelIds và cho phép thử lại polling khi pollFailed', async () => {
-    sessionStorage.setItem('ai-run:sc1:Artist:p1', 'r-p1');
+    sessionStorage.setItem('ai-run:c1:Artist:p1', 'r-p1');
     const getRun = vi
       .spyOn(aiAgentsService, 'getRun')
       .mockResolvedValueOnce(
@@ -1838,7 +1794,6 @@ describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
 
     vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
       chapterId: 'c1',
-      sceneId: 'sc1',
       workflows: [avail({ workflowType: 'Artist', resultKinds: ['ImagePrompt'] })],
     });
     vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([]);
@@ -1851,6 +1806,6 @@ describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
     fireEvent.click(retryBtn);
 
     await waitFor(() => expect(getRun).toHaveBeenCalledTimes(3), { timeout: 4000 });
-    expect(sessionStorage.getItem('ai-run:sc1:Artist')).toBeNull();
+    expect(sessionStorage.getItem('ai-run:c1:Artist')).toBeNull();
   });
 });

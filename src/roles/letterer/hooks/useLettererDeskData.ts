@@ -12,7 +12,7 @@ import type { PanelDto, StageTaskDto } from '@/types';
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
 import {
   buildCharacterLookup,
-  buildScriptLinesFromScenes,
+  buildChapterScriptLines,
   panelPageRefs,
   resolveScriptLines,
   sortPanelsByReadingOrder,
@@ -104,16 +104,8 @@ export function useLettererDeskData(
   });
   const scriptQuery = useQuery({
     queryKey: lettererDeskKeys.script(chapterId ?? ''),
-    queryFn: async () => {
-      const scenes = await scriptLineService.getScenesByChapter(chapterId ?? '');
-      const sortedScenes = [...scenes].sort((a, b) => a.sceneNumber - b.sceneNumber);
-      const details = await Promise.all(
-        sortedScenes.map((s) => scriptLineService.getSceneById(s.id)),
-      );
-      return buildScriptLinesFromScenes(sortedScenes, details, (number) =>
-        t('artist.deskView.sceneTitleFallback', { number }),
-      );
-    },
+    queryFn: async () =>
+      buildChapterScriptLines(await scriptLineService.getChapterScriptLines(chapterId ?? '')),
     enabled: Boolean(chapterId),
   });
   const bibleQuery = useQuery({

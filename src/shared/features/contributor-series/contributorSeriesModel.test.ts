@@ -17,7 +17,6 @@ const chapter = (over: Partial<ChapterDto>): ChapterDto => ({
   title: null,
   versionVector: 1,
   createdAt: '2026-11-01T00:00:00Z',
-  scenesCount: 0,
   pagesCount: 4,
   status: 'InProduction',
   targetReleaseDate: '2026-12-20',

@@ -62,7 +62,6 @@ describe('ScriptTab (P12)', () => {
       status: 'PreProduction',
       versionVector: 1,
       createdAt: '2026-11-20T00:00:00Z',
-      scenesCount: 2,
       pagesCount: 16,
       targetReleaseDate: '2026-12-10T00:00:00Z',
       scriptStatus: 'InReview',

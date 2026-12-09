@@ -4,7 +4,7 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntityItem, ScriptLineItem } from './ArtistCanvaSidebar';
 import type { ChapterPanelRef } from '@/shared/features/lettering/types';
-import { displaySceneTitle, isDefaultVariant } from './scriptLabels';
+import { isDefaultVariant } from './scriptLabels';
 
 export type { ChapterPanelRef };
 
@@ -69,13 +69,7 @@ function lineKind(line: ScriptLineItem): 'sfx' | 'caption' | 'dialogue' | 'actio
 }
 
 function matchesSearch(line: ScriptLineItem, query: string): boolean {
-  const haystack = [
-    line.dialogueText,
-    line.stageDirection,
-    line.characterName,
-    line.sceneTitle,
-    line.sceneSlugline,
-  ]
+  const haystack = [line.dialogueText, line.stageDirection, line.characterName]
     .filter(Boolean)
     .join(' ')
     .toLocaleLowerCase('vi');
@@ -331,23 +325,8 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
 
   const renderPassage = (group: PanelGroup, index: number) => {
     const selected = isSelectedGroup(group);
-    const first = group.lines[0];
-    const previous = groups.panels
-      .slice(0, index)
-      .reverse()
-      .find((other) => other.lines.length > 0);
-    const sceneTitle = displaySceneTitle(first?.sceneTitle);
-    const showScene =
-      Boolean(sceneTitle || first?.sceneSlugline) &&
-      (!previous || first?.sceneId !== previous.lines[0]?.sceneId);
     return (
       <React.Fragment key={`${group.pageNumber}:${group.panelNumber}`}>
-        {showScene && (
-          <div className='text-xs text-[var(--sb-muted)]'>
-            {sceneTitle && <p className='font-semibold'>{sceneTitle}</p>}
-            {first?.sceneSlugline && <p>{first.sceneSlugline}</p>}
-          </div>
-        )}
         <div
           ref={selected ? selectedPassageRef : undefined}
           aria-current={selected ? 'true' : undefined}
@@ -554,22 +533,15 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
 
         {groups.unpaged.length > 0 && (
           <section
-            data-testid='script-unpaged-scenes'
+            data-testid='script-unpaged-lines'
             className='border-t border-[var(--sb-border)] pt-4'
           >
             <h3 className='mb-3 text-base font-bold text-[var(--sb-text)]'>
-              {t('scriptReader.unpagedScenes')}
+              {t('scriptReader.unpagedLines')}
             </h3>
             <div className='space-y-3'>
               {groups.unpaged.map((line) => (
-                <React.Fragment key={line.id}>
-                  {displaySceneTitle(line.sceneTitle) && (
-                    <div className='text-xs font-bold text-[var(--sb-accent)]'>
-                      {displaySceneTitle(line.sceneTitle)}
-                    </div>
-                  )}
-                  <ScriptLine line={line} fontSize={fontSize} />
-                </React.Fragment>
+                <ScriptLine key={line.id} line={line} fontSize={fontSize} />
               ))}
             </div>
           </section>

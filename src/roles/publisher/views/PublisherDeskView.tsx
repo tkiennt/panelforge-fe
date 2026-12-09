@@ -553,8 +553,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
 
                       <div className='flex items-center gap-4 text-xs text-studio-ink-muted font-mono flex-wrap'>
                         <span>
-                          {t('desk.scopeLabel')}: <strong>{chap.scenesCount || 0}</strong>{' '}
-                          {t('desk.scenesUnit')} • <strong>{chap.pagesCount || 0}</strong>{' '}
+                          {t('desk.scopeLabel')}: <strong>{chap.pagesCount || 0}</strong>{' '}
                           {t('desk.pagesUnit')}
                         </span>
                         <span>Version: v.{chap.versionVector}</span>

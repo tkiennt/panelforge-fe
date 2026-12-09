@@ -7,8 +7,8 @@ import { PublisherMetadataModal } from './PublisherMetadataModal';
 const metadata: AiSuggestionDto = {
   id: 'sg-meta',
   runId: 'r1',
+  chapterId: 'c1',
   stepId: 'st1',
-  sceneId: 'sc1',
   kind: 'SeriesMetadata',
   status: 'Pending',
   summary: 'Metadata phát hành chương 2',

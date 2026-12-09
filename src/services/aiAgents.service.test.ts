@@ -45,7 +45,6 @@ describe('aiAgentsService', () => {
 
     const res = await aiAgentsService.runWorkflow('s1', {
       chapterId: 'c1',
-      sceneId: 'sc1',
       brief: 'b',
       readingDirection: 'RightToLeft',
       chapterVersion: 2,
@@ -72,7 +71,6 @@ describe('aiAgentsService', () => {
     const err = await aiAgentsService
       .runWorkflow('s1', {
         chapterId: 'c',
-        sceneId: 's',
         brief: 'b',
         readingDirection: 'RightToLeft',
         chapterVersion: 0,
@@ -163,18 +161,18 @@ describe('aiAgentsService', () => {
     });
   });
 
-  it('lấy run, suggestions (có filter) và revisions của Scene', async () => {
+  it('lấy run, suggestions (có filter) và revisions của chương', async () => {
     get.mockResolvedValue({ data: [] });
 
     await aiAgentsService.getRun('s1', 'r1');
     await aiAgentsService.getSuggestions('s1', { status: 'Pending', runId: 'r1' });
-    await aiAgentsService.getSceneRevisions('s1', 'sc1');
+    await aiAgentsService.getChapterRevisions('s1', 'c1');
 
     expect(get).toHaveBeenNthCalledWith(1, '/series/s1/ai/runs/r1');
     expect(get).toHaveBeenNthCalledWith(2, '/series/s1/ai/suggestions', {
       params: { status: 'Pending', runId: 'r1' },
     });
-    expect(get).toHaveBeenNthCalledWith(3, '/series/s1/ai/scenes/sc1/revisions');
+    expect(get).toHaveBeenNthCalledWith(3, '/series/s1/ai/chapters/c1/revisions');
   });
 });
 
@@ -228,14 +226,14 @@ describe('helper hiển thị Trợ lý AI', () => {
         id: 'sug-1',
         runId: 'r-copilot',
         stepId: 'step-1',
-        sceneId: 'sc1',
+        chapterId: 'c1',
         kind: 'LineRewrite',
         status: 'Pending',
         summary: 'Viết lại thoại',
         payload: {
           schemaVersion: 1,
           runId: 'r-copilot',
-          sceneId: 'sc1',
+          chapterId: 'c1',
           task: 'writer.rewrite',
           sourceScriptLineId: 'line-1',
           originalText: 'Dòng cũ',
@@ -295,7 +293,7 @@ describe('helper hiển thị Trợ lý AI', () => {
         id: 'sug-pm',
         runId: 'r-pm',
         stepId: 'step-pm',
-        sceneId: '00000000-0000-0000-0000-000000000000',
+        chapterId: 'c1',
         kind: 'SeriesMetadata',
         status: 'Pending',
         summary: 'Gợi ý metadata',
@@ -341,7 +339,7 @@ describe('helper hiển thị Trợ lý AI', () => {
         id: 'sug-tn',
         runId: 'r-tn',
         stepId: 'step-tn',
-        sceneId: 'sc1',
+        chapterId: 'c1',
         kind: 'Thumbnail',
         status: 'Pending',
         summary: 'Ảnh thumbnail',
@@ -391,7 +389,7 @@ describe('helper hiển thị Trợ lý AI', () => {
         id: 'sug-bubble',
         runId: 'r-bubble',
         stepId: 'st-bubble',
-        sceneId: 'sc1',
+        chapterId: 'c1',
         kind: 'Lettering',
         status: 'Pending',
         summary: 'Rút gọn thoại còn 18/25 ký tự',
@@ -437,7 +435,7 @@ describe('helper hiển thị Trợ lý AI', () => {
         id: 'sug-stub',
         runId: 'r-stub',
         stepId: 'st-stub',
-        sceneId: 'sc1',
+        chapterId: 'c1',
         kind: 'BibleStub',
         status: 'Pending',
         summary: 'Hồ sơ nháp cho Akira',
@@ -491,7 +489,7 @@ describe('helper hiển thị Trợ lý AI', () => {
         id: 'sug-imp',
         runId: 'r-imp',
         stepId: 'st-imp',
-        sceneId: '00000000-0000-0000-0000-000000000000',
+        chapterId: 'c1',
         kind: 'ImpactRipple',
         status: 'Pending',
         summary: 'Gợi ý Keep cho Ink, trang 1',

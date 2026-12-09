@@ -174,7 +174,7 @@ export interface SubmissionDto {
   panelLayout?: SubmissionPanelDto[];
   /** pageId → version canvas (event stream) lúc nộp; dùng dựng lại lớp chữ của việc Letter. Rỗng với lần nộp cũ. */
   canvasVersions?: Record<string, number>;
-  /** Revision script (mỗi Scene) mà lần nộp này dựa vào; rỗng với lần nộp cũ. */
+  /** Revision script mà lần nộp này dựa vào; rỗng với lần nộp cũ. */
   scriptRevisionIds?: string[];
 }
 
@@ -207,8 +207,7 @@ export interface ChangeRequestDto {
   assetReferenceId?: string | null;
   /** Panel thuộc một Page của Chapter; null/undefined nếu khoanh chung cả trang. */
   panelId?: string | null;
-  /** Neo nhận xét kịch bản: phân cảnh, dòng (null = cả phân cảnh) và nguyên văn tại lần nộp. */
-  sceneId?: string | null;
+  /** Neo nhận xét kịch bản: dòng và nguyên văn tại lần nộp. */
   scriptLineId?: string | null;
   quotedText?: string | null;
   /** Trang của yêu cầu (BE suy ra từ khung / việc bị trả về). Chỉ có ở GET /chapters/{id}/change-requests. */
@@ -237,8 +236,6 @@ export interface ChangeRequestItemRequest {
   panelId?: string | null;
   groupId?: string;
   layer?: ChangeRequestLayer;
-  sceneId?: string;
-  /** Phải đi kèm sceneId của phân cảnh chứa dòng. */
   scriptLineId?: string;
   quotedText?: string;
 }
@@ -356,7 +353,6 @@ export interface PanelDto {
   createdAt: string;
   updatedAt?: string | null;
   createdBy?: string | null;
-  sceneId?: string | null;
   /** BR-11 / CF4 4.2: gửi lại làm expectedVersion khi sửa toạ độ (thiếu ở BE cũ). */
   version?: number;
   /** V1.2 / SCR-07: Mô tả hướng vẽ / chỉ dẫn hình ảnh của Panel */
@@ -384,10 +380,6 @@ export interface UpdatePanelCoordinatesRequest {
   boundingBox: string;
   /** Version panel lúc tải (BR-11). Lệch → 409 CONFLICT; bỏ trống = không kiểm (hàng chờ ngoại tuyến). */
   expectedVersion?: number;
-}
-
-export interface AssignPanelSceneRequest {
-  sceneId: string | null;
 }
 
 export interface AssignPanelScriptLinesRequest {
@@ -429,6 +421,7 @@ export interface ConsistencyFindingDto {
   severity: ConsistencyFindingSeverity;
   message: string;
   evidence?: string | null;
+  /** @deprecated BE bỏ Scene (TASK-74.4), không còn trả; chỉ giữ để ChecksTab còn biên dịch. */
   sceneId?: string | null;
   scriptLineId?: string | null;
   bibleEntryId?: string | null;

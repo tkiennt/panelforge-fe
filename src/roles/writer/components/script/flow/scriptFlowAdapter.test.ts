@@ -4,7 +4,7 @@ import { Editor } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import type { JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { ScriptLineKind, SceneDetailDto } from '@/services/scriptLine.service';
+import { ScriptLineKind, ChapterScriptLineDto } from '@/services/scriptLine.service';
 import type { PageDto } from '@/services/page.service';
 import type { PanelDto } from '@/types/pipeline';
 import { ScriptDocument, ScriptLineBlockNode, BibleRefMark } from './nodes/ScriptLineBlockNode';
@@ -54,14 +54,8 @@ const panels = [
   { id: PANEL_2, pageId: PAGE_ID, panelNumber: 2, direction: null },
 ] as PanelDto[];
 
-const scene = (lines: Partial<SceneDetailDto['scriptLines'][number]>[]): SceneDetailDto =>
-  ({
-    id: 'scene-1',
-    chapterId: 'c',
-    sceneNumber: 1,
-    createdAt: '',
-    scriptLines: lines.map((l, i) => ({ id: `l${i}`, lineOrder: i + 1, ...l })),
-  }) as SceneDetailDto;
+const scriptLines = (lines: Partial<ChapterScriptLineDto>[]): ChapterScriptLineDto[] =>
+  lines.map((l, i) => ({ id: `l${i}`, lineOrder: i + 1, ...l }));
 
 describe('scriptFlowAdapter', () => {
   it('splitSpeakerLabel tách tên và sắc thái', () => {
@@ -72,25 +66,23 @@ describe('scriptFlowAdapter', () => {
 
   it('scriptToDoc dựng Trang → Panel (kèm Direction) → các dòng theo Kind', () => {
     const doc = scriptToDoc(
-      [
-        scene([
-          { kind: ScriptLineKind.Action, text: 'Kai đứng ở mép', panelId: PANEL_1 },
-          {
-            kind: ScriptLineKind.Dialogue,
-            speakerLabel: 'KAI (OFF)',
-            text: 'Đi thôi',
-            panelId: PANEL_1,
-          },
-          {
-            kind: ScriptLineKind.Thought,
-            speakerLabel: 'MIA',
-            text: 'Hắn nói dối',
-            panelId: PANEL_2,
-          },
-          { kind: ScriptLineKind.Narration, text: 'Nửa đêm', panelId: PANEL_2 },
-          { kind: ScriptLineKind.Sfx, text: 'BÙM', panelId: PANEL_2 },
-        ]),
-      ],
+      scriptLines([
+        { kind: ScriptLineKind.Action, text: 'Kai đứng ở mép', panelId: PANEL_1 },
+        {
+          kind: ScriptLineKind.Dialogue,
+          speakerLabel: 'KAI (OFF)',
+          text: 'Đi thôi',
+          panelId: PANEL_1,
+        },
+        {
+          kind: ScriptLineKind.Thought,
+          speakerLabel: 'MIA',
+          text: 'Hắn nói dối',
+          panelId: PANEL_2,
+        },
+        { kind: ScriptLineKind.Narration, text: 'Nửa đêm', panelId: PANEL_2 },
+        { kind: ScriptLineKind.Sfx, text: 'BÙM', panelId: PANEL_2 },
+      ]),
       [page],
       panels,
     );
@@ -113,16 +105,14 @@ describe('scriptFlowAdapter', () => {
 
   it('dòng cũ có cả thoại lẫn chỉ dẫn cảnh: tách chỉ dẫn thành dòng hành động, lưu lại không mất chữ', () => {
     const doc = scriptToDoc(
-      [
-        scene([
-          {
-            speakerLabel: 'Akira',
-            dialogueText: 'Chuẩn bị đi!',
-            stageDirection: 'Akira nhìn xuống đoàn xe',
-            panelId: PANEL_1,
-          },
-        ]),
-      ],
+      scriptLines([
+        {
+          speakerLabel: 'Akira',
+          dialogueText: 'Chuẩn bị đi!',
+          stageDirection: 'Akira nhìn xuống đoàn xe',
+          panelId: PANEL_1,
+        },
+      ]),
       [page],
       panels,
     );
@@ -136,7 +126,7 @@ describe('scriptFlowAdapter', () => {
       ['panel', ''],
     ]);
 
-    const saved = docToScript(toNode(doc), 'scene-1').lines;
+    const saved = docToScript(toNode(doc)).lines;
     expect(saved.map((l) => [l.kind, l.text])).toEqual([
       [ScriptLineKind.Narration, 'Akira nhìn xuống đoàn xe'],
       [ScriptLineKind.Dialogue, 'Chuẩn bị đi!'],
@@ -177,7 +167,6 @@ describe('scriptFlowAdapter', () => {
           line('sfx', 'BÙM'),
         ],
       }),
-      'scene-1',
     );
 
     expect(snapshot.pages).toEqual([
@@ -209,7 +198,6 @@ describe('scriptFlowAdapter', () => {
           },
         ],
       }),
-      'scene-1',
     );
 
     expect(snapshot.pages[0].panels[0].castRevisions).toEqual([]);
@@ -217,21 +205,19 @@ describe('scriptFlowAdapter', () => {
 
   it('lưu rồi nạp lại giữ nguyên tài liệu', () => {
     const original = scriptToDoc(
-      [
-        scene([
-          { kind: ScriptLineKind.Action, text: 'Mưa', panelId: PANEL_1 },
-          {
-            kind: ScriptLineKind.Dialogue,
-            speakerLabel: 'KAI',
-            text: 'Lạnh quá',
-            panelId: PANEL_1,
-          },
-        ]),
-      ],
+      scriptLines([
+        { kind: ScriptLineKind.Action, text: 'Mưa', panelId: PANEL_1 },
+        {
+          kind: ScriptLineKind.Dialogue,
+          speakerLabel: 'KAI',
+          text: 'Lạnh quá',
+          panelId: PANEL_1,
+        },
+      ]),
       [page],
       [panels[0]],
     );
-    const snapshot = docToScript(toNode(original), 'scene-1');
+    const snapshot = docToScript(toNode(original));
     expect(snapshot.lines.map((l) => [l.scriptLineId, l.kind, l.text])).toEqual([
       ['l0', ScriptLineKind.Narration, 'Mưa'],
       ['l1', ScriptLineKind.Dialogue, 'Lạnh quá'],
@@ -381,7 +367,7 @@ describe('scriptFlowAdapter', () => {
 
     // 1. Round-trip scriptToDoc -> docToScriptTree giữ page.id, panel.id, direction, line.id
     const roundTripDoc = scriptToDoc(
-      [scene([{ id: lineId, kind: ScriptLineKind.Action, text: 'Mở màn', panelId: PANEL_1 }])],
+      scriptLines([{ id: lineId, kind: ScriptLineKind.Action, text: 'Mở màn', panelId: PANEL_1 }]),
       [page],
       [panels[0]],
     );

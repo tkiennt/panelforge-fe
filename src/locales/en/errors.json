@@ -33,14 +33,12 @@
   "ASSIGNMENT_REQUIRED": "You must be assigned to this task before performing this operation.",
   "NO_BIBLE": "Series Bible information is required but missing.",
   "NO_SCRIPT": "Scene has no script content to process.",
-  "SCENE_HAS_PAGES": "This scene already has pages and panels created.",
   "SCRIPT_FROZEN": "This chapter's script is frozen.",
   "UNSAVED_SCRIPT_DRAFT": "There is an unsaved autosave draft. Press Save (Ctrl+S) first, then submit for review again.",
-  "SCENE_LINES_LINKED": "This scene has lines linked to panels; replacing the entire script with AI is blocked.",
+  "SCRIPT_LINES_LINKED": "This chapter script has lines linked to panels; replacing the entire script with AI is blocked.",
   "NO_LAYOUT": "No layout found for this stage.",
   "NO_PANELS": "No panels created on this page.",
   "NO_DIALOGUE": "No dialogue lines found for lettering.",
-  "SCENE_REQUIRED": "A specific scene must be selected.",
   "RATE_LIMIT_EXCEEDED": "Too many requests. Wait a few minutes and try again.",
   "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, retry shortly.",
   "INTERNAL_SERVER_ERROR": "Server encountered an issue. Try again in a few minutes.",
@@ -184,11 +182,10 @@
       "getAvailabilityFailed": "Failed to load available AI workflows.",
       "getRunFailed": "Failed to load run status.",
       "getSuggestionsFailed": "Failed to load AI suggestions.",
-      "getSceneRevisionsFailed": "Failed to load revision history.",
       "getRunHistoryFailed": "Failed to load AI run history.",
       "getProvenanceReportFailed": "Failed to load Provenance Report.",
-      "getScenesFailed": "Failed to load scenes.",
-      "reviewFailed": "Failed to record decision."
+      "reviewFailed": "Failed to record decision.",
+      "getChapterRevisionsFailed": "Failed to load revision history."
     },
     "aiImage": {
       "createFailed": "Failed to queue AI image generation.",
@@ -335,25 +332,13 @@
       "getByPageFailed": "Failed to load page panels.",
       "getByIdFailed": "Failed to load panel details.",
       "updateCoordinatesFailed": "Failed to update panel coordinates.",
-      "assignSceneFailed": "Failed to assign scene to panel.",
       "assignScriptLinesFailed": "Failed to anchor script lines to panel.",
       "deleteFailed": "Failed to delete panel.",
       "splitterUnavailable": "Panel detection is temporarily unavailable. Upload artwork now and detect later.",
       "splitArtworkFailed": "Failed to split panels and speech balloons from page artwork."
     },
     "scriptLine": {
-      "getScenesFailed": "Failed to load scenes.",
-      "getSceneByIdFailed": "Failed to load scene details.",
-      "createSceneFailed": "Failed to create scene.",
-      "updateSceneFailed": "Failed to update scene.",
-      "deleteSceneFailed": "Failed to delete scene.",
-      "reorderScenesFailed": "Failed to reorder scenes.",
-      "createLineFailed": "Failed to add script line.",
-      "updateLineFailed": "Failed to update script line.",
-      "deleteLineFailed": "Failed to delete script line.",
-      "reorderLinesFailed": "Failed to reorder script lines.",
-      "getRevisionFailed": "Failed to load script revision content.",
-      "restoreRevisionFailed": "Failed to restore script revision."
+      "getChapterLinesFailed": "Failed to load chapter script lines."
     },
     "page": {
       "notFound": "Requested page or chapter not found.",

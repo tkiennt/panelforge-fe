@@ -33,14 +33,12 @@
   "ASSIGNMENT_REQUIRED": "Bạn cần được phân công nhiệm vụ trước khi thực hiện.",
   "NO_BIBLE": "Bộ truyện chưa có thông tin Series Bible cần thiết.",
   "NO_SCRIPT": "Phân cảnh chưa có kịch bản để xử lý.",
-  "SCENE_HAS_PAGES": "Phân cảnh này đã được phân trang/khung trước đó.",
   "SCRIPT_FROZEN": "Kịch bản của chương đã đóng băng.",
   "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu. Bấm Lưu (Ctrl+S) trước khi gửi duyệt.",
-  "SCENE_LINES_LINKED": "Phân cảnh có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",
+  "SCRIPT_LINES_LINKED": "Kịch bản chương có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",
   "NO_LAYOUT": "Chưa có bố cục phân khung cho công đoạn này.",
   "NO_PANELS": "Chưa có khung tranh nào được tạo trên trang.",
   "NO_DIALOGUE": "Chưa có dòng lời thoại nào để xử lý bóng thoại.",
-  "SCENE_REQUIRED": "Cần chọn một phân cảnh cụ thể.",
   "RATE_LIMIT_EXCEEDED": "Quá nhiều yêu cầu. Chờ vài phút rồi thử lại.",
   "ERR_INTERNAL_SERVER_ERROR": "Lỗi máy chủ nội bộ. Hệ thống gặp sự cố, thử lại sau ít phút.",
   "INTERNAL_SERVER_ERROR": "Hệ thống đang gặp sự cố. Thử lại sau ít phút.",
@@ -184,11 +182,10 @@
       "getAvailabilityFailed": "Không thể tải danh sách nhiệm vụ AI.",
       "getRunFailed": "Không thể tải trạng thái run.",
       "getSuggestionsFailed": "Không thể tải danh sách đề xuất.",
-      "getSceneRevisionsFailed": "Không thể tải lịch sử revision.",
       "getRunHistoryFailed": "Không thể tải lịch sử AI.",
       "getProvenanceReportFailed": "Không thể tải Provenance Report.",
-      "getScenesFailed": "Không thể tải danh sách Scene.",
-      "reviewFailed": "Không thể ghi quyết định."
+      "reviewFailed": "Không thể ghi quyết định.",
+      "getChapterRevisionsFailed": "Không thể tải lịch sử revision."
     },
     "aiImage": {
       "createFailed": "Không thể xếp hàng sinh ảnh AI.",
@@ -335,25 +332,13 @@
       "getByPageFailed": "Không thể nạp danh sách panel của trang.",
       "getByIdFailed": "Không thể lấy thông tin chi tiết panel.",
       "updateCoordinatesFailed": "Không thể cập nhật tọa độ panel.",
-      "assignSceneFailed": "Không thể gán phân cảnh (Scene) cho panel.",
       "assignScriptLinesFailed": "Không thể neo các dòng kịch bản vào panel.",
       "deleteFailed": "Không thể xoá panel.",
       "splitterUnavailable": "Dịch vụ nhận diện tạm thời chưa khả dụng. Bạn vẫn có thể tải bản vẽ và thử nhận diện lại sau.",
       "splitArtworkFailed": "Không thể tách panel và bong bóng thoại từ ảnh trang."
     },
     "scriptLine": {
-      "getScenesFailed": "Không thể tải danh sách phân cảnh.",
-      "getSceneByIdFailed": "Không thể tải thông tin chi tiết phân cảnh.",
-      "createSceneFailed": "Không thể tạo phân cảnh mới.",
-      "updateSceneFailed": "Không thể cập nhật phân cảnh.",
-      "deleteSceneFailed": "Không thể xoá phân cảnh.",
-      "reorderScenesFailed": "Không thể sắp xếp lại phân cảnh.",
-      "createLineFailed": "Không thể thêm dòng kịch bản.",
-      "updateLineFailed": "Không thể cập nhật dòng kịch bản.",
-      "deleteLineFailed": "Không thể xoá dòng kịch bản.",
-      "reorderLinesFailed": "Không thể sắp xếp lại dòng kịch bản.",
-      "getRevisionFailed": "Không thể tải nội dung phiên bản kịch bản.",
-      "restoreRevisionFailed": "Không thể khôi phục phiên bản kịch bản."
+      "getChapterLinesFailed": "Không thể tải các dòng kịch bản của chương."
     },
     "page": {
       "notFound": "Không tìm thấy trang hoặc chapter yêu cầu.",
