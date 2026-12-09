@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, AlertTriangle, CheckCircle2, Play, ShieldAlert } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Play, ShieldAlert } from 'lucide-react';
 import { Modal, Spinner } from '@/shared/ui';
 import {
   chapterService,
@@ -15,19 +15,9 @@ import {
   ChapterCastDto,
   ChapterCastBlockerDto,
 } from '@/services/chapterCast.service';
-import { workspaceService } from '@/services/workspace.service';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
-import { SeriesMemberDto, seriesService } from '@/services/series.service';
-import { pipelineService, PipelineStageDto } from '@/services/pipeline.service';
-import { seriesAssignableMembers } from '@/shared/lib/taskGridSelection';
-import {
-  fromApiSplitMode,
-  gate1Stages,
-  SplitMode,
-  toApiSplitMode,
-} from '@/shared/lib/gate1SplitPlan';
-import { Gate1SplitPlanner, Gate1Workload, useGate1SplitPlan } from './Gate1SplitPlanner';
+import { seriesService } from '@/services/series.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 
 export interface StartProductionModalProps {
@@ -66,17 +56,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
 
   const [cast, setCast] = useState<ChapterCastDto | null>(null);
   const [openCommentsCount, setOpenCommentsCount] = useState(0);
-  const [members, setMembers] = useState<SeriesMemberDto[]>([]);
   const [pages, setPages] = useState<PageDto[]>([]);
-  const [stages, setStages] = useState<PipelineStageDto[]>([]);
-  const [releaseDate, setReleaseDate] = useState<string | null>(null);
-  const [workload, setWorkload] = useState<Map<string, Gate1Workload>>(new Map());
-  const pageNumbers = useMemo(() => pages.map((p) => p.pageNumber), [pages]);
-  // ASG-09: chia việc theo mode Theo trang / Theo công đoạn / Kết hợp
-  const [seriesDefaultMode, setSeriesDefaultMode] = useState<SplitMode | undefined>();
-  // Q45: Series bật AI sinh ảnh được bắt đầu mà không giao Artist/Letterer (Editor làm ảnh trên màn AI sinh ảnh)
+  // Q45: Series bật AI sinh ảnh thì Editor làm ảnh trên màn AI sinh ảnh, không có lưới giao việc
   const [aiSeries, setAiSeries] = useState(false);
-  const plan = useGate1SplitPlan(stages, pageNumbers, members, releaseDate, seriesDefaultMode);
 
   // Inline submit error (409)
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -144,87 +126,24 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     Promise.all([
       chapterCastService.getChapterCast(chapterId).catch(() => null),
       chapterService.getScriptComments(chapterId).catch(() => []),
-      workspaceId && seriesId
-        ? Promise.all([
-            workspaceService.getMembers(workspaceId),
-            seriesService.getSeriesMembers(workspaceId, seriesId),
-          ])
-            .then(([workspaceMembers, seriesMembers]) =>
-              // D10: người nhận theo vai trò trong series (Producer của Studio vẫn nhận được), khớp backend
-              seriesAssignableMembers(workspaceMembers, seriesMembers).map(
-                (m): SeriesMemberDto => ({
-                  id: m.userId,
-                  seriesId,
-                  userId: m.userId,
-                  fullName: m.fullName,
-                  email: m.email,
-                  avatarUrl: m.avatarUrl,
-                  studioRole: String(m.role),
-                  seriesRole: String(m.role),
-                  joinedAt: m.joinedAt,
-                  status: m.status,
-                }),
-              ),
-            )
-            .catch(() => [] as SeriesMemberDto[])
-        : Promise.resolve([] as SeriesMemberDto[]),
       pageService.getPagesByChapter(chapterId).catch(() => []),
-      seriesId
-        ? Promise.resolve()
-            .then(() => pipelineService.getPipelineStages(seriesId))
-            .catch(() => [] as PipelineStageDto[])
-        : Promise.resolve([] as PipelineStageDto[]),
-      Promise.resolve()
-        .then(() => chapterService.getChapterById(chapterId))
-        .catch(() => null),
-      seriesId
-        ? Promise.resolve()
-            .then(() => seriesService.getSeriesProgress(seriesId))
-            .catch(() => null)
-        : Promise.resolve(null),
       seriesId
         ? Promise.resolve()
             .then(() => seriesService.getSeriesById(seriesId))
             .catch(() => null)
         : Promise.resolve(null),
     ])
-      .then(
-        ([
-          castData,
-          commentsData,
-          membersData,
-          pagesData,
-          stagesData,
-          chapterData,
-          progress,
-          seriesData,
-        ]) => {
-          if (!isMounted) return;
+      .then(([castData, commentsData, pagesData, seriesData]) => {
+        if (!isMounted) return;
 
-          setCast(castData);
-          const unresolved = (commentsData || []).filter(
-            (c) => !c.resolvedAt && !c.withdrawnAt,
-          ).length;
-          setOpenCommentsCount(unresolved);
-
-          setMembers(membersData || []);
-
-          const loadedPages = (pagesData || []).slice().sort((a, b) => a.pageNumber - b.pageNumber);
-          setPages(loadedPages);
-          setStages(gate1Stages(Array.isArray(stagesData) ? stagesData : []));
-          setReleaseDate(chapterData?.targetReleaseDate ?? null);
-          setSeriesDefaultMode(fromApiSplitMode(seriesData?.defaultSplitMode));
-          setAiSeries(seriesData?.aiImageLevel === 'DraftPerStep');
-          setWorkload(
-            new Map(
-              (progress?.workload ?? []).map((w) => [
-                w.userId,
-                { open: w.open, overdue: w.overdue },
-              ]),
-            ),
-          );
-        },
-      )
+        setCast(castData);
+        const unresolved = (commentsData || []).filter(
+          (c) => !c.resolvedAt && !c.withdrawnAt,
+        ).length;
+        setOpenCommentsCount(unresolved);
+        setPages((pagesData || []).slice().sort((a, b) => a.pageNumber - b.pageNumber));
+        setAiSeries(seriesData?.aiImageLevel === 'DraftPerStep');
+      })
       .catch((err) => {
         if (!isMounted) return;
         setSubmitError(err?.message || t('common.modals.startProduction.loadError'));
@@ -236,15 +155,12 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     return () => {
       isMounted = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- t chỉ dùng cho thông báo lỗi; thêm vào sẽ tải lại và xoá phân công đang nhập khi đổi ngôn ngữ
-  }, [isOpen, chapterId, workspaceId, seriesId, resetForm]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t chỉ dùng cho thông báo lỗi; thêm vào sẽ tải lại khi đổi ngôn ngữ
+  }, [isOpen, chapterId, seriesId, resetForm]);
 
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
-  const aiOnlyStart = aiSeries && plan.assignments.length === 0;
-
-  const canSubmit =
-    !loading && !submitting && !isBibleBlocked && (plan.isValid || aiOnlyStart) && pages.length > 0;
+  const canSubmit = !loading && !submitting && !isBibleBlocked && pages.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -255,18 +171,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setManifestOutdated(null);
 
     try {
-      const body: StartChapterProductionRequest = aiOnlyStart
-        ? {
-            pageAssignments: [],
-            ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
-          }
-        : {
-            stageAssignments: plan.assignments,
-            splitMode: toApiSplitMode(plan.mode),
-            ...(plan.saveAsSeriesDefault ? { saveSplitModeAsSeriesDefault: true } : {}),
-            ...(plan.firstStageOnly ? { firstStageOnly: true } : {}),
-            ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
-          };
+      const body: StartChapterProductionRequest = expectedSubmittedVersionId
+        ? { expectedSubmittedVersionId }
+        : {};
 
       const result = await chapterService.startProduction(chapterId, body);
 
@@ -600,16 +507,19 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               </div>
             )}
 
-            {/* 3. ASG-09: chia việc theo mode */}
-            {pages.length > 0 && (
-              <Gate1SplitPlanner
-                plan={plan}
-                stages={stages}
-                pageNumbers={pageNumbers}
-                members={members}
-                workload={workload}
-                canStartEmpty={aiSeries}
-              />
+            {/* 3. Gate 1 không giao việc: Producer giao trên lưới sau khi bắt đầu */}
+            {pages.length > 0 && !aiSeries && (
+              <div
+                data-testid='gate1-assign-on-grid-note'
+                className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3 flex items-start gap-2 text-studio-ink-muted'
+              >
+                <Info className='w-4 h-4 text-studio-ink-subtle mt-0.5 shrink-0' />
+                <span className='text-xs leading-relaxed'>
+                  {t('seriesChaptersModal.startProductionModal.assignOnGridNote', {
+                    count: pages.length,
+                  })}
+                </span>
+              </div>
             )}
 
             {/* 5a. Q26: kịch bản đã có bản nộp mới hơn bản đang xem */}

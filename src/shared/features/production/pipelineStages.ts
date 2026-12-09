@@ -106,3 +106,13 @@ export function resolveApprovalGateStages(
   const gates = sorted.filter((s) => s.isApprovalGate || s.heldForAiReview);
   return gates.length > 0 ? gates : sorted;
 }
+
+/** Vai làm ảnh/chữ theo trang của một bước; backend có thể trả chuỗi hoặc số enum (Artist = 2, Letterer = 3). */
+export const creativeStageRole = (stage: {
+  allowedRole?: string | number | null;
+}): 'ARTIST' | 'LETTERER' | null => {
+  const raw = stage.allowedRole;
+  const role =
+    typeof raw === 'number' ? ['', '', 'ARTIST', 'LETTERER'][raw] : String(raw ?? '').toUpperCase();
+  return role === 'ARTIST' || role === 'LETTERER' ? role : null;
+};

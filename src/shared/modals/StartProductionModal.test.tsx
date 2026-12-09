@@ -4,7 +4,6 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { StartProductionModal } from './StartProductionModal';
 import { chapterService } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
-import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
 import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
@@ -30,80 +29,15 @@ vi.mock('@/services/chapter.service', () => ({
   },
 }));
 
-vi.mock('@/services/pipeline.service', () => ({
-  pipelineService: {
-    getPipelineStages: vi.fn().mockResolvedValue([
-      {
-        id: 'st-pencil',
-        name: 'Pencil',
-        slug: 'pencil',
-        stageOrder: 1,
-        allowedRole: 'Artist',
-        isApprovalGate: false,
-        isInitial: true,
-        isTerminal: false,
-      },
-      {
-        id: 'st-letter',
-        name: 'Lettering',
-        slug: 'lettering',
-        stageOrder: 2,
-        allowedRole: 'Letterer',
-        isApprovalGate: false,
-        isInitial: false,
-        isTerminal: false,
-      },
-      {
-        id: 'st-review',
-        name: 'Review',
-        slug: 'review',
-        stageOrder: 3,
-        allowedRole: 'Editor',
-        isApprovalGate: true,
-        isInitial: false,
-        isTerminal: false,
-      },
-    ]),
-  },
-}));
-
-const ARTIST_CHIP = 'gate1-person-artist-user-artist-1';
-const pencilRange = (assigneeId: string, pageFrom: number, pageTo: number) =>
-  expect.objectContaining({
-    pipelineStageId: 'st-pencil',
-    assigneeId,
-    pageFrom,
-    pageTo,
-    dueDate: expect.any(String),
-  });
-const letterRange = (assigneeId: string, pageFrom: number, pageTo: number) =>
-  expect.objectContaining({
-    pipelineStageId: 'st-letter',
-    assigneeId,
-    pageFrom,
-    pageTo,
-    dueDate: expect.any(String),
-  });
-
 vi.mock('@/services/chapterCast.service', () => ({
   chapterCastService: {
     getChapterCast: vi.fn(),
   },
 }));
 
-vi.mock('@/services/workspace.service', () => ({
-  workspaceService: {
-    getMembers: vi.fn(),
-  },
-}));
-
 vi.mock('@/services/series.service', () => ({
   seriesService: {
-    getSeriesMembers: vi.fn(),
-    getSeriesById: vi.fn().mockResolvedValue({ id: 'series-1', defaultSplitMode: null }),
-    getSeriesProgress: vi.fn().mockResolvedValue({
-      workload: [{ userId: 'user-artist-1', open: 5, overdue: 0 }],
-    }),
+    getSeriesById: vi.fn(),
   },
 }));
 
@@ -138,21 +72,6 @@ describe('StartProductionModal Component', () => {
     { id: 'page-3', pageNumber: 3, chapterId: 'chap-1' } as any,
   ];
 
-  const mockMembers = [
-    {
-      userId: 'user-artist-1',
-      fullName: 'Họa sĩ A',
-      email: 'a@example.com',
-      role: 'Artist',
-    } as any,
-    {
-      userId: 'user-letterer-1',
-      fullName: 'Thoát thoại B',
-      email: 'b@example.com',
-      role: 'Letterer',
-    } as any,
-  ];
-
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -164,95 +83,52 @@ describe('StartProductionModal Component', () => {
     } as any);
 
     vi.mocked(chapterService.getScriptComments).mockResolvedValue([]);
-    vi.mocked(workspaceService.getMembers).mockResolvedValue(mockMembers);
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue(
-      mockMembers.map((m) => ({ userId: m.userId, seriesRole: m.role, status: 'Active' })) as any,
-    );
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({ id: 'series-1' } as any);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue(mockPages);
   });
 
-  it('ASG-08: chỉ liệt kê người có vai trò trong series; Artist chỉ ở nhóm Artist, Letterer chỉ ở nhóm Letter', async () => {
-    vi.mocked(workspaceService.getMembers).mockResolvedValue([
-      ...mockMembers.map((m) => ({ ...m, role: 'Member' })),
-      { userId: 'outsider', fullName: 'Người ngoài', email: 'o@x.vn', role: 'Artist' } as any,
-    ]);
-    render(<StartProductionModal {...defaultProps} />);
-
-    const artistGroup = await screen.findByTestId('gate1-group-artist');
-    await waitFor(() => expect(artistGroup).toHaveTextContent('Họa sĩ A'));
-    expect(artistGroup).not.toHaveTextContent('Thoát thoại B');
-    expect(artistGroup).not.toHaveTextContent('Người ngoài');
-    // A6: Artist cũng nhận được Letter
-    expect(screen.getByTestId('gate1-group-st-letter')).toHaveTextContent('Họa sĩ A');
-  });
-
-  it('renders Gate 1 modal with ready Bible gate and enables submit when artist is selected', async () => {
-    render(<StartProductionModal {...defaultProps} />);
+  it('Gate 1 (2026-12-09): không giao việc, chỉ gửi bản kịch bản đang xem và nhắc giao trên lưới', async () => {
+    render(<StartProductionModal {...defaultProps} expectedSubmittedVersionId='ver-1' />);
 
     await waitFor(() => {
       expect(screen.getByTestId('gate1-bible-ready')).toBeInTheDocument();
-      expect(screen.getByTestId(ARTIST_CHIP)).toBeInTheDocument();
+      expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
     });
+    expect(screen.getByTestId('gate1-assign-on-grid-note')).toHaveTextContent('3 trang');
+    expect(screen.queryByTestId('gate1-ai-series-note')).not.toBeInTheDocument();
 
-    const submitBtn = screen.getByTestId('gate1-submit-btn');
-    expect(submitBtn).toBeDisabled();
-
-    // Select artist for whole chapter
-    fireEvent.click(screen.getByTestId(ARTIST_CHIP));
-
-    expect(submitBtn).toBeEnabled();
-
-    // Click submit
-    vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
-      chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      lots: [],
-    });
-
-    fireEvent.click(submitBtn);
+    const result = { chapter: { id: 'chap-1', status: 'InProduction' } as any };
+    vi.mocked(chapterService.startProduction).mockResolvedValueOnce(result);
+    fireEvent.click(screen.getByTestId('gate1-submit-btn'));
 
     await waitFor(() => {
-      // A6: Letter mặc định giao Letterer của Series
       expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
-        stageAssignments: [
-          pencilRange('user-artist-1', 1, 3),
-          letterRange('user-letterer-1', 1, 3),
-        ],
-        splitMode: 'ByPage',
+        expectedSubmittedVersionId: 'ver-1',
       });
-      expect(defaultProps.onSuccess).toHaveBeenCalled();
+      expect(defaultProps.onSuccess).toHaveBeenCalledWith(result);
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
   });
 
-  it('Gate 1: chưa ai nhận công đoạn đầu thì nói rõ lý do nút tắt, chọn người thì xem trước và nút cập nhật theo', async () => {
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValueOnce([
-      { userId: 'user-artist-1', seriesRole: 'Artist', status: 'Active' },
-    ] as any);
+  it('chương chưa có trang thì khoá nút bắt đầu', async () => {
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValueOnce([]);
     render(<StartProductionModal {...defaultProps} />);
 
-    const chip = await screen.findByTestId(ARTIST_CHIP);
-    const submitBtn = screen.getByTestId('gate1-submit-btn');
-    expect(submitBtn).toBeDisabled();
-    expect(screen.getByTestId('gate1-first-stage-missing')).toHaveTextContent('Pencil');
-    // Nút đang tắt thì cảnh báo vàng không được hứa "vẫn bắt đầu được"
-    expect(screen.getByTestId('gate1-unassigned-warning')).not.toHaveTextContent(
-      'Vẫn bắt đầu được',
-    );
-    expect(screen.getByTestId('gate1-preview')).toHaveTextContent('Chưa giao');
-    expect(screen.getByTestId('gate1-first-stage-only-hint')).toHaveTextContent(
-      'Bây giờ chỉ giao Pencil',
-    );
+    await screen.findByText('Chương chưa có trang nào để sản xuất.');
+    expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
+    expect(screen.queryByTestId('gate1-assign-on-grid-note')).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(chip);
+  it('Q45: Series AI sinh ảnh hiện ghi chú AI thay cho nhắc giao trên lưới', async () => {
+    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+      id: 'series-1',
+      aiImageLevel: 'DraftPerStep',
+    } as any);
+    render(<StartProductionModal {...defaultProps} />);
 
-    expect(chip).toHaveAttribute('aria-pressed', 'true');
-    expect(submitBtn).toBeEnabled();
-    expect(screen.queryByTestId('gate1-first-stage-missing')).not.toBeInTheDocument();
-    const pageRow = screen.getByTestId('gate1-preview').querySelectorAll('tbody tr')[0];
-    // Pencil có người; Letter còn trống (Series chưa có Letterer) nên vẫn cảnh báo nhưng cho bắt đầu
-    expect(pageRow).toHaveTextContent('Họa sĩ A');
-    expect(screen.getByTestId('gate1-unassigned-warning')).toHaveTextContent('Vẫn bắt đầu được');
-    expect(screen.getByTestId('gate1-unassigned-warning')).toHaveTextContent('Lettering');
+    expect(await screen.findByTestId('gate1-ai-series-note')).toBeInTheDocument();
+    expect(screen.queryByTestId('gate1-assign-on-grid-note')).not.toBeInTheDocument();
+    expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
   });
 
   it('blocks submit and shows blocker list when Series Bible is not ready', async () => {
@@ -283,9 +159,6 @@ describe('StartProductionModal Component', () => {
       expect(screen.getByText(/Chưa khoá Canon/)).toBeInTheDocument();
     });
 
-    // Submit button must be disabled regardless of artist selection
-    fireEvent.click(await screen.findByTestId(ARTIST_CHIP));
-
     const submitBtn = screen.getByTestId('gate1-submit-btn');
     expect(submitBtn).toBeDisabled();
   });
@@ -304,103 +177,10 @@ describe('StartProductionModal Component', () => {
     });
   });
 
-  it('validates overlapping page ranges in a group and displays inline conflict alert', async () => {
-    render(<StartProductionModal {...defaultProps} />);
-
-    fireEvent.click(await screen.findByTestId('gate1-person-st-letter-user-artist-1'));
-    // Letterer 1-2, Artist 3 sau chia đều; kéo dải Artist về trang 2 thì chồng lấn
-    fireEvent.change(screen.getByTestId('gate1-range-st-letter-1-from'), {
-      target: { value: '2' },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('gate1-range-issue-st-letter')).toBeInTheDocument();
-    });
-    expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
-  });
-
-  it('ASG-09: chia đều theo trang, cảnh báo trang chưa có người nhưng vẫn cho bắt đầu', async () => {
-    vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
-      chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      lots: [],
-    });
-    render(<StartProductionModal {...defaultProps} />);
-
-    fireEvent.click(await screen.findByTestId(ARTIST_CHIP));
-    fireEvent.click(screen.getByTestId('gate1-person-st-letter-user-artist-1'));
-    // 3 trang / 2 người = 2/1, người chọn trước nhận phần dư
-    expect(screen.getByTestId('gate1-range-st-letter-0-to')).toHaveValue(2);
-    expect(screen.getByTestId('gate1-person-summary')).toHaveTextContent(
-      'Họa sĩ A: 3 trang, 4 ô mới, đang có 5 việc mở',
-    );
-
-    // Bỏ Letterer: Artist được chia lại cả 3 trang, sửa tay còn 1-2 thì trang 3 chỉ bị cảnh báo
-    fireEvent.click(screen.getByTestId('gate1-person-st-letter-user-letterer-1'));
-    fireEvent.change(screen.getByTestId('gate1-range-st-letter-0-to'), { target: { value: '2' } });
-    expect(screen.getByTestId('gate1-unassigned-warning')).toHaveTextContent('3');
-    expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
-
-    fireEvent.click(screen.getByTestId('gate1-submit-btn'));
-    await waitFor(() =>
-      expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
-        stageAssignments: [pencilRange('user-artist-1', 1, 3), letterRange('user-artist-1', 1, 2)],
-        splitMode: 'ByPage',
-      }),
-    );
-  });
-
-  it('ASG-09: mode Theo công đoạn giao mỗi công đoạn một người cả chương', async () => {
-    render(<StartProductionModal {...defaultProps} />);
-
-    fireEvent.click(await screen.findByTestId('gate1-mode-byStage'));
-    fireEvent.click(screen.getByTestId('gate1-person-st-pencil-user-artist-1'));
-    fireEvent.click(screen.getByTestId('gate1-person-st-letter-user-artist-1'));
-
-    // Chọn người khác thì thay người cũ, không cộng thêm
-    expect(screen.getByTestId('gate1-person-st-letter-user-letterer-1')).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    expect(screen.getByTestId('gate1-range-st-letter-0-to')).toHaveValue(3);
-  });
-
-  it('ASG-10: mở theo cách chia mặc định của Series và cho lưu cách chia khác làm mặc định', async () => {
-    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
-      id: 'series-1',
-      defaultSplitMode: 'ByStage',
-    } as any);
-    vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
-      chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      lots: [],
-    });
-    render(<StartProductionModal {...defaultProps} />);
-
-    await waitFor(() =>
-      expect(screen.getByTestId('gate1-mode-byStage')).toHaveAttribute('aria-pressed', 'true'),
-    );
-    expect(screen.queryByTestId('gate1-save-default-mode')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('gate1-mode-combined'));
-    fireEvent.click(screen.getByTestId('gate1-person-st-pencil-user-artist-1'));
-    fireEvent.click(screen.getByTestId('gate1-save-default-mode'));
-    fireEvent.click(screen.getByTestId('gate1-submit-btn'));
-
-    await waitFor(() =>
-      expect(chapterService.startProduction).toHaveBeenCalledWith(
-        'chap-1',
-        expect.objectContaining({ splitMode: 'Combined', saveSplitModeAsSeriesDefault: true }),
-      ),
-    );
-  });
-
   it('displays inline 409 conflict error and blockers if submission fails on server', async () => {
     render(<StartProductionModal {...defaultProps} />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId(ARTIST_CHIP)).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId(ARTIST_CHIP));
+    await waitFor(() => expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled());
 
     const conflictErr: any = new Error('Lỗi xung đột khi bắt đầu sản xuất');
     conflictErr.status = 409;
@@ -432,97 +212,6 @@ describe('StartProductionModal Component', () => {
     expect(bibleService.setBibleEntryCrowd).not.toHaveBeenCalled();
   });
 
-  it('forwards lots in StartChapterProductionResultDto to onSuccess and surfaces exact 409 message when page range is already assigned', async () => {
-    render(<StartProductionModal {...defaultProps} />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId(ARTIST_CHIP)).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId(ARTIST_CHIP));
-
-    const conflictRangeErr: any = new Error('Khoảng trang 1-3 đã được giao cho thành viên khác.');
-    conflictRangeErr.status = 409;
-    conflictRangeErr.code = 'CONFLICT';
-    vi.mocked(chapterService.startProduction).mockRejectedValueOnce(conflictRangeErr);
-
-    fireEvent.click(screen.getByTestId('gate1-submit-btn'));
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('Khoảng trang 1-3 đã được giao cho thành viên khác.'),
-      ).toBeInTheDocument();
-      expect(defaultProps.onShowToast).toHaveBeenCalledWith(
-        'Khoảng trang 1-3 đã được giao cho thành viên khác.',
-        '',
-      );
-    });
-
-    const mockLotsResult = {
-      chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      lots: [
-        {
-          id: 'lot-1',
-          chapterId: 'chap-1',
-          pipelineStageId: 'st-pencil',
-          assigneeUserId: 'user-artist-1',
-          assignedRole: 'Artist',
-          status: 'InProgress',
-          isOverdue: false,
-          taskCount: 3,
-          approvedCount: 0,
-          rowVersion: 1,
-          createdAt: '2026-01-01T00:00:00Z',
-          taskIds: ['t-1', 't-2', 't-3'],
-        } as any,
-      ],
-    };
-    vi.mocked(chapterService.startProduction).mockResolvedValueOnce(mockLotsResult);
-
-    fireEvent.click(screen.getByTestId('gate1-submit-btn'));
-
-    await waitFor(() => {
-      expect(defaultProps.onSuccess).toHaveBeenCalledWith(mockLotsResult);
-    });
-  });
-
-  it('TASK-360 + ASG-10: "Chỉ giao công đoạn đầu" sends firstStageOnly and still the whole plan so R1 follows it', async () => {
-    render(<StartProductionModal {...defaultProps} />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId(ARTIST_CHIP)).toBeInTheDocument();
-    });
-
-    const firstStageCheckbox = screen.getByTestId(
-      'gate1-first-stage-only-checkbox',
-    ) as HTMLInputElement;
-    expect(firstStageCheckbox.checked).toBe(false);
-    expect(screen.getByText(/vẫn lưu trong kế hoạch chương/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId(ARTIST_CHIP));
-    fireEvent.click(firstStageCheckbox);
-    expect(firstStageCheckbox.checked).toBe(true);
-
-    vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
-      chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      lots: [],
-    });
-
-    fireEvent.click(screen.getByTestId('gate1-submit-btn'));
-
-    await waitFor(() => {
-      // A7: BE chỉ tạo lô công đoạn đầu; Letter vẫn gửi để lưu vào kế hoạch cho R1 (ASG-10)
-      expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
-        stageAssignments: [
-          pencilRange('user-artist-1', 1, 3),
-          letterRange('user-letterer-1', 1, 3),
-        ],
-        splitMode: 'ByPage',
-        firstStageOnly: true,
-      });
-    });
-  });
-
   it('Q26: sends the viewed submitted version and on 409 SCRIPT_VERSION_OUTDATED shows the notice, reloads and does not auto-retry', async () => {
     const onVersionOutdated = vi.fn();
     render(
@@ -533,10 +222,7 @@ describe('StartProductionModal Component', () => {
       />,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId(ARTIST_CHIP)).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByTestId(ARTIST_CHIP));
+    await waitFor(() => expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled());
 
     const outdatedErr: any = new Error('Writer đã nộp kịch bản mới');
     outdatedErr.status = 409;
@@ -557,8 +243,6 @@ describe('StartProductionModal Component', () => {
     });
     expect(chapterService.startProduction).toHaveBeenCalledTimes(1);
     expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
-      stageAssignments: [pencilRange('user-artist-1', 1, 3), letterRange('user-letterer-1', 1, 3)],
-      splitMode: 'ByPage',
       expectedSubmittedVersionId: 'ver-1',
     });
     expect(defaultProps.onSuccess).not.toHaveBeenCalled();
@@ -638,10 +322,7 @@ describe('StartProductionModal Component', () => {
 
     render(<StartProductionModal {...defaultProps} onVersionOutdated={onVersionOutdated} />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId(ARTIST_CHIP)).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByTestId(ARTIST_CHIP));
+    await waitFor(() => expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled());
 
     const manifestErr: any = new Error(
       'Series Bible của chương đã đổi sau khi Writer gửi duyệt (Hero).',
@@ -706,10 +387,7 @@ describe('StartProductionModal Component', () => {
 
     render(<StartProductionModal {...defaultProps} />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId(ARTIST_CHIP)).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByTestId(ARTIST_CHIP));
+    await waitFor(() => expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled());
 
     const manifestErr: any = new Error('Bible changed');
     manifestErr.status = 409;
@@ -742,7 +420,6 @@ describe('StartProductionModal Component', () => {
     // Retry succeeds after Writer re-submits
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
       chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      lots: [],
     });
     fireEvent.click(screen.getByTestId('gate1-submit-btn'));
 
