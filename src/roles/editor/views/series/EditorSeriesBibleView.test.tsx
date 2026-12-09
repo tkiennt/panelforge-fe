@@ -310,14 +310,39 @@ describe('E05 · EditorSeriesBibleView', () => {
     });
     vi.mocked(bibleService.getEntryHistory).mockResolvedValue([child, adult]);
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
-      { ...queueItem('minh', []), revisionId: child.id, reviewStatus: 'Draft' },
-      { ...queueItem('minh', []), revisionId: adult.id, reviewStatus: 'ReworkRequired' },
-      queueItem('kai', [13]),
+      {
+        ...queueItem('minh', []),
+        revisionId: child.id,
+        reviewStatus: 'Draft',
+        stageName: 'Tuổi thơ',
+        assignedArtistUserId: 'editor-1',
+        assignmentDueDate: '2026-12-20',
+      },
+      {
+        ...queueItem('minh', []),
+        revisionId: adult.id,
+        reviewStatus: 'ReworkRequired',
+        stageName: 'Trưởng thành',
+        assignedArtistUserId: 'editor-1',
+      },
+      // Giao cho Artist khác: không phải việc của người đang xem.
+      {
+        ...queueItem('kai', [13]),
+        revisionId: 'rev-kai-other',
+        reviewStatus: 'Draft',
+        assignedArtistUserId: 'artist-9',
+      },
     ]);
     renderWithProviders(<EditorSeriesBibleView workspaceRole='ARTIST' readOnly />, {
       path: '/workspaces/:workspaceId/series/:seriesId/bible',
       url: '/workspaces/ws-1/series/ser-ksg/bible?cat=char',
     });
+    const work = await screen.findByTestId('artist-assigned-bible-work');
+    expect(work).toHaveTextContent('Việc được giao cho bạn (2)');
+    expect(within(work).queryByTestId('artist-assigned-rev-kai-other')).toBeNull();
+    // Bị trả vẽ lại xếp trước việc mới.
+    expect(within(work).getAllByRole('listitem')[0]).toHaveTextContent('Trưởng thành');
+    expect(within(work).getByTestId('artist-assigned-draft-child')).toHaveTextContent('Tuổi thơ');
     const filters = within(await screen.findByRole('group', { name: 'Lọc nhanh Series Bible' }));
     fireEvent.click(filters.getByRole('button', { name: /^Cần vẽ\s*\(1\)$/ }));
     expect(screen.queryByRole('button', { name: /Kai/ })).not.toBeInTheDocument();
@@ -336,6 +361,11 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(screen.getAllByRole('button', { name: 'Mở hồ sơ' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Mở hồ sơ' }));
     expect(screen.getByTestId('location')).toHaveTextContent('revisionId=redraw-adult');
+
+    fireEvent.click(
+      within(within(work).getByTestId('artist-assigned-draft-child')).getByRole('button'),
+    );
+    expect(screen.getByTestId('location')).toHaveTextContent('rev=draft-child');
   });
 
   it('limits Editor review results to other artists and combines the queue with search', async () => {

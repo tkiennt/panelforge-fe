@@ -38,6 +38,10 @@ import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { BibleEntryReviewPanel } from './BibleEntryReviewPanel';
 import { BibleProductionTable } from './BibleProductionTable';
 import {
+  ArtistAssignedBibleWork,
+  artistAssignedBibleWork,
+} from '@/shared/features/series-bible/ArtistAssignedBibleWork';
+import {
   BibleOverviewQuickFilters,
   indexBibleDesignQueue,
   type BibleOverviewFilter,
@@ -169,6 +173,8 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const matchingQueueItem = (entry: BibleEntryDto, filter: BibleOverviewFilter) =>
     queueByEntry.get(entry.id)?.find((item) => {
       if (filter === 'draw' || filter === 'redraw') {
+        // Artist chỉ vẽ thời kỳ Editor giao cho mình (BE chặn người khác bắt đầu vẽ).
+        if (role === 'ARTIST' && item.assignedArtistUserId !== meQuery.data?.id) return false;
         return (
           !entry.isStub &&
           !item.isStub &&
@@ -362,12 +368,33 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
           }
         />
       ) : productionView ? (
-        <BibleProductionTable seriesId={seriesId} entries={byCategory.get('char') ?? []}
-          onOpen={(entryId, revisionId) => setParams({
-            workbench: entryId, revisionId: revisionId ?? null,
-          })} />
+        <BibleProductionTable
+          seriesId={seriesId}
+          entries={byCategory.get('char') ?? []}
+          onOpen={(entryId, revisionId) =>
+            setParams({
+              workbench: entryId,
+              revisionId: revisionId ?? null,
+            })
+          }
+        />
       ) : (
         <>
+          {role === 'ARTIST' && (
+            <ArtistAssignedBibleWork
+              items={artistAssignedBibleWork(queueQuery.data ?? [], meQuery.data?.id)}
+              onOpen={(item) => {
+                const entry = entries.find((candidate) => candidate.id === item.entryId);
+                setParams({
+                  cat: entry ? toCategoryKey(entry.category) : null,
+                  queue: null,
+                  entry: item.entryId,
+                  era: null,
+                  rev: item.revisionId,
+                });
+              }}
+            />
+          )}
           <BibleOverviewStatusSummary entries={entryStatuses} />
           <SegTabs
             aria-label={t('production.scriptBible.categories', 'Loại mục Bible')}

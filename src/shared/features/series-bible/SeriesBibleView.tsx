@@ -599,11 +599,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     const map = new Map<string, BibleDesignQueueItemDto>();
     for (const item of designQueue) {
       if (item.reviewStatus === 'ConceptSubmitted') continue;
+      // Chỉ thời kỳ Editor giao cho chính Artist này mới là việc của họ.
+      if (item.assignedArtistUserId !== currentUserId) continue;
       const current = map.get(item.entryId);
       if (!current || item.reviewStatus === 'ReworkRequired') map.set(item.entryId, item);
     }
     return map;
-  }, [designQueue]);
+  }, [designQueue, currentUserId]);
   const [loadingQueue, setLoadingQueue] = useState(false);
 
   // Rework Modal State

@@ -39,7 +39,9 @@
       "submitted": "Awaiting review",
       "rework": "Needs revision",
       "completed": "Completed"
-    }
+    },
+    "assignedToYou": "Assigned to you ({count})",
+    "noDue": "No due date"
   },
   "subtitle": "Canonical world-building and character repository",
   "categories": {
