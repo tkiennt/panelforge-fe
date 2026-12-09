@@ -150,7 +150,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
 
       expect(screen.getByText('Ch.1 chưa tới hậu kỳ — chưa bắt đầu sản xuất.')).toBeInTheDocument();
 
-      const btn = screen.getByRole('button', { name: 'Xem tiền sản xuất' });
+      const btn = screen.getByRole('button', { name: 'Xem tiền kỳ' });
       expect(btn).toBeInTheDocument();
       fireEvent.click(btn);
       expect(onNavigateTab).toHaveBeenCalledWith('pre');
@@ -278,7 +278,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         chapterInfo: createChapterInfo({ phase: 'postProduction', locked: true }),
       });
 
-      const handOffBtn = await screen.findByRole('button', { name: 'Bàn giao Publisher' });
+      const handOffBtn = await screen.findByRole('button', { name: 'Bàn giao' });
       expect(handOffBtn).toBeInTheDocument();
 
       fireEvent.click(handOffBtn);
@@ -383,7 +383,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
 
       expect(screen.getByText('Đã bàn giao')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Chốt chương' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Bàn giao Publisher' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Bàn giao' })).not.toBeInTheDocument();
     });
   });
 

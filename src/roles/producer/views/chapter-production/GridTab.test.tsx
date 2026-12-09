@@ -143,7 +143,7 @@ describe('GridTab Component', () => {
     renderComponent({ chapterInfo: preChapterInfo });
 
     expect(screen.getByText('Chương 1 chưa bắt đầu sản xuất.')).toBeInTheDocument();
-    expect(screen.getByText('Xem tiền sản xuất')).toBeInTheDocument();
+    expect(screen.getByText('Xem tiền kỳ')).toBeInTheDocument();
   });
 
   it('renders 5 status legend items and striped "Chờ duyệt bố cục" on top', async () => {
@@ -170,7 +170,7 @@ describe('GridTab Component', () => {
     // Page 2, Stage 2 (Đi nét) should be blocked by layout gate
     const blockedCell = screen.getByLabelText(/^Trang 2 Đi nét Chưa làm · chờ duyệt bố cục/);
     expect(blockedCell).toBeInTheDocument();
-    expect(blockedCell.getAttribute('title')).toContain('Chờ Editor duyệt bố cục (phác thảo)');
+    expect(blockedCell.getAttribute('title')).toContain('Chờ duyệt bố cục');
     expect(blockedCell.getAttribute('style')).toContain('repeating-linear-gradient');
 
     // Page 1, Stage 2 (Đi nét) should NOT be blocked (since Page 1 Stage 1 is Approved)

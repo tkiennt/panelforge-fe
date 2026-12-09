@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Button, MemberSelect, Modal } from '@/shared/ui';
-import { chapterEditionService } from '@/services/chapter-edition.service';
+import { Badge, Button, MemberSelect, Modal } from '@/shared/ui';
+import { chapterEditionService, OpenEditionsError } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
 import type { ChapterDto } from '@/services/chapter.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
@@ -19,9 +19,15 @@ export interface AssignTranslationButtonProps {
   onShowToast?: (title: string, desc: string) => void;
 }
 
+interface LanguageRow {
+  checked: boolean;
+  assigneeId: string;
+  due: string;
+}
+
 /**
- * BR-34: Producer mở ấn bản dịch và giao Letterer phụ trách ngay trên cột Translate của bảng việc.
- * Chỉ hiện khi chương mở được ấn bản (chưa lưu trữ) và còn ngôn ngữ phát hành chưa mở.
+ * BR-34, TASK-56.3 (Q49b): Producer mở cùng lúc nhiều ấn bản dịch trên cột Translate của bảng việc,
+ * mỗi ngôn ngữ có người dịch và hạn riêng. Chỉ hiện khi chương mở được ấn bản và còn ngôn ngữ chưa mở.
  */
 export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = ({
   workspaceId,
@@ -34,9 +40,8 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
   const { t, lang: uiLang } = useTranslation('production');
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState('');
-  const [assigneeId, setAssigneeId] = useState('');
-  const [due, setDue] = useState('');
+  const [rows, setRows] = useState<Record<string, LanguageRow>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
   const orig = originalLanguage.trim().toLowerCase();
@@ -69,27 +74,51 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
   if (!canOpen || !editionsQuery.isSuccess || unopened.length === 0) return null;
 
   const langName = (code: string) => formatContentLanguageName(code, uiLang);
+  const selected = unopened.filter((code) => rows[code]?.checked);
+  const ready = selected.length > 0 && selected.every((code) => rows[code].assigneeId);
+
+  const updateRow = (code: string, patch: Partial<LanguageRow>) => {
+    setRows((prev) => ({ ...prev, [code]: { ...prev[code], ...patch } }));
+    setErrors(({ [code]: _cleared, ...rest }) => rest);
+  };
 
   const start = () => {
-    setLang(unopened[0]);
-    setAssigneeId('');
-    setDue('');
+    setRows(
+      Object.fromEntries(
+        unopened.map((code) => [code, { checked: unopened.length === 1, assigneeId: '', due: '' }]),
+      ),
+    );
+    setErrors({});
     setOpen(true);
   };
 
   const submit = async () => {
-    if (!lang || !assigneeId) return;
+    if (!ready) return;
     setBusy(true);
+    setErrors({});
     try {
-      await chapterEditionService.openEdition(chapter.id, lang, assigneeId, dueInputToIso(due));
-      onShowToast?.(t('translationEdition.openedToast'), langName(lang));
+      await chapterEditionService.openEditions(
+        chapter.id,
+        selected.map((code) => ({
+          languageCode: code,
+          assigneeUserId: rows[code].assigneeId,
+          dueDate: dueInputToIso(rows[code].due),
+        })),
+      );
+      onShowToast?.(t('translationEdition.openedToast'), selected.map(langName).join(', '));
       setOpen(false);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['chapter', chapter.id, 'editions'] }),
         queryClient.invalidateQueries({ queryKey: ['series', seriesId, 'translationTasks'] }),
       ]);
     } catch (err: any) {
-      onShowToast?.(t('translationEdition.actionError'), err.message);
+      if (err instanceof OpenEditionsError && err.errors.length > 0) {
+        setErrors(
+          Object.fromEntries(err.errors.map((e) => [e.languageCode.toLowerCase(), e.error])),
+        );
+      } else {
+        onShowToast?.(t('translationEdition.actionError'), err.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -111,10 +140,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
         <Modal
           isOpen
           onClose={() => setOpen(false)}
-          title={t('translationEdition.openTitle', {
-            lang: langName(lang),
-            number: chapter.chapterNumber,
-          })}
+          title={t('translationEdition.openManyTitle', { number: chapter.chapterNumber })}
           closeLabel={t('translationEdition.cancel')}
           footer={
             <div className='flex justify-end gap-2'>
@@ -124,7 +150,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
               <Button
                 variant='primary'
                 size='sm'
-                disabled={!lang || !assigneeId || busy}
+                disabled={!ready || busy}
                 loading={busy}
                 onClick={() => void submit()}
                 data-testid='assign-translation-confirm'
@@ -136,48 +162,82 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
         >
           <div className='space-y-3 text-xs text-studio-ink-muted'>
             <p>{t('translationEdition.openHint')}</p>
-            {unopened.length > 1 && (
-              <>
-                <label className='block font-semibold' htmlFor='assign-translation-lang'>
-                  {t('translationEdition.languageLabel')}
-                </label>
-                <select
-                  id='assign-translation-lang'
-                  value={lang}
-                  onChange={(e) => setLang(e.target.value)}
-                  className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
-                >
-                  {unopened.map((code) => (
-                    <option key={code} value={code}>
-                      {langName(code)}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
-            <label className='block font-semibold' htmlFor='assign-translation-assignee'>
-              {t('translationEdition.assigneeLabel')}
-            </label>
-            <MemberSelect
-              id='assign-translation-assignee'
-              data-testid='assign-translation-assignee'
-              value={assigneeId}
-              onChange={setAssigneeId}
-              members={letterers}
-              placeholder={t('translationEdition.assigneePlaceholder')}
-            />
-            <label className='block font-semibold' htmlFor='assign-translation-due'>
-              {t('translationEdition.dueLabel')}
-            </label>
-            <input
-              id='assign-translation-due'
-              type='date'
-              data-testid='assign-translation-due'
-              value={due}
-              min={localDate(new Date())}
-              onChange={(e) => setDue(e.target.value)}
-              className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
-            />
+            <p>{t('translationEdition.openManyHint')}</p>
+            <ul className='space-y-2'>
+              {targets.map((code) => {
+                const isOpened = opened.has(code);
+                const row = rows[code];
+                const error = errors[code];
+                return (
+                  <li
+                    key={code}
+                    data-testid={`assign-translation-row-${code}`}
+                    className={`rounded-xl border p-3 space-y-2 ${
+                      error
+                        ? 'border-rose-200 bg-rose-50/40'
+                        : 'border-studio-line-soft bg-studio-paper-pure'
+                    }`}
+                  >
+                    <label className='flex items-center gap-2 font-semibold text-studio-ink'>
+                      <input
+                        type='checkbox'
+                        data-testid={`assign-translation-lang-${code}`}
+                        checked={isOpened || Boolean(row?.checked)}
+                        disabled={isOpened}
+                        onChange={(e) => updateRow(code, { checked: e.target.checked })}
+                        className='w-3.5 h-3.5 accent-[#F97316]'
+                      />
+                      <span>{langName(code)}</span>
+                      {isOpened && (
+                        <Badge tone='success'>{t('translationEdition.openedTag')}</Badge>
+                      )}
+                    </label>
+                    {row?.checked && !isOpened && (
+                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                        <div>
+                          <label
+                            className='block font-semibold mb-1'
+                            htmlFor={`assign-translation-assignee-${code}`}
+                          >
+                            {t('translationEdition.assigneeLabel')}
+                          </label>
+                          <MemberSelect
+                            id={`assign-translation-assignee-${code}`}
+                            data-testid={`assign-translation-assignee-${code}`}
+                            value={row.assigneeId}
+                            onChange={(id) => updateRow(code, { assigneeId: id })}
+                            members={letterers}
+                            placeholder={t('translationEdition.assigneePlaceholder')}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            className='block font-semibold mb-1'
+                            htmlFor={`assign-translation-due-${code}`}
+                          >
+                            {t('translationEdition.dueLabel')}
+                          </label>
+                          <input
+                            id={`assign-translation-due-${code}`}
+                            type='date'
+                            data-testid={`assign-translation-due-${code}`}
+                            value={row.due}
+                            min={localDate(new Date())}
+                            onChange={(e) => updateRow(code, { due: e.target.value })}
+                            className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {error && (
+                      <p role='alert' className='text-rose-700'>
+                        {error}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </Modal>
       )}

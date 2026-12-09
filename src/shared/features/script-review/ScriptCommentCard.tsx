@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { translate, useTranslation } from '@/lib/i18n';
 import { Check, CheckCircle2, MessageSquare, X } from 'lucide-react';
 import type { ScriptCommentDto, ScriptCommentResolution } from '@/services/chapter.service';
+import { Badge } from '@/shared/ui';
 
 /** Lấy chữ cái đầu làm avatar */
 function getAuthorInitial(name?: string | null): string {
@@ -84,7 +85,7 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
   return (
     <div
       data-testid='script-comment-composer'
-      className={`bg-studio-paper-pure rounded-2xl border border-studio-line-soft/90 shadow-xl p-4 w-full max-w-sm transition-all select-none ${className}`}
+      className={`bg-studio-raised rounded-2xl border border-studio-line-card shadow-xl p-4 w-full max-w-sm transition-all select-none ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Tác giả */}
@@ -196,10 +197,10 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
     <div
       data-testid='script-comment-card'
       onClick={() => onSelect?.(comment)}
-      className={`bg-studio-paper-pure rounded-2xl border transition-all p-3.5 w-full ${
+      className={`bg-studio-raised rounded-2xl border transition-all p-3.5 w-full ${
         isSelected
           ? 'border-blue-500 ring-2 ring-blue-100 shadow-md'
-          : 'border-studio-line-soft/90 shadow-sm hover:shadow-md'
+          : 'border-studio-line-card shadow-studio-1 hover:shadow-md'
       } ${className}`}
     >
       <div className='flex items-start justify-between gap-2 mb-2'>
@@ -220,35 +221,25 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
         </div>
         <div className='flex items-center gap-1.5 flex-wrap justify-end'>
           {comment.isLineDeleted && (
-            <span
-              data-testid='comment-line-deleted-badge'
-              className='inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 shrink-0'
-            >
+            <Badge tone='warning' size='sm' data-testid='comment-line-deleted-badge'>
               {t('scriptReview.comment.lineDeleted', 'Dòng đã xóa')}
-            </span>
+            </Badge>
           )}
           {isWithdrawn && (
-            <span
-              data-testid='comment-withdrawn-badge'
-              className='inline-flex items-center gap-1 text-xs font-medium text-studio-ink-muted bg-studio-hover px-2 py-0.5 rounded-full border border-studio-line-soft shrink-0'
-            >
+            <Badge tone='neutral' size='sm' data-testid='comment-withdrawn-badge'>
               {t('scriptReview.comment.withdrawn', 'Đã rút')}
-            </span>
+            </Badge>
           )}
           {!isWithdrawn && isResolved && (
-            <span
+            <Badge
+              tone={comment.resolution === 'Kept' ? 'info' : 'success'}
+              size='sm'
               data-testid='comment-resolved-badge'
-              className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border shrink-0 ${
-                comment.resolution === 'Kept'
-                  ? 'text-blue-700 bg-blue-50 border-blue-200'
-                  : 'text-emerald-700 bg-emerald-50 border-emerald-200'
-              }`}
             >
-              <CheckCircle2 className='w-3 h-3' />
               {comment.resolution === 'Kept'
                 ? t('scriptReview.comment.kept', 'Giữ nguyên')
                 : t('scriptReview.comment.fixed', 'Đã sửa')}
-            </span>
+            </Badge>
           )}
         </div>
       </div>

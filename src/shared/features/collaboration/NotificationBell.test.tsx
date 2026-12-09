@@ -180,7 +180,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-bell'));
 
     expect(await screen.findByText('Việc của bạn bị trả về')).toBeInTheDocument();
-    expect(screen.getByText('Trả về sửa')).toBeInTheDocument();
+    expect(screen.getByText('Cần sửa')).toBeInTheDocument();
     expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
   });
 
@@ -210,6 +210,18 @@ describe('NotificationBell', () => {
     expect(screen.getByText('Đã quá hạn')).toBeInTheDocument();
     expect(screen.getByText('Việc sắp đến hạn')).toBeInTheDocument();
     expect(screen.getByText('Việc đã quá hạn')).toBeInTheDocument();
+  });
+
+  it('nút Xem tất cả mở Trung tâm thông báo và đóng chuông', async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue(list([]));
+    const user = userEvent.setup();
+    renderBell();
+
+    await user.click(await screen.findByTestId('notification-bell'));
+    await user.click(screen.getByTestId('notification-view-all'));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/notifications');
+    expect(screen.getByTestId('notification-bell')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('danh sách rỗng hiện thông báo trống', async () => {
@@ -646,7 +658,7 @@ describe('NotificationBell', () => {
       await waitFor(() => {
         expect(seriesService.getSeriesById).toHaveBeenCalledWith('se-bible');
         expect(screen.getByTestId('location')).toHaveTextContent(
-          '/workspaces/ws-bible/series/se-bible/bible?entry=entry-42',
+          '/workspaces/ws-bible/series/se-bible/bible?workbench=entry-42',
         );
       });
     },
@@ -857,7 +869,7 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
 
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/bible?entry=entry-9',
+        '/workspaces/ws-1/series/se-1/bible?workbench=entry-9',
       );
     });
   });
@@ -979,7 +991,7 @@ describe('NotificationBell — thông báo của studio khác (TASK-42.6 #3, pla
 
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-B/series/se-B/bible?entry=entry-B',
+        '/workspaces/ws-B/series/se-B/bible?workbench=entry-B',
       );
     });
   });

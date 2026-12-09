@@ -1,6 +1,7 @@
 /* Adapted for PanelForge Editorial AI Studio Design System from Stitch Complete UI */
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useId } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import '@/styles/modules/lucian/lucian-417-sidebar.css';
 import '@/styles/modules/lucian/lucian-037-series-switcher.css';
@@ -25,6 +26,8 @@ import { CurrentUser } from './AppShell';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { buildSeriesPath, buildStudioOverviewUrl } from './routePaths';
 import { SeriesDto, seriesService } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
+import { prefetchRoute } from './routePrefetch';
 import { useTranslation } from '@/lib/i18n';
 import { SidebarItem } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
@@ -222,6 +225,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   onOpenArtworkPicker,
 }) => {
   const { t } = useTranslation();
+  const queryClient = React.useContext(QueryClientContext);
   const location = useLocation();
   const navigate = useNavigate();
   const uid = useId();
@@ -302,12 +306,11 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     );
   };
   const measurePillRef = useRef(measurePill);
-  // Every render may move the active item (route, pending pick, badges, collapse), so re-measure;
-  // setPill bails out when nothing moved.
+  measurePillRef.current = measurePill;
+  // Re-measure when route, pending pick, collapse state, or nav items change; setPill bails out when unchanged.
   useLayoutEffect(() => {
-    measurePillRef.current = measurePill;
-    measurePill();
-  });
+    measurePillRef.current();
+  }, [routeKey, pendingHref, showFullContent, navSections]);
   useEffect(() => {
     const nav = navRef.current;
     if (!nav || typeof ResizeObserver === 'undefined') return;
@@ -365,16 +368,27 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 
   const loadSeries = React.useCallback(() => {
     if (!workspaceId) return;
+    const cached = queryClient?.getQueryData<SeriesDto[]>(SERIES_QUERY_KEYS.all(workspaceId));
+    if (cached) {
+      setSeriesList(cached);
+      return;
+    }
     setLoadingSeries(true);
-    seriesService
-      .getSeriesList(workspaceId)
+    const fetcher = queryClient
+      ? queryClient.fetchQuery({
+          queryKey: SERIES_QUERY_KEYS.all(workspaceId),
+          queryFn: () => seriesService.getSeriesList(workspaceId),
+          staleTime: 30 * 1000,
+        })
+      : seriesService.getSeriesList(workspaceId);
+    fetcher
       .then((res) => setSeriesList(res || []))
       .catch((err) => {
         console.error('Không thể nạp danh sách series cho sidebar:', err);
         setSeriesList([]);
       })
       .finally(() => setLoadingSeries(false));
-  }, [workspaceId]);
+  }, [workspaceId, queryClient]);
 
   useEffect(() => {
     if (!profileAppearance && workspaceId && showFullContent) loadSeries();
@@ -598,7 +612,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     for (const candidate of candidates) {
       if (!candidate) continue;
       const lower = String(candidate).trim().toLowerCase();
-      if (profileAppearance && lower === 'administrator') return 'admin';
+      if (lower === 'administrator') return 'admin';
       if (KNOWN_ROLE_KEYS.has(lower)) return lower;
     }
     if (location.pathname.includes('/artist')) return 'artist';
@@ -1075,7 +1089,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       }
       data-collapsed={isCollapsed ? 'true' : 'false'}
       data-testid={isMobileDrawer ? 'mobile-sidebar-nav' : 'app-shell-sidebar'}
-      aria-label='Main menu'
+      aria-label={t('navigation.sidebar.mainMenuAria')}
     >
       <div className='flex flex-col h-full min-h-0'>
         {/* Header: lối về cấp studio (nhãn theo vai + tên studio) / tên studio + nút thu gọn */}
@@ -1094,7 +1108,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
                   <span>
                     {t('workspace.studioHub.brand')}
-                    <small>Manga Production Studio</small>
+                    <small>{t('workspace.studioHub.brandTagline')}</small>
                   </span>
                 </span>
               ) : (
@@ -1332,6 +1346,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                           ? t('navigation.sidebar.readOnlyBadge', 'Chỉ đọc')
                           : undefined;
 
+                      const tipProps = railTip(item.tooltip || item.label);
                       return (
                         <SidebarItem
                           key={`${item.href}-${i}`}
@@ -1352,7 +1367,15 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                             handleNavClick(event, item.href);
                           }}
                           style={{ '--i': itemOffset + i } as React.CSSProperties}
-                          {...railTip(item.tooltip || item.label)}
+                          {...tipProps}
+                          onMouseEnter={(e) => {
+                            prefetchRoute(item.href, resolvedRoleKey);
+                            tipProps.onMouseEnter?.(e);
+                          }}
+                          onFocus={(e) => {
+                            prefetchRoute(item.href, resolvedRoleKey);
+                            tipProps.onFocus?.(e);
+                          }}
                         />
                       );
                     })}

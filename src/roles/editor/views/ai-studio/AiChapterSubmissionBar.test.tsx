@@ -30,7 +30,11 @@ const page = (n: number, state: AiPageReviewStateDto['state']): AiPageReviewStat
   state,
 });
 
-const renderBar = (submission: AiChapterSubmissionDto, pages: AiPageReviewStateDto[]) =>
+const renderBar = (
+  submission: AiChapterSubmissionDto,
+  pages: AiPageReviewStateDto[],
+  extra?: { chapterStarted?: boolean; scriptStatus?: 'Draft' | 'InReview' | 'Frozen' },
+) =>
   render(
     <MemoryRouter>
       <QueryClientProvider client={new QueryClient()}>
@@ -39,6 +43,8 @@ const renderBar = (submission: AiChapterSubmissionDto, pages: AiPageReviewStateD
           chapterId='ch-1'
           submission={submission}
           pages={pages}
+          chapterStarted={extra?.chapterStarted}
+          scriptStatus={extra?.scriptStatus}
         />
       </QueryClientProvider>
     </MemoryRouter>,
@@ -70,5 +76,18 @@ describe('AiChapterSubmissionBar (Plan 19 §6)', () => {
     expect(screen.queryByTestId('ai-submission-submit')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('ai-submission-reopen'));
     await waitFor(() => expect(aiImageDraftsService.reopenAiChapter).toHaveBeenCalledWith('ch-1'));
+  });
+
+  it('chương chưa qua Gate 1: bước kịch bản là hiện tại, hiện link duyệt kịch bản, ẩn nút nộp', () => {
+    renderBar({ chapterId: 'ch-1', state: 'Editing' }, [page(1, 'InProgress')], {
+      chapterStarted: false,
+      scriptStatus: 'InReview',
+    });
+    const bar = screen.getByTestId('ai-submission-bar');
+    const scriptStep = bar.querySelector('[data-step="script"]');
+    expect(scriptStep).toHaveAttribute('data-status', 'current');
+    expect(screen.getByTestId('ai-submission-script-review')).toBeInTheDocument();
+    expect(screen.queryByTestId('ai-submission-submit')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ai-submission-reopen')).not.toBeInTheDocument();
   });
 });

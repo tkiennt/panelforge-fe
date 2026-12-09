@@ -197,7 +197,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               >
                 {t('panelLayout.selectAllBtn')}
               </button>
-              <span className='w-px h-5 bg-[#E7E7E7] mx-0.5' />
+              <span className='w-px h-5 bg-studio-line-soft mx-0.5' />
             </>
           )}
 
@@ -218,7 +218,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               </button>
             );
           })}
-          <span className='w-px h-5 bg-[#E7E7E7] mx-0.5' />
+          <span className='w-px h-5 bg-studio-line-soft mx-0.5' />
           <button
             type='button'
             title={`${t('panelLayout.distributeX')}${!canDistribute ? t('panelLayout.minThreePanelsHint') : ''}`}
@@ -247,16 +247,11 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
           <span className='text-xs text-studio-ink-subtle font-medium'>
             {t('panelLayout.selectedCountHint', { count: selectedCount })}
           </span>
-          {panelCount >= 2 &&
-            (issues.length === 0 ? (
-              <Badge tone='success' icon={<CheckCircle2 />} data-testid='layout-ok'>
-                {t('panelLayout.layoutBalanced')}
-              </Badge>
-            ) : (
-              <Badge tone='warning' icon={<AlertTriangle />} data-testid='layout-issues-badge'>
-                {t('panelLayout.layoutIssues', { count: issues.length })}
-              </Badge>
-            ))}
+          {panelCount >= 2 && issues.length > 0 && (
+            <Badge tone='warning' icon={<AlertTriangle />} data-testid='layout-issues-badge'>
+              {t('panelLayout.layoutIssues', { count: issues.length })}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -323,9 +318,6 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
             />
           </label>
-          <p className='col-span-1 sm:col-span-2 text-xs text-studio-ink-subtle'>
-            {t('panelLayout.relayoutNote')}
-          </p>
           <button
             type='button'
             data-testid='layout-relayout-apply'
@@ -393,7 +385,7 @@ export const PanelReadout: React.FC<{
         >
           <div className='flex items-center justify-between gap-2 flex-wrap'>
             <div className='flex items-center gap-1.5'>
-              <span className='px-1.5 py-0.2 rounded-md bg-orange-100/80 text-orange-900 border border-orange-200/80 font-bold text-xs shadow-2xs'>
+              <span className='font-mono font-bold text-xs text-studio-ink'>
                 {t('panelLayout.panelNumberBadge', { number: selectedPanel.panelNumber })}
               </span>
               {selectedPanel.sceneId && (

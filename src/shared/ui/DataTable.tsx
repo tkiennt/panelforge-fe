@@ -8,6 +8,12 @@ const densityClasses: Record<DataTableDensity, string> = {
   default: 'text-sm [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3',
 };
 
+/**
+ * Đánh dấu hàng qua `data-emphasis` trên `<tr>`: `turn` = tới lượt người xem (nền cam nhạt, vạch cam
+ * bên trái), `blocked` = đang kẹt/bị trả về (nền hồng, vạch hồng).
+ */
+export type DataTableRowEmphasis = 'turn' | 'blocked';
+
 export interface DataTableProps extends React.TableHTMLAttributes<HTMLTableElement> {
   density?: DataTableDensity;
   /** Chiều rộng tối thiểu (px) trước khi bảng cuộn ngang trong khung. */
@@ -29,10 +35,12 @@ export const DataTable = forwardRef<HTMLTableElement, DataTableProps>(function D
         ref={ref}
         className={cn(
           'w-full border-collapse text-left text-studio-ink',
-          '[&_thead]:border-b [&_thead]:border-studio-line-soft [&_thead]:bg-studio-paper-warm',
-          '[&_th]:whitespace-nowrap [&_th]:text-xs [&_th]:font-semibold [&_th]:text-studio-ink-subtle',
+          '[&_thead]:border-b [&_thead]:border-head-line [&_thead]:bg-head-wash',
+          '[&_th]:whitespace-nowrap [&_th]:text-xs [&_th]:font-semibold [&_th]:text-kraft-ink',
           '[&_tbody]:divide-y [&_tbody]:divide-studio-line-soft [&_td]:align-top',
           '[&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-studio-hover',
+          '[&_tbody_tr[data-emphasis=turn]]:bg-studio-turn [&_tbody_tr[data-emphasis=turn]>:first-child]:shadow-[inset_3px_0_0_var(--studio-accent-dark)]',
+          '[&_tbody_tr[data-emphasis=blocked]]:bg-rose-50 dark:[&_tbody_tr[data-emphasis=blocked]]:bg-rose-950/30 [&_tbody_tr[data-emphasis=blocked]>:first-child]:shadow-[inset_3px_0_0_var(--color-rose-500)]',
           densityClasses[density],
           className,
         )}

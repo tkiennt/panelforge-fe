@@ -10,7 +10,6 @@ import {
   RotateCcw,
   BookOpen,
   History,
-  Sparkles,
   Layers,
   ArrowRight,
   Filter,
@@ -37,7 +36,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, PageHeader, SearchInput, Spinner } from '@/shared/ui';
+import { Badge, Button, CountChip, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -208,14 +207,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
       <PageHeader
         variant='card'
         icon={<Send className='w-6 h-6' />}
-        title={
-          <span className='inline-flex items-center gap-2 flex-wrap'>
-            <span>{t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}</span>
-            <Badge tone='brand' size='sm' className='font-mono'>
-              STAGE: PUBLISHING
-            </Badge>
-          </span>
-        }
+        title={t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
         description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
           studio:
             workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ?? t('desk.thisStudio'),
@@ -328,24 +320,24 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             selectedSeriesId ||
             selectedLanguage !== 'all' ||
             searchQuery) && (
-            <button
-              type='button'
+            <Button
+              size='sm'
               onClick={clearFilters}
-              className='px-2.5 py-1.5 rounded-xl border border-studio-line hover:bg-studio-track text-xs font-semibold text-studio-ink-muted flex items-center gap-1 transition-colors cursor-pointer'
               title={t('desk.clearFilterTooltip')}
+              leadingIcon={<X />}
             >
-              <X className='w-3.5 h-3.5' />
-              <span>{t('shared.clearFilter')}</span>
-            </button>
+              {t('shared.clearFilter')}
+            </Button>
           )}
         </div>
       </div>
 
       {/* Metric Cards */}
       <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-        <div
+        <button
+          type='button'
           onClick={() => setActiveTab('approved')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
             activeTab === 'approved'
               ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
               : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
@@ -361,11 +353,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
           <p className='text-xs text-studio-accent-text mt-1 font-medium'>
             {t('desk.waitingApprovalDesc')}
           </p>
-        </div>
+        </button>
 
-        <div
+        <button
+          type='button'
           onClick={() => setActiveTab('published')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
             activeTab === 'published'
               ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
               : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
@@ -373,7 +366,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         >
           <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
             <span className='font-semibold'>{t('desk.publishedAndScheduled')}</span>
-            <Sparkles className='w-4 h-4 text-studio-accent-text' />
+            <CheckCircle2 className='w-4 h-4 text-studio-accent-text' />
           </div>
           <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
             {publishedChapters.length}
@@ -381,11 +374,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
           <p className='text-xs text-studio-ink-muted mt-1 font-medium'>
             {t('desk.publishedAndScheduledDesc')}
           </p>
-        </div>
+        </button>
 
-        <div
+        <button
+          type='button'
           onClick={() => setActiveTab('all')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
             activeTab === 'all'
               ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
               : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
@@ -405,7 +399,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                 : `${handedOffChapters.length} chương gốc · ${totalLoadedEditions} ấn bản theo ngôn ngữ`
               : t('desk.totalHandedOffDesc')}
           </p>
-        </div>
+        </button>
       </div>
 
       {/* Chapters Table */}
@@ -420,46 +414,27 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                   ? t('desk.tableTitlePublished')
                   : t('desk.tableTitleAll')}
             </span>
-            <span className='px-2 py-0.5 rounded-full bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-mono font-bold'>
+            <CountChip className='font-mono'>
               {filteredChapters.length}
-            </span>
+            </CountChip>
           </div>
 
-          <div className='flex items-center gap-1.5'>
-            <button
-              type='button'
-              onClick={() => setActiveTab('approved')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'approved'
-                  ? 'bg-studio-paper-card text-studio-accent-text shadow-2xs border border-studio-line'
-                  : 'text-studio-ink-muted hover:text-studio-ink'
-              }`}
-            >
-              {t('desk.tabPending', { count: approvedChapters.length })}
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('published')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'published'
-                  ? 'bg-studio-paper-card text-studio-accent-text shadow-2xs border border-studio-line'
-                  : 'text-studio-ink-muted hover:text-studio-ink'
-              }`}
-            >
-              {t('desk.tabPublished', { count: publishedChapters.length })}
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('all')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'all'
-                  ? 'bg-studio-paper-card text-studio-ink shadow-2xs border border-studio-line'
-                  : 'text-studio-ink-muted hover:text-studio-ink'
-              }`}
-            >
-              {t('desk.tabAll', { count: handedOffChapters.length })}
-            </button>
-          </div>
+          <SegTabs
+            aria-label={t('desk.tableTitleAll')}
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as typeof activeTab)}
+            items={[
+              {
+                id: 'approved',
+                label: t('desk.tabPending', { count: approvedChapters.length }),
+              },
+              {
+                id: 'published',
+                label: t('desk.tabPublished', { count: publishedChapters.length }),
+              },
+              { id: 'all', label: t('desk.tabAll', { count: handedOffChapters.length }) },
+            ]}
+          />
         </div>
 
         {filteredChapters.length === 0 ? (
@@ -491,7 +466,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                         className='w-11 h-15 object-cover rounded-lg border border-studio-line shadow-2xs shrink-0 bg-studio-hover'
                         fallback={
                           <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                            <span className='text-[8px] text-studio-ink-faint font-bold'>
+                            <span className='text-xs text-studio-ink-faint font-bold'>
                               {t('desk.chapterShortUpper')}
                             </span>
                             <span className='text-xs font-bold text-studio-accent'>
@@ -502,7 +477,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                       />
                     ) : (
                       <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                        <span className='text-[8px] text-studio-ink-faint font-bold'>
+                        <span className='text-xs text-studio-ink-faint font-bold'>
                           {t('desk.chapterShortUpper')}
                         </span>
                         <span className='text-xs font-bold text-studio-accent'>
@@ -565,28 +540,14 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                         )}
 
                         {chap.status === 'ChapterApproved' && (
-                          <span className='px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border flex items-center gap-1'>
-                            <Clock className='w-3 h-3 text-studio-accent-text' />
-                            <span>{t('desk.badgePending')}</span>
-                          </span>
+                          <Badge tone='brand' size='sm' dot>
+                            {t('desk.badgePending')}
+                          </Badge>
                         )}
                         {chap.status === 'HandedOffAndPublished' && (
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold border flex items-center gap-1 ${
-                              isScheduled
-                                ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            }`}
-                          >
-                            {isScheduled ? (
-                              <Calendar className='w-3 h-3 text-purple-600' />
-                            ) : (
-                              <Sparkles className='w-3 h-3 text-emerald-600' />
-                            )}
-                            <span>
-                              {isScheduled ? t('desk.badgeScheduled') : t('desk.badgePublished')}
-                            </span>
-                          </span>
+                          <Badge tone={isScheduled ? 'info' : 'success'} size='sm' dot>
+                            {isScheduled ? t('desk.badgeScheduled') : t('desk.badgePublished')}
+                          </Badge>
                         )}
                       </div>
 
@@ -621,48 +582,45 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
 
                   {/* Right: Actions */}
                   <div className='flex items-center gap-2 shrink-0 flex-wrap'>
-                    <button
-                      type='button'
+                    <Button
+                      size='sm'
                       onClick={() => setReviewingChapter(chap)}
-                      className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                       title={t('desk.historyTooltip')}
+                      leadingIcon={<History />}
                     >
-                      <History className='w-3.5 h-3.5 text-studio-ink-muted' />
-                      <span>{t('detail.reviewHistory')}</span>
-                    </button>
+                      {t('detail.reviewHistory')}
+                    </Button>
 
-                    <button
-                      type='button'
+                    <Button
+                      size='sm'
                       onClick={() => setSnapshotChapter(chap)}
-                      className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                       title={t('desk.manifestTooltip')}
+                      leadingIcon={<FileStack />}
                     >
-                      <FileStack className='w-3.5 h-3.5 text-studio-ink-muted' />
-                      <span>{t('detail.viewManifest')}</span>
-                    </button>
+                      {t('detail.viewManifest')}
+                    </Button>
 
                     {chap.status === 'HandedOffAndPublished' && (
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
                         onClick={() => setReadingChapter(chap)}
-                        className='px-3.5 py-1.5 rounded-full border border-studio-line bg-studio-paper-warm hover:bg-studio-paper text-xs font-semibold text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer shadow-soft-sm'
                         title={t('desk.readPreviewTooltip')}
+                        leadingIcon={<BookOpen className='text-studio-accent-text' />}
                       >
-                        <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
-                        <span>{t('desk.readPreview')}</span>
-                      </button>
+                        {t('desk.readPreview')}
+                      </Button>
                     )}
 
                     {chap.status === 'ChapterApproved' && (
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        variant='primary'
                         onClick={() => setPublishingChapter(chap)}
-                        className='px-4 py-1.5 rounded-full bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-soft-sm active:scale-95'
                         title={t('desk.publishScheduleTooltip')}
+                        leadingIcon={<Send />}
                       >
-                        <Send className='w-3.5 h-3.5' />
-                        <span>{t('desk.publishSchedule')}</span>
-                      </button>
+                        {t('desk.publishSchedule')}
+                      </Button>
                     )}
                   </div>
                 </div>

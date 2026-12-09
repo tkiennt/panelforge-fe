@@ -34,6 +34,12 @@ export const TEXT_FONTS = [
       return translate('shared.lettering.fonts.bangers');
     },
   },
+  {
+    family: 'M PLUS Rounded 1c' as const,
+    get label() {
+      return translate('shared.lettering.fonts.mPlusRounded');
+    },
+  },
 ];
 
 export const MAX_TEXT_FONT_PX = 160;

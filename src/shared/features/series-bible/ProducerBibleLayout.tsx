@@ -13,7 +13,7 @@ import {
   Wrench,
   FileText,
   Palette,
-  Sparkles,
+  Milestone,
   Image as ImageIcon,
   ArrowLeft,
   BookOpen,
@@ -110,7 +110,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       {
         key: 'plot',
         label: t('producer.bible.categories.plot', 'Sự kiện cốt truyện'),
-        icon: Sparkles,
+        icon: Milestone,
       },
     ],
     [t],
@@ -448,9 +448,9 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               <span>{c.label}</span>
               <span className='font-mono text-studio-ink-faint'>{count}</span>
               {pending > 0 && (
-                <span className='px-1.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'>
+                <Badge tone='warning' size='sm'>
                   {t('producer.bible.pendingBadge', { count: pending }, '{count} chờ')}
-                </span>
+                </Badge>
               )}
             </button>
           );

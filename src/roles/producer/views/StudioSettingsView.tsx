@@ -6,7 +6,7 @@ import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { Alert, ProgressBar, Spinner } from '@/shared/ui';
+import { Alert, Badge, ProgressBar, Spinner } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import {
   workspaceService,
@@ -20,6 +20,7 @@ import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota
 import { StudioPublishersPanel } from '../components/StudioPublishersPanel';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
+import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
 
 const SETTINGS_SECTIONS = ['info', 'automation', 'ai', 'publishers', 'audit'] as const;
 type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -366,62 +367,61 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   </Panel>
 
                   {/* Panel Quy tắc quy trình */}
-                  <Panel
-                    title={t('producer.settings.pipelineRulesTitle')}
-                    className='p-4 space-y-3 divide-y divide-studio-line-soft dark:divide-stone-800'
-                  >
-                    {/* Rule 1 */}
-                    <div className='pt-2 first:pt-0 flex items-center justify-between gap-3'>
-                      <div className='space-y-0.5'>
-                        <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
-                          <span>{t('producer.settings.ruleBibleTitle')}</span>
-                          <Lock className='w-3 h-3 text-studio-ink-faint' />
+                  <Panel title={t('producer.settings.pipelineRulesTitle')}>
+                    <div className='space-y-3 divide-y divide-studio-line-soft dark:divide-stone-800'>
+                      {/* Rule 1 */}
+                      <div className='pt-2 first:pt-0 flex items-center justify-between gap-3'>
+                        <div className='space-y-0.5'>
+                          <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
+                            <span>{t('producer.settings.ruleBibleTitle')}</span>
+                            <Lock className='w-3 h-3 text-studio-ink-faint' />
+                          </div>
+                          <p className='text-xs text-studio-ink-subtle'>
+                            {t('producer.settings.ruleBibleDesc')}
+                          </p>
                         </div>
-                        <p className='text-xs text-studio-ink-subtle'>
-                          {t('producer.settings.ruleBibleDesc')}
-                        </p>
+                        <span className='inline-flex shrink-0 items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
+                          {t('producer.settings.lockedBadge')}
+                        </span>
                       </div>
-                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
-                        {t('producer.settings.lockedBadge')}
-                      </span>
-                    </div>
 
-                    {/* Rule 2 */}
-                    <div className='pt-2.5 flex items-center justify-between gap-3'>
-                      <div className='space-y-0.5'>
-                        <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
-                          <span>{t('producer.settings.rulePageReviewTitle')}</span>
-                          <Lock className='w-3 h-3 text-studio-ink-faint' />
+                      {/* Rule 2 */}
+                      <div className='pt-2.5 flex items-center justify-between gap-3'>
+                        <div className='space-y-0.5'>
+                          <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
+                            <span>{t('producer.settings.rulePageReviewTitle')}</span>
+                            <Lock className='w-3 h-3 text-studio-ink-faint' />
+                          </div>
+                          <p className='text-xs text-studio-ink-subtle'>
+                            {t('producer.settings.rulePageReviewDesc')}
+                          </p>
                         </div>
-                        <p className='text-xs text-studio-ink-subtle'>
-                          {t('producer.settings.rulePageReviewDesc')}
-                        </p>
+                        <span className='inline-flex shrink-0 items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
+                          {t('producer.settings.lockedBadge')}
+                        </span>
                       </div>
-                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
-                        {t('producer.settings.lockedBadge')}
-                      </span>
-                    </div>
 
-                    {/* Rule 3 */}
-                    <div className='pt-2.5 flex items-center justify-between gap-3'>
-                      <div className='space-y-0.5'>
-                        <div className='text-xs font-semibold text-studio-ink dark:text-stone-100'>
-                          {t('producer.settings.ruleAiTitle')}
+                      {/* Rule 3 */}
+                      <div className='pt-2.5 flex items-center justify-between gap-3'>
+                        <div className='space-y-0.5'>
+                          <div className='text-xs font-semibold text-studio-ink dark:text-stone-100'>
+                            {t('producer.settings.ruleAiTitle')}
+                          </div>
+                          <p className='text-xs text-studio-ink-subtle'>
+                            {t('producer.settings.ruleAiDesc')}
+                          </p>
                         </div>
-                        <p className='text-xs text-studio-ink-subtle'>
-                          {t('producer.settings.ruleAiDesc')}
-                        </p>
+                        <label className='relative inline-flex shrink-0 items-center cursor-not-allowed opacity-80'>
+                          <input
+                            type='checkbox'
+                            checked
+                            disabled
+                            className='sr-only peer'
+                            aria-label={t('producer.settings.ruleAiTitle')}
+                          />
+                          <div className='w-9 h-5 bg-orange-600 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:bg-studio-paper-pure after:border-studio-line after:border after:rounded-full after:h-4 after:w-4 after:transition-all' />
+                        </label>
                       </div>
-                      <label className='relative inline-flex items-center cursor-not-allowed opacity-80'>
-                        <input
-                          type='checkbox'
-                          checked
-                          disabled
-                          className='sr-only peer'
-                          aria-label={t('producer.settings.ruleAiTitle')}
-                        />
-                        <div className='w-9 h-5 bg-orange-600 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:bg-studio-paper-pure after:border-studio-line after:border after:rounded-full after:h-4 after:w-4 after:transition-all' />
-                      </label>
                     </div>
                   </Panel>
                 </div>
@@ -447,42 +447,13 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
 
       {section === 'ai' && workspaceId && (
         <div className='space-y-2'>
-          {/* Cấu hình AI sinh ảnh của Studio: loại gói khoá + từ cấm (TASK-425.32 & TASK-425.33) */}
+          {/* AI của Studio: API nhận dữ liệu theo tuyến (plan 24) + từ cấm prompt ảnh (TASK-425.32) */}
           <Panel
             title={t('producer.settings.aiImage.title')}
             note={t('producer.settings.aiImage.note')}
             className='p-4 space-y-3'
           >
-            <div
-              data-testid='studio-ai-key-policy'
-              className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-3 py-2 text-xs text-studio-ink-muted'
-            >
-              <span className='font-semibold text-studio-ink'>
-                {t('producer.settings.aiImage.keyPolicyLabel')}
-              </span>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                  studioAiConfig?.imageKeyDataUse === 'PaidNoTraining'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : studioAiConfig?.imageKeyDataUse === 'FreeMayTrain'
-                      ? 'border-amber-200 bg-amber-50 text-amber-900'
-                      : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted'
-                }`}
-              >
-                {studioAiConfig?.imageKeyDataUse === 'PaidNoTraining'
-                  ? t('producer.settings.aiImage.keyPaidNoTraining')
-                  : studioAiConfig?.imageKeyDataUse === 'FreeMayTrain'
-                    ? t('producer.settings.aiImage.keyFreeMayTrain')
-                    : t('producer.settings.aiImage.keyUndeclared')}
-              </span>
-              {studioAiConfig?.imageKeyLogRetentionDays != null && (
-                <span className='text-studio-ink-subtle'>
-                  {t('producer.settings.aiImage.logRetention', {
-                    days: studioAiConfig.imageKeyLogRetentionDays,
-                  })}
-                </span>
-              )}
-            </div>
+            <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
 
             <div className='space-y-1.5'>
               <label

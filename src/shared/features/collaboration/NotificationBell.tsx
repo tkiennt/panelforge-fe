@@ -1,6 +1,7 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 // Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -210,9 +211,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         className={`u074-bell ${isRinging ? 'ring' : ''}`}
         style={{ width: '36px', height: '36px' }}
       >
-        <svg viewBox='0 0 22 22' aria-hidden='true'>
-          <path d='M5.5 15V10a5.5 5.5 0 0 1 11 0v5l1.5 1.5h-14zM9 18.5a2 2 0 0 0 4 0' />
-        </svg>
+        <Bell aria-hidden='true' />
         {unreadCount > 0 && (
           <span
             data-testid='notification-badge'
@@ -229,7 +228,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       <div
         className='u074-pan'
         role='region'
-        aria-label='Notification list'
+        aria-label={t('notificationBell.listAria')}
         aria-hidden={!open}
         style={{
           width: '360px',
@@ -240,7 +239,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         }}
       >
         {/* Panel Header & Tabs */}
-        <div className='u074-ph' role='tablist' aria-label='Notification type'>
+        <div className='u074-ph' role='tablist' aria-label={t('notificationBell.typeAria')}>
           <button
             className='u074-tab'
             type='button'
@@ -285,14 +284,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
                     aria-hidden='true'
                   >
-                    ✉
+                    <Mail className='w-4 h-4' />
                   </span>
                   <div className='u074-tx' style={{ flex: 1 }}>
                     <div className='flex items-center justify-between text-xs mb-0.5'>
                       <span className='text-orange-700 font-bold'>
                         {t('notifications.types.WorkspaceInvitation')}
                       </span>
-                      <small className='font-mono text-[10.5px] text-studio-ink-subtle'>
+                      <small className='font-mono text-xs text-studio-ink-subtle'>
                         {formatRelativeTime(inv.invitedAt)}
                       </small>
                     </div>
@@ -383,7 +382,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                               ? t(`notifications.types.${String(n.type)}`)
                               : t('notifications.defaultLabel')}
                           </span>
-                          <small className='font-mono text-[10.5px] text-studio-ink-subtle'>
+                          <small className='font-mono text-xs text-studio-ink-subtle'>
                             {formatRelativeTime(n.createdAt)}
                           </small>
                         </div>
@@ -419,6 +418,21 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             })
           )}
         </ul>
+
+        <div className='border-t border-studio-line-soft p-2'>
+          <button
+            type='button'
+            data-testid='notification-view-all'
+            onClick={() => {
+              setOpen(false);
+              navigate('/notifications');
+            }}
+            className='focus-ring flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-studio-accent-hover transition-colors hover:bg-studio-hover'
+          >
+            {t('notifications.viewAll')}
+            <span aria-hidden='true'>→</span>
+          </button>
+        </div>
       </div>
     </div>
   );

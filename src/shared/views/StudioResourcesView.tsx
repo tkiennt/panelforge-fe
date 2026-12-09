@@ -23,6 +23,7 @@ import {
   type StudioResourcesDto,
 } from '@/services/studioResources.service';
 import { walletService } from '@/services/wallet.service';
+import { TopUpPlansCard } from './TopUpPlansCard';
 import { useTranslation } from '@/lib/i18n';
 
 const WALLET_QUERY_KEY = ['studioResourcesWallet'];
@@ -32,7 +33,7 @@ const inputClass =
 
 /**
  * D12: kho tài nguyên của Producer (dung lượng + token AI mua một lần). Chia cho từng Studio mình sở hữu,
- * xem phần còn lại, dùng hết thì mua thêm bằng Ví theo đơn giá Admin đặt.
+ * xem phần còn lại, dùng hết thì mua thêm bằng Ví: theo gói mua thêm Admin cấu hình (OPS-43) hoặc theo đơn giá Admin đặt.
  */
 export const StudioResourcesView: React.FC = () => {
   const { t, lang } = useTranslation();
@@ -142,6 +143,14 @@ export const StudioResourcesView: React.FC = () => {
                 id='resources-studios'
                 title={t('workspace.resources.studiosTitle')}
                 count={data.studios.length}
+                note={
+                  data.maxStudios != null
+                    ? t('workspace.resources.studioLimit', {
+                        used: data.studios.length,
+                        max: data.maxStudios,
+                      })
+                    : undefined
+                }
               />
               {data.studios.length === 0 ? (
                 <p className='rounded-xl border-2 border-dashed border-head-line bg-head-wash/50 p-6 text-center text-sm text-studio-ink-muted'>
@@ -162,6 +171,19 @@ export const StudioResourcesView: React.FC = () => {
                 </ul>
               )}
             </section>
+
+            {data.hasPool && (
+              <TopUpPlansCard
+                balanceVnd={wallet.data?.balanceVnd ?? null}
+                money={money}
+                onBought={(balance) => {
+                  void resources.refetch();
+                  queryClient.setQueryData(WALLET_QUERY_KEY, (prev: unknown) =>
+                    prev && typeof prev === 'object' ? { ...prev, balanceVnd: balance } : prev,
+                  );
+                }}
+              />
+            )}
 
             <BuyMoreCard
               ref={buyRef}
@@ -494,7 +516,6 @@ const BuyMoreCard = React.forwardRef<
             {message.text}
           </Alert>
         )}
-        <p className='text-xs text-studio-ink-subtle'>{t('workspace.resources.buy.adminNote')}</p>
       </CardBody>
     </Card>
   );

@@ -1,6 +1,7 @@
 import type { EditorQueueItem } from '@/types/editorDashboard';
 import { formatPageRange } from '@/shared/ui/dashboard/format';
 import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 
 /** Giá trị enum BibleCategory backend trả về; dịch sang tên hiển thị thay vì in nguyên chữ tiếng Anh. */
 const BIBLE_CATEGORY_KEYS: Record<string, string> = {
@@ -39,6 +40,9 @@ export function describeQueueItem(
   t: QueueTranslateFn,
   lang = 'vi',
 ): QueueItemDescription {
+  const stageLabel = item.stageName
+    ? workStageLabel(item.stageName, lang === 'en' ? 'en' : 'vi')
+    : item.stageName;
   const tr = (
     subKey: string,
     params?: Record<string, string | number>,
@@ -97,8 +101,8 @@ export function describeQueueItem(
         ? tr(`bibleCategory.${categoryKey}`, undefined, item.category)
         : item.category;
       const subtitle = category
-        ? tr('bibleCategorySubtitle', { category }, `Thiết lập ${category}`)
-        : tr('bibleDefaultSubtitle', undefined, 'Thiết lập Bible');
+        ? tr('bibleCategorySubtitle', { category }, `Bible · ${category}`)
+        : tr('bibleDefaultSubtitle', undefined, 'Bible');
       return { title, subtitle };
     }
 
@@ -126,17 +130,17 @@ export function describeQueueItem(
           )
         : tr(
             'gridStageTitle',
-            { chapter: item.chapterNumber ?? 0, stage: item.stageName ?? '' },
-            `Ch.${item.chapterNumber} · ${item.stageName ?? ''}`,
+            { chapter: item.chapterNumber ?? 0, stage: stageLabel ?? '' },
+            `Ch.${item.chapterNumber} · ${stageLabel ?? ''}`,
           );
 
       const count = item.pageCount ?? item.pageNumbers?.length ?? 0;
-      let subtitle = item.stageName ?? tr('layoutDefaultSubtitle', undefined, 'Bố cục chờ duyệt');
-      if (count > 0 && item.stageName) {
+      let subtitle = stageLabel ?? tr('layoutDefaultSubtitle', undefined, 'Bố cục chờ duyệt');
+      if (count > 0 && stageLabel) {
         subtitle = tr(
           'layoutStagePagesSubtitle',
-          { count, stage: item.stageName },
-          `${count} trang phác thảo · ${item.stageName} đang chờ bạn duyệt`,
+          { count, stage: stageLabel },
+          `${count} trang phác thảo · ${stageLabel} đang chờ bạn duyệt`,
         );
       } else if (count > 0) {
         subtitle = tr('layoutPagesSubtitle', { count }, `${count} trang phác thảo`);
@@ -154,18 +158,18 @@ export function describeQueueItem(
           )
         : tr(
             'gridStageTitle',
-            { chapter: item.chapterNumber ?? 0, stage: item.stageName ?? '' },
-            `Ch.${item.chapterNumber} · ${item.stageName ?? ''}`,
+            { chapter: item.chapterNumber ?? 0, stage: stageLabel ?? '' },
+            `Ch.${item.chapterNumber} · ${stageLabel ?? ''}`,
           );
 
       const count = item.pageCount ?? item.pageNumbers?.length ?? 0;
       let subtitle =
-        item.stageName ?? tr('pageDefaultSubtitle', undefined, 'Trang hoàn thiện chờ duyệt');
-      if (count > 0 && item.stageName) {
+        stageLabel ?? tr('pageDefaultSubtitle', undefined, 'Trang hoàn thiện chờ duyệt');
+      if (count > 0 && stageLabel) {
         subtitle = tr(
           'pageStagePagesSubtitle',
-          { count, stage: item.stageName },
-          `${count} trang · ${item.stageName} đang chờ bạn duyệt`,
+          { count, stage: stageLabel },
+          `${count} trang · ${stageLabel} đang chờ bạn duyệt`,
         );
       } else if (count > 0) {
         subtitle = tr('pagePagesSubtitle', { count }, `${count} trang chờ duyệt`);
@@ -219,7 +223,7 @@ export function describeQueueItem(
     default: {
       return {
         title: item.title || (item.chapterNumber != null ? `Ch.${item.chapterNumber}` : ''),
-        subtitle: item.subtitle || item.stageName || '',
+        subtitle: item.subtitle || stageLabel || '',
       };
     }
   }

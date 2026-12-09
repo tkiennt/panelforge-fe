@@ -2,6 +2,29 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 
+export interface OpenEditionItem {
+  languageCode: string;
+  assigneeUserId: string;
+  dueDate: string | null;
+}
+
+/** Lỗi của một ngôn ngữ khi mở nhiều ấn bản (`OpenEditionError` của BE). */
+export interface OpenEditionLanguageError {
+  languageCode: string;
+  code: string;
+  error: string;
+}
+
+export class OpenEditionsError extends Error {
+  constructor(
+    message: string,
+    readonly errors: OpenEditionLanguageError[],
+  ) {
+    super(message);
+    this.name = 'OpenEditionsError';
+  }
+}
+
 export type EditionStatus = 'Draft' | 'InReview' | 'EditorApproved' | 'Approved' | 'Published';
 
 export interface ChapterEditionDto {
@@ -51,7 +74,7 @@ export interface TextStyleDto {
 
 /** Bóng chữ trên lớp bản dịch. sourceElementId null = bóng thêm mới ở bản dịch. */
 export type TranslationDisposition = 'Pending' | 'Translated' | 'KeepOriginal' | 'NotApplicable';
-export type TranslationStrategy = 'Manual' | 'Machine' | 'Ai';
+export type TranslationStrategy = 'Manual' | 'Ai';
 
 export interface TranslationElementDto {
   elementId: string;
@@ -72,7 +95,7 @@ export interface TranslationElementDto {
   version: number;
   disposition?: TranslationDisposition;
   dispositionReason?: string | null;
-  providerUsed?: 'Azure' | 'Gemini' | 'OpenAI' | null;
+  providerUsed?: 'Gemini' | 'OpenAI' | null;
   isFallbackUsed?: boolean | null;
   isHumanEdited?: boolean | null;
   /** SFX giữ gốc: chú thích nhỏ ≤ 40 ký tự; toạ độ px trang (tâm cạnh trên), null = ngay dưới SFX. */
@@ -216,13 +239,6 @@ export interface EditionTaskDto {
   dueDate?: string | null;
 }
 
-export interface ReviewEditionRequest {
-  action: 'Approve' | 'RequestChange' | 1 | 2;
-  comment?: string;
-  /** Bắt buộc khi RequestChange (IMP-8.5). */
-  balloons?: EditionBalloonRequestItem[];
-}
-
 export interface ReopenEditionRequest {
   reason: string;
 }
@@ -320,24 +336,6 @@ export const chapterEditionService = {
     }
   },
 
-  reviewEdition: async (
-    chapterId: string,
-    lang: string,
-    req: ReviewEditionRequest,
-  ): Promise<ChapterEditionDto> => {
-    try {
-      const actionNumber = req.action === 'Approve' || req.action === 1 ? 1 : 2;
-      const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/review`, {
-        action: actionNumber,
-        comment: req.comment,
-        balloons: req.balloons,
-      });
-      return res.data;
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.chapterEdition.reviewFailed')));
-    }
-  },
-
   approveEdition: async (chapterId: string, lang: string): Promise<ChapterEditionDto> => {
     try {
       const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/approve`);
@@ -392,6 +390,26 @@ export const chapterEditionService = {
       return res.data;
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.chapterEdition.openFailed')));
+    }
+  },
+
+  /**
+   * TASK-56.2 (Q49b): mở nhiều ấn bản dịch trong một lần, mỗi ngôn ngữ có người dịch và hạn riêng.
+   * Tất cả hoặc không; lỗi theo ngôn ngữ nằm ở `OpenEditionsError.errors`.
+   */
+  openEditions: async (
+    chapterId: string,
+    editions: OpenEditionItem[],
+  ): Promise<ChapterEditionDto[]> => {
+    try {
+      const res = await axiosClient.post(`/chapters/${chapterId}/editions/open`, { editions });
+      return res.data;
+    } catch (err: any) {
+      const errors = err?.response?.data?.errors;
+      throw new OpenEditionsError(
+        extractError(err, translate('errors.services.chapterEdition.openFailed')),
+        Array.isArray(errors) ? errors : [],
+      );
     }
   },
 

@@ -21,7 +21,9 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import {
   Alert,
+  Badge,
   Button,
+  ButtonLink,
   EmptyState,
   PageHeader,
   Panel,
@@ -130,12 +132,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           loading={releaseQueue.isPending}
           emphasis={releaseQueue.data?.items.length ? 'attention' : 'default'}
           actions={
-            <Link
-              to={publisherPaths.queue(selectedWorkspaceId)}
-              className='focus-ring rounded-sm font-semibold text-studio-accent-text hover:underline'
-            >
+            <ButtonLink to={publisherPaths.queue(selectedWorkspaceId)} size='sm' variant='ghost'>
               {t('catalog.openReleaseQueue')}
-            </Link>
+            </ButtonLink>
           }
           data-testid='publisher-studio-release-queue'
         >
@@ -169,12 +168,13 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         })}`}
                     </p>
                   </div>
-                  <Link
+                  <ButtonLink
                     to={`${publisherPaths.chapter(selectedWorkspaceId, chapter.seriesId, chapter.id)}?section=editions`}
-                    className='focus-ring rounded-sm text-xs font-semibold text-studio-accent-text hover:underline'
+                    size='sm'
+                    variant='secondary'
                   >
                     {t('catalog.openEditionPricing')}
-                  </Link>
+                  </ButtonLink>
                 </li>
               ))}
             </ul>
@@ -185,7 +185,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       )}
 
       {/* Filter Tabs and Search Bar */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs space-y-4'>
+      <div className='bg-studio-zone border border-studio-line-card rounded-2xl p-4 space-y-4'>
         {/* Tabs */}
         <SegTabs
           aria-label={t('catalog.title')}
@@ -233,7 +233,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[140px]'
+                className='text-xs font-medium bg-studio-paper-pure border border-studio-line-control rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[140px]'
               >
                 <option value='latest'>{t('catalog.sortLatest')}</option>
                 <option value='az'>{t('catalog.sortAZ')}</option>
@@ -241,14 +241,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
             </div>
 
             {searchQuery && (
-              <button
-                type='button'
-                onClick={() => setSearchQuery('')}
-                className='px-2.5 py-1.5 rounded-xl border border-studio-line hover:bg-studio-track text-xs font-semibold text-studio-ink-muted flex items-center gap-1 transition-colors cursor-pointer'
-              >
-                <X className='w-3.5 h-3.5' />
-                <span>{t('shared.clearFilter')}</span>
-              </button>
+              <Button size='sm' onClick={() => setSearchQuery('')} leadingIcon={<X />}>
+                {t('shared.clearFilter')}
+              </Button>
             )}
           </div>
         </div>
@@ -318,7 +313,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
                     {/* Floating Orange Badge if Chapters need review */}
                     {s.approvedChaptersCount > 0 && (
-                      <div className='absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-studio-accent-hover text-studio-accent-ink font-bold text-xs tracking-wide shadow-md flex items-center gap-1 backdrop-blur-xs'>
+                      <div className='absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-studio-accent-hover text-studio-accent-ink font-bold text-xs tracking-wide shadow-md flex items-center gap-1'>
                         <Clock className='w-3 h-3' />
                         <span>{t('catalog.pendingBadge', { count: s.approvedChaptersCount })}</span>
                       </div>
@@ -337,10 +332,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         <span>{s.workspaceName}</span>
                       </span>
 
-                      <span className='px-2 py-0.5 rounded-full text-[10.5px] font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1'>
-                        <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' />
-                        <span>{s.status === 'Ongoing' ? t('detail.ongoing') : s.status}</span>
-                      </span>
+                      <Badge tone='success' size='sm' dot>
+                        {s.status === 'Ongoing' ? t('detail.ongoing') : s.status}
+                      </Badge>
                     </div>
 
                     {/* Title */}
@@ -360,18 +354,18 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         s.genres.map((g, idx) => (
                           <span
                             key={idx}
-                            className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-[10.5px] font-medium border border-studio-line-soft/60'
+                            className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-xs font-medium border border-studio-line-soft/60'
                           >
                             {g}
                           </span>
                         ))
                       ) : (
-                        <span className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-[10.5px] font-medium border border-studio-line-soft/60'>
+                        <span className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-xs font-medium border border-studio-line-soft/60'>
                           {s.genre || 'Manga'}
                         </span>
                       )}
 
-                      <span className='px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[10.5px] font-mono font-bold border border-amber-200'>
+                      <span className='px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-mono font-bold border border-amber-200'>
                         {s.ageRating || 'All'}
                       </span>
                     </div>
@@ -418,7 +412,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                           <span className='font-mono font-bold text-studio-ink bg-studio-paper-pure border border-studio-line px-1.5 py-0.5 rounded text-xs shrink-0'>
                             #{s.latestChapter.chapterNumber}
                           </span>
-                          <span className='font-medium text-studio-ink-muted truncate text-[11.5px]'>
+                          <span className='font-medium text-studio-ink-muted truncate text-xs'>
                             {s.latestChapter.title || t('catalog.finalVersion')}
                           </span>
                           <span
@@ -438,7 +432,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                           </span>
                         </div>
                         {s.latestChapter.updatedAt && (
-                          <span className='text-[10.5px] text-studio-ink-faint shrink-0 font-mono'>
+                          <span className='text-xs text-studio-ink-faint shrink-0 font-mono'>
                             {new Date(s.latestChapter.updatedAt).toLocaleDateString(
                               lang === 'en' ? 'en-US' : 'vi-VN',
                             )}
@@ -453,16 +447,15 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
                     {/* Navigate Button */}
                     <div className='flex justify-end pt-1'>
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
                         onClick={() =>
                           navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
                         }
-                        className='px-3.5 py-1.5 bg-studio-hover hover:bg-studio-accent-soft hover:text-studio-accent-text border border-studio-line-soft hover:border-studio-accent-border text-xs font-semibold text-studio-ink-muted rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group'
+                        trailingIcon={<ChevronRight />}
                       >
-                        <span>{t('catalog.manageAndReview')}</span>
-                        <ChevronRight className='w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform' />
-                      </button>
+                        {t('catalog.manageAndReview')}
+                      </Button>
                     </div>
                   </div>
                 </div>

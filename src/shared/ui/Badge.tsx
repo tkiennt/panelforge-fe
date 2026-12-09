@@ -78,7 +78,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
           )}
         />
       )}
-      {icon && <span className='[&_svg]:size-3.5'>{icon}</span>}
+      {icon && <span className='inline-flex shrink-0 items-center [&_svg]:size-3.5'>{icon}</span>}
       {children}
     </span>
   );

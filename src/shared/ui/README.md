@@ -14,13 +14,14 @@ Single source of truth for all frontend UI primitives in PanelForge.
 | Primitive | Role & Key Props | Notes |
 | :--- | :--- | :--- |
 | `PageHeader` | Page/card/toolbar header (`variant: 'page' \| 'card' \| 'toolbar'`, `icon`, `media`, `eyebrow`, `title`, `description`, `actions`, `as`/`headingLevel`) | Use instead of raw `<h1>` in `roles/*` |
-| `SectionHeader` | Section heading (`eyebrow`, `title`, `count`, `actions`, `level`/`as`) | Renders `<h2>` + `CountChip` |
-| `Card`, `CardHeader`, `CardBody`, `Panel` | Card container (`tone`, `featured`, `padding`, `radius`, `interactive`) | `Panel` composes `Card` + `CardHeader` |
-| `Badge`, `StatusBadge`, `StatusPill`, `PhasePill` | Semantic status pills (`tone`, `appearance: 'soft' \| 'solid'`, `size: 'sm' \| 'md'`, `dot`) | Backed by `surfaceToneTokens` |
-| `Button`, `IconButton` | Actions & icon controls (`variant`, `size: 'xs' \| 'sm' \| 'md'`, `loading`, `leadingIcon`, `trailingIcon`) | `IconButton` supports `xs` + `toolbar` |
+| `SectionHeader` | Section heading (`eyebrow`, `title`, `count`, `note`, `actions`, `level`/`as`) | Renders `<h2>` + `CountChip` + optional `note` |
+| `OverviewLayout` | Standard overview grid (`header`, `turn`, `main`, `aside`, `reference`) | Container-query 2/3 + 1/3 columns (`@5xl`), stacks when narrow |
+| `Card`, `CardHeader`, `CardBody`, `Panel` | Card container (`tone`, `featured`, `padding`, `radius`, `interactive`; `Panel` adds `emphasis: 'default' \| 'attention' \| 'quiet'`) | `Panel` uses `head-wash` band + icon tile (`quiet` sinks to `zone`) |
+| `Badge`, `StatusBadge`, `StatusPill`, `PhasePill` | Semantic status pills (`tone`, `appearance: 'soft' \| 'solid'`, `size: 'sm' \| 'md'`, `dot`) | Backed by `surfaceToneTokens` (`chapterWaiting` supported) |
+| `Button`, `ButtonLink`, `IconButton` | Actions & router link buttons (`variant`, `size: 'xs' \| 'sm' \| 'md'`, `loading`, `leadingIcon`, `trailingIcon`) | `ButtonLink` wraps router `Link`; `IconButton` supports `xs` + `toolbar` |
 | `Field`, `Input`, `Textarea`, `Select`, `SearchInput`, `MemberSelect` | Accessible form controls (`tone?: 'default' \| 'sidebar'` on `SearchInput`) | Includes error state & `aria-invalid` |
 | `Tabs`, `SegTabs` | Keyboard-navigable tablists sharing `useTabListKeyboard` | See selection rule below |
-| `DataTable` | Styled `<table>` wrapper (`density: 'compact' \| 'default'`, `minWidth`) | Use instead of raw `<table>` |
+| `DataTable` | Styled `<table>` wrapper (`density: 'compact' \| 'default'`, `minWidth`) | Use instead of raw `<table>`; supports `<tr data-emphasis='turn' \| 'blocked'>` |
 | `Spinner`, `Skeleton`, `EmptyState`, `ProgressBar`, `CountChip`, `AvatarInitials` | Feedback & indicators (`size`, `tone`, `extractInitials`) | Respects `prefers-reduced-motion` |
 | `Modal`, `Drawer`, `ConfirmDialog`, `Alert`, `Toast` | Overlays & feedback | Focus trap, Escape, scroll lock |
 

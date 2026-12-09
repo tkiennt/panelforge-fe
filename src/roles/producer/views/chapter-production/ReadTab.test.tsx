@@ -270,7 +270,7 @@ describe('ReadTab Component', () => {
     expect(objectionEl.className).toContain('border-rose-500');
   });
 
-  it('trạng thái Verified là "Đã xác nhận" và Rejected là "Đã bác"', async () => {
+  it('trạng thái Verified là "Đã xác nhận" và Rejected là "Đã trả về"', async () => {
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
       {
         id: 'cr-verified',
@@ -302,7 +302,7 @@ describe('ReadTab Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Đã xác nhận')).toBeInTheDocument();
-      expect(screen.getByText('Đã bác')).toBeInTheDocument();
+      expect(screen.getByText('Đã trả về')).toBeInTheDocument();
     });
   });
 
@@ -466,7 +466,7 @@ describe('ReadTab Component', () => {
     // Ô nhập ghi chú và nút Lịch sử trang 1 luôn dùng được
     expect(screen.getByPlaceholderText(/Ghi chú cho Editor/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Gửi ghi chú/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Lịch sử trang 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Lịch sử tr\. 1/i })).toBeInTheDocument();
   });
 
   it('trang không liên tục (1, 3, 5): tìm trang theo pageNumber và điều hướng đúng', async () => {

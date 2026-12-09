@@ -57,13 +57,18 @@ export const TranslationEditionCard: React.FC<TranslationEditionCardProps> = ({
               <Languages className='w-3.5 h-3.5' aria-hidden='true' />
               {t('myWork.translation.stage', { lang: task.languageCode.toUpperCase() })}
             </span>
-            <span
-              className={`px-2 py-0.5 rounded-md border text-xs font-semibold ${
-                STATUS_TONE[task.status] ?? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              }`}
+            <Badge
+              size='sm'
+              tone={
+                task.status === 'Draft'
+                  ? 'neutral'
+                  : task.status === 'EditorApproved'
+                    ? 'info'
+                    : 'success'
+              }
             >
               {t(`myWork.translation.status.${task.status}`)}
-            </span>
+            </Badge>
             {overdue && (
               <Badge tone='danger' size='sm'>
                 {t('taskGrid.overdue')}

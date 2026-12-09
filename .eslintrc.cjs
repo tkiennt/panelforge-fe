@@ -172,5 +172,28 @@ module.exports = {
         ],
       },
     },
+
+    // 7. VHC-08: Chặn dùng ink-faint làm chữ đọc và bg-studio-paper-warm làm nền trang
+    {
+      files: ['src/app/**/*.tsx', 'src/roles/**/*.tsx', 'src/shared/**/*.tsx'],
+      excludedFiles: ['**/*.test.tsx'],
+      rules: {
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector:
+              'JSXOpeningElement[name.name=/^(p|span|h[1-6]|label|td|th|li|a|button|dt|dd|figcaption)$/] JSXAttribute[name.name="className"] Literal[value=/(?<![:\\w-])text-studio-ink-faint\\b/]',
+            message:
+              'Không dùng text-studio-ink-faint cho chữ đọc; dùng text-studio-ink-subtle (VHC-08). Chỉ dùng ink-faint cho icon hoặc placeholder:.',
+          },
+          {
+            selector:
+              'JSXAttribute[name.name="className"] Literal[value=/(?=.*\\bbg-studio-paper-warm\\b)(?=.*\\bmin-h-(full|screen)\\b)/]',
+            message:
+              'Không dùng bg-studio-paper-warm làm nền trang; dùng bg-studio-canvas (VHC-08).',
+          },
+        ],
+      },
+    },
   ],
 };

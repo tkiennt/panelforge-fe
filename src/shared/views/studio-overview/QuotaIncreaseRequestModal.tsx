@@ -107,7 +107,6 @@ export const QuotaIncreaseRequestModal: React.FC<QuotaIncreaseRequestModalProps>
       isOpen={isOpen}
       onClose={() => !submitting && onClose()}
       title={t('workspace.quota.modalTitle')}
-      description={t('workspace.quota.modalDescription')}
       closeLabel={t('workspace.quota.close')}
       size='md'
       footer={

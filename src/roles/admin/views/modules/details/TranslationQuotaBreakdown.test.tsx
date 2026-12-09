@@ -9,7 +9,6 @@ describe('TranslationQuotaBreakdown', () => {
       <TranslationQuotaBreakdown
         resources={{
           translationProviderUsage: [
-            { provider: 'Azure', meter: 'TranslationCharacters', used: 20, reserved: 3 },
             { provider: 'Gemini', meter: 'TranslationTokens', used: 9, reserved: 0 },
             { provider: 'OpenAI', meter: 'TranslationTokens', used: 0, reserved: 8 },
           ],
@@ -20,9 +19,6 @@ describe('TranslationQuotaBreakdown', () => {
 
     const providerRow = (name: string) => within(screen.getByText(name).parentElement!);
     expect(
-      providerRow('Azure Translator').getByText('Đã dùng 20 ký tự · Đang giữ 3 ký tự'),
-    ).toBeInTheDocument();
-    expect(
       providerRow('Google Gemini').getByText('Đã dùng 9 token · Đang giữ 0 token'),
     ).toBeInTheDocument();
     expect(
@@ -31,12 +27,11 @@ describe('TranslationQuotaBreakdown', () => {
     expect(screen.getAllByText('Còn 8 token / 25 token')).toHaveLength(1);
   });
 
-  it('shows zero usage for known units and leaves the OpenAI unit undetermined', () => {
+  it('shows zero token usage for Gemini and OpenAI when nothing was translated', () => {
     render(<TranslationQuotaBreakdown resources={{ translationProviderUsage: [] }} />);
 
-    expect(screen.getByText('Đã dùng 0 ký tự · Đang giữ 0 ký tự')).toBeInTheDocument();
-    expect(screen.getByText('Đã dùng 0 token · Đang giữ 0 token')).toBeInTheDocument();
-    expect(screen.getByText('Chưa xác định đơn vị')).toBeInTheDocument();
+    expect(screen.getAllByText('Đã dùng 0 token · Đang giữ 0 token')).toHaveLength(2);
+    expect(screen.queryByText('Azure Translator')).not.toBeInTheDocument();
     expect(screen.getAllByText('Không giới hạn')).toHaveLength(2);
   });
 });

@@ -188,19 +188,14 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
           >
             {name}
           </span>
-          <span
+          <Badge
             data-testid='lettering-property-link-status'
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
-              linked ? 'bg-emerald-50 text-emerald-700' : 'bg-studio-hover text-studio-ink-subtle'
-            }`}
+            tone={linked ? 'success' : 'neutral'}
+            size='sm'
+            dot
           >
-            {linked ? (
-              <CheckCircle2 className='w-3 h-3' aria-hidden='true' />
-            ) : (
-              <CircleAlert className='w-3 h-3' aria-hidden='true' />
-            )}
             {linked ? t('letteringProperty.linked') : t('letteringProperty.unlinked')}
-          </span>
+          </Badge>
         </div>
 
         {/* Cảnh báo bóng thoại đè vùng cấm chữ */}

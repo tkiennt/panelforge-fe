@@ -117,7 +117,7 @@
   "header": {
     "searchPlaceholder": "Search frames, dialogues, assets...",
     "workspaces": "Workspaces",
-    "menuTitle": "Navigation Menu",
+    "menuTitle": "Navigation menu",
     "chapter": "Chapter",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
@@ -193,7 +193,8 @@
     "scriptReadOnlyTooltip": "Script — read-only (view only)",
     "seriesLevel": "SERIES",
     "chapterLevel": "CHAPTER",
-    "chapterLevelNumbered": "CHAPTER {number}"
+    "chapterLevelNumbered": "CHAPTER {number}",
+    "mainMenuAria": "Main menu"
   },
   "focus": {
     "workspaceTitle": {
@@ -244,7 +245,7 @@
     "zenModeBtn": "Focus",
     "quickSearchTooltip": "Quick search (Ctrl+K)",
     "exitZenTooltip": "Exit focus mode (Key F or Escape)",
-    "exitZenBtn": "Exit fullscreen (F)",
+    "exitZenBtn": "Exit (F)",
     "readChapterBtn": "Read demo",
     "readChapterTooltip": "Read full chapter demo"
   },
@@ -252,23 +253,23 @@
     "noSeriesRole": "You have not been assigned a role in this series.",
     "seriesUnavailable": "This series could not be opened.",
     "backToStudio": "Back to studio",
-    "forbiddenTitle": "403 - Access Denied",
-    "forbiddenDesc": "You do not have permission to access this area with your current role ({role})."
+    "forbiddenTitle": "Access denied",
+    "forbiddenDesc": "The {role} role can't open this page."
   },
   "app": {
     "openEntityDetail": "Opened details for {name}",
     "noSeriesSelectedTitle": "No series selected",
     "noSeriesSelectedDesc": "Open a series to view its Series Bible.",
     "sessionExpiredTitle": "Session expired",
-    "sessionExpiredDesc": "Please sign in again to continue.",
+    "sessionExpiredDesc": "Sign in again to continue.",
     "reloginBtn": "Sign in again",
     "loggedOutTitle": "Signed out",
     "loggedOutDesc": "You have signed out of PanelForge.",
     "defaultUserDisplay": "there",
-    "loginSuccessTitle": "Signed in successfully",
-    "welcomeBack": "Welcome back, {name}!",
+    "loginSuccessTitle": "Signed in",
+    "welcomeBack": "Welcome back, {name}",
     "registerSuccessTitle": "Registration successful",
-    "welcomeNew": "Welcome to PanelForge, {name}!",
+    "welcomeNew": "Welcome to PanelForge, {name}",
     "twoFactorUpdatedTitle": "2FA security updated",
     "twoFactorEnabledDesc": "Two-factor authentication has been enabled.",
     "twoFactorDisabledDesc": "Two-factor authentication has been disabled."
@@ -351,5 +352,6 @@
       "studioOverview": "Studio overview",
       "allStudios": "All studios"
     }
-  }
+  },
+  "breadcrumbAria": "Breadcrumb"
 }

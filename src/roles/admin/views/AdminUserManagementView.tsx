@@ -11,6 +11,7 @@ import { StudioResourcePriceCard } from './components/StudioResourcePriceCard';
 import { AdminCreateUserModal } from './components/AdminCreateUserModal';
 import { AdminBadge, AdminButton, AdminPageHeader, AdminToast } from './components/AdminUi';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
+import { SegTabs } from '@/shared/ui';
 
 const isAdminRole = (role: string) =>
   ['admin', 'administrator'].includes((role || '').toLowerCase());
@@ -177,32 +178,12 @@ export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) =
             className={cn(adminFieldClass, 'pl-9')}
           />
         </div>
-        <div
-          className='flex items-center gap-1 p-1 max-w-full overflow-x-auto rounded-xl border border-admin-line bg-admin-card'
-          role='group'
+        <SegTabs
           aria-label={t('admin.users.roleFilterAriaLabel')}
-        >
-          {roleFilters.map((r) => {
-            const active = selectedRoleFilter === r.value;
-            return (
-              <button
-                key={r.value}
-                type='button'
-                aria-pressed={active}
-                onClick={() => setSelectedRoleFilter(r.value)}
-                className={cn(
-                  'min-h-9 px-3 rounded-lg text-sm whitespace-nowrap transition-colors cursor-pointer',
-                  adminFocusRing,
-                  active
-                    ? 'bg-admin-accent-soft text-admin-ink-strong font-semibold'
-                    : 'text-admin-muted hover:text-admin-ink hover:bg-admin-hover',
-                )}
-              >
-                {r.label}
-              </button>
-            );
-          })}
-        </div>
+          value={selectedRoleFilter}
+          onChange={(id) => setSelectedRoleFilter(id as typeof selectedRoleFilter)}
+          items={roleFilters.map((r) => ({ id: r.value, label: r.label }))}
+        />
         <label className='inline-flex items-center gap-2 whitespace-nowrap min-h-11 px-3 rounded-xl border border-admin-line bg-admin-card text-sm text-admin-ink cursor-pointer select-none'>
           <input
             type='checkbox'

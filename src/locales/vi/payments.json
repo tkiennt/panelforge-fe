@@ -1,21 +1,21 @@
 {
-  "title": "Quản lý Thanh toán & Doanh thu (VietQR)",
+  "title": "Thanh toán & Doanh thu",
   "subtitle": "Theo dõi doanh thu từ độc giả Mobile, đối soát giao dịch chuyển khoản VietQR và cấu hình tài khoản thụ hưởng của Studio.",
   "refresh": "Làm mới",
   "refreshing": "Đang tải...",
   "configBank": "Cấu hình TK VietQR",
   "kpi": {
     "totalRevenue": "Tổng Doanh Thu",
-    "totalRevenueSub": "Doanh thu đã nhận và đối soát thành công",
-    "unlockRevenue": "Doanh Thu Mở Khóa",
-    "unlockRevenueSub": "Tổng doanh thu từ giao dịch mở khóa ấn bản",
-    "totalTopups": "Tổng Tiền Nạp Ví",
+    "totalRevenueSub": "Doanh thu đã nhận và đối soát",
+    "unlockRevenue": "Doanh thu mở khoá",
+    "unlockRevenueSub": "Tổng doanh thu từ giao dịch mở khoá ấn bản",
+    "totalTopups": "Tổng tiền nạp ví",
     "totalTopupsSub": "Tiền độc giả nạp vào ví (không tính vào doanh thu ấn bản)",
-    "pendingCount": "Chờ Xác Nhận",
+    "pendingCount": "Chờ xác nhận",
     "pendingCountSub": "Độc giả đã quét VietQR, đang đợi duyệt",
     "pendingNone": "Hiện không có giao dịch nào đang chờ",
     "needsReview": "Cần duyệt",
-    "unlockedChapters": "Lượt Mở Khóa Chương",
+    "unlockedChapters": "Lượt mở khoá chương",
     "unlockedChaptersSub": "Tổng lượt độc giả đã mua quyền đọc",
     "paidTransactions": "Giao dịch Hoàn tất",
     "paidTransactionsSub": "Đơn nạp ví, mở chương & đăng ký VIP"
@@ -28,7 +28,7 @@
     "expired": "Hết hạn"
   },
   "type": {
-    "chapterUnlock": "Mở khóa chương",
+    "chapterUnlock": "Mở khoá chương",
     "topup": "Nạp ví",
     "vipSubscription": "Gói VIP (đã ngừng)",
     "refund": "Hoàn tiền",
@@ -38,7 +38,7 @@
   "detail": {
     "topup": "Nạp số dư Ví",
     "vipSubscription": "Đăng ký gói VIP (đã ngừng)",
-    "chapterUnknown": "Mở khóa chương (không rõ chương)",
+    "chapterUnknown": "Mở khoá chương (không rõ chương)",
     "refund": "Hoàn tiền vào Ví",
     "studioPackage": "Mua gói mở Studio bằng Ví",
     "studioResources": "Mua thêm dung lượng / token AI bằng Ví"
@@ -48,14 +48,14 @@
     "reject": "Từ chối",
     "viewQr": "Xem mã VietQR",
     "review": "Xem lại",
-    "cancel": "Hủy",
+    "cancel": "Huỷ",
     "close": "Đóng"
   },
   "filters": {
     "series": "Lọc theo bộ truyện",
     "allSeries": "Tất cả bộ truyện",
     "searchPlaceholder": "Tìm mã đơn PF..., tên hoặc email...",
-    "clearSearch": "Xóa tìm kiếm"
+    "clearSearch": "Xoá tìm kiếm"
   },
   "table": {
     "orderCode": "Mã đơn",
@@ -99,8 +99,8 @@
   },
   "bank": {
     "notConfigured": "Chưa cấu hình tài khoản nhận tiền",
-    "modalTitle": "Cấu hình Tài khoản Ngân hàng Nhận Tiền VietQR",
-    "modalSubtitle": "Tài khoản ngân hàng của nền tảng. Mọi tiền nạp Ví và mở khóa chương qua VietQR của mọi Studio đều chuyển vào tài khoản này.",
+    "modalTitle": "Tài khoản nhận VietQR",
+    "modalSubtitle": "Tài khoản ngân hàng của nền tảng. Mọi tiền nạp Ví và mở khoá chương qua VietQR của mọi Studio đều chuyển vào tài khoản này.",
     "bankLabel": "Ngân hàng thụ hưởng",
     "accountNoLabel": "Số tài khoản",
     "accountNoInvalid": "Số tài khoản chỉ gồm 6–19 chữ số.",
@@ -116,15 +116,15 @@
     "historyTitle": "Lịch sử tài khoản nhận tiền",
     "historyCurrent": "Đang dùng",
     "historyChangedBy": "{name} · {date}",
-    "scopePlatform": "Giao dịch của toàn nền tảng, gồm đơn nạp Ví và mở khóa chương của mọi Studio.",
-    "scopeWorkspace": "Giao dịch mở khóa chương của Studio này. Đơn nạp Ví xem ở trang giao dịch toàn nền tảng.",
+    "scopePlatform": "Giao dịch của toàn nền tảng, gồm đơn nạp Ví và mở khoá chương của mọi Studio.",
+    "scopeWorkspace": "Giao dịch mở khoá chương của Studio này. Đơn nạp Ví xem ở trang giao dịch toàn nền tảng.",
     "platformPayments": "Tài khoản nhận tiền & giao dịch"
   },
   "toast": {
     "loadErrorTitle": "Lỗi tải dữ liệu",
     "loadErrorDesc": "Không thể lấy dữ liệu thanh toán.",
     "approvedTitle": "Đã xác nhận thanh toán",
-    "approvedDesc": "Đơn hàng #{orderCode} đã được duyệt thành công.",
+    "approvedDesc": "Đã duyệt đơn hàng #{orderCode}.",
     "approveErrorTitle": "Lỗi duyệt thanh toán",
     "approveErrorDesc": "Không thể duyệt giao dịch.",
     "rejectedTitle": "Đã từ chối giao dịch",
@@ -137,7 +137,7 @@
     "bankErrorDesc": "Không thể cập nhật tài khoản ngân hàng."
   },
   "chapterPricing": {
-    "priceLabel": "Giá mở khóa (VNĐ):",
+    "priceLabel": "Giá mở khoá (VNĐ):",
     "quickPick": "Chọn nhanh:",
     "minPrice": "Giá tối thiểu là {min}.",
     "free": "Miễn phí",
@@ -147,7 +147,7 @@
   },
   "readerStats": {
     "title": "Độc giả & doanh thu (360°)",
-    "subtitle": "Lượt đọc, độc giả thực, tỷ lệ đọc hết, thời gian đọc, nền tảng, đánh giá và doanh thu mở khóa (VNĐ) theo bộ truyện, chương và ấn bản ngôn ngữ.",
+    "subtitle": "Lượt đọc, độc giả thực, tỷ lệ đọc hết, thời gian đọc, nền tảng, đánh giá và doanh thu mở khoá (VNĐ) theo bộ truyện, chương và ấn bản ngôn ngữ.",
     "totalViews": "Tổng lượt đọc",
     "uniqueReaders": "Người đọc",
     "series": "Bộ truyện",
@@ -171,7 +171,7 @@
     "rating": "Đánh giá",
     "ratingHint": "{count} lượt đánh giá bộ truyện",
     "revenue": "Doanh thu",
-    "unlocksHint": "{count} lượt mở khóa",
+    "unlocksHint": "{count} lượt mở khoá",
     "rpm": "RPM",
     "rpmHint": "Doanh thu trên 1.000 lượt đọc",
     "noSessions": "Chưa có phiên đọc nào gửi số liệu hành vi trong kỳ này, nên tỷ lệ đọc hết, thời gian đọc và nền tảng để trống.",
@@ -182,16 +182,16 @@
   },
   "revenue": {
     "title": "Doanh thu theo bộ truyện",
-    "subtitle": "Doanh thu mở khóa chương trả phí từ độc giả Mobile, kèm lượt đọc. Cấu hình ngân hàng Studio và thiết lập giá theo ngôn ngữ.",
+    "subtitle": "Doanh thu mở khoá chương trả phí từ độc giả Mobile, kèm lượt đọc. Cấu hình ngân hàng Studio và thiết lập giá theo ngôn ngữ.",
     "total": "Tổng doanh thu",
-    "chapterRevenue": "Mở khóa chương",
+    "chapterRevenue": "Mở khoá chương",
     "pending": "Chờ duyệt VietQR",
     "views": "Lượt đọc",
     "searchPlaceholder": "Tìm bộ truyện...",
     "allStudios": "Tất cả Studio",
     "series": "Bộ truyện",
     "studio": "Studio",
-    "unlocks": "Lượt mở khóa",
+    "unlocks": "Lượt mở khoá",
     "readers": "Người đọc",
     "manage": "Ngân hàng Studio",
     "empty": "Chưa có bộ truyện nào.",
@@ -202,7 +202,8 @@
   "lang": {
     "all": "Tất cả ngôn ngữ",
     "vi": "Tiếng Việt",
-    "en": "English"
+    "en": "English",
+    "ja": "Tiếng Nhật"
   },
   "insights": {
     "back": "Danh sách bộ truyện",
@@ -215,7 +216,7 @@
     "rating": "Đánh giá",
     "ratingSub": "{count} lượt đánh giá",
     "revenue": "Doanh thu",
-    "revenueSub": "Mở khóa chương đã duyệt",
+    "revenueSub": "Mở khoá chương đã duyệt",
     "byLanguage": "Theo ngôn ngữ",
     "chapterList": "Danh sách chương",
     "chapter": "Chương",
@@ -238,7 +239,7 @@
     "backToSeries": "Dashboard bộ truyện",
     "pagesCount": "{count} trang",
     "generalHint": "Số liệu riêng chương này; chọn ngôn ngữ để lọc.",
-    "ratingSeriesOnly": "Đánh giá tính theo cả bộ truyện: {avg}★ ({count} lượt).",
+    "ratingSeriesOnly": "Đánh giá tính theo cả bộ truyện: {avg} ({count} lượt).",
     "saved": "Đã lưu",
     "saveError": "Không lưu được",
     "edition": "Bản phát hành",
@@ -247,10 +248,10 @@
     "noImage": "Chưa có ảnh",
     "upload": "Upload ảnh {lang}",
     "replace": "Thay ảnh",
-    "removeTranslation": "Xóa ảnh dịch",
+    "removeTranslation": "Xoá ảnh dịch",
     "uploadError": "Không upload được ảnh",
     "previewBadge": "Xem trước",
-    "lockedBadge": "Khóa"
+    "lockedBadge": "Khoá"
   },
   "edition": {
     "publishBlockers": {
@@ -262,7 +263,7 @@
       "InvalidPreview": "Số trang xem thử chưa hợp lệ."
     },
     "navLabel": "Ấn bản & giá",
-    "hint": "Mỗi ấn bản ngôn ngữ có loại Free hoặc Trả phí, giá và số trang đầu xem trước riêng. Độc giả mua ngôn ngữ nào chỉ mở khóa ngôn ngữ đó; đổi giá không ảnh hưởng người đã mua.",
+    "hint": "Mỗi ấn bản ngôn ngữ có loại Free hoặc Trả phí, giá và số trang đầu xem trước riêng. Độc giả mua ngôn ngữ nào chỉ mở khoá ngôn ngữ đó; đổi giá không ảnh hưởng người đã mua.",
     "languageTabs": "Ấn bản ngôn ngữ",
     "noEdition": "Chưa có ấn bản",
     "notConfigured": "Chưa đặt giá",
@@ -270,12 +271,12 @@
     "free": "Free",
     "paid": "Trả phí",
     "mustChoose": "Chọn Free hoặc Trả phí trước khi phát hành. Ấn bản chưa đặt giá không được phát hành và không bán được.",
-    "priceLabel": "Giá mở khóa (VNĐ)",
+    "priceLabel": "Giá mở khoá (VNĐ)",
     "priceRange": "Giá phải là số nguyên từ {min} đến {max}.",
     "previewLabel": "Số trang đầu xem trước (N)",
-    "previewSummary": "{preview} trang đầu xem trước · {locked} trang khóa",
+    "previewSummary": "{preview} trang đầu xem trước · {locked} trang khoá",
     "noPages": "Chương chưa có trang nên chưa thể đặt Trả phí.",
-    "gridHint": "Bấm một trang để cho xem trước từ trang 1 đến trang đó. Luôn còn ít nhất một trang khóa.",
+    "gridHint": "Bấm một trang để cho xem trước từ trang 1 đến trang đó. Luôn còn ít nhất một trang khoá.",
     "reasonLabel": "Lý do thay đổi",
     "reasonHint": "Bắt buộc khi đổi loại hoặc giá của ấn bản đã phát hành; được ghi vào lịch sử.",
     "save": "Lưu cấu hình",

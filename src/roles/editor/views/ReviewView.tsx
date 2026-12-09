@@ -4,8 +4,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   GitBranch,
-  Globe,
   Lock,
+  MessageSquare,
   Minus,
   Plus,
   RotateCcw,
@@ -37,7 +37,6 @@ import {
   type VisualDeviationDto,
 } from '@/types';
 import { assignmentService } from '@/services/assignment.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
 import { chapterService } from '@/services/chapter.service';
 import { pageService } from '@/services/page.service';
 import {
@@ -63,7 +62,7 @@ import {
 } from '@/app/routePaths';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { DecisionBar } from './review-shared/DecisionBar';
-import { Tabs } from '@/shared/ui';
+import { Badge, Tabs } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
   ReopenStageTaskForm,
@@ -448,7 +447,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       !assignment?.impactReviewReason,
     );
   const canReopenGridCell = Boolean(
-    !langParam &&
     assignment &&
     String(assignment.status) === 'Approved' &&
     !gridIsInputOutdated &&
@@ -603,83 +601,60 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     run(
       'return',
       async () => {
-        if (langParam) {
-          // BR-34: Editor trả bản dịch ấn bản kèm yêu cầu sửa
-          await chapterEditionService.reviewEdition(chapterId, langParam, {
-            action: 'RequestChange',
-            comment: summary.trim(),
-          });
-        } else {
-          // Q35 / BR-39: mỗi vùng khoanh phải nằm trên khung người duyệt khoanh; không gán khung thay.
-          if (
-            drafts.length === 0 ||
-            drafts.some((d) => d.panelIds.length === 0 || !d.text.trim())
-          ) {
-            return;
-          }
-          const items: StageTaskChangeItemRequest[] = drafts.flatMap((d) => {
-            return d.panelIds.map((panelId) => ({
-              panelId,
-              layer: d.layer,
-              comment: d.text.trim(),
-              region: d.box
-                ? {
-                    x: Math.round(d.box.x * 100) / 100,
-                    y: Math.round(d.box.y * 100) / 100,
-                    w: Math.round(d.box.w * 100) / 100,
-                    h: Math.round(d.box.h * 100) / 100,
-                  }
-                : null,
-            }));
-          });
-          const commentParts = [
-            summary.trim(),
-            ...drafts
-              .map((d, idx) => (d.text.trim() ? `[M${idx + 1}] ${d.text.trim()}` : ''))
-              .filter(Boolean),
-          ].filter(Boolean);
-          const commentText = commentParts.join('\n');
-          const updated = await assignmentService.requestStageTaskChanges(chapterId, taskId, {
-            items,
-            comment: summary.trim() || undefined,
-            reworkDueDate: dueInputToIso(reworkDue),
-          });
-          setReworkDue(suggestReworkDue(new Date()));
-          decisionMadeRef.current = true;
-          heldReviewLockRef.current = false;
-          autoOpenedTaskRef.current = taskId;
-          updateDrafts([]);
-          setSummary('');
-          setGridReviewerUserId(updated?.reviewerUserId ?? null);
-          setGridReviewerName(null);
-          setGridLatestComment(updated?.lastDecisionComment?.trim() || commentText || null);
-          if (updated?.reopenReason !== undefined) {
-            setGridReopenReason(updated.reopenReason?.trim() || null);
-          }
-          if (updated?.isInputOutdated !== undefined) {
-            setGridIsInputOutdated(Boolean(updated.isInputOutdated));
-          }
-          setAssignment((prev) =>
-            prev ? { ...prev, status: (updated?.status ?? 'ReworkRequired') as any } : prev,
-          );
-          setSubmissions((prev) =>
-            prev.map((s) =>
-              isPendingSub(s) ? { ...s, status: 'Rejected', decisionComment: commentText } : s,
-            ),
-          );
-          onShowToast?.(
-            t('artworkReview.toast.returnedTitle'),
-            t('scriptReview.toast.returnedBody', {
-              count: Math.max(
-                drafts.reduce((count, draft) => count + Math.max(draft.panelIds.length, 1), 0),
-                1,
-              ),
-            }),
-          );
+        // Q35 / BR-39: mỗi vùng khoanh phải nằm trên khung người duyệt khoanh; không gán khung thay.
+        if (drafts.length === 0 || drafts.some((d) => d.panelIds.length === 0 || !d.text.trim())) {
           return;
         }
+        const items: StageTaskChangeItemRequest[] = drafts.flatMap((d) => {
+          return d.panelIds.map((panelId) => ({
+            panelId,
+            layer: d.layer,
+            comment: d.text.trim(),
+            region: d.box
+              ? {
+                  x: Math.round(d.box.x * 100) / 100,
+                  y: Math.round(d.box.y * 100) / 100,
+                  w: Math.round(d.box.w * 100) / 100,
+                  h: Math.round(d.box.h * 100) / 100,
+                }
+              : null,
+          }));
+        });
+        const commentParts = [
+          summary.trim(),
+          ...drafts
+            .map((d, idx) => (d.text.trim() ? `[M${idx + 1}] ${d.text.trim()}` : ''))
+            .filter(Boolean),
+        ].filter(Boolean);
+        const commentText = commentParts.join('\n');
+        const updated = await assignmentService.requestStageTaskChanges(chapterId, taskId, {
+          items,
+          comment: summary.trim() || undefined,
+          reworkDueDate: dueInputToIso(reworkDue),
+        });
+        setReworkDue(suggestReworkDue(new Date()));
+        decisionMadeRef.current = true;
+        heldReviewLockRef.current = false;
+        autoOpenedTaskRef.current = taskId;
         updateDrafts([]);
         setSummary('');
+        setGridReviewerUserId(updated?.reviewerUserId ?? null);
+        setGridReviewerName(null);
+        setGridLatestComment(updated?.lastDecisionComment?.trim() || commentText || null);
+        if (updated?.reopenReason !== undefined) {
+          setGridReopenReason(updated.reopenReason?.trim() || null);
+        }
+        if (updated?.isInputOutdated !== undefined) {
+          setGridIsInputOutdated(Boolean(updated.isInputOutdated));
+        }
+        setAssignment((prev) =>
+          prev ? { ...prev, status: (updated?.status ?? 'ReworkRequired') as any } : prev,
+        );
+        setSubmissions((prev) =>
+          prev.map((s) =>
+            isPendingSub(s) ? { ...s, status: 'Rejected', decisionComment: commentText } : s,
+          ),
+        );
         onShowToast?.(
           t('artworkReview.toast.returnedTitle'),
           t('scriptReview.toast.returnedBody', {
@@ -689,7 +664,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             ),
           }),
         );
-        await loadData();
       },
       t('scriptReview.toast.returnFailed'),
     );
@@ -698,16 +672,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     run(
       'approve',
       async () => {
-        if (langParam) {
-          // BR-34: Editor duyệt ấn bản dịch -> EditorApproved
-          await chapterEditionService.reviewEdition(chapterId, langParam, {
-            action: 'Approve',
-          });
-        } else {
-          await assignmentService.approveStageTask(chapterId, taskId);
-          decisionMadeRef.current = true;
-          heldReviewLockRef.current = false;
-        }
+        await assignmentService.approveStageTask(chapterId, taskId);
+        decisionMadeRef.current = true;
+        heldReviewLockRef.current = false;
         onShowToast?.(t('artworkReview.toast.approvedTitle'), assignment?.brief ?? '');
         backToDesk();
       },
@@ -886,6 +853,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     backToDesk();
   };
 
+  // IMP-4.3: bản dịch duyệt theo từng trang; link cũ có ?lang= chuyển sang màn thẩm định bản dịch.
   if (langParam && effectiveWsId && seriesId && chapterId) {
     return (
       <Navigate
@@ -910,7 +878,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   if (loading && !assignment) {
     return (
-      <div className='flex flex-1 gap-6 bg-studio-paper-warm p-6' aria-busy='true'>
+      <div className='flex flex-1 gap-6 bg-studio-canvas p-6' aria-busy='true'>
         <Skeleton className='h-[70vh] flex-1 rounded-xl bg-studio-track/70' />
         <Skeleton className='hidden h-[70vh] w-96 rounded-xl bg-studio-track/70 lg:block' />
       </div>
@@ -919,8 +887,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   if (loadError || !assignment) {
     return (
-      <div className='flex flex-1 items-center justify-center bg-studio-paper-warm p-6'>
-        <div className='max-w-md rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center shadow-xs'>
+      <div className='flex flex-1 items-center justify-center bg-studio-canvas p-6'>
+        <div className='max-w-md rounded-xl border border-studio-line-card bg-studio-raised p-6 text-center shadow-studio-1'>
           <AlertTriangle className='mx-auto h-8 w-8 text-rose-600' aria-hidden='true' />
           <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
             {t('artworkReview.errors.loadTitle')}
@@ -1055,7 +1023,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   };
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col bg-studio-paper-warm font-sans text-studio-ink'>
+    <div className='flex min-h-0 flex-1 flex-col bg-studio-canvas font-sans text-studio-ink'>
       <header className='flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-3'>
         <div className='flex min-w-0 items-center gap-3'>
           <button
@@ -1084,70 +1052,67 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   .join(' · ')}
               </h1>
               {gridIsInputOutdated && (
-                <span
+                <Badge
+                  tone='warning'
+                  size='sm'
+                  icon={<AlertTriangle aria-hidden='true' />}
                   data-testid='review-input-outdated-badge'
-                  className='inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900'
                 >
-                  <AlertTriangle className='h-3 w-3 shrink-0 text-amber-700' aria-hidden='true' />
                   {t('chapterReview.inputOutdatedBadge', 'Đầu vào đã đổi')}
-                </span>
-              )}
-              {langParam && (
-                <span
-                  data-testid='edition-review-badge'
-                  className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 border border-studio-accent-border font-bold text-xs'
-                >
-                  <Globe className='w-3.5 h-3.5 text-orange-600' />
-                  {t('artworkReview.header.editionBadge', { lang: langParam.toUpperCase() })}
-                </span>
+                </Badge>
               )}
               {hasStageAiArtwork && (
-                <span
+                <Badge
+                  tone='ai'
+                  size='sm'
+                  icon={<Sparkles aria-hidden='true' />}
                   data-testid='review-stage-ai-badge'
-                  className='inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-800'
                 >
-                  <Sparkles className='h-3 w-3 shrink-0' aria-hidden='true' />
                   {t('scrollReview.page.stageHasAiBadge')}
-                </span>
+                </Badge>
               )}
               {aiDownloadBasedRefs && (
-                <span
+                <Badge
+                  tone='ai'
+                  size='sm'
+                  icon={<Sparkles aria-hidden='true' />}
                   data-testid='review-ai-download-based-badge'
-                  className='inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800'
                 >
-                  <Sparkles className='h-3 w-3 shrink-0' aria-hidden='true' />
                   {t('scrollReview.page.basedOnAiBadge', { refs: aiDownloadBasedRefs })}
-                </span>
+                </Badge>
               )}
               {declinedAiDownloadRefs && (
-                <span
+                <Badge
+                  tone='warning'
+                  size='sm'
                   data-testid='review-ai-download-declined-badge'
                   title={t('scrollReview.page.previouslyDownloadedAiTitle')}
-                  className='inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800'
                 >
                   {t('scrollReview.page.previouslyDownloadedAiBadge', {
                     refs: declinedAiDownloadRefs,
                   })}
-                </span>
+                </Badge>
               )}
               {pageFlags.hasAiInFinal && (
-                <span
+                <Badge
+                  tone='ai'
+                  size='sm'
+                  icon={<Sparkles aria-hidden='true' />}
                   data-testid='review-page-ai-final-badge'
-                  className='inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800'
                 >
-                  <Sparkles className='h-3 w-3 shrink-0' aria-hidden='true' />
                   {t('scrollReview.page.pageAiFinalBadge')}
-                </span>
+                </Badge>
               )}
               {pageFlags.hasUneditedAi && (
-                <span
+                <Badge
+                  tone='warning'
+                  size='sm'
+                  icon={<AlertTriangle aria-hidden='true' />}
                   data-testid='review-page-ai-unedited-badge'
                   title={t('scrollReview.page.pageUneditedAiTitle')}
-                  className='inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900'
                 >
-                  <AlertTriangle className='h-3 w-3 shrink-0' aria-hidden='true' />
                   {t('scrollReview.page.pageUneditedAiBadge')}
-                </span>
+                </Badge>
               )}
             </div>
             <p className='text-xs text-studio-ink-subtle'>
@@ -1313,7 +1278,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               >
                 {gridReopenReason ? (
                   <>
-                    🔄{' '}
+                    <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                     <span className='font-semibold'>
                       {t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')}
                     </span>{' '}
@@ -1321,7 +1286,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   </>
                 ) : (
                   <>
-                    💬{' '}
+                    <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                     <span className='font-semibold'>
                       {t('chapterReview.gate2GridLastComment', 'Nhận xét lần duyệt gần nhất')}:
                     </span>{' '}
@@ -1415,7 +1380,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           </div>
         </main>
 
-        <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-soft bg-studio-paper-pure lg:max-h-none lg:w-96 lg:border-l lg:border-t-0'>
+        <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-card bg-studio-raised lg:max-h-none lg:w-96 lg:border-l lg:border-t-0'>
           <Tabs
             aria-label={t('scriptReview.tabs.ariaLabel', 'Thẻ duyệt')}
             value={tab}
@@ -1487,14 +1452,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               summary={summary}
               onSummaryChange={setSummary}
               extra={
-                langParam ? undefined : (
-                  <ReworkDueField
-                    value={reworkDue}
-                    onChange={setReworkDue}
-                    disabled={busy !== null}
-                    testId='review-decision-rework-due'
-                  />
-                )
+                <ReworkDueField
+                  value={reworkDue}
+                  onChange={setReworkDue}
+                  disabled={busy !== null}
+                  testId='review-decision-rework-due'
+                />
               }
               labels={{
                 summary: t('artworkReview.decision.summaryLabel'),

@@ -4,6 +4,7 @@ import { useTranslation } from '@/lib/i18n';
 import type { ScriptLineItem } from './ArtistCanvaSidebar';
 import { resolveScriptLineMeta } from './artistSidebarDefaults';
 import type { PanelDto } from '@/types/pipeline';
+import { IconButton } from '@/shared/ui';
 
 export interface ArtistScriptReferenceSidebarProps {
   isOpen: boolean;
@@ -113,16 +114,16 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
         data-testid='artist-script-ref-collapsed'
         className='h-full border-l border-studio-line-soft bg-studio-paper-pure flex flex-col items-center py-3 px-1.5 shrink-0 z-10 select-none'
       >
-        <button
-          type='button'
+        <IconButton
+          size='sm'
+          variant='secondary'
+          className='rounded-lg'
           onClick={onToggle}
           data-testid='artist-script-ref-toggle'
           title={t('scriptRefSidebar.openTitle')}
           aria-label={t('scriptRefSidebar.openTitle')}
-          className='w-8 h-8 rounded-lg border border-studio-line-soft bg-studio-paper-warm hover:bg-studio-hover text-studio-ink-muted flex items-center justify-center cursor-pointer transition-colors'
-        >
-          <ChevronLeft className='w-4 h-4' />
-        </button>
+          icon={<ChevronLeft />}
+        />
         <button
           type='button'
           onClick={onToggle}
@@ -152,7 +153,7 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
         </div>
 
         <div className='flex items-center gap-0.5 shrink-0'>
-          <div className='flex items-center bg-studio-paper-warm border border-studio-line-soft p-0.5 rounded text-[10.5px]'>
+          <div className='flex items-center bg-studio-paper-warm border border-studio-line-soft p-0.5 rounded text-xs'>
             <button
               type='button'
               data-testid='artist-script-ref-filter-all'
@@ -182,16 +183,15 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
             </button>
           </div>
 
-          <button
-            type='button'
+          <IconButton
+            size='xs'
+            className='shrink-0'
             onClick={onToggle}
             data-testid='artist-script-ref-toggle'
             title={t('scriptRefSidebar.collapseTitle')}
             aria-label={t('scriptRefSidebar.collapseTitle')}
-            className='p-0.5 rounded hover:bg-studio-hover text-studio-ink-faint hover:text-studio-ink-muted cursor-pointer transition-colors shrink-0'
-          >
-            <ChevronRight className='w-3.5 h-3.5' />
-          </button>
+            icon={<ChevronRight />}
+          />
         </div>
       </div>
 

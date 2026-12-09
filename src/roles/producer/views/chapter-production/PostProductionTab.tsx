@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Button, EmptyState } from '@/shared/ui';
+import { Badge, Button, EmptyState } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { formatDate } from '@/shared/ui/dashboard/format';
@@ -270,23 +270,17 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                 {(originalEdition?.languageCode ?? 'VI').toUpperCase()} ·{' '}
                 {t('translationEdition.original', 'Bản gốc')}
               </span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${
-                  activeTranslated === null
-                    ? 'bg-white/20 text-white'
-                    : published
-                      ? toneTokens.ok.chip
-                      : locked
-                        ? toneTokens.warn.chip
-                        : toneTokens.todo.chip
-                }`}
+              <Badge
+                size='sm'
+                tone={published ? 'success' : locked ? 'warning' : 'neutral'}
+                appearance={activeTranslated === null ? 'solid' : 'soft'}
               >
                 {published
                   ? t('production.postTab.handedOffChip', 'Đã bàn giao')
                   : locked
                     ? t('production.postTab.lockedStatus', 'Đã chốt')
                     : t('production.postTab.waitingLockChip', 'Chờ chốt')}
-              </span>
+              </Badge>
             </button>
 
             {translatedEditions.map((edition) => {
@@ -307,18 +301,18 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                   }`}
                 >
                   <span>{edition.languageCode.toUpperCase()}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${
-                      isSelected
-                        ? 'bg-white/20 text-white'
-                        : edition.isHandedOver
-                          ? toneTokens.ok.chip
-                          : state === 'sentBack'
-                            ? toneTokens.bad.chip
-                            : edition.status === 'Approved'
-                              ? toneTokens.warn.chip
-                              : toneTokens.todo.chip
-                    }`}
+                  <Badge
+                    size='sm'
+                    appearance={isSelected ? 'solid' : 'soft'}
+                    tone={
+                      edition.isHandedOver
+                        ? 'success'
+                        : state === 'sentBack'
+                          ? 'danger'
+                          : edition.status === 'Approved'
+                            ? 'warning'
+                            : 'neutral'
+                    }
                   >
                     {edition.isHandedOver
                       ? t('production.postTab.handedOffChip', 'Đã bàn giao')
@@ -327,7 +321,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                         : edition.status === 'Approved'
                           ? t('translationEdition.step.Approved', 'Đã nghiệm thu')
                           : t(`translationEdition.step.${edition.status}`, edition.status)}
-                  </span>
+                  </Badge>
                 </button>
               );
             })}

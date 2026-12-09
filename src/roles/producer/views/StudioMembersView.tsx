@@ -145,6 +145,7 @@ export const StudioMembersView: React.FC = () => {
     members.forEach((m) => {
       if (isMemberPending(m)) return;
       const wl = memberWorkloadMap.get(m.userId);
+      const assigneeId = m.userId === currentUserId ? 'me' : m.userId;
       if (!wl) return;
       const name = m.fullName || m.email;
       if (wl.overdue > 0) {
@@ -154,7 +155,7 @@ export const StudioMembersView: React.FC = () => {
           title: t('producer.members.decide.lateTitle', { name, count: wl.overdue }),
           description: t('producer.members.decide.lateDesc', { open: wl.open }),
           actionLabel: t('producer.members.decide.lateAction'),
-          href: buildStudioBoardUrl(workspaceId, { assigneeId: m.userId, flags: 'overdue' }),
+          href: buildStudioBoardUrl(workspaceId, { assigneeId, flags: 'overdue' }),
         });
       }
       if (wl.open > OVERLOAD_THRESHOLD) {
@@ -167,12 +168,12 @@ export const StudioMembersView: React.FC = () => {
             limit: OVERLOAD_THRESHOLD,
           }),
           actionLabel: t('producer.members.decide.overloadAction'),
-          href: buildStudioBoardUrl(workspaceId, { assigneeId: m.userId }),
+          href: buildStudioBoardUrl(workspaceId, { assigneeId }),
         });
       }
     });
     return items.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'bad' ? -1 : 1));
-  }, [members, memberWorkloadMap, workspaceId, t]);
+  }, [members, memberWorkloadMap, workspaceId, currentUserId, t]);
   // Stay mounted once shown, so clearing the last item plays the "all done" line.
   const [decideShown, setDecideShown] = useState(false);
   if (decideItems.length > 0 && !decideShown) setDecideShown(true);
@@ -645,9 +646,9 @@ export const StudioMembersView: React.FC = () => {
                           {t('producer.members.overloaded', 'Quá tải')}
                         </Badge>
                       ) : (
-                        <Badge tone='success' size='sm'>
+                        <span className='text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                           {t('producer.members.active', 'Đang hoạt động')}
-                        </Badge>
+                        </span>
                       )}
                     </td>
 
@@ -658,7 +659,7 @@ export const StudioMembersView: React.FC = () => {
                           <button
                             type='button'
                             onClick={() => handleResend(member)}
-                            className='px-2.5 py-1 text-xs font-semibold rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-semibold rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             {t('producer.members.resendBtn', 'Gửi lại')}
                           </button>
@@ -670,7 +671,7 @@ export const StudioMembersView: React.FC = () => {
                                 buildStudioBoardUrl(workspaceId, { assigneeId: member.userId }),
                               )
                             }
-                            className='px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             {t('producer.members.viewWorkBtn', 'Xem việc')}
                           </button>
@@ -681,7 +682,7 @@ export const StudioMembersView: React.FC = () => {
                             type='button'
                             onClick={() => handleDelete(member)}
                             title={t('producer.members.deleteMember', 'Xóa thành viên')}
-                            className='p-1 text-studio-ink-faint hover:text-rose-600 rounded-md transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center shrink-0 p-1 text-studio-ink-faint hover:text-rose-600 rounded-md transition-colors cursor-pointer'
                           >
                             <Trash2 className='w-3.5 h-3.5' />
                           </button>
@@ -717,7 +718,7 @@ export const StudioMembersView: React.FC = () => {
                   </td>
                   <td className='py-3 px-3'>
                     <Badge tone='neutral' size='sm'>
-                      Publisher
+                      {t('producer.members.publisherRole', 'Nhà phát hành')}
                     </Badge>
                   </td>
                   <td className='py-3 px-3 text-xs text-studio-ink-muted dark:text-stone-400'>

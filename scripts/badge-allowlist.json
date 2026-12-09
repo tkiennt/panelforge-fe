@@ -1,0 +1,4 @@
+{
+  "note": "Badge bị badge:check báo nhầm. Mỗi mục: rule, file, text (tuỳ chọn, chuỗi con của chữ badge), reason (bắt buộc). Xem DESIGN_RULES §4.11.",
+  "entries": []
+}

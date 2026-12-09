@@ -134,9 +134,10 @@ describe('PanelLayoutToolbar', () => {
     expect(onDistribute).toHaveBeenCalledWith('x');
   });
 
-  it('hiển thị huy hiệu "Bố cục cân đối" khi không có lỗi', () => {
+  it('không hiển thị huy hiệu cảnh báo khi bố cục cân đối (không có lỗi)', () => {
     render(<PanelLayoutToolbar {...defaultProps} issues={[]} />);
-    expect(screen.getByTestId('layout-ok')).toHaveTextContent('Bố cục cân đối');
+    expect(screen.queryByTestId('layout-ok')).toBeNull();
+    expect(screen.queryByTestId('layout-issues-badge')).toBeNull();
   });
 
   it('hiển thị huy hiệu "Bố cục lệch" và danh sách lỗi khi có issue', () => {

@@ -5,6 +5,7 @@ import { workspaceService } from '@/services/workspace.service';
 import {
   BYTES_PER_GB,
   INSUFFICIENT_STUDIO_RESOURCES,
+  STUDIO_LIMIT_REACHED,
   TOKENS_PER_UNIT,
   studioResourcesService,
   type StudioResourcesDto,
@@ -36,6 +37,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   const [storageGb, setStorageGb] = useState<string | null>(null);
   const [tokenMillions, setTokenMillions] = useState<string | null>(null);
   const [shortage, setShortage] = useState(false);
+  // OPS-43: server trả STUDIO_LIMIT_REACHED khi đã đủ số Studio của gói (kho tải chậm hoặc vừa đổi ở tab khác).
+  const [limitHit, setLimitHit] = useState(false);
   // Hộp tạo Studio còn được mở từ GlobalModals (ngoài QueryClientProvider) nên tự tải, không dùng useQuery.
   const [resources, setResources] = useState<StudioResourcesDto | null>(null);
   const loadResources = useCallback(() => {
@@ -62,10 +65,11 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   const overPool =
     !!pool && (gbValue > remainingGb + 1e-9 || millionsValue > remainingMillions + 1e-9);
   const poolEmpty = !!pool && (remainingGb < 0.1 || remainingMillions < 0.1);
-  const showShortage = overPool || poolEmpty || shortage;
+  const maxStudios = pool?.maxStudios ?? null;
+  const limitReached =
+    limitHit || (maxStudios != null && (resources?.studios.length ?? 0) >= maxStudios);
+  const showShortage = !limitReached && (overPool || poolEmpty || shortage);
   const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
-  const [icon, setIcon] = useState('🏢');
-  const [role, setRole] = useState('Producer');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,7 +110,13 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       onClose();
     } catch (err: unknown) {
       console.error('Lỗi khi tạo Workspace:', err);
-      if ((err as { code?: string })?.code === INSUFFICIENT_STUDIO_RESOURCES) {
+      const code = (err as { code?: string })?.code;
+      if (code === STUDIO_LIMIT_REACHED) {
+        setLimitHit(true);
+        loadResources();
+        return;
+      }
+      if (code === INSUFFICIENT_STUDIO_RESOURCES) {
         setShortage(true);
         loadResources();
       }
@@ -125,24 +135,9 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       size='md'
-      title={
-        <div className='flex items-center gap-3'>
-          <div
-            className='w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold shrink-0 text-xl'
-            aria-hidden='true'
-          >
-            {icon}
-          </div>
-          <div className='text-left'>
-            <span className='font-bold text-studio-ink text-base block font-serif'>
-              {t('workspace.studioHub.createStudio.title')}
-            </span>
-            <span className='text-xs text-studio-ink-subtle font-normal block mt-0.5 font-sans'>
-              {t('workspace.studioHub.createStudio.subtitle')}
-            </span>
-          </div>
-        </div>
-      }
+      dismissible={!loading}
+      title={t('workspace.studioHub.createStudio.title')}
+      description={t('workspace.studioHub.createStudio.subtitle')}
       closeLabel={t('workspace.studioHub.createStudio.cancel')}
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4 text-xs font-sans'>
@@ -152,40 +147,48 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           </div>
         )}
 
-        <div className='flex gap-3'>
-          <div className='flex flex-col gap-1 w-20'>
-            <label htmlFor='create-studio-icon' className='font-medium text-studio-ink-muted'>
-              {t('workspace.studioHub.createStudio.iconLabel')}
-            </label>
-            <select
-              id='create-studio-icon'
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
-              className='bg-studio-paper-pure border border-studio-line-soft rounded-xl px-2.5 py-2 text-studio-ink text-center text-lg focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs cursor-pointer'
-            >
-              <option value='🏢'>🏢</option>
-              <option value='🖋️'>🖋️</option>
-              <option value='🎨'>🎨</option>
-              <option value='⚡'>⚡</option>
-              <option value='⛩️'>⛩️</option>
-            </select>
-          </div>
-          <div className='flex-1 flex flex-col gap-1'>
-            <label htmlFor='create-studio-name-input' className='font-medium text-studio-ink-muted'>
-              {t('workspace.studioHub.createStudio.nameLabel')}
-            </label>
-            <input
-              id='create-studio-name-input'
-              type='text'
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('workspace.studioHub.createStudio.namePlaceholder')}
-              className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
-              autoFocus
-              required
-              disabled={loading}
-            />
-          </div>
+        {limitReached && (
+          <Alert
+            tone='warning'
+            className='text-xs'
+            data-testid='create-studio-limit'
+            title={t('workspace.resources.create.limitTitle')}
+          >
+            <p>
+              {maxStudios != null
+                ? t('workspace.resources.create.limitDesc', { max: maxStudios })
+                : t('workspace.resources.create.limitDescUnknown')}
+            </p>
+            <div className='mt-2'>
+              <button
+                type='button'
+                onClick={() => {
+                  onClose();
+                  navigate('/catalog/pricing');
+                }}
+                className='focus-ring px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold cursor-pointer'
+              >
+                {t('workspace.resources.create.upgradePlan')}
+              </button>
+            </div>
+          </Alert>
+        )}
+
+        <div className='flex flex-col gap-1'>
+          <label htmlFor='create-studio-name-input' className='font-medium text-studio-ink-muted'>
+            {t('workspace.studioHub.createStudio.nameLabel')}
+          </label>
+          <input
+            id='create-studio-name-input'
+            type='text'
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('workspace.studioHub.createStudio.namePlaceholder')}
+            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
+            autoFocus
+            required
+            disabled={loading}
+          />
         </div>
 
         {pool && (
@@ -271,24 +274,6 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           </fieldset>
         )}
 
-        <div className='flex flex-col gap-1'>
-          <label htmlFor='create-studio-role-select' className='font-medium text-studio-ink-muted'>
-            {t('workspace.studioHub.createStudio.roleLabel')}
-          </label>
-          <select
-            id='create-studio-role-select'
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs cursor-pointer font-medium'
-          >
-            <option value='Producer'>{t('workspace.studioHub.createStudio.roleProducer')}</option>
-            <option value='Lead Artist'>
-              {t('workspace.studioHub.createStudio.roleLeadArtist')}
-            </option>
-            <option value='Editor'>{t('workspace.studioHub.createStudio.roleEditor')}</option>
-          </select>
-        </div>
-
         <div className='flex items-center justify-end gap-2.5 pt-3 border-t border-studio-line-soft'>
           <button
             type='button'
@@ -300,7 +285,9 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           </button>
           <button
             type='submit'
-            disabled={loading || !name.trim() || allocationInvalid || overPool || poolEmpty}
+            disabled={
+              loading || !name.trim() || limitReached || allocationInvalid || overPool || poolEmpty
+            }
             className='px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors'
           >
             {loading ? (

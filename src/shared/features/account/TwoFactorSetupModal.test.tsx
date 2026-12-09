@@ -79,7 +79,7 @@ describe('TwoFactorSetupModal Component', () => {
     await user.click(submitBtn);
 
     expect(authService.verifyTwoFactor).toHaveBeenCalledWith({ code: '654321' }, 'test-jwt-token');
-    expect(await screen.findByText('Đã kích hoạt 2FA thành công!')).toBeInTheDocument();
+    expect(await screen.findByText('Đã bật 2FA')).toBeInTheDocument();
     expect(handleSuccess).toHaveBeenCalledTimes(1);
   });
 
@@ -97,11 +97,11 @@ describe('TwoFactorSetupModal Component', () => {
     );
     await user.type(await screen.findByPlaceholderText('000000'), '123456');
     await user.click(screen.getByRole('button', { name: /Xác nhận kích hoạt 2FA/i }));
-    expect(await screen.findByText('Đã kích hoạt 2FA thành công!')).toBeInTheDocument();
+    expect(await screen.findByText('Đã bật 2FA')).toBeInTheDocument();
 
     // App/UserProfileView đổi cờ trong onSuccess → modal không được nhảy sang màn "trạng thái"
     rerender(<TwoFactorSetupModal isOpen onClose={vi.fn()} token='t' isTwoFactorEnabled />);
-    expect(screen.getByText('Đã kích hoạt 2FA thành công!')).toBeInTheDocument();
+    expect(screen.getByText('Đã bật 2FA')).toBeInTheDocument();
     expect(authService.enableTwoFactor).toHaveBeenCalledTimes(1);
   });
 

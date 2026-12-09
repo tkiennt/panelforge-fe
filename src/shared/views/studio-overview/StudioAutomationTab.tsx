@@ -836,9 +836,9 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                             {t('workspace.automationTab.assignModeLabel')}
                           </span>
                           {!autoNextStage && (
-                            <CountChip className='font-medium'>
+                            <span className='text-xs text-studio-ink-muted'>
                               {t('workspace.automationTab.assignModeInactiveHint')}
-                            </CountChip>
+                            </span>
                           )}
                         </div>
                         <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
@@ -993,9 +993,9 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
                             <div className='flex items-center gap-1.5'>
                               <div className='hidden sm:block h-0.5 flex-1 bg-amber-300' />
-                              <span className='mx-auto inline-flex items-center rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white whitespace-nowrap'>
+                              <Badge tone='neutral' appearance='solid' size='sm' className='mx-auto whitespace-nowrap'>
                                 {t('workspace.automationTab.timelineDue')}
-                              </span>
+                              </Badge>
                               <div
                                 className={`hidden sm:block h-0.5 flex-1 ${
                                   validDraftEscalation !== null
@@ -1243,11 +1243,11 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                     {canEdit && isDirty ? (
                       <Badge
                         tone='warning'
+                        dot
                         data-testid='automation-dirty-indicator'
                         className='font-semibold'
                       >
-                        <span className='size-1.5 rounded-full bg-amber-500' aria-hidden='true' />
-                        <span>{t('workspace.automationTab.dirtyIndicator')}</span>
+                        {t('workspace.automationTab.dirtyIndicator')}
                       </Badge>
                     ) : (
                       <span className='inline-flex items-center gap-1.5 text-studio-ink-subtle'>
@@ -1481,9 +1481,9 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                                     {row.chapterLabel}
                                   </span>
                                   {row.stageName && (
-                                    <span className='inline-flex items-center rounded-md bg-kraft px-1.5 py-0.5 text-xs font-semibold text-kraft-ink'>
+                                    <Badge tone='neutral' size='sm'>
                                       {row.stageName}
-                                    </span>
+                                    </Badge>
                                   )}
                                   {row.pageLabel && (
                                     <span className='text-xs text-studio-ink-muted tabular-nums'>

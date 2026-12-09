@@ -1,0 +1,119 @@
+{
+  "entries": [
+    {
+      "rule": "clickableDivSpan",
+      "snippet": "stopPropagation",
+      "reason": "Event propagation guard on popover/modal/canvas container; not a clickable button."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "snippet": "role='(dialog|slider|progressbar)'",
+      "reason": "Semantic ARIA widget/dialog backdrop with non-button role."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "snippet": "onDragOver|onDrop|onPointerDown",
+      "reason": "Interactive drag-drop or pointer/canvas surface."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "snippet": "role='button'|role=\\{",
+      "reason": "Card/row container with nested action buttons; uses ARIA button + keyboard handler to avoid invalid nested <button>."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/app/AppShell\\.tsx",
+      "reason": "Click-outside backdrop for header user menu."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/artist/components/ArtistAuxiliaryRadialMenu\\.tsx",
+      "reason": "Radial menu popover container."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/artist/components/desk/(ArtistCanvaSidebar|ArtistPageSidebar|ArtistScriptReferenceSidebar)\\.tsx",
+      "reason": "Desk card/row containers with nested action controls."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/artist/components/workspace/ScriptReaderPanel\\.tsx",
+      "reason": "Script reference line container with nested action controls."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/editor/views/(ChapterReviewView|script-review/SubmittedScriptPane)\\.tsx",
+      "reason": "Review canvas/panel/script-line containers with nested controls and overlays."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/letterer/components/(DeskMenu|LettererDeskCanvas|LettererDeskShell|SfxTranslationTools|TranslationDeskCanvas)\\.tsx",
+      "reason": "Lettering/translation interactive canvas and popover containers."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/letterer/views/LettererTranslationMode\\.tsx",
+      "reason": "Translation canvas background deselect container."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/publisher/views/PublisherSeriesCatalogView\\.tsx",
+      "reason": "Series cover thumbnail container alongside primary action button."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/reader/views/ReaderChapterView\\.tsx",
+      "reason": "Chapter reader page surface toggling reading chrome on tap."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/writer/components/script/ScriptScenesDrawer\\.tsx",
+      "reason": "Scene card container with nested edit/delete action buttons."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/features/collaboration/ArtworkPanel\\.tsx",
+      "reason": "Lightbox backdrop click-to-close container."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/features/language-edition/TranslationDeskView\\.tsx",
+      "reason": "Translation row container with nested controls."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/features/pipeline-board/TaskGridBoard\\.tsx",
+      "reason": "Pipeline task grid cell container with nested action controls."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/features/script-review/ScriptCommentCard\\.tsx",
+      "reason": "Comment card/composer container with nested action buttons."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/features/series-bible/SeriesBibleView\\.tsx",
+      "reason": "Bible entity card container with nested action buttons."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/features/series-reader/SeriesReaderView\\.tsx",
+      "reason": "Series reader page surface handling pin coordinates on click."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/ui/dashboard/HBarList\\.tsx",
+      "reason": "Dashboard horizontal bar row with conditional onClick."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/artist/components/(ArtworkCanvas|desk/ArtistCanvasViewport)\\.tsx",
+      "reason": "Drawing/artwork canvas container handling pointer and file-drop events."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/shared/components/PanelFrameOverlay\\.tsx",
+      "reason": "Interactive panel frame overlay on canvas with spatial selection."
+    }
+  ]
+}

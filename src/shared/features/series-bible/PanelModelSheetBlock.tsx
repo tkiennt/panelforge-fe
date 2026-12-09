@@ -195,14 +195,15 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
           );
 
           return (
-            <div
+            <button
+              type='button'
               key={entry.id}
               data-testid={`panel-model-sheet-item-${entry.id}`}
               onClick={() => {
                 onSelectEntry?.(entry);
                 setPreviewEntry(entry);
               }}
-              className='p-2.5 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure hover:border-studio-accent/50 hover:shadow-2xs transition-all cursor-pointer flex items-start gap-2.5 group'
+              className='w-full text-left p-2.5 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure hover:border-studio-accent/50 hover:shadow-2xs transition-all cursor-pointer flex items-start gap-2.5 group'
             >
               {/* Ảnh Model Sheet / Avatar */}
               <div className='w-12 h-12 rounded-lg overflow-hidden bg-studio-paper-warm border border-studio-line-soft shrink-0 flex items-center justify-center relative'>
@@ -270,7 +271,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                   </p>
                 )}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

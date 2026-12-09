@@ -29,6 +29,7 @@ import {
 import { readerLibraryService } from '@/services/readerLibrary.service';
 import { userService } from '@/services/user.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import { useContentLanguageName } from '@/services/language.service';
 import { useTranslation } from '@/lib/i18n';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
@@ -82,7 +83,7 @@ const ReaderPageImage = ({
   const [loaded, setLoaded] = useState(false);
   if (failed) {
     return (
-      <div className='flex min-h-48 w-[min(36rem,90vw)] max-w-full flex-col items-center justify-center gap-2 bg-neutral-900 p-4 text-center text-neutral-300'>
+      <div className='flex min-h-48 w-[min(36rem,90vw)] max-w-full flex-col items-center justify-center gap-2 bg-stone-900 p-4 text-center text-stone-300'>
         <p className='text-sm'>
           {t('common.modals.chapterReader.imageLoadError', { page: props.alt })}
         </p>
@@ -92,7 +93,7 @@ const ReaderPageImage = ({
             event.stopPropagation();
             setFailed(false);
           }}
-          className='relative z-20 rounded-full bg-neutral-800 px-4 py-2 text-xs text-white hover:bg-neutral-700'
+          className='relative z-20 rounded-full bg-stone-800 px-4 py-2 text-xs text-white hover:bg-stone-700'
         >
           {t('workspace.reader.catalog.retry')}
         </button>
@@ -124,6 +125,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const navigate = useNavigate();
   const catalogBackTo = catalogBackPath(useLocation().state);
   const { t, lang: uiLang } = useTranslation();
+  const catalogLanguageName = useContentLanguageName(uiLang);
+  const languageName = (code: string) =>
+    catalogLanguageName(code) ?? formatContentLanguageName(code, uiLang);
 
   const langParam = searchParams.get('lang');
   const requestedPage = Number(searchParams.get('page'));
@@ -237,12 +241,15 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   }, [seriesId, activeLang]);
 
   useEffect(() => {
-    if (data) {
-      document.title = `${data.seriesTitle} · ${tRef.current(
-        'common.modals.chapterReader.chapterLabel',
-        { number: data.chapterNumber },
-      )}`;
-    }
+    if (!data) return;
+    const previousTitle = document.title;
+    document.title = `${data.seriesTitle} · ${tRef.current(
+      'common.modals.chapterReader.chapterLabel',
+      { number: data.chapterNumber },
+    )}`;
+    return () => {
+      document.title = previousTitle;
+    };
   }, [data]);
 
   // Một lượt đọc cho mỗi (chương, ngôn ngữ) đọc được (BR-32).
@@ -497,7 +504,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
 
   const lockedPanel = (compact: boolean, page: number) => (
     <div
-      className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-neutral-800 bg-neutral-900 px-6 text-center ${
+      className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-stone-800 bg-stone-900 px-6 text-center ${
         compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,90vw)] aspect-[2/3]'
       }`}
     >
@@ -505,7 +512,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
       <p className='text-sm font-semibold text-white'>
         {t('common.modals.chapterReader.lockedTitle')}
       </p>
-      <p className='max-w-xs text-xs text-neutral-400'>
+      <p className='max-w-xs text-xs text-stone-400'>
         {t('common.modals.chapterReader.lockedDesc')}
       </p>
       {data && (
@@ -529,7 +536,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
 
   const emptyPage = (number: number, compact: boolean) => (
     <div
-      className={`flex flex-col items-center justify-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900 text-neutral-500 ${
+      className={`flex flex-col items-center justify-center gap-2 rounded-lg border border-stone-800 bg-stone-900 text-stone-500 ${
         compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,90vw)] aspect-[2/3]'
       }`}
     >
@@ -543,7 +550,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const endCard = (inline: boolean) =>
     data && (
       <div
-        className={`mx-auto w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900/95 p-6 text-center shadow-2xl ${
+        className={`mx-auto w-full max-w-md rounded-2xl border border-stone-800 bg-stone-900/95 p-6 text-center shadow-2xl ${
           inline ? 'my-10' : ''
         }`}
       >
@@ -559,7 +566,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         />
         {nextChapter ? (
           <>
-            <p className='mt-2 text-sm text-neutral-400'>
+            <p className='mt-2 text-sm text-stone-400'>
               {t('common.modals.chapterReader.chapterLabel', { number: nextChapter.chapterNumber })}
               {nextChapter.title ? ` · ${nextChapter.title}` : ''}
             </p>
@@ -575,7 +582,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             </button>
           </>
         ) : (
-          <p className='mt-2 text-sm text-neutral-400'>
+          <p className='mt-2 text-sm text-stone-400'>
             {t('workspace.reader.readerPage.endLatest')}
           </p>
         )}
@@ -584,7 +591,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             <button
               type='button'
               onClick={() => setShowEnd(false)}
-              className='flex-1 rounded-full border border-neutral-700 px-4 py-2 text-xs font-semibold text-neutral-200 hover:bg-neutral-800'
+              className='flex-1 rounded-full border border-stone-700 px-4 py-2 text-xs font-semibold text-stone-200 hover:bg-stone-800'
             >
               {t('workspace.reader.readerPage.rereadLastPage')}
             </button>
@@ -592,7 +599,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           <button
             type='button'
             onClick={backToSeries}
-            className='flex-1 rounded-full border border-neutral-700 px-4 py-2 text-xs font-semibold text-neutral-200 hover:bg-neutral-800'
+            className='flex-1 rounded-full border border-stone-700 px-4 py-2 text-xs font-semibold text-stone-200 hover:bg-stone-800'
           >
             {t('workspace.reader.readerPage.backToSeries')}
           </button>
@@ -601,12 +608,12 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     );
 
   const iconBtn =
-    'grid size-9 shrink-0 place-items-center rounded-lg text-neutral-300 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-30';
+    'grid size-9 shrink-0 place-items-center rounded-lg text-stone-300 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-30';
   const chapterSelect = chapters.length > 0 && (
     <label className='relative min-w-0'>
       <span className='sr-only'>{t('workspace.reader.readerPage.chapterSelect')}</span>
       <ListOrdered
-        className='pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-neutral-400'
+        className='pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-stone-400'
         aria-hidden='true'
       />
       <select
@@ -615,7 +622,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         className='h-9 w-full max-w-[16rem] cursor-pointer appearance-none truncate rounded-lg border border-white/10 bg-white/5 pl-8 pr-3 text-xs text-white hover:bg-white/10 focus:border-orange-500 focus:outline-none'
       >
         {chapters.map((c) => (
-          <option key={c.id} value={c.id} className='bg-neutral-900'>
+          <option key={c.id} value={c.id} className='bg-stone-900'>
             {t('common.modals.chapterReader.chapterLabel', { number: c.chapterNumber })}
             {c.title ? ` · ${c.title}` : ''}
           </option>
@@ -667,7 +674,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   ];
 
   return (
-    <div className='fixed inset-0 z-0 select-none bg-canvas-deep text-paper-canvas'>
+    <div className='fixed inset-x-0 inset-y-0 z-0 select-none bg-canvas-deep text-paper-canvas'>
       {/* Thanh tiến độ đọc luôn hiển thị */}
       <div
         className='fixed inset-x-0 top-0 z-50 h-0.5 bg-white/10'
@@ -714,14 +721,14 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 {t('common.modals.chapterReader.loadingSeries')}
               </p>
             )}
-            <p className='truncate font-mono text-xs text-neutral-400'>
+            <p className='truncate font-mono text-xs text-stone-400'>
               {data
                 ? t('common.modals.chapterReader.chapterLabel', { number: data.chapterNumber })
                 : ''}
               {data?.title ? ` · ${data.title}` : ''}
               {data && (
-                <span className='ml-2 rounded bg-white/10 px-1.5 py-px text-xs text-neutral-300'>
-                  {formatContentLanguageName(activeLang, uiLang)}
+                <span className='ml-2 rounded bg-white/10 px-1.5 py-px text-xs text-stone-300'>
+                  {languageName(activeLang)}
                 </span>
               )}
             </p>
@@ -739,8 +746,8 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                   className='h-9 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2 text-xs text-paper-canvas hover:bg-white/10 focus:border-studio-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
                 >
                   {languageList.map((l) => (
-                    <option key={l.language} value={l.language} className='bg-neutral-900'>
-                      {l.language.toUpperCase()}
+                    <option key={l.language} value={l.language} className='bg-stone-900'>
+                      {languageName(l.language)}
                     </option>
                   ))}
                 </select>
@@ -812,16 +819,16 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 <Keyboard className='w-4 h-4' />
               </button>
               {showShortcuts && (
-                <div className='absolute right-0 top-11 w-64 rounded-xl border border-white/10 bg-neutral-900 p-3 shadow-2xl'>
+                <div className='absolute right-0 top-11 w-64 rounded-xl border border-white/10 bg-stone-900 p-3 shadow-2xl'>
                   <p className='mb-2 text-xs font-semibold text-white'>
                     {t('workspace.reader.readerPage.shortcuts')}
                   </p>
                   <dl className='space-y-1.5'>
                     {shortcuts.map(([keys, label]) => (
                       <div key={keys} className='flex items-center justify-between gap-3 text-xs'>
-                        <dt className='text-neutral-400'>{label}</dt>
+                        <dt className='text-stone-400'>{label}</dt>
                         <dd>
-                          <kbd className='rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-xs text-neutral-200'>
+                          <kbd className='rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-xs text-stone-200'>
                             {keys}
                           </kbd>
                         </dd>
@@ -842,7 +849,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         className='custom-scrollbar h-full w-full overflow-auto'
       >
         {loading && !data && (
-          <div className='flex h-full flex-col items-center justify-center gap-3 text-neutral-400'>
+          <div className='flex h-full flex-col items-center justify-center gap-3 text-stone-400'>
             <Spinner size='xl' tone='brand' />
             <span className='font-mono text-xs'>
               {t('common.modals.chapterReader.loadingChapter')}
@@ -852,17 +859,17 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
 
         {error && (
           <div className='flex h-full items-center justify-center p-4'>
-            <div className='max-w-md space-y-3 rounded-2xl border border-rose-900/60 bg-neutral-900 p-6 text-center shadow-2xl'>
+            <div className='max-w-md space-y-3 rounded-2xl border border-rose-900/60 bg-stone-900 p-6 text-center shadow-2xl'>
               <AlertCircle className='mx-auto w-10 h-10 text-rose-500' />
               <h1 className='text-base font-bold text-rose-400'>
                 {t('common.modals.chapterReader.errorHeading')}
               </h1>
-              <p className='text-xs leading-relaxed text-neutral-400'>{error}</p>
+              <p className='text-xs leading-relaxed text-stone-400'>{error}</p>
               <div className='flex justify-center gap-2'>
                 <button
                   type='button'
                   onClick={() => setReloadKey((k) => k + 1)}
-                  className='inline-flex items-center gap-1.5 rounded-full bg-neutral-800 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-700'
+                  className='inline-flex items-center gap-1.5 rounded-full bg-stone-800 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-700'
                 >
                   <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
                   {t('workspace.reader.catalog.retry')}
@@ -870,7 +877,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 <button
                   type='button'
                   onClick={backToSeries}
-                  className='rounded-full bg-neutral-800 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-700'
+                  className='rounded-full bg-stone-800 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-700'
                 >
                   {t('workspace.reader.readerPage.backToSeries')}
                 </button>
@@ -880,7 +887,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         )}
 
         {!loading && !error && data && totalPages === 0 && (
-          <div className='flex h-full flex-col items-center justify-center gap-2 text-neutral-400'>
+          <div className='flex h-full flex-col items-center justify-center gap-2 text-stone-400'>
             <BookOpen className='w-8 h-8 opacity-40' />
             <p className='text-xs'>{t('common.modals.chapterReader.noPages')}</p>
           </div>
@@ -922,7 +929,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                       </TransformComponent>
 
                       {state.scale !== 1 && (
-                        <div className='fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-md border border-neutral-700 bg-neutral-900/90 px-2 py-1 font-mono text-xs text-white shadow-lg'>
+                        <div className='fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-md border border-stone-700 bg-stone-900/90 px-2 py-1 font-mono text-xs text-white shadow-lg'>
                           <span>{Math.round(state.scale * 100)}%</span>
                           <button
                             type='button'
@@ -988,7 +995,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               <div
                 role='dialog'
                 aria-modal='true'
-                className='fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-4'
+                className='fixed inset-x-0 inset-y-0 z-30 flex items-center justify-center bg-black/80 p-4'
                 onClick={(e) => e.target === e.currentTarget && setShowEnd(false)}
               >
                 {endCard(false)}
@@ -1020,7 +1027,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                       alt={t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
                       loading={Math.abs(i - currentPageIndex) <= 2 ? 'eager' : 'lazy'}
                       draggable={false}
-                      className='block h-auto w-full bg-neutral-900'
+                      className='block h-auto w-full bg-stone-900'
                     />
                   ) : isLockedPage(p) ? (
                     <div className='p-2'>{lockedPanel(true, p.pageNumber)}</div>
@@ -1064,7 +1071,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               aria-label={t('workspace.reader.readerPage.pageSlider')}
               className='h-1.5 min-w-0 flex-1 cursor-pointer accent-studio-accent'
             />
-            <span className='shrink-0 font-mono text-xs tabular-nums text-neutral-300'>
+            <span className='shrink-0 font-mono text-xs tabular-nums text-stone-300'>
               {currentPageIndex + 1} / {totalPages}
             </span>
             <div className='hidden items-center gap-1 md:flex'>

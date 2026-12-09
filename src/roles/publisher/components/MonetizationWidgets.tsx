@@ -63,7 +63,7 @@ export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean 
           {
             icon: <Star className='w-4 h-4' />,
             label: t('insights.rating'),
-            value: stats.ratingCount ? `${stats.ratingAverage.toFixed(1)}★` : '—',
+            value: stats.ratingCount ? `${stats.ratingAverage.toFixed(1)}` : '—',
             sub: t('insights.ratingSub', { count: num(stats.ratingCount) }),
           },
         ]

@@ -9,6 +9,7 @@ import {
   fromScrollReview,
   fromSeriesWorkBoard,
   fromSeriesReview,
+  hasLegacyBibleParams,
   needsStudioHomeRedirect,
   toCanonicalBible,
   toStudioBoard,
@@ -148,5 +149,20 @@ describe('legacy series redirects', () => {
       `${SS}/bible?cat=loc&era=2&entry=e1`,
     );
     expect(toCanonicalBible(ctx('EDITOR', 'tab=review&search=Aoi'))).toBe(`${SS}/bible?search=Aoi`);
+  });
+
+  it('keeps the requested revision when opening Bible from a work card', () => {
+    expect(toCanonicalBible(ctx('EDITOR', 'entityId=e1&revisionId=r2'))).toBe(
+      `${SS}/bible?entry=e1&rev=r2`,
+    );
+    expect(toCanonicalBible(ctx('EDITOR', 'entityId=e1&workbench=e1&revisionId=r2'))).toBe(
+      `${SS}/bible?workbench=e1&revisionId=r2&entry=e1`,
+    );
+  });
+
+  it('leaves work-cell workbench links alone so Editor/Producer land on the workbench (TASK-44.10)', () => {
+    expect(hasLegacyBibleParams(new URLSearchParams('workbench=e1&revisionId=r2'))).toBe(false);
+    expect(hasLegacyBibleParams(new URLSearchParams('workbench=e1'))).toBe(false);
+    expect(hasLegacyBibleParams(new URLSearchParams('entityId=e1&revisionId=r2'))).toBe(true);
   });
 });

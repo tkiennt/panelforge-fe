@@ -32,7 +32,7 @@ import {
 } from '@/services/readerLibrary.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import { EmptyState, Skeleton } from '@/shared/ui';
+import { Badge, EmptyState, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useReaderContext } from '../layout/readerContext';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
@@ -104,7 +104,12 @@ export const SeriesDetailView: React.FC = () => {
   }, [seriesId]);
 
   useEffect(() => {
-    if (series?.title) document.title = `${series.title} · PanelForge`;
+    if (!series?.title) return;
+    const previousTitle = document.title;
+    document.title = `${series.title} · PanelForge`;
+    return () => {
+      document.title = previousTitle;
+    };
   }, [series?.title]);
 
   useEffect(() => {
@@ -187,24 +192,22 @@ export const SeriesDetailView: React.FC = () => {
   const accessBadge = (chap: PublicChapterDto) => {
     if (chap.isFree !== false) {
       return (
-        <span className='rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700'>
+        <Badge tone='success' size='sm'>
           {t('workspace.reader.catalog.free')}
-        </span>
+        </Badge>
       );
     }
     if (chap.isUnlocked) {
       return (
-        <span className='inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700'>
-          <Unlock className='w-3.5 h-3.5' aria-hidden='true' />
+        <Badge tone='success' size='sm' icon={<Unlock aria-hidden='true' />}>
           {t('workspace.reader.catalog.unlocked')}
-        </span>
+        </Badge>
       );
     }
     return (
-      <span className='inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800'>
-        <Lock className='w-3.5 h-3.5' aria-hidden='true' />
+      <Badge tone='warning' size='sm' icon={<Lock aria-hidden='true' />}>
         {priceFormat.format(chap.priceVnd ?? 0)}
-      </span>
+      </Badge>
     );
   };
 
@@ -267,7 +270,7 @@ export const SeriesDetailView: React.FC = () => {
     );
   }
 
-  const synopsis = series.synopsis || t('workspace.reader.catalog.noSynopsisShort');
+  const synopsis = series.synopsis || '';
   const longSynopsis = synopsis.length > 280;
 
   return (
@@ -294,22 +297,13 @@ export const SeriesDetailView: React.FC = () => {
             />
             <div className='min-w-0 flex-1 space-y-3'>
               <div className='flex flex-wrap items-center gap-2 text-xs'>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                    series.isCompleted
-                      ? 'bg-emerald-500/20 text-emerald-200'
-                      : 'bg-blue-500/20 text-blue-200'
-                  }`}
-                >
+                <Badge tone={series.isCompleted ? 'success' : 'info'} size='sm'>
                   {series.isCompleted
                     ? t('workspace.reader.catalog.statusCompleted')
                     : t('workspace.reader.catalog.statusOngoing')}
-                </span>
-                <span className='rounded-full bg-white/10 px-2.5 py-0.5 text-white/80'>
-                  {series.genre}
-                </span>
-                <span className='rounded-full bg-white/10 px-2.5 py-0.5 text-white/80'>
-                  {directionLabel(series.readingDirection)}
+                </Badge>
+                <span className='text-white/80'>
+                  {series.genre} · {directionLabel(series.readingDirection)}
                 </span>
               </div>
               <h1 className='font-serif text-3xl font-bold leading-tight sm:text-4xl'>
@@ -421,29 +415,31 @@ export const SeriesDetailView: React.FC = () => {
 
       <div className='mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]'>
         <div className='min-w-0 space-y-6'>
-          <section aria-labelledby='series-synopsis-title' className='space-y-2'>
-            <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-studio-ink'>
-              {t('workspace.reader.seriesPage.synopsis')}
-            </h2>
-            <p
-              className={`whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted ${
-                longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''
-              }`}
-            >
-              {synopsis}
-            </p>
-            {longSynopsis && (
-              <button
-                type='button'
-                onClick={() => setSynopsisOpen((v) => !v)}
-                className='rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+          {synopsis && (
+            <section aria-labelledby='series-synopsis-title' className='space-y-2'>
+              <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-studio-ink'>
+                {t('workspace.reader.seriesPage.synopsis')}
+              </h2>
+              <p
+                className={`whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted ${
+                  longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''
+                }`}
               >
-                {synopsisOpen
-                  ? t('workspace.reader.seriesPage.showLess')
-                  : t('workspace.reader.seriesPage.showMore')}
-              </button>
-            )}
-          </section>
+                {synopsis}
+              </p>
+              {longSynopsis && (
+                <button
+                  type='button'
+                  onClick={() => setSynopsisOpen((v) => !v)}
+                  className='rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+                >
+                  {synopsisOpen
+                    ? t('workspace.reader.seriesPage.showLess')
+                    : t('workspace.reader.seriesPage.showMore')}
+                </button>
+              )}
+            </section>
+          )}
 
           {(error || libraryError) && (
             <div className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700'>

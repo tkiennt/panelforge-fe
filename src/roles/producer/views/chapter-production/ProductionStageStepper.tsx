@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 
@@ -56,7 +57,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
                     : 'bg-studio-hover dark:bg-stone-800 text-studio-ink-faint dark:text-stone-500'
               }`}
             >
-              {isPassed ? '✓' : index + 1}
+              {isPassed ? <Check className='w-3.5 h-3.5' /> : index + 1}
             </span>
             <div className='min-w-0'>
               <p className='font-semibold text-xs truncate leading-tight'>{step.title}</p>

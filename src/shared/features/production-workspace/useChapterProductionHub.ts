@@ -127,7 +127,11 @@ export const useChapterReadiness = (chapterId?: string | null) => {
     if (typeof window === 'undefined') return;
     const onChanged = (ev: Event) => {
       const detail = (ev as CustomEvent<{ chapterId?: string }>).detail;
-      if (!detail?.chapterId || !chapterId || detail.chapterId === chapterId) {
+      if (
+        !detail?.chapterId ||
+        !chapterId ||
+        detail.chapterId.toLowerCase() === chapterId.toLowerCase()
+      ) {
         setReloadTick((t) => t + 1);
       }
     };

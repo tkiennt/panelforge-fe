@@ -5,20 +5,14 @@ import {
   BookOpenText,
   CornerDownLeft,
   FileText,
-  Gauge,
   Upload,
   RotateCcw,
   Check,
   Lightbulb,
   FileCode,
-  LayoutGrid,
-  Layers,
-  MessageCircle,
   Plus,
   Replace,
-  SlidersHorizontal,
   Sparkles,
-  Volume2,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Modal } from '@/shared/ui/Modal';
@@ -81,6 +75,9 @@ Suddenly, glass shatters from the rooftop above!
 SFX: CRASH!
 LANCELOT: "Hand it over, Arthur! There is nowhere left to run!"`;
 
+const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
+const ALLOWED_IMPORT_EXTENSIONS = /\.(txt|md|fountain)$/i;
+
 export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
   isOpen,
   onClose,
@@ -91,12 +88,12 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
   onShowToast,
 }) => {
   const { t } = useTranslation('writer');
-  const [activeTab, setActiveTab] = useState<'paste' | 'file'>('paste');
   const [inputContent, setInputContent] = useState('');
   const [startingPage, setStartingPage] = useState<number>(initialStartingPageNumber);
   const [previewTab, setPreviewTab] = useState<'visual' | 'text'>('visual');
   const [confirmReplace, setConfirmReplace] = useState<boolean>(false);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -106,6 +103,12 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
       setConfirmReplace(false);
     }
   }, [isOpen, initialStartingPageNumber]);
+
+  useEffect(() => {
+    if (!confirmReplace) return;
+    const timer = window.setTimeout(() => setConfirmReplace(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [confirmReplace]);
 
   // Phân tích văn bản thô theo thời gian thực (Live Parser)
   const parsedResult = useMemo(() => {
@@ -124,7 +127,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
 
     // Kiểm tra xem văn bản đã có cấu trúc Trang/Panel rõ ràng chưa
     const hasExplicitMarkers =
-      /^(?:[!#📄]?\s*(?:Trang|Page)\s*\d+|(?:[-"”]\s*)?(?:Panel|Khung)\s*[\d.]+)/imu.test(trimmed);
+      /^(?:[!#\u{1F4C4}]?\s*(?:Trang|Page)\s*\d+|(?:[-"”]\s*)?(?:Panel|Khung)\s*[\d.]+)/imu.test(trimmed);
 
     let bibleCtx = seriesBibleContext;
     if (!bibleCtx && characters && characters.length > 0) {
@@ -174,30 +177,54 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const loadScriptFile = (file: File) => {
+    if (!ALLOWED_IMPORT_EXTENSIONS.test(file.name)) {
+      onShowToast?.(t('scriptImport.fileInvalidTypeTitle'), t('scriptImport.fileInvalidTypeDesc'));
+      return;
+    }
+
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      onShowToast?.(t('scriptImport.fileTooLargeTitle'), t('scriptImport.fileTooLargeDesc'));
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      const text = event.target?.result as string;
-      if (text) {
-        setInputContent(text);
-        setFileName(file.name);
-        onShowToast?.(
-          t('scriptImport.fileLoadedTitle'),
-          t('scriptImport.fileLoadedDesc', {
-            name: file.name,
-            size: (file.size / 1024).toFixed(1),
-          }),
-        );
-      }
+      const text = typeof event.target?.result === 'string' ? event.target.result : '';
+      setInputContent(text);
+      setFileName(file.name);
+      setConfirmReplace(false);
+      onShowToast?.(
+        t('scriptImport.fileLoadedTitle'),
+        t('scriptImport.fileLoadedDesc', {
+          name: file.name,
+          size: (file.size / 1024).toFixed(1),
+        }),
+      );
     };
     reader.onerror = () => {
       onShowToast?.(t('scriptImport.fileErrorTitle'), t('scriptImport.fileErrorDesc'));
     };
     reader.readAsText(file);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) loadScriptFile(file);
     e.target.value = '';
+  };
+
+  const handleDropFile = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingFile(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) loadScriptFile(file);
+  };
+
+  const applySample = (sample: string) => {
+    setInputContent(sample);
+    setFileName(null);
+    setConfirmReplace(false);
   };
 
   const handleApply = (mode: 'append' | 'insert' | 'replace') => {
@@ -235,25 +262,33 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
             aria-live='polite'
           >
             {parsedResult.pagesCount > 0 ? (
-              <Badge
-                tone={confirmReplace ? 'warning' : 'success'}
-                icon={confirmReplace ? <Replace /> : <Check />}
+              <span
+                className={`inline-flex items-center gap-1.5 font-medium ${
+                  confirmReplace ? 'text-amber-700' : 'text-emerald-700'
+                }`}
               >
-                {confirmReplace
-                  ? t('scriptImport.replaceWarning')
-                  : t('scriptImport.readySummary', {
-                      pages: parsedResult.pagesCount,
-                      panels: parsedResult.panelsCount,
-                      dialogues: parsedResult.dialoguesCount,
-                    })}
-              </Badge>
+                {confirmReplace ? (
+                  <Replace className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+                ) : (
+                  <Check className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+                )}
+                <span>
+                  {confirmReplace
+                    ? t('scriptImport.replaceWarning')
+                    : t('scriptImport.readySummary', {
+                        pages: parsedResult.pagesCount,
+                        panels: parsedResult.panelsCount,
+                        dialogues: parsedResult.dialoguesCount,
+                      })}
+                </span>
+              </span>
             ) : (
               <span className='text-studio-ink-subtle'>{t('scriptImport.emptyFooter')}</span>
             )}
           </div>
 
           <div className='flex flex-wrap items-center justify-end gap-2'>
-            <Button variant='secondary' size='sm' onClick={onClose}>
+            <Button variant='ghost' size='sm' onClick={onClose}>
               {t('scriptImport.close')}
             </Button>
 
@@ -262,8 +297,13 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               size='sm'
               disabled={parsedResult.editorNodes.length === 0}
               onClick={() => handleApply('replace')}
+              onBlur={() => setConfirmReplace(false)}
               title={t('scriptImport.replaceTitle')}
-              className='min-w-32'
+              className={`min-w-32 ${
+                confirmReplace
+                  ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
+                  : ''
+              }`}
               leadingIcon={<Replace aria-hidden='true' />}
             >
               {confirmReplace ? t('scriptImport.confirmReplace') : t('scriptImport.replaceAll')}
@@ -294,77 +334,70 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
         </div>
       }
     >
-      <div className='space-y-4'>
-        <Card tone='brand'>
-          <CardHeader
-            icon={<SlidersHorizontal aria-hidden='true' />}
-            title={t('scriptImport.settingsTitle')}
-            subtitle={t('scriptImport.settingsSubtitle')}
-            actions={
-              <div className='flex flex-wrap items-center justify-end gap-2'>
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  onClick={() => setInputContent(SAMPLE_NOVEL_PROSE)}
-                  title={t('scriptImport.proseSampleTitle')}
-                  leadingIcon={<Lightbulb className='text-amber-600' aria-hidden='true' />}
-                >
-                  {t('scriptImport.proseSample')}
-                </Button>
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  onClick={() => setInputContent(SAMPLE_COMIC_SCRIPT)}
-                  title={t('scriptImport.scriptSampleTitle')}
-                  leadingIcon={<FileCode className='text-blue-600' aria-hidden='true' />}
-                >
-                  {t('scriptImport.scriptSample')}
-                </Button>
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  onClick={() => setInputContent(SAMPLE_ENGLISH_SCRIPT)}
-                  title={t('scriptImport.englishSampleTitle')}
-                  leadingIcon={<FileText className='text-violet-600' aria-hidden='true' />}
-                >
-                  {t('scriptImport.englishSample')}
-                </Button>
-                {inputContent && (
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => {
-                      setInputContent('');
-                      setFileName(null);
-                    }}
-                    aria-label={t('scriptImport.clearContent')}
-                    title={t('scriptImport.clearContent')}
-                    className='size-8 min-h-8 px-0'
-                  >
-                    <RotateCcw aria-hidden='true' />
-                  </Button>
-                )}
-              </div>
-            }
-          />
-          <CardBody className='py-3'>
-            <label className='grid max-w-32 gap-1 text-xs font-semibold text-studio-ink-muted'>
-              <span>{t('scriptImport.startingPage')}</span>
-              <input
-                type='number'
-                min={1}
-                value={startingPage}
-                onChange={(e) => setStartingPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                className='min-h-9 w-full rounded-md border border-studio-line bg-studio-paper-pure px-3 text-sm font-bold text-studio-ink outline-none transition-colors focus:border-orange-500 focus:ring-2 focus:ring-orange-200'
-              />
-            </label>
-          </CardBody>
-        </Card>
+      <div className='space-y-3.5'>
+        <div className='flex flex-wrap items-center justify-between gap-3 rounded-lg border border-studio-line-soft bg-studio-paper-warm/70 px-3.5 py-2.5'>
+          <label className='flex items-center gap-2.5 text-xs font-semibold text-studio-ink-muted'>
+            <span>{t('scriptImport.startingPage')}</span>
+            <input
+              type='number'
+              min={1}
+              value={startingPage}
+              onChange={(e) => setStartingPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
+              className='h-8 w-20 rounded-md border border-studio-line bg-studio-paper-pure px-2.5 text-center text-sm font-bold tabular-nums text-studio-ink outline-none transition-colors focus:border-orange-500 focus:ring-2 focus:ring-orange-200'
+            />
+          </label>
+
+          <div className='flex flex-wrap items-center gap-1.5'>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => applySample(SAMPLE_NOVEL_PROSE)}
+              title={t('scriptImport.proseSampleTitle')}
+              leadingIcon={<Lightbulb className='text-amber-600' aria-hidden='true' />}
+            >
+              {t('scriptImport.proseSample')}
+            </Button>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => applySample(SAMPLE_COMIC_SCRIPT)}
+              title={t('scriptImport.scriptSampleTitle')}
+              leadingIcon={<FileCode className='text-blue-600' aria-hidden='true' />}
+            >
+              {t('scriptImport.scriptSample')}
+            </Button>
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => applySample(SAMPLE_ENGLISH_SCRIPT)}
+              title={t('scriptImport.englishSampleTitle')}
+              leadingIcon={<FileText className='text-violet-600' aria-hidden='true' />}
+            >
+              {t('scriptImport.englishSample')}
+            </Button>
+            {inputContent && (
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={() => {
+                  setInputContent('');
+                  setFileName(null);
+                  setConfirmReplace(false);
+                }}
+                aria-label={t('scriptImport.clearContent')}
+                title={t('scriptImport.clearContent')}
+                className='size-8 min-h-8 px-0 text-studio-ink-muted hover:text-studio-ink'
+              >
+                <RotateCcw className='size-3.5' aria-hidden='true' />
+              </Button>
+            )}
+          </div>
+        </div>
 
         <div className='grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]'>
           <Card
             as='section'
-            className='flex min-h-[28rem] flex-col xl:h-[clamp(30rem,56dvh,36rem)]'
+            className='flex min-h-[28rem] flex-col xl:h-[clamp(31rem,58dvh,38rem)]'
           >
             <CardHeader
               icon={<BookOpenText aria-hidden='true' />}
@@ -375,26 +408,27 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                   : t('scriptImport.sourceSubtitle')
               }
               actions={
-                <SegTabs
-                  aria-label={t('scriptImport.sourceTabsLabel')}
-                  value={activeTab}
-                  onChange={(id) => {
-                    const next = id as 'paste' | 'file';
-                    setActiveTab(next);
-                    if (next === 'file') fileInputRef.current?.click();
-                  }}
-                  items={[
-                    { id: 'paste', label: t('scriptImport.pasteText') },
-                    {
-                      id: 'file',
-                      label: t('scriptImport.uploadFile'),
-                      icon: <Upload className='size-3.5' aria-hidden='true' />,
-                    },
-                  ]}
-                />
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={() => fileInputRef.current?.click()}
+                  leadingIcon={<Upload className='size-3.5' aria-hidden='true' />}
+                >
+                  {t('scriptImport.uploadFile')}
+                </Button>
               }
             />
-            <CardBody className='flex min-h-0 flex-1 flex-col gap-2 p-0'>
+            <CardBody
+              className={`relative flex min-h-0 flex-1 flex-col p-0 transition-colors ${
+                isDraggingFile ? 'bg-orange-50/50 ring-2 ring-inset ring-orange-400' : ''
+              }`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingFile(true);
+              }}
+              onDragLeave={() => setIsDraggingFile(false)}
+              onDrop={handleDropFile}
+            >
               <input
                 ref={fileInputRef}
                 type='file'
@@ -413,10 +447,16 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                   setConfirmReplace(false);
                 }}
                 placeholder={t('scriptImport.placeholder')}
-                className='min-h-[22rem] w-full flex-1 resize-none border-0 bg-studio-paper-pure p-4 font-mono text-xs leading-relaxed text-studio-ink outline-none placeholder:text-studio-ink-faint focus:ring-2 focus:ring-inset focus:ring-orange-300'
+                className='min-h-[22rem] w-full flex-1 resize-none border-0 bg-transparent p-4 font-mono text-xs leading-relaxed text-studio-ink outline-none placeholder:text-studio-ink-faint focus:ring-2 focus:ring-inset focus:ring-orange-300'
               />
 
-              <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft bg-studio-paper-warm px-4 py-2 text-xs text-studio-ink-subtle'>
+              {isDraggingFile && (
+                <div className='pointer-events-none absolute inset-2 flex items-center justify-center rounded-md border-2 border-dashed border-orange-400 bg-studio-paper-pure/90 text-xs font-semibold text-orange-800'>
+                  {t('scriptImport.dropFileHint')}
+                </div>
+              )}
+
+              <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft bg-studio-paper-warm px-4 py-2 text-xs text-studio-ink-subtle tabular-nums'>
                 <span>
                   {inputContent
                     ? t('scriptImport.inputStats', {
@@ -432,8 +472,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
 
           <Card
             as='section'
-            tone='info'
-            className='flex min-h-[28rem] flex-col xl:h-[clamp(30rem,56dvh,36rem)]'
+            className='flex min-h-[28rem] flex-col xl:h-[clamp(31rem,58dvh,38rem)]'
           >
             <CardHeader
               icon={<Sparkles aria-hidden='true' />}
@@ -452,55 +491,61 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               }
             />
 
-            <CardBody className='flex min-h-0 flex-1 flex-col gap-3 bg-studio-paper-warm/70 p-3'>
+            <CardBody className='flex min-h-0 flex-1 flex-col gap-2.5 bg-studio-paper-warm/50 p-3'>
               {parsedResult.pagesCount > 0 && (
                 <div
-                  className='flex flex-wrap gap-2'
+                  className='flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs font-medium text-studio-ink-muted tabular-nums'
                   aria-label={t('scriptImport.parseSummaryLabel')}
                 >
-                  <Badge tone='brand' icon={<Layers aria-hidden='true' />}>
+                  <span className='font-semibold text-studio-ink'>
                     {t('scriptImport.pagesCount', { count: parsedResult.pagesCount })}
-                  </Badge>
-                  <Badge tone='neutral' icon={<LayoutGrid aria-hidden='true' />}>
-                    {t('scriptImport.panelsCount', { count: parsedResult.panelsCount })}
-                  </Badge>
-                  <Badge tone='info' icon={<MessageCircle aria-hidden='true' />}>
+                  </span>
+                  <span aria-hidden='true' className='text-studio-line'>
+                    ·
+                  </span>
+                  <span>{t('scriptImport.panelsCount', { count: parsedResult.panelsCount })}</span>
+                  <span aria-hidden='true' className='text-studio-line'>
+                    ·
+                  </span>
+                  <span>
                     {t('scriptImport.dialoguesCount', { count: parsedResult.dialoguesCount })}
-                  </Badge>
+                  </span>
                   {parsedResult.sfxCount > 0 && (
-                    <Badge tone='warning' icon={<Volume2 aria-hidden='true' />}>
-                      {t('scriptImport.sfxCount', { count: parsedResult.sfxCount })}
-                    </Badge>
+                    <>
+                      <span aria-hidden='true' className='text-studio-line'>
+                        ·
+                      </span>
+                      <span className='text-amber-700'>
+                        {t('scriptImport.sfxCount', { count: parsedResult.sfxCount })}
+                      </span>
+                    </>
                   )}
                 </div>
               )}
 
-              <div className='min-h-[20rem] flex-1 overflow-y-auto rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3 [scrollbar-gutter:stable]'>
+              <div className='min-h-[20rem] flex-1 overflow-y-auto rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3.5 [scrollbar-gutter:stable]'>
                 {parsedResult.blocks.length === 0 ? (
-                  <div className='flex h-full flex-col items-center justify-center space-y-3 px-6 text-center text-studio-ink-subtle'>
-                    <span className='grid size-12 place-items-center rounded-full bg-studio-hover text-studio-ink-faint'>
-                      <Gauge className='size-6' aria-hidden='true' />
+                  <div className='flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-studio-ink-subtle'>
+                    <span className='grid size-10 place-items-center rounded-lg bg-studio-hover text-studio-ink-faint'>
+                      <FileText className='size-5' aria-hidden='true' />
                     </span>
-                    <div>
-                      <p className='text-sm font-semibold text-studio-ink-muted'>
-                        {t('scriptImport.emptyPreviewTitle')}
-                      </p>
-                      <p className='mt-1 text-xs'>{t('scriptImport.emptyPreviewDesc')}</p>
-                    </div>
+                    <p className='text-sm font-semibold text-studio-ink-muted'>
+                      {t('scriptImport.emptyPreviewTitle')}
+                    </p>
                   </div>
                 ) : previewTab === 'visual' ? (
-                  <div className='space-y-3'>
+                  <div className='space-y-2.5'>
                     {parsedResult.blocks.map((block, idx) => {
                       if (block.type === 'page') {
                         return (
                           <div
                             key={idx}
-                            className='flex items-center justify-between rounded-md bg-stone-900 px-3 py-2 text-xs font-bold tracking-wide text-white'
+                            className='flex items-center justify-between rounded-md bg-stone-900 px-3 py-1.5 text-xs font-bold tracking-wide text-white'
                           >
                             <span>
                               {t('scriptImport.pageHeading', { number: block.pageNumber || '01' })}
                             </span>
-                            <span className='font-normal text-studio-ink-faint'>
+                            <span className='font-normal text-stone-400'>
                               {t('scriptImport.pageBreak')}
                             </span>
                           </div>
@@ -511,18 +556,25 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='flex items-center justify-between rounded-r-md border-l-4 border-orange-500 bg-studio-accent-soft/80 p-2.5 text-xs'
+                            className='rounded-r-md border-l-4 border-orange-500 bg-studio-accent-soft/70 px-3 py-2 text-xs'
                           >
-                            <span className='font-bold text-orange-900'>
-                              {t('scriptImport.panelHeading', {
-                                number: block.panelNumber || '1.1',
-                              })}
+                            <div className='flex flex-wrap items-center gap-2'>
+                              <span className='font-bold text-orange-950'>
+                                {t('scriptImport.panelHeading', {
+                                  number: block.panelNumber || '1.1',
+                                })}
+                              </span>
                               {block.cameraAngle && (
-                                <span className='ml-2 rounded bg-orange-100/70 px-2 py-0.5 text-xs font-semibold text-orange-700'>
+                                <span className='rounded bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800'>
                                   {block.cameraAngle}
                                 </span>
                               )}
-                            </span>
+                            </div>
+                            {block.description && (
+                              <p className='mt-1 text-xs leading-relaxed text-studio-ink-muted'>
+                                {block.description}
+                              </p>
+                            )}
                           </div>
                         );
                       }
@@ -531,16 +583,27 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='ml-4 p-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs space-y-0.5 shadow-2xs'
+                            className='ml-3.5 space-y-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-3 py-2 text-xs'
                           >
-                            <div
-                              data-testid='dialogue-speaker'
-                              className='flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-studio-ink'
-                            >
-                              <span className='w-1.5 h-1.5 rounded-full bg-blue-600' />
-                              <span>{block.character || t('scriptImport.characterFallback')}</span>
+                            <div className='flex flex-wrap items-center gap-1.5'>
+                              <span
+                                data-testid='dialogue-speaker'
+                                className='inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-studio-ink'
+                              >
+                                <span className='size-1.5 rounded-full bg-blue-600' />
+                                <span>
+                                  {block.character || t('scriptImport.characterFallback')}
+                                </span>
+                              </span>
+                              {block.parens && (
+                                <span className='text-xs italic text-studio-ink-subtle'>
+                                  ({block.parens})
+                                </span>
+                              )}
                             </div>
-                            <p className='text-studio-ink italic pl-3'>"{block.content}"</p>
+                            <p className='pl-3 leading-relaxed text-studio-ink'>
+                              &ldquo;{block.content}&rdquo;
+                            </p>
                           </div>
                         );
                       }
@@ -549,7 +612,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='ml-4 px-2.5 py-1 bg-amber-50 border border-amber-300 rounded text-xs font-bold text-amber-900 tracking-wider'
+                            className='ml-3.5 inline-block rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold tracking-wider text-amber-900'
                           >
                             {t('scriptImport.sfxPrefix')}: {block.content}
                           </div>
@@ -560,9 +623,9 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='ml-4 p-2 bg-studio-hover border border-studio-line rounded text-xs text-studio-ink-muted italic'
+                            className='ml-3.5 rounded border border-studio-line bg-studio-hover/70 px-3 py-2 text-xs italic text-studio-ink-muted'
                           >
-                            <strong className='not-italic font-bold text-studio-ink'>
+                            <strong className='font-bold not-italic text-studio-ink'>
                               {t('scriptImport.captionPrefix')}:
                             </strong>{' '}
                             {block.content}
@@ -573,7 +636,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                       return (
                         <div
                           key={idx}
-                          className='ml-4 text-xs text-studio-ink-muted pl-2 border-l border-studio-line leading-relaxed'
+                          className='ml-3.5 border-l-2 border-studio-line pl-2.5 text-xs leading-relaxed text-studio-ink-muted'
                         >
                           {block.content}
                         </div>
@@ -581,7 +644,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                     })}
                   </div>
                 ) : (
-                  <pre className='font-mono text-xs text-studio-ink whitespace-pre-wrap leading-relaxed'>
+                  <pre className='whitespace-pre-wrap font-mono text-xs leading-relaxed text-studio-ink'>
                     {parsedResult.formattedScript}
                   </pre>
                 )}

@@ -149,7 +149,7 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
   });
 
-  it('CTR-03: shows unread notifications and my studios with merged roles', async () => {
+  it('CTR-03: shows the focus task and my studios with merged roles; notifications stay in the bell', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     vi.mocked(notificationService.getNotifications).mockResolvedValueOnce({
       items: [
@@ -205,9 +205,8 @@ describe('MyWorkHubView', () => {
       },
     ]);
     renderHub();
-    expect(await screen.findByTestId('unread-notification-n1')).toHaveTextContent(
-      'Cần sửa trang 3',
-    );
+    expect(await screen.findByTestId('my-work-focus')).toBeInTheDocument();
+    expect(screen.queryByTestId('unread-notification-n1')).not.toBeInTheDocument();
     const gg = await screen.findByTestId('my-studio-w1');
     expect(gg).toHaveTextContent('GG');
     // Artist ×1 · Editor ×1: one chip per role held in that studio

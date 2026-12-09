@@ -242,7 +242,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   const currentPageLocked = isLockedPage(data?.pages[currentPageIndex]);
   const lockedPanel = (compact: boolean) => (
     <div
-      className={`flex flex-col items-center justify-center gap-3 bg-neutral-900 border border-neutral-800 text-center px-6 ${
+      className={`flex flex-col items-center justify-center gap-3 bg-stone-900 border border-stone-800 text-center px-6 ${
         compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,80vw)] aspect-[2/3]'
       }`}
     >
@@ -250,7 +250,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
       <p className='text-sm font-semibold text-white'>
         {t('common.modals.chapterReader.lockedTitle')}
       </p>
-      <p className='text-xs text-neutral-400 max-w-xs'>
+      <p className='text-xs text-stone-400 max-w-xs'>
         {t('common.modals.chapterReader.lockedDesc')}
       </p>
       {onUnlock && data && (
@@ -283,7 +283,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
       closeLabel={t('common.modals.chapterReader.closeReader')}
       size='full'
       title={t('common.modals.chapterReader.title')}
-      className='bg-[#0F0F11] text-white select-none [&>header]:bg-[#18181B] [&>header]:border-[#27272A] [&>header]:text-white [&>header>button]:text-neutral-400 [&>header>button:hover]:bg-[#27272A] [&>header>button:hover]:text-white [&>div]:p-0 [&>div]:flex [&>div]:flex-col'
+      className='bg-[#0F0F11] text-white select-none [&>header]:bg-[#18181B] [&>header]:border-[#27272A] [&>header]:text-white [&>header>button]:text-stone-400 [&>header>button:hover]:bg-[#27272A] [&>header>button:hover]:text-white [&>div]:p-0 [&>div]:flex [&>div]:flex-col'
     >
       {/* Top Bar */}
       <div className='h-14 bg-[#18181B] border-b border-[#27272A] px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0'>
@@ -295,7 +295,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                 alt={t('common.modals.chapterReader.coverAlt', {
                   name: data.title || data.chapterNumber,
                 })}
-                className='w-7 h-10 object-cover rounded border border-neutral-700 shadow-2xs shrink-0'
+                className='w-7 h-10 object-cover rounded border border-stone-700 shadow-2xs shrink-0'
               />
             )}
             <div className='min-w-0'>
@@ -310,11 +310,11 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                       ? 'Webtoon'
                       : 'Comic (LTR)'}
                 </span>
-                <span className='hidden sm:inline-flex shrink-0 px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-200 border border-neutral-700 text-xs font-medium'>
+                <span className='hidden sm:inline-flex shrink-0 px-1.5 py-0.5 rounded bg-stone-800 text-stone-200 border border-stone-700 text-xs font-medium'>
                   {formatContentLanguageName(activeLang, uiLang)}
                 </span>
               </div>
-              <p className='text-xs text-neutral-400 font-mono truncate'>
+              <p className='text-xs text-stone-400 font-mono truncate'>
                 {t('common.modals.chapterReader.chapterLabel', {
                   number: data ? data.chapterNumber : (chapterNumber ?? ''),
                 })}
@@ -325,8 +325,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
         </div>
 
         {ready && viewMode === 'single' && (
-          <div className='hidden sm:flex items-center gap-2 font-mono text-xs text-neutral-300'>
-            <button
+          <div className='hidden sm:flex items-center gap-2 font-mono text-xs text-stone-300'>
+            <button type='button'
               onClick={isRTL ? handleNext : handlePrev}
               disabled={isRTL ? currentPageIndex >= totalPages - 1 : currentPageIndex <= 0}
               className='p-1.5 rounded-lg border border-[#27272A] hover:bg-[#27272A] disabled:opacity-30 disabled:pointer-events-none cursor-pointer'
@@ -338,7 +338,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               {t('common.modals.chapterReader.pagePrefix')} <strong>{currentPageIndex + 1}</strong>{' '}
               / {totalPages}
             </span>
-            <button
+            <button type='button'
               onClick={isRTL ? handlePrev : handleNext}
               disabled={isRTL ? currentPageIndex <= 0 : currentPageIndex >= totalPages - 1}
               className='p-1.5 rounded-lg border border-[#27272A] hover:bg-[#27272A] disabled:opacity-30 disabled:pointer-events-none cursor-pointer'
@@ -362,9 +362,9 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
         <div className='flex items-center gap-2 shrink-0'>
           {ready && viewMode === 'single' && (
-            <button
+            <button type='button'
               onClick={() => setFitMode(fitMode === 'height' ? 'width' : 'height')}
-              className={`${toolBtn} hover:bg-[#27272A] text-neutral-300`}
+              className={`${toolBtn} hover:bg-[#27272A] text-stone-300`}
               title={
                 fitMode === 'height'
                   ? t('common.modals.chapterReader.fitWidthTitle')
@@ -383,12 +383,12 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               </span>
             </button>
           )}
-          <button
+          <button type='button'
             onClick={() => setViewMode(viewMode === 'single' ? 'vertical' : 'single')}
             className={`${toolBtn} ${
               viewMode === 'vertical'
                 ? 'bg-orange-600 text-white'
-                : 'hover:bg-[#27272A] text-neutral-300'
+                : 'hover:bg-[#27272A] text-stone-300'
             }`}
             title={
               viewMode === 'single'
@@ -403,9 +403,9 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                 : t('common.modals.chapterReader.singleLabel')}
             </span>
           </button>
-          <button
+          <button type='button'
             onClick={toggleFullscreen}
-            className={`${toolBtn} hover:bg-[#27272A] text-neutral-300`}
+            className={`${toolBtn} hover:bg-[#27272A] text-stone-300`}
             title={t('common.modals.chapterReader.fullscreen')}
             aria-label={t('common.modals.chapterReader.fullscreen')}
           >
@@ -418,7 +418,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
           dùng m-auto ở con để vừa căn giữa khi nhỏ, vừa cuộn được từ đầu khi lớn */}
       <div className='flex-1 min-h-0 overflow-auto bg-black custom-scrollbar flex'>
         {loading && (
-          <div className='m-auto flex flex-col items-center gap-3 text-neutral-400'>
+          <div className='m-auto flex flex-col items-center gap-3 text-stone-400'>
             <Spinner size='lg' tone='brand' />
             <span className='text-xs font-mono'>
               {t('common.modals.chapterReader.loadingChapter')}
@@ -432,10 +432,10 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
             <h3 className='font-bold text-base text-rose-400'>
               {t('common.modals.chapterReader.errorHeading')}
             </h3>
-            <p className='text-xs text-neutral-400 leading-relaxed'>{error}</p>
-            <button
+            <p className='text-xs text-stone-400 leading-relaxed'>{error}</p>
+            <button type='button'
               onClick={onClose}
-              className='px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
+              className='px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
             >
               {t('common.actions.back')}
             </button>
@@ -443,7 +443,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
         )}
 
         {!loading && !error && data && totalPages === 0 && (
-          <div className='m-auto text-center text-neutral-400 space-y-2'>
+          <div className='m-auto text-center text-stone-400 space-y-2'>
             <BookOpen className='w-8 h-8 mx-auto opacity-40' />
             <p className='text-xs'>{t('common.modals.chapterReader.noPages')}</p>
           </div>
@@ -483,7 +483,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
                     {/* Zoom badge and reset button */}
                     {state.scale !== 1 && (
-                      <div className='absolute bottom-3 right-3 z-30 flex items-center gap-2 bg-neutral-900/90 text-white border border-neutral-700 px-2 py-1 rounded-md text-xs font-mono shadow-lg backdrop-blur-xs'>
+                      <div className='absolute bottom-3 right-3 z-30 flex items-center gap-2 bg-stone-900/90 text-white border border-stone-700 px-2 py-1 rounded-md text-xs font-mono shadow-lg backdrop-blur-xs'>
                         <span>{Math.round(state.scale * 100)}%</span>
                         <button
                           type='button'
@@ -498,12 +498,12 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                     {/* Left / right click zones to flip pages at 100% scale */}
                     {state.scale === 1 && (
                       <>
-                        <button
+                        <button type='button'
                           onClick={isRTL ? handleNext : handlePrev}
                           className='absolute left-0 top-0 bottom-0 w-1/4 cursor-w-resize z-10'
                           aria-label={t('common.modals.chapterReader.flipLeftAria')}
                         />
-                        <button
+                        <button type='button'
                           onClick={isRTL ? handlePrev : handleNext}
                           className='absolute right-0 top-0 bottom-0 w-1/4 cursor-e-resize z-10'
                           aria-label={t('common.modals.chapterReader.flipRightAria')}
@@ -516,7 +516,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
             ) : currentPageLocked ? (
               lockedPanel(false)
             ) : (
-              <div className='w-[min(36rem,80vw)] aspect-[2/3] bg-neutral-900 border border-neutral-800 flex flex-col items-center justify-center text-neutral-500 gap-2'>
+              <div className='w-[min(36rem,80vw)] aspect-[2/3] bg-stone-900 border border-stone-800 flex flex-col items-center justify-center text-stone-500 gap-2'>
                 <BookOpen className='w-12 h-12 opacity-30' />
                 <span className='text-xs font-mono'>
                   {t('common.modals.chapterReader.noArtwork', { number: currentPageIndex + 1 })}
@@ -544,7 +544,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               ) : (
                 <div
                   key={p.id}
-                  className='w-full aspect-[2/3] bg-neutral-900 flex items-center justify-center text-neutral-600 text-xs font-mono'
+                  className='w-full aspect-[2/3] bg-stone-900 flex items-center justify-center text-stone-600 text-xs font-mono'
                 >
                   {t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
                 </div>
@@ -563,7 +563,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                 const url = pageUrl(p.imageUrl, activeLang);
                 const active = i === currentPageIndex;
                 return (
-                  <button
+                  <button type='button'
                     key={p.id}
                     onClick={() => setCurrentPageIndex(i)}
                     aria-label={t('common.modals.chapterReader.goToPageAria', {
@@ -584,7 +584,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                         className='w-full h-full object-cover bg-white'
                       />
                     ) : (
-                      <span className='w-full h-full bg-neutral-800 flex items-center justify-center'>
+                      <span className='w-full h-full bg-stone-800 flex items-center justify-center'>
                         {isLockedPage(p) && (
                           <Lock className='w-3.5 h-3.5 text-amber-400' aria-hidden='true' />
                         )}
@@ -598,7 +598,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               })}
             </div>
           </div>
-          <span className='hidden md:block shrink-0 text-xs text-neutral-500 font-mono w-40 text-right'>
+          <span className='hidden md:block shrink-0 text-xs text-stone-500 font-mono w-40 text-right'>
             {isRTL
               ? t('common.modals.chapterReader.nextPageRtl')
               : t('common.modals.chapterReader.nextPageLtr')}

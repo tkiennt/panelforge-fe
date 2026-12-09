@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ClipboardCheck, ListTodo } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -20,7 +20,9 @@ import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
 import {
   Badge,
   Button,
+  ButtonLink,
   EmptyState,
+  OverviewLayout,
   PageHeader,
   Panel,
   StageLegend,
@@ -105,11 +107,10 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     buildWorkspacePath(workspaceId, bucket ? `my-work?bucket=${bucket}` : 'my-work');
 
   return (
-    <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
-      <div
-        className='max-w-[1440px] mx-auto w-full space-y-5'
-        data-testid='contributor-studio-overview'
-      >
+    <OverviewLayout
+      className='mx-auto w-full max-w-[1440px] font-sans text-studio-ink'
+      data-testid='contributor-studio-overview'
+      header={
         <PageHeader
           title={name || t('workspace.contributorOverview.title')}
           description={
@@ -119,91 +120,93 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           }
           actions={<RoleCountChips roles={roles} testId='studio-my-roles' />}
         />
-
-        <div className={hasAside ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]' : 'grid gap-5'}>
-          <Panel
-            title={t('workspace.myWorkHub.todoTitle')}
-            icon={ListTodo}
-            count={isLoading || isError ? undefined : matching.length}
-            emphasis={matching.length > 0 ? 'attention' : 'default'}
-            loading={isLoading}
-            actions={
-              <Link
-                to={myWorkHref(kpi)}
-                className='focus-ring rounded text-xs font-semibold text-studio-accent-text hover:underline'
-                data-testid='studio-todos-see-all'
-              >
-                {t('workspace.myWorkHub.seeAll')}
-              </Link>
-            }
-            data-testid='studio-todos'
-          >
-            {!isError && (
-              <div className='mb-4'>
-                <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
-              </div>
-            )}
-            {isError ? (
-              <BlockError
-                message={
-                  (workQuery.error ?? editionQuery.error)?.message ||
-                  t('workspace.myWorkHub.loadError')
-                }
-                onRetry={() => {
-                  void workQuery.refetch();
-                  void editionQuery.refetch();
-                }}
-                testId='studio-todos-error'
-              />
-            ) : (
-              <MyTodoList
-                todos={shown}
-                emptyTitle={
-                  kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
-                }
-              />
-            )}
-          </Panel>
-
-          {hasAside && (
-            <aside className='min-w-0 space-y-5'>
-              {isEditorSomewhere && (
-                <Panel
-                  title={t('workspace.contributorOverview.awaitingReview')}
-                  icon={ClipboardCheck}
-                  count={reviewCount}
-                  emphasis={reviewCount > 0 ? 'attention' : 'default'}
-                  data-testid='studio-awaiting-review'
-                >
-                  <p className='mb-3 text-xs text-studio-ink-muted'>
-                    {reviewCount > 0
-                      ? t('workspace.contributorOverview.awaitingReviewCount', {
-                          count: reviewCount,
-                        })
-                      : t('workspace.contributorOverview.awaitingReviewNone')}
-                  </p>
-                  <Button
-                    size='sm'
-                    variant={reviewCount > 0 ? 'primary' : 'secondary'}
-                    onClick={() => navigate(buildEditorReviewQueueUrl(workspaceId))}
-                  >
-                    {t('workspace.contributorOverview.openReviewQueue')}
-                  </Button>
-                </Panel>
-              )}
-              {hasUpcoming && (
-                <UpcomingDeadlines
-                  todos={moreTodos}
-                  days={14}
-                  limit={5}
-                  title={t('workspace.contributorOverview.upcoming')}
-                  testId='studio-upcoming'
-                />
-              )}
-            </aside>
+      }
+      main={
+        <Panel
+          title={t('workspace.myWorkHub.todoTitle')}
+          icon={ListTodo}
+          count={isLoading || isError ? undefined : matching.length}
+          emphasis={matching.length > 0 ? 'attention' : 'default'}
+          loading={isLoading}
+          actions={
+            <ButtonLink
+              to={myWorkHref(kpi)}
+              size='sm'
+              variant='ghost'
+              data-testid='studio-todos-see-all'
+            >
+              {t('workspace.myWorkHub.seeAll')}
+            </ButtonLink>
+          }
+          data-testid='studio-todos'
+        >
+          {!isError && (
+            <div className='mb-4'>
+              <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
+            </div>
           )}
-        </div>
-
+          {isError ? (
+            <BlockError
+              message={
+                (workQuery.error ?? editionQuery.error)?.message ||
+                t('workspace.myWorkHub.loadError')
+              }
+              onRetry={() => {
+                void workQuery.refetch();
+                void editionQuery.refetch();
+              }}
+              testId='studio-todos-error'
+            />
+          ) : (
+            <MyTodoList
+              todos={shown}
+              emptyTitle={
+                kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
+              }
+            />
+          )}
+        </Panel>
+      }
+      aside={
+        hasAside ? (
+          <>
+            {isEditorSomewhere && (
+              <Panel
+                title={t('workspace.contributorOverview.awaitingReview')}
+                icon={ClipboardCheck}
+                count={reviewCount}
+                emphasis={reviewCount > 0 ? 'attention' : 'default'}
+                data-testid='studio-awaiting-review'
+              >
+                <p className='mb-3 text-xs text-studio-ink-muted'>
+                  {reviewCount > 0
+                    ? t('workspace.contributorOverview.awaitingReviewCount', {
+                        count: reviewCount,
+                      })
+                    : t('workspace.contributorOverview.awaitingReviewNone')}
+                </p>
+                <Button
+                  size='sm'
+                  variant={reviewCount > 0 ? 'primary' : 'secondary'}
+                  onClick={() => navigate(buildEditorReviewQueueUrl(workspaceId))}
+                >
+                  {t('workspace.contributorOverview.openReviewQueue')}
+                </Button>
+              </Panel>
+            )}
+            {hasUpcoming && (
+              <UpcomingDeadlines
+                todos={moreTodos}
+                days={14}
+                limit={5}
+                title={t('workspace.contributorOverview.upcoming')}
+                testId='studio-upcoming'
+              />
+            )}
+          </>
+        ) : undefined
+      }
+      reference={
         <Panel
           title={t('workspace.contributorOverview.mySeries')}
           icon={BookOpen}
@@ -264,19 +267,21 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                       data-testid={`studio-series-bar-${row.seriesId}`}
                     />
                     <span className='w-24 text-right text-xs tabular-nums text-studio-ink-subtle'>
-                      {row.nextDueDate
-                        ? t('workspace.myWorkHub.due', {
-                            date: formatWorkDeadline(row.nextDueDate, lang),
-                          })
-                        : ''}
+                      {row.myCells.total === 0
+                        ? null
+                        : row.nextDueDate
+                          ? t('workspace.myWorkHub.due', {
+                              date: formatWorkDeadline(row.nextDueDate, lang),
+                            })
+                          : t('workspace.contributorOverview.noDue')}
                     </span>
-                    <Button
+                    <ButtonLink
+                      to={buildSeriesOverviewUrl(workspaceId, row.seriesId)}
                       size='sm'
                       variant='secondary'
-                      onClick={() => navigate(buildSeriesOverviewUrl(workspaceId, row.seriesId))}
                     >
                       {t('workspace.contributorOverview.openSeries')}
-                    </Button>
+                    </ButtonLink>
                   </li>
                 ))}
               </ul>
@@ -284,7 +289,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
             </>
           )}
         </Panel>
-      </div>
-    </div>
+      }
+    />
   );
 };

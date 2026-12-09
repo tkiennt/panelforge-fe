@@ -33,6 +33,8 @@ import { AiStudioPanelList } from './AiStudioPanelList';
 import { AiChapterSubmissionBar } from './AiChapterSubmissionBar';
 import { AiStudioInspector } from './AiStudioInspector';
 import { BibleModelSheetStudio } from './BibleModelSheetStudio';
+import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
+import type { ImageConsistencyResultDto } from '@/types/pipeline';
 import {
   aiSubmissionKey,
   chosenCount,
@@ -66,6 +68,11 @@ export const EditorAiStudioView: React.FC = () => {
   const [preview, setPreview] = useState<AiImageDraftDto | null>(null);
   const [busy, setBusy] = useState<'generate' | 'use' | 'discard' | 'preview' | null>(null);
   const [outdatedDraft, setOutdatedDraft] = useState<AiImageDraftDto | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [consistency, setConsistency] = useState<{
+    draftId: string;
+    result: ImageConsistencyResultDto;
+  } | null>(null);
 
   const updateParams = useCallback(
     (next: {
@@ -95,7 +102,9 @@ export const EditorAiStudioView: React.FC = () => {
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: !!seriesId,
   });
-  const aiOn = seriesQuery.data?.aiImageLevel != null && seriesQuery.data.aiImageLevel !== 'Off';
+  const adminOff = seriesQuery.data?.aiImageDisabledByAdmin === true;
+  const aiOn =
+    !adminOff && seriesQuery.data?.aiImageLevel != null && seriesQuery.data.aiImageLevel !== 'Off';
 
   const chaptersQuery = useQuery({
     queryKey: ['ai-studio', 'chapters', seriesId],
@@ -110,6 +119,8 @@ export const EditorAiStudioView: React.FC = () => {
     chapterParam && chapters.some((c) => c.id === chapterParam)
       ? chapterParam
       : (chapters[0]?.id ?? null);
+  const selectedChapter = chapters.find((c) => c.id === chapterId) ?? null;
+  const chapterStarted = selectedChapter ? selectedChapter.status !== 'PreProduction' : true;
 
   const pagesQuery = useQuery({
     queryKey: ['ai-studio', 'pages', chapterId],
@@ -225,19 +236,42 @@ export const EditorAiStudioView: React.FC = () => {
     onSettled: () => setBusy(null),
   });
 
-  const handleGenerate = async (input: { instruction: string; editedPrompt: string | null }) => {
+  const consistencyMutation = useMutation({
+    mutationFn: (draftId: string) => aiImageDraftsService.checkDraftConsistency(seriesId, draftId),
+    onSuccess: (result, draftId) => setConsistency({ draftId, result }),
+    onError: (e) => toast.error(t('features.aiStudio.toast.consistencyFailed'), errorText(e, '')),
+  });
+
+  const handleGenerate = async (input: {
+    instruction: string;
+    editedPrompt: string | null;
+    fromParent: boolean;
+  }) => {
     if (!panel) return;
     setBusy('generate');
     try {
-      const created = await aiImageDraftsService.createDraft(seriesId, panel.id, {
-        instruction: input.instruction.trim() || null,
-        editedPrompt: input.editedPrompt,
-      });
+      const instruction = input.instruction.trim() || null;
+      // Plan 19 §6.8: "Sinh từ ảnh đang xem" đi qua regenerate để BE gắn ảnh nháp gốc làm tham chiếu bố cục.
+      const created =
+        input.fromParent && selectedDraft
+          ? await aiImageDraftsService.regenerateDraft(seriesId, selectedDraft.id, instruction, {
+              editedPrompt: input.editedPrompt,
+              useParentAsReference: true,
+            })
+          : await aiImageDraftsService.createDraft(seriesId, panel.id, {
+              instruction,
+              editedPrompt: input.editedPrompt,
+            });
       setSelectedDraftId(created.id);
       toast.success(t('features.aiStudio.toast.queued'));
       refreshPanel();
     } catch (e) {
-      toast.error(t('features.aiStudio.toast.generateFailed'), errorText(e, ''));
+      if (e instanceof AiImageApiError && e.status === 409 && e.code === 'AI_CHAPTER_NOT_STARTED') {
+        toast.error(t('features.aiStudio.script.notStartedError'));
+        void queryClient.invalidateQueries({ queryKey: ['ai-studio', 'chapters', seriesId] });
+      } else {
+        toast.error(t('features.aiStudio.toast.generateFailed'), errorText(e, ''));
+      }
     } finally {
       setBusy(null);
     }
@@ -257,6 +291,13 @@ export const EditorAiStudioView: React.FC = () => {
     } catch (e) {
       if (e instanceof AiImageApiError && e.status === 409 && e.code === 'AI_DRAFT_OUTDATED') {
         setOutdatedDraft(draft);
+      } else if (
+        e instanceof AiImageApiError &&
+        e.status === 409 &&
+        e.code === 'AI_CHAPTER_NOT_STARTED'
+      ) {
+        toast.error(t('features.aiStudio.script.notStartedError'));
+        void queryClient.invalidateQueries({ queryKey: ['ai-studio', 'chapters', seriesId] });
       } else {
         toast.error(t('features.aiStudio.toast.useFailed'), errorText(e, ''));
         refreshPanel();
@@ -305,7 +346,11 @@ export const EditorAiStudioView: React.FC = () => {
           data-testid='ai-studio-off'
           icon={<Sparkles className='h-6 w-6' aria-hidden='true' />}
           title={t('features.aiStudio.editor.offTitle')}
-          description={t('features.aiStudio.editor.offDescription')}
+          description={
+            adminOff
+              ? t('features.aiStudio.switch.adminOff')
+              : t('features.aiStudio.editor.offDescription')
+          }
         />
       </div>
     );
@@ -352,6 +397,8 @@ export const EditorAiStudioView: React.FC = () => {
               chapterId={chapterId}
               submission={submissionQuery.data}
               pages={reviewQuery.data ?? []}
+              chapterStarted={chapterStarted}
+              scriptStatus={selectedChapter?.scriptStatus}
             />
           )}
           {pageReview?.state === 'ChangesRequested' && pageReview.latestReview && (
@@ -543,6 +590,8 @@ export const EditorAiStudioView: React.FC = () => {
                   {panel ? (
                     <AiStudioInspector
                       key={panel.id}
+                      panelId={panel.id}
+                      panelNumber={panel.panelNumber}
                       direction={panel.direction}
                       scriptRows={scriptRows}
                       selectedDraft={selectedDraft}
@@ -550,11 +599,21 @@ export const EditorAiStudioView: React.FC = () => {
                       previewLoading={previewMutation.isPending}
                       busy={busy}
                       generating={generating}
-                      locked={chapterLocked}
+                      locked={chapterLocked || !chapterStarted}
                       onPreview={(instruction) => previewMutation.mutate(instruction)}
                       onGenerate={(input) => void handleGenerate(input)}
                       onUse={() => selectedDraft && void handleUse(selectedDraft)}
                       onDiscard={() => selectedDraft && void handleDiscard(selectedDraft)}
+                      consistency={
+                        consistency && consistency.draftId === selectedDraft?.id
+                          ? consistency.result
+                          : null
+                      }
+                      checkingConsistency={consistencyMutation.isPending}
+                      onCheckConsistency={() =>
+                        selectedDraft && consistencyMutation.mutate(selectedDraft.id)
+                      }
+                      onCompare={chapterId ? () => setCompareOpen(true) : undefined}
                     />
                   ) : (
                     <p className='text-xs text-studio-ink-muted'>
@@ -566,6 +625,20 @@ export const EditorAiStudioView: React.FC = () => {
             </div>
           )}
         </>
+      )}
+
+      {compareOpen && panel && chapterId && (
+        <AiVersionGraphModal
+          isOpen
+          onClose={() => setCompareOpen(false)}
+          seriesId={seriesId}
+          chapterId={chapterId}
+          panelId={panel.id}
+          panelLabel={t('features.aiStudio.viewer.heading', {
+            page: page?.pageNumber ?? '',
+            panel: panel.panelNumber,
+          })}
+        />
       )}
 
       <ConfirmDialog

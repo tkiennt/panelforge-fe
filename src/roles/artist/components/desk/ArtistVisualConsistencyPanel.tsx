@@ -1,7 +1,7 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Eye, Info, ScanSearch, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, ScanSearch, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Spinner } from '@/shared/ui';
+import { Badge, Button, CountChip, Spinner } from '@/shared/ui';
 import type {
   ImageConsistencyDeviationDto,
   ImageConsistencyResultDto,
@@ -108,15 +108,11 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
             <span>{t('visualConsistency.panelTitle')}</span>
           </h3>
           {visibleDeviations.length > 0 && (
-            <span className='rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800'>
+            <CountChip>
               {visibleDeviations.length}
-            </span>
+            </CountChip>
           )}
         </div>
-        <p className='mt-1 flex items-start gap-1 text-xs text-studio-ink-subtle'>
-          <Info className='mt-0.5 h-3 w-3 shrink-0 text-studio-ink-faint' aria-hidden='true' />
-          <span>{t('visualConsistency.warningOnlyNote')}</span>
-        </p>
       </header>
 
       <div className='space-y-3'>
@@ -133,24 +129,19 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
               </span>
             </div>
 
-            <button
-              type='button'
+            <Button
+              size='sm'
+              variant='ai'
+              className='w-full rounded-lg'
               data-testid='artist-self-check-vision-btn'
-              disabled={selfCheckLoading}
+              loading={selfCheckLoading}
               onClick={() => onSelfCheckPanel(selectedPanel.id)}
-              className='w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 px-3 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer'
+              leadingIcon={<Sparkles aria-hidden='true' />}
             >
-              {selfCheckLoading ? (
-                <Spinner />
-              ) : (
-                <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
-              )}
-              <span>
-                {selfCheckLoading
-                  ? t('visualConsistency.selfCheck.running')
-                  : t('visualConsistency.selfCheck.button')}
-              </span>
-            </button>
+              {selfCheckLoading
+                ? t('visualConsistency.selfCheck.running')
+                : t('visualConsistency.selfCheck.button')}
+            </Button>
 
             <p className='text-xs leading-snug text-studio-ink-subtle'>
               {t('visualConsistency.selfCheck.quotaHint')}

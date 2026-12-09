@@ -565,7 +565,7 @@ describe('PageReviewChangeRequests', () => {
 
     // 3. Bỏ qua: bắt buộc lý do
     fireEvent.click(within(findingCard).getByText('Bỏ qua'));
-    expect(within(findingCard).getByText('Lý do bỏ qua phát hiện (BR-21)')).toBeInTheDocument();
+    expect(within(findingCard).getByText('Lý do bỏ qua phát hiện')).toBeInTheDocument();
 
     const textareaIgnore = within(findingCard).getByRole('textbox');
     const submitIgnoreBtn = within(findingCard).getByRole('button', { name: 'Bỏ qua' });

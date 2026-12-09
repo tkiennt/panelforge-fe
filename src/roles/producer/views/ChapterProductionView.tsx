@@ -25,12 +25,14 @@ import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
+import { ChapterBibleWorkCards } from '@/shared/features/task-board/ChapterBibleWorkCards';
 import { TaskGridBoard } from '@/shared/features/pipeline-board/TaskGridBoard';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
 import { ReadTab } from './chapter-production/ReadTab';
+import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
 import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
 import { PostProductionTab } from './chapter-production/PostProductionTab';
 import { LanguagesTab } from './chapter-production/LanguagesTab';
@@ -562,6 +564,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               onNavigateTab={handleTabChange}
             />
           )}
+          {activeTab === 'grid' && selectedChapter.phase === 'preProduction' && (
+            <ChapterBibleWorkCards chapter={selectedChapter.chapter} />
+          )}
           {activeTab === 'grid' &&
             (selectedChapter.phase === 'preProduction' ? (
               <TaskGridBoard
@@ -610,6 +615,14 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                 setHistoryDrawerOpen(true);
               }}
               onShowToast={onShowToast}
+              renderPageNotes={(ctx) => (
+                // Producer dự phòng cho Editor (Q27): đóng / mở lại / chuyển góp ý thành yêu cầu sửa
+                <PageNotesSection
+                  {...ctx}
+                  canManage
+                  canRework={selectedChapter.phase === 'production'}
+                />
+              )}
             />
           )}
           {activeTab === 'postproduction' && (

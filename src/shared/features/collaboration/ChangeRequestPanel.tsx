@@ -214,7 +214,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                         data-testid={`cr-reason-ai-deviates-${cr.id}`}
                         className='px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-xs font-semibold'
                       >
-                        Lệch so với bước trước
+                        {t('changeRequest.deviatesBadge')}
                       </span>
                     )}
                   </div>

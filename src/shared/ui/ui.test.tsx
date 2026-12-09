@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Home } from 'lucide-react';
+import { MemoryRouter } from 'react-router-dom';
 import {
   Alert,
   Badge,
   Button,
+  ButtonLink,
   Card,
   CardBody,
   CardHeader,
@@ -19,6 +21,7 @@ import {
   MemberSelect,
   Input,
   Modal,
+  OverviewLayout,
   PageHeader,
   ProgressBar,
   SearchInput,
@@ -524,7 +527,7 @@ describe('UIQ-10 shared primitives', () => {
       </>,
     );
     const plain = screen.getByTestId('plain');
-    expect(plain).toHaveClass('rounded-xl', 'bg-studio-paper-pure');
+    expect(plain).toHaveClass('rounded-xl', 'bg-studio-raised', 'border-studio-line-card');
     expect(plain.className).not.toMatch(/\bp-\d/);
     expect(screen.getByTestId('padded')).toHaveClass('p-4', 'rounded-2xl');
   });
@@ -671,8 +674,8 @@ describe('UIQ-10 shared primitives', () => {
       expect(screen.getByText('Soft')).toHaveClass('dark:bg-orange-950/40', 'dark:text-orange-300');
       expect(screen.getByText('Solid')).toHaveClass('dark:bg-orange-500', 'dark:text-stone-950');
       expect(screen.getByTestId('dark-card')).toHaveClass(
-        'bg-studio-paper-pure',
-        'border-studio-line-soft',
+        'bg-studio-raised',
+        'border-studio-line-card',
       );
       expect(screen.getByRole('button', { name: 'Secondary' })).toHaveClass(
         'bg-studio-paper-pure',
@@ -685,5 +688,59 @@ describe('UIQ-10 shared primitives', () => {
     } finally {
       delete document.documentElement.dataset.theme;
     }
+  });
+
+  it('renders ButtonLink, DataTable rowEmphasis, SectionHeader note, OverviewLayout, and chapterWaiting StatusBadge', () => {
+    render(
+      <MemoryRouter>
+        <OverviewLayout
+          header={<PageHeader title='Series' />}
+          turn={<div data-testid='layout-turn'>Turn</div>}
+          main={
+            <>
+              <SectionHeader title='Chapters' count={2} note='read-only' />
+              <DataTable>
+                <tbody>
+                  <tr data-emphasis='turn'>
+                    <td>Ch.1</td>
+                    <td>
+                      <StatusBadge kind='chapterWaiting' status='mine' appearance='solid' />
+                    </td>
+                    <td>
+                      <ButtonLink to='/write' variant='primary' size='sm'>
+                        Write
+                      </ButtonLink>
+                    </td>
+                  </tr>
+                  <tr data-emphasis='blocked'>
+                    <td>Ch.2</td>
+                    <td>
+                      <StatusBadge kind='chapterWaiting' status='review' />
+                    </td>
+                    <td>
+                      <ButtonLink to='/view' variant='ghost' size='sm'>
+                        View
+                      </ButtonLink>
+                    </td>
+                  </tr>
+                </tbody>
+              </DataTable>
+            </>
+          }
+          aside={<div data-testid='layout-aside'>Aside</div>}
+          reference={<div data-testid='layout-ref'>Reference</div>}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('layout-turn')).toBeInTheDocument();
+    expect(screen.getByTestId('layout-aside')).toBeInTheDocument();
+    expect(screen.getByTestId('layout-ref')).toBeInTheDocument();
+    expect(screen.getByText('read-only')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('href', '/write');
+    expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('data-variant', 'primary');
+    expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('data-variant', 'ghost');
+    expect(screen.getByText('Tới lượt bạn')).toHaveClass('bg-orange-700', 'text-white');
+    expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
   });
 });

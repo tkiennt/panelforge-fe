@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { MessageSquare, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
@@ -27,7 +28,7 @@ import { ScriptTab } from './ScriptTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
-import { PageNotesSection } from './PageNotesSection';
+import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
 import {
   ChapterReviewBar,
@@ -36,6 +37,7 @@ import {
 } from '@/shared/features/production/ChapterReviewBar';
 import { GridTab } from '@/shared/features/production/GridTab';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
+import { ChapterBibleWorkCards } from '@/shared/features/task-board/ChapterBibleWorkCards';
 import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
@@ -219,6 +221,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     }
     return defaultChapter;
   }, [chapters, chapterQueryParam, defaultChapter]);
+  useChapterLiveUpdates(selectedChapter?.id);
 
   // Giai đoạn chương đang chọn
   const currentChapterPhase = useMemo(() => {
@@ -781,6 +784,9 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           )}
 
           {/* Phân công như Producer nhưng chỉ xem: TaskBoard tắt chọn thẻ và thanh giao việc với EDITOR. */}
+          {activeTab === 'grid' && currentChapterPhase === 'preProduction' && (
+            <ChapterBibleWorkCards chapter={selectedChapter} editor />
+          )}
           {activeTab === 'grid' &&
             (currentChapterPhase === 'preProduction' ? (
               <GridTab

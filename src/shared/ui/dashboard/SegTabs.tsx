@@ -122,7 +122,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
                   ),
             )}
           >
-            {item.icon && <span className='[&_svg]:size-3.5'>{item.icon}</span>}
+            {item.icon && <span className='inline-flex shrink-0 items-center [&_svg]:size-3.5'>{item.icon}</span>}
             <span
               // The selected tab turns semibold; reserving that width keeps the other tabs from
               // shifting sideways on every switch.

@@ -366,7 +366,7 @@ export const SuggestionCard: React.FC<Props> = ({
                             ? `/api/series/${seriesId}/bible/assets/${(s.payload as ThumbnailSuggestion).sha256}`
                             : ''
                         }
-                        alt='Thumbnail Preview'
+                        alt={t('aiAgents.thumbnailPreviewAlt')}
                         className='max-w-full max-h-full object-contain'
                       />
                     </div>
@@ -651,9 +651,6 @@ export const SuggestionCard: React.FC<Props> = ({
           )}
           {canAccept && !!acceptDisabledReason && !form && (
             <p className='mt-1 text-xs text-studio-ink-subtle'>{acceptDisabledReason}</p>
-          )}
-          {canAccept && !acceptDisabledReason && !form && (
-            <p className='mt-1 text-xs text-studio-ink-subtle'>{meta.applyNote}</p>
           )}
         </div>
       )}

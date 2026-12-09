@@ -20,7 +20,7 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
-import { Badge, DataTable, EmptyState, SearchInput, Spinner } from '@/shared/ui';
+import { Badge, Button, DataTable, EmptyState, SearchInput, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export type SeriesPublishingTab = 'matrix' | 'editions' | 'pricing' | 'chapters';
@@ -146,8 +146,8 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               ? `1 canonical series · ${chapters.length} source chapters · ${releaseLanguages.length} language editions`
               : `1 bộ truyện gốc · ${chapters.length} chương gốc · ${releaseLanguages.length} ấn bản ngôn ngữ`}
           </span>
-          <span className='px-2.5 py-0.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted font-medium'>
-            {isEn ? 'Currency: VND' : 'Đơn vị tiền tệ hiện tại: VND'}
+          <span className='text-xs text-studio-ink-muted'>
+            {t('multilingual.currencyVnd', 'Tiền tệ: VND')}
           </span>
         </div>
 
@@ -168,7 +168,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                       </h3>
                       {card.isOriginal && (
                         <Badge tone='brand' size='sm'>
-                          {isEn ? 'Source Language' : 'Ngôn ngữ gốc'}
+                          {t('multilingual.sourceLanguage', 'Ngôn ngữ gốc')}
                         </Badge>
                       )}
                     </div>
@@ -210,22 +210,22 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               </div>
 
               <div className='pt-3 border-t border-studio-line-soft flex flex-wrap items-center justify-between gap-2'>
-                <button
-                  type='button'
+                <Button
+                  size='sm'
+                  variant='ghost'
                   onClick={() => onOpenSeriesInsights(card.langCode)}
-                  className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-accent-text cursor-pointer'
+                  leadingIcon={<BarChart3 />}
                 >
-                  <BarChart3 className='w-3.5 h-3.5' />
-                  <span>{isEn ? 'Edition Analytics' : 'Hiệu quả ấn bản'}</span>
-                </button>
-                <button
-                  type='button'
+                  {isEn ? 'Edition Analytics' : 'Hiệu quả ấn bản'}
+                </Button>
+                <Button
+                  size='sm'
+                  variant='primary'
                   onClick={() => onSwitchToMatrix?.(card.langCode)}
-                  className='px-3.5 py-1.5 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer'
+                  trailingIcon={<ArrowRight />}
                 >
-                  <span>{isEn ? 'Manage Edition' : 'Quản lý ấn bản'}</span>
-                  <ArrowRight className='w-3.5 h-3.5' />
-                </button>
+                  {isEn ? 'Manage Edition' : 'Quản lý ấn bản'}
+                </Button>
               </div>
             </div>
           ))}
@@ -322,17 +322,18 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
 
           <div className='flex items-center gap-1.5'>
             {isOrig && chap.status === 'ChapterApproved' && onOpenPublishModal && (
-              <button
-                type='button'
+              <Button
+                size='sm'
+                variant='primary'
+                className='min-h-6 px-2 py-0.5 [&_svg]:size-3'
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenPublishModal(chap);
                 }}
-                className='px-2 py-0.5 rounded-md bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold inline-flex items-center gap-1 cursor-pointer'
+                leadingIcon={<Send />}
               >
-                <Send className='w-2.5 h-2.5' />
-                <span>{isEn ? 'Publish' : 'Phát hành'}</span>
-              </button>
+                {isEn ? 'Publish' : 'Phát hành'}
+              </Button>
             )}
             <button
               type='button'
@@ -441,8 +442,8 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                   <div className='flex items-center gap-1.5'>
                     <span>{formatContentLanguageName(langCode, uiLang)}</span>
                     {langCode === originalLanguage && (
-                      <Badge tone='brand' size='sm' className='font-bold uppercase'>
-                        {isEn ? 'Source' : 'Gốc'}
+                      <Badge tone='brand' size='sm'>
+                        {t('multilingual.sourceShort', 'Gốc')}
                       </Badge>
                     )}
                   </div>

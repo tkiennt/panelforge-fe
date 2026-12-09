@@ -18,6 +18,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import {
   CONTENT_LANGUAGES,
+  isContentLanguage,
   monetizationService,
   type ChapterInsightDto,
   type ChapterLanguageStatusDto,
@@ -49,8 +50,7 @@ export const PublisherChapterManageView: React.FC = () => {
   const toast = useToast();
   const urlSection = searchParams.get('section');
   const urlLangParam = searchParams.get('lang');
-  const initialLang: ContentLanguage =
-    urlLangParam === 'en' || urlLangParam === 'vi' ? urlLangParam : 'vi';
+  const initialLang: ContentLanguage = isContentLanguage(urlLangParam) ? urlLangParam : 'vi';
   const [section, setSectionState] = useState<Section>(
     urlSection === 'editions' ? 'editions' : 'general',
   );
@@ -203,9 +203,7 @@ export const PublisherChapterManageView: React.FC = () => {
                   <GeneralSection
                     seriesId={seriesId}
                     chapterId={chapterId}
-                    initialLanguage={
-                      urlLangParam === 'vi' || urlLangParam === 'en' ? urlLangParam : ''
-                    }
+                    initialLanguage={isContentLanguage(urlLangParam) ? urlLangParam : ''}
                   />
                 )}
                 {section === 'editions' && (
@@ -706,36 +704,31 @@ const EditionsSection: React.FC<{
                       ? `Publish Chapter ${manage.chapterNumber} — ${formatContentLanguageName(language, uiLang)} — ${formatEditionPricingLabel(edition, uiLang).label}?`
                       : `Xuất bản Chương ${manage.chapterNumber} — ${formatContentLanguageName(language, uiLang)} — ${formatEditionPricingLabel(edition, uiLang).label}?`}
                   </span>
-                  <button
-                    type='button'
-                    disabled={publishing || !readyToPublish}
+                  <Button
+                    size='sm'
+                    variant='success'
+                    disabled={!readyToPublish}
+                    loading={publishing}
                     onClick={async () => {
                       await publish();
                       setConfirmPublishOpen(false);
                     }}
-                    className='px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer inline-flex items-center gap-1'
                   >
-                    {publishing && <Spinner size='sm' tone='current' />}
-                    <span>{uiLang === 'en' ? 'Confirm' : 'Xác nhận'}</span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setConfirmPublishOpen(false)}
-                    className='px-2 py-1 rounded-lg border border-emerald-300 text-emerald-800 hover:bg-studio-paper-pure cursor-pointer'
-                  >
+                    {uiLang === 'en' ? 'Confirm' : 'Xác nhận'}
+                  </Button>
+                  <Button size='sm' onClick={() => setConfirmPublishOpen(false)}>
                     {uiLang === 'en' ? 'Cancel' : 'Hủy'}
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button
-                  type='button'
-                  disabled={publishing || !readyToPublish}
+                <Button
+                  variant='success'
+                  disabled={!readyToPublish}
+                  loading={publishing}
                   onClick={() => setConfirmPublishOpen(true)}
-                  className='px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5'
                 >
-                  {publishing && <Spinner size='sm' tone='current' />}
                   {t('edition.publish', { lang: language.toUpperCase() })}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -809,14 +802,15 @@ const PreviewGrid: React.FC<{
                     </span>
                   )}
                   {isPaid && (
-                    <span
-                      className={`absolute top-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold text-studio-accent-ink ${
-                        isPreview ? 'bg-emerald-600' : 'bg-studio-accent'
-                      }`}
+                    <Badge
+                      tone={isPreview ? 'success' : 'brand'}
+                      appearance='solid'
+                      size='sm'
+                      icon={isPreview ? <Eye aria-hidden='true' /> : <Lock aria-hidden='true' />}
+                      className='absolute top-1 right-1'
                     >
-                      {isPreview ? <Eye className='w-3 h-3' /> : <Lock className='w-3 h-3' />}
                       {isPreview ? t('manage.previewBadge') : t('manage.lockedBadge')}
-                    </span>
+                    </Badge>
                   )}
                 </button>
                 <span className='text-xs font-medium text-studio-ink-muted'>{p.pageNumber}</span>
@@ -844,15 +838,9 @@ const SaveButton: React.FC<{
   onClick: () => void;
   label: string;
 }> = ({ saving, disabled, onClick, label }) => (
-  <button
-    type='button'
-    onClick={onClick}
-    disabled={saving || disabled}
-    className='px-4 py-2 rounded-xl bg-studio-accent text-studio-accent-ink text-sm font-semibold hover:bg-studio-accent-hover disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5'
-  >
-    {saving && <Spinner size='sm' tone='current' />}
+  <Button variant='primary' onClick={onClick} disabled={disabled} loading={saving}>
     {label}
-  </button>
+  </Button>
 );
 
 export default PublisherChapterManageView;

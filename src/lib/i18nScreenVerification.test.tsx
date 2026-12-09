@@ -193,7 +193,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
       expect(translate('bible.categories.all', undefined, 'en')).toBe('All');
       expect(translate('bible.categories.character', undefined, 'en')).toBe('Character');
       expect(translate('bible.categories.location', undefined, 'en')).toBe('Location & Setting');
-      expect(translate('bible.canonLock.badge', undefined, 'en')).toBe('Canon Locked');
+      expect(translate('bible.canonLock.badge', undefined, 'en')).toBe('Canon locked');
       expect(translate('bible.canonLock.lockAction', undefined, 'en')).toBe('🔒 Lock Canon');
       expect(translate('bible.fields.name', undefined, 'en')).toBe('Name');
       expect(translate('bible.fields.visualDescription', undefined, 'en')).toBe(

@@ -116,7 +116,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
         {/* =========================================================================
           REFERENCE TOOLS: STORYBOARD OVERLAY
          ========================================================================= */}
-        <div className='flex items-center gap-1 bg-[#F3EFE6] px-2 py-0.5 rounded-lg border border-[#DDD6C8] text-xs h-7'>
+        <div className='flex items-center gap-1 bg-studio-paper-warm px-2 py-0.5 rounded-lg border border-studio-line text-xs h-7'>
           <button
             type='button'
             data-testid='btn-toggle-storyboard-overlay'
@@ -136,7 +136,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
             ) : (
               <EyeOff className='w-3 h-3' />
             )}
-            <span className='hidden sm:inline'>Storyboard:</span>
+            <span className='hidden sm:inline'>{t('pencilBar.storyboardLabel')}</span>
           </button>
 
           <input
@@ -165,7 +165,7 @@ export const PencilStageWorkspaceBar: React.FC<Props> = ({
             className={`h-7 flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
               selectedBibleEntryId || modelSheetOpen
                 ? 'bg-purple-50 text-purple-900 border-purple-300 font-bold'
-                : 'bg-[#F3EFE6] text-stone-700 border-[#DDD6C8] hover:bg-studio-hover'
+                : 'bg-studio-paper-warm text-studio-ink border-studio-line hover:bg-studio-hover'
             }`}
           >
             <User className='w-3 h-3 text-purple-600' />

@@ -1,15 +1,15 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { KpiCard, KpiRow } from '@/shared/ui';
-import type { DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { countTodoKpis, MY_TODO_KPIS, type MyTodo, type MyTodoKpi } from '@/shared/lib/myTodos';
 import { cn } from '@/lib/utils';
 
-const KPI_TONE: Record<MyTodoKpi, DashboardTone> = {
-  rework: 'bad',
-  inProgress: 'doing',
-  startable: 'ok',
-  overdue: 'bad',
+/** Màu nhận diện: quá hạn đỏ (nền đỏ khi có việc), có thể bắt đầu xanh lục, đang làm cam/vàng. */
+const KPI_ACCENT: Record<MyTodoKpi, { base: string; active: string }> = {
+  rework: { base: 'border-l-orange-500', active: 'bg-orange-50/60' },
+  inProgress: { base: 'border-l-amber-400', active: 'bg-amber-50/60' },
+  startable: { base: 'border-l-emerald-500', active: 'bg-emerald-50/60' },
+  overdue: { base: 'border-l-rose-500', active: 'border-rose-300 bg-rose-50' },
 };
 
 export interface MyTodoKpiRowProps {
@@ -34,12 +34,15 @@ export const MyTodoKpiRow: React.FC<MyTodoKpiRowProps> = ({ todos, active, onCha
             loading={loading}
             label={t(`workspace.myTodos.kpi.${kpi}`)}
             value={counts[kpi]}
-            subLine={selected ? t('workspace.myTodos.kpiFiltering') : undefined}
-            subLineTone={KPI_TONE[kpi]}
             onClick={() => onChange(selected ? null : kpi)}
             aria-pressed={selected}
             data-testid={`my-todo-kpi-${kpi}`}
-            className={cn(selected && 'border-studio-accent-text ring-1 ring-studio-accent-text')}
+            className={cn(
+              'border-l-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)]',
+              KPI_ACCENT[kpi].base,
+              counts[kpi] > 0 && KPI_ACCENT[kpi].active,
+              selected && 'ring-2 ring-studio-accent-text',
+            )}
           />
         );
       })}

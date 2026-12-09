@@ -7,9 +7,7 @@
 
 import { LexoRank } from 'lexorank';
 
-// =============================================================================
 // 1. ENUM DEFINITIONS
-// =============================================================================
 
 export const ChapterStatus = {
   PLANNING: 'PLANNING',
@@ -32,9 +30,7 @@ export const RoleInProject = {
 
 export type RoleInProjectType = (typeof RoleInProject)[keyof typeof RoleInProject];
 
-// =============================================================================
 // 2. DOMAIN INTERFACES & RELATIONAL MODELS
-// =============================================================================
 
 /**
  * 1. Series Level (Studio IP & Bible)
@@ -189,9 +185,7 @@ export interface Panel {
   updatedAt?: string;
 }
 
-// =============================================================================
 // 3. STATE MACHINE ENGINE & ACCESS GUARDS
-// =============================================================================
 
 export const VALID_CHAPTER_TRANSITIONS: Record<ChapterStatusType, readonly ChapterStatusType[]> = {
   [ChapterStatus.PLANNING]: [ChapterStatus.SCRIPTING],

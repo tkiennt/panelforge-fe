@@ -1,15 +1,10 @@
 // Lucian UX/UI Prompt #176 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#176
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'lucide-react';
 import { translate, useTranslation } from '@/lib/i18n';
-import {
-  formatAiDownloadRefs,
-  hasDeclinedAiDownload,
-  isAiDownloadBasedArtwork,
-} from '@/services/aiImageDrafts.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
-import { Badge, EmptyState, Spinner } from '@/shared/ui';
+import { CountChip, EmptyState, Spinner } from '@/shared/ui';
 
 export interface ArtworkVersionStripProps {
   chapterId: string;
@@ -22,8 +17,6 @@ export interface ArtworkVersionStripProps {
   canRestore: boolean;
   /** Ô lưới của trang ở công đoạn hiện tại đã Approved (cần Editor mở lại). */
   isApprovedCell?: boolean;
-  /** Tuỳ chọn: ánh xạ draftId → số thứ tự AI #n để hiện nhãn "Dựa trên AI #n" / "từng tải AI #n". */
-  draftNumberById?: ReadonlyMap<string, number> | Record<string, number> | null;
   /** TASK-429: 'vertical' khi nằm trong tab Phiên bản của Inspector bên phải (một danh sách duy nhất). */
   layout?: 'horizontal' | 'vertical';
   emptyMessage?: string;
@@ -43,7 +36,6 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   panels,
   canRestore,
   isApprovedCell = false,
-  draftNumberById = null,
   layout = 'horizontal',
   emptyMessage,
   onRestored,
@@ -142,30 +134,6 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   const displayVersions = layout === 'vertical' ? [...scopedVersions].reverse() : scopedVersions;
   const allowRestore = canRestore && !forbidden;
 
-  // Nguồn AI của một phiên bản (TASK-425.39): nháp AI / thumbnail AI / dựa trên PNG AI đã tải / từng tải nhưng không dùng.
-  const aiOriginOf = (ver: AssetReferenceDto) => {
-    const isDirectAi = Boolean(ver.sourceAiImageDraftId || ver.sourceAiSuggestionId);
-    const isAiCleared = Boolean(ver.aiMarkClearedAt) && !isDirectAi;
-    const isAiDownload = !isAiCleared && isAiDownloadBasedArtwork(ver);
-    const isDeclinedDownload = !isAiCleared && hasDeclinedAiDownload(ver);
-    const downloadRefs = formatAiDownloadRefs(ver.aiDownloadDraftIds, draftNumberById);
-    const label = ver.sourceAiImageDraftId
-      ? t('artworkVersions.aiDraftSourceBadge')
-      : ver.sourceAiSuggestionId
-        ? t('artworkVersions.aiThumbnailSourceBadge')
-        : downloadRefs
-          ? t('artworkVersions.basedOnAiBadge', { refs: downloadRefs })
-          : t('artworkVersions.basedOnAiFallback');
-    return {
-      isAi: isDirectAi || isAiDownload,
-      isAiDownload,
-      isAiCleared,
-      isDeclinedDownload,
-      downloadRefs,
-      label,
-    };
-  };
-
   const handlePreviewVersion = async (ver: AssetReferenceDto) => {
     if (!onPreviewArtwork || previewingId || !artworkService?.getArtworkAccessLink) return;
     setPreviewingId(ver.id);
@@ -255,9 +223,9 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           <History className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
           <span>{t('artworkVersions.title')}</span>
           <span className='font-semibold text-studio-ink-subtle'>· {scopeLabel}</span>
-          <span className='px-1.5 py-0.5 rounded-full bg-studio-hover border border-studio-line-soft font-mono text-xs font-semibold text-studio-ink-muted'>
+          <CountChip className='font-mono'>
             {scopedVersions.length}
-          </span>
+          </CountChip>
         </div>
         {isApprovedCell && (
           <span
@@ -313,13 +281,6 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
               }`}
             >
               v{ver.versionNumber}
-              {aiOriginOf(ver).isAi && (
-                <Sparkles
-                  data-testid={`artwork-version-ai-mark-${ver.id}`}
-                  className='h-3 w-3 text-violet-600'
-                  aria-label={aiOriginOf(ver).label}
-                />
-              )}
               {isLatest && (
                 <CheckCircle2
                   data-testid={`artwork-version-latest-badge-${ver.id}`}
@@ -331,49 +292,6 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           );
         })}
       </div>
-
-      {(() => {
-        const ai = aiOriginOf(activeVersion);
-        if (!ai.isAi && !ai.isAiCleared && !ai.isDeclinedDownload) return null;
-        return (
-          <div className='flex flex-wrap items-center gap-1'>
-            {ai.isAi && (
-              <Badge
-                tone='ai'
-                size='sm'
-                icon={<Sparkles />}
-                data-testid={`artwork-version-ai-badge-${activeVersion.id}`}
-              >
-                {ai.label}
-              </Badge>
-            )}
-            {ai.isAiCleared && (
-              <Badge
-                tone='success'
-                size='sm'
-                data-testid={`artwork-version-ai-cleared-badge-${activeVersion.id}`}
-                title={t('artworkVersions.aiMarkClearedTitle', {
-                  time: formatTime(activeVersion.aiMarkClearedAt!),
-                })}
-              >
-                {t('artworkVersions.aiMarkClearedBadge')}
-              </Badge>
-            )}
-            {ai.isDeclinedDownload && (
-              <Badge
-                tone='warning'
-                size='sm'
-                data-testid={`artwork-version-ai-declined-badge-${activeVersion.id}`}
-                title={t('artworkVersions.previouslyDownloadedAiTitle')}
-              >
-                {ai.downloadRefs
-                  ? t('artworkVersions.previouslyDownloadedAiBadge', { refs: ai.downloadRefs })
-                  : t('artworkVersions.previouslyDownloadedAiFallback')}
-              </Badge>
-            )}
-          </div>
-        );
-      })()}
 
       <div
         data-testid='artwork-version-detail'

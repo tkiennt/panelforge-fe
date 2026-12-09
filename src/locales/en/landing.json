@@ -1,5 +1,5 @@
 {
-  "pageTitle": "PanelForge — Read comics and open your own Studio",
+  "pageTitle": "PanelForge — read comics and open your own Studio",
   "pageMetaDesc": "Preview manga and webtoons for free on PanelForge. Unlock chapters with your Wallet, or open a Studio to produce and publish your own series.",
   "nav": {
     "workflow": "Workflow",
@@ -43,7 +43,7 @@
   },
   "intro": {
     "leftNoteTag": "For manga and comic creative teams",
-    "leftNoteTitle": "Empowering teams to focus on storytelling.",
+    "leftNoteTitle": "So the team can focus on the story.",
     "rightNoteBody": "Unify scripts, artwork, and review notes into one structured, dependable production pipeline. Eliminate fragmented chats and lost ideas across chapters.",
     "rightNoteBadge": "Synchronized drafts · Never overwritten"
   },
@@ -53,12 +53,12 @@
     "subtitle": "Building modern, transparent, and multi-role collaborative comic production standards.",
     "hierarchy": {
       "tag": "01 / Hierarchy",
-      "title": "Structured Content",
+      "title": "Structured content",
       "desc": "Organize your manga cleanly across series, volume, chapter, scene, and panel levels."
     },
     "provenance": {
       "tag": "02 / Transparency",
-      "title": "Version History",
+      "title": "Version history",
       "desc": "Audit all edits with contributors and timestamps, preventing accidental artwork overwrites."
     },
     "bible": {
@@ -111,7 +111,7 @@
       "dragLeft": "← Drag left (view color)",
       "dragRight": "Drag right (view sketch) →",
       "tag": "Stage Comparison",
-      "title": "Comparison Slider: Sketch & Final",
+      "title": "Comparison slider: sketch & final",
       "desc": "Drag the slider to observe the transition from rough pencil sketch to finished colored artwork. Both stages show the same scene with carefully crafted lighting and detail.",
       "viewModeLabel": "View mode:",
       "presetSketch": "100% Sketch",
@@ -132,7 +132,7 @@
     "ctaAria": "Start Creating"
   },
   "footer": {
-    "brand": "PanelForge Manga Studio AI",
+    "brand": "PanelForge Studio",
     "tagline": "Professional collaborative comic production and publishing platform.",
     "rights": "All rights reserved by PanelForge Studio",
     "desc": "Structured comic production collaboration platform. Synchronize scripts, artwork, reviews, and version history in one unified workspace.",
@@ -151,7 +151,7 @@
     "close": "Close",
     "closeEsc": "Close (Esc)",
     "blueprintAria": "Finished manga manuscript: monochrome and color split",
-    "errGoogleLoginFailed": "Google sign-in failed. Please try again.",
+    "errGoogleLoginFailed": "Google sign-in failed. Try again.",
     "errGoogleRegisterFailed": "Google sign-up failed.",
     "errFullNameRequired": "Full name is required.",
     "errFullNameMaxLength": "Full name must not exceed 100 characters.",
@@ -159,15 +159,15 @@
     "errEmailInvalid": "Invalid email format.",
     "errPasswordRequired": "Password is required.",
     "errPasswordCriteria": "Password does not meet all 3 requirements below.",
-    "errConfirmPasswordRequired": "Please confirm your password.",
+    "errConfirmPasswordRequired": "Confirm your password.",
     "errPhoneInvalid": "Invalid phone number.",
-    "registerSuccessPinNotice": "Registration successful! Please enter the 6-digit PIN sent to your email.",
-    "errRegisterFailed": "Account registration failed. Please try again.",
-    "errPinLength": "Please enter the complete 6-digit PIN.",
-    "verifySuccessRedirect": "Account verified successfully! Redirecting to the studio…",
+    "registerSuccessPinNotice": "Account created. Enter the 6-digit PIN sent to your email.",
+    "errRegisterFailed": "Account registration failed. Try again.",
+    "errPinLength": "Enter the full 6-digit PIN.",
+    "verifySuccessRedirect": "Account verified. Opening studio…",
     "errPinInvalid": "The PIN is incorrect or has expired.",
-    "resendPinSuccess": "A new PIN has been sent to your email!",
-    "errResendPinFailed": "Could not resend the PIN. Please try again later."
+    "resendPinSuccess": "A new PIN was sent to your email.",
+    "errResendPinFailed": "Couldn't resend PIN. Try again later."
   },
   "features": {
     "tag": "02 / Why PanelForge",
@@ -187,7 +187,7 @@
       "bullet2Rest": "keep volumes, chapters, scenes, and panels cleanly connected.",
       "bullet3Bold": "Clear ownership",
       "bullet3Rest": "know who owns each artwork and which step awaits review.",
-      "previewTitle": "Story Hierarchy Model",
+      "previewTitle": "Story hierarchy Model",
       "previewBadge": "Structure Demo",
       "nodeSeries": "Series: Aria Chronicles",
       "nodeSeriesCount": "1 series",
@@ -210,14 +210,14 @@
       "tag": "02 / Version History",
       "titleLead": "Every creative decision is",
       "titleEm": "transparently tracked.",
-      "desc": "Record timestamps and contributors for every script update or artwork submission, making page reviews effortless to compare.",
+      "desc": "Record who changed what and when for every script update and artwork submission, so page reviews compare the right versions.",
       "bullet1Bold": "Chronological change log",
       "bullet1Rest": "see exactly who made each edit and when.",
       "bullet2Bold": "Compare revisions side by side",
       "bullet2Rest": "review drafts against inked pages to track progress.",
       "bullet3Bold": "Protect creative assets",
       "bullet3Rest": "prevent lost ideas or accidental artwork overwrites.",
-      "previewTitle": "Change Log",
+      "previewTitle": "Change log",
       "previewPath": "Chapter 14 / Scene 04",
       "previewBadge": "SAMPLE DATA",
       "ev1Time": "14:42 · Jiro (Editor)",
@@ -227,10 +227,10 @@
       "ev2Title": "Completed inking for page 14.3",
       "ev2Desc": "Updated 3 panels · Reference sheets attached",
       "ev3Time": "14:21 · AI Assistant",
-      "ev3Title": "Review suggestion for Scene 04",
+      "ev3Title": "Review suggestion for scene 04",
       "ev3Desc": "Reminder to verify character details against saved lore",
       "ev4Time": "10:04 · Mai (Writer)",
-      "ev4Title": "Added Scene 05 to Chapter 14",
+      "ev4Title": "Added scene 05 to chapter 14",
       "ev4Desc": "6 panels · Initial script and scene breakdown"
     },
     "bible": {
@@ -252,23 +252,23 @@
       "propName": "Ancient Crown",
       "propRoleBadge": "PROP",
       "propDesc": "Relic from the prologue · Catalyst of the Volume 2 incident.",
-      "aiCardTitle": "AI Script Review Hint",
+      "aiCardTitle": "AI script review hint",
       "aiCardLead": "Scene 04: Reminder for rule",
       "aiCardHighlight": "hidden scar",
       "aiCardTail": "on Aria. Ensure the head angle matches the character profile."
     },
     "kanban": {
       "tag": "04 / Production Pipeline",
-      "titleLead": "Seamless progress across",
+      "titleLead": "See progress at",
       "titleEm": "every production stage.",
       "desc": "Track scenes through script, inking, review, and completion so the entire team stays aligned without constant status pings.",
       "bullet1Bold": "Visual progress board",
       "bullet1Rest": "see scene and page counts at every production stage.",
-      "bullet2Bold": "Smooth handoffs between roles",
+      "bullet2Bold": "Clear handoffs between roles",
       "bullet2Rest": "transition cleanly from script to artwork and editorial review.",
       "bullet3Bold": "Less fragmented messaging",
       "bullet3Rest": "check status on the board instead of chasing updates in chat.",
-      "previewTitle": "Chapter 14 · Progress Board",
+      "previewTitle": "Chapter 14 · progress board",
       "previewBadge": "4-Stage Demo",
       "colScript": "Script",
       "scriptScene1": "Scene 04: Studio",
@@ -305,9 +305,9 @@
       "references": "Reference Assets"
     },
     "pipeline": {
-      "scene04Title": "Scene 04: Late-night Studio",
+      "scene04Title": "Scene 04: late-night Studio",
       "scene04Desc": "« Setting: City lights come on »",
-      "scene05Title": "Scene 05: Rainy Street",
+      "scene05Title": "Scene 05: rainy street",
       "scene05Desc": "« Action: An looks back »",
       "drawingBadge": "Drawing",
       "artistProgress": "Artist: An · 3/4 panels done",
@@ -318,12 +318,12 @@
       "mobileSwipeHint": "Swipe horizontally to view all 4 stages →"
     },
     "script": {
-      "headerTitle": "Scene 04: Late-night Studio",
+      "headerTitle": "Scene 04: late-night Studio",
       "headerMeta": "· Vol. 3, Chapter 14",
       "headerRight": "Structured panel scripting",
-      "panel1Title": "Panel #01 (Wide Shot)",
-      "panel2Title": "Panel #02 (Close-up)",
-      "panel3Title": "Panel #03 (Hand Detail)",
+      "panel1Title": "Panel #01 (wide shot)",
+      "panel2Title": "Panel #02 (close-up)",
+      "panel3Title": "Panel #03 (hand detail)",
       "pageFraction": "1/3 page",
       "settingLabel": "Setting:",
       "panel1Desc": "High-angle view of the city lighting up. One attic studio window glows with warm lamplight.",
@@ -338,19 +338,19 @@
       "headerTitle": "Locked Series Bible",
       "headerMeta": "· Canonical standards",
       "headerBadge": "Consistency Rules v3.2",
-      "charTitle": "Character: An (Lead Artist)",
+      "charTitle": "Character: an (lead Artist)",
       "charSubtitle": "Visual traits & outfit",
       "charRule1": "Outfit: Long gray coat with a studio pin on the left lapel.",
       "charRule2": "Naturally tousled black hair, intensely focused eyes.",
       "charRule3": "Signature tool: Handcrafted gold-nib G-Pen.",
-      "aiTitle": "AI Consistency Rules",
+      "aiTitle": "AI consistency rules",
       "aiSubtitle": "Review hints on page submission",
       "aiRule1": "Verify warm desk-lamp light direction at a 45-degree angle.",
       "aiRule2": "Check hand anatomy gripping the pen matches realistic manga posture.",
       "aiRule3": "Alert immediately if character attire deviates from the bible."
     },
     "events": {
-      "headerTitle": "Change Log",
+      "headerTitle": "Change log",
       "headerMeta": "· Every version preserved",
       "headerRight": "Non-destructive",
       "ev1Time": "14:42 · Jiro (Editor)",
@@ -367,10 +367,10 @@
       "ev3Tag": "AI Hint"
     },
     "references": {
-      "headerTitle": "Chapter 14 Reference Assets",
+      "headerTitle": "Chapter 14 reference assets",
       "headerMeta": "· Color palette & perspective refs",
       "headerRight": "Linked to script",
-      "paletteTitle": "Primary Palette",
+      "paletteTitle": "Primary palette",
       "swatchInk": "Ink Black #1C1917",
       "swatchOrange": "PanelForge Orange #F97316",
       "swatchIvory": "Ivory Paper #FAF8F5",
@@ -378,10 +378,10 @@
       "settingTitle": "Environment",
       "settingName": "Attic Studio",
       "settingDesc": "Window overlooking the urban skyline",
-      "propTitle": "Reference Prop",
+      "propTitle": "Reference prop",
       "propName": "G-Pen",
       "propDesc": "45-degree grip angle, gold-tinted metal nib",
-      "lightingTitle": "Key Lighting",
+      "lightingTitle": "Key lighting",
       "lightingName": "Warm Desk Lamp",
       "lightingDesc": "High contrast against the night sky outside"
     }
@@ -397,7 +397,7 @@
     "q2": "Can a new account create its own studio?",
     "a2": "Yes. After signing up, you can create your own production studio right away or join another team's studio via an email invitation from an administrator.",
     "q3": "Where does AI assist the team?",
-    "a3": "AI acts as a script and scene review assistant, cross-checking script details against your Series Bible (character traits, outfits, world rules) to remind the team to maintain consistency.",
+    "a3": "AI assists script and scene review. It cross-checks details against your Series Bible to keep the story consistent.",
     "q4": "How are previous versions managed?",
     "a4": "Every script update or new artwork submission is recorded as a distinct milestone with timestamp and contributor. Teams can review submission history to compare changes and track page progress."
   },
@@ -406,8 +406,8 @@
     "titleLead": "Create your next",
     "titleHighlight": "story together.",
     "subtitle": "Bring your team, scripts, and workflow into PanelForge. Turn fragmented days of work into a structured, reliable creative cycle.",
-    "primaryBtn": "Create Account Now",
-    "secondaryBtn": "Explore the Workflow",
+    "primaryBtn": "Create account now",
+    "secondaryBtn": "Explore the workflow",
     "pill1": "Structured panel scripting",
     "pill2": "Complete version provenance",
     "pill3": "AI consistency checks"
@@ -447,7 +447,7 @@
       "storage": "{amount} artwork storage",
       "aiTokens": "{amount} AI tokens",
       "buyCta": "Buy & open Studio",
-      "notOnSale": "No Studio packages are on sale right now. Please check back later.",
+      "notOnSale": "No Studio packages are on sale right now. Check back later.",
       "loadFailed": "Could not load Studio packages.",
       "retry": "Try again",
       "notePay": "Pay with your PanelForge Wallet, top up via VietQR.",
@@ -467,7 +467,12 @@
       "oncePay": "One-time purchase",
       "yes": "Yes",
       "no": "No",
-      "addOn": "Buy more storage and AI tokens when needed"
+      "addOn": "Buy more storage and AI tokens when needed",
+      "planFree": "Free",
+      "planFreeOnce": "claim once",
+      "planFreeCta": "Use for free",
+      "maxStudios_one": "Open {count} Studio",
+      "maxStudios_other": "Open up to {count} Studios"
     },
     "footer": {
       "desc": "A manga & webtoon portal connecting readers, artists and creative studios.",
@@ -520,11 +525,11 @@
       }
     },
     "terms": {
-      "metaTitle": "Terms of Service · PanelForge",
+      "metaTitle": "Terms of service · PanelForge",
       "back": "Back to home",
-      "title": "Terms of Service",
+      "title": "Terms of service",
       "updated": "Last updated {date}",
-      "intro": "By creating an account or using PanelForge, you agree to the terms below. Please read them before topping up your Wallet, unlocking chapters or buying a Studio package.",
+      "intro": "By creating an account or using PanelForge, you agree to the terms below. Read them before topping up your Wallet, unlocking chapters or buying a Studio package.",
       "tocTitle": "Contents",
       "sections": {
         "service": {
@@ -534,7 +539,7 @@
         },
         "account": {
           "title": "Your account",
-          "p1": "You can browse comics, view series details and read free preview chapters without signing in. Unlocking chapters, topping up your Wallet and buying Studio packages require an account with a verified email.",
+          "p1": "Browse comics, view series details and read free preview chapters without signing in. Unlocking chapters, topping up your Wallet and buying Studio packages require a verified account.",
           "p2": "You are responsible for keeping your password and two-factor codes secret. Do not share, sell or rent accounts. Accounts that break these terms may be restricted or disabled."
         },
         "chapters": {
@@ -544,7 +549,7 @@
           "p3": "The price that applies is the one shown when you confirm payment. If the price has just changed, you will be asked to confirm again."
         },
         "wallet": {
-          "title": "PanelForge Wallet and payments",
+          "title": "PanelForge wallet and payments",
           "p1": "All prices, Wallet balances and transactions are in Vietnamese Dong (VND). There are no coins, points or virtual currencies.",
           "p2": "You top up the Wallet by VietQR bank transfer. Funds are added only after the transfer is confirmed as received; until then the order is Pending.",
           "p3": "Every transaction is recorded in an append-only ledger that is never edited or deleted, for transparency."
@@ -563,15 +568,15 @@
         },
         "content": {
           "title": "Studio content and AI tools",
-          "p1": "Studios keep the copyright to the comics, scripts and artwork they create, and allow PanelForge to store, display and distribute that content to run the service.",
+          "p1": "Studios keep the copyright to their comics, scripts and artwork. They allow PanelForge to store, display and distribute that content to run the service.",
           "p2": "Studios are responsible for making sure released content does not infringe copyright or break the law. PanelForge may remove infringing content when there are grounds to do so.",
           "p3": "Suggestions from AI tools take effect only when a studio member accepts them. The studio is responsible for content after accepting it.",
           "p4": "Chapter sales revenue is shared according to the Publisher terms published to the studio."
         },
         "refund": {
           "title": "Refunds",
-          "p1": "Because digital content and resources are delivered right after payment, completed chapter unlocks and Studio package purchases are not refundable, except for system errors (for example, you were charged but did not receive the chapter or resources).",
-          "p2": "If you sent a VietQR transfer but your Wallet was not credited after a reasonable time, contact support with the order code from your transaction history."
+          "p1": "Digital content and resources unlock right after payment, so completed purchases are non-refundable. Exceptions apply only to system errors where you were charged without delivery.",
+          "p2": "If a VietQR transfer was sent without Wallet credit, contact support with your transaction order code."
         },
         "copyright": {
           "title": "Copyright and use of content",
@@ -581,7 +586,7 @@
         },
         "deletion": {
           "title": "Deleting your account",
-          "p1": "You can delete your account in settings. The account is disabled and can no longer sign in. Remaining Wallet balance, Studio resources and purchased reading rights are not refunded or transferred to another account.",
+          "p1": "Delete your account anytime in settings. The account is disabled and can no longer sign in. Remaining Wallet balance, Studio resources and purchased reading rights are not refunded or transferred to another account.",
           "p2": "Transaction history and audit logs are kept as required for accounting and reconciliation, even after the account is disabled."
         },
         "changes": {
@@ -597,7 +602,7 @@
     }
   },
   "split": {
-    "title": "Read comics. Make comics.",
+    "title": "Read comics. make comics.",
     "lead": "Read previews free, or open a studio and publish your series.",
     "reader": {
       "label": "For readers",

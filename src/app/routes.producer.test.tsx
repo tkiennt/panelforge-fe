@@ -3,8 +3,28 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AppRoutes } from './routes';
+import { AdminRoute, AppRoutes } from './routes';
 import type { WorkspaceRole } from '@/types';
+
+it('does not open the admin portal when the cached role disagrees with the session', () => {
+  localStorage.setItem('userRole', 'ADMINISTRATOR');
+  try {
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path='/workspaces' element={<div data-testid='workspace-catalog' />} />
+          <Route path='/admin' element={
+            <AdminRoute currentRole='USER'><div data-testid='admin-portal' /></AdminRoute>
+          } />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('workspace-catalog')).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-portal')).not.toBeInTheDocument();
+  } finally {
+    localStorage.removeItem('userRole');
+  }
+});
 
 vi.mock('@/shared/features/collaboration/MyWorkView', () => ({
   MyWorkView: () => <div data-testid='series-my-work' />,

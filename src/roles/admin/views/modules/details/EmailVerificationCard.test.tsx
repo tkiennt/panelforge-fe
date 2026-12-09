@@ -44,7 +44,7 @@ describe('EmailVerificationCard — Admin xử lý tài khoản chưa xác thự
     fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu đã xác thực' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Xác thực email' }));
 
-    expect(await screen.findByText('Vui lòng nhập lý do.')).toBeInTheDocument();
+    expect(await screen.findByText('Lý do không được trống.')).toBeInTheDocument();
     expect(adminDetailService.confirmEmail).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Lý do/), { target: { value: '  Đã gọi xác minh  ' } });

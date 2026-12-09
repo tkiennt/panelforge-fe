@@ -26,9 +26,10 @@ import {
 import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
 import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timeseriesRange';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import { CONTENT_LANGUAGES } from '@/services/payment.service';
 
 const TOP_SERIES = 8;
-const LANGUAGE_OPTIONS = ['vi', 'en'] as const;
+const LANGUAGE_OPTIONS = CONTENT_LANGUAGES;
 
 /**
  * Owner 360° Dashboard (RDR-06, BR-32) — dùng chung cho Producer và Admin giám sát.

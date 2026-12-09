@@ -90,4 +90,16 @@ describe('canonical series routes', () => {
       '/workspaces/ws-1/series/ser-1/bible?entry=ent-1',
     );
   });
+
+  it('opens the Bible workbench at a revision for every role (TASK-44.10)', () => {
+    expect(buildBibleUrl('ws-1', 'ser-1', { workbench: 'ent-1', revisionId: 'rev-2' })).toBe(
+      '/workspaces/ws-1/series/ser-1/bible?workbench=ent-1&revisionId=rev-2',
+    );
+    expect(buildBibleUrl('ws-1', 'ser-1', { workbench: 'ent-1', revisionId: null })).toBe(
+      '/workspaces/ws-1/series/ser-1/bible?workbench=ent-1',
+    );
+    expect(buildBibleUrl('ws-1', 'ser-1', { revisionId: 'rev-2' })).toBe(
+      '/workspaces/ws-1/series/ser-1/bible',
+    );
+  });
 });

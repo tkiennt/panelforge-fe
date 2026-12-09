@@ -18,7 +18,7 @@ const featuredBorderClasses: Record<SurfaceTone, string> = {
   neutral: 'border-t-[3px] border-t-stone-400',
 };
 
-const toneTileClasses: Record<SurfaceTone, string> = {
+export const toneTileClasses: Record<SurfaceTone, string> = {
   brand: 'bg-accent-soft text-accent-dark',
   ai: 'bg-violet-100 text-violet-700',
   success: 'bg-emerald-100 text-emerald-700',
@@ -183,13 +183,14 @@ export interface SectionHeaderProps extends Omit<React.HTMLAttributes<HTMLDivEle
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
   count?: React.ReactNode;
+  note?: React.ReactNode;
   actions?: React.ReactNode;
   level?: HeadingLevel;
   as?: HeadingLevel;
 }
 
 export const SectionHeader = forwardRef<HTMLDivElement, SectionHeaderProps>(function SectionHeader(
-  { eyebrow, title, count, actions, level, as, className, ...props },
+  { eyebrow, title, count, note, actions, level, as, className, ...props },
   ref,
 ) {
   const HeadingTag = as ?? level ?? 'h2';
@@ -209,9 +210,10 @@ export const SectionHeader = forwardRef<HTMLDivElement, SectionHeaderProps>(func
             {eyebrow}
           </span>
         )}
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5'>
           <HeadingTag className='text-lg font-bold text-studio-ink'>{title}</HeadingTag>
           {count !== undefined && count !== null && <CountChip>{count}</CountChip>}
+          {note && <span className='text-xs font-normal text-studio-ink-subtle'>{note}</span>}
         </div>
       </div>
       {actions && <div className='flex shrink-0 items-center gap-2'>{actions}</div>}
@@ -271,7 +273,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       <Component
         ref={ref}
         className={cn(
-          'overflow-hidden border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]',
+          'overflow-hidden border border-studio-line-card bg-studio-raised text-studio-ink shadow-studio-1',
           cardRadiusClasses[radius],
           padding && cardPaddingClasses[padding],
           interactive &&

@@ -17,7 +17,6 @@ vi.mock('@/services/series.service', () => ({
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getMembers: vi.fn(),
-    getStudioPublishers: vi.fn(),
     getWorkspaceById: vi.fn().mockResolvedValue({ id: 'ws-1', name: 'Studio Workspace' }),
   },
 }));
@@ -75,24 +74,6 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     vi.clearAllMocks();
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([...mockSeriesMembers]);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([...mockWorkspaceMembers]);
-    vi.mocked(workspaceService.getStudioPublishers).mockResolvedValue([
-      {
-        userId: 'user-pub',
-        fullName: 'Grace Publisher',
-        email: 'publisher@example.com',
-        avatarUrl: null,
-        isGranted: true,
-        grantedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        userId: 'user-pub-2',
-        fullName: 'Not Granted',
-        email: 'other@example.com',
-        avatarUrl: null,
-        isGranted: false,
-        grantedAt: null,
-      },
-    ]);
     vi.mocked(seriesService.addSeriesMember).mockResolvedValue({
       id: 'sm-2',
       seriesId: 'series-123',
@@ -124,7 +105,29 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     });
   });
 
-  it('hiện Publisher được cấp quyền Studio ở cuối danh sách, chỉ để xem', async () => {
+  it('hiện Publisher active của Studio ở khối chỉ xem mà không gọi getStudioPublishers', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([
+      ...mockWorkspaceMembers,
+      {
+        userId: 'user-pub',
+        fullName: 'Grace Publisher',
+        email: 'publisher@example.com',
+        role: 'Publisher',
+        isOwner: false,
+        status: 'Active' as const,
+        joinedAt: '2026-09-01T00:00:00Z',
+      },
+      {
+        userId: 'user-pub-pending',
+        fullName: 'Pending Publisher',
+        email: 'pending-pub@example.com',
+        role: 'Publisher',
+        isOwner: false,
+        status: 'Pending' as const,
+        joinedAt: '2026-09-01T00:00:00Z',
+      },
+    ]);
+
     render(
       <SeriesMembersModal
         isOpen={true}
@@ -135,10 +138,81 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       />,
     );
 
-    expect(await screen.findByTestId('series-publisher-user-pub')).toHaveTextContent(
-      'Grace Publisher',
+    const publisherBlock = await screen.findByTestId('series-publisher-user-pub');
+    expect(publisherBlock).toHaveTextContent('Grace Publisher');
+    expect(screen.queryByTestId('series-publisher-user-pub-pending')).not.toBeInTheDocument();
+    expect(workspaceService).not.toHaveProperty('getStudioPublishers');
+  });
+
+  it('không hiển thị ứng viên có vai trò Publisher ở cột ứng viên', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([
+      ...mockWorkspaceMembers,
+      {
+        userId: 'user-pub',
+        fullName: 'Grace Publisher',
+        email: 'publisher@example.com',
+        role: 'Publisher',
+        isOwner: false,
+        status: 'Active' as const,
+        joinedAt: '2026-09-01T00:00:00Z',
+      },
+    ]);
+
+    render(
+      <SeriesMembersModal
+        isOpen={true}
+        workspaceId='ws-1'
+        seriesId='series-123'
+        seriesTitle='Chainsaw Man'
+        onClose={vi.fn()}
+      />,
     );
-    expect(screen.queryByTestId('series-publisher-user-pub-2')).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Tatsuki Fujimoto')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId('candidate-role-user-pub')).not.toBeInTheDocument();
+    expect(screen.getByText(/1 người/i)).toBeInTheDocument();
+  });
+
+  it('mặc định chọn đúng vai trò studio Writer cho ứng viên Writer và gửi seriesRole Writer khi thêm', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([
+      {
+        userId: 'user-writer-2',
+        fullName: 'Naoki Urasawa',
+        email: 'naoki@studio.com',
+        role: 'Writer',
+        isOwner: false,
+        status: 'Active' as const,
+        joinedAt: '2026-09-01T00:00:00Z',
+      },
+    ]);
+
+    render(
+      <SeriesMembersModal
+        isOpen={true}
+        workspaceId='ws-1'
+        seriesId='series-123'
+        seriesTitle='Chainsaw Man'
+        onClose={vi.fn()}
+      />,
+    );
+
+    const roleSelect = (await screen.findByTestId(
+      'candidate-role-user-writer-2',
+    )) as HTMLSelectElement;
+    expect(roleSelect.value).toBe('Writer');
+
+    const addBtn = screen.getByRole('button', { name: /Thêm thành viên/i });
+    fireEvent.click(addBtn);
+
+    await waitFor(() => {
+      expect(seriesService.addSeriesMember).toHaveBeenCalledWith('ws-1', 'series-123', {
+        userId: 'user-writer-2',
+        seriesRole: 'Writer',
+      });
+    });
   });
 
   it('chỉ hiển thị thành viên workspace chưa có trong series để thêm', async () => {
@@ -202,7 +276,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       expect(screen.getByText('Aka Akasaka')).toBeInTheDocument();
     });
 
-    const deleteBtn = screen.getByTitle(/Xóa thành viên/i);
+    const deleteBtn = screen.getByTitle(/Xoá thành viên/i);
     fireEvent.click(deleteBtn);
 
     await waitFor(() => {
@@ -246,12 +320,12 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     // Makoto Shinkai có badge Quản trị và lock icon
     expect(screen.getByText('Quản trị')).toBeInTheDocument();
     expect(
-      screen.getByTitle('Producer là thành viên quản trị mặc định (không thể sửa hoặc xóa)'),
+      screen.getByTitle('Producer là thành viên quản trị mặc định (không thể sửa hoặc xoá)'),
     ).toBeInTheDocument();
 
     // Không còn đổi vai trò trong Series (vai trò theo Workspace); chỉ Aka Akasaka có nút xoá
     expect(screen.queryAllByTitle(/Đổi vai trò/i)).toHaveLength(0);
-    expect(screen.getAllByTitle(/Xóa thành viên/i)).toHaveLength(1);
+    expect(screen.getAllByTitle(/Xoá thành viên/i)).toHaveLength(1);
   });
 
   it('hiển thị chính xác tên Workspace khi toàn bộ thành viên đã được gán vào Series (không để lộ {workspaceName})', async () => {

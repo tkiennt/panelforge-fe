@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProgressDto } from '@/services/series.service';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
+import { CountChip } from '@/shared/ui/CountChip';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -177,9 +178,9 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             <span className='font-bold text-xs text-studio-ink dark:text-stone-100'>
               {t('production.chapterCards.published', 'Đã phát hành')}
             </span>
-            <span className='px-2 py-0.5 text-xs font-semibold rounded-full bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-300 border border-studio-line-soft dark:border-stone-700'>
+            <CountChip>
               {publishedChapters.length}
-            </span>
+            </CountChip>
           </div>
 
           <div className='mt-1'>

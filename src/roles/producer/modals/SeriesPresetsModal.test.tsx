@@ -104,7 +104,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
   it('tạo luật Chữ cấm (BannedPattern) với pattern và không gửi configurationJson', async () => {
     await openConsistencyTab();
-    fireEvent.click(screen.getByRole('button', { name: /Thêm Consistency Rule/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thêm Rule/i }));
 
     fireEvent.change(screen.getByLabelText(/Tên Quy Tắc/i), {
       target: { value: 'Cấm từ thô tục' },
@@ -117,7 +117,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     });
     expect(screen.getByText(/chặn duyệt chương/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -137,7 +137,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
   it('tạo luật Độ dài thoại (DialogueOverflow) gửi configurationJson và không gửi pattern', async () => {
     await openConsistencyTab();
-    fireEvent.click(screen.getByRole('button', { name: /Thêm Consistency Rule/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thêm Rule/i }));
 
     fireEvent.change(screen.getByLabelText(/Tên Quy Tắc/i), {
       target: { value: 'Giới hạn thoại' },
@@ -148,7 +148,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     fireEvent.change(screen.getByLabelText(/Số ký tự tối đa/i), {
       target: { value: '120' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -166,7 +166,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
   it('tạo luật Nhân vật đã chết (CharacterDeath) chỉ liệt kê nhân vật Character và không gửi pattern', async () => {
     await openConsistencyTab();
-    fireEvent.click(screen.getByRole('button', { name: /Thêm Consistency Rule/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thêm Rule/i }));
 
     fireEvent.change(screen.getByLabelText(/Tên Quy Tắc/i), {
       target: { value: 'Kaito hy sinh' },
@@ -182,7 +182,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     fireEvent.change(charSelect, { target: { value: 'char-1' } });
     fireEvent.change(screen.getByLabelText(/Chương chết/i), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText(/Chương hồi sinh/i), { target: { value: '12' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -203,7 +203,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
   it('tạo luật Mục Bible theo chương (PropAvailability) gửi entryId và notBeforeChapter', async () => {
     await openConsistencyTab();
-    fireEvent.click(screen.getByRole('button', { name: /Thêm Consistency Rule/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thêm Rule/i }));
 
     fireEvent.change(screen.getByLabelText(/Tên Quy Tắc/i), {
       target: { value: 'Kiếm xuất hiện chương 3' },
@@ -218,7 +218,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
     fireEvent.change(entrySelect, { target: { value: 'prop-1' } });
     fireEvent.change(screen.getByLabelText(/Xuất hiện từ chương/i), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(seriesService.createConsistencyRule).toHaveBeenCalledWith(
@@ -270,8 +270,8 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
     fireEvent.click(editButtons[1]);
     expect(screen.getByRole('status')).toHaveTextContent(/Terminology/);
 
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/chọn lại một trong 4 loại luật hợp lệ/i);
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/chọn một trong 4 loại luật hợp lệ/i);
     expect(seriesService.updateConsistencyRule).not.toHaveBeenCalled();
   });
 
@@ -280,11 +280,11 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
       new Error('Biểu thức regex không hợp lệ.'),
     );
     await openConsistencyTab();
-    fireEvent.click(screen.getByRole('button', { name: /Thêm Consistency Rule/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thêm Rule/i }));
 
     fireEvent.change(screen.getByLabelText(/Tên Quy Tắc/i), { target: { value: 'Regex sai' } });
     fireEvent.change(screen.getByLabelText(/Mẫu cấm/i), { target: { value: '[abc' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Quy Tắc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quy tắc/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Biểu thức regex không hợp lệ.');
@@ -293,7 +293,7 @@ describe('SeriesPresetsModal — Consistency Rules (TASK-415)', () => {
 
   it('bỏ qua phím Enter khi đang gõ IME (isComposing = true)', async () => {
     await openConsistencyTab();
-    fireEvent.click(screen.getByRole('button', { name: /Thêm Consistency Rule/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thêm Rule/i }));
 
     const nameInput = screen.getByLabelText(/Tên Quy Tắc/i);
     fireEvent.change(nameInput, { target: { value: 'Đang gõ' } });

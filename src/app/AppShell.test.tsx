@@ -228,7 +228,7 @@ describe('AppShell Component', () => {
 
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cổng duyệt xuất bản')).not.toBeInTheDocument();
   });
 
   it('breadcrumb Editor không ghép id chương dạng UUID thành Ch.<uuid>', () => {
@@ -394,7 +394,7 @@ describe('AppShell Component', () => {
     expect(within(sidebar).queryByText('Quy trình sản xuất')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Bàn vẽ & Khung trang')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Cổng duyệt xuất bản')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Series Dashboard')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Quản lý chương')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('AI Multi-Agent')).not.toBeInTheDocument();
@@ -448,7 +448,7 @@ describe('AppShell Component', () => {
     renderInRouter(adminUser, '/admin?tab=users');
 
     // Header Admin Portal giống Publisher Portal
-    expect(screen.getByTestId('admin-portal-header')).toHaveTextContent('Cổng Quản Trị');
+    expect(screen.getByTestId('admin-portal-header')).toHaveTextContent('Cổng quản trị');
     // Đủ các mục quản trị, mục đang mở được đánh dấu
     for (const label of [
       'Tổng quan',
@@ -1035,6 +1035,46 @@ describe('AppShell Component', () => {
       subSpy.mockRestore();
       getSpy.mockRestore();
       vi.useRealTimers();
+    }
+  });
+
+  it('TASK-44.10: NotificationsChanged làm mới ô việc Bible và Việc của tôi', async () => {
+    let emitChanged: (() => void) | null = null;
+    const subSpy = vi.spyOn(notificationHubService, 'subscribe').mockImplementation((onChanged) => {
+      emitChanged = onChanged;
+      return () => {};
+    });
+    const getSpy = vi.spyOn(notificationService, 'getNotifications').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      unreadCount: 0,
+      pageIndex: 1,
+      pageSize: 1,
+    });
+    const invalidateSpy = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    try {
+      const editorUser: CurrentUser = {
+        name: 'Emma Editor',
+        role: 'USER',
+        workspaceRole: 'EDITOR' as any,
+        activeRoles: ['EDITOR'],
+        avatarInitials: 'EE',
+      };
+      renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/overview');
+      invalidateSpy.mockClear();
+
+      await act(async () => {
+        emitChanged?.();
+      });
+
+      const keys = invalidateSpy.mock.calls.map(([filters]) => filters?.queryKey);
+      expect(keys).toContainEqual(['bible-work-cells']);
+      expect(keys).toContainEqual(['bible-design-queue']);
+      expect(keys).toContainEqual(['me', 'work']);
+    } finally {
+      subSpy.mockRestore();
+      getSpy.mockRestore();
+      invalidateSpy.mockRestore();
     }
   });
 

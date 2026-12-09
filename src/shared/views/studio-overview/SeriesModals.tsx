@@ -1,11 +1,12 @@
 import React from 'react';
 import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
 import { PipelineTemplateDto } from '@/services/pipeline.service';
-import { SeriesDto } from '@/services/series.service';
+import { SeriesDto, type SeriesColorMode } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
+import { contentLanguageLabel, useContentLanguages } from '@/services/language.service';
 
 export interface CoverPickerModalProps {
   series: { id: string; title: string } | null;
@@ -61,6 +62,98 @@ export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
   );
 };
 
+interface SeriesColorModeFieldProps {
+  idPrefix: string;
+  colorMode: SeriesColorMode;
+  onColorModeChange: (v: SeriesColorMode) => void;
+  colorFirstPageCount: number;
+  onColorFirstPageCountChange: (v: number) => void;
+  hint?: string;
+}
+
+/** Q46 / TASK-36: kiểu màu dùng chung cho modal tạo và sửa Series. */
+const SeriesColorModeField: React.FC<SeriesColorModeFieldProps> = ({
+  idPrefix,
+  colorMode,
+  onColorModeChange,
+  colorFirstPageCount,
+  onColorFirstPageCountChange,
+  hint,
+}) => {
+  const { t } = useTranslation();
+  const countId = `${idPrefix}-color-first-page-count`;
+  return (
+    <div className='flex flex-col gap-1.5'>
+      <label className='font-semibold text-studio-ink-muted'>
+        {t('workspace.seriesModals.colorLabel')}
+      </label>
+      <div className='grid grid-cols-3 gap-2'>
+        {(
+          [
+            {
+              value: 'Monochrome',
+              label: t('workspace.seriesModals.colorMonochrome'),
+              description: t('workspace.seriesModals.colorMonochromeDesc'),
+            },
+            {
+              value: 'FullColor',
+              label: t('workspace.seriesModals.colorFull'),
+              description: t('workspace.seriesModals.colorFullDesc'),
+            },
+            {
+              value: 'ColorFirstPages',
+              label: t('workspace.seriesModals.colorFirstPages'),
+              description: t('workspace.seriesModals.colorFirstPagesDesc', {
+                count: colorFirstPageCount,
+              }),
+            },
+          ] as const
+        ).map((option) => (
+          <label
+            key={option.value}
+            className={`border rounded-xl p-3 flex flex-col gap-1 cursor-pointer transition-all ${
+              colorMode === option.value
+                ? 'border-orange-600 bg-studio-accent-soft/50 shadow-2xs'
+                : 'border-studio-line-soft hover:bg-studio-paper-warm'
+            }`}
+          >
+            <div className='flex items-center justify-between gap-2'>
+              <span className='font-semibold text-studio-ink'>{option.label}</span>
+              <input
+                type='radio'
+                name={`${idPrefix}-color-mode`}
+                value={option.value}
+                checked={colorMode === option.value}
+                onChange={() => onColorModeChange(option.value)}
+                className='accent-orange-600'
+              />
+            </div>
+            <span className='text-xs text-studio-ink-subtle'>{option.description}</span>
+          </label>
+        ))}
+      </div>
+      {colorMode === 'ColorFirstPages' && (
+        <div className='flex flex-col gap-1 mt-1'>
+          <label htmlFor={countId} className='font-semibold text-studio-ink-muted'>
+            {t('workspace.seriesModals.colorFirstPageCountLabel')}
+          </label>
+          <input
+            id={countId}
+            type='number'
+            min={1}
+            max={100}
+            required
+            value={colorFirstPageCount}
+            onChange={(e) => onColorFirstPageCountChange(Number(e.target.value))}
+            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
+          />
+        </div>
+      )}
+      {hint && <p className='text-xs text-studio-ink-subtle'>{hint}</p>}
+    </div>
+  );
+};
+
 export interface CreateSeriesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -69,14 +162,15 @@ export interface CreateSeriesModalProps {
   onTitleChange: (v: string) => void;
   format: string;
   onFormatChange: (v: string) => void;
-  direction: number;
   onDirectionChange: (v: number) => void;
+  colorMode: SeriesColorMode;
+  onColorModeChange: (v: SeriesColorMode) => void;
+  colorFirstPageCount: number;
+  onColorFirstPageCountChange: (v: number) => void;
   genre: string;
   onGenreChange: (v: string) => void;
   synopsis: string;
   onSynopsisChange: (v: string) => void;
-  storyArc: string;
-  onStoryArcChange: (v: string) => void;
   pipelineTemplates: PipelineTemplateDto[];
   templateId: string;
   onTemplateIdChange: (v: string) => void;
@@ -96,14 +190,15 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onTitleChange,
   format,
   onFormatChange,
-  direction,
   onDirectionChange,
+  colorMode,
+  onColorModeChange,
+  colorFirstPageCount,
+  onColorFirstPageCountChange,
   genre,
   onGenreChange,
   synopsis,
   onSynopsisChange,
-  storyArc,
-  onStoryArcChange,
   pipelineTemplates,
   templateId,
   onTemplateIdChange,
@@ -122,7 +217,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('workspace.seriesModals.createTitle')}
-      description={t('workspace.seriesModals.createSubtitle')}
     >
       <div className='flex flex-col text-xs'>
         <form onSubmit={onSubmit} className='flex flex-col gap-4 text-xs'>
@@ -141,7 +235,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                 value={title}
                 onChange={(e) => onTitleChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.seriesNamePlaceholder')}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
+                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
                 required
               />
             </div>
@@ -156,7 +250,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                 value={genre}
                 onChange={(e) => onGenreChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.genrePlaceholder')}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs'
+                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs'
                 required
               />
             </div>
@@ -175,7 +269,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                   }`}
                 >
                   <div className='flex items-center justify-between'>
-                    <span className='font-semibold text-studio-ink'>Manga B5</span>
+                    <span className='font-semibold text-studio-ink'>
+                      {t('workspace.seriesModals.formatMangaB5')}
+                    </span>
                     <input
                       type='radio'
                       name='format_choice'
@@ -185,6 +281,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                         onFormatChange('MANGA');
                         // BE ReadingDirection: 0 = RightToLeft (Manga), 1 = LeftToRight, 2 = Vertical
                         onDirectionChange(0);
+                        onColorModeChange('Monochrome');
                       }}
                       className='accent-orange-600'
                     />
@@ -202,7 +299,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                   }`}
                 >
                   <div className='flex items-center justify-between'>
-                    <span className='font-semibold text-studio-ink'>Webtoon</span>
+                    <span className='font-semibold text-studio-ink'>
+                      {t('workspace.seriesModals.formatWebtoon')}
+                    </span>
                     <input
                       type='radio'
                       name='format_choice'
@@ -211,6 +310,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                       onChange={() => {
                         onFormatChange('WEBTOON');
                         onDirectionChange(2);
+                        onColorModeChange('FullColor');
                       }}
                       className='accent-orange-600'
                     />
@@ -222,28 +322,39 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               </div>
             </div>
 
+            <SeriesColorModeField
+              idPrefix='create-series'
+              colorMode={colorMode}
+              onColorModeChange={onColorModeChange}
+              colorFirstPageCount={colorFirstPageCount}
+              onColorFirstPageCountChange={onColorFirstPageCountChange}
+            />
+
             {/* Pipeline Template */}
-            <div className='flex flex-col gap-1'>
-              <label
-                htmlFor='create-series-pipeline-template'
-                className='font-semibold text-studio-ink-muted'
-              >
-                {t('workspace.seriesModals.pipelineLabel')}
-              </label>
-              <select
-                id='create-series-pipeline-template'
-                value={templateId}
-                onChange={(e) => onTemplateIdChange(e.target.value)}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs'
-              >
-                <option value=''>{t('workspace.seriesModals.pipelineDefault')}</option>
-                {pipelineTemplates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name} {tpl.isDefault ? t('workspace.seriesModals.systemTemplateTag') : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {!aiImageEnabled && (
+              <div className='flex flex-col gap-1'>
+                <label
+                  htmlFor='create-series-pipeline-template'
+                  className='font-semibold text-studio-ink-muted'
+                >
+                  {t('workspace.seriesModals.pipelineLabel')}
+                </label>
+                <select
+                  id='create-series-pipeline-template'
+                  value={templateId}
+                  onChange={(e) => onTemplateIdChange(e.target.value)}
+                  className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs'
+                >
+                  <option value=''>{t('workspace.seriesModals.pipelineDefault')}</option>
+                  {pipelineTemplates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name}{' '}
+                      {tpl.isDefault ? t('workspace.seriesModals.systemTemplateTag') : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Synopsis */}
             <div className='flex flex-col gap-1'>
@@ -255,7 +366,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                 value={synopsis}
                 onChange={(e) => onSynopsisChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.synopsisPlaceholder')}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs resize-none'
+                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs resize-none'
               />
             </div>
           </div>
@@ -328,11 +439,88 @@ export interface EditSeriesModalProps {
   isCompleted: boolean;
   onCompletedChange: (v: boolean) => void;
   originalLanguage?: string;
-  onOriginalLanguageChange?: (v: string) => void;
   releaseLanguages?: string[];
   onReleaseLanguagesChange?: (v: string[]) => void;
+  /** TASK-36: kiểu màu; không truyền onColorModeChange thì ẩn phần chọn màu. */
+  colorMode?: SeriesColorMode;
+  onColorModeChange?: (v: SeriesColorMode) => void;
+  colorFirstPageCount?: number;
+  onColorFirstPageCountChange?: (v: number) => void;
   updating: boolean;
 }
+
+/** BR-34, TASK-56.3: ngôn ngữ gốc cố định, ngôn ngữ phát hành lấy từ danh mục ngôn ngữ của BE. */
+const SeriesLanguagesSection: React.FC<
+  Pick<EditSeriesModalProps, 'originalLanguage' | 'releaseLanguages' | 'onReleaseLanguagesChange'>
+> = ({ originalLanguage, releaseLanguages, onReleaseLanguagesChange }) => {
+  const { t, lang } = useTranslation();
+  const languagesQuery = useContentLanguages();
+  const original = languagesQuery.data?.find(
+    (l) => l.code === (originalLanguage || 'vi').toLowerCase(),
+  );
+  return (
+    <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2.5'>
+      <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
+        <Globe className='w-4 h-4 text-studio-accent' />
+        <span>{t('workspace.seriesModals.multilingualHeading')}</span>
+      </div>
+
+      <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+        <div>
+          <label className='block font-semibold text-studio-ink mb-1'>
+            {t('workspace.seriesModals.originalLangLabel')}
+          </label>
+          <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
+            {original ? contentLanguageLabel(original, lang) : (originalLanguage || 'vi').toUpperCase()}
+          </p>
+        </div>
+
+        <div>
+          <label className='block font-semibold text-studio-ink mb-1'>
+            {t('workspace.seriesModals.releaseLangsLabel')}
+          </label>
+          <div className='flex flex-wrap gap-2 pt-1'>
+            {(languagesQuery.data ?? []).map((language) => {
+              const { code } = language;
+              const isOrig = (originalLanguage || 'vi').toLowerCase() === code;
+              const isChecked = isOrig || (releaseLanguages || []).includes(code);
+              return (
+                <label
+                  key={code}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                    isChecked
+                      ? 'bg-studio-accent-soft border-studio-accent-border text-orange-900 font-semibold'
+                      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
+                  }`}
+                >
+                  <input
+                    type='checkbox'
+                    disabled={isOrig}
+                    checked={isChecked}
+                    onChange={(e) => {
+                      if (isOrig) return;
+                      const current = releaseLanguages || [];
+                      if (e.target.checked) {
+                        onReleaseLanguagesChange?.([...current, code]);
+                      } else {
+                        onReleaseLanguagesChange?.(current.filter((c) => c !== code));
+                      }
+                    }}
+                    className='w-3.5 h-3.5 accent-[#F97316]'
+                  />
+                  <span>
+                    {contentLanguageLabel(language, lang)}
+                    {isOrig ? t('workspace.seriesModals.originalTag') : ''}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   series,
@@ -355,12 +543,15 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   isCompleted,
   onCompletedChange,
   originalLanguage,
-  onOriginalLanguageChange,
   releaseLanguages,
   onReleaseLanguagesChange,
+  colorMode,
+  onColorModeChange,
+  colorFirstPageCount = 4,
+  onColorFirstPageCountChange,
   updating,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   if (!series) return null;
 
   return (
@@ -400,7 +591,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               type='text'
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
-              className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               required
             />
           </div>
@@ -414,7 +605,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               value={synopsis}
               onChange={(e) => onSynopsisChange(e.target.value)}
               placeholder={t('workspace.seriesModals.editSynopsisPlaceholder')}
-              className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
             />
           </div>
 
@@ -432,11 +623,8 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               value={storyArc}
               onChange={(e) => onStoryArcChange(e.target.value)}
               placeholder={t('workspace.seriesModals.storyArcPlaceholder')}
-              className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
             />
-            <p className='text-xs text-studio-ink-subtle mt-1'>
-              {t('workspace.seriesModals.storyArcHint')}
-            </p>
           </div>
 
           <div className='grid grid-cols-2 gap-3'>
@@ -447,13 +635,23 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               <select
                 value={genre}
                 onChange={(e) => onGenreChange(e.target.value)}
-                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
-                <option value='Action / Sci-Fi'>Action / Sci-Fi</option>
-                <option value='Fantasy / Isekai'>Fantasy / Isekai</option>
-                <option value='Mystery / Detective'>Mystery / Detective</option>
-                <option value='Horror / Supernatural'>Horror / Supernatural</option>
-                <option value='Slice of Life / Drama'>Slice of Life / Drama</option>
+                <option value='Action / Sci-Fi'>
+                  {t('workspace.seriesModals.genreAction')}
+                </option>
+                <option value='Fantasy / Isekai'>
+                  {t('workspace.seriesModals.genreFantasy')}
+                </option>
+                <option value='Mystery / Detective'>
+                  {t('workspace.seriesModals.genreMystery')}
+                </option>
+                <option value='Horror / Supernatural'>
+                  {t('workspace.seriesModals.genreHorror')}
+                </option>
+                <option value='Slice of Life / Drama'>
+                  {t('workspace.seriesModals.genreSliceOfLife')}
+                </option>
               </select>
             </div>
 
@@ -464,11 +662,17 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               <select
                 value={format}
                 onChange={(e) => onFormatChange(e.target.value)}
-                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
-                <option value='Manga (B&W Standard)'>Manga (B&W Standard)</option>
-                <option value='Webtoon (Vertical Scroll)'>Webtoon (Vertical Scroll)</option>
-                <option value='Comic (Color Format)'>Comic (Color Format)</option>
+                <option value='Manga (B&W Standard)'>
+                  {t('workspace.seriesModals.editFormatManga')}
+                </option>
+                <option value='Webtoon (Vertical Scroll)'>
+                  {t('workspace.seriesModals.editFormatWebtoon')}
+                </option>
+                <option value='Comic (Color Format)'>
+                  {t('workspace.seriesModals.editFormatComic')}
+                </option>
               </select>
             </div>
           </div>
@@ -481,7 +685,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               <select
                 value={direction}
                 onChange={(e) => onDirectionChange(parseInt(e.target.value, 10))}
-                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
                 <option value={1}>{t('workspace.seriesModals.dirRtl')}</option>
                 <option value={0}>{t('workspace.seriesModals.dirLtr')}</option>
@@ -498,7 +702,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 value={schedule}
                 onChange={(e) => onScheduleChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.schedulePlaceholder')}
-                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               />
             </div>
 
@@ -511,83 +715,25 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 data-testid='edit-series-completed'
               />
               {t('workspace.seriesModals.completedLabel')}
-              <span className='font-normal text-xs text-studio-ink-subtle'>
-                {t('workspace.seriesModals.completedHint')}
-              </span>
             </label>
           </div>
 
-          {/* Cấu hình ngôn ngữ Series (BR-34: Multilingual Lettering) */}
-          <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2.5'>
-            <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
-              <Globe className='w-4 h-4 text-studio-accent' />
-              <span>{t('workspace.seriesModals.multilingualHeading')}</span>
-            </div>
+          {colorMode && onColorModeChange && onColorFirstPageCountChange && (
+            <SeriesColorModeField
+              idPrefix='edit-series'
+              colorMode={colorMode}
+              onColorModeChange={onColorModeChange}
+              colorFirstPageCount={colorFirstPageCount}
+              onColorFirstPageCountChange={onColorFirstPageCountChange}
+              hint={t('workspace.seriesModals.colorEditHint')}
+            />
+          )}
 
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-              <div>
-                <label className='block font-semibold text-studio-ink mb-1'>
-                  {t('workspace.seriesModals.originalLangLabel')}
-                </label>
-                <select
-                  value={originalLanguage || 'vi'}
-                  onChange={(e) => {
-                    const newOrig = e.target.value;
-                    onOriginalLanguageChange?.(newOrig);
-                    if (releaseLanguages && !releaseLanguages.includes(newOrig)) {
-                      onReleaseLanguagesChange?.([...releaseLanguages, newOrig]);
-                    }
-                  }}
-                  className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
-                >
-                  <option value='vi'>{t('workspace.seriesModals.langVi')}</option>
-                  <option value='en'>English (EN)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className='block font-semibold text-studio-ink mb-1'>
-                  {t('workspace.seriesModals.releaseLangsLabel')}
-                </label>
-                <div className='flex flex-wrap gap-2 pt-1'>
-                  {['vi', 'en'].map((code) => {
-                    const isOrig = (originalLanguage || 'vi').toLowerCase() === code;
-                    const isChecked = isOrig || (releaseLanguages || ['vi', 'en']).includes(code);
-                    return (
-                      <label
-                        key={code}
-                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                          isChecked
-                            ? 'bg-studio-accent-soft border-studio-accent-border text-orange-900 font-semibold'
-                            : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
-                        }`}
-                      >
-                        <input
-                          type='checkbox'
-                          disabled={isOrig}
-                          checked={isChecked}
-                          onChange={(e) => {
-                            if (isOrig) return;
-                            const current = releaseLanguages || ['vi', 'en'];
-                            if (e.target.checked) {
-                              onReleaseLanguagesChange?.([...current, code]);
-                            } else {
-                              onReleaseLanguagesChange?.(current.filter((c) => c !== code));
-                            }
-                          }}
-                          className='w-3.5 h-3.5 accent-[#F97316]'
-                        />
-                        <span>
-                          {code.toUpperCase()}
-                          {isOrig ? t('workspace.seriesModals.originalTag') : ''}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
+          <SeriesLanguagesSection
+            originalLanguage={originalLanguage}
+            releaseLanguages={releaseLanguages}
+            onReleaseLanguagesChange={onReleaseLanguagesChange}
+          />
         </form>
       </div>
     </Modal>

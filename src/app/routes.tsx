@@ -13,7 +13,7 @@ import { User } from 'firebase/auth';
 import { AppShell } from './AppShell';
 import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { RequireWorkspaceRole } from './RequireWorkspaceRole';
-import { resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
+import { isAdminRole, resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
 import { ByRole, CanonicalBibleParams, LegacyRedirect, StudioAdminGate } from './legacyRedirects';
 import {
   fromChapterManagement,
@@ -47,8 +47,6 @@ import {
   buildWorkspacePath,
 } from './routePaths';
 import { AuthLayout } from '@/roles/guest/views/AuthLayout';
-import { LoginPage } from '@/roles/guest/views/LoginPage';
-import { RegisterPage } from '@/roles/guest/views/RegisterPage';
 import { useTranslation } from '@/lib/i18n';
 import { Alert, Button } from '@/shared/ui';
 
@@ -111,11 +109,12 @@ const WriterFeedbackOnly: React.FC<RouteRoleProps & { children: React.ReactNode 
 
 /** `S`: Tổng quan studio của mọi vai; `?tab=` cũ và Letterer được chuyển 1 bước sang trang riêng. */
 const StudioHome: React.FC<
-  RouteRoleProps & { currentUserId?: string; currentUserName?: string }
-> = ({ currentUserId, currentUserName, ...roleProps }) => {
+  RouteRoleProps & { currentUserId?: string; currentUserName?: string; isStudioMember: boolean }
+> = ({ currentUserId, currentUserName, isStudioMember, ...roleProps }) => {
   const role = useEffectiveRole(roleProps);
   const [searchParams] = useSearchParams();
   if (roleProps.roleResolved === false) return <RouteFallback />;
+  if (role === 'USER' && !isStudioMember) return <Navigate to='/workspaces' replace />;
   if (needsStudioHomeRedirect(role, searchParams)) {
     return <LegacyRedirect {...roleProps} resolve={toStudioHome} />;
   }
@@ -455,11 +454,6 @@ const ScriptChapterSelectionView = lazy(() =>
     default: m.default || m.ScriptChapterSelectionView,
   })),
 );
-const LettererChapterSelectionView = lazy(() =>
-  import('@/roles/letterer/views/LettererChapterSelectionView').then((m) => ({
-    default: m.LettererChapterSelectionView,
-  })),
-);
 const ContributorChapterFrame = lazy(() =>
   import('@/shared/features/production/ContributorChapterFrame').then((m) => ({
     default: m.ContributorChapterFrame,
@@ -472,7 +466,6 @@ import {
   MangaProject,
   StudioMember,
   BibleEntity,
-  getRoleFromToken,
 } from '@/types';
 
 /** Lazy route chunks: keeps Konva/editor code out of the Landing/Login bundle. */
@@ -512,22 +505,16 @@ export const ReaderGate = ({
 };
 
 export const AdminRoute = ({
-  activeRoles,
   currentRole,
+  sessionRoleResolved = true,
   children,
 }: {
-  activeRoles?: any[];
-  currentRole?: any;
+  currentRole?: SystemRole;
+  sessionRoleResolved?: boolean;
   children: React.ReactNode;
 }) => {
-  const verifiedRole = getRoleFromToken();
-  const storedRole = typeof window !== 'undefined' ? localStorage.getItem('userRole') : null;
-  const isAdmin =
-    verifiedRole === 'ADMINISTRATOR' ||
-    currentRole === 'ADMINISTRATOR' ||
-    storedRole === 'ADMINISTRATOR';
-
-  if (!isAdmin) {
+  if (!sessionRoleResolved) return <RouteFallback />;
+  if (!isAdminRole(currentRole)) {
     return <Navigate to='/workspaces' replace />;
   }
   return <>{children}</>;
@@ -548,6 +535,7 @@ export interface AppRoutesProps {
   } | null;
   firebaseUser: User | null;
   currentRole: SystemRole;
+  sessionRoleResolved?: boolean;
   currentWorkspaceRole: WorkspaceRole | null;
   activeProjectRoles: string[];
   /** Vai studio/series của URL hiện tại đã được Backend xác nhận (mặc định `true`). */
@@ -606,6 +594,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   currentWorkspaceRole,
   activeProjectRoles,
   roleResolved = true,
+  sessionRoleResolved = true,
   verifiedSeriesRole,
   seriesUnavailable,
   activeWorkspace,
@@ -645,7 +634,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     activeProjectRoles,
     currentRole,
   );
-  // Thành viên thường của studio chưa có vai studio; vai suy ra sẽ rơi về PRODUCER nên phải nhận diện riêng.
+  // Thành viên studio chưa có vai chuyên môn vẫn được xem tổng quan và bảng việc chung.
   const studioIdInPath = /^\/workspaces\/([^/]+)/.exec(location.pathname)?.[1];
   const isPlainStudioMember =
     !!studioIdInPath &&
@@ -721,9 +710,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           path='/login'
           element={
             !isAuthenticated ? (
-              <AuthLayout mode='login'>
-                <LoginPage onLoginSuccess={(res) => onApiLoginSuccess?.(res)} />
-              </AuthLayout>
+              <AuthLayout
+                mode='login'
+                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
+                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+              />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
             )
@@ -734,9 +725,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           path='/register'
           element={
             !isAuthenticated ? (
-              <AuthLayout mode='register'>
-                <RegisterPage onRegisterSuccess={(res) => onRegisterSuccess?.(res)} />
-              </AuthLayout>
+              <AuthLayout
+                mode='register'
+                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
+                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+              />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
             )
@@ -938,6 +931,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   element={
                     <StudioHome
                       {...rp}
+                      isStudioMember={isPlainStudioMember}
                       currentUserId={currentUserInfo?.id}
                       currentUserName={currentUserInfo?.name}
                     />
@@ -1311,10 +1305,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                           ARTIST: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
                           LETTERER: <LegacyRedirect {...rp} resolve={toContributorChapter()} />,
                         }}
-                        fallback={guard(
-                          ['EDITOR'],
-                          <LettererChapterSelectionView onShowToast={showToast} />,
-                        )}
+                        fallback={<LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />}
                       />
                     }
                   />
@@ -1427,17 +1418,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     element={<LegacyRedirect {...rp} resolve={fromChapterReader} />}
                   />
                   <Route
-                    path='review/:taskId'
-                    element={guard(
-                      ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
-                      <ReviewView
-                        currentUserId={currentUserInfo?.id}
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />,
-                    )}
-                  />
-                  <Route
                     path='chapters/:chapterId/review'
                     element={guard(
                       ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER', 'ADMINISTRATOR'],
@@ -1487,7 +1467,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             <Route
               path='admin'
               element={
-                <AdminRoute activeRoles={activeProjectRoles} currentRole={currentRole}>
+                <AdminRoute currentRole={currentRole} sessionRoleResolved={sessionRoleResolved}>
                   <AdminDashboard />
                 </AdminRoute>
               }
@@ -1543,11 +1523,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               path='workspaces/:workspaceId/series/:seriesId'
               element={<StudioAdminGate {...rp} />}
             >
-              {/* Artist Desk routes: ARTIST, LETTERER, EDITOR */}
+              {/* Artist Desk and legacy links for Letterer */}
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['ARTIST', 'LETTERER', 'EDITOR']}
+                    allowedRoles={['ARTIST', 'LETTERER']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}

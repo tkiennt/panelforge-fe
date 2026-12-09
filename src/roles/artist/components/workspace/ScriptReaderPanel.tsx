@@ -2,7 +2,7 @@ import React from 'react';
 import { BookOpen, Sparkles, Layers } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ScriptLineItem } from './workspace.types';
-import { Spinner } from '@/shared/ui';
+import { Button, Spinner } from '@/shared/ui';
 
 interface ScriptReaderPanelProps {
   pageNumber: number;
@@ -160,25 +160,17 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
 
       {/* 3. Bottom Interactive Sync Action */}
       <div className='p-3 border-t border-studio-line-soft bg-[#F5F2EB]/80 shrink-0'>
-        <button
-          type='button'
+        <Button
+          size='sm'
+          className='w-full rounded-lg'
           data-testid='auto-sync-script-dialogue-btn'
           onClick={onAutoSync}
-          disabled={isSyncing || lines.length === 0}
-          className='w-full py-2 px-3 bg-studio-paper-pure hover:bg-studio-accent-soft/60 active:bg-orange-100/80 border border-studio-line hover:border-orange-400 text-studio-ink hover:text-orange-700 font-semibold text-xs rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed'
+          disabled={lines.length === 0}
+          loading={isSyncing}
+          leadingIcon={<Sparkles className='text-orange-600' />}
         >
-          {isSyncing ? (
-            <>
-              <Spinner size='sm' tone='brand' />
-              <span>{t('scriptReaderPanel.syncing')}</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className='w-3.5 h-3.5 text-orange-600' />
-              <span>{t('scriptReaderPanel.autoSync')}</span>
-            </>
-          )}
-        </button>
+          {isSyncing ? t('scriptReaderPanel.syncing') : t('scriptReaderPanel.autoSync')}
+        </Button>
       </div>
     </aside>
   );

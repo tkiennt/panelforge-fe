@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import {
   getStatusBgClass,
   type DashboardTone,
@@ -27,6 +28,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
   { items, formatValue, className, ...props },
   ref,
 ) {
+  const { t } = useTranslation('common');
   if (!items || items.length === 0) {
     return (
       <div
@@ -34,7 +36,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
         className={cn('text-xs text-studio-ink-subtle py-3 text-center', className)}
         {...props}
       >
-        Chưa có dữ liệu
+        {t('charts.noData')}
       </div>
     );
   }

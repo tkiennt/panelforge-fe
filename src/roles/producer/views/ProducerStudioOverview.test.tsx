@@ -301,7 +301,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
     });
   });
 
-  it('không có khối doanh thu hoặc biểu đồ tuần', async () => {
+  it('không có biểu đồ tuần; số liệu doanh thu chỉ nằm trong tab của bảng điều khiển', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChaptersSer1 as any);
 
     renderView();
@@ -311,7 +311,9 @@ describe('ProducerStudioOverview.test.tsx', () => {
     });
 
     expect(screen.queryByText(/Trang hoàn thành theo tuần/i)).toBeNull();
-    expect(screen.queryByText(/Doanh thu/i)).toBeNull();
+    expect(screen.getByTestId('panel-studio-dashboard')).toBeInTheDocument();
+    // Doanh thu chưa tải cho tới khi Producer mở tab "Lượt mua & doanh thu".
+    expect(screen.queryByTestId('dashboard-sales-totals')).toBeNull();
   });
 
   it('bấm menu thẻ không điều hướng', async () => {

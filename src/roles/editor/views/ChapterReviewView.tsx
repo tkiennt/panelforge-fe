@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -30,6 +31,9 @@ import {
   Maximize2,
   Trash2,
   Lock,
+  Flag,
+  Lightbulb,
+  MessageSquare,
 } from 'lucide-react';
 import { pageService, type PageDto } from '@/services/page.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
@@ -58,7 +62,7 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
-import { Alert, Badge, Button, EmptyState, Modal, PageHeader, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, CountChip, EmptyState, Modal, PageHeader, Spinner } from '@/shared/ui';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
 import {
@@ -263,9 +267,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   );
 
   // Load Main Data
-  const loadChapterData = useCallback(async () => {
-    setLoading(true);
-    setBackendBlockError(null);
+  const loadChapterData = useCallback(async (background = false) => {
+    if (!background) {
+      setLoading(true);
+      setBackendBlockError(null);
+    }
     try {
       const gridPromise: Promise<TaskGridDto | null> =
         typeof assignmentService.getTaskGrid === 'function'
@@ -310,9 +316,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
       const sortedPages = [...pagesRes].sort((a, b) => a.pageNumber - b.pageNumber);
       setPages(sortedPages);
-      if (sortedPages.length > 0) {
-        setSelectedPageId((prev) => (prev ? prev : sortedPages[0].id));
-      }
+      setSelectedPageId((prev) =>
+        sortedPages.some((page) => page.id === prev) ? prev : (sortedPages[0]?.id ?? ''),
+      );
 
       // Load panels for all pages to support progress summary and unfinished warning
       const panelsResults = await Promise.all(
@@ -472,7 +478,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         extractError(err, t('chapterReview.toast.loadErrorDesc')),
       );
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   }, [
     chapterId,
@@ -484,6 +490,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     toast,
     t,
   ]);
+
+  useChapterLiveUpdates(chapterId, () => {
+    compositeSessionCache.clear();
+    void loadChapterData(true);
+  });
 
   useEffect(() => {
     // Clear in-memory composite cache on initial review mount to ensure fresh render
@@ -1465,7 +1476,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   if (loading) {
     return (
-      <div className='w-full h-full flex flex-col items-center justify-center bg-studio-paper-warm gap-3'>
+      <div className='w-full h-full flex flex-col items-center justify-center bg-studio-canvas gap-3'>
         <Spinner size='xl' tone='current' className='mx-auto flex w-fit text-studio-ink' />
         <span className='text-xs font-semibold text-studio-ink-muted'>
           {t('chapterReview.loadingGate2')}
@@ -1592,8 +1603,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         <div className='flex items-center gap-3 shrink-0'>
           {/* 3-Step Stepper in Header */}
           <div className='hidden 2xl:flex items-center gap-1.5 px-3 py-1 bg-head-wash border border-head-line rounded-full text-xs font-semibold shrink-0'>
-            <span className='px-2 py-0.5 rounded-full bg-stone-900 text-white flex items-center gap-1'>
-              <span>1</span>
+            <span className='inline-flex items-center gap-1 text-studio-ink'>
+              <span className='w-5 h-5 rounded-full bg-stone-900 text-white inline-flex items-center justify-center text-xs'>
+                1
+              </span>
               <span>{t('chapterReview.stepper.editor')}</span>
             </span>
             <span className='text-studio-ink-faint'>→</span>
@@ -1627,15 +1640,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <span className='hidden xl:inline'>
                 {t('chapterReview.redrawRequestsBtn', { count: totalOpenCrs })}
               </span>
-              <span
-                className={`xl:hidden px-1.5 py-0.5 rounded-full text-xs font-bold leading-none ${
-                  totalOpenCrs > 0
-                    ? 'bg-rose-100 text-rose-700'
-                    : 'bg-studio-hover text-studio-ink-muted'
-                }`}
-              >
+              <CountChip className='xl:hidden leading-none'>
                 {totalOpenCrs}
-              </span>
+              </CountChip>
             </button>
 
             {effectiveWsId && seriesId && chapterId && (
@@ -1675,9 +1682,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <span className='hidden xl:inline'>
                 {t('chapterReview.historyCount', { count: submissions.length })}
               </span>
-              <span className='xl:hidden px-1.5 py-0.5 rounded-full text-xs font-semibold bg-studio-hover text-studio-ink-muted leading-none'>
+              <CountChip className='xl:hidden leading-none'>
                 {submissions.length}
-              </span>
+              </CountChip>
             </button>
 
             {isGridMode &&
@@ -1851,13 +1858,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               panel: pNum,
                             })}
                           </span>
-                          {pCrs.length > 0 ? (
-                            <Badge tone='danger' size='sm'>
+                          {pCrs.length > 0 && (
+                            <Badge tone='danger' size='sm' icon={<Flag aria-hidden='true' />}>
                               {t('chapterReview.panelOpenCrs', { count: pCrs.length })}
-                            </Badge>
-                          ) : (
-                            <Badge tone='success' size='sm'>
-                              {t('chapterReview.panelMatched')}
                             </Badge>
                           )}
                         </div>
@@ -2068,8 +2071,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </div>
 
               {drawingHint && (
-                <span className='px-2.5 py-1 rounded bg-amber-500 text-white text-xs font-bold animate-pulse shadow-md'>
-                  💡 {drawingHint}
+                <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500 text-white text-xs font-bold animate-pulse shadow-md'>
+                  <Lightbulb className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
+                  <span>{drawingHint}</span>
                 </span>
               )}
             </div>
@@ -2269,9 +2273,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
             >
               <span>{t('chapterReview.changeRequests', 'Yêu cầu sửa')}</span>
               {changeRequests.filter((c) => String(c.status) === 'Open').length > 0 && (
-                <span className='px-1.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700'>
+                <CountChip>
                   {changeRequests.filter((c) => String(c.status) === 'Open').length}
-                </span>
+                </CountChip>
               )}
             </button>
             <button
@@ -2285,7 +2289,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
             >
               <CheckSquare className='w-3.5 h-3.5 text-studio-accent-text' />
               <span>{t('chapterReview.checklist', 'Checklist')}</span>
-              <span className='px-1.5 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-hover text-studio-ink-muted'>
+              <span className='text-xs font-mono font-semibold text-studio-ink-muted'>
                 {Object.values(checklist).filter(Boolean).length}/5
               </span>
             </button>
@@ -2301,9 +2305,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
               <span>{t('chapterReview.consistency', 'Nhất quán')}</span>
               {findings.length > 0 && (
-                <span className='px-1.5 py-0.5 rounded-full text-xs font-mono font-bold bg-studio-hover text-studio-ink-muted'>
+                <CountChip className='font-mono'>
                   {findings.length}
-                </span>
+                </CountChip>
               )}
             </button>
           </div>
@@ -2376,7 +2380,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 {st?.name || 'Stage'}
                               </div>
                               <div className='text-xs text-studio-ink-subtle truncate'>
-                                👤 {assigneeLabel}
+                                {assigneeLabel}
                               </div>
                             </div>
                             <div className='flex items-center gap-1.5 flex-wrap'>
@@ -2413,7 +2417,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             >
                               {reworkDisplay.kind === 'reopen' ? (
                                 <>
-                                  🔄{' '}
+                                  <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                                   <span className='font-semibold'>
                                     {t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')}
                                   </span>{' '}
@@ -2421,7 +2425,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 </>
                               ) : (
                                 <>
-                                  💬{' '}
+                                  <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                                   <span className='font-semibold'>
                                     {t('chapterReview.gate2GridLastComment')}:
                                   </span>{' '}
@@ -2814,10 +2818,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               return (
                                 <div
                                   key={cr.id}
-                                  className={`p-3 rounded-xl border bg-studio-paper-pure space-y-2 text-xs transition-all ${
+                                  className={`p-3 rounded-xl border bg-studio-raised space-y-2 text-xs transition-all ${
+                                    isOp ? 'border-t-[3px] border-t-rose-500 ' : ''
+                                  }${
                                     highlightedCrId === cr.id
                                       ? 'ring-2 ring-amber-400'
-                                      : 'border-studio-line-soft'
+                                      : 'border-studio-line-card'
                                   }`}
                                 >
                                   <div className='flex items-center justify-between gap-1'>
@@ -3032,7 +3038,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         <div
                           key={f.id}
                           data-panel-id={f.panelId ?? undefined}
-                          className='p-3 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-2 text-xs'
+                          className={`p-3 rounded-xl border border-studio-line-card bg-studio-raised space-y-2 text-xs ${
+                            String(f.status) === 'Open' && String(f.severity) === 'Blocking'
+                              ? 'border-t-[3px] border-t-rose-500'
+                              : String(f.status) === 'Open' && String(f.severity) === 'Warning'
+                                ? 'border-t-[3px] border-t-amber-500'
+                                : ''
+                          }`}
                         >
                           <div className='flex items-center justify-between gap-2'>
                             <span

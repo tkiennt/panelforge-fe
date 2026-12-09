@@ -69,7 +69,8 @@ export interface UsageMeter {
 }
 
 export type TranslationMeterType = 'TranslationCharacters' | 'TranslationTokens';
-export type TranslationProvider = 'Azure' | 'Gemini' | 'OpenAI';
+/** Spec Q50: dịch chỉ qua Gemini/OpenAI của tuyến Dịch (bỏ Azure). */
+export type TranslationProvider = 'Gemini' | 'OpenAI';
 
 export interface TranslationMeterDto {
   used: number;

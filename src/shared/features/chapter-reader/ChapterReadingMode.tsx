@@ -113,7 +113,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex flex-col bg-stone-950/95'
+      className='fixed inset-x-0 inset-y-0 z-50 flex flex-col bg-stone-950/95'
       role='dialog'
       aria-modal='true'
       aria-label={t('readerView.readingModeTitle')}

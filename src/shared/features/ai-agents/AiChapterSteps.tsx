@@ -10,20 +10,39 @@ import type {
 
 export type AiStepStatus = 'done' | 'current' | 'todo' | 'attention';
 
-export const AI_CHAPTER_STEPS = ['images', 'text', 'translate', 'submit', 'review'] as const;
+export const AI_CHAPTER_STEPS = [
+  'script',
+  'images',
+  'text',
+  'translate',
+  'submit',
+  'review',
+] as const;
 export type AiChapterStep = (typeof AI_CHAPTER_STEPS)[number];
 
 /**
- * Plan 19 §6.4: một chương ảnh AI đi qua các bước chốt ảnh → lớp chữ → (dịch) → nộp → Producer duyệt. Lớp chữ và bản dịch do server
+ * Plan 19 §6.4: một chương ảnh AI đi qua các bước kịch bản → chốt ảnh → lớp chữ → (dịch) → nộp → Producer duyệt. Lớp chữ và bản dịch do server
  * kiểm khi nộp, nên khi đủ ảnh thì các bước Lớp chữ, Dịch và Nộp cùng mở. Bước Dịch chỉ hiện khi Producer đã mở bản dịch (§6.7).
  */
 export const aiChapterStepStatuses = (
   state: AiChapterSubmissionState | undefined,
   pages: AiPageReviewStateDto[],
+  chapterStarted = true,
 ): Record<AiChapterStep, AiStepStatus> => {
+  if (!chapterStarted) {
+    return {
+      script: 'current',
+      images: 'todo',
+      text: 'todo',
+      translate: 'todo',
+      submit: 'todo',
+      review: 'todo',
+    };
+  }
   if (state === 'Submitted' || state === 'Returned') {
     const allApproved = pages.length > 0 && pages.every((p) => p.state === 'Approved');
     return {
+      script: 'done',
       images: 'done',
       text: 'done',
       translate: 'done',
@@ -36,6 +55,7 @@ export const aiChapterStepStatuses = (
   const anyReturned = pages.some((p) => p.state === 'ChangesRequested');
   if (!imagesDone)
     return {
+      script: 'done',
       images: anyReturned ? 'attention' : 'current',
       text: 'todo',
       translate: 'todo',
@@ -43,6 +63,7 @@ export const aiChapterStepStatuses = (
       review: 'todo',
     };
   return {
+    script: 'done',
     images: 'done',
     text: 'current',
     translate: 'current',

@@ -16,7 +16,7 @@ import {
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
-import { Drawer, Spinner } from '@/shared/ui';
+import { Badge, Drawer, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface BibleReferenceDrawerProps {
@@ -326,7 +326,8 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                     {/* Visual Reference Image */}
                     <div className='relative w-full h-52 bg-stone-950 overflow-hidden flex items-center justify-center border-b border-studio-line-soft'>
                       {entry.referenceImageUrl ? (
-                        <div
+                        <button
+                          type='button'
                           className='w-full h-full relative cursor-pointer group'
                           onClick={() =>
                             setSelectedImageModal({
@@ -341,11 +342,11 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                             alt={entry.name}
                             className='w-full h-full object-contain group-hover:scale-102 transition-transform duration-200'
                           />
-                          <div className='absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1.5 backdrop-blur-[1px]'>
+                          <div className='absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1.5'>
                             <Eye className='w-4 h-4' />
                             <span>{t('bibleDrawer.zoomOverlayLabel')}</span>
                           </div>
-                        </div>
+                        </button>
                       ) : (
                         <div className='w-full h-full flex flex-col items-center justify-center bg-stone-950 text-stone-500 p-4 text-center'>
                           <BookOpen className='w-8 h-8 mb-1.5 opacity-40' />
@@ -357,12 +358,11 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
 
                       {/* Canon Locked Badge */}
                       <div className='absolute top-2.5 left-2.5 flex items-center gap-1.5'>
-                        <span className='px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1 shadow-xs'>
-                          <Lock className='w-3 h-3' />
-                          CANON LOCKED
-                        </span>
+                        <Badge tone='warning' size='sm' appearance='solid' icon={<Lock aria-hidden='true' />}>
+                          {t('bibleDrawer.canonLocked', 'Đã khóa chuẩn')}
+                        </Badge>
                         {entry.code && (
-                          <span className='px-2 py-0.5 rounded-full bg-black/80 backdrop-blur-xs text-white text-xs font-mono'>
+                          <span className='px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-white text-xs font-mono'>
                             {entry.code}
                           </span>
                         )}

@@ -15,8 +15,8 @@ interface AuthGateModalProps {
   action: PendingAction | null;
   initialMode?: AuthGateMode;
   onClose: () => void;
-  onLoginSuccess: (response: AuthResponse) => void;
-  onRegisterSuccess: (response: AuthResponse) => void;
+  onLoginSuccess?: (response: AuthResponse) => void;
+  onRegisterSuccess?: (response: AuthResponse) => void;
 }
 
 const CONTEXT: Record<PendingAction['type'], { key: string; Icon: typeof Library }> = {

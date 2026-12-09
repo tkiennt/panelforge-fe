@@ -238,7 +238,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                         <td className='text-right tabular-nums'>{num(l.stats.purchases)}</td>
                         <td className='text-right tabular-nums'>
                           {l.stats.ratingCount
-                            ? `${l.stats.ratingAverage.toFixed(1)}★ (${l.stats.ratingCount})`
+                            ? `${l.stats.ratingAverage.toFixed(1)} (${l.stats.ratingCount})`
                             : '—'}
                         </td>
                         <td className='text-right tabular-nums font-medium'>

@@ -73,7 +73,7 @@ describe('StageStackBar & StageLegend', () => {
     );
 
     expect(screen.getByText('Chưa có việc')).toBeDefined();
-    expect(screen.getByText('-')).toBeDefined();
+    expect(screen.queryByText('-')).toBeNull();
   });
 
   it('omits segments with 0 count while preserving order', () => {

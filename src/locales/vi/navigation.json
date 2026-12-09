@@ -2,7 +2,7 @@
   "roles": {
     "producer": "Điều phối",
     "writer": "Biên kịch",
-    "artist": "Họa sĩ",
+    "artist": "Hoạ sĩ",
     "letterer": "Thoại & chữ",
     "editor": "Biên tập",
     "publisher": "Phát hành",
@@ -61,7 +61,7 @@
     "review": "Kiểm duyệt",
     "bible": "Series Bible",
     "readSeries": "Đọc bộ truyện",
-    "publishingGate": "Cổng Duyệt Xuất Bản",
+    "publishingGate": "Cổng duyệt xuất bản",
     "exportHandoff": "Đóng gói & Handoff (B5)",
     "usersAndRoles": "Users & Roles",
     "aiQuota": "AI Provider & Quota",
@@ -85,7 +85,7 @@
     "chapterManagement": "Quản lý chương",
     "chapterProduction": "Sản xuất chương",
     "publisherManagement": "Quản lý Xuất bản",
-    "publisherDesk": "Bàn Làm Việc Publisher",
+    "publisherDesk": "Bàn làm việc Publisher",
     "progressAndTasks": "Tiến độ & Giao việc",
     "scriptAndReview": "Kịch bản & Cổng duyệt",
     "artworkReview": "Đọc duyệt tranh",
@@ -129,10 +129,10 @@
     "goToSeries": "Mở bộ truyện",
     "currentChapter": "Chương đang mở",
     "quickSearch": "Tìm kiếm nhanh hoặc mở bảng lệnh (⌘K / Ctrl+K)",
-    "publisherPortal": "PanelForge // Cổng Xuất Bản",
-    "adminPortal": "PanelForge // Cổng Quản Trị",
+    "publisherPortal": "PanelForge // Cổng xuất bản",
+    "adminPortal": "PanelForge // Cổng quản trị",
     "scriptManagement": "Quản lý Kịch bản",
-    "lettererDesk": "Bàn làm việc Chữ & Thoại",
+    "lettererDesk": "Bàn làm việc chữ & thoại",
     "switchStudio": "Chuyển đổi Studio làm việc",
     "openStudioOverview": "Mở tổng quan studio"
   },
@@ -193,11 +193,12 @@
     "scriptReadOnlyTooltip": "Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)",
     "seriesLevel": "SERIES",
     "chapterLevel": "CHƯƠNG",
-    "chapterLevelNumbered": "CHƯƠNG {number}"
+    "chapterLevelNumbered": "CHƯƠNG {number}",
+    "mainMenuAria": "Menu chính"
   },
   "focus": {
     "workspaceTitle": {
-      "artist": "Bàn vẽ họa sĩ",
+      "artist": "Bàn vẽ hoạ sĩ",
       "scriptReview": "Duyệt kịch bản",
       "script": "Biên soạn kịch bản",
       "letterer": "Chèn chữ & bóng thoại",
@@ -244,31 +245,31 @@
     "zenModeBtn": "Tập trung",
     "quickSearchTooltip": "Tìm kiếm nhanh (Ctrl+K)",
     "exitZenTooltip": "Thoát chế độ tập trung (Phím F hoặc Escape)",
-    "exitZenBtn": "Thoát toàn màn hình (F)",
-    "readChapterBtn": "Đọc demo",
+    "exitZenBtn": "Thoát (F)",
+    "readChapterBtn": "Đọc thử",
     "readChapterTooltip": "Đọc thử toàn bộ chương"
   },
   "guard": {
     "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",
     "seriesUnavailable": "Hiện không thể mở bộ truyện này.",
     "backToStudio": "Quay lại studio",
-    "forbiddenTitle": "403 - Không có quyền truy cập",
-    "forbiddenDesc": "Bạn không có quyền truy cập vào khu vực này với vai trò hiện tại ({role})."
+    "forbiddenTitle": "Không có quyền truy cập",
+    "forbiddenDesc": "Vai trò {role} không mở được trang này."
   },
   "app": {
     "openEntityDetail": "Mở chi tiết {name}",
     "noSeriesSelectedTitle": "Chưa chọn bộ truyện",
     "noSeriesSelectedDesc": "Mở một bộ truyện để xem Series Bible.",
     "sessionExpiredTitle": "Phiên đăng nhập đã hết hạn",
-    "sessionExpiredDesc": "Vui lòng đăng nhập lại để tiếp tục.",
+    "sessionExpiredDesc": "Đăng nhập lại để tiếp tục.",
     "reloginBtn": "Đăng nhập lại",
     "loggedOutTitle": "Đã đăng xuất",
     "loggedOutDesc": "Bạn đã đăng xuất khỏi PanelForge.",
     "defaultUserDisplay": "bạn",
-    "loginSuccessTitle": "Đăng nhập thành công",
-    "welcomeBack": "Chào mừng {name}!",
-    "registerSuccessTitle": "Đăng ký thành công",
-    "welcomeNew": "Chào mừng {name} đến với PanelForge!",
+    "loginSuccessTitle": "Đã đăng nhập",
+    "welcomeBack": "Chào {name}",
+    "registerSuccessTitle": "Đã đăng ký",
+    "welcomeNew": "Chào {name}, đây là PanelForge",
     "twoFactorUpdatedTitle": "Đã cập nhật bảo mật 2FA",
     "twoFactorEnabledDesc": "Xác thực 2 bước đã được bật.",
     "twoFactorDisabledDesc": "Xác thực 2 bước đã được tắt."
@@ -351,5 +352,6 @@
       "studioOverview": "Tổng quan studio",
       "allStudios": "Tất cả studio"
     }
-  }
+  },
+  "breadcrumbAria": "Đường dẫn"
 }

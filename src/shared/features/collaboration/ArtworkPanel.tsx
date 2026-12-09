@@ -28,10 +28,8 @@ import {
 } from '@/services/artwork.service';
 import {
   formatAiDownloadRefs,
-  getPendingAiDownloads,
   hasDeclinedAiDownload,
   isAiDownloadBasedArtwork,
-  subscribePendingAiDownloads,
 } from '@/services/aiImageDrafts.service';
 import { errorMessage, parseRegionBox } from './collaborationRules';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
@@ -327,7 +325,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
       aria-modal='true'
       aria-label={zoomed.alt}
       data-testid='artwork-zoom'
-      className='fixed inset-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col select-none'
+      className='fixed inset-x-0 inset-y-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col select-none'
     >
       {/* Top Header Toolbar */}
       <div
@@ -443,7 +441,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             }}
             className={
               zoomMode === 'fit'
-                ? 'max-h-[calc(100vh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded shadow-2xl'
+                ? 'max-h-[calc(100dvh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded shadow-2xl'
                 : 'w-full h-full object-contain block rounded shadow-2xl'
             }
           />
@@ -545,8 +543,6 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
 
   const [phase, setPhase] = useState<'idle' | 'hashing' | 'uploading'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [pendingAiDownloadRev, setPendingAiDownloadRev] = useState(0);
-  const [declineDownloadedAi, setDeclineDownloadedAi] = useState(false);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [openPreviewIds, setOpenPreviewIds] = useState<Record<string, boolean>>({});
   const [previewLoading, setPreviewLoading] = useState<string | null>(null);
@@ -569,23 +565,6 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
       setActiveUploadPanelId(assignedPanelId);
     }
   }, [assignedPanelId]);
-
-  useEffect(() => subscribePendingAiDownloads(() => setPendingAiDownloadRev((v) => v + 1)), []);
-
-  const pendingAiDownloads = (() => {
-    void pendingAiDownloadRev;
-    return getPendingAiDownloads({
-      pageId,
-      stageId,
-      panelId: uploadMode === 'panel' ? (assignedPanelId ?? null) : null,
-    });
-  })();
-
-  useEffect(() => {
-    if (pendingAiDownloads.length === 0) {
-      setDeclineDownloadedAi(false);
-    }
-  }, [pendingAiDownloads.length, pageId, stageId, assignedPanelId, uploadMode]);
 
   // Theo thời gian tải lên; trong cùng phạm vi (Page, Panel, Stage) thứ tự này trùng thứ tự version
   const mine = artworks
@@ -631,29 +610,15 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
       const sha256 = await computeFileSha256(file);
       setPhase('uploading');
       const effectivePanelId = scope.kind === 'panel' ? scope.panelId : undefined;
-      const result = declineDownloadedAi
-        ? await artworkService.uploadArtwork(
-            chapterId,
-            pageId,
-            file,
-            stageId,
-            sha256,
-            undefined,
-            effectivePanelId,
-            true,
-          )
-        : await artworkService.uploadArtwork(
-            chapterId,
-            pageId,
-            file,
-            stageId,
-            sha256,
-            undefined,
-            effectivePanelId,
-          );
-      if (declineDownloadedAi) {
-        setDeclineDownloadedAi(false);
-      }
+      const result = await artworkService.uploadArtwork(
+        chapterId,
+        pageId,
+        file,
+        stageId,
+        sha256,
+        undefined,
+        effectivePanelId,
+      );
       const targetPanel = panels.find((p) => p.id === effectivePanelId);
       const scopeDesc = targetPanel
         ? t('artworkPanel.scopePanelLower', { number: targetPanel.panelNumber })
@@ -1078,27 +1043,6 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
         <p className='text-xs text-amber-700'>{t('artworkPanel.missingPageHint')}</p>
       )}
 
-      {canUpload && pendingAiDownloads.length > 0 && (
-        <div
-          data-testid='artwork-panel-decline-ai-box'
-          className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-200 bg-violet-50/70 px-3 py-1.5 text-xs text-violet-950'
-        >
-          <label className='inline-flex cursor-pointer items-center gap-2 font-semibold'>
-            <input
-              type='checkbox'
-              data-testid='artwork-panel-decline-downloaded-ai'
-              checked={declineDownloadedAi}
-              onChange={(e) => setDeclineDownloadedAi(e.target.checked)}
-              className='h-3.5 w-3.5 accent-violet-600'
-            />
-            <span>{t('artworkPanel.declineDownloadedAiLabel')}</span>
-          </label>
-          <span className='text-xs text-violet-800'>
-            {t('artworkPanel.declineDownloadedAiHint')}
-          </span>
-        </div>
-      )}
-
       {error && (
         <Alert tone='danger' className='text-xs'>
           {error}
@@ -1134,7 +1078,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                 >
                   <div className='flex items-center justify-between gap-2 flex-wrap'>
                     <div className='flex items-center gap-2 flex-wrap min-w-0'>
-                      <span className='font-mono font-bold px-2 py-0.5 rounded-md bg-studio-hover text-studio-ink text-xs border border-studio-line-soft'>
+                      <span className='font-mono font-bold text-studio-ink text-xs'>
                         {t('artworkPanel.scopePanel', { number: p.panelNumber })}
                       </span>
                       <span className='text-studio-ink-subtle font-mono text-xs'>

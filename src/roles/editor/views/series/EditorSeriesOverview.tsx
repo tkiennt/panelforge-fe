@@ -26,6 +26,7 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { DataTable } from '@/shared/ui/DataTable';
+import { CountChip } from '@/shared/ui/CountChip';
 import {
   FilterChips,
   HBarList,
@@ -393,6 +394,33 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     <div className='space-y-3.5 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-series-overview'>
       <PageHeader title={series?.title ?? ''} description={subtitle} />
 
+      <NeedsYouPanel
+        items={needsYouItems}
+        isLoading={editorQueue.isLoading}
+        error={editorQueue.isError ? { onRetry: () => void editorQueue.refetch() } : null}
+        labels={{
+          title: t('production.seriesOverview.needsYou.title', 'Việc chờ bạn ở series'),
+          note: t('production.seriesOverview.needsYou.note', 'chờ lâu nhất trước'),
+          empty: t('production.seriesOverview.needsYou.empty', 'Đã xử lý hết việc của series này.'),
+          showAll: t('production.seriesOverview.needsYou.viewAll', { count: seriesQueue.length }),
+          showLess: t('production.seriesOverview.needsYou.showLess', 'Thu gọn'),
+          loadError: t(
+            'production.seriesOverview.needsYou.loadError',
+            'Không tải được hàng đợi duyệt',
+          ),
+          retry: t('production.retry', 'Thử lại'),
+        }}
+        emphasis
+        limit={5}
+        variant='compact'
+        testIds={{
+          panel: 'panel-series-needs-you',
+          empty: 'series-needs-you-empty',
+          item: (id) => `series-needs-you-item-${id}`,
+          toggle: 'series-needs-you-toggle-all',
+        }}
+      />
+
       <KpiRow>
         <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
           <KpiCard
@@ -447,32 +475,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           />
         )}
       </KpiRow>
-
-      <NeedsYouPanel
-        items={needsYouItems}
-        isLoading={editorQueue.isLoading}
-        error={editorQueue.isError ? { onRetry: () => void editorQueue.refetch() } : null}
-        labels={{
-          title: t('production.seriesOverview.needsYou.title', 'Việc chờ bạn ở series'),
-          note: t('production.seriesOverview.needsYou.note', 'chờ lâu nhất trước'),
-          empty: t('production.seriesOverview.needsYou.empty', 'Đã xử lý hết việc của series này.'),
-          showAll: t('production.seriesOverview.needsYou.viewAll', { count: seriesQueue.length }),
-          showLess: t('production.seriesOverview.needsYou.showLess', 'Thu gọn'),
-          loadError: t(
-            'production.seriesOverview.needsYou.loadError',
-            'Không tải được hàng đợi duyệt',
-          ),
-          retry: t('production.retry', 'Thử lại'),
-        }}
-        limit={5}
-        variant='compact'
-        testIds={{
-          panel: 'panel-series-needs-you',
-          empty: 'series-needs-you-empty',
-          item: (id) => `series-needs-you-item-${id}`,
-          toggle: 'series-needs-you-toggle-all',
-        }}
-      />
 
       {reviewStatsQuery.isError && (
         <Alert
@@ -749,9 +751,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     </td>
                     <td className='p-2'>
                       {waiting > 0 ? (
-                        <span className='rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-2 py-px text-xs font-semibold text-amber-800 dark:text-amber-300'>
+                        <CountChip>
                           {waiting}
-                        </span>
+                        </CountChip>
                       ) : (
                         <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
                       )}

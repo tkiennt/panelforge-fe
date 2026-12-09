@@ -28,6 +28,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { Badge } from '@/shared/ui/Badge';
 import { PagePanelOverlay } from './PagePanelOverlay';
 import { ArtworkCanvas } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
 import {
@@ -41,7 +42,8 @@ import { isLetteringStage, isValidBoundingBox } from './pageReviewRules';
 import { PageReviewPanel } from './PageReviewPanel';
 import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
 import { ChapterAiMarksModal } from '@/roles/editor/views/scroll-review/ChapterAiMarksModal';
-import { PageNotesSection } from './PageNotesSection';
+import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
+import { PageCommentPins } from '@/shared/features/page-comments/PageCommentPins';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
 import type { TaskGridStageDto } from '@/types';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -1189,13 +1191,13 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           {isReviewDataLoading ? (
             <Skeleton className='h-5 w-16 rounded-full' />
           ) : isReviewDataError ? (
-            <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-studio-hover text-studio-ink-muted border-studio-line-soft dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'>
+            <Badge tone='neutral' size='sm'>
               {t('production.review.unknownStatus', 'Chưa rõ')}
-            </span>
+            </Badge>
           ) : isV2Chapter ? (
-            <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-300 border-studio-line-soft dark:border-stone-700'>
+            <Badge tone='neutral' size='sm'>
               {t('production.review.legacyVersion', 'Phân công cũ')}
-            </span>
+            </Badge>
           ) : (
             <span
               className={cn(
@@ -1210,23 +1212,25 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           )}
 
           {currentPageAiFlags.hasAiInFinal && (
-            <span
+            <Badge
+              tone='ai'
+              size='sm'
+              icon={<Sparkles aria-hidden='true' />}
               data-testid='review-page-ai-final-badge'
-              className='inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800'
             >
-              <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
               {t('review.scrollReview.page.pageAiFinalBadge')}
-            </span>
+            </Badge>
           )}
           {currentPageAiFlags.hasUneditedAi && (
-            <span
+            <Badge
+              tone='warning'
+              size='sm'
+              icon={<AlertTriangle aria-hidden='true' />}
               data-testid='review-page-ai-unedited-badge'
               title={t('review.scrollReview.page.pageUneditedAiTitle')}
-              className='inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900'
             >
-              <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
               {t('review.scrollReview.page.pageUneditedAiBadge')}
-            </span>
+            </Badge>
           )}
           {(currentPageAiFlags.hasAiInFinal || currentPageAiFlags.hasUneditedAi) &&
             commentsSeriesId &&
@@ -1333,20 +1337,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                         aria-hidden='true'
                       />
                     )}
-                    <span
+                    <Badge
                       aria-current={isActive ? 'step' : undefined}
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5',
-                        isDone
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'
-                          : isActive
-                            ? 'border-orange-300 bg-studio-accent-soft text-orange-800 dark:border-orange-800 dark:bg-orange-950/30 dark:text-orange-200'
-                            : 'border-studio-line-soft text-studio-ink-faint dark:border-stone-800 dark:text-stone-500',
-                      )}
+                      size='sm'
+                      tone={isDone ? 'success' : isActive ? 'brand' : 'neutral'}
                     >
                       {isDone && <Check className='size-3.5' aria-hidden='true' />}
                       {t(`production.review.gate.${gate}`)}
-                    </span>
+                    </Badge>
                   </li>
                 );
               })}
@@ -1514,6 +1512,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           isReviewDataPending={isReviewDataPending}
                           canSelect={canReview && hasSubmission && !stageReview.isSubmitting}
                         />
+                        {/* Góp ý ghim khi đọc liền cả chương hiện lại đúng vị trí (Q31) */}
+                        <PageCommentPins comments={currentPageComments} />
                       </>
                     )
                   }

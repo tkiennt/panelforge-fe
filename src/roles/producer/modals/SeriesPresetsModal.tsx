@@ -104,9 +104,6 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
   const [fontFamily, setFontFamily] = useState('Anime Ace');
   const [fontSize, setFontSize] = useState(14);
   const [fontWeight, setFontWeight] = useState(400);
-  const [fontStyle, setFontStyle] = useState('Normal');
-  const [lineHeight, setLineHeight] = useState(1.2);
-  const [letterSpacing, setLetterSpacing] = useState(0);
   const [textAlign, setTextAlign] = useState('Center');
   const [usageType, setUsageType] = useState('Dialogue');
   const [isDefault, setIsDefault] = useState(false);
@@ -202,9 +199,9 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
         fontFamily,
         fontSize: Number(fontSize),
         fontWeight: Number(fontWeight),
-        fontStyle,
-        lineHeight: Number(lineHeight),
-        letterSpacing: Number(letterSpacing),
+        fontStyle: editingPreset?.fontStyle ?? 'Normal',
+        lineHeight: editingPreset?.lineHeight ?? 1.2,
+        letterSpacing: editingPreset?.letterSpacing ?? 0,
         textAlign,
         usageType,
         isDefault,
@@ -241,9 +238,6 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
     setFontFamily(p.fontFamily);
     setFontSize(p.fontSize);
     setFontWeight(p.fontWeight);
-    setFontStyle(p.fontStyle);
-    setLineHeight(p.lineHeight);
-    setLetterSpacing(p.letterSpacing);
     setTextAlign(p.textAlign);
     setUsageType(p.usageType);
     setIsDefault(p.isDefault);
@@ -281,9 +275,6 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
     setFontFamily('Anime Ace');
     setFontSize(14);
     setFontWeight(400);
-    setFontStyle('Normal');
-    setLineHeight(1.2);
-    setLetterSpacing(0);
     setTextAlign('Center');
     setUsageType('Dialogue');
     setIsDefault(false);
@@ -582,7 +573,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
             </div>
           </div>
 
-          <button
+          <button type='button'
             onClick={onClose}
             className='w-8 h-8 rounded-lg hover:bg-studio-paper-pure border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-all cursor-pointer'
           >
@@ -592,7 +583,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
         {/* Tab Navigation */}
         <div className='flex border-b border-studio-line-soft bg-studio-paper-warm px-6 text-xs font-semibold'>
-          <button
+          <button type='button'
             onClick={() => setActiveTab('typography')}
             className={`py-3 px-4 border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'typography'
@@ -603,7 +594,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
             <Type className='w-4 h-4' />
             <span>Typography Presets ({presets.length})</span>
           </button>
-          <button
+          <button type='button'
             onClick={() => setActiveTab('consistency')}
             className={`py-3 px-4 border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'consistency'
@@ -632,7 +623,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                 <p className='text-studio-ink-subtle'>
                   {t('producer.seriesPresetsModal.typographyDesc')}
                 </p>
-                <button
+                <button type='button'
                   onClick={() => {
                     resetPresetForm();
                     setEditingPreset(null);
@@ -678,18 +669,18 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         placeholder={t('producer.seriesPresetsModal.presetNamePlaceholder')}
                         value={presetName}
                         onChange={(e) => setPresetName(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       />
                     </div>
 
                     <div>
                       <label className='block font-semibold text-studio-ink mb-1'>
-                        Font Family
+                        {t('producer.seriesPresetsModal.fontFamilyLabel')}
                       </label>
                       <select
                         value={fontFamily}
                         onChange={(e) => setFontFamily(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       >
                         {COMMON_FONTS.map((f) => (
                           <option key={f} value={f}>
@@ -706,7 +697,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                       <select
                         value={usageType}
                         onChange={(e) => setUsageType(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       >
                         {USAGE_TYPES.map((u) => (
                           <option key={u} value={u}>
@@ -726,7 +717,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         max={72}
                         value={fontSize}
                         onChange={(e) => setFontSize(parseInt(e.target.value, 10) || 14)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       />
                     </div>
 
@@ -737,12 +728,20 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                       <select
                         value={fontWeight}
                         onChange={(e) => setFontWeight(parseInt(e.target.value, 10) || 400)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       >
-                        <option value={400}>Regular (400)</option>
-                        <option value={600}>SemiBold (600)</option>
-                        <option value={700}>Bold (700)</option>
-                        <option value={800}>ExtraBold (800)</option>
+                        <option value={400}>
+                          {t('producer.seriesPresetsModal.fontWeightRegular')}
+                        </option>
+                        <option value={600}>
+                          {t('producer.seriesPresetsModal.fontWeightSemibold')}
+                        </option>
+                        <option value={700}>
+                          {t('producer.seriesPresetsModal.fontWeightBold')}
+                        </option>
+                        <option value={800}>
+                          {t('producer.seriesPresetsModal.fontWeightExtraBold')}
+                        </option>
                       </select>
                     </div>
 
@@ -753,7 +752,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                       <select
                         value={textAlign}
                         onChange={(e) => setTextAlign(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       >
                         <option value='Center'>
                           {t('producer.seriesPresetsModal.alignCenter')}
@@ -790,7 +789,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         fontFamily,
                         fontSize: `${fontSize}px`,
                         fontWeight,
-                        fontStyle: fontStyle.toLowerCase(),
+                        fontStyle: (editingPreset?.fontStyle ?? 'normal').toLowerCase(),
                         textAlign: textAlign.toLowerCase() as any,
                       }}
                       className='text-studio-ink truncate'
@@ -842,8 +841,8 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         <div className='flex items-center gap-2'>
                           <span className='font-bold text-studio-ink'>{p.name}</span>
                           {p.isDefault && (
-                            <Badge tone='success' size='sm' className='font-mono'>
-                              DEFAULT
+                            <Badge tone='success' size='sm'>
+                              {t('presets.defaultBadge', 'Mặc định')}
                             </Badge>
                           )}
                         </div>
@@ -861,7 +860,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         }}
                         className='p-2 bg-studio-paper-pure rounded-lg border border-studio-line-soft text-studio-ink truncate'
                       >
-                        Sample Manga Dialogue Text
+                        {t('producer.seriesPresetsModal.sampleDialogue')}
                       </div>
 
                       <div className='flex items-center justify-between pt-1 text-xs font-mono text-studio-ink-subtle'>
@@ -901,7 +900,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                 <p className='text-studio-ink-subtle'>
                   {t('producer.seriesPresetsModal.consistencyDesc')}
                 </p>
-                <button
+                <button type='button'
                   onClick={() => {
                     resetRuleForm();
                     setEditingRule(null);
@@ -975,7 +974,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         placeholder={t('producer.seriesPresetsModal.ruleNamePlaceholder')}
                         value={ruleName}
                         onChange={(e) => setRuleName(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       />
                     </div>
 
@@ -993,7 +992,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                           setRuleType(e.target.value);
                           setRuleFormError(null);
                         }}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       >
                         {legacyRuleType && (
                           <option value=''>
@@ -1021,7 +1020,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         id='consistency-rule-severity'
                         value={ruleSeverity}
                         onChange={(e) => setRuleSeverity(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       >
                         {SEVERITIES.map((s) => (
                           <option key={s} value={s}>
@@ -1053,7 +1052,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                           setRulePattern(e.target.value);
                           setRuleFormError(null);
                         }}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       />
                       <p className='text-xs text-studio-ink-subtle mt-1'>
                         {t('producer.seriesPresetsModal.patternHint')}
@@ -1080,7 +1079,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                           setRuleMaxChars(e.target.value);
                           setRuleFormError(null);
                         }}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                       />
                     </div>
                   )}
@@ -1101,7 +1100,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                             setRuleCharacterId(e.target.value);
                             setRuleFormError(null);
                           }}
-                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                         >
                           <option value=''>
                             {characterEntries.length === 0
@@ -1138,7 +1137,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                             setRuleDiesAtChapter(e.target.value);
                             setRuleFormError(null);
                           }}
-                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                         />
                       </div>
 
@@ -1160,7 +1159,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                             setRuleRevivesAtChapter(e.target.value);
                             setRuleFormError(null);
                           }}
-                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                         />
                       </div>
                     </div>
@@ -1182,7 +1181,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                             setRuleEntryId(e.target.value);
                             setRuleFormError(null);
                           }}
-                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                         >
                           <option value=''>
                             {bibleEntries.length === 0
@@ -1219,7 +1218,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                             setRuleNotBeforeChapter(e.target.value);
                             setRuleFormError(null);
                           }}
-                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                         />
                       </div>
                     </div>
@@ -1238,7 +1237,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                       placeholder={t('producer.seriesPresetsModal.ruleDescPlaceholder')}
                       value={ruleDescription}
                       onChange={(e) => setRuleDescription(e.target.value)}
-                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
+                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
                     />
                   </div>
 
@@ -1335,9 +1334,11 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                               {configSummary}
                             </p>
                           )}
-                          <p className='text-xs text-studio-ink-muted leading-relaxed'>
-                            {r.description || t('producer.seriesPresetsModal.noDescription')}
-                          </p>
+                          {r.description && (
+                            <p className='text-xs text-studio-ink-muted leading-relaxed'>
+                              {r.description}
+                            </p>
+                          )}
                         </div>
 
                         <div className='flex items-center gap-2 shrink-0'>

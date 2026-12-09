@@ -219,7 +219,7 @@ const PageStage: React.FC<PageStageProps> = ({
               {selected && (
                 <span
                   aria-hidden='true'
-                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-[11px] font-bold text-white shadow-xs'
+                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-xs font-bold text-white shadow-xs'
                 >
                   {balloons.findIndex((item) => item.id === b.id) + 1}
                 </span>
@@ -276,7 +276,6 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [ackDrafts, setAckDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [reviewComment, setReviewComment] = useState('');
   const [asideTab, setAsideTab] = useState<'sheet' | 'glossary'>('sheet');
   const [scrollRequest, setScrollRequest] = useState<{ id: string; seq: number } | null>(null);
   const artRef = useRef(artUrls);
@@ -553,7 +552,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
         )}
         <span className='ml-auto flex flex-wrap items-center gap-2'>
           {!canEdit && (
-            <span className='inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'>
+            <span className='text-xs font-medium text-studio-ink-muted'>
               {t('production.lettererDesk.viewOnly', 'Chỉ xem')}
             </span>
           )}
@@ -629,7 +628,10 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                       />
                     )}
                     {done ? (
-                      <CheckCircle2 className='h-3.5 w-3.5 text-emerald-600' aria-label='✓' />
+                      <CheckCircle2
+                        className='h-3.5 w-3.5 text-emerald-600'
+                        aria-label={t('common.status.completed')}
+                      />
                     ) : (
                       <span className='h-2 w-2 rounded-full bg-amber-500' aria-hidden='true' />
                     )}
@@ -847,7 +849,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                             }`}
                           >
                             <div className='flex items-center gap-2 text-xs'>
-                              <span className='font-mono text-[11px] font-bold text-stone-400 dark:text-stone-500'>
+                              <span className='font-mono text-xs font-bold text-stone-400 dark:text-stone-500'>
                                 #{elIdx + 1}
                               </span>
                               <span
@@ -1037,46 +1039,23 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                     className='space-y-2 rounded-xl border border-blue-200 bg-blue-50/60 p-2.5'
                     data-testid='translation-review-box'
                   >
-                    <textarea
-                      aria-label={t('translationEdition.desk.reviewComment')}
-                      placeholder={t('translationEdition.desk.reviewComment')}
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      rows={3}
-                      className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
-                    />
+                    <p className='text-xs text-studio-ink-muted'>
+                      {t('translationEdition.desk.reviewByPageHint')}
+                    </p>
                     <div className='flex gap-2'>
+                      {/* IMP-4.3 / IMP-8.5: duyệt và yêu cầu sửa đều làm theo từng trang ở màn thẩm định bản dịch */}
                       <Button
                         size='sm'
-                        variant='success'
+                        variant='primary'
                         disabled={busy}
-                        data-testid='translation-review-approve'
-                        onClick={() =>
-                          void runEditionAction(
-                            () =>
-                              chapterEditionService.reviewEdition(chapterId, lang, {
-                                action: 'Approve',
-                                comment: reviewComment.trim() || undefined,
-                              }),
-                            t('translationEdition.reviewApprovedToast'),
-                          )
-                        }
-                      >
-                        {t('translationEdition.desk.reviewApprove')}
-                      </Button>
-                      {/* IMP-8.5: yêu cầu sửa phải chỉ ra từng bóng, làm ở màn thẩm định bản dịch theo trang */}
-                      <Button
-                        size='sm'
-                        variant='danger'
-                        disabled={busy}
-                        data-testid='translation-review-request-change'
+                        data-testid='translation-review-open'
                         onClick={() =>
                           navigate(
                             buildEditorTranslationReviewUrl(workspaceId, seriesId, chapterId, lang),
                           )
                         }
                       >
-                        {t('translationEdition.desk.reviewPickBalloons')}
+                        {t('translationEdition.desk.reviewByPage')}
                       </Button>
                     </div>
                   </div>

@@ -2,8 +2,9 @@
 // Nháp ảnh AI theo panel, đồ thị version AI và bảng chi phí/quota sinh ảnh (BE: AiImageDraftsController, TASK-425.10 / 425.20).
 import axiosClient from '@/api/axiosClient';
 import { translate } from '@/lib/i18n';
-import type { AssetReferenceDto } from '@/types/pipeline';
+import type { AssetReferenceDto, ImageConsistencyResultDto } from '@/types/pipeline';
 import type { AiImageTool } from './pipeline.service';
+import type { ScriptStatus } from './chapter.service';
 import { downloadBlob } from './admin.service';
 
 export type AiImageDraftPurpose = 'Draft' | 'Reference';
@@ -201,6 +202,7 @@ export interface AiChapterProgressDto {
   chapterNumber: number;
   title?: string | null;
   status: string;
+  scriptStatus?: ScriptStatus;
   pagesTotal: number;
   panelsTotal: number;
   panelsChosen: number;
@@ -290,129 +292,6 @@ export function formatAiDownloadRefs(
       return idx != null ? `#${idx}` : `#${id.slice(0, 6)}`;
     })
     .join(', ');
-}
-
-export interface PendingAiDownloadEntry {
-  draftId: string;
-  pageId: string;
-  panelId: string;
-  stageId: string;
-  downloadedAt: string;
-}
-
-const PENDING_AI_DOWNLOADS_STORAGE_KEY = 'pf_pending_ai_downloads_v1';
-const pendingAiDownloadListeners = new Set<() => void>();
-
-function readPendingAiDownloads(): PendingAiDownloadEntry[] {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(PENDING_AI_DOWNLOADS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writePendingAiDownloads(entries: PendingAiDownloadEntry[]): void {
-  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    try {
-      if (entries.length === 0) {
-        localStorage.removeItem(PENDING_AI_DOWNLOADS_STORAGE_KEY);
-      } else {
-        localStorage.setItem(PENDING_AI_DOWNLOADS_STORAGE_KEY, JSON.stringify(entries));
-      }
-    } catch {
-      // bỏ qua khi storage bị hạn chế
-    }
-  }
-  for (const listener of pendingAiDownloadListeners) {
-    try {
-      listener();
-    } catch {
-      // không để lỗi listener chặn người nghe khác
-    }
-  }
-}
-
-/** Ghi nhận lượt "Tải PNG gốc" đang chờ ở client để hiện ô "Tôi không dùng ảnh AI đã tải" ở form upload kế tiếp. */
-export function recordPendingAiDownload(entry: {
-  draftId: string;
-  pageId: string;
-  panelId: string;
-  stageId?: string | null;
-}): void {
-  if (!entry.draftId || !entry.pageId || !entry.panelId || !entry.stageId) return;
-  const current = readPendingAiDownloads();
-  const exists = current.some(
-    (e) =>
-      e.draftId === entry.draftId &&
-      e.pageId === entry.pageId &&
-      e.panelId === entry.panelId &&
-      e.stageId === entry.stageId,
-  );
-  if (exists) {
-    // Vẫn thông báo để UI đồng bộ nếu cần
-    writePendingAiDownloads(current);
-    return;
-  }
-  writePendingAiDownloads([
-    ...current,
-    {
-      draftId: entry.draftId,
-      pageId: entry.pageId,
-      panelId: entry.panelId,
-      stageId: entry.stageId,
-      downloadedAt: new Date().toISOString(),
-    },
-  ]);
-}
-
-/** Lấy các lượt "Tải PNG gốc" đang chờ theo (pageId, stageId, panelId?). Bỏ trống panelId = khớp mọi khung của trang (tải cả trang). */
-export function getPendingAiDownloads(filter: {
-  pageId?: string | null;
-  stageId?: string | null;
-  panelId?: string | null;
-}): PendingAiDownloadEntry[] {
-  if (!filter.pageId) return [];
-  const entries = readPendingAiDownloads();
-  return entries.filter((e) => {
-    if (e.pageId !== filter.pageId) return false;
-    if (filter.stageId && e.stageId !== filter.stageId) return false;
-    if (filter.panelId && e.panelId !== filter.panelId) return false;
-    return true;
-  });
-}
-
-/** Xoá các lượt "Tải PNG gốc" đã được tiêu thụ sau khi tải lên artwork thành công (khớp luật BE UploadArtworkCommand). */
-export function clearPendingAiDownloads(filter: {
-  pageId: string;
-  stageId?: string | null;
-  panelId?: string | null;
-}): void {
-  if (!filter.pageId) return;
-  const current = readPendingAiDownloads();
-  const next = current.filter((e) => {
-    if (e.pageId !== filter.pageId) return true;
-    if (filter.stageId && e.stageId !== filter.stageId) return true;
-    if (filter.panelId && e.panelId !== filter.panelId) return true;
-    return false;
-  });
-  if (next.length !== current.length) {
-    writePendingAiDownloads(next);
-  }
-}
-
-export function clearAllPendingAiDownloads(): void {
-  writePendingAiDownloads([]);
-}
-
-export function subscribePendingAiDownloads(listener: () => void): () => void {
-  pendingAiDownloadListeners.add(listener);
-  return () => {
-    pendingAiDownloadListeners.delete(listener);
-  };
 }
 
 function toError(error: any, fallback: string): AiImageApiError {
@@ -696,17 +575,26 @@ export const aiImageDraftsService = {
     }
   },
 
-  /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/regenerate → 202 AiImageDraftDto */
+  /**
+   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/regenerate → 202 AiImageDraftDto. `useParentAsReference`: gửi ảnh nháp gốc
+   * làm tham chiếu để giữ bố cục (Plan 19 §6.8, chỉ nháp panel đã có ảnh).
+   */
   async regenerateDraft(
     seriesId: string,
     draftId: string,
     instruction?: string | null,
-    options?: { discardOldest?: boolean },
+    options?: {
+      discardOldest?: boolean;
+      editedPrompt?: string | null;
+      useParentAsReference?: boolean;
+    },
   ): Promise<AiImageDraftDto> {
     try {
       const body: Record<string, unknown> = {};
       if (instruction?.trim()) body.instruction = instruction.trim();
       if (options?.discardOldest) body.discardOldest = true;
+      if (options?.editedPrompt?.trim()) body.editedPrompt = options.editedPrompt.trim();
+      if (options?.useParentAsReference) body.useParentAsReference = true;
       const res = await axiosClient.post<AiImageDraftDto>(
         `/series/${seriesId}/ai-image-drafts/${draftId}/regenerate`,
         body,
@@ -714,6 +602,24 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.regenerateFailed'));
+    }
+  },
+
+  /**
+   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/check-consistency → 200 ImageConsistencyResultDto. Vision so nháp với Model
+   * Sheet của các mục Bible đã dùng để sinh; chỉ cảnh báo, không ghi finding, không chặn "Dùng" (Plan 19 §6.8).
+   */
+  async checkDraftConsistency(
+    seriesId: string,
+    draftId: string,
+  ): Promise<ImageConsistencyResultDto> {
+    try {
+      const res = await axiosClient.post<ImageConsistencyResultDto>(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/check-consistency`,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.checkConsistencyFailed'));
     }
   },
 

@@ -37,24 +37,24 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
       size='sm'
       onClose={onClose}
       data-testid='review-handoff-modal'
-      className='bg-[#18181B] border-neutral-800 text-neutral-100 [&>header]:bg-[#18181B] [&>header]:border-neutral-800 [&>header]:text-neutral-100 [&>header>button]:text-neutral-400 [&>header>button:hover]:bg-neutral-800 [&>header>button:hover]:text-white'
+      className='bg-[#18181B] border-stone-800 text-stone-100 [&>header]:bg-[#18181B] [&>header]:border-stone-800 [&>header]:text-stone-100 [&>header>button]:text-stone-400 [&>header>button:hover]:bg-stone-800 [&>header>button:hover]:text-white'
     >
       <div onClick={(e) => e.stopPropagation()}>
         <div className='bg-white rounded-xl p-3 w-fit mx-auto'>
           <QRCodeSVG value={inviteUrl} size={200} level='M' data-testid='review-handoff-qr' />
         </div>
 
-        <label className='block text-xs font-semibold text-neutral-400 mt-4 mb-1'>
+        <label className='block text-xs font-semibold text-stone-400 mt-4 mb-1'>
           {t('common.modals.reviewHandoff.tokenLabel')}
         </label>
         <div className='flex items-center gap-2'>
-          <code className='flex-1 min-w-0 truncate px-2.5 py-2 rounded-lg bg-neutral-900 border border-neutral-800 text-xs font-mono text-amber-300'>
+          <code className='flex-1 min-w-0 truncate px-2.5 py-2 rounded-lg bg-stone-900 border border-stone-800 text-xs font-mono text-amber-300'>
             {token}
           </code>
           <button
             type='button'
             onClick={() => copy(token, 'token')}
-            className='shrink-0 px-2.5 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold flex items-center gap-1 cursor-pointer'
+            className='shrink-0 px-2.5 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold flex items-center gap-1 cursor-pointer'
             data-testid='copy-review-token-btn'
           >
             {copied === 'token' ? (
@@ -70,14 +70,14 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
         <button
           type='button'
           onClick={() => copy(inviteUrl, 'link')}
-          className='mt-2 text-xs text-neutral-400 hover:text-white underline underline-offset-2 cursor-pointer'
+          className='mt-2 text-xs text-stone-400 hover:text-white underline underline-offset-2 cursor-pointer'
         >
           {copied === 'link'
             ? t('common.modals.reviewHandoff.copiedLink')
             : t('common.modals.reviewHandoff.copyFullLink')}
         </button>
 
-        <p className='mt-4 text-xs leading-relaxed text-neutral-300 bg-neutral-900/80 border border-neutral-800 rounded-lg p-3'>
+        <p className='mt-4 text-xs leading-relaxed text-stone-300 bg-stone-900/80 border border-stone-800 rounded-lg p-3'>
           {t('common.modals.reviewHandoff.mobileHintBefore')}
           <strong>{t('common.modals.reviewHandoff.mobileHintSection')}</strong>
           {t('common.modals.reviewHandoff.mobileHintAfter')}

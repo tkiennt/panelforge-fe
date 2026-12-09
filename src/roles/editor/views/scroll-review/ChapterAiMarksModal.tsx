@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCheck, RotateCcw, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Modal, Spinner } from '@/shared/ui';
+import { Badge, Modal, Spinner } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { assignmentService, type AiMarkDto } from '@/services/assignment.service';
 
@@ -193,10 +193,9 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                   >
                     <div className='flex flex-wrap items-center justify-between gap-2'>
                       <div className='flex flex-wrap items-center gap-1.5'>
-                        <span className='inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-bold text-violet-800'>
-                          <Sparkles className='h-3 w-3' aria-hidden='true' />
+                        <Badge tone='ai' size='sm' icon={<Sparkles aria-hidden='true' />}>
                           {mark.stageName}
-                        </span>
+                        </Badge>
                         <span className='font-bold text-stone-900'>
                           {mark.pageNumber != null
                             ? t('scrollReview.aiMarks.pageLabel', { number: mark.pageNumber })

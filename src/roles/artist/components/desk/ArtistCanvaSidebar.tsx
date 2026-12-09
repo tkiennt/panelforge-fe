@@ -34,7 +34,7 @@ import {
 import { ArtistPageItem, PageStage } from './ArtistPageSidebar';
 import { SidebarTheme } from '@/app/sidebarTheme';
 import { translate, useTranslation } from '@/lib/i18n';
-import { PanelModelSheetBlock } from './PanelModelSheetBlock';
+import { PanelModelSheetBlock } from '@/shared/features/series-bible/PanelModelSheetBlock';
 import { SearchInput, Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { FrameTemplateDto } from '@/services/frameTemplate.service';
@@ -490,9 +490,9 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               </span>
             )}
             {item.status === 'CanonLocked' && (
-              <span className='shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-700'>
+              <Badge tone='success' size='sm'>
                 {t('canvaSidebar.canonLocked')}
-              </span>
+              </Badge>
             )}
           </span>
           <span className='mt-0.5 block truncate text-xs text-[var(--sb-muted)]'>
@@ -917,20 +917,20 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     <div
                       className={`w-14 h-20 bg-studio-paper-pure rounded-md border shrink-0 flex flex-col items-center justify-between p-1 shadow-2xs transition-opacity ${
                         page.isVisible ? 'opacity-100' : 'opacity-30'
-                      } ${isSelected ? 'border-[var(--sb-accent)]' : 'border-neutral-300'}`}
+                      } ${isSelected ? 'border-[var(--sb-accent)]' : 'border-stone-300'}`}
                     >
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-t border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-t border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-t border-l border-stone-600' />
+                        <div className='w-1 h-1 border-t border-r border-stone-600' />
                       </div>
-                      <div className='w-full flex-1 my-0.5 border border-dashed border-neutral-400/70 rounded-xs flex items-center justify-center'>
-                        <span className='text-xs font-mono font-bold text-neutral-600'>
+                      <div className='w-full flex-1 my-0.5 border border-dashed border-stone-400/70 rounded-xs flex items-center justify-center'>
+                        <span className='text-xs font-mono font-bold text-stone-600'>
                           P{page.pageNumber}
                         </span>
                       </div>
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-b border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-b border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-b border-l border-stone-600' />
+                        <div className='w-1 h-1 border-b border-r border-stone-600' />
                       </div>
                     </div>
 
@@ -941,9 +941,9 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                           <span className='text-xs font-bold text-[var(--sb-text)] truncate'>
                             {t('canvaSidebar.pageLabel', { page: page.pageNumber })}
                           </span>
-                          <span className='text-xs px-1.5 py-0.5 rounded-full bg-[var(--sb-surface-hover)] text-[var(--sb-accent)] border border-[var(--sb-border)] font-medium'>
+                          <Badge tone='brand' size='sm'>
                             {page.stage}
-                          </span>
+                          </Badge>
                         </div>
                         <p className='text-xs text-[var(--sb-muted)] truncate mt-0.5'>
                           {page.title}
@@ -953,12 +953,13 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                       <div className='flex items-center justify-between gap-1 text-xs text-[var(--sb-muted)]'>
                         <span>{t('canvaSidebar.panelsCount', { count: page.panelsCount })}</span>
                         {visionDeviationPageIds?.has(page.id) ? (
-                          <span
+                          <Badge
+                            tone='warning'
+                            size='sm'
                             data-testid={`sidebar-vision-badge-${page.pageNumber}`}
-                            className='rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900'
                           >
                             {t('visualConsistency.badgeLabel')}
-                          </span>
+                          </Badge>
                         ) : (
                           <span>{page.format || t('canvaSidebar.standardFormatFallback')}</span>
                         )}
@@ -1069,7 +1070,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             <div className='p-3.5 border-b border-[var(--sb-border)] bg-[var(--sb-surface)] shrink-0'>
               <div className='flex items-center justify-between mb-1'>
                 <div className='flex items-center gap-1.5'>
-                  <span className='text-xs uppercase px-2 py-0.5 rounded-full bg-[var(--sb-surface-hover)] text-[var(--sb-accent)] border border-[var(--sb-border)] font-bold'>
+                  <span className='text-xs font-semibold text-[var(--sb-accent)]'>
                     {t('canvaSidebar.bibleBadge')}
                   </span>
                   {isLoadingBible && (

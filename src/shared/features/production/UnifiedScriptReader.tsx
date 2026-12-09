@@ -175,7 +175,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                                 )}
                               >
                                 {isPlaced
-                                  ? t('production.lettererScript.placed', '✓ đã đặt trên trang')
+                                  ? t('production.lettererScript.placed', 'đã đặt trên trang')
                                   : t('production.lettererScript.notPlaced', 'chưa đặt')}
                               </span>
                             )}

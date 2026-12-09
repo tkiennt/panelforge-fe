@@ -84,7 +84,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
       data-testid='letterer-desk'
       className='flex h-full min-h-0 w-full flex-col overflow-hidden bg-studio-paper-warm text-studio-ink'
     >
-      <header className='flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft/80 bg-studio-paper-pure px-4 py-2'>
+      <header className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft bg-studio-paper-pure px-3 py-2'>
         <Button
           size='sm'
           variant='ghost'
@@ -93,15 +93,18 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
         >
           {t('production.lettererDesk.exit', 'Thoát bàn chữ')}
         </Button>
-        <div className='flex min-w-0 items-center gap-1.5 text-sm'>
-          <span className='truncate font-semibold text-studio-ink'>{seriesTitle}</span>
+        <div className='flex min-w-0 items-center gap-1.5 text-xs'>
+          <span className='max-w-[140px] truncate font-semibold text-studio-ink sm:max-w-[165px]'>
+            {seriesTitle}
+          </span>
           <ChevronRight className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint' aria-hidden='true' />
           <select
             aria-label={t('production.lettererDesk.selectChapter', 'Chọn chương')}
+            data-testid='letterer-chapter-select'
             value={chapterId ?? ''}
             onChange={(e) => onSelectChapter(e.target.value)}
             disabled={isLoading || chapters.length === 0}
-            className='max-w-[16rem] truncate rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink'
+            className='w-auto max-w-[16rem] cursor-pointer truncate rounded border border-studio-line-soft bg-studio-paper-warm px-2 py-1 text-xs font-medium text-studio-ink transition-colors hover:border-studio-accent-border hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover disabled:cursor-not-allowed disabled:opacity-60'
           >
             {chapters.map((ch) => (
               <option key={ch.id} value={ch.id}>

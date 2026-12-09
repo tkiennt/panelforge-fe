@@ -452,7 +452,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     renderView({ workspaceRole: 'WRITER' });
     await user.click(await screen.findByTestId('rail-characters-btn'));
-    await user.click(await screen.findByRole('button', { name: 'Đặt giai đoạn theo Panel' }));
+    await user.click(await screen.findByRole('button', { name: 'Đặt theo Panel' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('checkbox'));
     const [entitySelect, revisionSelect] = within(dialog).getAllByRole('combobox');
@@ -1233,12 +1233,12 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await user.click(await screen.findByTestId('script-actions-trigger'));
       await user.click(screen.getByTestId('rail-ai-btn'));
       await user.click(await screen.findByTestId('open-ai-draft-btn'));
-      expect(await screen.findByText('Trợ lý AI · Viết nháp script')).toBeInTheDocument();
+      expect(await screen.findByText('AI · Viết nháp')).toBeInTheDocument();
 
       await user.click(await screen.findByTestId('script-actions-trigger'));
       await user.click(screen.getByTestId('rail-ai-btn'));
       await user.click(await screen.findByTestId('open-ai-storyboard-btn'));
-      expect(await screen.findByText('Trợ lý AI · Phân khung Storyboard')).toBeInTheDocument();
+      expect(await screen.findByText('AI · Phân khung')).toBeInTheDocument();
     });
 
     it('"Yêu cầu sửa" đề xuất dòng tiếp theo: ghi quyết định kèm lý do rồi chạy lại AI với revisionOfSuggestionId (BR-02)', async () => {

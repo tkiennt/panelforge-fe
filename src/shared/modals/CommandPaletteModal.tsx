@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { ViewMode, KanbanCard, BibleEntity } from '@/types';
 import { seriesService, SeriesDto } from '@/services/series.service';
-import { workspaceService, WorkspaceDto } from '@/services/workspace.service';
+import { workspaceService } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
 import { Modal } from '@/shared/ui';
 
@@ -60,7 +60,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const [workspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
   const [seriesList, setSeriesList] = useState<SeriesDto[]>([]);
   const [isSearchingApi, setIsSearchingApi] = useState(false);
 
@@ -100,7 +99,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       setIsSearchingApi(true);
       try {
         const ws = await workspaceService.getMyWorkspaces();
-        if (isMounted) setWorkspaces(ws || []);
 
         const targetWsId = activeWorkspaceId || ws?.[0]?.id;
         if (targetWsId) {
@@ -285,7 +283,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             <strong>Enter</strong>
             {t('common.modals.commandPalette.footerToSelect')}
           </span>
-          <span className='text-studio-accent-text font-bold'>PanelForge Studio Global</span>
         </div>
       }
     >

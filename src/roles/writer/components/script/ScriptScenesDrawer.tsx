@@ -55,12 +55,6 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
               {t('scriptStudio.scenes.title', 'Phân cảnh')}
             </h3>
           </div>
-          <p className='text-xs text-studio-ink-subtle mt-0.5'>
-            {t(
-              'collaboration.writerStudio.sceneOutlineHint',
-              'Ghi chú phân đoạn · Không ảnh hưởng logic',
-            )}
-          </p>
         </div>
         <div className='flex items-center gap-1 shrink-0'>
           {canEdit && (

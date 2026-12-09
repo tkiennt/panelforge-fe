@@ -13,7 +13,7 @@ import {
   UserPlus,
   Wallet,
 } from 'lucide-react';
-import { Alert, Badge, Button, DataTable, Modal, Skeleton } from '@/shared/ui';
+import { Alert, Badge, Button, Modal, Skeleton } from '@/shared/ui';
 import {
   PurchaseStudioPlanResponseDto,
   StudioPlanDto,
@@ -22,6 +22,8 @@ import {
 } from '@/services/wallet.service';
 import { GB, formatBytes } from '@/services/quota.service';
 import '@/shared/views/workspaceShelf.css';
+import '@/styles/modules/lucian/lucian-217-plan-compare.css';
+import '@/styles/modules/lucian/lucian-424-faq.css';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useReaderContext } from '../layout/readerContext';
@@ -83,6 +85,19 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   const [balance, setBalance] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<StudioPlanDto | null>(null);
+  const selectedIsFree = selected?.priceVnd === 0;
+  const [compareCol, setCompareCol] = useState<string | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const faqButtons = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // Nút "Chọn" trong bảng so sánh đưa về thẻ gói, nơi có nút mua và trạng thái Ví.
+  const focusPlanCard = (planId: string) => {
+    const card = document.getElementById(`studio-plan-${planId}`);
+    if (!card) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    card.querySelector<HTMLElement>('button, a[href]')?.focus({ preventScroll: true });
+  };
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
   const [priceChanged, setPriceChanged] = useState(false);
@@ -99,7 +114,8 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
         isSignedIn ? walletService.getMyWallet() : Promise.resolve(null),
       ]);
       if (seq !== loadSeq.current) return;
-      setPlans(nextPlans);
+      // OPS-43: Bảng giá chỉ bán gói mở Studio; gói mua thêm nằm ở màn Tài nguyên Studio.
+      setPlans(nextPlans.filter((p) => p.kind !== 'TopUp'));
       setBalance(wallet?.balanceVnd ?? null);
     } catch (err) {
       if (seq === loadSeq.current) setLoadError((err as Error).message);
@@ -179,6 +195,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   // So sánh chỉ có nghĩa khi có từ 2 gói: giá mỗi GB (hoặc mỗi 1 triệu token nếu gói không có dung lượng).
   const comparing = (plans?.length ?? 0) >= 2;
   const unitPrice = (plan: StudioPlanDto) => {
+    if (plan.priceVnd === 0) return null;
     if (plan.storageBytes > 0)
       return t('workspace.reader.pricing.perGb', {
         amount: money.format(plan.priceVnd / (plan.storageBytes / GB)),
@@ -190,7 +207,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
     return null;
   };
   const bestValueId = useMemo(() => {
-    const withStorage = (plans ?? []).filter((p) => p.storageBytes > 0);
+    const withStorage = (plans ?? []).filter((p) => p.storageBytes > 0 && p.priceVnd > 0);
     if (withStorage.length < 2) return null;
     return withStorage.reduce((best, p) =>
       p.priceVnd / p.storageBytes < best.priceVnd / best.storageBytes ? p : best,
@@ -207,6 +224,22 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           onClick={requestLogin}
         >
           {t('workspace.reader.pricing.loginToBuy')}
+        </Button>
+      );
+    }
+    // Gói Miễn phí chỉ để mở Studio đầu tiên (OPS-43): đã có quyền tạo Studio thì không nhận được nữa.
+    if (plan.priceVnd === 0) {
+      return canCreateStudio ? (
+        <p className='text-center text-xs text-studio-ink-subtle'>
+          {t('workspace.reader.pricing.freeUsed')}
+        </p>
+      ) : (
+        <Button
+          variant={primary ? 'primary' : 'secondary'}
+          className='w-full'
+          onClick={() => openConfirm(plan)}
+        >
+          {t('workspace.reader.pricing.useFree')}
         </Button>
       );
     }
@@ -416,10 +449,16 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     )}
                   </div>
                   <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-accent-dark'>
-                    {money.format(plan.priceVnd)}
+                    {plan.priceVnd === 0
+                      ? t('workspace.reader.pricing.free')
+                      : money.format(plan.priceVnd)}
                   </p>
                   <p className='text-xs text-studio-ink-subtle'>
-                    {t('workspace.reader.pricing.oneTime')}
+                    {t(
+                      plan.priceVnd === 0
+                        ? 'workspace.reader.pricing.freeOnce'
+                        : 'workspace.reader.pricing.oneTime',
+                    )}
                   </p>
                   {comparing && unitPrice(plan) && (
                     <p
@@ -438,6 +477,14 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     </p>
                   )}
                   <ul className='mt-5 space-y-3 border-t border-studio-line-soft/80 pt-5 text-sm text-studio-ink'>
+                    {plan.maxStudios != null && (
+                      <li className='flex items-center gap-3'>
+                        <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
+                          <Building2 className='w-4 h-4' aria-hidden='true' />
+                        </span>
+                        {t('workspace.reader.pricing.maxStudios', { count: plan.maxStudios })}
+                      </li>
+                    )}
                     {plan.storageBytes > 0 && (
                       <li className='flex items-center gap-3'>
                         <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-studio-hover text-studio-ink-muted'>
@@ -458,7 +505,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                         })}
                       </li>
                     )}
-                    {!canCreateStudio && (
+                    {!canCreateStudio && plan.maxStudios == null && (
                       <li className='flex items-center gap-3'>
                         <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
                           <Building2 className='w-4 h-4' aria-hidden='true' />
@@ -491,76 +538,118 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             </ul>
           )}
           {comparing && plans && (
-            <DataTable
-              minWidth={512}
-              density='compact'
-              wrapperClassName='mt-8 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'
+            <div
+              className='ux u217p mt-8'
               data-testid='pricing-compare'
+              data-col={compareCol ?? undefined}
+              onPointerLeave={() => setCompareCol(null)}
             >
-              <caption className='px-4 pt-3 text-left font-serif text-lg font-bold text-studio-ink'>
-                {t('workspace.reader.pricing.compareTitle')}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope='col' className='font-medium'>
-                    <span className='sr-only'>{t('workspace.reader.pricing.plansTitle')}</span>
-                  </th>
-                  {plans.map((p) => (
-                    <th
-                      key={p.id}
-                      scope='col'
-                      className={cn(
-                        'font-semibold text-studio-ink',
-                        p.isHighlighted && 'bg-head-wash/60',
-                      )}
-                    >
-                      {p.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className='tabular-nums'>
-                {(
-                  [
-                    ['comparePrice', (p: StudioPlanDto) => money.format(p.priceVnd)],
-                    [
-                      'compareStorage',
-                      (p: StudioPlanDto) =>
-                        p.storageBytes > 0 ? formatBytes(p.storageBytes, lang) : '—',
-                    ],
-                    [
-                      'compareTokens',
-                      (p: StudioPlanDto) => (p.aiTokens > 0 ? tokens.format(p.aiTokens) : '—'),
-                    ],
-                    [
-                      'comparePerGb',
-                      (p: StudioPlanDto) =>
-                        p.storageBytes > 0 ? money.format(p.priceVnd / (p.storageBytes / GB)) : '—',
-                    ],
-                  ] as const
-                ).map(([key, cell]) => (
-                  <tr key={key}>
-                    <th
-                      scope='row'
-                      className='px-4 py-2 text-left text-xs font-medium text-studio-ink-subtle'
-                    >
-                      {t(`workspace.reader.pricing.${key}`)}
-                    </th>
+              <div className='u217p-tp'>
+                <h3
+                  id='pricing-compare-title'
+                  className='font-serif text-lg font-bold text-studio-ink'
+                >
+                  {t('workspace.reader.pricing.compareTitle')}
+                </h3>
+              </div>
+              <div
+                className='u217p-sc'
+                tabIndex={0}
+                role='region'
+                aria-labelledby='pricing-compare-title'
+                onPointerOver={(e) => {
+                  const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-plan-col]');
+                  setCompareCol(cell?.dataset.planCol ?? null);
+                }}
+              >
+                <table>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
                     {plans.map((p) => (
-                      <td
-                        key={p.id}
-                        className={cn(
-                          'px-4 py-2 text-studio-ink',
-                          p.isHighlighted && 'bg-head-wash/60',
-                        )}
-                      >
-                        {cell(p)}
-                      </td>
+                      <col key={p.id} />
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th scope='col'>
+                        <span className='sr-only'>{t('workspace.reader.pricing.plansTitle')}</span>
+                      </th>
+                      {plans.map((p, i) => (
+                        <th
+                          key={p.id}
+                          scope='col'
+                          data-plan-col={i + 1}
+                          className={cn('u217p-c', `u217p-c${i + 1}`, p.isHighlighted && 'is-hl')}
+                        >
+                          <div className='u217p-hc'>
+                            {p.isHighlighted && <em>{t('workspace.reader.pricing.popular')}</em>}
+                            <b>{p.name}</b>
+                            <small>{money.format(p.priceVnd)}</small>
+                            <button
+                              type='button'
+                              className='u217p-ch'
+                              aria-label={t('workspace.reader.pricing.compareChooseLabel', {
+                                name: p.name,
+                              })}
+                              onClick={() => focusPlanCard(p.id)}
+                            >
+                              {t('workspace.reader.pricing.compareChoose')}
+                            </button>
+                          </div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(
+                      [
+                        [
+                          'compareStudios',
+                          (p: StudioPlanDto) =>
+                            p.maxStudios != null ? String(p.maxStudios) : null,
+                        ],
+                        [
+                          'compareStorage',
+                          (p: StudioPlanDto) =>
+                            p.storageBytes > 0 ? formatBytes(p.storageBytes, lang) : null,
+                        ],
+                        [
+                          'compareTokens',
+                          (p: StudioPlanDto) => (p.aiTokens > 0 ? tokens.format(p.aiTokens) : null),
+                        ],
+                        [
+                          'comparePerGb',
+                          (p: StudioPlanDto) =>
+                            p.storageBytes > 0 && p.priceVnd > 0
+                              ? money.format(p.priceVnd / (p.storageBytes / GB))
+                              : null,
+                        ],
+                      ] as const
+                    ).map(([key, cell]) => (
+                      <tr key={key}>
+                        <th scope='row'>{t(`workspace.reader.pricing.${key}`)}</th>
+                        {plans.map((p, i) => {
+                          const value = cell(p);
+                          return (
+                            <td
+                              key={p.id}
+                              data-plan-col={i + 1}
+                              className={cn(
+                                `u217p-c${i + 1}`,
+                                p.isHighlighted && 'is-hl',
+                                value === null && 'is-none',
+                              )}
+                            >
+                              {value ?? '—'}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
           <p className='mt-4 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
             <ShieldCheck className='w-4 h-4 shrink-0 text-emerald-600' aria-hidden='true' />
@@ -574,21 +663,24 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             <h2 id='pricing-steps' className='font-serif text-2xl font-bold text-studio-ink'>
               {t('workspace.reader.pricing.stepsTitle')}
             </h2>
-            <ol className='mt-4 grid gap-3 md:grid-cols-3'>
+            <ol className='mt-6 grid gap-6 md:grid-cols-3 md:gap-0'>
               {STEPS.map(({ key, Icon }, i) => (
-                <li
-                  key={key}
-                  className='flex gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 shadow-xs'
-                >
-                  <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-dark'>
-                    <Icon className='w-4 h-4' aria-hidden='true' />
+                <li key={key} className='relative flex gap-4 md:flex-col md:gap-3 md:pr-8'>
+                  {i < STEPS.length - 1 && (
+                    <span
+                      aria-hidden='true'
+                      className='absolute left-5 top-12 bottom-[-1.5rem] w-px bg-studio-line md:left-12 md:right-0 md:top-5 md:bottom-auto md:h-px md:w-auto'
+                    />
+                  )}
+                  <span className='relative z-10 grid size-10 shrink-0 place-items-center rounded-full border border-accent/40 bg-studio-paper-pure font-serif text-lg font-bold tabular-nums text-accent-dark'>
+                    {i + 1}
                   </span>
-                  <div>
-                    <p className='text-sm font-semibold text-studio-ink'>
-                      <span className='mr-1 font-mono text-studio-ink-faint'>{i + 1}.</span>
+                  <div className='min-w-0'>
+                    <p className='flex items-center gap-2 text-sm font-semibold text-studio-ink'>
+                      <Icon className='w-4 h-4 shrink-0 text-accent-dark' aria-hidden='true' />
                       {t(`workspace.reader.pricing.${key}`)}
                     </p>
-                    <p className='mt-1 text-xs leading-relaxed text-studio-ink-muted'>
+                    <p className='mt-1 max-w-xs text-sm leading-relaxed text-studio-ink-muted'>
                       {t(`workspace.reader.pricing.${key}Desc`)}
                     </p>
                   </div>
@@ -628,10 +720,9 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                       <p className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
                         {t(`workspace.shelf.role.${id}`)}
                         {id === 'producer' && (
-                          <span className='inline-flex items-center gap-1 rounded-full bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-accent-dark ring-1 ring-head-line'>
-                            <Check className='w-3 h-3' aria-hidden='true' />
+                          <Badge tone='brand' size='sm'>
                             {t('workspace.reader.pricing.youBecome')}
-                          </span>
+                          </Badge>
                         )}
                       </p>
                       <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-muted'>
@@ -651,23 +742,57 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             <h2 id='pricing-faq' className='font-serif text-2xl font-bold text-studio-ink'>
               {t('workspace.reader.pricing.faqTitle')}
             </h2>
-            <div className='mt-4 divide-y divide-studio-line-soft/80 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'>
-              {FAQ_KEYS.map((key) => (
-                <details key={key} className='group px-4 py-3 open:bg-head-wash/40'>
-                  <summary className='cursor-pointer list-none text-sm font-semibold text-studio-ink marker:hidden'>
-                    <span className='flex items-center justify-between gap-3'>
-                      {t(`workspace.reader.pricing.${key}Q`)}
-                      <ArrowRight
-                        className='w-4 h-4 shrink-0 text-studio-ink-faint transition-transform group-open:rotate-90'
-                        aria-hidden='true'
-                      />
-                    </span>
-                  </summary>
-                  <p className='mt-2 text-sm leading-relaxed text-studio-ink-muted'>
-                    {t(`workspace.reader.pricing.${key}A`)}
-                  </p>
-                </details>
-              ))}
+            <div className='mt-4'>
+              <ul className='ux u424f-ls'>
+                {FAQ_KEYS.map((key, i) => {
+                  const open = openFaq === i;
+                  return (
+                    <li key={key} className={cn('u424f-it', open && 'open')}>
+                      <button
+                        ref={(el) => {
+                          faqButtons.current[i] = el;
+                        }}
+                        type='button'
+                        id={`pricing-faq-q-${key}`}
+                        className='u424f-q'
+                        aria-expanded={open}
+                        aria-controls={`pricing-faq-a-${key}`}
+                        onClick={() => setOpenFaq(open ? null : i)}
+                        onKeyDown={(e) => {
+                          const n = FAQ_KEYS.length;
+                          const to =
+                            e.key === 'ArrowDown'
+                              ? i + 1
+                              : e.key === 'ArrowUp'
+                                ? i - 1
+                                : e.key === 'Home'
+                                  ? 0
+                                  : e.key === 'End'
+                                    ? n - 1
+                                    : null;
+                          if (to === null) return;
+                          e.preventDefault();
+                          faqButtons.current[(to + n) % n]?.focus();
+                        }}
+                      >
+                        <span>{t(`workspace.reader.pricing.${key}Q`)}</span>
+                        <i className='u424f-pm' aria-hidden='true' />
+                      </button>
+                      <div
+                        id={`pricing-faq-a-${key}`}
+                        role='region'
+                        aria-labelledby={`pricing-faq-q-${key}`}
+                        className='u424f-a'
+                        inert={!open}
+                      >
+                        <div>
+                          <p>{t(`workspace.reader.pricing.${key}A`)}</p>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </section>
         </div>
@@ -677,7 +802,11 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
         isOpen={selected !== null}
         onClose={() => !buying && setSelected(null)}
         size='sm'
-        title={t('workspace.reader.pricing.confirmTitle')}
+        title={t(
+          selectedIsFree
+            ? 'workspace.reader.pricing.confirmFreeTitle'
+            : 'workspace.reader.pricing.confirmTitle',
+        )}
         closeLabel={t('workspace.reader.catalog.close')}
         footer={
           priceChanged ? (
@@ -696,7 +825,11 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                 {t('workspace.reader.pricing.cancel')}
               </Button>
               <Button variant='primary' loading={buying} onClick={() => void buy()}>
-                {t('workspace.reader.pricing.confirm')}
+                {t(
+                  selectedIsFree
+                    ? 'workspace.reader.pricing.confirmFree'
+                    : 'workspace.reader.pricing.confirm',
+                )}
               </Button>
             </>
           )
@@ -715,11 +848,13 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                 <dt className='text-studio-ink-subtle'>
                   {t('workspace.reader.pricing.confirmPrice')}
                 </dt>
-                <dd className='font-mono font-semibold tabular-nums'>
-                  {money.format(selected.priceVnd)}
+                <dd className={cn('font-semibold tabular-nums', !selectedIsFree && 'font-mono')}>
+                  {selectedIsFree
+                    ? t('workspace.reader.pricing.free')
+                    : money.format(selected.priceVnd)}
                 </dd>
               </div>
-              {balance !== null && (
+              {balance !== null && !selectedIsFree && (
                 <div className='flex justify-between gap-4'>
                   <dt className='text-studio-ink-subtle'>
                     {t('workspace.reader.pricing.confirmAfter')}
@@ -732,9 +867,11 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             </dl>
             <p>
               {t(
-                canCreateStudio
-                  ? 'workspace.reader.pricing.confirmDescMore'
-                  : 'workspace.reader.pricing.confirmDesc',
+                selectedIsFree
+                  ? 'workspace.reader.pricing.confirmFreeDesc'
+                  : canCreateStudio
+                    ? 'workspace.reader.pricing.confirmDescMore'
+                    : 'workspace.reader.pricing.confirmDesc',
               )}
             </p>
             {buyError && (

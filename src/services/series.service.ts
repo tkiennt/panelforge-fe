@@ -3,31 +3,19 @@ import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ChapterStatus } from './chapter.service';
 import type { TranslationStrategy } from './chapter-edition.service';
-import type { TranslationProvider } from './quota.service';
 
+/** Spec Q50: API dịch nằm ở tuyến Dịch của Admin; Series chỉ giữ cách dịch. */
 export interface SeriesTranslationSettings {
   strategy: TranslationStrategy;
-  primaryProvider: TranslationProvider | null;
-  fallbackProvider: TranslationProvider | null;
-  autoFallback: boolean;
-  timeoutSeconds: number;
-  retries: number;
   useBibleContext: boolean;
   enforceBalloonFit: boolean;
 }
 
 export interface SeriesTranslationConfigDto {
+  seriesId: string;
   settings: SeriesTranslationSettings;
   version: number | null;
-  availableProviders: TranslationProvider[];
   releaseLanguages: string[];
-}
-
-export interface TranslationProviderHealthDto {
-  provider: TranslationProvider;
-  configured: boolean;
-  healthy: boolean;
-  latencyMs: number;
 }
 
 // axiosClient mặc định Content-Type JSON → axios 1.x đổi FormData thành JSON (415). Upload file phải ghi rõ multipart (axios tự thêm boundary).
@@ -37,6 +25,8 @@ export type SeriesImageKind = 'avatar' | 'banner';
 
 /** Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5). */
 export type AiImageLevel = 'Off' | 'SuggestOnly' | 'DraftPerStep';
+
+export type SeriesColorMode = 'Monochrome' | 'FullColor' | 'ColorFirstPages';
 
 /** Chế độ duyệt bài nộp có ảnh AI ở bước không cổng duyệt (TASK-425.22 / TASK-425.40). */
 export type AiReviewMode = 'HoldForReview' | 'PassWithMark';
@@ -81,6 +71,8 @@ export interface SeriesDto {
   pipelineDefinitionId?: string | null;
   genre: string;
   format: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number | null;
   releaseScheduleJson?: string | null;
   createdAt: string;
   updatedAt?: string | null;
@@ -106,6 +98,8 @@ export interface SeriesDto {
   /** TASK-425.33: loại gói & số ngày lưu log của khoá sinh ảnh Studio đang dùng. */
   aiImageKeyDataUse?: AiKeyDataUse;
   aiImageKeyLogRetentionDays?: number | null;
+  /** Plan 24: Administrator đã tắt sinh ảnh AI cho mọi Studio. */
+  aiImageDisabledByAdmin?: boolean;
   /** TASK-425.34: model ảnh đã ghim cho Series (null = chưa ghim). */
   aiImageProvider?: string | null;
   aiImageModel?: string | null;
@@ -133,6 +127,8 @@ export interface CreateSeriesRequest {
   synopsis?: string;
   genre?: string;
   storyArc?: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
   pipelineTemplateId?: string;
   /** Q45: bật AI sinh ảnh ngay khi tạo (BE từ chối AI_DISABLED nếu Studio chưa bật AI). */
   aiImageLevel?: AiImageLevel;
@@ -157,6 +153,9 @@ export interface UpdateSeriesRequest {
   aiReviewMode?: AiReviewMode | null;
   /** TASK-425.34: true = bỏ ghim model ảnh của Series. */
   resetAiImageModelPin?: boolean;
+  /** TASK-36: kiểu màu mới; undefined = giữ nguyên. ColorFirstPages cần colorFirstPageCount 1..100. */
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
 }
 
 // Series Progress (UC-16)
@@ -383,13 +382,6 @@ export const seriesService = {
         settings,
         expectedVersion,
       })
-    ).data,
-  testTranslationProvider: async (seriesId: string, provider: TranslationProvider) =>
-    (
-      await axiosClient.post<TranslationProviderHealthDto>(
-        `/series/${seriesId}/translation-config/test`,
-        { provider },
-      )
     ).data,
   /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
   async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {

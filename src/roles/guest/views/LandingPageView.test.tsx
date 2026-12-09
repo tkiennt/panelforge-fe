@@ -114,7 +114,7 @@ describe('LandingPageView – cổng đăng nhập', () => {
 
     await user.click(screen.getByRole('button', { name: 'buy-chapter' }));
     expect(
-      screen.getByRole('heading', { name: 'Đăng nhập để mở khóa chương' }),
+      screen.getByRole('heading', { name: 'Đăng nhập để mở khoá chương' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'fake-login' }));
 

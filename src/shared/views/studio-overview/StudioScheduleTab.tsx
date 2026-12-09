@@ -5,7 +5,7 @@ import { SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
 import { buildChapterProductionUrl } from '@/app/routePaths';
-import { Skeleton } from '@/shared/ui';
+import { Badge, Skeleton } from '@/shared/ui';
 
 export interface StudioScheduleTabProps {
   seriesList: SeriesDto[];
@@ -323,9 +323,9 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
                   {range}
                 </span>
                 {week.isCurrent && (
-                  <span className='rounded-full bg-orange-600 px-1.5 py-0.5 text-xs font-semibold text-white'>
+                  <Badge tone='brand' appearance='solid' size='sm'>
                     {t('members.schedule.thisWeek')}
-                  </span>
+                  </Badge>
                 )}
               </span>
               {loading ? (

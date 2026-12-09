@@ -199,22 +199,27 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     ]);
   });
 
-  it('prioritizes the chapter queue and uses explicit links for the next action', async () => {
+  it('puts my turn above the chapter queue and marks my rows with one primary action', async () => {
     renderOverview('WRITER');
     const mine = await screen.findByTestId('panel-my-todos');
-    expect(await within(mine).findByText(/Ch\.4|Chương 4/)).toBeInTheDocument();
-    expect(within(mine).queryByText(/Khác/)).not.toBeInTheDocument();
+    const myList = within(mine).getByTestId('my-todos-list');
+    expect(await within(myList).findByText(/Ch\.4|Chương 4/)).toBeInTheDocument();
+    expect(within(myList).queryByText(/Khác/)).not.toBeInTheDocument();
 
     await waitFor(() =>
       expect(screen.getByTestId('chapter-waiting-c3')).toHaveTextContent('Tới lượt bạn'),
     );
     expect(screen.getByTestId('chapter-waiting-c4')).toHaveTextContent('Tới lượt bạn');
+    expect(screen.getByTestId('chapter-row-c4')).toHaveAttribute('data-emphasis', 'turn');
+    expect(
+      screen.getAllByTestId(/^chapter-action-/).filter((a) => a.dataset.variant === 'primary'),
+    ).toHaveLength(1);
     expect(screen.getByTestId('chapter-action-c4')).toHaveAttribute(
       'href',
       '/workspaces/ws1/series/s1/script/editor?chapterId=c4',
     );
     expect(screen.getByTestId('panel-chapters').compareDocumentPosition(mine)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
+      Node.DOCUMENT_POSITION_PRECEDING,
     );
     expect(screen.getByTestId('panel-series-progress')).toBeInTheDocument();
     expect(within(screen.getByTestId('panel-others')).getByText('Lan')).toBeInTheDocument();
@@ -235,7 +240,7 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     );
     expect(within(block).getByTestId('writer-bible-w1')).toHaveAttribute(
       'href',
-      '/workspaces/ws1/series/s1/bible?entityId=w1',
+      '/workspaces/ws1/series/s1/bible?workbench=w1',
     );
     expect(within(block).queryByTestId('writer-bible-b1')).not.toBeInTheDocument();
     expect(screen.queryByTestId('role-block-artist')).not.toBeInTheDocument();
@@ -247,15 +252,17 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     const block = await screen.findByTestId('role-block-artist');
     expect(await within(block).findByTestId('artist-bible-b1')).toHaveAttribute(
       'href',
-      '/workspaces/ws1/series/s1/bible?entry=b1',
+      '/workspaces/ws1/series/s1/bible?workbench=b1&revisionId=r1',
+    );
+    expect(within(block).getByTestId('artist-bible-b2')).toHaveAttribute(
+      'href',
+      '/workspaces/ws1/series/s1/bible?workbench=b2&revisionId=r2',
     );
     expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Vẽ lại');
     expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Tóc chưa đúng');
     expect(within(block).queryByTestId('artist-bible-w1')).not.toBeInTheDocument();
     // Ô Bible nằm ở khối vai, không lặp trong danh sách việc theo chương.
-    expect(
-      within(screen.getByTestId('panel-my-todos')).queryByText(/Goku/),
-    ).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('my-todos-list')).queryByText(/Goku/)).not.toBeInTheDocument();
     expect(within(block).queryByText('Bulma')).not.toBeInTheDocument();
     expect(within(block).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByTestId('role-block-writer')).not.toBeInTheDocument();

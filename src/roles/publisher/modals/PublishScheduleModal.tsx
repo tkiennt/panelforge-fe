@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Send, Calendar, Clock, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Send, Calendar, Clock, CheckCircle2 } from 'lucide-react';
 import { chapterService } from '@/services/chapter.service';
 import {
   monetizationService,
@@ -8,7 +8,7 @@ import {
   type ContentLanguage,
 } from '@/services/payment.service';
 import { seriesService } from '@/services/series.service';
-import { Modal, Spinner } from '@/shared/ui';
+import { Button, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 
@@ -239,7 +239,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               }`}
             >
               <div className='flex items-center gap-1.5 font-bold text-xs text-studio-ink'>
-                <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
+                <CheckCircle2 className='w-3.5 h-3.5 text-studio-accent-text' />
                 <span>{t('scheduleModal.publishNow')}</span>
               </div>
               <span className='text-xs text-studio-ink-muted leading-relaxed'>
@@ -465,33 +465,28 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
 
         <div className='p-3 bg-amber-50/60 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed'>
           <strong>{t('scheduleModal.importantNoteLabel')}</strong>{' '}
-          {t('scheduleModal.importantNoteBefore')} <code>Published</code>{' '}
+          {t('scheduleModal.importantNoteBefore')} <strong>{t('scheduleModal.publishedLabel')}</strong>{' '}
           {t('scheduleModal.importantNoteAfter')}
         </div>
 
         {/* Action buttons */}
         <div className='flex items-center justify-end gap-2 pt-2 border-t border-studio-line'>
-          <button
-            type='button'
-            onClick={onClose}
-            disabled={loading}
-            className='px-3.5 py-1.5 text-xs text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink rounded-xl border border-studio-line transition-colors cursor-pointer'
-          >
+          <Button size='sm' onClick={onClose} disabled={loading}>
             {t('common.actions.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
             type='submit'
+            size='sm'
+            variant='primary'
             data-testid='publish-submit'
-            disabled={loading || (needsPricing && priceType === null)}
-            className='px-4 py-1.5 text-xs font-semibold bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-xl shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer active:scale-95'
+            disabled={needsPricing && priceType === null}
+            loading={loading}
+            leadingIcon={<Send />}
           >
-            {loading ? <Spinner size='sm' tone='current' /> : <Send className='w-3.5 h-3.5' />}
-            <span>
-              {publishMode === 'now'
-                ? t('scheduleModal.confirmPublish')
-                : t('scheduleModal.confirmSchedule')}
-            </span>
-          </button>
+            {publishMode === 'now'
+              ? t('scheduleModal.confirmPublish')
+              : t('scheduleModal.confirmSchedule')}
+          </Button>
         </div>
       </form>
     </Modal>

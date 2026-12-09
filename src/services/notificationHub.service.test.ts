@@ -67,15 +67,15 @@ function createFakeHub(): FakeHub {
 describe('notificationHubService', () => {
   beforeEach(async () => {
     localStorage.clear();
-    await notificationHubService.disconnect();
+    await notificationHubService.resetSession();
   });
 
   afterEach(async () => {
-    await notificationHubService.disconnect();
+    await notificationHubService.resetSession();
     vi.restoreAllMocks();
   });
 
-  it('kết nối đúng /hubs/notifications với accessTokenFactory, withAutomaticReconnect và nghe NotificationsChanged', async () => {
+  it('kết nối đúng /hubs/notifications bằng cookie và nghe NotificationsChanged', async () => {
     localStorage.setItem('token', 'jwt-test-token');
     const fakeHub = createFakeHub();
     const withUrlSpy = vi.spyOn(HubConnectionBuilder.prototype, 'withUrl');
@@ -88,18 +88,12 @@ describe('notificationHubService', () => {
       autoConnect: true,
     });
 
-    await vi.waitFor(() => expect(fakeHub.start).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(notificationHubService.isConnected()).toBe(true));
 
-    expect(withUrlSpy).toHaveBeenCalledWith(
-      expect.stringMatching(/\/hubs\/notifications$/),
-      expect.objectContaining({
-        withCredentials: true,
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        accessTokenFactory: expect.any(Function),
-      }),
-    );
-    const urlOptions = withUrlSpy.mock.calls[0]?.[1] as { accessTokenFactory: () => string };
-    expect(urlOptions.accessTokenFactory()).toBe('jwt-test-token');
+    expect(withUrlSpy).toHaveBeenCalledWith(expect.stringMatching(/\/hubs\/notifications$/), {
+      withCredentials: true,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
     expect(autoReconnectSpy).toHaveBeenCalled();
     expect(fakeHub.on).toHaveBeenCalledWith(NOTIFICATIONS_CHANGED_EVENT, expect.any(Function));
     expect(states).toEqual([false, true]);
@@ -129,7 +123,7 @@ describe('notificationHubService', () => {
     const h1 = vi.fn();
     const h2 = vi.fn();
     const unsub1 = notificationHubService.subscribe(h1, undefined, { autoConnect: true });
-    await vi.waitFor(() => expect(fakeHub.start).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(notificationHubService.isConnected()).toBe(true));
 
     const unsub2 = notificationHubService.subscribe(h2, undefined, { autoConnect: true });
     expect(fakeHub.start).toHaveBeenCalledTimes(1);

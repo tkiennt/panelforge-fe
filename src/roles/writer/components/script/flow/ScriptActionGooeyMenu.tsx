@@ -1,5 +1,6 @@
 // Lucian UX/UI Prompt #460 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#460
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 
 export interface ScriptActionGooeyItem {
   id: string;
@@ -237,9 +238,7 @@ export function ScriptActionGooeyMenu({
           data-testid={triggerTestId}
           onClick={() => (isOpen ? close() : open())}
         >
-          <svg viewBox='0 0 24 24' aria-hidden='true'>
-            <path d='M12 5v14M5 12h14' />
-          </svg>
+          <Plus aria-hidden='true' />
         </button>
         <div id={`${filterId}-actions`} className='u460-ic' role='group' aria-label={label}>
           {actions.map((action, index) => {

@@ -1,4 +1,8 @@
-import type { ChapterLanguageStatusDto, ContentLanguage } from '@/services/payment.service';
+import {
+  isContentLanguage,
+  type ChapterLanguageStatusDto,
+  type ContentLanguage,
+} from '@/services/payment.service';
 import type { EditionStatus } from '@/services/chapter-edition.service';
 
 export interface ContentLanguageMeta {
@@ -179,5 +183,5 @@ export const orderReleaseLanguages = (
   const orig = (originalLanguage || 'vi').toLowerCase();
   const unique = Array.from(new Set(languages.map((l) => l.toLowerCase())));
   const ordered = [orig, ...unique.filter((l) => l !== orig)];
-  return ordered.filter((l): l is ContentLanguage => l === 'vi' || l === 'en');
+  return ordered.filter(isContentLanguage);
 };

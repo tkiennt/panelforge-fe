@@ -13,7 +13,6 @@ import {
   Layers,
   FileText,
   User,
-  Sparkles,
   Send,
   RotateCcw,
   History,
@@ -49,7 +48,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Modal, Spinner } from '@/shared/ui';
+import { Badge, Button, Modal, SegTabs, Spinner, Tabs } from '@/shared/ui';
 
 interface PublisherSeriesDetailViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -233,12 +232,9 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         <p className='text-studio-ink-muted font-serif font-bold text-base'>
           {t('detail.notFound')}
         </p>
-        <button
-          onClick={() => navigate(publisherPaths.overview(workspaceId))}
-          className='px-4 py-2 bg-stone-900 text-white text-xs font-semibold rounded-xl hover:bg-stone-800 transition-colors'
-        >
+        <Button variant='primary' onClick={() => navigate(publisherPaths.overview(workspaceId))}>
           {t('publisher.detail.backToSeries')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -249,24 +245,18 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
     <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
       {/* Top Navigation Bar */}
       <div className='flex items-center justify-between gap-4'>
-        <button
-          type='button'
+        <Button
+          size='sm'
           onClick={() => navigate(publisherPaths.overview(workspaceId))}
-          className='px-3.5 py-1.5 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted rounded-xl flex items-center gap-2 transition-colors cursor-pointer shadow-2xs'
+          leadingIcon={<ArrowLeft />}
         >
-          <ArrowLeft className='w-4 h-4' />
-          <span>{t('publisher.detail.backToSeries', 'Danh sách bộ truyện')}</span>
-        </button>
+          {t('publisher.detail.backToSeries', 'Danh sách bộ truyện')}
+        </Button>
 
         <div className='flex items-center gap-2.5'>
-          <button
-            type='button'
-            onClick={fetchDetail}
-            className='px-3.5 py-1.5 bg-studio-paper-card border border-studio-line hover:bg-studio-paper text-xs font-semibold text-studio-ink-muted rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-          >
-            <RefreshCw className='w-3.5 h-3.5' />
-            <span>{t('shared.refresh')}</span>
-          </button>
+          <Button size='sm' onClick={fetchDetail} leadingIcon={<RefreshCw />}>
+            {t('shared.refresh')}
+          </Button>
         </div>
       </div>
 
@@ -320,18 +310,15 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               </div>
 
               <div className='flex items-center gap-1.5'>
-                <span className='px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1'>
-                  <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' />
-                  <span>
-                    {detail.status === 'Ongoing'
-                      ? t('publisher.detail.ongoing', 'Đang sản xuất')
-                      : detail.status}
-                  </span>
-                </span>
+                <Badge tone='success' size='sm' dot>
+                  {detail.status === 'Ongoing'
+                    ? t('publisher.detail.ongoing', 'Đang sản xuất')
+                    : detail.status}
+                </Badge>
 
-                <span className='px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200'>
-                  {detail.ageRating || 'All'}
-                </span>
+                <Badge tone='warning' size='sm'>
+                  {detail.ageRating || t('detail.ageAll', 'Mọi lứa tuổi')}
+                </Badge>
               </div>
             </div>
 
@@ -350,50 +337,37 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                 {handedOffChapters.length} {lang === 'en' ? 'source chapters' : 'chương gốc'} ·{' '}
                 {releaseLanguages.length} {lang === 'en' ? 'language editions' : 'ấn bản ngôn ngữ'}
               </span>
-              <button
-                type='button'
+              <Button
+                size='sm'
                 onClick={handleOpenBible}
-                className='px-4 py-1.5 rounded-xl bg-studio-paper-card hover:bg-studio-accent-soft text-studio-ink hover:text-studio-accent-text border border-studio-line hover:border-studio-accent-border text-xs font-bold flex items-center gap-2 shadow-2xs cursor-pointer transition-all'
+                leadingIcon={<BookMarked className='text-studio-accent-text' />}
               >
-                <BookMarked className='w-4 h-4 text-studio-accent-text' />
-                <span>{t('publisher.detail.viewBible', 'Xem Series Bible')}</span>
-              </button>
-              <button
-                type='button'
+                {t('publisher.detail.viewBible', 'Xem Series Bible')}
+              </Button>
+              <Button
+                size='sm'
                 onClick={() => navigate(publisherPaths.seriesRevenue(workspaceId, seriesId))}
-                className='px-4 py-1.5 rounded-xl bg-studio-paper-card hover:bg-studio-hover text-studio-ink border border-studio-line text-xs font-bold flex items-center gap-2 shadow-2xs cursor-pointer transition-all'
+                leadingIcon={<Layers />}
               >
-                <Layers className='w-4 h-4 text-studio-ink-muted' />
-                <span>{lang === 'en' ? 'Performance & Analytics' : 'Hiệu quả phát hành'}</span>
-              </button>
+                {lang === 'en' ? 'Performance & Analytics' : 'Hiệu quả phát hành'}
+              </Button>
             </div>
 
             {/* Thể loại */}
-            <div className='flex items-center gap-1.5 flex-wrap pt-1'>
-              <span className='text-xs font-bold text-studio-ink-subtle'>
-                {t('detail.genres')}:
+            <div className='flex items-center gap-1.5 flex-wrap pt-1 text-xs text-studio-ink-muted'>
+              <span className='font-bold text-studio-ink-subtle'>{t('detail.genres')}:</span>
+              <span>
+                {detail.genres && detail.genres.length > 0
+                  ? detail.genres.join(' · ')
+                  : detail.genre || t('detail.defaultGenre', 'Manga')}
               </span>
-              {detail.genres && detail.genres.length > 0 ? (
-                detail.genres.map((g, idx) => (
-                  <span
-                    key={idx}
-                    className='px-2.5 py-0.5 rounded-md bg-studio-hover text-studio-ink text-xs font-medium border border-studio-line-soft/70'
-                  >
-                    {g}
-                  </span>
-                ))
-              ) : (
-                <span className='px-2.5 py-0.5 rounded-md bg-studio-hover text-studio-ink text-xs font-medium border border-studio-line-soft/70'>
-                  {detail.genre || 'Manga'}
-                </span>
-              )}
             </div>
 
             {/* Logline */}
             {detail.logline && (
               <div className='p-3.5 rounded-xl bg-studio-accent-soft border border-studio-accent-border text-xs text-[#9A3412] dark:text-studio-accent-text leading-relaxed space-y-1'>
                 <div className='font-bold flex items-center gap-1.5'>
-                  <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
+                  <CheckCircle2 className='w-3.5 h-3.5 text-studio-accent-text' />
                   <span>{t('detail.loglineTitle')}</span>
                 </div>
                 <p className='text-studio-ink'>{detail.logline}</p>
@@ -417,8 +391,12 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4'>
         {/* Primary Series Publishing Workspace Tabs */}
         <div className='flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E2D7] pb-3.5'>
-          <div className='flex flex-wrap items-center gap-1.5 bg-studio-paper p-1 rounded-xl'>
-            {[
+          <Tabs
+            aria-label={lang === 'en' ? 'Publishing workspace' : 'Khu xuất bản'}
+            className='border-b-0'
+            value={workspaceTab}
+            onChange={(id) => setWorkspaceTab(id as typeof workspaceTab)}
+            items={[
               {
                 id: 'matrix' as const,
                 label: lang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản',
@@ -435,83 +413,33 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                 id: 'chapters' as const,
                 label: `${lang === 'en' ? 'Chapter List' : 'Danh sách chương'} (${handedOffChapters.length})`,
               },
-            ].map((tabItem) => (
-              <button
-                key={tabItem.id}
-                type='button'
-                data-testid={`series-pub-tab-${tabItem.id}`}
-                onClick={() => setWorkspaceTab(tabItem.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  workspaceTab === tabItem.id
-                    ? 'bg-studio-paper-pure text-studio-accent-text shadow-2xs'
-                    : 'text-studio-ink-muted hover:text-studio-ink'
-                }`}
-              >
-                {tabItem.label}
-              </button>
-            ))}
-          </div>
+            ].map((tabItem) => ({ ...tabItem, testId: `series-pub-tab-${tabItem.id}` }))}
+          />
 
           {workspaceTab === 'chapters' && (
-            <div className='flex items-center gap-1.5 bg-studio-paper p-1 rounded-xl'>
-              <button
-                type='button'
-                onClick={() => setActiveTab('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'all'
-                    ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
-                    : 'text-studio-ink-muted hover:text-studio-ink'
-                }`}
-              >
-                {t('publisher.detail.allChapters', 'Tất cả')} ({handedOffChapters.length})
-              </button>
-              <button
-                type='button'
-                onClick={() => setActiveTab('approved')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'approved'
-                    ? 'bg-studio-accent-hover text-studio-accent-ink shadow-2xs'
-                    : 'text-studio-accent-text hover:bg-orange-100'
-                }`}
-              >
-                <Clock className='w-3 h-3' />
-                <span>{t('publisher.detail.waitingApproval', 'Chờ duyệt')}</span>
-                {approvedCount > 0 && (
-                  <span
-                    className={`px-1.5 py-px rounded-full text-xs font-mono ${
-                      activeTab === 'approved'
-                        ? 'bg-studio-paper-pure text-studio-accent-hover'
-                        : 'bg-studio-accent-hover text-studio-accent-ink'
-                    }`}
-                  >
-                    {approvedCount}
-                  </span>
-                )}
-              </button>
-              <button
-                type='button'
-                onClick={() => setActiveTab('published')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'published'
-                    ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'text-emerald-800 hover:bg-emerald-100'
-                }`}
-              >
-                <CheckCircle2 className='w-3 h-3' />
-                <span>{t('publisher.detail.publishedAndScheduled', 'Đã phát hành')}</span>
-                {publishedCount > 0 && (
-                  <span
-                    className={`px-1.5 py-px rounded-full text-xs font-mono ${
-                      activeTab === 'published'
-                        ? 'bg-studio-paper-pure text-emerald-800'
-                        : 'bg-emerald-700 text-white'
-                    }`}
-                  >
-                    {publishedCount}
-                  </span>
-                )}
-              </button>
-            </div>
+            <SegTabs
+              aria-label={t('publisher.detail.allChapters', 'Tất cả')}
+              value={activeTab}
+              onChange={(id) => setActiveTab(id as typeof activeTab)}
+              items={[
+                {
+                  id: 'all',
+                  label: `${t('publisher.detail.allChapters', 'Tất cả')} (${handedOffChapters.length})`,
+                },
+                {
+                  id: 'approved',
+                  icon: <Clock />,
+                  label: t('publisher.detail.waitingApproval', 'Chờ duyệt'),
+                  count: approvedCount > 0 ? approvedCount : undefined,
+                },
+                {
+                  id: 'published',
+                  icon: <CheckCircle2 />,
+                  label: t('publisher.detail.publishedAndScheduled', 'Đã phát hành'),
+                  count: publishedCount > 0 ? publishedCount : undefined,
+                },
+              ]}
+            />
           )}
         </div>
 
@@ -675,64 +603,63 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                     {/* Nhóm nút kiểm tra */}
                     <div className='flex items-center gap-1.5 bg-studio-paper-warm p-1 rounded-xl border border-[#E7E2D7]'>
                       {/* Đọc thử */}
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        variant='ghost'
                         onClick={() => setReadingChapter(chap)}
-                        className='px-2.5 py-1.5 rounded-lg hover:bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer'
                         title={t('detail.readPreviewTooltip')}
+                        leadingIcon={<BookOpen className='text-studio-accent-text' />}
                       >
-                        <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
-                        <span>{t('publisher.detail.readPreview')}</span>
-                      </button>
+                        {t('publisher.detail.readPreview')}
+                      </Button>
 
                       {/* Bản duyệt (Manifest) */}
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        variant='ghost'
                         onClick={() => setSnapshotChapter(chap)}
-                        className='px-2.5 py-1.5 rounded-lg hover:bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer'
                         title={t('detail.viewManifestTooltip')}
+                        leadingIcon={<FileStack />}
                       >
-                        <FileStack className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                        <span>{t('publisher.detail.viewManifest')}</span>
-                      </button>
+                        {t('publisher.detail.viewManifest')}
+                      </Button>
 
                       {/* Lịch sử review */}
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        variant='ghost'
                         onClick={() => setReviewingChapter(chap)}
-                        className='px-2.5 py-1.5 rounded-lg hover:bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted hover:text-studio-ink flex items-center gap-1.5 transition-colors cursor-pointer'
                         title={t('detail.reviewHistoryTooltip')}
+                        leadingIcon={<History />}
                       >
-                        <History className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                        <span>{t('publisher.detail.reviewHistory')}</span>
-                      </button>
+                        {t('publisher.detail.reviewHistory')}
+                      </Button>
                     </div>
 
                     {/* Nhóm nút quyết định */}
                     {chap.status === 'ChapterApproved' && (
                       <div className='flex items-center gap-2'>
-                        <button
-                          type='button'
+                        <Button
+                          size='sm'
+                          variant='primary'
                           onClick={() => setPublishingChapter(chap)}
-                          className='px-4 py-1.5 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-soft-sm active:scale-95'
                           title={t('detail.publishScheduleTooltip')}
+                          leadingIcon={<Send />}
                         >
-                          <Send className='w-3.5 h-3.5' />
-                          <span>{t('publisher.detail.publishSchedule')}</span>
-                        </button>
+                          {t('publisher.detail.publishSchedule')}
+                        </Button>
                       </div>
                     )}
 
                     {isScheduled && (
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
                         onClick={() => setPublishingChapter(chap)}
-                        className='px-3.5 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
                         title={t('detail.rescheduleTooltip')}
+                        leadingIcon={<Calendar />}
                       >
-                        <Calendar className='w-3.5 h-3.5 text-indigo-600' />
-                        <span>{t('detail.reschedule')}</span>
-                      </button>
+                        {t('detail.reschedule')}
+                      </Button>
                     )}
 
                     {isOfficialReleased && (
@@ -760,24 +687,20 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       >
         <div className='space-y-4'>
           {/* Filter by Category */}
-          <div className='flex items-center gap-1.5 overflow-x-auto pb-2 custom-scrollbar'>
-            {['all', 'Character', 'Location', 'Prop', 'Terminology', 'StyleRule', 'PlotFact'].map(
-              (cat) => (
-                <button
-                  key={cat}
-                  type='button'
-                  onClick={() => setBibleCategoryFilter(cat)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 ${
-                    bibleCategoryFilter === cat
-                      ? 'bg-stone-900 text-white shadow-2xs'
-                      : 'bg-studio-hover text-studio-ink-muted hover:bg-studio-track'
-                  }`}
-                >
-                  {t(`detail.bibleCategories.${cat}`)}
-                </button>
-              ),
-            )}
-          </div>
+          <SegTabs
+            aria-label={t('detail.bibleModalTitle')}
+            value={bibleCategoryFilter}
+            onChange={setBibleCategoryFilter}
+            items={[
+              'all',
+              'Character',
+              'Location',
+              'Prop',
+              'Terminology',
+              'StyleRule',
+              'PlotFact',
+            ].map((cat) => ({ id: cat, label: t(`detail.bibleCategories.${cat}`) }))}
+          />
 
           {/* Content List */}
           {bibleLoading ? (
@@ -801,7 +724,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                     <span className='font-mono font-bold text-xs text-orange-700 bg-studio-accent-soft border border-orange-200 px-2 py-0.5 rounded'>
                       {entry.code}
                     </span>
-                    <span className='text-[10.5px] font-medium text-studio-ink-subtle bg-studio-hover px-2 py-0.5 rounded'>
+                    <span className='text-xs font-medium text-studio-ink-subtle bg-studio-hover px-2 py-0.5 rounded'>
                       {String(entry.category)}
                     </span>
                   </div>

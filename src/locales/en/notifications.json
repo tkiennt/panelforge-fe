@@ -1,13 +1,13 @@
 {
-  "title": "Notification Center",
-  "subtitle": "Track assignments, chapter progress, and revision requests from the production team.",
+  "title": "Notification center",
+  "subtitle": "Updates and new notifications.",
   "refresh": "Refresh",
   "refreshTooltip": "Refresh list",
   "markAllAsRead": "Mark all as read",
   "emptyTitle": "No new notifications",
   "emptyUnread": "No unread notifications",
   "emptyAll": "No notifications yet",
-  "emptyDesc": "When new tasks are assigned, editors leave feedback, or chapter progress updates, notifications will appear here.",
+  "emptyDesc": "New notifications appear here.",
   "all": "All notifications",
   "allCount": "All notifications ({count})",
   "unread": "{count} unread",
@@ -22,14 +22,14 @@
     "AssignmentAssigned": "New Task Assigned",
     "AssignmentUnassigned": "Task Unassigned",
     "AssignmentUpdated": "Task Updated",
-    "AssignmentSubmitted": "Pending Review",
+    "AssignmentSubmitted": "Awaiting review",
     "AssignmentApproved": "Task Approved",
-    "AssignmentChangesRequested": "Changes Requested",
+    "AssignmentChangesRequested": "Rework required",
     "ChangeRequestResolved": "Request Resolved",
     "ChangeRequestReopened": "Request Reopened",
     "ChapterReadyForPublication": "Ready for Publication",
     "ChapterReopened": "Chapter Reopened",
-    "ChapterPublished": "Published Successfully",
+    "ChapterPublished": "Published",
     "AssignmentDueSoon": "Due Soon",
     "AssignmentOverdue": "Overdue",
     "ChangeRequestDueSoon": "Revision Due Soon",
@@ -38,9 +38,9 @@
     "ConceptCommentReplied": "Concept Reply",
     "BibleConceptSubmitted": "Concept Submitted",
     "BibleConceptReworkRequested": "Concept Rework Requested",
-    "BibleCanonLocked": "Canon Locked",
+    "BibleCanonLocked": "Canon locked",
     "ReworkLoopWarning": "Rework Loop Warning",
-    "BibleChangeAffectsChapters": "Bible Changed — Consistency Alert",
+    "BibleChangeAffectsChapters": "Bible Changed: Consistency Alert",
     "AiImageQuotaWarning": "AI Image Quota Warning",
     "BibleDesignAssigned": "Bible design assigned"
   },
@@ -50,5 +50,55 @@
   "tabUnread": "Unread ({count})",
   "markAllRead": "Mark all as read",
   "empty": "No notifications yet.",
-  "defaultLabel": "Notification"
+  "defaultLabel": "Notification",
+  "viewAll": "View all notifications",
+  "center": {
+    "priorityFilter": "Filter by priority",
+    "completedGroup": "Completed",
+    "trash": "Trash",
+    "emptyTrash": "Trash is empty",
+    "moveToTrash": "Move to trash",
+    "restore": "Restore",
+    "trashError": "Could not move the notification to trash.",
+    "restoreError": "Could not restore the notification.",
+    "selectHint": "Select a notification to see details",
+    "selectHintDesc": "The assigned task, studio, chapter, due date and feedback appear here.",
+    "backToList": "Back to list",
+    "priority": {
+      "urgent": "Urgent",
+      "action": "To do",
+      "info": "Update"
+    },
+    "priorityGroup": {
+      "urgent": "Needs action now",
+      "action": "To do",
+      "info": "Updates"
+    },
+    "priorityHint": {
+      "urgent": "overdue, changes requested or reopened",
+      "action": "newly assigned, due soon, waiting for your review",
+      "info": "approved, published, comments"
+    },
+    "newCount": "{count} new",
+    "new": "New",
+    "chapterNo": "Chapter {number}",
+    "pagesValue": "Page {pages} ({count} pages)",
+    "fields": {
+      "studio": "Studio",
+      "series": "Series",
+      "chapter": "Chapter",
+      "stage": "Stage",
+      "pages": "Pages",
+      "due": "Due",
+      "releaseDate": "Release date",
+      "submittedAt": "Submitted",
+      "brief": "Brief",
+      "feedback": "Latest feedback"
+    },
+    "due": {
+      "overdue": "{count} days overdue",
+      "today": "due today",
+      "left": "{count} days left"
+    }
+  }
 }

@@ -38,15 +38,6 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
       description={t('workspace.auditModal.heading', { name: activeWorkspace?.name || '' })}
     >
       <div className='space-y-4'>
-        <div className='flex items-center gap-2'>
-          <span className='px-2 py-0.5 rounded bg-[#171717] text-white font-mono text-xs font-bold'>
-            PRODUCER // AUDIT TRAIL
-          </span>
-          <span className='text-xs text-studio-ink-subtle font-mono'>
-            BR-18 Provenance Guarantee
-          </span>
-        </div>
-
         {/* Filter */}
         <div className='flex items-center gap-3 text-xs'>
           <input
@@ -56,7 +47,7 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
             onChange={(e) => onFilterEntityChange(e.target.value)}
             className='px-3 py-1.5 bg-studio-paper-warm border border-studio-line-soft rounded-lg text-xs w-64 focus:outline-none focus:border-studio-accent'
           />
-          <button
+          <button type='button'
             onClick={onSearch}
             className='px-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft hover:bg-studio-paper font-semibold flex items-center gap-1.5 cursor-pointer'
           >

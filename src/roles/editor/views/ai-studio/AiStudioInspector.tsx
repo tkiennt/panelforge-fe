@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Eye, Sparkles, Trash2 } from 'lucide-react';
+import { CheckCircle2, Eye, GitCompare, ScanEye, Sparkles, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format';
 import { Badge, Button, Field, Textarea } from '@/shared/ui';
 import type { AiImageDraftDto } from '@/services/aiImageDrafts.service';
 import type { ScriptVersionRow } from '@/services/chapter.service';
+import type { ImageConsistencyResultDto } from '@/types/pipeline';
+import { PanelModelSheetBlock } from '@/shared/features/series-bible/PanelModelSheetBlock';
 
 export interface AiStudioInspectorProps {
+  panelId: string;
+  panelNumber: number;
   direction?: string | null;
   scriptRows: ScriptVersionRow[];
   selectedDraft: AiImageDraftDto | null;
@@ -18,13 +22,25 @@ export interface AiStudioInspectorProps {
   /** Chương đã nộp cho Producer: khoá sinh / chốt / bỏ ảnh tới khi Editor bấm "Chỉnh sửa" (Plan 19 §6). */
   locked?: boolean;
   onPreview: (instruction: string) => void;
-  onGenerate: (input: { instruction: string; editedPrompt: string | null }) => void;
+  /** `fromParent`: sinh lại từ ảnh đang xem, gửi ảnh đó làm tham chiếu bố cục (Plan 19 §6.8). */
+  onGenerate: (input: {
+    instruction: string;
+    editedPrompt: string | null;
+    fromParent: boolean;
+  }) => void;
   onUse: () => void;
   onDiscard: () => void;
+  /** Kết quả Vision so ảnh đang xem với Model Sheet: chỉ tham khảo, không chặn "Chọn làm ảnh chính". */
+  consistency?: ImageConsistencyResultDto | null;
+  checkingConsistency?: boolean;
+  onCheckConsistency?: () => void;
+  onCompare?: () => void;
 }
 
 /** Cột phải AI Studio: kịch bản panel, prompt (phần sửa được + ràng buộc khoá), nút sinh/chốt/bỏ và nguồn gốc ảnh. */
 export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
+  panelId,
+  panelNumber,
   direction,
   scriptRows,
   selectedDraft,
@@ -37,10 +53,15 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
   onGenerate,
   onUse,
   onDiscard,
+  consistency,
+  checkingConsistency = false,
+  onCheckConsistency,
+  onCompare,
 }) => {
   const { t } = useTranslation();
   const [instruction, setInstruction] = useState('');
   const [editedPrompt, setEditedPrompt] = useState<string | null>(null);
+  const [fromParent, setFromParent] = useState(false);
 
   // Prompt xem trước mới (đổi panel / bấm xem lại) thay bản đang sửa.
   useEffect(() => {
@@ -50,6 +71,13 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
   const promptText = editedPrompt ?? preview?.editablePrompt ?? '';
   const promptEdited = editedPrompt !== null && editedPrompt !== preview?.editablePrompt;
   const canDecide = selectedDraft?.status === 'Ready';
+  const hasImage = selectedDraft?.status === 'Ready' || selectedDraft?.status === 'Used';
+  const generateFromParent = fromParent && hasImage;
+  const checked = consistency?.characters?.length
+    ? consistency.characters
+    : consistency
+      ? [consistency]
+      : [];
 
   return (
     <div className='flex flex-col gap-4'>
@@ -83,6 +111,16 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby='ai-studio-bible-heading' className='flex flex-col gap-2'>
+        <h3
+          id='ai-studio-bible-heading'
+          className='text-xs font-semibold uppercase tracking-wide text-studio-ink-muted'
+        >
+          {t('features.aiStudio.inspector.bible')}
+        </h3>
+        <PanelModelSheetBlock panelId={panelId} panelNumber={panelNumber} />
       </section>
 
       <section aria-labelledby='ai-studio-prompt-heading' className='flex flex-col gap-2'>
@@ -138,13 +176,37 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
             )}
           </>
         )}
+        {hasImage && (
+          <label
+            className='flex cursor-pointer items-start gap-2 text-xs text-studio-ink'
+            title={t('features.aiStudio.inspector.fromParentHint')}
+          >
+            <input
+              type='checkbox'
+              checked={fromParent}
+              onChange={(e) => setFromParent(e.target.checked)}
+              data-testid='ai-studio-from-parent'
+              className='mt-0.5 h-3.5 w-3.5 rounded border-studio-line text-violet-600'
+            />
+            <span>
+              {t('features.aiStudio.inspector.fromParent')}
+              <span className='block text-studio-ink-muted'>
+                {t('features.aiStudio.inspector.fromParentHint')}
+              </span>
+            </span>
+          </label>
+        )}
         <Button
           variant='ai'
           leadingIcon={<Sparkles className='h-4 w-4' aria-hidden='true' />}
           loading={busy === 'generate'}
           disabled={locked || busy !== null || generating}
           onClick={() =>
-            onGenerate({ instruction, editedPrompt: promptEdited ? promptText : null })
+            onGenerate({
+              instruction,
+              editedPrompt: promptEdited ? promptText : null,
+              fromParent: generateFromParent,
+            })
           }
           data-testid='ai-studio-generate-btn'
         >
@@ -155,12 +217,25 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
       </section>
 
       <section aria-labelledby='ai-studio-decide-heading' className='flex flex-col gap-2'>
-        <h3
-          id='ai-studio-decide-heading'
-          className='text-xs font-semibold uppercase tracking-wide text-studio-ink-muted'
-        >
-          {t('features.aiStudio.inspector.decide')}
-        </h3>
+        <div className='flex items-center justify-between gap-2'>
+          <h3
+            id='ai-studio-decide-heading'
+            className='text-xs font-semibold uppercase tracking-wide text-studio-ink-muted'
+          >
+            {t('features.aiStudio.inspector.decide')}
+          </h3>
+          {onCompare && (
+            <Button
+              size='sm'
+              variant='ghost'
+              leadingIcon={<GitCompare className='h-3.5 w-3.5' aria-hidden='true' />}
+              onClick={onCompare}
+              data-testid='ai-studio-compare-btn'
+            >
+              {t('features.aiStudio.inspector.compare')}
+            </Button>
+          )}
+        </div>
         {!selectedDraft ? (
           <p className='text-xs text-studio-ink-muted'>
             {t('features.aiStudio.inspector.pickDraft')}
@@ -188,6 +263,76 @@ export const AiStudioInspector: React.FC<AiStudioInspectorProps> = ({
             </div>
             {selectedDraft.status === 'Failed' && selectedDraft.errorMessage && (
               <p className='text-xs text-rose-700'>{selectedDraft.errorMessage}</p>
+            )}
+            {hasImage && onCheckConsistency && (
+              <div className='flex flex-col gap-1.5' data-testid='ai-studio-consistency'>
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  leadingIcon={<ScanEye className='h-3.5 w-3.5' aria-hidden='true' />}
+                  loading={checkingConsistency}
+                  disabled={checkingConsistency}
+                  onClick={onCheckConsistency}
+                  data-testid='ai-studio-consistency-btn'
+                >
+                  {t('features.aiStudio.inspector.checkConsistency')}
+                </Button>
+                {consistency &&
+                  (consistency.skipped ? (
+                    <p className='text-xs text-studio-ink-muted'>
+                      {t('features.aiStudio.inspector.consistencySkipped')}
+                    </p>
+                  ) : (
+                    <>
+                      <ul
+                        className='flex flex-col gap-1.5'
+                        data-testid='ai-studio-consistency-result'
+                      >
+                        {checked.map((r, i) => (
+                          <li
+                            key={r.characterId ?? i}
+                            className='rounded-lg border border-studio-line-soft bg-studio-paper px-2.5 py-2 text-xs'
+                          >
+                            <div className='flex flex-wrap items-center gap-1.5'>
+                              {r.characterName && (
+                                <span className='font-semibold text-studio-ink'>
+                                  {r.characterName}
+                                </span>
+                              )}
+                              <Badge tone={r.passed ? 'success' : 'warning'} size='sm'>
+                                {r.passed
+                                  ? t('features.aiStudio.inspector.consistencyPassed')
+                                  : t('features.aiStudio.inspector.consistencyWarning')}
+                              </Badge>
+                              <span className='text-studio-ink-muted'>
+                                {t('features.aiStudio.inspector.consistencyScore', {
+                                  score: r.score.toFixed(2),
+                                  threshold: r.threshold.toFixed(2),
+                                })}
+                              </span>
+                            </div>
+                            {r.summaryReason && (
+                              <p className='mt-1 text-studio-ink'>{r.summaryReason}</p>
+                            )}
+                            {r.deviations.length > 0 && (
+                              <ul className='mt-1 list-disc pl-4 text-studio-ink-subtle'>
+                                {r.deviations.map((d, j) => (
+                                  <li key={j}>
+                                    <span className='font-semibold'>{d.aspect}: </span>
+                                    {d.description}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className='text-xs text-studio-ink-muted'>
+                        {t('features.aiStudio.inspector.consistencyAdvisory')}
+                      </p>
+                    </>
+                  ))}
+              </div>
             )}
             {canDecide && (
               <div className='flex flex-wrap gap-2'>

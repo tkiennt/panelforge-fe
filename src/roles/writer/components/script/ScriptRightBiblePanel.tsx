@@ -288,10 +288,11 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                   );
 
                   return (
-                    <div
+                    <button
+                      type='button'
                       key={char.id}
                       onClick={() => onSelectEntity?.(char)}
-                      className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 shadow-2xs hover:border-studio-accent-hover/40 transition-all relative overflow-hidden group cursor-pointer'
+                      className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 shadow-2xs hover:border-studio-accent-hover/40 transition-all relative overflow-hidden group cursor-pointer'
                     >
                       <div className='flex items-start justify-between gap-2'>
                         <div className='flex items-center gap-2 min-w-0'>
@@ -336,7 +337,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                           </div>
                         </div>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -360,10 +361,11 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
               <div className='space-y-2'>
                 {crowdCharacters.map((crowd) => (
-                  <div
+                  <button
+                    type='button'
                     key={crowd.id}
                     onClick={() => onSelectEntity?.(crowd)}
-                    className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg p-2.5 space-y-1 hover:border-studio-accent-hover/30 transition-all cursor-pointer'
+                    className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg p-2.5 space-y-1 hover:border-studio-accent-hover/30 transition-all cursor-pointer'
                   >
                     <div className='flex items-center justify-between'>
                       <span className='font-headline-sm text-xs font-bold text-studio-ink'>
@@ -378,7 +380,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                         {crowd.description}
                       </p>
                     )}
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -403,10 +405,11 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
               </p>
             ) : (
               filteredAllEntries.map((entry) => (
-                <div
+                <button
+                  type='button'
                   key={entry.id}
                   onClick={() => onSelectEntity?.(entry)}
-                  className='p-2.5 bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg hover:border-studio-accent-hover/40 cursor-pointer transition-colors shadow-2xs'
+                  className='w-full text-left p-2.5 bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg hover:border-studio-accent-hover/40 cursor-pointer transition-colors shadow-2xs'
                 >
                   <div className='flex justify-between items-center'>
                     <strong className='text-studio-ink flex items-center gap-1.5'>
@@ -422,7 +425,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       {entry.subtitle}
                     </p>
                   )}
-                </div>
+                </button>
               ))
             )}
           </div>

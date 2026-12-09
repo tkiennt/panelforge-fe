@@ -4,6 +4,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UnlockEditionModal } from './UnlockEditionModal';
 import { walletService, WalletApiError } from '@/services/wallet.service';
 
+const { CATALOG } = vi.hoisted(() => ({
+  CATALOG: [
+    { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+    { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
+    { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
+  ],
+}));
+vi.mock('@/services/language.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/language.service')>();
+  return {
+    ...actual,
+    useContentLanguageName: (uiLang: string) => (code: string) => {
+      const language = CATALOG.find((l) => l.code === code);
+      return language && actual.contentLanguageLabel(language, uiLang);
+    },
+  };
+});
+
 vi.mock('@/services/wallet.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/wallet.service')>();
   return {
@@ -40,7 +58,7 @@ describe('UnlockEditionModal', () => {
       remainingBalanceVnd: 3000,
     });
     const props = renderModal();
-    const button = await screen.findByRole('button', { name: /Mở khóa ·/ });
+    const button = await screen.findByRole('button', { name: /Mở khoá ·/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     await waitFor(() =>
@@ -67,7 +85,7 @@ describe('UnlockEditionModal', () => {
       new WalletApiError('Giá vừa thay đổi', 409, 'PRICE_CHANGED'),
     );
     const props = renderModal();
-    const button = await screen.findByRole('button', { name: /Mở khóa ·/ });
+    const button = await screen.findByRole('button', { name: /Mở khoá ·/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     fireEvent.click(await screen.findByRole('button', { name: /Tải lại giá mới/ }));
@@ -77,7 +95,7 @@ describe('UnlockEditionModal', () => {
 
   it('asks a guest to log in', () => {
     const props = renderModal({ isSignedIn: false });
-    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập để mở khóa/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập để mở khoá/ }));
     expect(props.onLogin).toHaveBeenCalled();
     expect(walletService.getMyWallet).not.toHaveBeenCalled();
   });

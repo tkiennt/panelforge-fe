@@ -7,7 +7,7 @@ import {
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, Plus } from 'lucide-react';
+import { AlertCircle, Check, Plus } from 'lucide-react';
 import { Card, PageHeader } from '@/shared/ui/Surface';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
@@ -32,6 +32,7 @@ import {
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import {
   chapterService,
   type ChapterDto,
@@ -63,6 +64,7 @@ import { cn } from '@/lib/utils';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
+import { BibleGateBlockPanel } from './series-overview/BibleGateBlockPanel';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
 
@@ -151,7 +153,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
           <div className='flex flex-wrap items-center gap-1.5 mt-1'>
             {conditions.map((cond) => {
               const chipTone = cond.passed ? toneTokens.ok : toneTokens.warn;
-              const mark = cond.passed ? '✓' : '!';
+              const mark = cond.passed ? <Check className='w-3 h-3' /> : '!';
               return (
                 <span
                   key={cond.id}
@@ -198,7 +200,7 @@ export const SeriesOverviewView: React.FC = () => {
     errorUpdateCount: seriesErrorCount,
     refetch: refetchSeries,
   } = useQuery({
-    queryKey: ['series', seriesId, 'detail'],
+    queryKey: SERIES_QUERY_KEYS.detail(seriesId),
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });
@@ -645,15 +647,8 @@ export const SeriesOverviewView: React.FC = () => {
         }
         title={series?.title}
         description={
-          <span className='inline-flex flex-wrap items-center gap-1.5'>
-            {subtitleParts.map((part) => (
-              <span
-                key={part}
-                className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-medium text-studio-ink-muted'
-              >
-                {part}
-              </span>
-            ))}
+          <span className='inline-flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
+            {subtitleParts.length > 0 && <span>{subtitleParts.join(' · ')}</span>}
             <ProducerTranslationQuota
               workspaceId={workspaceId}
               variant='chip'
@@ -685,6 +680,25 @@ export const SeriesOverviewView: React.FC = () => {
       />
 
       {/* KPI Row */}
+      {/* Việc cần làm ở series: vùng chính đầu trang */}
+      <NeedsYouPanel
+        emphasis
+        items={seriesTodos.map(({ targetUrl, ...item }) => ({ ...item, href: targetUrl }))}
+        isLoading={isTodoLoading}
+        sourceErrors={todoErrors}
+        labels={{
+          title: t('producerOverview.todos.title'),
+          empty: t('producerOverview.todos.empty'),
+          showAll: t('producerOverview.todos.showAll', { count: seriesTodos.length }),
+          showLess: t('producerOverview.todos.showLess'),
+        }}
+        testIds={{
+          panel: 'panel-series-todos',
+          item: (id) => `series-todo-${id}`,
+          empty: 'series-todo-empty',
+        }}
+      />
+
       <KpiRow>
         <KpiCard
           data-testid='kpi-overdue'
@@ -855,24 +869,6 @@ export const SeriesOverviewView: React.FC = () => {
         )}
       </KpiRow>
 
-      <NeedsYouPanel
-        emphasis
-        items={seriesTodos.map(({ targetUrl, ...item }) => ({ ...item, href: targetUrl }))}
-        isLoading={isTodoLoading}
-        sourceErrors={todoErrors}
-        labels={{
-          title: t('producerOverview.todos.title'),
-          empty: t('producerOverview.todos.empty'),
-          showAll: t('producerOverview.todos.showAll', { count: seriesTodos.length }),
-          showLess: t('producerOverview.todos.showLess'),
-        }}
-        testIds={{
-          panel: 'panel-series-todos',
-          item: (id) => `series-todo-${id}`,
-          empty: 'series-todo-empty',
-        }}
-      />
-
       <div className='grid grid-cols-1 items-start gap-3.5 lg:grid-cols-12'>
         <div className='min-w-0 space-y-3.5 lg:col-span-4 lg:col-start-9 lg:row-start-1'>
           <div data-testid='panel-stage-or-readiness'>
@@ -929,7 +925,7 @@ export const SeriesOverviewView: React.FC = () => {
                       value={targetChapter.chapter.id}
                       onChange={(e) => setPickedStageChapterId(e.target.value)}
                       data-testid='stage-progress-chapter-select'
-                      className='rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 cursor-pointer'
+                      className='rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink cursor-pointer'
                     >
                       {stageProgressChapters.map((c) => (
                         <option key={c.chapter.id} value={c.chapter.id}>
@@ -999,6 +995,9 @@ export const SeriesOverviewView: React.FC = () => {
               </Panel>
             ) : null}
           </div>
+          {seriesId && (
+            <BibleGateBlockPanel seriesId={seriesId} onOpenChapter={handleOpenPreChapter} />
+          )}
         </div>
         <div className='min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-1'>
           {/* Panel 5: Các chương đang làm */}

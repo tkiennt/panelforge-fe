@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { WorkspaceListView } from './WorkspaceListView';
 import { workspaceService } from '@/services/workspace.service';
 import { assignmentService } from '@/services/assignment.service';
+import { seriesService } from '@/services/series.service';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WorkspaceDto } from '@/types';
 
 const ws = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
@@ -25,9 +27,13 @@ const ws = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
 
 const renderView = (props: Partial<React.ComponentProps<typeof WorkspaceListView>> = {}) =>
   render(
-    <MemoryRouter>
-      <WorkspaceListView onSelectWorkspace={vi.fn()} {...props} />
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>
+        <WorkspaceListView onSelectWorkspace={vi.fn()} {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('WorkspaceListView Component', () => {
@@ -35,10 +41,61 @@ describe('WorkspaceListView Component', () => {
     vi.restoreAllMocks();
     vi.spyOn(workspaceService, 'getPendingInvitations').mockResolvedValue([]);
     vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+    vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue([]);
+  });
+
+  it('shows chapter progress of in-progress chapters on a producer studio card', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue([
+      { id: 's-1', title: 'Moon' },
+    ] as any);
+    vi.spyOn(seriesService, 'getSeriesProgress').mockResolvedValue({
+      seriesId: 's-1',
+      generatedAt: '',
+      workload: [],
+      overdue: [],
+      burndown: [],
+      chapters: [
+        {
+          chapterId: 'c-1',
+          chapterNumber: 3,
+          title: null,
+          status: 'InProduction',
+          targetReleaseDate: null,
+          pageCount: 10,
+          panelCount: 0,
+          percentComplete: 42,
+          stages: [],
+          assignmentsByStatus: {},
+          overdueAssignments: 0,
+        },
+        {
+          chapterId: 'c-2',
+          chapterNumber: 1,
+          title: null,
+          status: 'HandedOffAndPublished',
+          targetReleaseDate: null,
+          pageCount: 10,
+          panelCount: 0,
+          percentComplete: 100,
+          stages: [],
+          assignmentsByStatus: {},
+          overdueAssignments: 0,
+        },
+      ],
+    } as any);
+    renderView();
+
+    const strip = await screen.findByTestId('ws-card-chapter-progress-ws-1');
+    await waitFor(() => expect(within(strip).getByText('Moon · Ch.3')).toBeInTheDocument());
+    expect(within(strip).getByText('42%')).toBeInTheDocument();
+    expect(within(strip).queryByText('Moon · Ch.1')).not.toBeInTheDocument();
   });
 
   it('renders loading state initially and then displays real workspace cards', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    // Khi getMyWork trả về, số việc cá nhân thay pendingTasks của DTO; giữ nó chờ để kiểm số từ DTO.
+    vi.spyOn(assignmentService, 'getMyWork').mockReturnValue(new Promise(() => {}));
     const onSelectMock = vi.fn();
     renderView({ onSelectWorkspace: onSelectMock });
 
@@ -51,10 +108,10 @@ describe('WorkspaceListView Component', () => {
     });
     expect(screen.getByText(/^(Owner|Chủ Studio)$/i)).toBeInTheDocument();
     expect(
-      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByText(
-        /2 (tasks waiting|việc đang chờ)/i,
+      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByTestId(
+        'ws-card-waiting',
       ),
-    ).toBeInTheDocument();
+    ).toHaveTextContent(/2 (pending|việc chờ)/i);
     expect(screen.getByText(/5\s+(Members|Thành viên)/i)).toBeInTheDocument();
     // Không còn nhãn "Hoàn tất" gây hiểu nhầm
     expect(screen.queryByText(/Hoàn tất|Completed/i)).not.toBeInTheDocument();
@@ -294,7 +351,7 @@ describe('WorkspaceListView Component', () => {
       expect(screen.getByText('Mappa Japan Studio')).toBeInTheDocument();
     });
     const card = within(screen.getByRole('article', { name: 'Mappa Japan Studio' }));
-    expect(await card.findByText('4 bài chờ duyệt')).toBeInTheDocument();
+    expect(await card.findByText('4 chờ duyệt')).toBeInTheDocument();
     expect(card.getByText('Vào duyệt')).toBeInTheDocument();
 
     fireEvent.click(card.getByRole('button', { name: /Mappa Japan Studio/ }));
@@ -328,7 +385,7 @@ describe('WorkspaceListView Component', () => {
     );
     expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Tôi là Họa sĩ|I am Artist/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Tôi là H[oọ][aạ] sĩ|I am Artist/i }));
     expect(screen.queryByText('Own Studio')).not.toBeInTheDocument();
     expect(screen.getAllByText('Invited Studio')[0]).toBeInTheDocument();
   });
@@ -392,7 +449,7 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     expect(
-      await screen.findByText(/Minh mời bạn làm Họa sĩ|Minh invited you as Artist/),
+      await screen.findByText(/Minh mời bạn làm H[oọ][aạ] sĩ|Minh invited you as Artist/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^(Chấp nhận|Accept): Nova Studio/ }));
 
@@ -593,7 +650,7 @@ describe('WorkspaceListView Component', () => {
 
     const card = await screen.findByTestId('open-own-studio-card');
     expect(
-      within(card).getByRole('button', { name: /Xem gói Mở Studio|See the Open Studio package/ }),
+      within(card).getByRole('button', { name: /Xem gói (Mở )?Studio|See the Open Studio package/ }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('open-studio-resources')).not.toBeInTheDocument();
   });

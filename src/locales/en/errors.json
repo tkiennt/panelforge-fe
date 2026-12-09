@@ -14,7 +14,7 @@
   "ERR_CHAPTER_LOCKED": "Chapter is locked or pending review.",
   "CHAPTER_LOCKED": "Chapter is locked or pending review.",
   "ERR_CONFLICT": "Version conflict. Data was updated by another user, please reload.",
-  "CONFLICT": "Data conflict detected. Please refresh and try again.",
+  "CONFLICT": "Data was updated by another user. Reload the page to continue.",
   "PAGE_APPROVED": "This page is approved and cannot be edited directly. An Editor or Producer must reopen it first.",
   "pageApproved": {
     "title": "Page already approved",
@@ -41,13 +41,13 @@
   "NO_PANELS": "No panels created on this page.",
   "NO_DIALOGUE": "No dialogue lines found for lettering.",
   "SCENE_REQUIRED": "A specific scene must be selected.",
-  "RATE_LIMIT_EXCEEDED": "Too many requests. Please try again in a few minutes.",
-  "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, please retry shortly.",
-  "INTERNAL_SERVER_ERROR": "An internal server error occurred. Please try again later.",
+  "RATE_LIMIT_EXCEEDED": "Too many requests. Wait a few minutes and try again.",
+  "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, retry shortly.",
+  "INTERNAL_SERVER_ERROR": "Server encountered an issue. Try again in a few minutes.",
   "unknown": "Unexpected error. Operation could not complete, please refresh page.",
   "services": {
     "assignment": {
-      "conflict": "Data conflict (409 Conflict).",
+      "conflict": "The data changed elsewhere. Reload and try again.",
       "resolveChangeRequestFailed": "Failed to mark change request as resolved",
       "verifyChangeRequestFailed": "Failed to verify change request",
       "reopenChangeRequestFailed": "Failed to reopen change request",
@@ -80,7 +80,8 @@
       "resolveStageTaskImpactFailed": "Failed to resolve task cell impact",
       "unassignStageTasksFailed": "Failed to unassign task cells",
       "getMyTaskLotsFailed": "Failed to load your task lots",
-      "getTaskGridReviewQueueFailed": "Failed to load V3 task grid review queue"
+      "getTaskGridReviewQueueFailed": "Failed to load V3 task grid review queue",
+      "getSeriesActiveTasksFailed": "Could not load active tasks."
     },
     "chapter": {
       "getBySeriesFailed": "Failed to load series chapters.",
@@ -129,9 +130,9 @@
       "layerNarration": "Narration Box",
       "layerSfx": "Sound Effect (SFX)",
       "layerKeyArt": "Key Artwork Region",
-      "versionConflict": "Element version conflict (ELEMENT_VERSION_CONFLICT). This element was modified by another action.",
+      "versionConflict": "This element was modified by another action. Reload to get the latest version.",
       "forbidden": "This item belongs to another user or is pending review",
-      "conflict": "Version conflict (409 Conflict). Please reload data.",
+      "conflict": "Element version is outdated. Reload data and try again.",
       "notFound": "Page or element not found.",
       "addFailed": "Failed to add element.",
       "moveFailed": "Failed to move element.",
@@ -170,8 +171,8 @@
       "getCandidatesFailed": "Failed to load workspace candidates"
     },
     "aiAgents": {
-      "busy": "AI assistant is busy or temporarily unavailable. Please try again in a few minutes; you can still continue manually.",
-      "invalidOutput": "AI could not generate a valid result. Please try again.",
+      "busy": "AI assistant is busy. Try again in a few minutes or continue manually.",
+      "invalidOutput": "AI couldn't generate a valid result. Try again.",
       "forbidden": "You do not have permission to perform this action.",
       "runWorkflowFailed": "Failed to run AI workflow.",
       "runCopilotFailed": "Failed to run AI Copilot.",
@@ -201,6 +202,7 @@
       "useFailed": "Failed to use AI image as a new artwork version.",
       "discardFailed": "Failed to discard AI image draft.",
       "regenerateFailed": "Failed to regenerate AI image draft.",
+      "checkConsistencyFailed": "Could not check the draft image for consistency.",
       "versionGraphFailed": "Failed to load AI version graph.",
       "usageFailed": "Failed to load AI image usage and cost report.",
       "progressFailed": "Couldn't load AI image progress",
@@ -240,8 +242,8 @@
       "deleteGlossaryTermFailed": "Failed to remove glossary term."
     },
     "workspace": {
-      "unauthorized": "Authentication required (401 Unauthorized).",
-      "forbidden": "You do not have permission to perform this action (403 Forbidden).",
+      "unauthorized": "Sign in again to continue.",
+      "forbidden": "You don't have permission to do this.",
       "notFound": "Workspace or member not found.",
       "createFailed": "Failed to create Workspace.",
       "getByIdFailed": "Failed to load Workspace details.",
@@ -265,11 +267,11 @@
       "getAutomationSettingsFailed": "Failed to load Studio Automation settings.",
       "getAutomationActivityFailed": "Failed to load recent Studio Automation activity.",
       "updateAutomationSettingsFailed": "Failed to save Studio Automation settings.",
-      "conflict": "The action conflicts with the current state (409 Conflict)."
+      "conflict": "This no longer matches the current state. Reload and try again."
     },
     "admin": {
-      "unauthorized": "Session expired or you are not signed in (401 Unauthorized).",
-      "forbidden": "You do not have administrator permissions for this action (403 Forbidden).",
+      "unauthorized": "Your session expired. Sign in again to continue.",
+      "forbidden": "This needs Admin permission.",
       "assignRoleFailed": "Failed to assign role to user.",
       "createUserFailed": "Failed to create user.",
       "updateUserFailed": "Failed to update user details.",
@@ -284,7 +286,6 @@
       "createAiProviderFailed": "Failed to add AI API provider.",
       "updateAiProviderFailed": "Failed to update AI API provider.",
       "deleteAiProviderFailed": "Failed to delete AI API provider.",
-      "getAiProviderModelsFailed": "Failed to load models for AI API provider.",
       "testAiProviderFailed": "AI API connection test failed.",
       "setDefaultAiProviderFailed": "Failed to update default AI API.",
       "setWorkspaceAiProviderFailed": "Failed to assign AI API to Studio.",
@@ -306,11 +307,13 @@
       "emailTemplateSaveFailed": "Could not save the email template.",
       "emailTemplatePreviewFailed": "Could not build the preview.",
       "emailLogsLoadFailed": "Could not load the email delivery log.",
-      "emailHealthLoadFailed": "Could not load the email status."
+      "emailHealthLoadFailed": "Could not load the email status.",
+      "getAiRoutesFailed": "Could not load AI API routes.",
+      "updateAiRouteFailed": "Could not save the AI API route."
     },
     "auth": {
-      "unauthorized": "Session expired or invalid token (401 Unauthorized). Please sign in again.",
-      "forbidden": "You do not have permission to perform this action (403 Forbidden).",
+      "unauthorized": "Your session has expired. Sign in again to continue.",
+      "forbidden": "You don't have permission to do this.",
       "getMeFailed": "Failed to load current user info",
       "loginFailed": "Sign in failed",
       "externalLoginFailed": "Social sign in failed",
@@ -337,7 +340,7 @@
       "assignSceneFailed": "Failed to assign scene to panel.",
       "assignScriptLinesFailed": "Failed to anchor script lines to panel.",
       "deleteFailed": "Failed to delete panel.",
-      "splitterUnavailable": "Panel detection service is temporarily unavailable. You can still upload artwork and try detecting later.",
+      "splitterUnavailable": "Panel detection is temporarily unavailable. Upload artwork now and detect later.",
       "splitArtworkFailed": "Failed to split panels and speech balloons from page artwork."
     },
     "scriptLine": {
@@ -376,7 +379,6 @@
     },
     "chapterEdition": {
       "getEditionsFailed": "Failed to load chapter editions.",
-      "reviewFailed": "Failed to review translated edition.",
       "approveFailed": "Failed to approve translated edition.",
       "reopenFailed": "Failed to reopen translated edition.",
       "openFailed": "Failed to open the translated edition.",

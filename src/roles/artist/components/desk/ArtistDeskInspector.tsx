@@ -1,24 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, History, PanelsTopLeft, ScanSearch, Sparkles } from 'lucide-react';
+import { ArrowLeft, History, PanelsTopLeft, ScanSearch } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Drawer, EmptyState, Tabs, type TabItem } from '@/shared/ui';
-import type { AiImageTool } from '@/services/pipeline.service';
-import type { AiImageLevel } from '@/services/series.service';
-import type { ReadingDirection } from '@/services/aiAgents.service';
+import { Button, Drawer, EmptyState, Tabs, type TabItem } from '@/shared/ui';
 import type {
   AssetReferenceDto,
   ImageConsistencyResultDto,
   PanelDto,
   VisualDeviationDto,
 } from '@/types/pipeline';
-import { PanelAiTools } from '@/shared/features/ai-agents/PanelAiTools';
 import { SplitPanelStrip } from './SplitPanelStrip';
 import { ArtworkVersionStrip } from './ArtworkVersionStrip';
 import { ArtistVisualConsistencyPanel } from './ArtistVisualConsistencyPanel';
 import type { PanelArtworkData } from './PanelFrameOverlay';
 
 type PageInspectorTab = 'panels' | 'vision';
-type PanelInspectorTab = 'versions' | 'ai' | 'vision';
+type PanelInspectorTab = 'versions' | 'vision';
 
 export interface ArtistDeskInspectorProps {
   /** Breakpoint <1280px: mở/đóng Drawer bên phải. */
@@ -48,18 +44,8 @@ export interface ArtistDeskInspectorProps {
   onRestoredVersion: () => Promise<void> | void;
   onVersionToast: (kind: 'success' | 'error', title: string, desc?: string) => void;
 
-  /** Dữ liệu tab AI cho khung đang chọn. */
-  aiPanel: PanelDto | null;
-  canUsePanelAi: boolean;
-  seriesId?: string;
-  chapterVersion: number;
-  readingDirection: ReadingDirection | number;
-  aiNameById: Record<string, string>;
-  aiImageLevel: AiImageLevel;
   currentStageId?: string | null;
   currentStageName?: string | null;
-  currentStageTool?: AiImageTool;
-  onReloadArtworks: () => Promise<void> | void;
 
   /** Dữ liệu tab Vision. */
   visualDeviations: VisualDeviationDto[];
@@ -96,7 +82,7 @@ const isOpenDeviation = (d: VisualDeviationDto): boolean => {
 /**
  * TASK-429: Cột Inspector bên phải (w-96 cuộn độc lập ở >=1280px, Drawer phải ở <1280px).
  * - Chưa chọn khung: tab "Khung" + "Vision (n)"
- * - Đã chọn khung: breadcrumb "Trang N › Khung M" + nút "← Về cả trang" + tab "Phiên bản" / "AI" / "Vision (n)"
+ * - Đã chọn khung: breadcrumb "Trang N › Khung M" + nút "← Về cả trang" + tab "Phiên bản" / "Vision (n)"
  */
 export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
   isDrawerOpen,
@@ -120,17 +106,8 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
   isApprovedCell,
   onRestoredVersion,
   onVersionToast,
-  aiPanel,
-  canUsePanelAi,
-  seriesId,
-  chapterVersion,
-  readingDirection,
-  aiNameById,
-  aiImageLevel,
   currentStageId,
   currentStageName,
-  currentStageTool,
-  onReloadArtworks,
   visualDeviations,
   selectedPanelForVisionCheck,
   selfCheckLoading,
@@ -194,12 +171,6 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
         testId: 'inspector-tab-versions',
       },
       {
-        id: 'ai',
-        label: t('inspector.tabAi'),
-        icon: <Sparkles className='h-4 w-4 text-violet-600' aria-hidden='true' />,
-        testId: 'inspector-tab-ai',
-      },
-      {
         id: 'vision',
         label: t('inspector.tabVision'),
         icon: <ScanSearch className='h-4 w-4' aria-hidden='true' />,
@@ -226,15 +197,15 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
           >
             {breadcrumbText}
           </span>
-          <button
-            type='button'
+          <Button
+            size='sm'
+            className='shrink-0 rounded-md'
             data-testid='inspector-back-to-page-btn'
             onClick={() => onSelectPanel(null)}
-            className='focus-ring inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover'
+            leadingIcon={<ArrowLeft aria-hidden='true' />}
           >
-            <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
-            <span>{t('inspector.backToPage')}</span>
-          </button>
+            {t('inspector.backToPage')}
+          </Button>
         </div>
       )}
 
@@ -310,26 +281,6 @@ export const ArtistDeskInspector: React.FC<ArtistDeskInspectorProps> = ({
           ) : (
             <div className='p-4'>
               <EmptyState title={t('inspector.versionsEmpty')} size='sm' />
-            </div>
-          )
-        ) : panelTab === 'ai' ? (
-          aiPanel && seriesId && chapterId && canUsePanelAi ? (
-            <PanelAiTools
-              layout='inspector'
-              seriesId={seriesId}
-              chapterId={chapterId}
-              panelId={aiPanel.id}
-              sceneId={aiPanel.sceneId}
-              chapterVersion={chapterVersion}
-              readingDirection={readingDirection}
-              nameById={aiNameById}
-              aiImageLevel={aiImageLevel}
-              currentStageTool={currentStageTool}
-              onReload={onReloadArtworks}
-            />
-          ) : (
-            <div className='p-4'>
-              <EmptyState title={t('inspector.aiUnavailable')} size='sm' />
             </div>
           )
         ) : (

@@ -4,7 +4,7 @@ import type { WorkspaceDto, WorkspaceSeriesPreviewDto } from '@/types';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { dueTone, type TodayTask } from './workspaceShelfTasks';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
-import { Alert, Card, CardBody, CardHeader } from '@/shared/ui';
+import { Alert, Badge, Card, CardBody, CardHeader, CountChip } from '@/shared/ui';
 
 type T = (key: string, paramsOrDefault?: Record<string, string | number> | string) => string;
 
@@ -36,9 +36,9 @@ export const PendingInvitations: React.FC<{
           <h2 id='ws-invitations-title' className='text-sm font-bold text-studio-ink'>
             {t('workspace.shelf.invitations.title')}
           </h2>
-          <span className='rounded-full bg-kraft px-2 py-0.5 font-mono text-xs font-semibold text-kraft-ink tabular-nums'>
+          <CountChip className='font-mono tabular-nums'>
             {invitations.length}
-          </span>
+          </CountChip>
         </div>
       }
       subtitle={t('workspace.shelf.invitations.subtitle')}
@@ -139,9 +139,9 @@ export const TodayTasks: React.FC<{
             <h2 id='ws-today-title' className='text-sm font-bold text-studio-ink'>
               {t('workspace.shelf.today.title')}
             </h2>
-            <span className='rounded-full bg-orange-600 px-2 py-0.5 font-mono text-xs font-bold text-white tabular-nums'>
+            <CountChip className='font-mono tabular-nums'>
               {total}
-            </span>
+            </CountChip>
           </div>
         }
         subtitle={
@@ -215,30 +215,30 @@ export const TodayTasks: React.FC<{
                     </p>
                   </div>
                   {hasRework && (
-                    <span className='rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800 whitespace-nowrap tabular-nums'>
+                    <Badge tone='danger' size='sm' className='tabular-nums'>
                       {a.reworkCount} {t('workspace.shelf.today.reworkShort', 'cần sửa')}
-                    </span>
+                    </Badge>
                   )}
                   {hasOutdated && (
-                    <span className='rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 whitespace-nowrap'>
+                    <span className='text-xs font-medium text-amber-800 whitespace-nowrap'>
                       {t('workspace.shelf.today.outdatedShort', 'Đầu vào đổi')}
                     </span>
                   )}
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${
-                      tone === 'overdue'
-                        ? 'bg-rose-50 text-rose-800 border-rose-200'
-                        : tone === 'soon'
-                          ? 'bg-amber-50 text-amber-800 border-amber-200'
-                          : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
-                    }`}
-                  >
-                    {tone === 'overdue'
-                      ? t('workspace.shelf.today.overdue')
-                      : tone === 'none'
+                  {tone === 'overdue' ? (
+                    <Badge tone='danger' size='sm'>
+                      {t('workspace.shelf.today.overdue')}
+                    </Badge>
+                  ) : (
+                    <span
+                      className={`text-xs font-medium whitespace-nowrap ${
+                        tone === 'soon' ? 'text-amber-800' : 'text-studio-ink-muted'
+                      }`}
+                    >
+                      {tone === 'none'
                         ? t('workspace.shelf.today.noDue')
                         : t('workspace.shelf.today.due', { date })}
-                  </span>
+                    </span>
+                  )}
                   <button
                     type='button'
                     onClick={handleOpen}

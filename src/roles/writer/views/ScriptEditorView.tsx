@@ -9,11 +9,9 @@ import {
   PanelLeft,
   Lock,
   AlertTriangle,
-  Clock,
   RotateCcw,
   ShieldAlert,
   Sparkles,
-  Undo2,
 } from 'lucide-react';
 import { ChapterCastDto, chapterCastService } from '@/services/chapterCast.service';
 import {
@@ -111,7 +109,7 @@ import { ElementConflictModal } from '@/shared/modals/ElementConflictModal';
 import { TypeToConfirmModal } from '@/shared/components/lucian';
 import { useTranslation } from '@/lib/i18n';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Drawer, Modal, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, CountChip, Drawer, Modal, Spinner } from '@/shared/ui';
 
 interface ScriptEditorViewProps {
   onShowToast?: (
@@ -2768,7 +2766,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   };
 
   return (
-    <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100vh-64px)] overflow-hidden text-studio-ink'>
+    <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
       <h1 className='sr-only'>
         {isArtistReference
           ? t('writer.scriptEditor.referenceSrHeading')
@@ -2776,183 +2774,125 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       </h1>
 
       {deleteBlockedError && (
-        <div
+        <Alert
+          tone='danger'
           data-testid='delete-blocked-banner'
-          role='alert'
-          className='w-full bg-rose-50 border-b border-rose-200 px-4 py-2 flex items-center justify-between gap-3 text-xs text-rose-900 shrink-0'
+          icon={<Lock className='size-4' aria-hidden='true' />}
+          dismissLabel={t('common.close', 'Đóng')}
+          onDismiss={() => setDeleteBlockedError(null)}
+          className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          <span className='flex items-center gap-2 font-medium'>
-            <Lock className='w-3.5 h-3.5 text-rose-600 shrink-0' aria-hidden='true' />
-            <span>{deleteBlockedError}</span>
-          </span>
-          <button
-            type='button'
-            onClick={() => setDeleteBlockedError(null)}
-            className='text-rose-700 hover:text-rose-950 cursor-pointer'
-          >
-            ✕
-          </button>
-        </div>
+          {deleteBlockedError}
+        </Alert>
       )}
 
       {concurrencyError && (
-        <div
+        <Alert
+          tone='warning'
           data-testid='concurrency-error-banner'
-          role='alert'
-          className='w-full bg-amber-50 border-b border-amber-200 px-4 py-1.5 flex items-center justify-between gap-3 text-xs text-amber-900 shrink-0'
-        >
-          <span>{concurrencyError}</span>
-          <div className='flex items-center gap-2 shrink-0'>
-            <button
-              type='button'
+          dismissLabel={t('common.close', 'Đóng')}
+          onDismiss={() => setConcurrencyError(null)}
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
               onClick={() => void handleReloadLatestWorkingCopy()}
-              className='font-semibold underline hover:text-amber-950 cursor-pointer'
             >
               {t('scriptStudio.gn.reloadLatest', 'Tải lại bản mới nhất')}
-            </button>
-            <button
-              type='button'
-              onClick={() => setConcurrencyError(null)}
-              className='text-amber-700 hover:text-amber-950 cursor-pointer'
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+            </Button>
+          }
+        >
+          {concurrencyError}
+        </Alert>
       )}
 
       {unsavedDraftSubmitError && (
-        <div
+        <Alert
+          tone='warning'
           data-testid='unsaved-draft-submit-banner'
-          role='alert'
-          className='w-full bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between gap-3 text-xs text-amber-950 shrink-0'
-        >
-          <span className='flex items-center gap-2 font-medium'>
-            <AlertTriangle className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
-            <span>{unsavedDraftSubmitError}</span>
-          </span>
-          <div className='flex items-center gap-2 shrink-0'>
-            {canEditScript && !isChapterLocked && (
-              <button
-                type='button'
+          dismissLabel={t('common.close', 'Đóng')}
+          onDismiss={() => setUnsavedDraftSubmitError(null)}
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            canEditScript && !isChapterLocked ? (
+              <Button
+                size='sm'
+                variant='primary'
                 data-testid='save-before-submit-btn'
                 onClick={triggerManualSave}
-                className='px-2.5 py-1 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-semibold cursor-pointer'
               >
                 {t('scriptStudio.autosave.saveNowBtn', 'Lưu ngay (Ctrl+S)')}
-              </button>
-            )}
-            <button
-              type='button'
-              onClick={() => setUnsavedDraftSubmitError(null)}
-              className='text-amber-700 hover:text-amber-950 cursor-pointer'
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+              </Button>
+            ) : undefined
+          }
+        >
+          {unsavedDraftSubmitError}
+        </Alert>
       )}
 
       {pendingDraft && canEditScript && !isChapterLocked && (
-        <div
+        <Alert
+          tone={pendingDraft.isBaseOutdated ? 'warning' : 'info'}
+          announce={!pendingDraft.isBaseOutdated}
           data-testid='script-draft-recovery-banner'
-          role={pendingDraft.isBaseOutdated ? 'alert' : 'status'}
-          className={`w-full border-b px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 ${
-            pendingDraft.isBaseOutdated
-              ? 'bg-amber-50 border-amber-300 text-amber-950'
-              : 'bg-sky-50 border-sky-200 text-sky-950'
-          }`}
-        >
-          <div className='flex items-start gap-2 min-w-0'>
-            <AlertTriangle
-              className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
-                pendingDraft.isBaseOutdated ? 'text-amber-600' : 'text-sky-600'
-              }`}
-              aria-hidden='true'
-            />
-            <div className='space-y-0.5 min-w-0'>
-              <div className='font-semibold'>
-                {t(
-                  'scriptStudio.autosave.draftBannerTitle',
-                  'Có bản nháp tự lưu chưa được lưu thành phiên bản',
-                )}
-                <span className='ml-2 font-normal opacity-80'>
-                  {t('scriptStudio.autosave.draftBannerMeta', {
-                    time: formatAutosaveTime(pendingDraft.updatedAt),
-                    count: pendingDraft.lineCount,
-                    defaultValue: `Tự lưu lúc ${formatAutosaveTime(pendingDraft.updatedAt)} · ${pendingDraft.lineCount} dòng`,
-                  })}
-                </span>
-              </div>
-              {pendingDraft.isBaseOutdated && (
-                <p
-                  data-testid='script-draft-outdated-warning'
-                  className='text-amber-900 font-medium'
-                >
-                  {t(
-                    'scriptStudio.autosave.draftOutdatedWarning',
-                    'Cảnh báo: Bản nháp này được dựng trên phiên bản kịch bản cũ hơn bản mới nhất hiện tại.',
-                  )}
-                </p>
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          title={
+            <>
+              {t(
+                'scriptStudio.autosave.draftBannerTitle',
+                'Có bản nháp tự lưu chưa được lưu thành phiên bản',
               )}
+              <span className='ml-2 font-normal opacity-80'>
+                {t('scriptStudio.autosave.draftBannerMeta', {
+                  time: formatAutosaveTime(pendingDraft.updatedAt),
+                  count: pendingDraft.lineCount,
+                  defaultValue: `Tự lưu lúc ${formatAutosaveTime(pendingDraft.updatedAt)} · ${pendingDraft.lineCount} dòng`,
+                })}
+              </span>
+            </>
+          }
+          action={
+            <div className='mt-1.5 flex items-center gap-2'>
+              <Button
+                size='sm'
+                variant='primary'
+                data-testid='restore-script-draft-btn'
+                disabled={
+                  discardingDraft ||
+                  (loadingScenes && chapterScenesDetail.length === 0 && !selectedScene)
+                }
+                onClick={handleRestorePendingDraft}
+              >
+                {t('scriptStudio.autosave.restoreDraftBtn', 'Khôi phục bản nháp')}
+              </Button>
+              <Button
+                size='sm'
+                variant='secondary'
+                data-testid='discard-script-draft-btn'
+                disabled={discardingDraft}
+                onClick={() => void handleDiscardPendingDraft()}
+              >
+                {discardingDraft
+                  ? t('scriptStudio.autosave.discardingDraftBtn', 'Đang bỏ...')
+                  : t('scriptStudio.autosave.discardDraftBtn', 'Bỏ')}
+              </Button>
             </div>
-          </div>
-          <div className='flex items-center gap-2 shrink-0'>
-            <button
-              type='button'
-              data-testid='restore-script-draft-btn'
-              disabled={
-                discardingDraft ||
-                (loadingScenes && chapterScenesDetail.length === 0 && !selectedScene)
-              }
-              onClick={handleRestorePendingDraft}
-              className='px-2.5 py-1 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-semibold cursor-pointer disabled:opacity-50'
-            >
-              {t('scriptStudio.autosave.restoreDraftBtn', 'Khôi phục bản nháp')}
-            </button>
-            <button
-              type='button'
-              data-testid='discard-script-draft-btn'
-              disabled={discardingDraft}
-              onClick={() => void handleDiscardPendingDraft()}
-              className='px-2.5 py-1 rounded border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted font-semibold cursor-pointer disabled:opacity-50'
-            >
-              {discardingDraft
-                ? t('scriptStudio.autosave.discardingDraftBtn', 'Đang bỏ...')
-                : t('scriptStudio.autosave.discardDraftBtn', 'Bỏ')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {isScriptInReview && isWriterRole && !isScriptFrozen && (
-        <div
-          data-testid='script-in-review-banner'
-          className='w-full bg-blue-50 border-b border-blue-200 px-4 py-1.5 flex items-center justify-between gap-3 text-xs text-blue-900 shrink-0'
+          }
         >
-          <span className='flex items-center gap-2'>
-            <Clock className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
-            <span>
-              {t('scriptStudio.recall.bannerText', 'Kịch bản đang được biên tập viên thẩm định.')}
-            </span>
-          </span>
-          {!focusHeader?.isInsideFocusLayout && (
-            <button
-              type='button'
-              data-testid='recall-script-btn'
-              disabled={isRecalling}
-              onClick={() => void handleRecallScript()}
-              className='inline-flex items-center gap-1 px-2.5 py-1 rounded bg-studio-paper-pure border border-blue-300 text-blue-800 hover:bg-blue-100 font-medium cursor-pointer disabled:opacity-50'
-            >
-              <Undo2 className='w-3 h-3' aria-hidden='true' />
-              <span>{t('scriptStudio.recall.button', 'Rút về bản thảo')}</span>
-            </button>
+          {pendingDraft.isBaseOutdated && (
+            <p data-testid='script-draft-outdated-warning' className='font-medium'>
+              {t(
+                'scriptStudio.autosave.draftOutdatedWarning',
+                'Cảnh báo: Bản nháp này được dựng trên phiên bản kịch bản cũ hơn bản mới nhất hiện tại.',
+              )}
+            </p>
           )}
-        </div>
+        </Alert>
       )}
 
       {/* Toolbar row full-width: Chuẩn Stitch Writer Studio (Phân cảnh toggle + Series Bible / Góp ý / Version + Ctrl+S + Lưu) */}
-      <div className='w-full bg-[#FBF9F4] border-b border-[#E8E3DA] px-4 py-2 flex items-center justify-between text-[13px] select-none shrink-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.02)]'>
+      <div className='w-full bg-studio-paper border-b border-studio-line-soft px-4 py-2 flex items-center justify-between text-[13px] select-none shrink-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.02)]'>
         {/* Left: Phân cảnh toggle */}
         <div className='flex items-center gap-2 shrink-0'>
           <button
@@ -2969,9 +2909,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           >
             <Clapperboard className='w-4 h-4 text-studio-accent-hover' />
             <span>{t('collaboration.writerStudio.sceneOutline', 'Phân cảnh')}</span>
-            <span className='px-1.5 py-0.2 rounded-full text-xs font-bold bg-studio-accent-hover/10 text-studio-accent-hover font-mono'>
+            <CountChip className='font-mono'>
               {filteredScenes.length}
-            </span>
+            </CountChip>
           </button>
         </div>
 
@@ -3035,31 +2975,33 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       </div>
 
       {isArtistReference && (
-        <div
+        <Alert
+          tone='neutral'
+          announce
           data-testid='artist-script-reference-banner'
-          role='status'
-          className='shrink-0 border-b border-studio-line bg-studio-hover px-4 py-2 text-xs font-semibold text-studio-ink'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          {t('writer.scriptEditor.referenceReadOnlyBanner')}
-        </div>
+          <span className='font-semibold'>
+            {t('writer.scriptEditor.referenceReadOnlyBanner')}
+          </span>
+        </Alert>
       )}
 
       {/* Kịch bản đã chốt (Gate 1): giải thích vì sao editor chỉ đọc */}
       {isScriptFrozen && !isArtistReference && (
-        <div
+        <Alert
+          tone='neutral'
+          announce
           data-testid='script-frozen-banner'
-          role='status'
-          className='shrink-0 border-b border-studio-line bg-studio-hover px-4 py-2 text-xs text-studio-ink flex items-start gap-2'
+          icon={<Lock className='size-4' aria-hidden='true' />}
+          className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          <Lock className='w-3.5 h-3.5 mt-0.5 shrink-0 text-studio-ink-muted' aria-hidden='true' />
-          <div className='min-w-0'>
-            <span className='font-bold'>{t('writer.statusDrawer.frozenBadge')}</span>
-            <span className='ml-2'>{t('writer.statusDrawer.frozenHandoffDesc')}</span>{' '}
-            <span className='text-studio-ink-muted'>
-              {t('writer.statusDrawer.frozenReadOnlyDesc')}
-            </span>
-          </div>
-        </div>
+          <span className='font-bold'>{t('writer.statusDrawer.frozenBadge')}</span>
+          <span className='ml-2'>{t('writer.statusDrawer.frozenHandoffDesc')}</span>{' '}
+          <span className='text-studio-ink-muted'>
+            {t('writer.statusDrawer.frozenReadOnlyDesc')}
+          </span>
+        </Alert>
       )}
 
       {/* Bảo vệ trang đang sản xuất: hiển thị các trang đã có công đoạn đang vẽ để Writer không xóa nhầm */}
@@ -3068,10 +3010,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         protectedPageNumbers.length > 0 && (
           <div
             data-testid='production-protected-pages-bar'
-            title='Trang này đã có bản vẽ hoặc công đoạn đang sản xuất nên không thể xóa.'
+            title={t('scriptStudio.protectedPagesTitle')}
             className='shrink-0 border-b border-amber-200 bg-amber-50/70 px-4 py-1.5 text-xs text-amber-900 flex items-center gap-2'
           >
-            <Lock className='w-3.5 h-3.5 text-[#D97706] shrink-0' aria-hidden='true' />
+            <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
             <span>
               Trang đã có bản vẽ (được khóa xóa):{' '}
               <strong>{protectedPageNumbers.map((n) => `Trang ${n}`).join(', ')}</strong>
@@ -3081,29 +3023,30 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
       {/* Gate 1 bị chặn: còn biến thể Bible chưa khoá Canon (F#24) */}
       {isStartBlocked && (chapterCast?.gate?.blockers?.length ?? 0) > 0 && (
-        <div
+        <Alert
+          tone='danger'
+          announce
           data-testid='start-blocked-banner'
-          role='status'
-          className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 flex flex-wrap items-center gap-x-3 gap-y-1'
+          icon={<AlertTriangle className='size-4' aria-hidden='true' />}
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            workspaceId && seriesId ? (
+              <Link
+                to={`/workspaces/${workspaceId}/series/${seriesId}/bible`}
+                className='font-semibold text-rose-700 hover:text-rose-900 underline'
+              >
+                {t('writer.statusDrawer.openBibleForCanon')}
+              </Link>
+            ) : undefined
+          }
         >
-          <AlertTriangle className='w-3.5 h-3.5 shrink-0 text-rose-600' aria-hidden='true' />
-          <span>
-            <strong>
-              {t('scriptStudio.cast.startBlockedBanner', 'Chưa thể bắt đầu sản xuất')}:
-            </strong>{' '}
-            {t('writer.statusDrawer.startBlockedCount', {
-              count: chapterCast?.gate?.blockers?.length ?? 0,
-            })}
-          </span>
-          {workspaceId && seriesId && (
-            <Link
-              to={`/workspaces/${workspaceId}/series/${seriesId}/bible`}
-              className='font-semibold text-rose-700 hover:text-rose-900 underline'
-            >
-              {t('writer.statusDrawer.openBibleForCanon')}
-            </Link>
-          )}
-        </div>
+          <strong>
+            {t('scriptStudio.cast.startBlockedBanner', 'Chưa thể bắt đầu sản xuất')}:
+          </strong>{' '}
+          {t('writer.statusDrawer.startBlockedCount', {
+            count: chapterCast?.gate?.blockers?.length ?? 0,
+          })}
+        </Alert>
       )}
 
       {/* 3. Bàn viết: ngăn kéo phân cảnh (trái) | editor surface (giữa) | drawers (phải) */}
@@ -3128,30 +3071,28 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         )}
 
         {activeLeftDrawer !== 'scenes' && (
-          <div
+          <button
+            type='button'
             id='scene-collapsed-tab'
             data-testid='scene-collapsed-tab'
             onClick={() => toggleLeftDrawer('scenes')}
             title={t('scriptStudio.scenes.openListTitle')}
-            className='w-11 bg-[#FBF9F4] border-r border-[#E8E3DA] flex flex-col items-center py-3 gap-3 shrink-0 cursor-pointer hover:bg-studio-hover transition-colors select-none'
+            className='w-11 bg-studio-paper border-r border-studio-line-soft flex flex-col items-center py-3 gap-3 shrink-0 cursor-pointer hover:bg-studio-hover transition-colors select-none'
           >
-            <button
-              type='button'
-              className='w-7 h-7 rounded flex items-center justify-center text-studio-accent-hover bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors cursor-pointer'
-            >
+            <span className='w-7 h-7 rounded flex items-center justify-center text-studio-accent-hover bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors'>
               <PanelLeft className='w-4 h-4' />
-            </button>
-            <span className='px-1.5 py-0.5 rounded-full text-xs font-bold bg-studio-accent-hover text-studio-accent-ink font-mono'>
-              {filteredScenes.length}
             </span>
+            <CountChip className='font-mono'>
+              {filteredScenes.length}
+            </CountChip>
             <div className='flex items-center gap-1.5 text-xs font-semibold tracking-wider text-studio-ink uppercase py-3 [writing-mode:vertical-rl] rotate-180 flex-1 flex justify-center'>
               <Clapperboard className='w-3.5 h-3.5 text-studio-accent-hover rotate-90' />
               <span>{t('scriptStudio.scenes.title', 'Phân cảnh')}</span>
             </div>
-          </div>
+          </button>
         )}
 
-        <div className='flex-1 flex flex-col overflow-hidden min-w-0 bg-[#F4EFE8]/70'>
+        <div className='flex-1 flex flex-col overflow-hidden min-w-0 bg-studio-paper-warm'>
           {(loadingScenes || loadingChapters || loadingDetail) &&
           chapterScenesDetail.length === 0 &&
           !selectedScene ? (
@@ -3266,12 +3207,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                 canEditScript && !isChapterLocked && autosaveStatus.kind !== 'idle' ? (
                   <span
                     data-testid='script-autosave-status'
-                    className={`px-2 py-0.5 rounded-full border text-xs font-medium ${
+                    className={`text-xs font-medium ${
                       autosaveStatus.kind === 'conflict'
-                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        ? 'text-amber-700'
                         : autosaveStatus.kind === 'saving'
-                          ? 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
-                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          ? 'text-studio-ink-muted'
+                          : 'text-emerald-700'
                     }`}
                   >
                     {autosaveStatus.kind === 'saving'
@@ -3429,15 +3370,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             />
             <span>{t('scriptStudio.consistency.drawerTitle')}</span>
             {openConsistencyFindings.length > 0 && (
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
-                  blockingFindingsCount > 0
-                    ? 'bg-rose-100 text-rose-800'
-                    : 'bg-amber-100 text-amber-900'
-                }`}
-              >
+              <CountChip className='font-mono'>
                 {openConsistencyFindings.length}
-              </span>
+              </CountChip>
             )}
           </span>
         }
@@ -3485,7 +3420,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           )}
 
           {openConsistencyFindings.length === 0 ? (
-            <div className='rounded-xl border border-dashed border-stone-200 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
+            <div className='rounded-xl border border-dashed border-studio-line-soft bg-studio-paper p-6 text-center text-xs text-studio-ink-muted'>
               {t('scriptStudio.consistency.emptyOpen')}
             </div>
           ) : (
@@ -3510,17 +3445,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                   >
                     <div className='flex items-center justify-between gap-2'>
                       <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                          isBlocking
-                            ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
-                            : isWarning
-                              ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'
-                              : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
-                        }`}
+                      <Badge
+                        size='sm'
+                        tone={isBlocking ? 'danger' : isWarning ? 'warning' : 'neutral'}
                       >
                         {tReview(`scriptReview.severity.${severity}`, severity)}
-                      </span>
+                      </Badge>
                     </div>
                     <p className='text-xs font-medium leading-relaxed text-studio-ink'>
                       {f.message}
@@ -3582,11 +3512,11 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                         <span className='font-mono text-xs text-studio-ink-subtle'>
                           {f.ruleCode}
                         </span>
-                        <span className='rounded-full border border-studio-line bg-studio-paper-pure px-2 py-0.5 text-xs text-studio-ink-muted'>
+                        <Badge tone='neutral' size='sm'>
                           {statusStr === 'Stale'
                             ? t('scriptStudio.consistency.staleLabel')
                             : tReview(`scriptReview.findingStatus.${statusStr}`, statusStr)}
-                        </span>
+                        </Badge>
                       </div>
                       <p className='text-xs text-studio-ink-muted'>{f.message}</p>
                       {f.evidence && (
@@ -3665,10 +3595,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         }
       >
         <form onSubmit={handleSubmitScene} className='space-y-4'>
-          <div className='p-2.5 bg-studio-accent-soft/80 border border-orange-200/70 rounded-xl text-xs text-orange-950'>
-            {t('writer.scriptEditor.sceneNoteHint')}
-          </div>
-
           <div>
             <label className='block text-xs font-semibold text-studio-ink mb-1'>
               {t('writer.scriptEditor.sceneHeadingLabel')}
@@ -3784,7 +3710,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       <ElementConflictModal
         isOpen={conflictModalOpen}
         title={t('writer.scriptEditor.conflictModalTitle')}
-        subtitle='Optimistic Concurrency Control — SCRIPT_VERSION_CONFLICT'
         entityType={t('writer.scriptEditor.conflictEntityType')}
         elementId={conflictEntityId}
         errorMessage={conflictErrorMsg}
@@ -3838,9 +3763,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                   t('scriptStudio.scenes.scene', { n: sceneToDelete.sceneNumber })}
               </strong>
               ?
-            </p>
-            <p className='text-studio-ink-subtle bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft/80'>
-              {t('writer.scriptEditor.deleteSceneNote')}
             </p>
             <div className='flex justify-end gap-2 pt-2 border-t border-studio-line-soft'>
               <button

@@ -32,7 +32,17 @@ const plan = (over: Partial<StudioPlanDto> = {}): StudioPlanDto => ({
   aiTokens: 1_000_000,
   isHighlighted: false,
   sortOrder: 1,
+  kind: 'OpenStudio',
+  maxStudios: 3,
   ...over,
+});
+const FREE = plan({ id: 'plan-free', name: 'Miễn phí', priceVnd: 0, maxStudios: 1, sortOrder: 0 });
+const TOPUP = plan({
+  id: 'plan-topup',
+  name: 'Combo thêm',
+  kind: 'TopUp',
+  maxStudios: null,
+  priceVnd: 50_000,
 });
 const PRO = plan({
   id: 'plan-pro',
@@ -54,6 +64,7 @@ const purchased = (over: Partial<PurchaseStudioPlanResponseDto> = {}) => ({
   orderCode: 'PF1',
   openedStudio: true,
   canCreateStudio: true,
+  maxStudios: 3,
   ...over,
 });
 
@@ -91,6 +102,46 @@ describe('ReaderPricingView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(walletService.getStudioPlans).mockResolvedValue([plan(), PRO]);
+  });
+
+  it('claims the Free plan without a wallet balance and opens studio creation', async () => {
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([FREE, plan(), TOPUP]);
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    vi.mocked(walletService.purchaseStudioPlan).mockResolvedValue(
+      purchased({
+        planId: 'plan-free',
+        priceVnd: 0,
+        remainingBalanceVnd: 0,
+        orderCode: '',
+        maxStudios: 1,
+      }),
+    );
+    const { onStudioUnlocked } = renderView();
+
+    const free = await card('Miễn phí');
+    expect(within(free).getByText('Mở 1 Studio')).toBeInTheDocument();
+    expect(within(await card('Khởi đầu')).getByText('Mở tối đa 3 Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Combo thêm', level: 3 })).not.toBeInTheDocument();
+
+    fireEvent.click(within(free).getByRole('button', { name: 'Dùng miễn phí' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nhận gói Miễn phí' });
+    expect(within(dialog).queryByText('Số dư sau khi mua')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Nhận gói' }));
+
+    await waitFor(() =>
+      expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('plan-free', 0),
+    );
+    await waitFor(() => expect(onStudioUnlocked).toHaveBeenCalled());
+  });
+
+  it('does not offer the Free plan to an account that can already create a Studio', async () => {
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([FREE, plan()]);
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView({ canCreateStudio: true });
+
+    const free = await card('Miễn phí');
+    expect(within(free).queryByRole('button', { name: 'Dùng miễn phí' })).not.toBeInTheDocument();
+    expect(within(free).getByText(/chỉ dùng để mở Studio đầu tiên/)).toBeInTheDocument();
   });
 
   it('lists every plan on sale with its price and resources', async () => {

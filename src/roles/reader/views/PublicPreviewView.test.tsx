@@ -81,7 +81,7 @@ describe('PublicPreviewView', () => {
       expect(screen.getByTestId('preview-error-screen')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Liên kết bản thảo đã hết hạn hoặc bị thu hồi')).toBeInTheDocument();
+    expect(screen.getByText('Liên kết không hợp lệ')).toBeInTheDocument();
     expect(
       screen.getByText('Link xem thử không hợp lệ, đã hết hạn hoặc đã bị thu hồi.'),
     ).toBeInTheDocument();

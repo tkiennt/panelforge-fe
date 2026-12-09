@@ -258,7 +258,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             title={t('bottomPageStrip.readChapterTooltip', 'Đọc thử toàn bộ chương')}
           >
             <BookOpen className='w-3.5 h-3.5 text-orange-600' />
-            <span>{t('bottomPageStrip.readChapterLabel', 'Đọc demo')}</span>
+            <span>{t('bottomPageStrip.readChapterLabel', 'Đọc thử')}</span>
           </button>
         )}
 

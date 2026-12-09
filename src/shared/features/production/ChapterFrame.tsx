@@ -139,7 +139,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
       )}
       data-testid={testId}
     >
-      <div className='sticky top-0 z-20 -mx-4 -mt-4 space-y-3 rounded-t-2xl border-b border-blue-200/80 bg-blue-50/95 px-4 pt-4 pb-3 shadow-2xs backdrop-blur-sm dark:border-blue-800/70 dark:bg-blue-950/90 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5'>
+      <div className='sticky top-0 z-20 -mx-4 -mt-4 space-y-3 rounded-t-2xl border-b border-studio-line-soft/80 bg-studio-paper-pure/95 px-4 pt-4 pb-3 shadow-2xs backdrop-blur-sm sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
             {headerLeading}
@@ -204,7 +204,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
             id={rail.id}
             inert={!rail.open}
             aria-hidden={!rail.open || undefined}
-            className='u040c-aside min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'
+            className='u040c-aside min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto'
           >
             {rail.content}
           </aside>

@@ -35,7 +35,7 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
-import { Spinner } from '@/shared/ui';
+import { Badge, CountChip, Spinner } from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -229,6 +229,16 @@ function toUiError(e: unknown, fallback: string): UiError {
         message: translate('features.aiAgents.assist.errors.aiDisabled'),
         lockAi: true,
       };
+    case 'AI_NOT_CONFIGURED':
+      return {
+        message: translate('features.aiAgents.assist.errors.aiNotConfigured'),
+        lockAi: true,
+      };
+    case 'AI_PROVIDERS_UNAVAILABLE':
+      return {
+        message: translate('features.aiAgents.assist.errors.providersUnavailable'),
+        lockAi: false,
+      };
     case 'FORBIDDEN':
       return { message: msg, lockAi: false };
     case 'AI_QUOTA_EXCEEDED':
@@ -348,6 +358,7 @@ export const AiAssistPanel: React.FC<Props> = ({
   const [deciding, setDeciding] = useState(false);
   const [pollFailed, setPollFailed] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
+  const pollErrorRef = useRef<UiError | null>(null);
   const [aiLocked, setAiLocked] = useState(false);
   const [showTech, setShowTech] = useState(false);
   const [serverPending, setServerPending] = useState(false);
@@ -455,36 +466,32 @@ export const AiAssistPanel: React.FC<Props> = ({
   useEffect(() => {
     if (!activeRunId) return;
     let alive = true;
-
-    aiStreamService.joinRun(activeRunId);
-
-    const unsubStep = aiStreamService.onStepRecorded(async (e) => {
-      if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
-        try {
-          const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          if (alive) setRun(next);
-        } catch {
-          // ignore error, will be picked up by polling
-        }
+    let refreshSequence = 0;
+    const refreshRun = async (runId: string) => {
+      if (runId.toLowerCase() !== activeRunId.toLowerCase()) return;
+      const sequence = ++refreshSequence;
+      try {
+        const next = await aiAgentsService.getRun(seriesId, activeRunId);
+        if (!alive || sequence !== refreshSequence) return;
+        setRun(next);
+        setPollFailed(false);
+        const pollError = pollErrorRef.current;
+        setError((previous) => (previous === pollError ? null : previous));
+      } catch {
+        // Polling can still recover delivery if the run read temporarily fails.
       }
-    });
-
-    const unsubStatus = aiStreamService.onRunStatusChanged(async (e) => {
-      if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
-        try {
-          const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          if (alive) setRun(next);
-        } catch {
-          // ignore
-        }
-      }
-    });
+    };
+    const unsubStep = aiStreamService.onStepRecorded((event) => refreshRun(event.runId));
+    const unsubStatus = aiStreamService.onRunStatusChanged((event) => refreshRun(event.runId));
+    const unsubRestored = aiStreamService.onRunResynchronized(refreshRun);
+    const stopWatching = aiStreamService.watchRun(activeRunId);
 
     return () => {
       alive = false;
-      aiStreamService.leaveRun(activeRunId);
+      stopWatching();
       unsubStep();
       unsubStatus();
+      unsubRestored();
     };
   }, [activeRunId, seriesId]);
 
@@ -496,7 +503,9 @@ export const AiAssistPanel: React.FC<Props> = ({
         setRun(await aiAgentsService.getRun(seriesId, run.id));
       } catch (e) {
         setPollFailed(true);
-        setError(toUiError(e, tf('aiAgents.assist.errors.pollFailed')));
+        const pollError = toUiError(e, tf('aiAgents.assist.errors.pollFailed'));
+        pollErrorRef.current = pollError;
+        setError(pollError);
       }
     }, POLL_INTERVAL_MS);
     return () => clearTimeout(timer);
@@ -1280,11 +1289,11 @@ export const AiAssistPanel: React.FC<Props> = ({
                   <SlidersHorizontal className='h-3.5 w-3.5 text-orange-600' />
                   {t('scriptStudio.aiPanel.optionsToggle')}
                   {activeOptionalCount > 0 && (
-                    <span className='rounded-full bg-orange-100 px-1.5 py-px text-xs font-bold text-orange-700'>
+                    <CountChip>
                       {t('scriptStudio.aiPanel.optionsActiveCount', {
                         count: activeOptionalCount,
                       })}
-                    </span>
+                    </CountChip>
                   )}
                 </span>
                 {showOptions ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -1577,9 +1586,9 @@ export const AiAssistPanel: React.FC<Props> = ({
                 <span className='whitespace-pre-line'>{status.text}</span>
               </div>
               {isScriptWorkflow && run?.status === 'Completed' && runHasPending && (
-                <span className='shrink-0 rounded-full border border-emerald-300 bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-emerald-700'>
+                <Badge tone='success' size='sm' className='shrink-0'>
                   {t('scriptStudio.aiPanel.progress.readyForReview')}
-                </span>
+                </Badge>
               )}
             </div>
           ))}
@@ -1669,21 +1678,27 @@ export const AiAssistPanel: React.FC<Props> = ({
               {tf('aiAgents.assist.suggestionsSection')}
             </h3>
             {suggestions.map((s) => (
-              <SuggestionCard
-                key={s.id}
-                seriesId={seriesId}
-                // chỉ cho quyết định / áp dụng khi BE xác nhận canDecide / canAccept = true
-                suggestion={{
-                  ...s,
-                  canDecide: s.canDecide === true,
-                  canAccept: s.canAccept === true,
-                }}
-                busy={deciding}
-                nameById={nameById}
-                hasPanels={hasPanels}
-                lines={lines}
-                onDecide={(decision, reason) => handleDecide(s, decision, reason)}
-              />
+              <React.Fragment key={s.id}>
+                <SuggestionCard
+                  seriesId={seriesId}
+                  // chỉ cho quyết định / áp dụng khi BE xác nhận canDecide / canAccept = true
+                  suggestion={{
+                    ...s,
+                    canDecide: s.canDecide === true,
+                    canAccept: s.canAccept === true,
+                  }}
+                  busy={deciding}
+                  nameById={nameById}
+                  hasPanels={hasPanels}
+                  lines={lines}
+                  onDecide={(decision, reason) => handleDecide(s, decision, reason)}
+                />
+                {s.isFallbackUsed && (
+                  <p className='text-xs text-studio-ink-subtle'>
+                    {tf('aiAgents.suggestionCard.fallbackUsed')}
+                  </p>
+                )}
+              </React.Fragment>
             ))}
           </section>
         )}

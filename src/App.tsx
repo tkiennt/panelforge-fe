@@ -16,7 +16,6 @@ import {
   writeCachedWorkspace,
   normalizeSystemRole,
   normalizeWorkspaceRole,
-  getRoleFromToken,
   ProvenanceLogItem,
   AssistantRosterItem,
 } from './types';
@@ -29,11 +28,13 @@ import { ROLE_MANIFEST } from './roles/roles';
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { authService } from './services/auth.service';
+import { disconnectRealtimeHubs } from './services/disconnectRealtimeHubs';
 import { useReaderAccount } from './app/readerAccount';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
 import { startSessionKeepAlive } from './api/sessionKeepAlive';
 import { isForbiddenError, seriesService } from './services/series.service';
+import { SERIES_QUERY_KEYS } from './hooks/queries/useSeries';
 import { workspaceService } from './services/workspace.service';
 import { offlineQueueService } from './services/offlineQueue.service';
 import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupModal';
@@ -66,12 +67,8 @@ function AppContent() {
   // Navigation & Data State
   const [viewScope, setViewScope] = useState<'hub' | 'project'>('hub');
   const [currentView, setCurrentView] = useState<ViewMode | string>('workspaces');
-  const [currentRole, setCurrentRole] = useState<SystemRole>(() => {
-    const roleFromToken = getRoleFromToken();
-    if (roleFromToken) return roleFromToken;
-    const stored = localStorage.getItem('userRole');
-    return stored ? normalizeSystemRole(stored) : 'USER';
-  });
+  const [currentRole, setCurrentRole] = useState<SystemRole>('USER');
+  const [sessionRoleResolved, setSessionRoleResolved] = useState(false);
   // LỖI 1: Không tin currentUserRole lưu trong localStorage khi khởi tạo; luôn nạp lại từ API khi vào /workspaces/:id/...
   const [currentWorkspaceRole, setCurrentWorkspaceRole] = useState<WorkspaceRole | null>(null);
   const verifiedWorkspaceKeyRef = useRef<string | null>(null);
@@ -89,10 +86,7 @@ function AppContent() {
     setCheckedWorkspaceKey(key);
   };
 
-  const [activeProjectRoles, setActiveProjectRoles] = useState<string[]>(() => {
-    const roleFromToken = getRoleFromToken();
-    return roleFromToken === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : [];
-  });
+  const [activeProjectRoles, setActiveProjectRoles] = useState<string[]>([]);
   const [currentUserInfo, setCurrentUserInfo] = useState<{
     id?: string;
     name: string;
@@ -141,7 +135,7 @@ function AppContent() {
     } else {
       setCurrentRole('USER');
       setCurrentWorkspaceRole(null);
-      setActiveProjectRoles(['ARTIST']);
+      setActiveProjectRoles([]);
       setViewScope('hub');
       setCurrentView('workspaces');
       navigate('/workspaces');
@@ -179,6 +173,7 @@ function AppContent() {
             setCurrentWorkspaceRole(null);
             const role = normalizeSystemRole(res.user.role);
             setCurrentRole(role);
+            setSessionRoleResolved(true);
             localStorage.setItem('userRole', role);
             setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
             setCurrentUserInfo({
@@ -312,21 +307,9 @@ function AppContent() {
     navigate(`/workspaces/${ws.id}/series`);
   };
 
-  // Khôi phục vai trò và phiên làm việc: nạp nhanh từ localStorage, xác thực qua GET /Auth/me
+  // Khôi phục phiên qua GET /Auth/me. Cache chỉ cung cấp thông tin hiển thị trong lúc chờ.
   useEffect(() => {
     const token = localStorage.getItem('token');
-    const verifiedRole = getRoleFromToken(token);
-    if (verifiedRole) {
-      setIsAuthenticated(true);
-      setCurrentRole(verifiedRole);
-      localStorage.setItem('userRole', verifiedRole);
-      if (verifiedRole === 'ADMINISTRATOR') {
-        setActiveProjectRoles(['ADMINISTRATOR']);
-        setCurrentWorkspaceRole(null);
-      } else {
-        setActiveProjectRoles((prev) => (prev.includes('ADMINISTRATOR') ? ['ARTIST'] : prev));
-      }
-    }
 
     // Nạp thông tin user từ localStorage để hiển thị nhanh (optimistic UI)
     const savedUser = localStorage.getItem('user');
@@ -345,11 +328,6 @@ function AppContent() {
           isTwoFactorEnabled: !!(u.isTwoFactorEnabled ?? u.twoFactorEnabled),
           avatarUrl: u.avatarUrl || u.avatar || null,
         });
-        setCurrentRole(role);
-        if (role === 'ADMINISTRATOR') {
-          setActiveProjectRoles(['ADMINISTRATOR']);
-          setCurrentWorkspaceRole(null);
-        }
       } catch {
         // bỏ qua lỗi parse
       }
@@ -364,6 +342,7 @@ function AppContent() {
         setIsAuthenticated(true);
         const role = normalizeSystemRole(me.role);
         setCurrentRole(role);
+        setSessionRoleResolved(true);
         localStorage.setItem('userRole', role);
         localStorage.setItem('pf_has_session', 'true');
 
@@ -424,6 +403,7 @@ function AppContent() {
       })
       .catch((err) => {
         if (!isMounted) return;
+        setSessionRoleResolved(true);
         // 401: phiên không hợp lệ hoặc đã hết hạn
         const status = err?.response?.status;
         if (status === 401 || (!savedUser && !token)) {
@@ -474,8 +454,12 @@ function AppContent() {
     if (match && match[2]) {
       const seriesId = match[2];
       if (activeProject?.id !== seriesId) {
-        seriesService
-          .getSeriesById(seriesId)
+        queryClient
+          .fetchQuery({
+            queryKey: SERIES_QUERY_KEYS.detail(seriesId),
+            queryFn: () => seriesService.getSeriesById(seriesId),
+            staleTime: 30 * 1000,
+          })
           .then((firstSeries) => {
             const adaptedProject: MangaProject = {
               id: firstSeries.id,
@@ -503,7 +487,7 @@ function AppContent() {
           });
       }
     }
-  }, [location.pathname, activeProject?.id]);
+  }, [location.pathname, activeProject?.id, queryClient]);
 
   // Tự nạp thông tin và vai trò trong Workspace từ API mỗi khi vào /workspaces/:id/... hoặc F5 (không tin cache)
   useEffect(() => {
@@ -528,6 +512,12 @@ function AppContent() {
       .then((ws) => {
         if (cancelled) return;
         if (!ws) {
+          setActiveWorkspace(null);
+          const activeSeriesId = seriesIdInPathRef.current;
+          if (!activeSeriesId || seriesRoleAppliedForRef.current !== activeSeriesId) {
+            setCurrentWorkspaceRole(null);
+            setActiveProjectRoles([]);
+          }
           setCheckedWorkspaceKey(verifyKey);
           return;
         }
@@ -545,11 +535,12 @@ function AppContent() {
         const seriesRoleApplied =
           !!seriesIdInPathRef.current &&
           seriesRoleAppliedForRef.current === seriesIdInPathRef.current;
-        if (derivedRole && !seriesRoleApplied) {
-          setCurrentWorkspaceRole(derivedRole);
-          setActiveProjectRoles([derivedRole]);
+        if (!seriesRoleApplied) {
+          setCurrentWorkspaceRole(derivedRole ?? null);
+          setActiveProjectRoles(derivedRole ? [derivedRole] : []);
           try {
-            localStorage.setItem('workspaceRole', derivedRole);
+            if (derivedRole) localStorage.setItem('workspaceRole', derivedRole);
+            else localStorage.removeItem('workspaceRole');
           } catch {
             /* ignore */
           }
@@ -587,20 +578,35 @@ function AppContent() {
       return;
     }
     let cancelled = false;
-    setCheckedSeries(null);
-    seriesRoleAppliedForRef.current = null;
-    seriesService
-      .getSeriesById(seriesIdInPath)
+    const cachedSeries = queryClient.getQueryData<{ currentUserRole?: string | number | null }>(
+      SERIES_QUERY_KEYS.detail(seriesIdInPath),
+    );
+    if (cachedSeries) {
+      const cachedRole = normalizeWorkspaceRole(cachedSeries.currentUserRole);
+      setCheckedSeries({ id: seriesIdInPath, role: cachedRole });
+      seriesRoleAppliedForRef.current = seriesIdInPath;
+      setCurrentWorkspaceRole(cachedRole);
+      setActiveProjectRoles(cachedRole ? [cachedRole] : []);
+    } else {
+      setCheckedSeries(null);
+      seriesRoleAppliedForRef.current = null;
+    }
+    queryClient
+      .fetchQuery({
+        queryKey: SERIES_QUERY_KEYS.detail(seriesIdInPath),
+        queryFn: () => seriesService.getSeriesById(seriesIdInPath),
+        staleTime: 30 * 1000,
+      })
       .then((detail) => {
         if (cancelled) return;
         const seriesRole = normalizeWorkspaceRole(detail?.currentUserRole);
         setCheckedSeries({ id: seriesIdInPath, role: seriesRole });
-        if (!seriesRole) return;
         seriesRoleAppliedForRef.current = seriesIdInPath;
         setCurrentWorkspaceRole(seriesRole);
-        setActiveProjectRoles([seriesRole]);
+        setActiveProjectRoles(seriesRole ? [seriesRole] : []);
         try {
-          localStorage.setItem('workspaceRole', seriesRole);
+          if (seriesRole) localStorage.setItem('workspaceRole', seriesRole);
+          else localStorage.removeItem('workspaceRole');
         } catch {
           /* ignore */
         }
@@ -608,6 +614,9 @@ function AppContent() {
       .catch((err) => {
         console.warn('Failed to load series role:', err);
         if (!cancelled) {
+          seriesRoleAppliedForRef.current = seriesIdInPath;
+          setCurrentWorkspaceRole(null);
+          setActiveProjectRoles([]);
           setCheckedSeries({
             id: seriesIdInPath,
             role: null,
@@ -632,7 +641,6 @@ function AppContent() {
   const [spreadModalOpen, setSpreadModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [auditLogOpen, setAuditLogOpen] = useState(false);
-  const [newCardOpen, setNewCardOpen] = useState(false);
   const [selectedCardForDetail, setSelectedCardForDetail] = useState<KanbanCard | null>(null);
   const [isTwoFactorModalOpen, setIsTwoFactorModalOpen] = useState(false);
 
@@ -644,6 +652,7 @@ function AppContent() {
 
   useEffect(() => {
     const onUnauthorized = (event?: Event) => {
+      void disconnectRealtimeHubs();
       const now = Date.now();
       // Chống xử lý trùng lặp khi nhiều request đồng thời nhận 401
       if (now - lastUnauthorizedAtRef.current < 4000) {
@@ -666,6 +675,8 @@ function AppContent() {
 
       markWorkspaceVerified(null);
       clearCachedWorkspaceState();
+      // Khoá query (['me','work'], ['workspaces','mine']...) không gắn user: bỏ cache để người đăng nhập sau không thấy dữ liệu cũ
+      queryClient.clear();
       localStorage.removeItem('user');
       localStorage.removeItem('userRole');
       localStorage.removeItem('pf_has_session');
@@ -707,7 +718,7 @@ function AppContent() {
     };
     window.addEventListener('auth:unauthorized', onUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
-  }, [navigate, showToast, isAuthenticated, currentUserInfo, t]);
+  }, [navigate, showToast, isAuthenticated, currentUserInfo, t, queryClient]);
 
   // Keyboard shortcut for Command Palette
   useEffect(() => {
@@ -730,7 +741,6 @@ function AppContent() {
     }
   };
 
-  const handleAddCard = (newCard: KanbanCard) => setCards((prev) => [newCard, ...prev]);
   const handleAddEntity = (newEntity: BibleEntity) => setEntities((prev) => [newEntity, ...prev]);
 
   const handleInviteMember = (newMember: StudioMember) => {
@@ -775,8 +785,7 @@ function AppContent() {
   const handleEnterProject = (proj: MangaProject, targetView: ViewMode | string = 'workspace') => {
     setActiveProject(proj);
 
-    const defaultRole = currentWorkspaceRole || 'PRODUCER';
-    setActiveProjectRoles([defaultRole]);
+    setActiveProjectRoles(currentWorkspaceRole ? [currentWorkspaceRole] : []);
 
     navigate(targetView === 'workspace' ? '/workspace' : `/${targetView}`);
     showToast('Entered Studio Workspace', `Active workspace: ${proj.title}`);
@@ -796,6 +805,7 @@ function AppContent() {
     offlineQueueService.clearQueue();
     markWorkspaceVerified(null);
     clearCachedWorkspaceState();
+    queryClient.clear(); // không để dữ liệu của user này lộ sang user đăng nhập sau trên cùng tab
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('userRole');
@@ -821,9 +831,8 @@ function AppContent() {
     });
   };
 
-  const verifiedRole = getRoleFromToken();
   const defaultRedirectPath =
-    isAuthenticated && (verifiedRole === 'ADMINISTRATOR' || currentRole === 'ADMINISTRATOR')
+    isAuthenticated && currentRole === 'ADMINISTRATOR'
       ? '/admin'
       : readerAccount.isReader
         ? '/catalog'
@@ -832,6 +841,7 @@ function AppContent() {
   const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
     markWorkspaceVerified(null);
     clearCachedWorkspaceState();
+    queryClient.clear(); // phòng khi phiên trước kết thúc mà không qua đăng xuất / hết phiên
     setActiveWorkspace(null);
     setActiveProject(undefined);
     setCurrentWorkspaceRole(null);
@@ -840,6 +850,7 @@ function AppContent() {
     localStorage.removeItem('isDemoMode');
     const role = normalizeSystemRole(authResponse?.user?.role);
     setCurrentRole(role);
+    setSessionRoleResolved(true);
     setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
     const apiAvatar = authResponse?.user?.avatarUrl || authResponse?.user?.avatar || null;
     setCurrentUserInfo({
@@ -927,6 +938,7 @@ function AppContent() {
         currentUserInfo={currentUserInfo}
         firebaseUser={firebaseUser}
         currentRole={currentRole}
+        sessionRoleResolved={sessionRoleResolved}
         currentWorkspaceRole={currentWorkspaceRole}
         activeProjectRoles={activeProjectRoles}
         roleResolved={isRoleResolved}
@@ -986,8 +998,6 @@ function AppContent() {
         setSpreadModalOpen={setSpreadModalOpen}
         auditLogOpen={auditLogOpen}
         setAuditLogOpen={setAuditLogOpen}
-        newCardOpen={newCardOpen}
-        setNewCardOpen={setNewCardOpen}
         selectedCardForDetail={selectedCardForDetail}
         setSelectedCardForDetail={setSelectedCardForDetail}
         cards={cards}
@@ -1008,7 +1018,6 @@ function AppContent() {
         }}
         showToast={showToast}
         handleUpdateCardStage={handleUpdateCardStage}
-        handleAddCard={handleAddCard}
       />
 
       <TwoFactorSetupModal
@@ -1087,7 +1096,7 @@ function AppContent() {
                 roleKey === 'landing' ? !isDemoMode : demoRole === roleKey && isDemoMode;
               return (
                 <div key={roleKey} className='relative group'>
-                  <button
+                  <button type='button'
                     onClick={() => handleEnterDemo(roleKey)}
                     className={`w-9 h-9 rounded-full transition flex items-center justify-center text-sm cursor-pointer ${
                       isActive

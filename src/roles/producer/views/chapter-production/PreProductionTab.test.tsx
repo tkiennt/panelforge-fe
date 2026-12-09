@@ -77,9 +77,9 @@ describe('PreProductionTab (P11)', () => {
 
     expect(screen.getByText('Đã hoàn tất')).toBeInTheDocument();
     expect(screen.getByText('Kịch bản')).toBeInTheDocument();
-    expect(screen.getByText('Đã khóa')).toBeInTheDocument();
+    expect(screen.getByText('Đã khoá')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    expect(screen.getByText('Canon đã khóa')).toBeInTheDocument();
+    expect(screen.getByText('Canon đã khoá')).toBeInTheDocument();
     expect(screen.getByText('Phân công')).toBeInTheDocument();
     expect(screen.getByText('Đủ công đoạn')).toBeInTheDocument();
     expect(screen.getByText(/Bắt đầu sản xuất/)).toBeInTheDocument();
@@ -120,10 +120,14 @@ describe('PreProductionTab (P11)', () => {
           label: 'Phân công',
           passed: false,
           mandatory: true,
-          statusText: 'Chưa phân công',
+          statusText: 'Chưa giao',
         },
       ],
-      blockers: [],
+      blockers: [{
+        code: 'BIBLE_REFERENCE_BLOCKED',
+        severity: 'BLOCKING',
+        message: 'An: Bản mặc định v1 đã được thay thế. Hãy cập nhật lên v2.',
+      }],
       warnings: [],
       summary: { required: 3, passed: 0, remaining: 3 },
       script: {
@@ -168,6 +172,9 @@ describe('PreProductionTab (P11)', () => {
     };
 
     vi.mocked(chapterService.getChapterReadiness).mockResolvedValue(mockReadiness);
+    queryClient.setQueryData(['chapter-cast', 'chap-1'], {
+      entities: [{ bibleEntryId: 'crowd-1', name: 'Dân làng', isCrowd: true }],
+    });
 
     renderComponent();
 
@@ -181,6 +188,8 @@ describe('PreProductionTab (P11)', () => {
 
     // Câu liệt kê điều kiện chưa đạt
     expect(screen.getByText(/điều kiện chưa đạt/)).toBeInTheDocument();
+    expect(await screen.findByText(/Hãy cập nhật lên v2/)).toBeInTheDocument();
+    expect(screen.getByText(/Quần chúng được miễn khoá Canon: Dân làng/)).toBeInTheDocument();
     expect(screen.getByText('0/3 đạt')).toBeInTheDocument();
   });
 
@@ -291,7 +300,7 @@ describe('PreProductionTab (P11)', () => {
 
     expect(
       screen.getByText(
-        'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khóa kịch bản và tạo việc cho từng trang.',
+        'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khoá kịch bản và tạo việc cho từng trang.',
       ),
     ).toBeInTheDocument();
   });

@@ -48,11 +48,9 @@ const mockStudioUserSession = (user: { id: string; fullName: string; email: stri
 };
 
 // Giống main.tsx: App cần QueryClientProvider (màn Admin, Producer dùng useQuery). Mỗi test một client mới.
-const renderApp = () =>
+const renderApp = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) =>
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <App />
     </QueryClientProvider>,
   );
@@ -221,7 +219,7 @@ describe('App Integration Smoke Test', () => {
     // Phải render Admin Console và System Admin Zone
     await waitFor(
       () => {
-        expect(screen.getByText('PanelForge // Cổng Quản Trị')).toBeInTheDocument();
+        expect(screen.getByText('PanelForge // Cổng quản trị')).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
         // Menu của Admin phải hiện đầy đủ
         expect(screen.getAllByText('Tổng quan').length).toBeGreaterThan(0);
@@ -266,6 +264,35 @@ describe('App Integration Smoke Test', () => {
         screen.queryByText('PanelForge System Administration Console'),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it('BẢO MẬT: đăng xuất xoá cache TanStack Query để user đăng nhập sau trên cùng tab không thấy dữ liệu cũ', async () => {
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u-prev', fullName: 'Previous User', email: 'prev@panelforge.com' }),
+    );
+    mockStudioUserSession({
+      id: 'u-prev',
+      fullName: 'Previous User',
+      email: 'prev@panelforge.com',
+    });
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderApp(client);
+    await waitFor(() =>
+      expect(screen.getByText('Chào mừng đến với PanelForge')).toBeInTheDocument(),
+    );
+    // Dữ liệu của user trước nằm dưới khoá không gắn user; khoá giả để không màn nào đọc nó
+    client.setQueryData(['previous-user-data'], ['studio-of-previous-user']);
+
+    fireEvent.click(screen.getByTestId('sidebar-user-menu-btn'));
+    fireEvent.click(await screen.findByTestId('sidebar-logout-btn'));
+
+    expect(await screen.findByText('Đã đăng xuất')).toBeInTheDocument();
+    expect(client.getQueryData(['previous-user-data'])).toBeUndefined();
   });
 
   it('BẢO MẬT: Giả mạo localStorage userRole = ADMINISTRATOR khi JWT token là USER -> Không bị đánh lừa, KHÔNG vào /admin', async () => {
@@ -440,7 +467,9 @@ describe('App Integration Smoke Test', () => {
       }),
     );
 
-    renderApp();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderApp(client);
+    client.setQueryData(['previous-user-data'], ['studio-of-expired-user']);
 
     // Giả lập 3 request đồng thời cùng nhận lỗi hết phiên và phát auth:unauthorized
     act(() => {
@@ -456,6 +485,7 @@ describe('App Integration Smoke Test', () => {
       expect(screen.getByText('Vui lòng đăng nhập lại để tiếp tục.')).toBeInTheDocument();
       expect(screen.getByTestId('toast-icon-warning')).toBeInTheDocument();
     });
+    expect(client.getQueryData(['previous-user-data'])).toBeUndefined();
   });
 
   it('khách chưa từng có phiên đăng nhập (chưa lưu user/token/cờ) TUYỆT ĐỐI KHÔNG hiện toast "Phiên đăng nhập đã hết hạn"', async () => {

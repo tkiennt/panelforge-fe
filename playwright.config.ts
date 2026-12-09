@@ -4,9 +4,15 @@ import { defineConfig, devices } from '@playwright/test';
  * Playwright E2E configuration for PanelForge Frontend.
  * Follows guidelines from .agents/skills/e2e-testing/SKILL.md
  */
+const runningAudit = process.argv.some((a) => a.includes('audit'));
+
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: process.env.CI ? ['**/06-real-db-collaboration.spec.ts'] : [],
+  testIgnore: runningAudit
+    ? []
+    : process.env.CI
+      ? ['**/06-real-db-collaboration.spec.ts', '**/audit/**']
+      : ['**/audit/**'],
   timeout: 30000,
   expect: {
     timeout: 5000,

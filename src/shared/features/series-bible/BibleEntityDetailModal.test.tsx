@@ -197,7 +197,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     );
 
     expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Biên kịch · Đặc tả');
-    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Họa sĩ · Bản vẽ');
+    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Hoạ sĩ · Bản vẽ');
 
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     expect(input).not.toBeNull();
@@ -465,7 +465,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
     render(<BibleEntityDetailModal {...defaultProps} latestSavedRevision={newRev} />);
 
-    expect(screen.getByText('v3')).toBeInTheDocument();
+    expect(screen.getAllByText('v3').length).toBeGreaterThan(0);
     expectArtworkStatus('Đã nộp · Chờ duyệt');
   });
 
@@ -803,7 +803,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       );
 
       const handoff = screen.getByTestId('writer-artist-handoff-bar');
-      expect(handoff.textContent).toContain('Họa sĩ · Bản vẽ');
+      expect(handoff.textContent).toContain('Hoạ sĩ · Bản vẽ');
       expectArtworkStatus('Ảnh tham chiếu · Chưa nộp duyệt');
       expect(screen.getByTestId('artist-entry-next-step')).not.toHaveTextContent(
         'Đang chờ biên kịch và Editor',
@@ -912,7 +912,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
       expect(await screen.findByText('Biến cố')).toBeInTheDocument();
       expect(screen.getByText('Đạt chuẩn')).toBeInTheDocument();
-      expect(screen.getByText('Chưa khóa Canon')).toBeInTheDocument();
+      expect(screen.getByText('Chưa khoá Canon')).toBeInTheDocument();
       expect(screen.queryByText(/bị chặn ở Gate 1/)).not.toBeInTheDocument();
     });
 
@@ -1071,7 +1071,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(confirmBtn).toBeDisabled();
       expect(confirmBtn).toHaveAttribute(
         'title',
-        'Bản vẽ đang cần sửa; họa sĩ phải nộp lại trước khi duyệt',
+        'Bản vẽ đang cần sửa; hoạ sĩ phải nộp lại trước khi duyệt',
       );
     });
 
@@ -1175,7 +1175,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       // Verify info request button
       const infoBtn = screen.getByTestId('detail-request-info-btn');
       expect(infoBtn).toBeInTheDocument();
-      expect(infoBtn.textContent).toContain('Yêu cầu sửa thông tin');
+      expect(infoBtn.textContent).toContain('Yêu cầu sửa');
 
       // Click info request button to open modal
       fireEvent.click(infoBtn);
@@ -1251,7 +1251,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       fireEvent.click(defineBtn);
 
       expect(screen.getByTestId('define-entity-name-readonly')).toHaveTextContent('Hắc Y Nhân');
-      expect(screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Soạn nháp/i })).toBeInTheDocument();
 
       fireEvent.change(screen.getByTestId('define-entity-description-input'), {
         target: { value: 'Nhân vật bí ẩn mặc áo choàng đen.' },
@@ -1404,6 +1404,20 @@ describe('BibleEntityDetailModal UX/UI', () => {
         assignmentDueDate: '2026-12-24',
       },
     ]);
+    // TASK-44.8 (Q-c): design-queue trả chương đang chờ thời kỳ này kèm hạn chương.
+    vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([
+      {
+        entryId: entry.id,
+        code: 'CHR-1',
+        name: entry.name,
+        category: entry.category,
+        revisionId: 'rev-rework',
+        reviewStatus: 'ReworkRequired',
+        updatedAt: '2026-12-01T00:00:00Z',
+        waitingChapterNumbers: [3],
+        earliestWaitingDueDate: '2027-01-15',
+      },
+    ]);
 
     const { unmount } = render(
       <BibleEntityDetailModal
@@ -1420,6 +1434,10 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.getByTestId('detail-design-assignee')).toHaveTextContent('Họa sĩ A'),
     );
     expect(screen.getByTestId('detail-assign-era')).toHaveTextContent('Họa sĩ A');
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-assign-era-chapter-due')).toHaveTextContent('Ch.3'),
+    );
+    expect(screen.getByTestId('detail-assign-entry-chapter-due')).toHaveTextContent('Ch.3');
     const assignment = screen.getByTestId('detail-design-assignment');
     expect(screen.getByTestId('bible-comments-column')).toContainElement(assignment);
     expect(screen.getByTestId('bible-artwork-column')).not.toContainElement(assignment);
