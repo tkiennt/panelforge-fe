@@ -83,9 +83,9 @@ export interface ArtistCanvaSidebarProps {
   selectedPageId: string;
   visionDeviationPageIds?: ReadonlySet<string>;
   onSelectPage: (pageId: string) => void;
-  onAddPage: () => void;
-  onDuplicatePage: (pageId: string) => void;
-  onDeletePage: (pageId: string) => void;
+  onAddPage?: () => void;
+  onDuplicatePage?: (pageId: string) => void;
+  onDeletePage?: (pageId: string) => void;
   onMovePage: (pageId: string, direction: 'up' | 'down') => void;
   onToggleVisibility: (pageId: string) => void;
   // Script props
@@ -812,7 +812,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               </div>
 
               {/* Nút thêm trang đồng bộ màu accent hệ thống */}
-              {canEditPages && (
+              {canEditPages && onAddPage && (
                 <button
                   type='button'
                   onClick={onAddPage}
@@ -986,7 +986,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                           <EyeOff className='w-3.5 h-3.5 opacity-50' />
                         )}
                       </button>
-                      {canEditPages && (
+                      {canEditPages && onDuplicatePage && onDeletePage && (
                         <>
                           <button
                             type='button'

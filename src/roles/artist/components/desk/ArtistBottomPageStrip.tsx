@@ -21,7 +21,7 @@ export interface ArtistBottomPageStripProps {
   pages: PageDto[];
   selectedPageId: string | null;
   onSelectPage: (page: PageDto) => void;
-  onAddPage: () => void;
+  onAddPage?: () => void;
   onDeletePage?: (pageId: string) => void;
   onDuplicatePage?: (page: PageDto) => void;
   isFilmstripOpen: boolean;
@@ -194,7 +194,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             })}
 
             {/* Nút Thêm trang mới (+) */}
-            {canEdit && (
+            {canEdit && onAddPage && (
               <button
                 type='button'
                 onClick={onAddPage}
