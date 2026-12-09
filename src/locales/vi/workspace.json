@@ -983,7 +983,9 @@
     "directionLabel": "Hướng Đọc",
     "dirRtl": "Phải sang Trái (Manga RTL)",
     "dirLtr": "Trái sang Phải (Comic LTR)",
-    "dirVertical": "Cuộn Dọc (Webtoon)",
+    "readerLayoutLabel": "Kiểu hiển thị",
+    "layoutPaged": "Lật trang",
+    "layoutVerticalScroll": "Cuộn dọc",
     "scheduleLabel": "Lịch xuất bản",
     "schedulePlaceholder": "Ví dụ: Thứ 6 hàng tuần",
     "completedLabel": "Bộ truyện đã hoàn thành",
@@ -2010,7 +2012,8 @@
       "readerPanelTitle": "Lượt đọc",
       "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương",
       "kpiNoPublishedSub": "Chưa có chương phát hành",
-      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí"
+      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
+      "paymentsLink": "Tiền mở khoá & đối soát"
     },
     "settings": {
       "title": "Cài đặt studio",

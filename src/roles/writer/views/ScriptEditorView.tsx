@@ -12,6 +12,9 @@ import {
   RotateCcw,
   ShieldAlert,
   Sparkles,
+  Play,
+  GitCompareArrows,
+  X,
 } from 'lucide-react';
 import { ChapterCastDto, chapterCastService } from '@/services/chapterCast.service';
 import {
@@ -36,6 +39,7 @@ import {
   ScriptCommentDto,
   type ScriptCommentResolution,
   ScriptVersionDetailDto,
+  ScriptVersionRow,
   type SaveChapterScriptResult,
   type ScriptWorkingCopyDto,
   type ScriptWorkingCopyDraftDto,
@@ -75,6 +79,16 @@ import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { ScriptDiffPreview } from '../components/script/flow/ScriptDiffPreview';
 import { ScreenplayFlowEditor } from '../components/script/flow/ScreenplayFlowEditor';
 import { ScriptReviewSidePanel } from '@/shared/features/script-review/ScriptReviewSidePanel';
+import {
+  SubmittedScriptPane,
+  type ComposerTarget,
+  type LineMarks,
+} from '@/roles/editor/views/script-review/SubmittedScriptPane';
+import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
+import {
+  renderRow,
+  type RowLabels,
+} from '@/shared/features/script-versions/versionDiff';
 import {
   type ScriptDocSnapshot,
   type ChapterScriptBody,
@@ -320,6 +334,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 }) => {
   const { t, lang } = useTranslation('production');
   const { t: tReview } = useTranslation('review');
+  const { t: tf } = useTranslation('features');
   const confirm = useConfirm();
   const { workspaceId, seriesId } = useParams<{ workspaceId?: string; seriesId?: string }>();
   const navigate = useNavigate();
@@ -330,9 +345,11 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const returnTab = from === 'grid' || from === 'script' ? from : 'work';
   const chapterIdFromUrl = searchParams.get('chapterId');
   const sceneIdFromUrl = searchParams.get('sceneId');
+  const tabFromUrl = searchParams.get('tab');
 
   // Phân quyền Zero-Trust RBAC:
-  // - Producer: Có toàn quyền quản lý chương (khởi tạo chương, xoá chương, đóng băng/mở lại) và viết kịch bản.
+  // - Producer: Có toàn quyền quản lý chương (khởi tạo chương, xoá chương, đóng băng/mở lại) và duyệt kịch bản.
+  // - Editor: Duyệt kịch bản, góp ý inline, xem diff và chạy AI Review.
   // - Writer: Soạn thảo kịch bản, chỉnh sửa outline/story arc, nhưng TUYỆT ĐỐI KHÔNG ĐƯỢC tạo chương mới hoặc xoá chương.
   const normRole = workspaceRole ? normalizeWorkspaceRole(workspaceRole) : null;
   const effectiveRole =
@@ -341,6 +358,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole'))
       : null);
   const isProducer = effectiveRole === 'PRODUCER';
+  const isEditorRole = effectiveRole === 'EDITOR';
+  const isReviewRole = isEditorRole || isProducer;
   const isArtistReference = effectiveRole === 'ARTIST';
   const canCreateChapter = isProducer;
 
@@ -385,6 +404,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const [drawerRefreshTick, setDrawerRefreshTick] = useState(0);
   const [workingCopySyncTick, setWorkingCopySyncTick] = useState(0);
   const flowDirtyRef = useRef(false);
+  const [hasFlowDirty, setHasFlowDirty] = useState(false);
   const reloadInFlightRef = useRef<{ chapterId: string; promise: Promise<void> } | null>(null);
   const [hasUnpushedChanges, setHasUnpushedChanges] = useState(false);
   const [expectedRevisionId, setExpectedRevisionId] = useState<string | null>(null);
@@ -464,26 +484,58 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   }, [currentChapter?.id, currentChapter?.scriptStatus]);
 
   const [activeCommentLineId, setActiveCommentLineId] = useState<string | null>(null);
+  const [commentComposer, setCommentComposer] = useState<ComposerTarget | null>(null);
+  const [aiReviewOpen, setAiReviewOpen] = useState(false);
+  const [aiReviewSceneId, setAiReviewSceneId] = useState('');
   const [pushedVersion, setPushedVersion] = useState<ScriptVersionDetailDto | null>(null);
 
   useEffect(() => {
-    if (!currentChapter?.id || !currentChapter.lastSubmittedVersionId) {
+    setCommentComposer(null);
+  }, [currentChapter?.id]);
+
+  useEffect(() => {
+    if (!currentChapter?.id) {
       setPushedVersion(null);
       return;
     }
     let cancelled = false;
-    chapterService
-      .getScriptVersion(currentChapter.id, currentChapter.lastSubmittedVersionId)
-      .then((ver) => {
-        if (!cancelled) setPushedVersion(ver);
-      })
-      .catch(() => {
-        if (!cancelled) setPushedVersion(null);
-      });
+    const loadPushed = async () => {
+      let ver: ScriptVersionDetailDto | null = null;
+      if (currentChapter.lastSubmittedVersionId) {
+        ver = await chapterService
+          .getScriptVersion(currentChapter.id, currentChapter.lastSubmittedVersionId)
+          .catch(() => null);
+      }
+      if (!ver && isReviewRole && typeof chapterService.getScriptWorkingCopy === 'function') {
+        try {
+          const workingCopy = await chapterService.getScriptWorkingCopy(currentChapter.id);
+          if (workingCopy && workingCopy.rows && workingCopy.rows.length > 0) {
+            ver = {
+              version: {
+                id: 'working-copy',
+                versionNumber: 0,
+                message: tReview('scriptReview.pushed.workingCopyDraft'),
+                authorUserId: '',
+                authorName: '',
+                createdAt: new Date().toISOString(),
+                lineCount: workingCopy.lineCount || workingCopy.rows.length,
+                contentHash: workingCopy.contentHash || '',
+                submittedAt: null,
+              },
+              rows: workingCopy.rows,
+            };
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (!cancelled) setPushedVersion(ver);
+    };
+    void loadPushed();
     return () => {
       cancelled = true;
     };
-  }, [currentChapter?.id, currentChapter?.lastSubmittedVersionId, versionsTick]);
+  }, [currentChapter?.id, currentChapter?.lastSubmittedVersionId, isReviewRole, tReview, versionsTick]);
 
   const hasOpenComments = openScriptComments.length > 0;
   useEffect(() => {
@@ -607,6 +659,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     [openConsistencyFindings],
   );
   const [isPanelStageModalOpen, setIsPanelStageModalOpen] = useState(false);
+  const [cursorPanel, setCursorPanel] = useState<{
+    pageNumber: number;
+    panelNumber: number;
+  } | null>(null);
   const [activePanelJump, setActivePanelJump] = useState<{
     pageNumber?: number | null;
     panelNumber?: number | null;
@@ -807,6 +863,30 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     }
   }, [currentChapter?.id, loadChapterCast, loadConsistencyFindings]);
 
+  const formatScriptWarning = useCallback(
+    (rawWarning: string): string => {
+      const trimmed = rawWarning.trim();
+      const prefixMatch = trimmed.match(/^Series Bible chưa hoàn thành:\s*(.+)$/i);
+      if (prefixMatch) {
+        const names = prefixMatch[1]
+          .split(';')
+          .map((part) => part.trim().split(':')[0]?.trim())
+          .filter(Boolean);
+        if (names.length > 0) {
+          const shown = names.slice(0, 3).join(', ');
+          return names.length > 3
+            ? t('scriptStudio.save.biblePendingSummaryMore', {
+                names: shown,
+                count: names.length - 3,
+              })
+            : t('scriptStudio.save.biblePendingSummary', { names: shown });
+        }
+      }
+      return trimmed.length > 110 ? `${trimmed.slice(0, 107).trimEnd()}…` : trimmed;
+    },
+    [t],
+  );
+
   const notify = useCallback(
     (
       title: string,
@@ -877,6 +957,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       if (!currentSeriesId || !currentChapter?.id) return;
       await bibleService.createVariant(currentSeriesId, entryId, {
         ...values,
+        ...(values.artistNotes ? { description: values.artistNotes } : {}),
         chapterId: currentChapter.id,
         bindTo: 'chapter',
       });
@@ -893,6 +974,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       }
       const revision = await bibleService.createVariant(currentSeriesId, entryId, {
         ...values,
+        ...(values.artistNotes ? { description: values.artistNotes } : {}),
         chapterId: currentChapter.id,
         bindTo: 'panel',
       });
@@ -910,16 +992,52 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     setPanelStageOverrides({});
   }, [chapterPanels]);
 
-  // Nhãn "Naruto · Lúc nhỏ v1" cạnh tiêu đề Panel cần tên thực thể và nhãn bản từ Danh sách thực thể chương.
+  // Nhãn thời kỳ theo Panel: ưu tiên bản vừa đặt chưa lưu (panelStageOverrides), sau đó lấy từ panel.castRevisions hoặc chapterCast.entities[].panelRevisions.
+  const serverPanelCastFor = useCallback(
+    (panel: PanelDto | undefined, pageNumber: number): PanelStageCast[] => {
+      if (!panel) return [];
+      const fromPanel = readPanelCast(panel);
+      if (fromPanel.length > 0) return labelPanelCast(fromPanel, chapterCast);
+      const fromCast: PanelStageCast[] = [];
+      for (const ent of chapterCast?.entities ?? []) {
+        const match = ent.panelRevisions?.find(
+          (pr) =>
+            pr.panelId === panel.id ||
+            (pageNumber > 0 && pr.pageNumber === pageNumber && pr.panelNumber === panel.panelNumber),
+        );
+        if (match) {
+          fromCast.push({
+            bibleEntryId: ent.bibleEntryId,
+            revisionId: match.revisionId,
+            entryName: ent.name,
+            variantLabel: match.variantLabel ?? undefined,
+            versionNumber: match.versionNumber,
+            status: match.status,
+          });
+        }
+      }
+      return fromCast;
+    },
+    [chapterCast],
+  );
+
   const flowPanels = useMemo(
     () =>
       chapterPanels.map((panel) => {
-        const cast = readPanelCast(panel);
+        const pageNumber =
+          (panel as { pageNumber?: number }).pageNumber ??
+          chapterPages.find((pg) => pg.id === panel.pageId)?.pageNumber ??
+          0;
+        const key = pageNumber > 0 ? panelStageKey(pageNumber, panel.panelNumber) : '';
+        const cast =
+          key && panelStageOverrides[key]
+            ? panelStageOverrides[key]
+            : serverPanelCastFor(panel, pageNumber);
         return cast.length > 0
           ? ({ ...panel, castRevisions: labelPanelCast(cast, chapterCast) } as PanelDto)
           : panel;
       }),
-    [chapterPanels, chapterCast],
+    [chapterPanels, chapterPages, chapterCast, panelStageOverrides, serverPanelCastFor],
   );
 
   const panelStageTargets = useMemo(
@@ -941,9 +1059,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           ((p as { pageNumber?: number }).pageNumber === target.pageNumber ||
             pageIds.has(p.pageId)),
       );
-      return labelPanelCast(readPanelCast(panel), chapterCast);
+      return serverPanelCastFor(panel, target.pageNumber);
     },
-    [panelStageOverrides, panelStageTargets, chapterPages, chapterPanels, chapterCast],
+    [panelStageOverrides, panelStageTargets, chapterPages, chapterPanels, serverPanelCastFor],
   );
 
   const handleApplyPanelStage = useCallback(
@@ -1241,7 +1359,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
         if (res.warnings && res.warnings.length > 0) {
           res.warnings.forEach((warning) => {
-            notify(t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'), warning);
+            notify(
+              t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'),
+              formatScriptWarning(warning),
+            );
           });
         }
 
@@ -1252,7 +1373,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           const [freshPagesAndPanels, freshScenesAndDetails] = await Promise.all([
             fetchPagesAndPanels(chapterId),
             fetchScenesAndDetails(chapterId),
+            loadChapterCast(chapterId),
           ]);
+          setHasFlowDirty(false);
           setChapterPages(freshPagesAndPanels.pages);
           setChapterPanels(freshPagesAndPanels.panels);
           setScenes(freshScenesAndDetails.scenes);
@@ -1274,7 +1397,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               ),
             );
           }
-          void loadChapterCast(chapterId);
           void loadConsistencyFindings(chapterId);
         } catch (refreshErr) {
           console.error('Lỗi làm mới kịch bản sau khi lưu:', refreshErr);
@@ -1967,7 +2089,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
       if (res.warnings && res.warnings.length > 0) {
         res.warnings.forEach((warning) => {
-          notify(t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'), warning);
+          notify(
+            t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'),
+            formatScriptWarning(warning),
+          );
         });
       }
 
@@ -2109,6 +2234,99 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     },
     [handleCloseComment],
   );
+
+  // Review mode (Editor / Producer): đọc bản đã nộp, góp ý inline, xem diff và AI Review
+  const canReviewComment = isReviewRole && isScriptInReview && !!pushedVersion;
+  const reviewLabels: RowLabels = useMemo(
+    () => ({
+      page: (n) => t('scriptStudio.versions.rowPage', { n }),
+      panel: (n) => t('scriptStudio.gn.panel', { n }),
+      caption: t('scriptStudio.gn.caption'),
+      sfx: t('scriptStudio.gn.sfx'),
+      thought: t('scriptStudio.versions.rowThought'),
+    }),
+    [t],
+  );
+  const renderSubmittedRow = useCallback(
+    (row: ScriptVersionRow) => renderRow(row, reviewLabels),
+    [reviewLabels],
+  );
+  const submittedRows = useMemo(() => pushedVersion?.rows ?? [], [pushedVersion]);
+  const reviewMarks = useMemo(() => {
+    const map = new Map<string, LineMarks>();
+    const at = (lineId: string) => {
+      let m = map.get(lineId);
+      if (!m) {
+        m = { comments: 0, findings: [] };
+        map.set(lineId, m);
+      }
+      return m;
+    };
+    scriptComments
+      .filter((c) => c.scriptLineId && !c.resolvedAt && !c.withdrawnAt)
+      .forEach((c) => at(c.scriptLineId as string).comments++);
+    return map;
+  }, [scriptComments]);
+
+  const handleSaveReviewComment = useCallback(
+    async (text: string) => {
+      if (!currentChapter?.id || !commentComposer) return;
+      try {
+        const saved = await chapterService.addScriptComment(currentChapter.id, {
+          sceneId: null,
+          scriptLineId: commentComposer.scriptLineId,
+          quotedText: commentComposer.quotedText,
+          body: text,
+        });
+        setScriptComments((list) => [...list, saved]);
+        setCommentComposer(null);
+        setActiveRightDrawer('comments');
+      } catch (err: any) {
+        notify(
+          tReview('scriptReview.comments.saveFailed'),
+          err?.message ?? tReview('scriptReview.errors.generic'),
+        );
+      }
+    },
+    [commentComposer, currentChapter?.id, notify, setActiveRightDrawer, tReview],
+  );
+
+  const handleStartProduction = useCallback(() => {
+    if (!workspaceId || !seriesId || !currentChapter?.id) return;
+    navigate(
+      buildChapterProductionUrl(workspaceId, seriesId, {
+        chapterId: currentChapter.id,
+        tab: 'pre',
+      }),
+    );
+  }, [currentChapter?.id, navigate, seriesId, workspaceId]);
+
+  useEffect(() => {
+    if (!tabFromUrl) return;
+    if (tabFromUrl === 'comments') {
+      setActiveRightDrawer('comments');
+    } else if (tabFromUrl === 'changes' && isReviewRole) {
+      setActiveRightDrawer('changes');
+    } else if (tabFromUrl === 'entities' || tabFromUrl === 'checks') {
+      setActiveRightDrawer('bible');
+    }
+  }, [isReviewRole, setActiveRightDrawer, tabFromUrl]);
+
+  useEffect(() => {
+    if (!isReviewRole) return;
+    if (scenes.length === 0) {
+      setAiReviewSceneId('');
+      return;
+    }
+    const preferred = selectedScene?.id;
+    setAiReviewSceneId((prev) =>
+      scenes.some((s) => s.id === prev)
+        ? prev
+        : preferred && scenes.some((s) => s.id === preferred)
+          ? preferred
+          : scenes[0].id,
+    );
+  }, [isReviewRole, scenes, selectedScene?.id]);
 
   const reloadScriptWorkingCopy = useCallback(
     (
@@ -2677,10 +2895,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout || !currentChapter) return;
     const chapterPath =
-      workspaceId && seriesId && isWriterRole
+      workspaceId && seriesId && (isWriterRole || isReviewRole)
         ? buildChapterProductionUrl(workspaceId, seriesId, {
             chapterId: currentChapter.id,
-            tab: returnTab,
+            tab: isReviewRole ? 'script' : returnTab,
           })
         : undefined;
     focusHeader.setHeaderConfig({
@@ -2853,7 +3071,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             </>
           }
           action={
-            <div className='mt-1.5 flex items-center gap-2'>
+            <div className='flex items-center gap-2'>
               <Button
                 size='sm'
                 variant='primary'
@@ -2918,8 +3136,46 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         {/* Center space */}
         <div className='flex-1 flex items-center justify-center' />
 
-        {/* Right: Drawer tabs (Series Bible, Góp ý, Version) + Ctrl+S + Lưu */}
+        {/* Right: Drawer tabs (Series Bible, Góp ý, Version, Thay đổi, AI Review) + Producer Start Production */}
         <div className='flex items-center gap-2 shrink-0 text-studio-ink-muted text-xs'>
+          {isProducer && isScriptInReview && currentChapter.status !== 'InProduction' && (
+            <div className='flex items-center gap-2 mr-1'>
+              {openScriptComments.length > 0 && (
+                <span
+                  data-testid='open-comments-warning'
+                  className='inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800'
+                >
+                  <AlertTriangle className='h-3.5 w-3.5 text-amber-600' aria-hidden='true' />
+                  {tReview('scriptReview.lifecycle.openCommentsWarning', {
+                    count: openScriptComments.length,
+                  })}
+                </span>
+              )}
+              <button
+                type='button'
+                data-testid='producer-start-production-btn'
+                onClick={handleStartProduction}
+                className='inline-flex items-center gap-1.5 rounded-lg bg-studio-accent-hover px-3.5 py-1.5 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark shadow-xs cursor-pointer'
+              >
+                <Play className='h-3.5 w-3.5' aria-hidden='true' />
+                {tReview('scriptReview.lifecycle.startProduction')}
+              </button>
+            </div>
+          )}
+
+          {isReviewRole && scenes.length > 0 && (
+            <button
+              type='button'
+              data-testid='editor-ai-review-open'
+              disabled={!aiReviewSceneId || !currentChapter}
+              onClick={() => setAiReviewOpen(true)}
+              className='inline-flex items-center gap-1 rounded-full bg-violet-600 px-3 py-1 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50 cursor-pointer'
+            >
+              <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+              {tf('aiAgents.editorReview.button')}
+            </button>
+          )}
+
           <div
             className='flex items-center gap-1 bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft/80 shadow-2xs mr-1 select-none'
             id='toolbar-drawer-tabs'
@@ -2955,6 +3211,23 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                 {tReview('scriptReview.comments.tab', { count: openScriptComments.length })}
               </span>
             </button>
+
+            {isReviewRole && (
+              <button
+                type='button'
+                id='right-tab-btn-changes'
+                data-testid='right-tab-btn-changes'
+                onClick={() => toggleRightDrawer('changes')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer ${
+                  activeRightDrawer === 'changes'
+                    ? 'bg-studio-accent-hover text-studio-accent-ink shadow-xs font-semibold'
+                    : 'text-studio-ink-muted hover:bg-studio-track/60 font-medium'
+                }`}
+              >
+                <GitCompareArrows className='w-3.5 h-3.5' />
+                <span>{tReview('scriptReview.tabs.versions')}</span>
+              </button>
+            )}
 
             <button
               type='button'
@@ -3093,7 +3366,41 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         )}
 
         <div className='flex-1 flex flex-col overflow-hidden min-w-0 bg-studio-paper-warm'>
-          {(loadingScenes || loadingChapters || loadingDetail) &&
+          {isReviewRole && pushedVersion ? (
+            <main className='min-h-0 min-w-0 flex-1 overflow-y-auto'>
+              <div className='mx-auto mt-4 max-w-4xl px-4 sm:px-6'>
+                <div className='rounded-lg border border-amber-200 bg-amber-50 px-4 py-2'>
+                  <p className='text-xs leading-normal text-amber-900'>
+                    {scriptStatus === 'Draft'
+                      ? tReview('scriptReview.lifecycle.draftNotice')
+                      : scriptStatus === 'Frozen'
+                        ? tReview('scriptReview.lifecycle.frozenNotice')
+                        : tReview('scriptReview.lifecycle.inReviewNotice')}
+                  </p>
+                </div>
+              </div>
+              <SubmittedScriptPane
+                rows={submittedRows}
+                renderText={renderSubmittedRow}
+                marks={reviewMarks}
+                comments={scriptComments}
+                canComment={canReviewComment}
+                activeLineId={activeCommentLineId}
+                onSelectLine={setActiveCommentLineId}
+                composer={commentComposer}
+                onStartComment={setCommentComposer}
+                onSaveComment={handleSaveReviewComment}
+                onCancelComment={() => setCommentComposer(null)}
+                writerName={
+                  pushedVersion?.version?.authorName ||
+                  currentChapter?.createdBy ||
+                  tReview('scriptReview.manuscript.defaultWriter', 'Writer')
+                }
+                cast={chapterCast}
+                bibleEntries={allBibleEntries}
+              />
+            </main>
+          ) : (loadingScenes || loadingChapters || loadingDetail) &&
           chapterScenesDetail.length === 0 &&
           !selectedScene ? (
             <div className='flex-1 flex flex-col items-center justify-center text-center p-12 text-studio-ink-subtle'>
@@ -3125,6 +3432,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onToggleCommentsSidePanel={() => toggleRightDrawer('comments')}
               activeLineId={activeCommentLineId}
               activePanel={activePanelJump}
+              onCursorPanelChange={setCursorPanel}
               allBibleEntries={allBibleEntries}
               onRewriteLineId={
                 canEditScript && !isChapterLocked ? handleRewriteLineById : undefined
@@ -3201,6 +3509,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               syncRevision={workingCopySyncTick}
               onDirtyChange={(dirty) => {
                 flowDirtyRef.current = dirty;
+                setHasFlowDirty(dirty);
               }}
               onContentChange={scheduleAutosave}
               autosaveStatusNode={
@@ -3289,6 +3598,27 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onPreviewChapterRevision={handlePreviewChapterRevision}
               onOpenPanelStage={() => setIsPanelStageModalOpen(true)}
               onCreateChapterEra={handleCreateChapterEra}
+              panelTargets={panelStageTargets}
+              activePanel={cursorPanel}
+              currentPanelStages={currentPanelStages}
+              onChangePanelRevision={(panelKey, entryId, revId) =>
+                handleApplyPanelStage([panelKey], entryId, revId)
+              }
+              onCreatePanelEra={async (panelKey, entryId, values) => {
+                const revision = await handleCreatePanelEra(entryId, values);
+                const entityName =
+                  chapterCast?.entities?.find((e) => e.bibleEntryId === entryId)?.name ?? '';
+                handleApplyPanelStage([panelKey], entryId, revision.id, {
+                  bibleEntryId: entryId,
+                  revisionId: revision.id,
+                  entryName: entityName,
+                  variantLabel: revision.stageName ?? values.stageName,
+                  versionNumber: revision.versionNumber,
+                  status: revision.reviewStatus ?? 'Draft',
+                });
+              }}
+              hasUnsavedChanges={hasFlowDirty || Object.keys(panelStageOverrides).length > 0}
+              onSaveChanges={triggerManualSave}
             />
           </aside>
         )}
@@ -3325,6 +3655,46 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             }}
             onClose={() => setActiveRightDrawer(null)}
           />
+        )}
+
+        {activeRightDrawer === 'changes' && currentChapter?.id && (
+          <aside
+            id='script-right-drawer'
+            className='w-96 border-l border-studio-line-soft/80 bg-studio-raised flex flex-col shrink-0 h-full z-20 overflow-y-auto'
+          >
+            <div className='flex items-center justify-between px-4 py-3 border-b border-studio-line-soft shrink-0'>
+              <span className='text-xs font-bold text-studio-ink'>
+                {tReview('scriptReview.tabs.versions')}
+              </span>
+              <button
+                type='button'
+                onClick={() => setActiveRightDrawer(null)}
+                aria-label={t('writer.scriptEditor.close')}
+                className='p-1 rounded hover:bg-studio-hover text-studio-ink-subtle cursor-pointer'
+              >
+                <X className='w-4 h-4' />
+              </button>
+            </div>
+            {pushedVersion ? (
+              <>
+                <p className='border-b border-studio-line-soft px-3 py-2 text-xs text-studio-ink-subtle'>
+                  {currentChapter.previousSubmittedVersionId
+                    ? tReview('scriptReview.pushed.sincePrevious')
+                    : tReview('scriptReview.pushed.firstSubmitVsSaved')}
+                </p>
+                <ScriptVersionDiff
+                  key={`${currentChapter.previousSubmittedVersionId ?? 'prev'}>${pushedVersion.version.id}`}
+                  chapterId={currentChapter.id}
+                  defaultFromId={currentChapter.previousSubmittedVersionId ?? null}
+                  defaultToId={pushedVersion.version.id}
+                />
+              </>
+            ) : (
+              <p className='p-4 text-xs text-studio-ink-subtle'>
+                {tReview('scriptReview.pushed.none')}
+              </p>
+            )}
+          </aside>
         )}
 
         {activeRightDrawer === 'versions' && currentChapter?.id && (
@@ -3578,6 +3948,29 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             nameById={aiNameById}
             hasPanels={sceneHasPanels}
             onClose={() => setActiveRightDrawer(null)}
+            onReload={handleAiReload}
+          />
+        )}
+
+      {aiReviewOpen &&
+        isReviewRole &&
+        currentChapter?.id &&
+        (seriesId || currentChapter?.seriesId) &&
+        aiReviewSceneId && (
+          <AiAssistPanel
+            key={`editor-${aiReviewSceneId}`}
+            seriesId={(seriesId || currentChapter.seriesId)!}
+            chapterId={currentChapter.id}
+            sceneId={aiReviewSceneId}
+            workflowType='Editor'
+            title={tf('aiAgents.editorReview.title')}
+            briefLabel={tf('aiAgents.editorReview.briefLabel')}
+            briefPlaceholder={tf('aiAgents.editorReview.briefPlaceholder')}
+            runLabel={tf('aiAgents.editorReview.runLabel')}
+            readingDirection={aiReadingDirection}
+            chapterVersion={currentChapter.versionVector}
+            nameById={aiNameById}
+            onClose={() => setAiReviewOpen(false)}
             onReload={handleAiReload}
           />
         )}

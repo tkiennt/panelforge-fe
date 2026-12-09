@@ -259,6 +259,13 @@ export const toSeriesSubPath =
   (ctx) =>
     withSearch(buildSeriesPath(ctx.workspaceId, ctx.seriesId, subPath), ctx.search);
 
+/** `chapters/:chapterId/script/review` → `script/editor?chapterId=&tab=` (1 màn kịch bản duy nhất). */
+export const fromScriptReview: RedirectResolver = (ctx) =>
+  buildScriptEditorUrl(ctx.workspaceId, ctx.seriesId, {
+    chapterId: ctx.chapterId,
+    tab: ctx.search.get('tab') ?? undefined,
+  });
+
 /** `review` (series) cũ: vai có Sản xuất chương giữ nguyên tham số; vai khác về màn của mình, 1 bước. */
 export const fromSeriesReview: RedirectResolver = (ctx) =>
   isProductionRole(ctx.role)

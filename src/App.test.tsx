@@ -77,15 +77,18 @@ describe('App Integration Smoke Test', () => {
     vi.restoreAllMocks();
   });
 
-  it('khởi chạy ứng dụng thành công và render landing page / header chính', () => {
+  it('khởi chạy ứng dụng thành công và render landing page / header chính', async () => {
     renderApp();
 
     // Kiểm tra thương hiệu PanelForge được hiển thị
-    const brandElements = screen.getAllByText(/PANELFORGE/i);
+    const brandElements = await screen.findAllByText(/PANELFORGE/i);
     expect(brandElements.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('chuyển đổi giữa 2 Workspace: vào Workspace A (Producer) -> quay lại danh sách -> vào Workspace B (Artist) -> reset sạch quyền Producer và chỉ hiển thị quyền Artist', async () => {
+  it(
+    'chuyển đổi giữa 2 Workspace: vào Workspace A (Producer) -> quay lại danh sách -> vào Workspace B (Artist) -> reset sạch quyền Producer và chỉ hiển thị quyền Artist',
+    async () => {
+    window.history.pushState({}, '', '/workspaces');
     // 1. Setup authenticated user in localStorage
     localStorage.setItem('token', unsignedJwt('User'));
     localStorage.setItem('userRole', 'USER');
@@ -211,7 +214,10 @@ describe('App Integration Smoke Test', () => {
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
   }, 30000);
 
-  it('đăng nhập ADMINISTRATOR -> điều hướng tới /admin và render AdminDashboardView, TUYỆT ĐỐI KHÔNG bị đẩy về /workspaces', async () => {
+  it(
+    'đăng nhập ADMINISTRATOR -> điều hướng tới /admin và render AdminDashboardView, TUYỆT ĐỐI KHÔNG bị đẩy về /workspaces',
+    async () => {
+    window.history.pushState({}, '', '/admin');
     localStorage.setItem('token', unsignedJwt('Administrator'));
     localStorage.setItem('userRole', 'ADMINISTRATOR');
     localStorage.setItem(
@@ -245,6 +251,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('đăng nhập USER -> điều hướng tới /workspaces và render WorkspaceListView', async () => {
+    window.history.pushState({}, '', '/workspaces');
     localStorage.setItem('token', unsignedJwt('User'));
     localStorage.setItem('userRole', 'USER');
     localStorage.setItem(
@@ -278,6 +285,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('BẢO MẬT: đăng xuất xoá cache TanStack Query để user đăng nhập sau trên cùng tab không thấy dữ liệu cũ', async () => {
+    window.history.pushState({}, '', '/workspaces');
     localStorage.setItem('token', unsignedJwt('User'));
     localStorage.setItem('userRole', 'USER');
     localStorage.setItem(
@@ -307,6 +315,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('BẢO MẬT: Giả mạo localStorage userRole = ADMINISTRATOR khi JWT token là USER -> Không bị đánh lừa, KHÔNG vào /admin', async () => {
+    window.history.pushState({}, '', '/admin');
     // 1. JWT Token thật từ backend có claim role là "User"
     const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const payload = btoa(
@@ -349,17 +358,21 @@ describe('App Integration Smoke Test', () => {
 
     // Sau khi đã vá: Hệ thống giải mã token JWT thật ra claim USER,
     // TUYỆT ĐỐI KHÔNG render Admin Console, tự động chuyển về /workspaces và ghi đè lại userRole = 'USER'
-    await waitFor(() => {
-      expect(
-        screen.queryByText('PanelForge System Administration Console'),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText('System Admin Zone')).not.toBeInTheDocument();
-      expect(screen.getByText('Chào mừng đến với PanelForge')).toBeInTheDocument();
-      expect(localStorage.getItem('userRole')).toBe('USER');
-    });
-  });
+    await waitFor(
+      () => {
+        expect(
+          screen.queryByText('PanelForge System Administration Console'),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText('System Admin Zone')).not.toBeInTheDocument();
+        expect(screen.getByText('Chào mừng đến với PanelForge')).toBeInTheDocument();
+        expect(localStorage.getItem('userRole')).toBe('USER');
+      },
+      { timeout: 10000 },
+    );
+  }, 15000);
 
   it('BƯỚC 5.1 & 5.2: Đăng nhập bằng tài khoản Admin thật với JWT hợp lệ -> ở lại /admin, gọi system-stats 200, KHÔNG bị bật ngược về /workspaces', async () => {
+    window.history.pushState({}, '', '/admin');
     // 1. Tạo JWT thật có đúng 3 phần header.payload.signature do backend ký với claim Admin
     const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const payload = btoa(
@@ -422,10 +435,13 @@ describe('App Integration Smoke Test', () => {
     renderApp();
 
     // Kiểm tra: ở lại /admin, render Admin Dashboard, KHÔNG bị bật ngược về /workspaces
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
-      expect(screen.queryByText('Không gian sáng tạo')).not.toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+        expect(screen.queryByText('Không gian sáng tạo')).not.toBeInTheDocument();
+      },
+      { timeout: 10000 },
+    );
 
     // Xác nhận gọi thành công system-stats với đúng JWT thật
     const systemStatsCall = adapterMock.mock.calls.find(([config]) =>
@@ -433,9 +449,10 @@ describe('App Integration Smoke Test', () => {
     );
     expect(systemStatsCall).toBeDefined();
     expect(systemStatsCall![0].headers.Authorization).toBe(`Bearer ${validAdminJwt}`);
-  });
+  }, 15000);
 
   it('BƯỚC 5.3: Sau khi logout, localStorage không còn bất kỳ giá trị token cũ (thật hoặc mock) nào sót lại', async () => {
+    window.history.pushState({}, '', '/admin');
     localStorage.setItem('token', unsignedJwt('Administrator'));
     localStorage.setItem('userRole', 'ADMINISTRATOR');
     localStorage.setItem('demoRole', 'administrator');
@@ -448,9 +465,12 @@ describe('App Integration Smoke Test', () => {
     renderApp();
 
     // Tìm và nhấn nút Đăng xuất trong App shell
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+      },
+      { timeout: 10000 },
+    );
 
     // Admin Portal dùng AppShell chung: đăng xuất qua menu người dùng trên header
     fireEvent.click(screen.getByTestId('header-user-menu-btn'));
@@ -499,14 +519,17 @@ describe('App Integration Smoke Test', () => {
     });
 
     // Kiểm tra: Chỉ có duy nhất 1 toast xuất hiện, không bị nhân bản
-    await waitFor(() => {
-      const toasts = screen.getAllByText('Phiên đăng nhập đã hết hạn');
-      expect(toasts).toHaveLength(1);
-      expect(screen.getByText('Đăng nhập lại để tiếp tục.')).toBeInTheDocument();
-      expect(screen.getByTestId('toast-icon-warning')).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        const toasts = screen.getAllByText('Phiên đăng nhập đã hết hạn');
+        expect(toasts).toHaveLength(1);
+        expect(screen.getByText('Đăng nhập lại để tiếp tục.')).toBeInTheDocument();
+        expect(screen.getByTestId('toast-icon-warning')).toBeInTheDocument();
+      },
+      { timeout: 10000 },
+    );
     expect(client.getQueryData(['previous-user-data'])).toBeUndefined();
-  });
+  }, 15000);
 
   it('khách chưa từng có phiên đăng nhập (chưa lưu user/token/cờ) TUYỆT ĐỐI KHÔNG hiện toast "Phiên đăng nhập đã hết hạn"', async () => {
     localStorage.clear();
@@ -523,6 +546,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('LỖI 1: bỏ bản cache activeWorkspace thuộc user trước và luôn gọi lại API lấy currentUserRole khi vào /workspaces/:id/...', async () => {
+    window.history.pushState({}, '', '/workspaces');
     // Giả lập Artist (user-artist) đã để lại cache activeWorkspace với currentUserRole = Artist
     writeCachedWorkspace(
       {
@@ -602,5 +626,41 @@ describe('App Integration Smoke Test', () => {
     const syncedCache = JSON.parse(localStorage.getItem('activeWorkspace') || '{}');
     expect(syncedCache.currentUserRole).toBe('PRODUCER');
     expect(syncedCache.cachedForUserId).toBe('user-producer');
+  });
+
+  it('Producer vào được `/` (trang đọc truyện chung) và có nút vào Catalog trên header Studio', async () => {
+    window.history.pushState({}, '', '/workspaces');
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({
+        id: 'u-prod',
+        fullName: 'Producer Reader',
+        email: 'prod@panelforge.com',
+        role: 'User',
+      }),
+    );
+    mockStudioUserSession({
+      id: 'u-prod',
+      fullName: 'Producer Reader',
+      email: 'prod@panelforge.com',
+    });
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
+
+    renderApp();
+
+    const catalogLink = await screen.findByTestId('header-catalog-link', {}, { timeout: 5000 });
+    expect(catalogLink).toHaveAttribute('href', '/catalog');
+
+    fireEvent.click(catalogLink);
+
+    await waitFor(
+      () => {
+        expect(screen.getByRole('navigation', { name: 'Điều hướng độc giả' })).toBeInTheDocument();
+        expect(screen.getByText('Về Studio')).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 });

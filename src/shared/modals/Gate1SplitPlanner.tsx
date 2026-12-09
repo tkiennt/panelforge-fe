@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, RotateCcw, Users } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, Plus, RotateCcw, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
 import type { PipelineStageDto } from '@/services/pipeline.service';
@@ -153,6 +153,13 @@ export const useGate1SplitPlan = (
     (s) => assignments.some((a) => a.pipelineStageId === s.id) && !dueDates[s.id],
   );
 
+  // BE từ chối khi công đoạn Artist đầu không có dải nào, bật hay tắt "Chỉ giao công đoạn đầu" cũng vậy.
+  const firstStage = stages.find((s) => gate1StageRole(s) === 'ARTIST');
+  const firstStageMissing =
+    firstStage && !assignments.some((a) => a.pipelineStageId === firstStage.id)
+      ? firstStage
+      : undefined;
+
   return {
     mode,
     setMode,
@@ -173,14 +180,11 @@ export const useGate1SplitPlan = (
     issues,
     assignments,
     missingDue,
+    firstStage,
+    firstStageMissing,
     // A5 chỉ cảnh báo trang trống, nhưng công đoạn đầu phải có người để chương chạy được.
     // ASG-09: mọi lô ở Gate 1 (kể cả phần kế hoạch R1 giao sau) phải có hạn.
-    isValid:
-      issues.size === 0 &&
-      missingDue.length === 0 &&
-      assignments.some(
-        (a) => a.pipelineStageId === stages.find((s) => gate1StageRole(s) === 'ARTIST')?.id,
-      ),
+    isValid: issues.size === 0 && missingDue.length === 0 && !firstStageMissing,
   };
 };
 
@@ -192,6 +196,8 @@ interface Gate1SplitPlannerProps {
   pageNumbers: number[];
   members: SeriesMemberDto[];
   workload: Map<string, Gate1Workload>;
+  /** Q45: chương AI bắt đầu được khi chưa giao ai. */
+  canStartEmpty?: boolean;
 }
 
 export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
@@ -200,6 +206,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
   pageNumbers,
   members,
   workload,
+  canStartEmpty = false,
 }) => {
   const { t, lang } = useTranslation('production');
   const k = (key: string) => `seriesChaptersModal.startProductionModal.split.${key}`;
@@ -207,8 +214,8 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
     const m = members.find((x) => x.userId === userId);
     return m?.fullName || m?.email?.split('@')[0] || userId;
   };
-  const firstArtistId = stages.find((s) => gate1StageRole(s) === 'ARTIST')?.id;
-  const isSkipped = (stageId: string) => plan.firstStageOnly && stageId !== firstArtistId;
+  const isSkipped = (stageId: string) => plan.firstStageOnly && stageId !== plan.firstStage?.id;
+  const blocked = !!plan.firstStageMissing && !(canStartEmpty && plan.assignments.length === 0);
 
   const issueText = (issue: RangeIssue) =>
     issue.kind === 'overlap'
@@ -259,7 +266,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
 
   return (
     <div
-      className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-4 space-y-4 shadow-2xs'
+      className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-3.5 space-y-3 shadow-2xs'
       data-testid='gate1-split-planner'
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -278,7 +285,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
               aria-pressed={plan.mode === m}
               onClick={() => plan.setMode(m)}
               data-testid={`gate1-mode-${m}`}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent ${
                 plan.mode === m
                   ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
                   : 'text-studio-ink-subtle hover:text-studio-ink-muted'
@@ -291,23 +298,55 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
       </div>
       <p className='text-xs text-studio-ink-subtle'>{t(k(`modeHint.${plan.mode}`))}</p>
 
+      {blocked && plan.firstStageMissing && (
+        <div
+          role='alert'
+          data-testid='gate1-first-stage-missing'
+          className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2'
+        >
+          <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
+          <span>{t(k('firstStageMissing'), { stage: plan.firstStageMissing.name })}</span>
+        </div>
+      )}
+
+      {plan.missingDue.length > 0 && (
+        <div
+          role='alert'
+          data-testid='gate1-missing-due'
+          className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2'
+        >
+          <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
+          <span>{t(k('missingDue'), { stages: plan.missingDue.map((s) => s.name).join(', ') })}</span>
+        </div>
+      )}
+
       {plan.groups.map((g) => {
         const groupStages = plan.groupStages(g);
         const skipped = groupStages.every((s) => isSkipped(s.id));
         const issue = plan.issues.get(g.key);
+        const needsFirstStagePerson =
+          blocked && groupStages.some((s) => s.id === plan.firstStage?.id) && g.people.length === 0;
         return (
           <div
             key={g.key}
             data-testid={`gate1-group-${g.key}`}
-            className={`rounded-lg border border-studio-line-soft bg-studio-paper-warm p-3 space-y-2.5 ${skipped ? 'opacity-60' : ''}`}
+            className={`rounded-lg border p-3 space-y-2.5 ${
+              needsFirstStagePerson
+                ? 'border-amber-300 bg-amber-50/40'
+                : 'border-studio-line-soft bg-studio-paper-warm'
+            } ${skipped ? 'opacity-60' : ''}`}
           >
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <span className='text-xs font-bold text-studio-ink'>
                 {groupStages.map((s) => s.name).join(' · ')}
               </span>
-              {skipped && (
+              {skipped ? (
                 <span className='text-xs text-studio-ink-subtle'>{t(k('autoLater'))}</span>
-              )}
+              ) : needsFirstStagePerson ? (
+                <span className='text-[11px] font-semibold text-amber-800'>
+                  {t(k('requiredBadge'), 'Bắt buộc')}
+                </span>
+              ) : null}
             </div>
 
             <div className='flex flex-wrap gap-1.5'>
@@ -321,17 +360,24 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                     aria-pressed={picked}
                     onClick={() => plan.togglePerson(g.key, m.userId)}
                     data-testid={`gate1-person-${g.key}-${m.userId}`}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent ${
                       picked
-                        ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
-                        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line'
+                        ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text font-semibold'
+                        : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:border-studio-accent/60 hover:text-studio-ink'
                     }`}
                   >
-                    {t(k('personChip'), {
-                      name: nameOf(m.userId),
-                      role: workRoleLabel(m.seriesRole ?? '', lang),
-                      open: load?.open ?? 0,
-                    })}
+                    {picked ? (
+                      <Check className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
+                    ) : (
+                      <Plus className='w-3.5 h-3.5 shrink-0 text-studio-ink-subtle' aria-hidden='true' />
+                    )}
+                    <span>
+                      {t(k('personChip'), {
+                        name: nameOf(m.userId),
+                        role: workRoleLabel(m.seriesRole ?? '', lang),
+                        open: load?.open ?? 0,
+                      })}
+                    </span>
                   </button>
                 );
               })}
@@ -359,7 +405,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                           plan.setRange(g.key, index, { pageFrom: Number(e.target.value) })
                         }
                         data-testid={`gate1-range-${g.key}-${index}-from`}
-                        className='w-14 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-center font-mono font-bold text-studio-ink'
+                        className='w-14 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-center font-mono font-bold text-studio-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                       />
                     </label>
                     <label className='flex items-center gap-1 text-studio-ink-subtle'>
@@ -371,7 +417,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                           plan.setRange(g.key, index, { pageTo: Number(e.target.value) })
                         }
                         data-testid={`gate1-range-${g.key}-${index}-to`}
-                        className='w-14 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-center font-mono font-bold text-studio-ink'
+                        className='w-14 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-center font-mono font-bold text-studio-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                       />
                     </label>
                     <span className='text-studio-ink-subtle'>
@@ -383,9 +429,9 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                   <button
                     type='button'
                     onClick={() => plan.resplit(g.key)}
-                    className='inline-flex items-center gap-1 text-xs font-bold text-studio-accent-hover hover:text-studio-accent-text'
+                    className='inline-flex items-center gap-1 text-xs font-bold text-studio-accent-hover hover:text-studio-accent-text cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent rounded'
                   >
-                    <RotateCcw className='w-3.5 h-3.5' />
+                    <RotateCcw className='w-3.5 h-3.5' aria-hidden='true' />
                     {t(k('resplit'))}
                   </button>
                 )}
@@ -403,19 +449,19 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
               </div>
             )}
 
-            <div className='flex flex-wrap gap-3'>
+            <div className='grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5'>
               {groupStages.map((s) => (
                 <label
                   key={s.id}
-                  className='flex items-center gap-1.5 text-xs text-studio-ink-muted'
+                  className='flex flex-col gap-1 text-xs text-studio-ink-muted'
                 >
-                  {t(k('dueDate'), { stage: s.name })}
+                  <span className='font-medium'>{t(k('dueDate'), { stage: s.name })}</span>
                   <input
                     type='date'
                     value={plan.dueDates[s.id] ?? ''}
                     onChange={(e) => plan.setDueDate(s.id, e.target.value)}
                     data-testid={`gate1-due-${s.id}`}
-                    className='rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink'
+                    className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                   />
                 </label>
               ))}
@@ -424,46 +470,42 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
         );
       })}
 
-      {plan.missingDue.length > 0 && (
-        <div
-          role='alert'
-          data-testid='gate1-missing-due'
-          className='p-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2'
-        >
-          <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
-          {t(k('missingDue'), { stages: plan.missingDue.map((s) => s.name).join(', ') })}
-        </div>
-      )}
-
-      <div className='pt-3 border-t border-studio-line-soft space-y-1'>
+      <div className='pt-2.5 border-t border-studio-line-soft space-y-1.5'>
         <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-studio-ink'>
           <input
             type='checkbox'
             checked={plan.firstStageOnly}
             onChange={(e) => plan.setFirstStageOnly(e.target.checked)}
             data-testid='gate1-first-stage-only-checkbox'
-            className='rounded border-studio-line accent-[#F97316]'
+            className='rounded border-studio-line accent-[#F97316] cursor-pointer'
           />
           {t('seriesChaptersModal.startProductionModal.firstStageOnlyLabel')}
         </label>
-        <p className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'>
-          {t('seriesChaptersModal.startProductionModal.firstStageOnlyHint')}
+        <p
+          className='text-xs text-studio-ink-subtle pl-6 leading-snug'
+          data-testid='gate1-first-stage-only-hint'
+        >
+          {t('seriesChaptersModal.startProductionModal.firstStageOnlyHint', {
+            stage: plan.firstStage?.name ?? '',
+          })}
         </p>
         {plan.mode !== plan.seriesDefaultMode && (
-          <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-studio-ink'>
-            <input
-              type='checkbox'
-              checked={plan.saveAsSeriesDefault}
-              onChange={(e) => plan.setSaveAsSeriesDefault(e.target.checked)}
-              data-testid='gate1-save-default-mode'
-              className='rounded border-studio-line accent-[#F97316]'
-            />
-            {t(k('saveAsSeriesDefault'), { mode: t(k(`mode.${plan.mode}`)) })}
-          </label>
+          <>
+            <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-studio-ink pt-1'>
+              <input
+                type='checkbox'
+                checked={plan.saveAsSeriesDefault}
+                onChange={(e) => plan.setSaveAsSeriesDefault(e.target.checked)}
+                data-testid='gate1-save-default-mode'
+                className='rounded border-studio-line accent-[#F97316] cursor-pointer'
+              />
+              {t(k('saveAsSeriesDefault'), { mode: t(k(`mode.${plan.mode}`)) })}
+            </label>
+            <p className='text-xs text-studio-ink-subtle pl-6 leading-snug'>
+              {t(k('saveDefaultHint'))}
+            </p>
+          </>
         )}
-        <p className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'>
-          {t(k('planSavedHint'))}
-        </p>
       </div>
 
       {missing.length > 0 && (
@@ -474,7 +516,9 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
         >
           <AlertTriangle className='w-4 h-4 text-amber-600 shrink-0' />
           <div className='space-y-0.5'>
-            <p className='font-semibold'>{t(k('unassignedTitle'))}</p>
+            <p className='font-semibold'>
+              {t(k(blocked ? 'unassignedTitleBlocked' : 'unassignedTitle'))}
+            </p>
             {missing.map(({ g, pages }) => (
               <p key={g.key}>
                 {t(k('unassignedLine'), {

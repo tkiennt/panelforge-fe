@@ -26,6 +26,7 @@ vi.mock('@/services/series.service', () => ({
     getSeriesById: vi.fn(),
     getSeriesMembers: vi.fn(),
     getSeriesProgress: vi.fn(),
+    updateSeriesMember: vi.fn(),
     removeSeriesMember: vi.fn(),
   },
 }));
@@ -46,12 +47,6 @@ vi.mock('@/services/pipeline.service', () => ({
   pipelineService: {
     getPipelineStages: vi.fn(),
   },
-}));
-
-// Mock modal con để tránh mount phức tạp
-vi.mock('../modals/ChapterAssignmentsModal', () => ({
-  ChapterAssignmentsModal: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div data-testid='chapter-assignments-modal'>Assignments Modal</div> : null,
 }));
 
 vi.mock('../modals/SeriesMembersModal', () => ({
@@ -236,6 +231,26 @@ describe('SeriesCrewView (P08)', () => {
 
     await waitFor(() => {
       expect(seriesService.removeSeriesMember).toHaveBeenCalledWith('ws-1', 's1', 'u1');
+    });
+  });
+
+  it('cho phép đổi vai trò thành viên trong series trực tiếp từ bảng nhân sự', async () => {
+    vi.mocked(seriesService.updateSeriesMember).mockResolvedValue({
+      ...mockMembers[0],
+      seriesRole: 'Editor',
+    });
+
+    renderComponent();
+
+    const roleSelect = (await screen.findByTestId('crew-role-select-u1')) as HTMLSelectElement;
+    expect(roleSelect.value).toBe('Artist');
+
+    fireEvent.change(roleSelect, { target: { value: 'Editor' } });
+
+    await waitFor(() => {
+      expect(seriesService.updateSeriesMember).toHaveBeenCalledWith('ws-1', 's1', 'u1', {
+        seriesRole: 'Editor',
+      });
     });
   });
 

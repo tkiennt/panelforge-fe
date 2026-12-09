@@ -11,7 +11,7 @@ export const catalogBackPath = (state: unknown): string => {
     if (
       typeof catalogBackTo === 'string' &&
       (catalogBackTo === '/catalog/library' ||
-        /^\/catalog(?:\?tab=(?:home|updates|ranking|browse))?$/.test(catalogBackTo))
+        /^\/(?:catalog)?(?:\?tab=(?:home|updates|ranking|browse))?$/.test(catalogBackTo))
     ) {
       return catalogBackTo;
     }

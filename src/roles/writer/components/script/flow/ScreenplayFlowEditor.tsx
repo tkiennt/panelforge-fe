@@ -123,6 +123,7 @@ export interface ScreenplayFlowEditorProps {
   selectedSceneId?: string | null;
   selectedSceneHeading?: string | null;
   onCaretSceneChange?: (sceneId: string) => void;
+  onCursorPanelChange?: (panel: { pageNumber: number; panelNumber: number } | null) => void;
   onRunNextLine?: (params: {
     sceneId: string;
     kind: NextLineKind;
@@ -170,6 +171,7 @@ const SHEET_CSS = `
 .gn-sheet .gn-action { margin-top: .5rem; color: #18181B; }
 .gn-sheet .gn-action.is-empty::before { content: attr(data-placeholder); color: #a8a29e; pointer-events: none; font-style: italic; float: left; height: 0; }
 .gn-sheet .gn-character { float: left; clear: both; width: 10rem; margin-top: .5rem; text-transform: uppercase; font-weight: 700; color: #18181B; }
+.gn-sheet .gn-char-era { font-weight: 500; font-size: 0.78em; text-transform: none; color: #b45309; letter-spacing: 0; user-select: none; }
 .gn-sheet .gn-character.gn-char-tone-approved_artwork { color: #15803d !important; }
 .gn-sheet .gn-character.gn-char-tone-defined_no_artwork { color: #b45309 !important; }
 .gn-sheet .gn-character.gn-char-tone-undefined_no_artwork { color: #c2410c !important; }
@@ -239,6 +241,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   selectedSceneId,
   selectedSceneHeading,
   onCaretSceneChange,
+  onCursorPanelChange,
   onRunNextLine,
   runningNextLineKind,
   registerSetPanelStage,
@@ -260,6 +263,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const dirtyRef = useRef(false);
   const loadingRef = useRef(false);
   const savingRef = useRef(false);
+  const onCursorPanelChangeRef = useRef(onCursorPanelChange);
+  onCursorPanelChangeRef.current = onCursorPanelChange;
+  const lastCursorPanelKeyRef = useRef<string | null>(null);
 
   const lineSceneMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -528,6 +534,26 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         const doc = ed.state.doc;
         if (doc.childCount > 0) {
           const curIdx = Math.min(ed.state.selection.$from.index(0), doc.childCount - 1);
+          let curPageNo = 0;
+          let curPanelNo = 0;
+          for (let j = 0; j <= curIdx; j += 1) {
+            const elType = doc.child(j).attrs.el;
+            if (elType === 'page') {
+              curPageNo += 1;
+              curPanelNo = 0;
+            } else if (elType === 'panel') {
+              curPanelNo += 1;
+            }
+          }
+          const nextCursorKey = curPageNo > 0 && curPanelNo > 0 ? `${curPageNo}.${curPanelNo}` : null;
+          if (nextCursorKey !== lastCursorPanelKeyRef.current) {
+            lastCursorPanelKeyRef.current = nextCursorKey;
+            onCursorPanelChangeRef.current?.(
+              curPageNo > 0 && curPanelNo > 0
+                ? { pageNumber: curPageNo, panelNumber: curPanelNo }
+                : null,
+            );
+          }
           const cur = doc.child(curIdx);
           let rewriteLineId: string | null = null;
           const curRef = cur.attrs.refId as string | null;

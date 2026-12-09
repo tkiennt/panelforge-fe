@@ -120,6 +120,10 @@ describe('ReaderPricingView', () => {
 
     const free = await card('Miễn phí');
     expect(within(free).getByText('Mở 1 Studio')).toBeInTheDocument();
+    // Tên gói đã là "Miễn phí": dòng giá hiện 0 ₫, không lặp chữ.
+    expect(within(free).getAllByText('Miễn phí')).toHaveLength(1);
+    expect(within(free).getByText(/^0\s?₫$/)).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-wallet-plan-free')).not.toBeInTheDocument();
     expect(within(await card('Khởi đầu')).getByText('Mở tối đa 3 Studio')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Combo thêm', level: 3 })).not.toBeInTheDocument();
 

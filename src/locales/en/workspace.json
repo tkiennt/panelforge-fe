@@ -983,7 +983,9 @@
     "directionLabel": "Reading Direction",
     "dirRtl": "Right to Left (Manga RTL)",
     "dirLtr": "Left to Right (Comic LTR)",
-    "dirVertical": "Vertical Scroll (Webtoon)",
+    "readerLayoutLabel": "Reader layout",
+    "layoutPaged": "Paged",
+    "layoutVerticalScroll": "Vertical scroll",
     "scheduleLabel": "Release Schedule",
     "schedulePlaceholder": "e.g., Every Friday",
     "completedLabel": "Series completed",
@@ -2010,7 +2012,8 @@
       "readerPanelTitle": "Readership",
       "readerPanelSubtitle": "Unique readers, trend over time and chapter reads",
       "kpiNoPublishedSub": "No chapters published yet",
-      "kpiNoRevenueSub": "No paid unlocks yet"
+      "kpiNoRevenueSub": "No paid unlocks yet",
+      "paymentsLink": "Unlock payments & reconciliation"
     },
     "settings": {
       "title": "Studio settings",

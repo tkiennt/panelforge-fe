@@ -91,12 +91,6 @@ vi.mock('@/shared/features/task-board/TaskBoard', () => ({
   ),
 }));
 
-vi.mock('../modals/ChapterAssignmentsModal', () => ({
-  ChapterAssignmentsModal: ({ chapterId }: { chapterId: string }) => (
-    <div data-testid='mock-assignments-modal' data-chapter={chapterId} />
-  ),
-}));
-
 vi.mock('./chapter-production/GridTab', () => ({
   GridTab: () => <div data-testid='mock-task-grid'>Grid tab</div>,
 }));

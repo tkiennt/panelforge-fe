@@ -297,11 +297,11 @@ export function formatReadingDirection(direction?: string | number | null): stri
   if (dirStr === 'lefttoright' || dirStr === '1') {
     return 'producerOverview.readingDirection.leftToRight';
   }
-  if (dirStr === 'vertical' || dirStr === '2') {
-    return 'producerOverview.readingDirection.vertical';
-  }
-
   return null;
+}
+
+export function formatReaderLayout(readerLayout?: string | null): string | null {
+  return readerLayout === 'VerticalScroll' ? 'producerOverview.readingDirection.vertical' : null;
 }
 
 export function isChapterArchived(chapter: ChapterDto): boolean {

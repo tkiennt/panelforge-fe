@@ -742,6 +742,8 @@
       "unlistedDesc": "Page {pages} still exists on the Artist desk but the script no longer mentions it. It was not deleted; ask the Producer or Artist to remove it if needed.",
       "structureFailed": "Lines saved, but the Page / Panel structure was not",
       "lostRefsWarning": "Series Bible reference warning",
+      "biblePendingSummary": "Pending definitions: {names}.",
+      "biblePendingSummaryMore": "Pending definitions: {names} (+{count} more).",
       "conflict": "The script was just updated (restored / AI / someone else). Reload to view the latest version.",
       "reloadLatest": "Reload latest",
       "reloadConfirmTitle": "Reload the latest version from server?",
@@ -1130,7 +1132,7 @@
       "manifestOutdatedRemoved": "Removed",
       "manifestOutdatedRemovedVersion": "Removed ({version})",
       "firstStageOnlyLabel": "Assign first stage only",
-      "firstStageOnlyHint": "Only the first stage gets tasks now. People and due dates for later stages are saved in the chapter plan and assigned automatically when each stage is reached.",
+      "firstStageOnlyHint": "Only {stage} is assigned now. Later stages stay saved in the chapter plan.",
       "split": {
         "title": "Split production work",
         "mode": {
@@ -1150,15 +1152,18 @@
         "dueDate": "{stage} due",
         "autoLater": "Assigned when due, per this plan",
         "missingDue": "No due date for: {stages}. Every stage with an assignee needs a due date.",
-        "unassignedTitle": "Some pages have no assignee yet. start and assign them on the grid later.",
+        "unassignedTitle": "Some pages have no assignee yet. Start now and assign them on the grid later.",
+        "unassignedTitleBlocked": "Some pages have no assignee yet:",
+        "firstStageMissing": "Pick someone for {stage} to start production. Other stages can be assigned later.",
         "unassignedLine": "{stage}: pages {pages}",
         "previewTitle": "Preview",
         "pageColumn": "Page",
         "noOne": "Unassigned",
         "personSummary": "{name}: {pages} pages, {cells} new cells, {open} open tasks now",
         "noStages": "The series pipeline has no enabled Artist or Letterer stage.",
+        "requiredBadge": "Required",
         "saveAsSeriesDefault": "Save \"{mode}\" as the series default split",
-        "planSavedHint": "The plan is saved with the chapter: with auto-assign of the next stage on, later stages go to the people and due dates chosen here."
+        "saveDefaultHint": "Next time Gate 1 opens for this series, this split is preselected."
       }
     },
     "pagination": "Page {current} of {total} (Total {count} chapters)",
@@ -1761,6 +1766,9 @@
       "removeSuccessTitle": "Removed member from \"{seriesTitle}\"",
       "removeSuccessMsg": "\"{name}\" has been removed from \"{seriesTitle}\".",
       "updateRoleSuccessTitle": "List updated",
+      "updateRoleSuccessMsg": "Updated \"{name}\"'s role to {role}.",
+      "updateRoleErrorTitle": "Unable to update role",
+      "memberRoleLabel": "Change role in this series",
       "removeErrorTitle": "Unable to remove member from series",
       "modalTitle": "Series production team",
       "modalSubtitle": "Series: {seriesTitle}",
@@ -2602,6 +2610,9 @@
       "stageFallback": "Stage",
       "defaultMemberName": "Member",
       "workBoard": "Task board",
+      "roleSelectLabel": "Role in series",
+      "updateRoleSuccess": "Updated {name}'s role to {role}",
+      "updateRoleError": "Unable to update member role",
       "workload": {
         "title": "Workload by member",
         "colName": "Member",

@@ -8,7 +8,6 @@ import {
   Mail,
   Search,
   CheckCircle2,
-  Sparkles,
   Plus,
   Crown,
   Lock,
@@ -152,6 +151,51 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const [filterRole, setFilterRole] = useState<string>('ALL');
 
   // Đổi vai trò inline cho thành viên Series
+  const handleUpdateMemberRole = async (member: SeriesMemberDto, nextRole: string) => {
+    if (isProducerMember(member, workspaceMembers)) return;
+    const currentRole = member.seriesRole || member.studioRole || 'Artist';
+    if (currentRole.toLowerCase() === nextRole.toLowerCase()) return;
+
+    const memberName =
+      member.fullName?.trim() ||
+      member.email?.split('@')[0] ||
+      tProd('producer.seriesMembersModal.defaultMember');
+
+    setActionLoadingId(member.userId);
+    try {
+      await seriesService.updateSeriesMember(workspaceId, seriesId, member.userId, {
+        seriesRole: nextRole,
+      });
+      const roleLabel = formatRoleLabel(nextRole);
+      setStatusAlert({
+        type: 'success',
+        title: tProd('producer.seriesMembersModal.updateRoleSuccessTitle'),
+        message: tProd('producer.seriesMembersModal.updateRoleSuccessMsg', {
+          name: memberName,
+          role: roleLabel,
+        }),
+      });
+      toast.success(
+        tProd('producer.seriesMembersModal.updateRoleSuccessTitle'),
+        tProd('producer.seriesMembersModal.updateRoleSuccessMsg', {
+          name: memberName,
+          role: roleLabel,
+        }),
+      );
+      await loadData();
+      onMembersChanged?.();
+    } catch (err: any) {
+      const errorMsg = err.message || tProd('producer.seriesMembersModal.updateRoleErrorTitle');
+      setStatusAlert({
+        type: 'danger',
+        title: tProd('producer.seriesMembersModal.updateRoleErrorTitle'),
+        message: errorMsg,
+      });
+      toast.error(tProd('producer.seriesMembersModal.updateRoleErrorTitle'), errorMsg);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   // Thông báo Alert trực tiếp bên trong Modal (thành công / lỗi / cảnh báo)
   const [statusAlert, setStatusAlert] = useState<{
@@ -441,10 +485,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       }
     >
       {/* Modal dùng chung đã có tiêu đề, nút đóng, footer: không lồng thêm khung/header riêng. */}
-      <div className='flex flex-col'>
+      <div className='flex flex-col gap-4'>
         {/* In-Modal Alert Báo trạng thái tinh tế, hài hòa với giao diện Studio */}
         {statusAlert && (
-          <div className='px-4 sm:px-6 pt-3.5 pb-0 shrink-0'>
+          <div className='shrink-0'>
             <div
               className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-3 text-xs shadow-2xs transition-all ${
                 statusAlert.type === 'success'
@@ -493,7 +537,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         )}
 
         {/* Body Layout: 2 Cột Trực Quan Thoáng Đãng */}
-        <div className='flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6'>
+        <div className='flex-1 overflow-y-auto custom-scrollbar'>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5 items-start'>
             {/* ==================== CỘT 1: TALENT POOL SẴN SÀNG ==================== */}
             <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-xs flex flex-col min-h-[260px] max-h-[520px] overflow-hidden'>
@@ -886,17 +930,34 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
                         {/* Vai trò & Hành động */}
                         <div className='flex items-center gap-2 justify-end shrink-0 self-end sm:self-center'>
-                          <span
-                            className={`u285-role-badge ${roleConfig.slug}`}
-                            title={roleConfig.label}
-                          >
-                            {isProducer ? (
+                          {isProducer ? (
+                            <span
+                              className={`u285-role-badge ${roleConfig.slug}`}
+                              title={roleConfig.label}
+                            >
                               <Crown className='w-3 h-3 text-amber-600' />
-                            ) : (
-                              <Sparkles className='w-2.5 h-2.5 opacity-70' />
-                            )}
-                            <span>{roleConfig.label}</span>
-                          </span>
+                              <span>{roleConfig.label}</span>
+                            </span>
+                          ) : (
+                            <select
+                              aria-label={tProd('producer.seriesMembersModal.memberRoleLabel')}
+                              title={tProd('producer.seriesMembersModal.memberRoleLabel')}
+                              data-testid={`member-role-select-${m.userId}`}
+                              value={
+                                ASSIGNABLE_ROLES.find((r) => r.toLowerCase() === normalizedRole) ??
+                                'Artist'
+                              }
+                              disabled={isRowActionLoading}
+                              onChange={(e) => void handleUpdateMemberRole(m, e.target.value)}
+                              className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-60'
+                            >
+                              {ASSIGNABLE_ROLES.map((role) => (
+                                <option key={role} value={role}>
+                                  {tProd(`producer.seriesMembersModal.roles.${role}`)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
 
                           <div className='flex items-center gap-1'>
                             {isProducer ? (

@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
-import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
 import {
   LayoutDashboard,
   Users,
   Shield,
+  Package,
+  CreditCard,
   Landmark,
   Cpu,
   Database,
@@ -31,7 +33,6 @@ import {
   ChevronDown,
   Search,
   UserCircle,
-  Eye,
   Activity,
   Grid,
   LogOut,
@@ -139,44 +140,54 @@ const getRoleNavConfig = (
   ADMINISTRATOR: [
     {
       section: t('admin.nav.groups.overview'),
+      items: [{ icon: LayoutDashboard, label: t('admin.nav.items.dashboard'), href: '/admin' }],
+    },
+    {
+      section: t('admin.nav.groups.platform'),
       items: [
-        { icon: LayoutDashboard, label: t('admin.nav.items.dashboard'), href: '/admin' },
         { icon: Users, label: t('admin.nav.items.users'), href: '/admin?tab=users' },
+        { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
+        {
+          icon: Inbox,
+          label: t('admin.nav.items.requests'),
+          href: '/admin?tab=resources&view=requests',
+        },
+      ],
+    },
+    {
+      section: t('admin.nav.groups.business'),
+      items: [
+        { icon: Package, label: t('admin.nav.items.plans'), href: '/admin?tab=plans' },
+        { icon: CreditCard, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
+        { icon: Landmark, label: t('admin.nav.items.bank'), href: '/admin?tab=bank' },
       ],
     },
     {
       section: t('admin.nav.groups.config'),
       items: [
         { icon: Cpu, label: t('admin.nav.items.aiConfig'), href: '/admin?tab=ai-config' },
-        { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
-        {
-          icon: Shield,
-          label: t('admin.nav.items.sessionPolicy'),
-          href: '/admin?tab=session-policy',
-        },
         {
           icon: Mail,
           label: t('admin.nav.items.emailSettings'),
           href: '/admin?tab=email-settings',
         },
         {
-          icon: MailSearch,
-          label: t('admin.nav.items.emailLogs'),
-          href: '/admin?tab=email-logs',
+          icon: Shield,
+          label: t('admin.nav.items.sessionPolicy'),
+          href: '/admin?tab=session-policy',
         },
-        { icon: Landmark, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
       ],
     },
     {
       section: t('admin.nav.groups.monitoring'),
       items: [
-        { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
-        { icon: Eye, label: t('admin.nav.items.analytics'), href: '/admin?tab=analytics' },
         {
           icon: Activity,
           label: t('admin.nav.items.systemHealth'),
           href: '/admin?tab=system-health',
         },
+        { icon: MailSearch, label: t('admin.nav.items.emailLogs'), href: '/admin?tab=email-logs' },
+        { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
       ],
     },
   ],
@@ -1106,6 +1117,18 @@ export function AppShell({
                 </select>
               </label>
             )}
+            {/* Lối vào trang đọc truyện (Catalog) cho Producer và mọi vai trò Studio */}
+            <Link
+              to='/catalog'
+              data-testid='header-catalog-link'
+              title={t('workspace.reader.layout.navCatalog')}
+              aria-label={t('workspace.reader.layout.navCatalog')}
+              className='inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink transition-colors focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+            >
+              <BookOpen className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
+              <span className='max-sm:sr-only'>{t('workspace.reader.layout.navCatalog')}</span>
+            </Link>
+
             {/* Chuyển đổi ngôn ngữ VI / EN */}
             <LanguageSwitcher />
 
@@ -1147,7 +1170,10 @@ export function AppShell({
 
               {userMenuOpen && (
                 <>
-                  <div className='fixed inset-x-0 inset-y-0 z-40' onClick={() => setUserMenuOpen(false)} />
+                  <div
+                    className='fixed inset-x-0 inset-y-0 z-40'
+                    onClick={() => setUserMenuOpen(false)}
+                  />
                   <div className='app-shell-user-menu absolute right-0 mt-2 w-56 bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
                     <div className='px-3 py-2 border-b border-studio-line-soft mb-1'>
                       <p className='font-semibold text-studio-ink'>{currentUser.name}</p>

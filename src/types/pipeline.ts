@@ -371,7 +371,6 @@ export interface PanelDetailDto extends PanelDto {
 
 export interface CreatePanelRequest {
   panelNumber?: number;
-  readingOrder?: number;
   boundingBox?: string;
   direction?: string | null;
 }
@@ -383,7 +382,6 @@ export interface PageLayoutDto {
 
 export interface UpdatePanelCoordinatesRequest {
   boundingBox: string;
-  readingOrder?: number;
   /** Version panel lúc tải (BR-11). Lệch → 409 CONFLICT; bỏ trống = không kiểm (hàng chờ ngoại tuyến). */
   expectedVersion?: number;
 }
@@ -602,6 +600,36 @@ export interface SeriesReviewStatsDto {
   decisions: ReviewDecisionPointDto[];
   avgReviewHours?: number | null;
   bible?: BibleReviewSummaryDto | null;
+  quality?: {
+    firstPass: number;
+    firstDecisions: number;
+    underDay: number;
+    oneToThree: number;
+    threeToSeven: number;
+    sevenPlus: number;
+    unknownAge: number;
+  };
+  eras?: { era: string; locked: number; total: number }[];
+  schedule?: { onTime: number; late: number; overdue: number; upcoming: number };
+  weeklyPages?: { start: string; count: number }[];
+  reasons?: { reason: string; count: number }[];
+  disputedCount?: number;
+  stageLoads?: {
+    stage: string;
+    active: number;
+    waiting: number;
+    rework: number;
+    overdue: number;
+  }[];
+  editionProgress?: {
+    chapterId: string;
+    language: string;
+    status: string;
+    approved: number;
+    total: number;
+    waiting: number;
+    rework: number;
+  }[];
 }
 
 // Assignment Grid V3 (StageTask × StageTaskLot)

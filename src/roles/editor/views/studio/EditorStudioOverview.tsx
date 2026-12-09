@@ -20,7 +20,7 @@ import { formatDate } from '@/shared/ui/dashboard/format';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
 import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
-import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
+import { reviewReasons } from '@/shared/lib/reviewReasons';
 import {
   KpiCard,
   KpiRow,
@@ -134,16 +134,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   const progressForbidden = assignedSeries.length > 0 && progressRows.length === 0;
 
   // Nguồn lý do yêu cầu sửa (C2a)
-  const {
-    data: changeRequestReasons = [],
-    isError: isReasonsError,
-    refetch: refetchReasons,
-  } = useQuery({
-    queryKey: ['editor-overview-cr-reasons', workspaceId, resolvedUserId],
-    queryFn: () => getChangeRequestReasons(workspaceId, resolvedUserId),
-    enabled: Boolean(workspaceId),
-    staleTime: 60 * 1000,
-  });
+  const changeRequestReasons = useMemo(
+    () => reviewReasons(editorQueue.reasons, lang),
+    [editorQueue.reasons, lang],
+  );
+  const isReasonsError = Boolean(editorQueue.reviewStatsError);
+  const refetchReasons = () => editorQueue.refetchReviewStats?.();
 
   const showSeriesFilter = assignedSeries.length > SERIES_FILTER_THRESHOLD;
   const visibleSeries = useMemo(() => {

@@ -130,7 +130,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
       .then((res) => {
         if (!mounted) return;
         setData(res);
-        setViewMode(res.readingDirection === 'Vertical' ? 'vertical' : 'single');
+        setViewMode(res.readerLayout === 'VerticalScroll' ? 'vertical' : 'single');
         setLoading(false);
       })
       .catch((err) => {
@@ -304,10 +304,10 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                   {data?.seriesTitle || t('common.modals.chapterReader.loadingSeries')}
                 </h2>
                 <span className='shrink-0 px-1.5 py-0.5 rounded bg-orange-950/60 text-orange-400 border border-orange-800 text-xs font-mono'>
-                  {data?.readingDirection === 'RightToLeft'
-                    ? 'Manga (RTL)'
-                    : data?.readingDirection === 'Vertical'
-                      ? 'Webtoon'
+                  {data?.readerLayout === 'VerticalScroll'
+                    ? 'Webtoon'
+                    : data?.readingDirection === 'RightToLeft'
+                      ? 'Manga (RTL)'
                       : 'Comic (LTR)'}
                 </span>
                 <span className='hidden sm:inline-flex shrink-0 px-1.5 py-0.5 rounded bg-stone-800 text-stone-200 border border-stone-700 text-xs font-medium'>

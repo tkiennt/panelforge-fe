@@ -401,7 +401,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     );
 
     expect(screen.getByTestId('variant-selector')).toBeInTheDocument();
-    expect(screen.getByText('Biến thể nhân vật')).toBeInTheDocument();
+    expect(screen.getByTestId('variant-selector')).toHaveAccessibleName('Biến thể nhân vật');
   });
 
   it('disables rework button when revision is CanonLocked', () => {
@@ -656,7 +656,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
     // Column 1: variant selector
     expect(screen.getByTestId('variant-selector')).toBeInTheDocument();
-    expect(screen.getByText('Biến thể nhân vật')).toBeInTheDocument();
+    expect(screen.getByTestId('variant-selector')).toHaveAccessibleName('Biến thể nhân vật');
 
     // Column 2: Hero Artwork Canvas
     expect(screen.getByTestId('auth-image')).toBeInTheDocument();
@@ -939,6 +939,28 @@ describe('BibleEntityDetailModal UX/UI', () => {
   });
 
   describe('Khóa Canon & Duyệt thiết kế (2026-11-04 Handoff & Breaking changes)', () => {
+    it('Editor tự nộp concept chỉ thấy nút khoá khi Series cho tác giả solo tự duyệt', () => {
+      const ownSubmitted: BibleEntryRevisionDto = {
+        ...mockRawEntry.effectiveRevision!,
+        reviewStatus: 'ConceptSubmitted',
+        isLocked: false,
+        artistUserId: 'editor-solo',
+      };
+      const props = {
+        ...defaultProps,
+        isProducer: false,
+        isEditor: true,
+        canEndorse: true,
+        currentUserId: 'editor-solo',
+        rawEntry: { ...mockRawEntry, effectiveRevision: ownSubmitted },
+      };
+      const { rerender } = render(<BibleEntityDetailModal {...props} />);
+      expect(screen.queryByTestId('detail-confirm-btn')).not.toBeInTheDocument();
+
+      rerender(<BibleEntityDetailModal {...props} allowSoloCreatorReview />);
+      expect(screen.getByTestId('detail-confirm-btn')).toBeInTheDocument();
+    });
+
     it('không cho Producer khoá Canon ở bất kỳ trạng thái duyệt nào', () => {
       const baseRev: BibleEntryRevisionDto = {
         id: 'rev-test-lock',
@@ -1262,7 +1284,10 @@ describe('BibleEntityDetailModal UX/UI', () => {
         expect(defineSpy).toHaveBeenCalledWith('series-123', 'stub-detail-1', {
           name: 'Hắc Y Nhân',
           description: 'Nhân vật bí ẩn mặc áo choàng đen.',
-          subtitle: undefined,
+          artistNotes: 'Nhân vật bí ẩn mặc áo choàng đen.',
+          detailsJson: JSON.stringify({ artistNotes: 'Nhân vật bí ẩn mặc áo choàng đen.' }),
+          stageName: 'Mặc định',
+          variantLabel: 'Mặc định',
         });
       });
     });
@@ -1479,5 +1504,101 @@ describe('BibleEntityDetailModal UX/UI', () => {
     );
     expect(screen.getByTestId('detail-artist-rework-btn')).toBeDisabled();
     expect(screen.queryByTestId('detail-assign-entry')).not.toBeInTheDocument();
+  });
+
+  describe('Q53: xoá bản và thời kỳ Mặc định', () => {
+    const lockedRev = (
+      id: string,
+      stageName: string,
+      createdAt: string,
+    ): BibleEntryRevisionDto => ({
+      id,
+      bibleEntryId: 'ent-1',
+      versionNumber: 1,
+      summary: stageName,
+      snapshotJson: '{}',
+      contentHash: `hash-${id}`,
+      stageName,
+      isInitialVersion: id === 'rev-kid',
+      createdAt,
+      isLocked: true,
+      reviewStatus: 'CanonLocked',
+      lockedAt: createdAt,
+    });
+    const kid = lockedRev('rev-kid', 'Lúc nhỏ', '2026-11-01T00:00:00Z');
+    const adult = lockedRev('rev-adult', 'Trưởng thành', '2026-11-05T00:00:00Z');
+    const entry: BibleEntryDto = {
+      ...mockRawEntry,
+      effectiveRevision: kid,
+      defaultStageName: 'Lúc nhỏ',
+    };
+
+    const openAdultEra = async () => {
+      await waitFor(() => expect(screen.getAllByTestId(/^variant-tab-/).length).toBe(2));
+      const adultTab = screen
+        .getAllByTestId(/^variant-tab-/)
+        .find((tab) => tab.textContent?.includes('Trưởng thành'))!;
+      fireEvent.click(adultTab);
+    };
+
+    it('Writer đặt thời kỳ khác làm Mặc định và xoá bản của thời kỳ đó', async () => {
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([kid, adult]);
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const onSetDefaultStage = vi.fn().mockResolvedValue(undefined);
+      const onDeleteRevision = vi.fn().mockResolvedValue(undefined);
+
+      render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          isProducer={false}
+          isWriter
+          canCreateDraft
+          seriesId='ser-1'
+          rawEntry={entry}
+          onSetDefaultStage={onSetDefaultStage}
+          onDeleteRevision={onDeleteRevision}
+        />,
+      );
+
+      await waitFor(() => expect(screen.getAllByTestId(/^variant-tab-/).length).toBe(2));
+      const defaultTab = screen
+        .getAllByTestId(/^variant-tab-/)
+        .find((tab) => tab.textContent?.includes('Lúc nhỏ'))!;
+      expect(within(defaultTab).getByText('Mặc định')).toBeInTheDocument();
+      expect(screen.queryByTestId('set-default-era-btn')).not.toBeInTheDocument();
+
+      await openAdultEra();
+      fireEvent.click(screen.getByTestId('set-default-era-btn'));
+      await waitFor(() =>
+        expect(onSetDefaultStage).toHaveBeenCalledWith(mockEntityWithImage, 'Trưởng thành'),
+      );
+
+      fireEvent.click(screen.getByTestId('delete-revision-btn-rev-adult'));
+      await waitFor(() =>
+        expect(onDeleteRevision).toHaveBeenCalledWith(
+          mockEntityWithImage,
+          expect.objectContaining({ id: 'rev-adult' }),
+        ),
+      );
+    });
+
+    it('Editor không thấy nút xoá bản hay đặt Mặc định', async () => {
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([kid, adult]);
+
+      render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          isProducer={false}
+          isEditor
+          seriesId='ser-1'
+          rawEntry={entry}
+          onSetDefaultStage={vi.fn()}
+          onDeleteRevision={vi.fn()}
+        />,
+      );
+
+      await openAdultEra();
+      expect(screen.queryByTestId('era-actions')).not.toBeInTheDocument();
+    });
   });
 });

@@ -4,7 +4,6 @@ import { useParams, useNavigate, useSearchParams, Navigate } from 'react-router-
 import { chapterService, ChapterDto, CreateChapterRequest } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { ScriptChapterList } from '@/shared/features/script-list';
-import { ScriptReviewView } from '@/roles/editor/views/ScriptReviewView';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { useTranslation } from '@/lib/i18n';
 import { buildRoleChapterReaderUrl, buildScriptEditorUrl } from '@/app/routePaths';
@@ -76,13 +75,6 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
 
   const handleSelectChapter = (chapter: ChapterDto) => {
     if (!workspaceId || !seriesId) return;
-    if (effectiveRole === 'EDITOR') {
-      const next = new URLSearchParams(searchParams);
-      next.set('chapterId', chapter.id);
-      next.set('view', 'review');
-      setSearchParams(next);
-      return;
-    }
     // Chuyển sang Focus Workspace (ẩn Sidebar chính của app, mở bàn làm việc toàn màn hình)
     navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id }));
   };
@@ -99,33 +91,12 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
   };
 
   if (chapterIdParam) {
-    if (effectiveRole === 'EDITOR') {
-      return (
-        <ScriptReviewView
-          chapterIdProp={chapterIdParam}
-          workspaceRole={effectiveRole || undefined}
-          onShowToast={notify}
-          onBackToChapters={() => {
-            const next = new URLSearchParams(searchParams);
-            next.delete('chapterId');
-            next.delete('view');
-            setSearchParams(next);
-          }}
-          chaptersList={chapters}
-          onSelectChapter={(id) => {
-            const next = new URLSearchParams(searchParams);
-            next.set('chapterId', id);
-            next.set('view', 'review');
-            setSearchParams(next);
-          }}
-        />
-      );
-    }
-
-    // Default / Writer: land in the editor
+    // Mọi vai trò đều mở về 1 màn kịch bản duy nhất (ScriptEditorView)
     return (
       <Navigate
-        to={`/workspaces/${workspaceId}/series/${seriesId}/script/editor?chapterId=${chapterIdParam}`}
+        to={buildScriptEditorUrl(workspaceId ?? '', seriesId ?? '', {
+          chapterId: chapterIdParam,
+        })}
         replace
       />
     );

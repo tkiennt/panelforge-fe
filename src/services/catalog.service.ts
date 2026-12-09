@@ -9,7 +9,8 @@ export interface PublicSeriesDto {
   synopsis?: string | null;
   genre: string;
   format: string;
-  readingDirection: 'RightToLeft' | 'LeftToRight' | 'Vertical';
+  readingDirection: 'RightToLeft' | 'LeftToRight';
+  readerLayout?: 'Paged' | 'VerticalScroll';
   studioName: string;
   publishedChapterCount: number;
   latestPublishedAt?: string | null;
@@ -48,7 +49,8 @@ export interface PublicSeriesDetailDto {
   synopsis?: string | null;
   genre: string;
   format: string;
-  readingDirection: 'RightToLeft' | 'LeftToRight' | 'Vertical';
+  readingDirection: 'RightToLeft' | 'LeftToRight';
+  readerLayout?: 'Paged' | 'VerticalScroll';
   studioName: string;
   language?: string;
   chapters: PublicChapterDto[];
@@ -75,7 +77,8 @@ export interface PublicChapterReadDto {
   id: string;
   seriesId: string;
   seriesTitle: string;
-  readingDirection: 'RightToLeft' | 'LeftToRight' | 'Vertical';
+  readingDirection: 'RightToLeft' | 'LeftToRight';
+  readerLayout?: 'Paged' | 'VerticalScroll';
   chapterNumber: number;
   title?: string | null;
   publishedAt?: string | null;

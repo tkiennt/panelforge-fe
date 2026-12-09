@@ -360,6 +360,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
         category: 'Character',
         revisionId: 'rev-goku',
         reviewStatus: 'Draft',
+        assignedArtistUserId: 'u-artist',
         updatedAt: '2026-11-26T00:00:00Z',
         waitingChapterNumbers: [1],
       },
@@ -375,10 +376,40 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(screen.getByTestId('artist-continue-production')).toHaveTextContent(
       'Chương 1: Khởi đầu',
     );
-    expect(screen.getAllByText('Sửa phối cảnh khung 2').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('lot-cell-rework-comment-cell-rework')).toHaveTextContent(
+      'Sửa phối cảnh khung 2',
+    );
     expect(document.querySelector('a[href*="taskId=cell-rework"]')).toBeInTheDocument();
     expect(document.querySelector('a[href*="bible?workbench=goku"]')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Công việc' })).toBeInTheDocument();
+  });
+
+  it('tab Series Bible chỉ hiện việc được giao và mở thẳng thời kỳ đang chờ duyệt', async () => {
+    const assigned = {
+      entryId: 'goku',
+      code: 'CHAR-GOKU',
+      name: 'Goku',
+      category: 'Character',
+      revisionId: 'rev-goku-2',
+      stageName: 'Thời kỳ 2',
+      reviewStatus: 'ConceptSubmitted',
+      assignedArtistUserId: 'u-artist',
+      updatedAt: '2026-11-26T00:00:00Z',
+    } as const;
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
+      assigned,
+      { ...assigned, revisionId: 'rev-goku-1', stageName: 'Thời kỳ 1', assignedArtistUserId: 'u-other' },
+    ]);
+    renderMyWork();
+    fireEvent.click(await screen.findByRole('button', { name: /Series Bible/ }));
+    expect(await screen.findByRole('heading', { name: 'Goku · Thời kỳ 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Goku · Thời kỳ 1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Xem bản đã nộp' })).toHaveAttribute(
+      'href', '/workspaces/ws-1/series/se-1/bible?workbench=goku&revisionId=rev-goku-2',
+    );
+    expect(bibleService.getBibleDesignQueue).toHaveBeenCalledWith(
+      'se-1', { assignedToMe: true, includeCompleted: true },
+    );
   });
 
   it('Editor đọc hàng chờ duyệt từ getTaskGridReviewQueue và khoá tự duyệt theo BR-06', async () => {

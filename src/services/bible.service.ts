@@ -9,11 +9,13 @@ export type BibleCategory =
 export type BiblePriority = 'Low' | 'Standard' | 'StrictCheck' | 'High' | 'CanonCritical' | number;
 
 export type BibleRevisionEventType =
+  | 'DesignStarted'
   | 'Created'
   | 'ConceptSubmitted'
   | 'ReworkRequested'
   | 'Endorsed'
   | 'Locked'
+  /** Lịch sử cũ trước Q53 (đã bỏ bản thay thế). */
   | 'Superseded'
   /** BE 2026-11-17: Writer định nghĩa lại bản nháp v1 tạo từ stub (không phải bước duyệt). */
   | 'DraftOverwritten';
@@ -62,7 +64,6 @@ export interface BibleEntryRevisionDto {
   referenceImageUrl?: string | null;
   conceptImageUrl?: string | null;
   events?: BibleRevisionEventDto[] | null;
-  supersedesRevisionId?: string | null;
   currentConceptEventId?: string | null;
   currentConceptVersionNumber?: number | null;
   reworkRound?: number;
@@ -99,6 +100,8 @@ export interface BibleEntryDto {
   /** TASK-44.6: người vẽ Editor giao cho cả mục, và hạn (yyyy-MM-dd). */
   assignedArtistUserId?: string | null;
   assignmentDueDate?: string | null;
+  /** Q53: thời kỳ Mặc định (Writer chọn, hoặc thời kỳ tạo đầu tiên). */
+  defaultStageName?: string | null;
 }
 
 /** TASK-44.6: kết quả giao người vẽ thiết kế (cả mục khi `revisionId` null). */
@@ -159,6 +162,8 @@ export interface DefineBibleEntryRequest {
   code?: string;
   age?: string;
   artistNotes?: string;
+  stageName?: string;
+  variantLabel?: string;
 }
 
 export interface ConfirmBibleRevisionRequest {
@@ -229,12 +234,6 @@ export interface CreateBibleVariantRequest extends Omit<
   bindTo?: 'chapter' | 'panel';
 }
 
-/** Producer thay thế bản đã khoá: nội dung mới + lý do; chương hiệu lực lấy theo bản bị thay. */
-export type SupersedeBibleEntryRevisionRequest = Omit<
-  AddBibleEntryRevisionRequest,
-  'summary' | 'variantLabel' | 'stageName'
-> & { reason: string };
-
 function extractError(error: any, defaultMsg: string): any {
   const message = error.response?.data?.error || error.response?.data?.message || defaultMsg;
   const err: any = new Error(message);
@@ -281,6 +280,23 @@ export const bibleService = {
       );
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.deleteRevisionFailed'));
+    }
+  },
+
+  /** Q53: Writer chọn thời kỳ Mặc định của mục (PUT .../entries/{entryId}/default-stage). */
+  async setDefaultStage(
+    seriesId: string,
+    entryId: string,
+    stageName: string,
+  ): Promise<BibleEntryDto> {
+    try {
+      const response = await axiosClient.put(
+        `/series/${seriesId}/bible/entries/${entryId}/default-stage`,
+        { stageName },
+      );
+      return response.data;
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.setDefaultStageFailed'));
     }
   },
 
@@ -361,27 +377,6 @@ export const bibleService = {
   },
 
   /**
-   * Producer thay thế một bản đã khoá (POST .../revisions/{revisionId}/supersede): tạo bản mới cùng chương, khoá luôn.
-   * Bản cũ giữ nguyên trong lịch sử, không có thao tác mở khoá (V1.2).
-   */
-  async supersedeRevision(
-    seriesId: string,
-    entryId: string,
-    revisionId: string,
-    data: SupersedeBibleEntryRevisionRequest,
-  ): Promise<BibleEntryRevisionDto> {
-    try {
-      const response = await axiosClient.post(
-        `/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/supersede`,
-        data,
-      );
-      return response.data;
-    } catch (error) {
-      throw extractError(error, translate('errors.services.bible.supersedeRevisionFailed'));
-    }
-  },
-
-  /**
    * TASK-44.1: ô việc Bible của series (ArtistDesign, EditorLock, WriterComplete, GateBlock).
    * `mine=true` chỉ trả ô vai Series của người gọi làm được, không có GateBlock.
    */
@@ -433,10 +428,24 @@ export const bibleService = {
   /**
    * Lấy hàng đợi thiết kế Series Bible cho Artist (các mục Draft hoặc ReworkRequired)
    */
-  async getBibleDesignQueue(seriesId: string): Promise<BibleDesignQueueItemDto[]> {
+  async getBibleDesignQueue(
+    seriesId: string,
+    options?: { includeCompleted?: boolean; assignedToMe?: boolean },
+  ): Promise<BibleDesignQueueItemDto[]> {
     try {
-      const response = await axiosClient.get(`/series/${seriesId}/bible/design-queue`);
+      const url = `/series/${seriesId}/bible/design-queue`;
+      const response = options
+        ? await axiosClient.get(url, { params: options })
+        : await axiosClient.get(url);
       return response.data;
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.getDesignQueueFailed'));
+    }
+  },
+
+  async startDesign(seriesId: string, entryId: string, revisionId: string): Promise<void> {
+    try {
+      await axiosClient.post(`/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/start-design`);
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.getDesignQueueFailed'));
     }
@@ -516,19 +525,6 @@ export const bibleService = {
       return response.data;
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.createVariantFailed'));
-    }
-  },
-
-  /**
-   * Writer huỷ bản nháp thay thế (supersede) chưa khoá.
-   */
-  async cancelReplacement(seriesId: string, revisionId: string): Promise<void> {
-    try {
-      await axiosClient.delete(
-        `/series/${seriesId}/bible/revisions/${revisionId}/cancel-replacement`,
-      );
-    } catch (error) {
-      throw extractError(error, translate('errors.services.bible.cancelReplacementFailed'));
     }
   },
 
@@ -780,6 +776,10 @@ export interface BibleDesignQueueItemDto {
   assignedArtistUserId?: string | null;
   assignedArtistName?: string | null;
   assignmentDueDate?: string | null;
+  assignedByName?: string | null;
+  inheritsAssignment?: boolean;
+  hasLockedCanon?: boolean;
+  productionStarted?: boolean;
   /** TASK-44.8 (Q-c): hạn sớm nhất của các chương đang chờ mục/thời kỳ này (yyyy-MM-dd). */
   earliestWaitingDueDate?: string | null;
 }

@@ -1,3 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
+import { paymentService } from '@/services/payment.service';
+import { adminDetailService } from '@/services/adminDetail.service';
+import { SIGNAL_TARGET } from './modules/details/SystemHealthView';
+import { paymentsKey } from '@/shared/features/payments/paymentKeys';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Users,
@@ -8,10 +13,8 @@ import {
   RefreshCw,
   HardDrive,
   List,
-  UserCheck,
   ChevronRight,
   AlertCircle,
-  Eye,
   Inbox,
 } from 'lucide-react';
 import { adminService, SystemStatsResponse } from '@/services/admin.service';
@@ -21,16 +24,17 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminButton, AdminCard, AdminPageHeader, AdminStat } from './components/AdminUi';
 import { adminFocusRing } from './components/adminUiStyles';
+import { OperationsInsights } from './components/OperationsInsights';
 import { EmailHealthAlert } from './modules/EmailHealthAlert';
 
 interface AdminDashboardViewProps {
+  onNavigate?: (params: Record<string, string>) => void;
   onNavigateToUsers?: () => void;
   onNavigateToSettings?: () => void;
   onNavigateToAudit?: () => void;
   onNavigateToSessionPolicy?: () => void;
   onNavigateToPayments?: () => void;
   onNavigateToStorage?: () => void;
-  onNavigateToAnalytics?: () => void;
   /** Mở Tài nguyên với query phụ (view=requests, filter=attention…). */
   onNavigateToResources?: (extra?: Record<string, string>) => void;
   onNavigateToEmailSettings?: () => void;
@@ -38,19 +42,37 @@ interface AdminDashboardViewProps {
 }
 
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
+  onNavigate,
   onNavigateToUsers,
   onNavigateToSettings,
   onNavigateToAudit,
   onNavigateToSessionPolicy,
   onNavigateToPayments,
   onNavigateToStorage,
-  onNavigateToAnalytics,
   onNavigateToResources,
   onNavigateToEmailSettings,
   onNavigateToEmailLogs,
 }) => {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : 'vi-VN';
+  const now = new Date();
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
+  const sales = useQuery({
+    queryKey: [...paymentsKey(null), 'monthly', from],
+    queryFn: () => paymentService.getPayments(null, { from, to, pageSize: 1 }),
+    retry: false,
+  });
+  const health = useQuery({
+    queryKey: ['adminSystemHealth'],
+    queryFn: () => adminDetailService.getSystemHealth(),
+    retry: false,
+    refetchInterval: 60000,
+  });
+  const signals = (health.data?.signals ?? [])
+    .filter((s) => s.count > 0 && s.key !== 'pendingQuotaRequests')
+    .sort((a, b) => Number(b.warning) - Number(a.warning) || b.count - a.count);
+  const month = sales.data?.summary;
   const [stats, setStats] = useState<SystemStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -63,11 +85,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     setError(false);
     // Hai nguồn độc lập: một bên lỗi vẫn hiện bên còn lại.
     const [statsResult, resourceResult] = await Promise.allSettled([
-      adminService.getSystemStats(),
+      adminService.fetchSystemStats(),
       quotaService.getResources(),
     ]);
     if (statsResult.status === 'fulfilled') setStats(statsResult.value);
+    else setStats(null);
     if (resourceResult.status === 'fulfilled') setResources(resourceResult.value);
+    else setResources(null);
     if (statsResult.status === 'rejected' || resourceResult.status === 'rejected') {
       console.error('Failed to load admin overview:', statsResult, resourceResult);
       setError(true);
@@ -125,12 +149,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       icon: List,
       onClick: onNavigateToAudit,
     },
-    {
-      label: t('admin.overview.shortcuts.analytics.label'),
-      desc: t('admin.overview.shortcuts.analytics.desc'),
-      icon: Eye,
-      onClick: onNavigateToAnalytics,
-    },
   ];
 
   return (
@@ -145,7 +163,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </span>
             )}
             <AdminButton
-              onClick={fetchStats}
+              onClick={() => {
+                void fetchStats();
+                void sales.refetch();
+                void health.refetch();
+              }}
               isLoading={loading}
               icon={<RefreshCw className='w-4 h-4' />}
             >
@@ -182,14 +204,26 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           icon={<Users className='w-5 h-5' />}
         />
         <AdminStat
-          label={t('admin.overview.registeredUsers')}
-          value={value(stats?.registeredUsers)}
-          icon={<UserCheck className='w-5 h-5' />}
+          label={
+            lang === 'vi' ? 'Doanh thu gói tháng này · UTC' : 'Package revenue this month · UTC'
+          }
+          value={
+            month
+              ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(
+                  month.totalRevenueVnd,
+                )
+              : sales.isLoading
+                ? '…'
+                : '—'
+          }
+          icon={<Landmark className='w-5 h-5' />}
         />
         <AdminStat
-          label={t('admin.overview.admins')}
-          value={value(stats?.admins)}
-          icon={<Shield className='w-5 h-5' />}
+          label={lang === 'vi' ? 'Đơn đã thanh toán tháng này' : 'Paid orders this month'}
+          value={
+            month ? month.paidTransactionsCount.toLocaleString(locale) : sales.isLoading ? '…' : '—'
+          }
+          icon={<Inbox className='w-5 h-5' />}
         />
         <AdminStat
           label={t('admin.overview.studios')}
@@ -208,12 +242,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
         <AdminStat
           label={t('admin.overview.resources.storageUsed')}
-          value={resources ? formatBytes(resources.totalStorageUsedBytes, locale) : value()}
+          value={resources ? formatBytes(resources.totalStorageUsedBytes, locale) : '—'}
           icon={<HardDrive className='w-5 h-5' />}
         />
         <AdminStat
           label={t('admin.overview.resources.tokensMonth')}
-          value={resources ? resources.totalTokensUsedThisMonth.toLocaleString(locale) : value()}
+          value={resources ? resources.totalTokensUsedThisMonth.toLocaleString(locale) : '—'}
           hint={
             resources
               ? t('admin.overview.resources.imagesMonth', {
@@ -228,13 +262,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           value={
             resources
               ? (resources.nearLimitStudios + resources.exhaustedStudios).toLocaleString(locale)
-              : value()
+              : '—'
           }
           icon={<AlertCircle className='w-5 h-5' />}
         />
         <AdminStat
           label={t('admin.overview.resources.pendingRequests')}
-          value={resources ? resources.pendingRequests.toLocaleString(locale) : value()}
+          value={resources ? resources.pendingRequests.toLocaleString(locale) : '—'}
           icon={<Inbox className='w-5 h-5' />}
         />
       </div>
@@ -248,12 +282,54 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         }
         bodyClassName='p-2'
       >
+        {(sales.isError || health.isError) && (
+          <AdminButton
+            size='sm'
+            onClick={() => {
+              void sales.refetch();
+              void health.refetch();
+            }}
+          >
+            {lang === 'vi' ? 'Dữ liệu chưa đầy đủ · Thử lại' : 'Partial data · Retry'}
+          </AdminButton>
+        )}
+        {health.data?.dependencies
+          .filter((d) => d.status !== 'Healthy')
+          .map((d) => (
+            <AdminButton
+              key={d.key}
+              size='sm'
+              onClick={() => onNavigate?.({ tab: 'system-health' })}
+            >
+              {t('admin.health.dependency.' + d.key)} · {t('admin.health.status.' + d.status)}
+            </AdminButton>
+          ))}
+        {signals.map((s) => (
+          <div
+            key={s.key}
+            className='flex flex-wrap items-center justify-between gap-2 p-3 text-sm'
+          >
+            <span>
+              {t('admin.health.signal.' + s.key + '.label')} · <strong>{s.count}</strong>
+            </span>
+            <AdminButton
+              size='sm'
+              onClick={() => onNavigate?.(SIGNAL_TARGET[s.key] ?? { tab: 'system-health' })}
+            >
+              {t('admin.health.open')}
+            </AdminButton>
+          </div>
+        ))}
         {!resources ? (
           <p className='px-3 py-4 text-sm text-admin-muted'>
             {loading ? t('admin.overview.attention.loading') : '—'}
           </p>
         ) : attention.length === 0 && resources.pendingRequests === 0 ? (
-          <p className='px-3 py-4 text-sm text-admin-muted'>{t('admin.overview.attention.none')}</p>
+          signals.length || health.isError || health.isLoading ? null : (
+            <p className='px-3 py-4 text-sm text-admin-muted'>
+              {t('admin.overview.attention.none')}
+            </p>
+          )
         ) : (
           <ul className='divide-y divide-admin-line'>
             {resources.pendingRequests > 0 && (
@@ -278,7 +354,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <li key={s.workspaceId}>
                 <button
                   type='button'
-                  onClick={() => onNavigateToResources?.({ filter: 'attention' })}
+                  onClick={() => onNavigateToResources?.({ studio: s.workspaceId })}
                   className={cn(
                     'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm hover:bg-admin-hover cursor-pointer',
                     adminFocusRing,
@@ -306,6 +382,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         )}
       </AdminCard>
 
+      {stats && (
+        <OperationsInsights
+          stats={stats}
+          resources={resources}
+          onStudio={(studio) => onNavigateToResources?.({ studio })}
+        />
+      )}
       <AdminCard title={t('admin.overview.actionsTitle')} bodyClassName='p-2'>
         <ul className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1'>
           {shortcuts.map((s) => {

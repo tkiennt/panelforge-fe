@@ -12,6 +12,7 @@ import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { CountChip } from '@/shared/ui/CountChip';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
+import { HBarList } from '@/shared/ui/dashboard/HBarList';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
@@ -590,7 +591,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
     if (directionFilter !== 'ALL') {
       const want = { RTL: 'rtl', LTR: 'ltr', VERTICAL: 'vertical' }[directionFilter];
-      result = result.filter((s) => formatReadingDirection(s.readingDirection).type === want);
+      result = result.filter((s) => formatReadingDirection(s.readingDirection, s.readerLayout).type === want);
     }
 
     if (statusFilter !== 'ALL') {
@@ -670,6 +671,18 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   ) : null;
 
   const totalsReady = !hasAnySeriesPending && kpiError === null;
+  const overdueBySeries = seriesList
+    .map((series, index) => ({
+      label: series.title,
+      value:
+        reviewStatsQueries[index]?.data?.chapters.reduce(
+          (sum, chapter) => sum + (chapter.tasksOverdue ?? 0),
+          0,
+        ) ?? 0,
+    }))
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value);
+
   const phaseCounts: [number, number, number] = [
     studioTotals.preProductionCount ?? 0,
     studioTotals.productionCount ?? 0,
@@ -1136,6 +1149,12 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             )}
           </Panel>
         </div>
+      )}
+
+      {overdueBySeries.length > 0 && (
+        <Panel title={lang === 'vi' ? 'Việc quá hạn theo bộ truyện' : 'Overdue tasks by series'}>
+          <HBarList items={overdueBySeries} />
+        </Panel>
       )}
 
       {seriesList.length > 0 && (

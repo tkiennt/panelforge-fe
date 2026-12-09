@@ -107,6 +107,9 @@ export interface DefineBibleEntryRequest {
   priority?: number;
   strictCheck?: boolean;
   code?: string | null;
+  artistNotes?: string | null;
+  stageName?: string | null;
+  variantLabel?: string | null;
 }
 
 export const chapterCastService = {
@@ -174,21 +177,6 @@ export const chapterCastService = {
     const res = await axiosClient.post(
       `/series/${seriesId}/bible/entries/${entryId}/define`,
       payload,
-    );
-    return res.data;
-  },
-
-  /**
-   * POST /api/series/{seriesId}/bible/entries/{entryId}/revisions/{revisionId}/cancel-replacement
-   * Writer huỷ bản thay thế chưa có sự kiện kiểm duyệt (BIB-09, BIB-13, Q23).
-   */
-  cancelReplacementRevision: async (
-    seriesId: string,
-    entryId: string,
-    revisionId: string,
-  ): Promise<{ success: boolean }> => {
-    const res = await axiosClient.post<{ success: boolean }>(
-      `/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/cancel-replacement`,
     );
     return res.data;
   },

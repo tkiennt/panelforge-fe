@@ -182,37 +182,19 @@ describe('bibleService', () => {
     });
   });
 
-  describe('supersedeRevision (V1.2 - Producer thay thế bản đã khoá, không mở khoá)', () => {
-    it('gọi POST .../revisions/{revisionId}/supersede với lý do và nội dung mới', async () => {
-      const payload = {
-        reason: 'Sai màu tóc trong bản khoá',
-        name: 'Kenji',
-        description: 'Tóc đen, không phải nâu',
-        expectedVersionNumber: 2,
-      };
-      post.mockResolvedValueOnce({ data: { id: 'rev-3', versionNumber: 3, isLocked: true } });
+  describe('setDefaultStage (Q53)', () => {
+    it('gọi PUT .../default-stage với tên thời kỳ Writer chọn', async () => {
+      put.mockResolvedValueOnce({ data: { id: entryId, defaultStageName: 'Trưởng thành' } });
 
-      const result = await bibleService.supersedeRevision(seriesId, entryId, revisionId, payload);
+      const result = await bibleService.setDefaultStage(seriesId, entryId, 'Trưởng thành');
 
-      expect(post).toHaveBeenCalledWith(
-        `/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/supersede`,
-        payload,
+      expect(put).toHaveBeenCalledWith(
+        `/series/${seriesId}/bible/entries/${entryId}/default-stage`,
+        {
+          stageName: 'Trưởng thành',
+        },
       );
-      expect(result.isLocked).toBe(true);
-    });
-
-    it('ném lỗi có message khi thiếu lý do (400)', async () => {
-      post.mockRejectedValueOnce({
-        response: { status: 400, data: { error: 'Phải nhập lý do thay thế bản đã khoá.' } },
-      });
-
-      await expect(
-        bibleService.supersedeRevision(seriesId, entryId, revisionId, {
-          reason: ' ',
-          name: 'Kenji',
-          description: 'x',
-        }),
-      ).rejects.toThrow('Phải nhập lý do thay thế bản đã khoá.');
+      expect(result.defaultStageName).toBe('Trưởng thành');
     });
   });
 
@@ -299,8 +281,7 @@ describe('bibleService', () => {
           status: 409,
           data: {
             code: 'CONFLICT',
-            message:
-              'Phiên bản hiện tại đã khoá Canon. Cần Producer sử dụng thao tác Thay thế (Supersede) để cập nhật.',
+            message: 'Phiên bản hiện tại đã khoá Canon. Muốn đổi thiết kế hãy tạo thời kỳ mới.',
           },
         },
       });
@@ -309,9 +290,7 @@ describe('bibleService', () => {
         bibleService.submitConceptArt(seriesId, entryId, {
           referenceImageUrl: 'https://example.com/art.png',
         }),
-      ).rejects.toThrow(
-        'Phiên bản hiện tại đã khoá Canon. Cần Producer sử dụng thao tác Thay thế (Supersede) để cập nhật.',
-      );
+      ).rejects.toThrow('Phiên bản hiện tại đã khoá Canon. Muốn đổi thiết kế hãy tạo thời kỳ mới.');
     });
   });
 
@@ -392,7 +371,7 @@ describe('bibleService', () => {
       expect(res.writerEndorsement?.endorsed).toBe(true);
     });
 
-    it('gọi POST .../variants khi tạo biến thể song song (tách khỏi /supersede)', async () => {
+    it('gọi POST .../variants khi tạo biến thể song song', async () => {
       const payload = {
         name: 'Tần Mục',
         description: 'Trang phục chiến đấu',
@@ -412,13 +391,25 @@ describe('bibleService', () => {
       expect(res.stageName).toBe('Trang phục chiến đấu');
     });
 
-    it('gọi DELETE .../cancel-replacement khi Writer huỷ bản nháp thay thế', async () => {
-      del.mockResolvedValueOnce({});
+    it('xoá bản đang được chương dùng thì trả lỗi 409 kèm danh sách chương (Q53)', async () => {
+      del.mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            error: "Không xoá được 'Trưởng thành' v1: đang dùng ở chương 2.",
+            code: 'CONFLICT',
+          },
+        },
+      });
 
-      await bibleService.cancelReplacement(seriesId, revisionId);
-
+      await expect(
+        bibleService.deleteRevision(seriesId, entryId, revisionId),
+      ).rejects.toMatchObject({
+        message: "Không xoá được 'Trưởng thành' v1: đang dùng ở chương 2.",
+        status: 409,
+      });
       expect(del).toHaveBeenCalledWith(
-        `/series/${seriesId}/bible/revisions/${revisionId}/cancel-replacement`,
+        `/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}`,
       );
     });
   });

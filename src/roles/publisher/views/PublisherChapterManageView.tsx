@@ -349,7 +349,9 @@ const EditionsSection: React.FC<{
     draft.type !== saved.type ||
     (isPaid && (priceNumber !== Number(saved.price) || draft.preview !== saved.preview));
   // D4: đổi loại hoặc giá của ấn bản đã phát hành cần lý do (ghi Audit).
-  const needsReason = !!edition?.isAvailable && commercialChanged;
+  // BR-33: máy chủ đòi lý do khi ấn bản đã Published, kể cả đang hẹn giờ (chưa mở cho Reader).
+  const needsReason =
+    (!!edition?.isAvailable || edition?.editionStatus === 'Published') && commercialChanged;
   const canSave =
     draft.type !== null &&
     changed &&

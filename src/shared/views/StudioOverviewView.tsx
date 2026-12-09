@@ -10,7 +10,12 @@ import {
   WorkspaceReaderStatsDto,
 } from '@/services/workspace.service';
 import { pipelineService, PipelineTemplateDto } from '@/services/pipeline.service';
-import { seriesService, SeriesDto, type SeriesColorMode } from '@/services/series.service';
+import {
+  seriesService,
+  SeriesDto,
+  type ReaderLayout,
+  type SeriesColorMode,
+} from '@/services/series.service';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { SeriesPipelineModal } from '@/roles/producer/modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '@/roles/producer/modals/SeriesPresetsModal';
@@ -119,7 +124,8 @@ export const StudioOverviewView: React.FC = () => {
   }, [searchParams, isProducerOrAdmin, setSearchParams]);
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
-  const [newSeriesDirection, setNewSeriesDirection] = useState(2);
+  const [newSeriesDirection, setNewSeriesDirection] = useState(1);
+  const [newSeriesReaderLayout, setNewSeriesReaderLayout] = useState<ReaderLayout>('VerticalScroll');
   const [newSeriesColorMode, setNewSeriesColorMode] = useState<SeriesColorMode>('FullColor');
   const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
@@ -139,6 +145,7 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesGenre, setEditSeriesGenre] = useState('Action / Sci-Fi');
   const [editSeriesFormat, setEditSeriesFormat] = useState('MANGA');
   const [editSeriesDirection, setEditSeriesDirection] = useState(1);
+  const [editSeriesReaderLayout, setEditSeriesReaderLayout] = useState<ReaderLayout>('Paged');
   const [editSeriesSchedule, setEditSeriesSchedule] = useState('');
   const [editSeriesCompleted, setEditSeriesCompleted] = useState(false);
   const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
@@ -445,6 +452,7 @@ export const StudioOverviewView: React.FC = () => {
         title: newSeriesTitle.trim(),
         format: newSeriesFormat,
         readingDirection: Number(newSeriesDirection),
+        readerLayout: newSeriesReaderLayout,
         genre: newSeriesGenre.trim() || undefined,
         synopsis: newSeriesSynopsis.trim() || undefined,
         colorMode: newSeriesColorMode,
@@ -463,7 +471,8 @@ export const StudioOverviewView: React.FC = () => {
       setNewSeriesSynopsis('');
       setNewSeriesGenre('Shonen / Action');
       setNewSeriesFormat('WEBTOON');
-      setNewSeriesDirection(2);
+      setNewSeriesDirection(1);
+      setNewSeriesReaderLayout('VerticalScroll');
       setNewSeriesColorMode('FullColor');
       setNewSeriesColorFirstPageCount(4);
       setNewSeriesTemplateId('');
@@ -529,16 +538,11 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesStoryArc(s.storyArc || '');
     setEditSeriesGenre(s.genre || 'Action / Sci-Fi');
     setEditSeriesFormat(s.format || 'MANGA');
-    // Khớp enum BE ReadingDirection (0 RightToLeft, 1 LeftToRight, 2 Vertical); BE trả chuỗi tên enum.
+    // Khớp enum BE ReadingDirection (0 RightToLeft, 1 LeftToRight); BE trả chuỗi tên enum.
     setEditSeriesDirection(
-      typeof s.readingDirection === 'number'
-        ? s.readingDirection
-        : s.readingDirection === 'Vertical'
-          ? 2
-          : s.readingDirection === 'LeftToRight'
-            ? 1
-            : 0,
+      s.readingDirection === 1 || s.readingDirection === 'LeftToRight' ? 1 : 0,
     );
+    setEditSeriesReaderLayout(s.readerLayout ?? 'Paged');
     setEditSeriesSchedule(s.releaseScheduleJson || '');
     setEditSeriesCompleted(Boolean(s.isCompleted));
     setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
@@ -566,6 +570,7 @@ export const StudioOverviewView: React.FC = () => {
         genre: editSeriesGenre || undefined,
         format: editSeriesFormat || undefined,
         readingDirection: editSeriesDirection,
+        readerLayout: editSeriesReaderLayout,
         releaseScheduleJson: editSeriesSchedule || undefined,
         isCompleted: editSeriesCompleted,
         colorMode: colorChanged ? editSeriesColorMode : undefined,
@@ -997,7 +1002,10 @@ export const StudioOverviewView: React.FC = () => {
           onTitleChange={setNewSeriesTitle}
           format={newSeriesFormat}
           onFormatChange={setNewSeriesFormat}
+          direction={newSeriesDirection}
           onDirectionChange={setNewSeriesDirection}
+          readerLayout={newSeriesReaderLayout}
+          onReaderLayoutChange={setNewSeriesReaderLayout}
           colorMode={newSeriesColorMode}
           onColorModeChange={setNewSeriesColorMode}
           colorFirstPageCount={newSeriesColorFirstPageCount}
@@ -1065,6 +1073,8 @@ export const StudioOverviewView: React.FC = () => {
           onFormatChange={setEditSeriesFormat}
           direction={editSeriesDirection}
           onDirectionChange={setEditSeriesDirection}
+          readerLayout={editSeriesReaderLayout}
+          onReaderLayoutChange={setEditSeriesReaderLayout}
           schedule={editSeriesSchedule}
           onScheduleChange={setEditSeriesSchedule}
           isCompleted={editSeriesCompleted}

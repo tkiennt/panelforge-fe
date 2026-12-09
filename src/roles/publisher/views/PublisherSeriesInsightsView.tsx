@@ -155,12 +155,22 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                 label: formatContentLanguageName(l.language, uiLang),
                 value: l.stats.views,
               }));
+              const languageRevenue = data.byLanguage.map((l) => ({
+                key: l.language,
+                label: formatContentLanguageName(l.language, uiLang),
+                value: l.stats.revenueVnd,
+              }));
+              const languageTitle =
+                uiLang === 'vi' ? 'Doanh thu theo ngôn ngữ' : 'Revenue by language';
+              const showLanguageRevenue =
+                !language && languageRevenue.length > 1 && hasAnyValue(languageRevenue);
               const aria = (title: string) => t('charts.ariaLabel', { title });
               const showViews = hasAnyValue(views);
               const showRevenue = hasAnyValue(revenue);
               const showRpm = hasAnyValue(rpm);
               const showLanguages = !language && byLanguage.length > 1 && hasAnyValue(byLanguage);
-              if (!showViews && !showRevenue && !showRpm && !showLanguages) return null;
+              if (!showViews && !showRevenue && !showRpm && !showLanguages && !showLanguageRevenue)
+                return null;
               return (
                 <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
                   {showViews && (
@@ -189,6 +199,16 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                       valueLabel={t('charts.rpmByChapter')}
                       formatValue={num}
                       ariaLabel={aria(t('charts.rpmByChapter'))}
+                    />
+                  )}
+                  {showLanguageRevenue && (
+                    <ChartCard
+                      title={languageTitle}
+                      data={languageRevenue}
+                      variant='ranked'
+                      valueLabel={languageTitle}
+                      formatValue={vnd}
+                      ariaLabel={aria(languageTitle)}
                     />
                   )}
                   {showLanguages && (

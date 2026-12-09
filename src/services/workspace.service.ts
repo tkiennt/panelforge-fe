@@ -120,6 +120,7 @@ export interface ReadershipStatsDto {
 }
 
 export interface ReadershipChapterDto {
+  revenueByLanguage?: Record<string, number>;
   chapterId: string;
   chapterNumber: number;
   title?: string | null;
@@ -178,6 +179,7 @@ export interface ReaderTimeseriesDto {
 }
 
 export interface ReaderTimeseriesParams {
+  language?: string;
   /** ISO, bao gồm. */
   from: string;
   /** ISO, không bao gồm. */

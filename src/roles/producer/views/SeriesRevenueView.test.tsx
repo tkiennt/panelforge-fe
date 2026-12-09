@@ -7,11 +7,10 @@ import { SeriesRevenueView } from './SeriesRevenueView';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
-import { monetizationService, type WorkspaceReaderStatsDto } from '@/services/payment.service';
 import {
-  revenuePendingAdapter,
+  studioRevenueService,
   type SeriesRevenueDetailDto,
-} from '@/services/pending/revenuePending.adapter';
+} from '@/services/studioRevenue.service';
 
 vi.mock('@/services/series.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/series.service')>()),
@@ -28,13 +27,8 @@ vi.mock('@/services/chapter-edition.service', async (importOriginal) => ({
   chapterEditionService: { getChapterEditions: vi.fn() },
 }));
 
-vi.mock('@/services/payment.service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/services/payment.service')>()),
-  monetizationService: { getReaderStats: vi.fn() },
-}));
-
-vi.mock('@/services/pending/revenuePending.adapter', () => ({
-  revenuePendingAdapter: { getSeriesRevenue: vi.fn() },
+vi.mock('@/services/studioRevenue.service', () => ({
+  studioRevenueService: { getSeriesRevenue: vi.fn() },
 }));
 
 const series: SeriesDetailDto = {
@@ -72,12 +66,6 @@ const paged = (items: ChapterDto[]): PagedResult<ChapterDto> => ({
   totalPages: 1,
 });
 
-const readerStats: WorkspaceReaderStatsDto = {
-  totalViews: 0,
-  totalUniqueReaders: 0,
-  series: [],
-};
-
 const makeEdition = (over: Partial<ChapterEditionDto>): ChapterEditionDto => ({
   id: 'ed-1',
   chapterId: 'ch-1',
@@ -98,7 +86,6 @@ describe('SeriesRevenueView (P09)', () => {
     vi.clearAllMocks();
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     vi.mocked(seriesService.getSeriesById).mockResolvedValue(series);
-    vi.mocked(monetizationService.getReaderStats).mockResolvedValue(readerStats);
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
   });
 
@@ -120,7 +107,13 @@ describe('SeriesRevenueView (P09)', () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(
       paged([makeChapter({ status: 'InProduction' })]),
     );
-    vi.mocked(revenuePendingAdapter.getSeriesRevenue).mockResolvedValue(null);
+    vi.mocked(studioRevenueService.getSeriesRevenue).mockResolvedValue({
+      seriesId: 'ser-1',
+      languages: [],
+      totalRevenueVnd: 0,
+      totalReads: 0,
+      chapters: [],
+    });
 
     renderView();
 
@@ -157,7 +150,7 @@ describe('SeriesRevenueView (P09)', () => {
         },
       ],
     };
-    vi.mocked(revenuePendingAdapter.getSeriesRevenue).mockResolvedValue(revenue);
+    vi.mocked(studioRevenueService.getSeriesRevenue).mockResolvedValue(revenue);
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
       makeEdition({ chapterId: 'ch-1', languageCode: 'en', status: 'InReview' }),
     ]);
@@ -174,7 +167,13 @@ describe('SeriesRevenueView (P09)', () => {
         makeChapter({ status: 'HandedOffAndPublished', publishedAt: '2026-11-10T00:00:00Z' }),
       ]),
     );
-    vi.mocked(revenuePendingAdapter.getSeriesRevenue).mockResolvedValue(null);
+    vi.mocked(studioRevenueService.getSeriesRevenue).mockResolvedValue({
+      seriesId: 'ser-1',
+      languages: [],
+      totalRevenueVnd: 0,
+      totalReads: 0,
+      chapters: [],
+    });
 
     renderView();
 
@@ -192,7 +191,7 @@ describe('SeriesRevenueView (P09)', () => {
         }),
       ]),
     );
-    vi.mocked(revenuePendingAdapter.getSeriesRevenue).mockResolvedValue({
+    vi.mocked(studioRevenueService.getSeriesRevenue).mockResolvedValue({
       seriesId: 'ser-1',
       languages: ['vi', 'en'],
       totalRevenueVnd: 3_000_000,

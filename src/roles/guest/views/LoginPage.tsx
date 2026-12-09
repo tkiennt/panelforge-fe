@@ -24,6 +24,7 @@ import { AuthResponse, SystemRole, normalizeSystemRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
 import '@/styles/modules/auth.css';
+import { safeRedirectTarget } from '../redirectTarget';
 
 /** Decorative clipped layers (shadow, ink frame, fill) for a cut-corner comic panel. */
 const PanelLayers = () => (
@@ -53,7 +54,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   // Search parameters for maintaining redirect query
   const queryParams = new URLSearchParams(location.search);
-  const redirectTarget = queryParams.get('redirect') || queryParams.get('returnUrl');
+  const redirectTarget = safeRedirectTarget(
+    queryParams.get('redirect') || queryParams.get('returnUrl'),
+  );
 
   // Multi-step modes: 'login' | '2fa' | 'forgot' | 'reset'
   const [step, setStep] = useState<'login' | '2fa' | 'forgot' | 'reset'>('login');
@@ -101,12 +104,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     localStorage.setItem('pf_has_session', 'true');
     if (response.user) {
       localStorage.setItem('user', JSON.stringify(response.user));
-    }
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-    }
-    if (response.refreshToken) {
-      localStorage.setItem('refreshToken', response.refreshToken);
     }
 
     if (redirectTarget) {

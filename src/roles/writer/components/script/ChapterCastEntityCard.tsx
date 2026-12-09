@@ -47,6 +47,11 @@ export interface ChapterCastEntityCardProps {
     revisionId: string | null,
   ) => Promise<SetChapterCastRevisionResultDto | null>;
   onCreateEra?: (entryId: string, values: NewEraFormValues) => Promise<void>;
+  /** Thời kỳ riêng cho Panel đang chọn trong Drawer (kéo theo con trỏ kịch bản). */
+  activePanelLabel?: string | null;
+  activePanelRevisionId?: string | null;
+  onChangePanelRevision?: (entryId: string, revisionId: string | null) => void;
+  onCreatePanelEra?: (entryId: string, values: NewEraFormValues) => Promise<void>;
   onSelect?: () => void;
 }
 
@@ -61,15 +66,21 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
   onChangeRevision,
   onPreviewRevision,
   onCreateEra,
+  activePanelLabel,
+  activePanelRevisionId,
+  onChangePanelRevision,
+  onCreatePanelEra,
   onSelect,
 }) => {
   const { t } = useTranslation('production');
   const statusLabel = useEraStatusLabel();
   const selectId = useId();
+  const panelSelectId = useId();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SetChapterCastRevisionResultDto | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [showNewEraForm, setShowNewEraForm] = useState(false);
+  const [showPanelNewEraForm, setShowPanelNewEraForm] = useState(false);
 
   const revisionText = (rev: { variantLabel?: string | null; versionNumber: number }) =>
     `${rev.variantLabel || t('production.cast.defaultVariant', 'Mặc định')} · v${rev.versionNumber}`;
@@ -162,11 +173,11 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
           {entity.panelRevisions.map((p) => (
             <li key={p.panelId} className='flex flex-wrap items-center gap-1'>
               <span>
-                {t('production.cast.pagePanelFormat', {
-                  page: p.pageNumber,
-                  panel: p.panelNumber,
-                  defaultValue: `Trang ${p.pageNumber} · Panel ${p.panelNumber}`,
-                })}
+                {t(
+                  'production.cast.pagePanelFormat',
+                  { page: p.pageNumber, panel: p.panelNumber },
+                  `Trang ${p.pageNumber} · Panel ${p.panelNumber}`,
+                )}
                 : {revisionText(p)}
               </span>
               <EraStatusBadge status={p.status} />
@@ -231,6 +242,68 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
             >
               {t('production.cast.resetToInherited', 'Về bản kế thừa')}
             </Button>
+          )}
+        </div>
+      )}
+
+      {canEdit && activePanelLabel && onChangePanelRevision && (
+        <div className='space-y-1.5 pt-1.5 border-t border-studio-line-soft/60'>
+          <label
+            htmlFor={panelSelectId}
+            className='block text-xs font-semibold text-studio-accent-text'
+          >
+            {t(
+              'production.cast.panelRevisionFor',
+              { panel: activePanelLabel },
+              `Riêng cho ${activePanelLabel}:`,
+            )}
+          </label>
+          <Select
+            id={panelSelectId}
+            disabled={busy}
+            value={
+              activePanelRevisionId &&
+              revisionOptions.some((rev) => rev.revisionId === activePanelRevisionId)
+                ? activePanelRevisionId
+                : ''
+            }
+            onChange={(e) => {
+              if (e.target.value === NEW_ERA_VALUE) {
+                setShowPanelNewEraForm(true);
+              } else {
+                setShowPanelNewEraForm(false);
+                onChangePanelRevision(entity.bibleEntryId, e.target.value || null);
+              }
+            }}
+          >
+            <option value=''>
+              {bound
+                ? t(
+                    'production.cast.followChapterDefault',
+                    { revision: revisionText(bound) },
+                    `Theo bản chương (${revisionText(bound)})`,
+                  )
+                : t('production.cast.followChapterNone', 'Theo bản chương')}
+            </option>
+            {revisionOptions.map((rev) => (
+              <option key={rev.revisionId} value={rev.revisionId}>
+                {optionText(rev)}
+              </option>
+            ))}
+            {onCreatePanelEra && (
+              <option value={NEW_ERA_VALUE}>
+                {t('production.cast.newEraOption', '+ Thời kỳ mới…')}
+              </option>
+            )}
+          </Select>
+          {showPanelNewEraForm && onCreatePanelEra && (
+            <NewEraForm
+              onCancel={() => setShowPanelNewEraForm(false)}
+              onSubmit={async (values) => {
+                await onCreatePanelEra(entity.bibleEntryId, values);
+                setShowPanelNewEraForm(false);
+              }}
+            />
           )}
         </div>
       )}

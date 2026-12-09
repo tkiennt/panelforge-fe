@@ -461,7 +461,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             type='button'
             onClick={onClose}
             disabled={submitting}
-            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 cursor-pointer'
+            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
           >
             {t('seriesChaptersModal.startProductionModal.cancel', 'Xem lại')}
           </button>
@@ -470,7 +470,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             onClick={handleSubmit}
             disabled={!canSubmit}
             data-testid='gate1-submit-btn'
-            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-98'
+            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus-visible:ring-offset-1'
           >
             {submitting ? (
               <>
@@ -481,7 +481,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               </>
             ) : (
               <>
-                <Play className='w-3.5 h-3.5 text-orange-200' />
+                <Play className='w-3.5 h-3.5 text-current opacity-90' aria-hidden='true' />
                 <span>
                   {t('seriesChaptersModal.startProductionModal.submitBtn', 'Bắt đầu sản xuất')}
                 </span>
@@ -555,7 +555,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             ) : (
               <div
                 data-testid='gate1-bible-ready'
-                className='rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center gap-2 text-emerald-800'
+                className='rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 flex items-center gap-2 text-emerald-800'
               >
                 <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0' />
                 <span className='font-semibold text-xs'>
@@ -608,6 +608,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                 pageNumbers={pageNumbers}
                 members={members}
                 workload={workload}
+                canStartEmpty={aiSeries}
               />
             )}
 
