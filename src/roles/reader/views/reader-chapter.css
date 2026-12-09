@@ -1,0 +1,293 @@
+.pf-chapter-reader {
+  --chapter-header-height: 3.5rem;
+  --chapter-top-space: calc(var(--chapter-header-height) + env(safe-area-inset-top));
+  --chapter-bg: var(--color-canvas-deep);
+  --chapter-panel: var(--color-ink-black);
+  --chapter-fg: var(--color-paper-canvas);
+  --chapter-muted: var(--color-stone-300);
+  --chapter-border: color-mix(in srgb, var(--chapter-fg) 19%, transparent);
+  --chapter-hover: color-mix(in srgb, var(--chapter-fg) 10%, var(--chapter-panel));
+  --chapter-accent: var(--color-studio-accent);
+  position: fixed;
+  inset-block: 0;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--chapter-bg);
+  color: var(--chapter-fg);
+  color-scheme: dark;
+}
+
+.pf-chapter-header {
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 auto;
+  padding-top: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  border-bottom: 1px solid var(--chapter-border);
+  background: var(--chapter-panel);
+  transition:
+    transform 200ms ease-out,
+    opacity 200ms ease-out;
+}
+
+.pf-chapter-header[data-visible='false'] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+.pf-chapter-header-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-height: var(--chapter-header-height);
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding: 0.35rem 0.65rem;
+}
+
+.pf-chapter-reader[data-pickers='false'] .pf-chapter-header-inner {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.pf-chapter-title {
+  display: grid;
+  gap: 0.13rem;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.pf-chapter-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-chapter-title span + span {
+  color: var(--chapter-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.pf-chapter-selects,
+.pf-chapter-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.pf-chapter-selects select {
+  min-width: 0;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--chapter-border);
+  border-radius: 0.45rem;
+  background: var(--chapter-panel);
+  color: var(--chapter-fg);
+}
+
+.pf-chapter-selects select {
+  max-width: 11rem;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+}
+
+.pf-chapter-back,
+.pf-chapter-icon,
+.pf-chapter-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pf-chapter-back {
+  min-height: 2.75rem;
+  gap: 0.2rem;
+  padding-inline: 0.3rem 0.5rem;
+  color: var(--chapter-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pf-chapter-back:hover {
+  color: var(--chapter-fg);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.pf-chapter-icon {
+  width: 2.55rem;
+  height: 2.55rem;
+}
+.pf-chapter-action {
+  min-height: 2.5rem;
+  padding-inline: 0.7rem;
+  border-color: var(--chapter-border);
+  font-size: 0.85rem;
+}
+.pf-chapter-icon:hover,
+.pf-chapter-action:hover {
+  background: var(--chapter-hover);
+}
+.pf-chapter-action:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.pf-chapter-reader :is(button, a, input, select):focus-visible,
+.pf-chapter-stage:focus-visible {
+  outline: 2px solid var(--chapter-accent);
+  outline-offset: 2px;
+}
+
+.pf-chapter-progress {
+  position: absolute;
+  z-index: 15;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--chapter-border);
+  pointer-events: none;
+}
+.pf-chapter-progress span {
+  display: block;
+  height: 100%;
+  background: var(--chapter-accent);
+  transform: scaleX(var(--chapter-progress, 0));
+  transform-origin: left;
+}
+
+.pf-chapter-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-top: var(--chapter-top-space);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  scroll-padding-top: var(--chapter-top-space);
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+.pf-chapter-stage:focus-visible {
+  outline-offset: -3px;
+}
+
+.pf-chapter-pages {
+  position: relative;
+  display: grid;
+  width: min(100%, 800px);
+  margin-inline: auto;
+}
+
+.pf-manga-page {
+  min-width: 0;
+}
+.pf-manga-image-wrap {
+  position: relative;
+}
+.pf-manga-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto var(--chapter-page-ratio, 2 / 3);
+}
+.pf-manga-loading {
+  position: absolute;
+  inset: 0;
+  background: var(--chapter-panel);
+  pointer-events: none;
+}
+.pf-manga-placeholder,
+.pf-chapter-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 13rem;
+  padding: 1rem;
+  text-align: center;
+}
+.pf-manga-image-wrap .pf-manga-placeholder {
+  aspect-ratio: var(--chapter-page-ratio, 2 / 3);
+}
+.pf-manga-placeholder {
+  background: var(--chapter-panel);
+  color: var(--chapter-muted);
+}
+.pf-chapter-notice {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 0.65rem 1rem;
+  color: var(--chapter-muted);
+  font-size: 0.82rem;
+}
+
+.pf-chapter-end {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 3rem) 0.9rem;
+  text-align: center;
+}
+
+.pf-chapter-end h2 {
+  font-size: 1.45rem;
+  font-weight: 750;
+}
+.pf-chapter-end p {
+  color: var(--chapter-muted);
+}
+
+@media (max-width: 42rem) {
+  .pf-chapter-reader[data-pickers='true'] {
+    --chapter-top-space: calc(6rem + env(safe-area-inset-top));
+  }
+  .pf-chapter-header-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .pf-chapter-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .pf-chapter-selects {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+  .pf-chapter-selects select {
+    max-width: 60%;
+    min-height: 2rem;
+  }
+  .pf-chapter-pages {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-chapter-header {
+    transition: none;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 35rem) {
+  .pf-chapter-pages {
+    width: 100%;
+  }
+}
