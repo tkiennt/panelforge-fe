@@ -90,8 +90,16 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     const submitted = stages.filter((item) =>
       ['ConceptSubmitted', 'CanonLocked'].includes(item.reviewStatus),
     ).length;
+    // Nhân vật đã có thời kỳ thì giao việc theo từng thời kỳ; dòng nhân vật chỉ tóm tắt,
+    // nếu không phân công cấp nhân vật sẽ hiện lặp ở thời kỳ kế thừa nó.
+    const isSummaryRow = !stage && stages.length > 0;
     const canAssign =
-      !entry.isStub && (!stage || ['Draft', 'ReworkRequired'].includes(stage.reviewStatus));
+      !entry.isStub &&
+      !isSummaryRow &&
+      (!stage || ['Draft', 'ReworkRequired'].includes(stage.reviewStatus));
+    const summaryArtists = isSummaryRow
+      ? [...new Set(stages.map((item) => item.assignedArtistName).filter(Boolean))].join(', ')
+      : '';
     const name = stage
       ? stage.variantLabel || stage.stageName || t(`${label}.defaultEra`)
       : entry.name;
@@ -146,12 +154,14 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
         ) : (
           <>
             <td>
-              {stage?.assignedArtistName || nameOf(artistId) || '—'}
+              {isSummaryRow
+                ? summaryArtists || '—'
+                : stage?.assignedArtistName || nameOf(artistId) || '—'}
               {stage?.inheritsAssignment && (
                 <span className='block text-studio-ink-subtle'>{t(`${label}.inherited`)}</span>
               )}
             </td>
-            <td>{due ? formatDueDate(due) : '—'}</td>
+            <td>{!isSummaryRow && due ? formatDueDate(due) : '—'}</td>
           </>
         )}
         <td>

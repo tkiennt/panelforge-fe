@@ -124,6 +124,13 @@ describe('E05 · EditorSeriesBibleView', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Quản lý sản xuất' }));
     const table = await screen.findByRole('table', { name: 'Quản lý sản xuất' });
     fireEvent.click(within(table).getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' }));
+    const header = within(table)
+      .getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' })
+      .closest('tr')!;
+    // Dòng nhân vật chỉ tóm tắt: giao việc theo thời kỳ, không lặp phân công cấp nhân vật.
+    expect(within(header).queryByRole('button', { name: /phân công|Giao/ })).toBeNull();
+    expect(header).toHaveTextContent('Artist A');
+    expect(within(table).getAllByRole('button', { name: 'Sửa phân công' })).toHaveLength(1);
     const era = within(table).getByRole('row', { name: /Trưởng thành/ });
     expect(era).toHaveTextContent('Artist A');
     expect(era).toHaveTextContent('Kế thừa từ nhân vật');
