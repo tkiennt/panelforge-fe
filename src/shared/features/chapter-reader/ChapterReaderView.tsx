@@ -291,9 +291,16 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
       const pageTasks =
         taskGrid?.tasks.filter((t) => t.pageId === currentPage.id && t.status === 'Submitted') ||
         [];
-      await Promise.all(
-        pageTasks.map((t) => assignmentService.approveStageTask(chapterId, t.id).catch(() => null)),
+      const results = await Promise.allSettled(
+        pageTasks.map((t) => assignmentService.approveStageTask(chapterId, t.id, t.currentSubmissionId)),
       );
+      const rejected = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (rejected) {
+        // Duyệt một phần vẫn phải tải lại để thấy ô nào đã qua; lý do chặn lấy nguyên từ API.
+        loadChapterData();
+        onShowToast(t('readerView.approvePageErrorTitle'), rejected.reason?.message);
+        return;
+      }
       onShowToast(
         t('readerView.approvePageSuccessTitle'),
         t('readerView.approvePageSuccessDesc', { page: currentPage.pageNumber }),
