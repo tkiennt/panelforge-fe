@@ -401,7 +401,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     );
 
     expect(screen.getByTestId('variant-selector')).toBeInTheDocument();
-    expect(screen.getByText('Các era / biến thể của nhân vật')).toBeInTheDocument();
+    expect(screen.getByText('Biến thể nhân vật')).toBeInTheDocument();
   });
 
   it('disables rework button when revision is CanonLocked', () => {
@@ -656,7 +656,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
     // Column 1: variant selector
     expect(screen.getByTestId('variant-selector')).toBeInTheDocument();
-    expect(screen.getByText('Các era / biến thể của nhân vật')).toBeInTheDocument();
+    expect(screen.getByText('Biến thể nhân vật')).toBeInTheDocument();
 
     // Column 2: Hero Artwork Canvas
     expect(screen.getByTestId('auth-image')).toBeInTheDocument();

@@ -13,9 +13,14 @@ it('does not open the admin portal when the cached role disagrees with the sessi
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
           <Route path='/workspaces' element={<div data-testid='workspace-catalog' />} />
-          <Route path='/admin' element={
-            <AdminRoute currentRole='USER'><div data-testid='admin-portal' /></AdminRoute>
-          } />
+          <Route
+            path='/admin'
+            element={
+              <AdminRoute currentRole='USER'>
+                <div data-testid='admin-portal' />
+              </AdminRoute>
+            }
+          />
         </Routes>
       </MemoryRouter>,
     );
@@ -396,7 +401,7 @@ describe('Producer Routes & Redirects (prod-01)', () => {
 
   it.each<[WorkspaceRole, RegExp, string]>([
     ['ARTIST', /^mở bàn vẽ$/i, 'artist-desk'],
-    ['WRITER', /^mở trình soạn kịch bản$/i, 'script-editor'],
+    ['WRITER', /^viết kịch bản$/i, 'script-editor'],
   ])('opens the selected chapter in the existing desk for %s', async (role, openLabel, deskId) => {
     renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
       currentWorkspaceRole: role,

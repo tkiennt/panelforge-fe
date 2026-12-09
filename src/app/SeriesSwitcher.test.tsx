@@ -43,7 +43,7 @@ describe('SeriesSwitcher (TASK-42.6 #2)', () => {
 
     const optionB = await screen.findByTestId('series-option-se-B');
     expect(optionB).toHaveTextContent('Series B');
-    expect(optionB).toHaveTextContent('Họa sĩ');
+    expect(optionB).toHaveTextContent('Hoạ sĩ');
     expect(screen.getByTestId('series-option-se-A')).toHaveAttribute('aria-current', 'true');
     expect(seriesService.getMySeries).toHaveBeenCalledWith('ws');
     expect(screen.getByTestId('series-switcher-trigger')).toHaveAttribute(

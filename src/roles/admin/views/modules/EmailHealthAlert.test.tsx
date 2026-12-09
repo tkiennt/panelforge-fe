@@ -54,7 +54,7 @@ describe('EmailHealthAlert', () => {
 
     expect(await screen.findByText('Chưa cấu hình email')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Xem Lịch sử email' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Mở Cấu hình email' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cấu hình email' }));
     expect(onOpenSettings).toHaveBeenCalled();
   });
 

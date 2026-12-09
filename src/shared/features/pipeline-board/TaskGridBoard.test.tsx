@@ -301,9 +301,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     );
 
     expect(await screen.findByTestId('task-grid-before-gate1')).toHaveTextContent('Gate 1');
-    expect(
-      screen.queryByRole('button', { name: /Đồng bộ ô việc/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Đồng bộ ô việc/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Chọn ô Phác thảo')).not.toBeInTheDocument();
   });
 
@@ -844,9 +842,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
 
     await screen.findByText('1. Phác thảo');
 
-    expect(
-      screen.queryByRole('button', { name: /Đồng bộ ô việc/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Đồng bộ ô việc/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Chọn \(\d+ ô\)/i })).not.toBeInTheDocument();
 
     // Chỉ thấy Bắt đầu / Nộp trên đúng ô của mình khi mở chi tiết ô
@@ -1633,10 +1629,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       await waitFor(() => {
         expect(screen.queryByText('Xem trước Giao tự động')).not.toBeInTheDocument();
       });
-      expect(onShowToast).toHaveBeenCalledWith(
-        'Đã giao tự động',
-        expect.stringContaining('6'),
-      );
+      expect(onShowToast).toHaveBeenCalledWith('Đã giao tự động', expect.stringContaining('6'));
       expect(vi.mocked(assignmentService.getTaskGrid).mock.calls.length).toBeGreaterThan(
         gridCallsBeforeConfirm,
       );
@@ -2032,9 +2025,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       await screen.findByText('1. Phác thảo');
 
       // Ẩn các hành động chỉ dành cho Producer
-      expect(
-        screen.queryByRole('button', { name: /Đồng bộ ô việc/i }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Đồng bộ ô việc/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Bỏ gán$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Giữ kết quả/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Làm lại/i })).not.toBeInTheDocument();
@@ -2923,7 +2914,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       );
 
       const chip = await screen.findByTestId('task-grid-automation-chip');
-      expect(chip).toHaveTextContent('⚡ Tự động: Bật');
+      expect(chip).toHaveTextContent('Tự động: Bật');
       expect(chip).toHaveAttribute('href', '/workspaces/ws-1?tab=automation');
       expect(chip.getAttribute('title')).toMatch(/R1.*giữ người làm trang/i);
       expect(chip.getAttribute('title')).toMatch(/R2/i);
@@ -2950,7 +2941,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       );
 
       const editorChip = await screen.findByTestId('task-grid-automation-chip');
-      expect(editorChip).toHaveTextContent('⚡ Tự động: Bật');
+      expect(editorChip).toHaveTextContent('Tự động: Bật');
       expect(editorChip.getAttribute('title')).toMatch(/R1.*cân tải/i);
       expect(editorChip.getAttribute('title')).not.toMatch(/R2/i);
       expect(editorChip.getAttribute('title')).toMatch(/nhắc trước 18 giờ/i);
@@ -2982,7 +2973,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       );
 
       const chip = await screen.findByTestId('task-grid-automation-chip');
-      expect(chip).toHaveTextContent('⚡ Tự động: Tắt');
+      expect(chip).toHaveTextContent('Tự động: Tắt');
       expect(chip).toHaveAttribute('href', '/workspaces/ws-1?tab=automation');
       expect(chip.getAttribute('title')).toMatch(/nhắc trước 24 giờ/i);
     });

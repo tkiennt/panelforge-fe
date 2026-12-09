@@ -354,7 +354,7 @@ describe('ChapterReviewView Component', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText(/Trả việc cho Trang 1/i)).toBeInTheDocument();
+        expect(screen.getByText(/Trả việc · Trang 1/i)).toBeInTheDocument();
         expect(screen.getByTestId('btn-submit-return-work')).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -820,8 +820,8 @@ describe('ChapterReviewView Component', () => {
     );
 
     expect(await screen.findByTestId('visual-deviation-stale-f-stale-vis')).toHaveTextContent(
-      'Cũ – cần kiểm ảnh lại',
+      'Ảnh cũ',
     );
-    expect(screen.getAllByText('Cũ – cần kiểm ảnh lại').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Ảnh cũ').length).toBeGreaterThanOrEqual(2);
   });
 });

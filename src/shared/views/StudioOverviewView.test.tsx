@@ -215,7 +215,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(optionsMenu).toHaveTextContent('Cấu hình Pipeline');
     expect(optionsMenu).toHaveTextContent('Đội ngũ Series');
     expect(optionsMenu).toHaveTextContent('Chỉnh sửa thông tin');
-    expect(optionsMenu).toHaveTextContent('Xóa bộ truyện');
+    expect(optionsMenu).toHaveTextContent('Xoá bộ truyện');
 
     // Bấm nút Tạo bộ truyện trong PageHeader mở modal tạo series
     fireEvent.click(createBtn);
@@ -267,7 +267,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     fireEvent.change(dirSelect, { target: { value: 'VERTICAL' } });
 
     await waitFor(() => {
-      expect(screen.getByText('Không tìm thấy bộ truyện phù hợp')).toBeInTheDocument();
+      expect(screen.getByText('Không có kết quả')).toBeInTheDocument();
       expect(screen.getByText(/X[oó][aá] tất cả bộ lọc/i)).toBeInTheDocument();
     });
   });
@@ -308,7 +308,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     renderWithRouter();
 
     await waitFor(() => {
-      expect(screen.getByText('Chưa có bộ truyện nào trong Studio này')).toBeInTheDocument();
+      expect(screen.getByText('Chưa có bộ truyện nào')).toBeInTheDocument();
       expect(screen.getByText('Tạo bộ truyện ngay')).toBeInTheDocument();
     });
   });
@@ -355,7 +355,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     renderWithRouter();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Vào series' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Vào series' }));
     expect(await screen.findByTestId('series-overview-entry')).toBeInTheDocument();
   });
 
@@ -422,7 +422,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     const adjustBtn = await screen.findByRole('button', { name: 'Sửa quyền' });
     fireEvent.click(adjustBtn);
 
-    const artistOption = screen.getByLabelText(/Họa sĩ chính/);
+    const artistOption = screen.getByLabelText(/Hoạ sĩ chính/);
     fireEvent.click(artistOption);
     fireEvent.click(screen.getByRole('button', { name: 'Lưu vai trò' }));
 
@@ -676,7 +676,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
       const conflictAlert = await screen.findByTestId('automation-save-error');
       expect(conflictAlert).toHaveAttribute('role', 'alert');
-      expect(conflictAlert).toHaveTextContent(/người khác thay đổi/i);
+      expect(conflictAlert).toHaveTextContent(/người khác sửa/i);
 
       const reloadBtn = screen.getByTestId('automation-reload-btn');
       fireEvent.click(reloadBtn);
@@ -800,7 +800,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       const howItWorks = await screen.findByTestId('automation-how-it-works');
       expect(howItWorks).toHaveTextContent('Cách hoạt động');
       expect(howItWorks).toHaveTextContent(/Duyệt ô/i);
-      expect(howItWorks).toHaveTextContent(/giữ người làm trang hoặc cân tải/i);
+      expect(howItWorks).toHaveTextContent(/giao công đoạn kế/i);
       expect(howItWorks).toHaveTextContent(/gợi ý 1 Editor/i);
       expect(howItWorks).toHaveTextContent(/quá hạn báo Producer/i);
 
@@ -1060,9 +1060,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       // Turning autoNextStage ON lights up the selected mode card and marks form dirty
       fireEvent.click(screen.getByRole('switch', { name: 'Tự giao công đoạn kế tiếp' }));
       expect(keepOwnerCard.className).toContain('border-orange-500');
-      expect(screen.getByTestId('automation-dirty-indicator')).toHaveTextContent(
-        /Có thay đổi chưa lưu/i,
-      );
+      expect(screen.getByTestId('automation-dirty-indicator')).toHaveTextContent(/Chưa lưu/i);
 
       // 3) Escalation switch toggles default 24h -> quick chip 48h (≈ 2 ngày) -> OFF ('')
       const escalationSwitch = screen.getByRole('switch', {

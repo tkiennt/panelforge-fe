@@ -118,7 +118,7 @@ describe('PipelineTab (P13)', () => {
     );
   };
 
-  it('Tiền SX: giữ trạng thái trống và có nút "Xem tiền sản xuất"', () => {
+  it('Tiền SX: giữ trạng thái trống và có nút "Xem tiền kỳ"', () => {
     const preInfo: ProducerChapterInfo = {
       ...baseChapterInfo,
       phase: 'preProduction',
@@ -128,7 +128,7 @@ describe('PipelineTab (P13)', () => {
     renderComponent(preInfo, onNavigateTab);
 
     expect(screen.getByText('Chương 1 chưa bắt đầu sản xuất.')).toBeInTheDocument();
-    const btn = screen.getByRole('button', { name: /Xem tiền sản xuất/ });
+    const btn = screen.getByRole('button', { name: /Xem tiền kỳ/ });
     expect(btn).toBeInTheDocument();
     fireEvent.click(btn);
     expect(onNavigateTab).toHaveBeenCalledWith('pre');
@@ -299,7 +299,7 @@ describe('PipelineTab chỉ xem (Editor / Letterer)', () => {
   it('tiêu đề "chỉ xem", bỏ công đoạn tắt và không tự tải pipeline', async () => {
     renderReadOnly();
     expect(await screen.findByTestId('pipeline-stage-sketch')).toBeInTheDocument();
-    expect(screen.getByText('Pipeline sản xuất · 3 trang · chỉ xem')).toBeInTheDocument();
+    expect(screen.getByText('Pipeline · 3 trang')).toBeInTheDocument();
     expect(screen.getByTestId('pipeline-stage-ink')).toBeInTheDocument();
     expect(screen.getByTestId('pipeline-stage-letter')).toBeInTheDocument();
     expect(screen.queryByTestId('pipeline-stage-color')).not.toBeInTheDocument();

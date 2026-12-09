@@ -11,7 +11,7 @@ describe('auditLogUtils', () => {
     it('chuyển đổi các hành động phiên đăng nhập mới thành tiếng Việt', () => {
       expect(formatActionLabel('LOGIN')).toBe('Đăng nhập');
       expect(formatActionLabel('LOGOUT')).toBe('Đăng xuất');
-      expect(formatActionLabel('SESSIONS_REVOKED')).toBe('Thu hồi phiên hàng loạt');
+      expect(formatActionLabel('SESSIONS_REVOKED')).toBe('Thu hồi phiên');
       expect(formatActionLabel('REVOKE_SESSION')).toBe('Thu hồi phiên');
     });
 
@@ -23,10 +23,10 @@ describe('auditLogUtils', () => {
     it('chuyển đổi các hành động CRUD cơ bản và ghép tiền tố', () => {
       expect(formatActionLabel('CREATE')).toBe('Tạo');
       expect(formatActionLabel('UPDATE')).toBe('Chỉnh sửa');
-      expect(formatActionLabel('DELETE')).toBe('Xóa');
-      expect(formatActionLabel('ASSIGN_PRODUCER')).toBe('Cấp quyền tạo Studio');
+      expect(formatActionLabel('DELETE')).toBe('Xoá');
+      expect(formatActionLabel('ASSIGN_PRODUCER')).toBe('Cấp quyền Studio');
       expect(formatActionLabel('CREATE_SERIES')).toBe('Tạo Bộ truyện');
-      expect(formatActionLabel('DELETE_STAGE')).toBe('Xóa Công đoạn sản xuất');
+      expect(formatActionLabel('DELETE_STAGE')).toBe('Xoá Công đoạn sản xuất');
       expect(formatActionLabel('UPDATE_WORKSPACE')).toBe('Sửa Studio');
     });
 

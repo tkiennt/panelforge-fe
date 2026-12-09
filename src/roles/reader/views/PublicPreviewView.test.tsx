@@ -98,7 +98,7 @@ describe('PublicPreviewView', () => {
 
     expect(screen.getByText('Lantern of the Tide')).toBeInTheDocument();
     expect(screen.getByText(/reviewer@editor.com/)).toBeInTheDocument();
-    expect(screen.getByText(/Manga \(RTL: Phải qua Trái\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Manga \(RTL: phải qua trái\)/)).toBeInTheDocument();
 
     // Watermark overlay phủ trên trang
     const watermark = screen.getByTestId('watermark-overlay');

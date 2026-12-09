@@ -260,9 +260,9 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
-    // Header có bìa series (chưa có ảnh → bìa screentone) và thông tin dạng chip
+    // Header có bìa series (chưa có ảnh → bìa screentone) và dòng thông tin định dạng
     expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
-    expect(screen.getByText('Manga').className).toContain('rounded-full');
+    expect(screen.getByText(/^Manga · /)).toBeInTheDocument();
   });
 
   it('TASK-44.9: liệt kê chương bị Bible chặn Gate 1 theo số chương và mở Tiền sản xuất', async () => {
