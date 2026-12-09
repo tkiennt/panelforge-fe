@@ -49,7 +49,7 @@
         "desc": "Session lifetime, idle time, device limit"
       },
       "payments": {
-        "label": "Package payments & banking",
+        "label": "Revenue & orders",
         "desc": "Review Studio and resource package purchases"
       },
       "audit": {
@@ -100,7 +100,9 @@
     "groups": {
       "overview": "Overview",
       "config": "Configuration",
-      "monitoring": "Monitoring"
+      "monitoring": "Monitoring",
+      "platform": "Platform",
+      "business": "Business"
     },
     "items": {
       "dashboard": "Overview",
@@ -109,10 +111,13 @@
       "sessionPolicy": "Session Policy",
       "emailSettings": "Email settings",
       "emailLogs": "Email log",
-      "payments": "Package payments & banking",
+      "payments": "Revenue & orders",
       "audit": "Audit Logs",
-      "resources": "Resources & quotas",
-      "systemHealth": "System health"
+      "resources": "Studios & resources",
+      "systemHealth": "System health",
+      "plans": "Plans & pricing",
+      "bank": "Bank account",
+      "requests": "Resource requests"
     }
   },
   "users": {

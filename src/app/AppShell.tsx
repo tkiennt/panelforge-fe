@@ -6,6 +6,8 @@ import {
   LayoutDashboard,
   Users,
   Shield,
+  Package,
+  CreditCard,
   Landmark,
   Cpu,
   Database,
@@ -138,43 +140,54 @@ const getRoleNavConfig = (
   ADMINISTRATOR: [
     {
       section: t('admin.nav.groups.overview'),
+      items: [{ icon: LayoutDashboard, label: t('admin.nav.items.dashboard'), href: '/admin' }],
+    },
+    {
+      section: t('admin.nav.groups.platform'),
       items: [
-        { icon: LayoutDashboard, label: t('admin.nav.items.dashboard'), href: '/admin' },
         { icon: Users, label: t('admin.nav.items.users'), href: '/admin?tab=users' },
+        { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
+        {
+          icon: Inbox,
+          label: t('admin.nav.items.requests'),
+          href: '/admin?tab=resources&view=requests',
+        },
+      ],
+    },
+    {
+      section: t('admin.nav.groups.business'),
+      items: [
+        { icon: Package, label: t('admin.nav.items.plans'), href: '/admin?tab=plans' },
+        { icon: CreditCard, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
+        { icon: Landmark, label: t('admin.nav.items.bank'), href: '/admin?tab=bank' },
       ],
     },
     {
       section: t('admin.nav.groups.config'),
       items: [
         { icon: Cpu, label: t('admin.nav.items.aiConfig'), href: '/admin?tab=ai-config' },
-        { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
-        {
-          icon: Shield,
-          label: t('admin.nav.items.sessionPolicy'),
-          href: '/admin?tab=session-policy',
-        },
         {
           icon: Mail,
           label: t('admin.nav.items.emailSettings'),
           href: '/admin?tab=email-settings',
         },
         {
-          icon: MailSearch,
-          label: t('admin.nav.items.emailLogs'),
-          href: '/admin?tab=email-logs',
+          icon: Shield,
+          label: t('admin.nav.items.sessionPolicy'),
+          href: '/admin?tab=session-policy',
         },
-        { icon: Landmark, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
       ],
     },
     {
       section: t('admin.nav.groups.monitoring'),
       items: [
-        { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
         {
           icon: Activity,
           label: t('admin.nav.items.systemHealth'),
           href: '/admin?tab=system-health',
         },
+        { icon: MailSearch, label: t('admin.nav.items.emailLogs'), href: '/admin?tab=email-logs' },
+        { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
       ],
     },
   ],

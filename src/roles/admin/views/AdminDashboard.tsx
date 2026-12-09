@@ -1,3 +1,7 @@
+import { useRef } from 'react';
+import { AdminPlansView } from './AdminPlansView';
+import { AdminSalesView } from './AdminSalesView';
+import type { UserFilters } from './AdminUserManagementView';
 import React, { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { AdminDashboardView } from './AdminDashboardView';
@@ -16,7 +20,8 @@ import { SystemHealthView } from './modules/details/SystemHealthView';
 export type AdminTab =
   | 'dashboard'
   | 'users'
-  | 'master-data'
+  | 'plans'
+  | 'bank'
   | 'ai-config'
   | 'resources'
   | 'session-policy'
@@ -29,7 +34,8 @@ export type AdminTab =
 const VALID_TABS: AdminTab[] = [
   'dashboard',
   'users',
-  'master-data',
+  'plans',
+  'bank',
   'ai-config',
   'resources',
   'session-policy',
@@ -47,6 +53,7 @@ const VALID_TABS: AdminTab[] = [
 export const AdminDashboard: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   // ?tab=storage (màn "Lưu trữ & quota" cũ) đã gộp vào Tài nguyên.
+  const userFilters = useRef<UserFilters | undefined>(undefined);
   const rawTab = searchParams.get('tab');
   const tabParam = (rawTab === 'storage' ? 'resources' : rawTab) as AdminTab | null;
   const activeTab: AdminTab = tabParam && VALID_TABS.includes(tabParam) ? tabParam : 'dashboard';
@@ -88,12 +95,13 @@ export const AdminDashboard: React.FC = () => {
       <div className='w-full max-w-[1600px] mx-auto px-4 py-6 md:px-8 md:py-8 space-y-6'>
         {activeTab === 'dashboard' && (
           <AdminDashboardView
+            onNavigate={openParams}
             onNavigateToUsers={() => go('users')}
             onNavigateToSettings={() => go('ai-config')}
             onNavigateToAudit={() => go('audit')}
             onNavigateToSessionPolicy={() => go('session-policy')}
             onNavigateToEmailSettings={() => go('email-settings')}
-            onNavigateToEmailLogs={() => go('email-logs')}
+            onNavigateToEmailLogs={() => openParams({ tab: 'email-logs', result: 'failed' })}
             onNavigateToPayments={() => go('payments')}
             onNavigateToStorage={() => go('resources')}
             onNavigateToResources={(extra) =>
@@ -114,23 +122,54 @@ export const AdminDashboard: React.FC = () => {
               }
             />
           ) : (
-            <AdminUserManagementView onOpenUser={(id) => openParams({ tab: 'users', user: id })} />
+            <AdminUserManagementView
+              initial={userFilters.current}
+              onOpenUser={(id, filters) => {
+                userFilters.current = filters;
+                openParams({ tab: 'users', user: id });
+              }}
+            />
           ))}
-        {activeTab === 'ai-config' && <AIConfigurationView />}
+        {activeTab === 'ai-config' && (
+          <AIConfigurationView
+            view={searchParams.get('view')}
+            onView={(view) => openParams({ tab: 'ai-config', view })}
+          />
+        )}
         {activeTab === 'resources' &&
           (studioId ? (
             <AdminStudioDetailView
               workspaceId={studioId}
+              onPolicy={() => openParams({ tab: 'session-policy', studio: studioId })}
               onBack={() => openParams({ tab: 'resources' })}
               onOpenUser={(id) => openParams({ tab: 'users', user: id })}
             />
           ) : (
             <ResourcesView />
           ))}
-        {activeTab === 'session-policy' && <SessionPolicySettings />}
-        {activeTab === 'email-settings' && <EmailSettingsView />}
-        {activeTab === 'email-logs' && <EmailLogsView />}
-        {activeTab === 'payments' && <PaymentSettings />}
+        {activeTab === 'session-policy' && (
+          <SessionPolicySettings
+            initialStudio={searchParams.get('studio')}
+            onSelect={(studio) => openParams({ tab: 'session-policy', studio })}
+          />
+        )}
+        {activeTab === 'email-settings' && (
+          <EmailSettingsView onLogs={() => openParams({ tab: 'email-logs' })} />
+        )}
+        {activeTab === 'email-logs' && (
+          <EmailLogsView
+            key={searchParams.toString()}
+            failed={searchParams.get('result') === 'failed'}
+          />
+        )}
+        {activeTab === 'plans' && <AdminPlansView />}
+        {activeTab === 'bank' && <PaymentSettings />}
+        {activeTab === 'payments' && (
+          <AdminSalesView
+            key={searchParams.toString()}
+            pending={searchParams.get('status') === 'Pending'}
+          />
+        )}
         {activeTab === 'audit' && (
           <AdminAuditLogView key={auditUserEmail} initialUserEmail={auditUserEmail} />
         )}

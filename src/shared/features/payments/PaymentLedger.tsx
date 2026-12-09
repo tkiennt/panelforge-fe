@@ -1,5 +1,5 @@
 import React, { useDeferredValue, useState } from 'react';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
   CheckCircle2,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   paymentService,
+  type PackageSalesBucket,
   type PaymentStatusFilter,
   type PaymentTransactionDto,
   type PaymentTransactionType,
@@ -39,7 +40,7 @@ import {
   Textarea,
 } from '@/shared/ui';
 
-const STATUS_TABS: PaymentStatusFilter[] = ['All', 'Pending', 'Approved', 'Rejected'];
+const STATUS_TABS: PaymentStatusFilter[] = ['All', 'Pending', 'Approved', 'Rejected', 'Expired'];
 // OPS-06/11: mỗi loại giao dịch một nhãn riêng; Hoàn tiền / gói Studio không bị hiện là "Mở khóa chương".
 const TYPE_LABEL_KEYS: Record<PaymentTransactionType, string> = {
   Topup: 'type.topup',
@@ -58,6 +59,9 @@ const DETAIL_LABEL_KEYS: Partial<Record<PaymentTransactionType, string>> = {
 };
 
 interface PaymentLedgerProps {
+  renderSales?: (rows: PackageSalesBucket[]) => React.ReactNode;
+  filters?: { packageType?: string; from?: string; to?: string };
+  initialStatus?: PaymentStatusFilter;
   /** null: gói Studio và tài nguyên (Admin). Có giá trị: giao dịch của một Studio. */
   workspaceId: string | null;
   /**
@@ -73,6 +77,9 @@ interface PaymentLedgerProps {
 /** Bảng tiền VietQR: KPI theo nơi tiền về (Q52), doanh thu theo ngôn ngữ ấn bản và danh sách đối soát. */
 export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
   workspaceId,
+  renderSales,
+  filters,
+  initialStatus,
   canReview,
   seriesId,
   onClearSeries,
@@ -80,7 +87,8 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
 }) => {
   const { t, lang } = useTranslation('payments');
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<PaymentStatusFilter>('All');
+  const [status, setStatus] = useState<PaymentStatusFilter>(initialStatus ?? 'All');
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search.trim());
   const [previewQrTx, setPreviewQrTx] = useState<PaymentTransactionDto | null>(null);
@@ -96,16 +104,16 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
   const formatVnd = (v: number) => money.format(Number(v || 0));
 
   const query = useQuery({
-    queryKey: [...paymentsKey(workspaceId), status, seriesId ?? '', deferredSearch],
+    queryKey: [...paymentsKey(workspaceId), status, seriesId ?? '', deferredSearch, page, filters],
     queryFn: () =>
       paymentService.getPayments(workspaceId, {
         status,
         seriesId,
         search: deferredSearch || undefined,
-        pageIndex: 1,
+        ...filters,
+        pageIndex: page,
         pageSize: 30,
       }),
-    placeholderData: keepPreviousData,
   });
   const summary = query.data?.summary;
   const transactions = (query.data?.items ?? []).filter((tx) =>
@@ -169,45 +177,50 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
 
   return (
     <div className='space-y-4'>
-      <KpiRow>
-        {workspaceId && (
+      {!query.isError && (
+        <KpiRow>
+          {workspaceId && (
+            <KpiCard
+              loading={loading}
+              data-testid='kpi-unlock-revenue'
+              label={t('ledger.kpiUnlock')}
+              value={formatVnd(unlockTotal)}
+              subLine={t('ledger.kpiUnlockSub', { count: summary?.paidTransactionsCount ?? 0 })}
+            />
+          )}
+          {workspaceId ? (
+            <KpiCard
+              loading={loading}
+              data-testid='kpi-studio-account'
+              label={t('ledger.kpiStudioAccount')}
+              value={formatVnd(studioTotal)}
+              subLine={t('ledger.kpiViaPlatform', { amount: formatVnd(platformUnlock) })}
+              bar={{ value: studioTotal, max: unlockTotal || 1, tone: 'ok' }}
+            />
+          ) : (
+            <KpiCard
+              loading={loading}
+              data-testid='kpi-package-revenue'
+              label={t('ledger.packageRevenue')}
+              value={formatVnd(summary?.totalRevenueVnd ?? 0)}
+              subLine={t('ledger.packageCount', { count: summary?.paidTransactionsCount ?? 0 })}
+            />
+          )}
           <KpiCard
             loading={loading}
-            data-testid='kpi-unlock-revenue'
-            label={t('ledger.kpiUnlock')}
-            value={formatVnd(unlockTotal)}
-            subLine={t('ledger.kpiUnlockSub', { count: summary?.paidTransactionsCount ?? 0 })}
+            data-testid='kpi-pending'
+            label={t('ledger.kpiPendingMine')}
+            value={String(pendingMine)}
+            subLine={
+              workspaceId
+                ? t('ledger.kpiPendingOthersAdmin', { count: pendingPlatform })
+                : undefined
+            }
+            subLineTone={pendingMine > 0 ? 'warn' : undefined}
           />
-        )}
-        {workspaceId ? (
-          <KpiCard
-            loading={loading}
-            data-testid='kpi-studio-account'
-            label={t('ledger.kpiStudioAccount')}
-            value={formatVnd(studioTotal)}
-            subLine={t('ledger.kpiViaPlatform', { amount: formatVnd(platformUnlock) })}
-            bar={{ value: studioTotal, max: unlockTotal || 1, tone: 'ok' }}
-          />
-        ) : (
-          <KpiCard
-            loading={loading}
-            data-testid='kpi-package-revenue'
-            label={t('ledger.packageRevenue')}
-            value={formatVnd(summary?.totalRevenueVnd ?? 0)}
-            subLine={t('ledger.packageCount', { count: summary?.paidTransactionsCount ?? 0 })}
-          />
-        )}
-        <KpiCard
-          loading={loading}
-          data-testid='kpi-pending'
-          label={t('ledger.kpiPendingMine')}
-          value={String(pendingMine)}
-          subLine={
-            workspaceId ? t('ledger.kpiPendingOthersAdmin', { count: pendingPlatform }) : undefined
-          }
-          subLineTone={pendingMine > 0 ? 'warn' : undefined}
-        />
-      </KpiRow>
+        </KpiRow>
+      )}
+      {!workspaceId && summary?.packageSales && renderSales?.(summary.packageSales)}
 
       {workspaceId && (
         <Card as='section' padding='none'>
@@ -262,27 +275,36 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
             </Alert>
           )}
           <div className='flex flex-wrap items-center justify-between gap-3'>
-            <SegTabs
-              aria-label={t('status.all')}
-              value={status}
-              onChange={(id) => setStatus(id as PaymentStatusFilter)}
-              items={STATUS_TABS.map((tab) => ({
-                id: tab,
-                label: {
-                  All: t('status.all'),
-                  Pending: t('status.pending'),
-                  Approved: t('status.approved'),
-                  Rejected: t('status.rejected'),
-                }[tab],
-              }))}
-            />
+            <div className='min-w-0 max-w-full overflow-x-auto'>
+              <SegTabs
+                aria-label={t('status.all')}
+                value={status}
+                onChange={(id) => {
+                  setPage(1);
+                  setStatus(id as PaymentStatusFilter);
+                }}
+                items={STATUS_TABS.map((tab) => ({
+                  id: tab,
+                  label: {
+                    All: t('status.all'),
+                    Pending: t('status.pending'),
+                    Approved: t('status.approved'),
+                    Rejected: t('status.rejected'),
+                    Expired: t('status.expired'),
+                  }[tab],
+                }))}
+              />
+            </div>
             <SearchInput
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setPage(1);
+                setSearch(e.target.value);
+              }}
               placeholder={t('filters.searchPlaceholder')}
               aria-label={t('filters.searchPlaceholder')}
               clearLabel={t('common.clear')}
-              className='w-64'
+              className='w-64 max-w-full'
             />
           </div>
 
@@ -445,6 +467,31 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
               )}
             </tbody>
           </DataTable>
+          {(page > 1 || (query.data?.totalPages ?? 1) > 1) && (
+            <nav
+              aria-label={lang === 'vi' ? 'Phân trang giao dịch' : 'Transaction pages'}
+              className='flex flex-wrap items-center justify-end gap-3 text-sm'
+            >
+              <Button
+                size='sm'
+                disabled={page <= 1 || query.isFetching}
+                onClick={() => setPage(page - 1)}
+              >
+                {lang === 'vi' ? 'Trang trước' : 'Previous'}
+              </Button>
+              <span>
+                {page} / {query.data?.totalPages ?? '…'} · {query.data?.totalCount ?? '…'}{' '}
+                {lang === 'vi' ? 'giao dịch' : 'orders'}
+              </span>
+              <Button
+                size='sm'
+                disabled={page >= (query.data?.totalPages ?? 1) || query.isFetching}
+                onClick={() => setPage(page + 1)}
+              >
+                {lang === 'vi' ? 'Trang sau' : 'Next'}
+              </Button>
+            </nav>
+          )}
         </CardBody>
       </Card>
 

@@ -1,3 +1,4 @@
+import { AdminSalesView } from '../AdminSalesView';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -43,7 +44,9 @@ const CURRENT = {
 
 const renderSettings = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <PaymentSettings />
     </QueryClientProvider>,
   );
@@ -61,6 +64,60 @@ describe('PaymentSettings (BR-32)', () => {
     });
   });
 
+  it('filters packages, validates dates and pages through all orders', async () => {
+    vi.mocked(paymentService.getPayments).mockResolvedValue({
+      items: [],
+      pageIndex: 1,
+      pageSize: 30,
+      totalCount: 31,
+      totalPages: 2,
+      summary: {
+        totalRevenueVnd: 30000,
+        totalUnlockRevenueVnd: 0,
+        totalTopupsVnd: 0,
+        pendingCount: 0,
+        totalUnlockedChapters: 0,
+        paidTransactionsCount: 1,
+        packageSales: [
+          {
+            day: new Date().toISOString().slice(0, 10),
+            type: 'StudioPackage',
+            status: 'Approved',
+            orders: 1,
+            revenueVnd: 30000,
+            plan: 'Studio Moon',
+          },
+        ],
+      },
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <AdminSalesView />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Studio Moon')).toBeInTheDocument();
+    expect(paymentService.getPlatformBankAccount).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByText(/Trang sau|Next/));
+    await waitFor(() =>
+      expect(paymentService.getPayments).toHaveBeenCalledWith(
+        null,
+        expect.objectContaining({ pageIndex: 2 }),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText(/Loại gói|Plan type/), {
+      target: { value: 'StudioResources' },
+    });
+    await waitFor(() =>
+      expect(paymentService.getPayments).toHaveBeenCalledWith(
+        null,
+        expect.objectContaining({ pageIndex: 1, packageType: 'StudioResources' }),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText(/Từ ngày|From/), { target: { value: '2099-01-01' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('366');
+  });
   it('shows the current receiving account', async () => {
     renderSettings();
     expect(await screen.findByText('0123456789')).toBeInTheDocument();

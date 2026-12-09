@@ -6,8 +6,6 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
-import { StudioPlansCard } from './components/StudioPlansCard';
-import { StudioResourcePriceCard } from './components/StudioResourcePriceCard';
 import { AdminCreateUserModal } from './components/AdminCreateUserModal';
 import { AdminBadge, AdminButton, AdminPageHeader, AdminToast } from './components/AdminUi';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
@@ -19,9 +17,16 @@ const isProducer = (user: AdminUserItem) =>
   user.canCreateStudio === true && !isAdminRole(user.role);
 
 /** onOpenUser: mở trang chi tiết tài khoản (OPS-30) thay cho hộp thoại xem nhanh cũ. */
-export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) => void }> = ({
-  onOpenUser,
-}) => {
+export type UserFilters = {
+  page: number;
+  searchQuery: string;
+  selectedRoleFilter: string;
+  filter2faOnly: boolean;
+};
+export const AdminUserManagementView: React.FC<{
+  initial?: UserFilters;
+  onOpenUser?: (userId: string, filters: UserFilters) => void;
+}> = ({ initial, onOpenUser }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
@@ -31,12 +36,14 @@ export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) =
     { value: 'Producer', label: t('admin.users.roles.producer') },
     { value: 'User', label: t('admin.users.roles.user') },
   ];
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initial?.page ?? 1);
   const [pageSize] = useState(10);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRoleFilter, setSelectedRoleFilter] = useState('ALL');
-  const [filter2faOnly, setFilter2faOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(initial?.searchQuery ?? '');
+  const [selectedRoleFilter, setSelectedRoleFilter] = useState(
+    initial?.selectedRoleFilter ?? 'ALL',
+  );
+  const [filter2faOnly, setFilter2faOnly] = useState(initial?.filter2faOnly ?? false);
 
   const [assigningUser, setAssigningUser] = useState<AdminUserItem | null>(null);
   const [creatingUser, setCreatingUser] = useState(false);
@@ -153,16 +160,6 @@ export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) =
         }
       />
 
-      <StudioPlansCard
-        onSaved={(message) => showToast(message)}
-        onError={(message) => showToast(message, 'error')}
-      />
-
-      <StudioResourcePriceCard
-        onSaved={(message) => showToast(message)}
-        onError={(message) => showToast(message, 'error')}
-      />
-
       <div className='flex flex-wrap items-center gap-3'>
         <div className='relative flex-1 min-w-[240px] max-w-md'>
           <Search
@@ -208,7 +205,9 @@ export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) =
         setPage={setPage}
         setAssigningUser={setAssigningUser}
         setSelectedNewRoles={setSelectedNewRoles}
-        setInspectUser={(user) => onOpenUser?.(user.id)}
+        setInspectUser={(user) =>
+          onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter, filter2faOnly })
+        }
         renderProjectRoles={renderProjectRoles}
       />
 

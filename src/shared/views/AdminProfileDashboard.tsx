@@ -54,7 +54,7 @@ export function AdminProfileDashboard({
   const [historyPage, setHistoryPage] = useState(1);
   const stats = useQuery({
     queryKey: ['admin-profile-stats', accountId],
-    queryFn: adminService.fetchSystemStats,
+    queryFn: () => adminService.fetchSystemStats(),
     retry: false,
   });
   const catalog = useQuery({

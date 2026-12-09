@@ -454,13 +454,16 @@ describe('AppShell Component', () => {
       'Tổng quan',
       'Người dùng & quyền',
       'Cấu hình AI',
-      'Tài nguyên & hạn mức',
+      'Studio & tài nguyên',
+      'Gói dịch vụ & bảng giá',
+      'Tài khoản ngân hàng',
       'Chính sách phiên',
       'Nhật ký hệ thống',
-      'Thống kê độc giả',
+      'Doanh thu & giao dịch',
     ]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
+    expect(screen.queryByText('Thống kê độc giả')).not.toBeInTheDocument();
     expect(screen.queryByText('Studio Workspaces')).not.toBeInTheDocument();
   });
 

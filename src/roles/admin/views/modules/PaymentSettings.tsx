@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminButton, AdminCard, AdminPageHeader, AdminToast } from '../components/AdminUi';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
-import { PaymentLedger } from '@/shared/features/payments';
 
 type Form = { bankBin: string; accountNo: string; accountName: string; twoFactorCode: string };
 type Errors = Partial<Record<keyof Form, string>>;
@@ -109,8 +108,12 @@ export const PaymentSettings: React.FC = () => {
       <AdminToast toast={toast} onClose={clearToast} />
 
       <AdminPageHeader
-        title={t('admin.payments.title')}
-        description={t('admin.payments.description')}
+        title={t('admin.nav.items.bank')}
+        description={
+          lang === 'vi'
+            ? 'Tài khoản nhận tiền của nền tảng và lịch sử thay đổi.'
+            : 'Platform receiving account and change history.'
+        }
         actions={
           <AdminButton
             onClick={fetchAccount}
@@ -121,16 +124,6 @@ export const PaymentSettings: React.FC = () => {
           </AdminButton>
         }
       />
-
-      <section className='max-w-5xl mb-6' aria-label={t('admin.payments.ledgerTitle')}>
-        <PaymentLedger
-          workspaceId={null}
-          canReview={(tx) => tx.type === 'StudioPackage' || tx.type === 'StudioResources'}
-          onShowToast={(title, desc, variant) =>
-            showToast(`${title}: ${desc}`, variant === 'error' ? 'error' : 'success')
-          }
-        />
-      </section>
 
       {loadError ? (
         <AdminCard>

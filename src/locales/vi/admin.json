@@ -49,7 +49,7 @@
         "desc": "Thời hạn phiên, thời gian chờ, số thiết bị"
       },
       "payments": {
-        "label": "Thanh toán gói & ngân hàng",
+        "label": "Doanh thu & giao dịch",
         "desc": "Đối soát đơn mua gói Studio và tài nguyên"
       },
       "audit": {
@@ -100,7 +100,9 @@
     "groups": {
       "overview": "Tổng quan",
       "config": "Cấu hình",
-      "monitoring": "Giám sát"
+      "monitoring": "Giám sát",
+      "platform": "Quản lý nền tảng",
+      "business": "Kinh doanh"
     },
     "items": {
       "dashboard": "Tổng quan",
@@ -109,10 +111,13 @@
       "sessionPolicy": "Chính sách phiên",
       "emailSettings": "Cấu hình email",
       "emailLogs": "Lịch sử email",
-      "payments": "Thanh toán gói & ngân hàng",
+      "payments": "Doanh thu & giao dịch",
       "audit": "Nhật ký hệ thống",
-      "resources": "Tài nguyên & hạn mức",
-      "systemHealth": "Tình trạng hệ thống"
+      "resources": "Studio & tài nguyên",
+      "systemHealth": "Tình trạng hệ thống",
+      "plans": "Gói dịch vụ & bảng giá",
+      "bank": "Tài khoản ngân hàng",
+      "requests": "Yêu cầu tài nguyên"
     }
   },
   "users": {

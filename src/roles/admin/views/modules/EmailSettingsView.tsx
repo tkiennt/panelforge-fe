@@ -45,7 +45,7 @@ const toDraft = (s?: AdminEmailSettingsDto): Draft => ({
  * Admin cấu hình SMTP gửi email hệ thống (OTP xác thực tài khoản, đặt lại mật khẩu, lời mời Studio).
  * Mỗi lần lưu là một bản cấu hình mới (append-only, có audit); mật khẩu không bao giờ được trả về trình duyệt.
  */
-export const EmailSettingsView: React.FC = () => {
+export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs }) => {
   const { t, lang } = useTranslation();
   const queryClient = useQueryClient();
   const { toast, show: showToast, clear: clearToast } = useAdminToast(5000);
@@ -306,7 +306,11 @@ export const EmailSettingsView: React.FC = () => {
         onError={(message) => showToast(message, 'error')}
       />
 
-      <EmailDeliveryLogCard />
+      {onLogs ? (
+        <AdminButton onClick={onLogs}>{t('admin.nav.items.emailLogs')}</AdminButton>
+      ) : (
+        <EmailDeliveryLogCard />
+      )}
     </div>
   );
 };
