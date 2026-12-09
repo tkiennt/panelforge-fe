@@ -268,14 +268,10 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                           percent: aiTokensPercent,
                         })}
                   </span>
-                  <span
-                    className={`font-semibold text-xs ${
-                      workspaceUsage?.aiEnabled ? 'text-emerald-600' : 'text-studio-ink-faint'
-                    }`}
-                  >
-                    {workspaceUsage?.aiEnabled
-                      ? t('workspace.governance.aiOn')
-                      : t('workspace.governance.aiOff')}
+                  <span className='font-semibold text-xs text-emerald-600'>
+                    {workspaceUsage?.sharedTokenPool
+                      ? t('workspace.governance.sharedTokenPool')
+                      : t('workspace.governance.aiOn')}
                   </span>
                 </div>
               </div>
@@ -340,14 +336,8 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                           percent: imagesPercent,
                         })}
                   </span>
-                  <span
-                    className={`font-semibold text-xs ${
-                      workspaceUsage?.aiEnabled ? 'text-purple-600' : 'text-studio-ink-faint'
-                    }`}
-                  >
-                    {workspaceUsage?.aiEnabled
-                      ? t('workspace.governance.imageActive')
-                      : t('workspace.governance.aiOff')}
+                  <span className='font-semibold text-xs text-purple-600'>
+                    {t('workspace.governance.imageActive')}
                   </span>
                 </div>
               </div>

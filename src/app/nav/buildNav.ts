@@ -14,7 +14,6 @@ import {
   MessageSquare,
   Plus,
   Settings,
-  Sparkles,
   Tag,
   UserCircle,
   Users,
@@ -56,7 +55,6 @@ export type NavItemId =
   | 'crew'
   | 'seriesRevenue'
   | 'storageAndAi'
-  | 'aiImages'
   | 'chapterProduction'
   | 'script'
   | 'publishing'
@@ -113,7 +111,6 @@ export interface BuildNavInput {
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
   /** Q45: Series đang bật AI sinh ảnh → Producer/Editor có mục "AI sinh ảnh". */
-  aiImage?: boolean;
 }
 
 const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];
@@ -462,17 +459,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       href: series('bible'),
       isActive: pathname.startsWith(series('bible')),
     },
-    ...(input.aiImage && (role === 'PRODUCER' || role === 'EDITOR')
-      ? [
-          {
-            id: 'aiImages' as const,
-            icon: Sparkles,
-            label: t('navigation.nav.items.aiImages'),
-            href: series('ai-images'),
-            isActive: pathname.startsWith(series('ai-images')),
-          },
-        ]
-      : []),
     ...(READER_ROLES.includes(role)
       ? [
           {

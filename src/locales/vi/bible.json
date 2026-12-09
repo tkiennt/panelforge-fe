@@ -1212,5 +1212,8 @@
     "chapterRef": "Chương đang chờ: {chapters} · hạn chương sớm nhất {due}",
     "chapterRefNoDue": "Chương đang chờ: {chapters} · chương chưa đặt hạn",
     "noWaitingChapter": "Chưa có chương nào cần mục này."
+  },
+  "overview": {
+    "searchPlaceholder": "Tìm nhân vật…"
   }
 }

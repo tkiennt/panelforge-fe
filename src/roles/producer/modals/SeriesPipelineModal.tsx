@@ -667,85 +667,6 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                     </div>
                   )}
 
-                  <div>
-                    <label
-                      htmlFor='stageAiImageTool'
-                      className='block font-semibold text-[#171717] mb-1'
-                    >
-                      {t('producer.seriesPipelineModal.aiImageToolLabel')}
-                    </label>
-                    {(() => {
-                      const allNonNoneTools: AiImageTool[] = [
-                        'TextToImage',
-                        'LineArt',
-                        'FlatColor',
-                      ];
-                      const availableTools =
-                        pipeline.availableAiImageTools != null
-                          ? pipeline.availableAiImageTools
-                          : allNonNoneTools;
-                      const toolLabel = (tool: AiImageTool) =>
-                        tool === 'TextToImage'
-                          ? t('producer.seriesPipelineModal.aiToolTextToImage')
-                          : tool === 'LineArt'
-                            ? t('producer.seriesPipelineModal.aiToolLineArt')
-                            : t('producer.seriesPipelineModal.aiToolFlatColor');
-                      const disabledAssignedTool =
-                        isEditing &&
-                        editingOriginalAiTool !== 'None' &&
-                        !availableTools.includes(editingOriginalAiTool)
-                          ? editingOriginalAiTool
-                          : null;
-                      return (
-                        <select
-                          id='stageAiImageTool'
-                          data-testid='stage-ai-image-tool-select'
-                          value={aiImageTool}
-                          onChange={(e) => setAiImageTool(e.target.value as AiImageTool)}
-                          className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs text-studio-ink focus:border-studio-accent outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35'
-                        >
-                          <option value='None'>
-                            {t('producer.seriesPipelineModal.aiToolNone')}
-                          </option>
-                          {allNonNoneTools
-                            .filter((tool) => availableTools.includes(tool))
-                            .map((tool) => (
-                              <option key={tool} value={tool}>
-                                {toolLabel(tool)}
-                              </option>
-                            ))}
-                          {disabledAssignedTool && (
-                            <option value={disabledAssignedTool}>
-                              {`${toolLabel(disabledAssignedTool)} (${t('producer.seriesPipelineModal.aiToolTemporarilyDisabled', 'đang tạm tắt')})`}
-                            </option>
-                          )}
-                        </select>
-                      );
-                    })()}
-                  </div>
-
-                  <div className='flex flex-col justify-center gap-0.5 pt-4'>
-                    <div className='flex items-center gap-2'>
-                      <input
-                        type='checkbox'
-                        id='stageAiPixelsInFinal'
-                        data-testid='stage-ai-pixels-final-checkbox'
-                        checked={aiPixelsInFinal}
-                        onChange={(e) => setAiPixelsInFinal(e.target.checked)}
-                        className='w-4 h-4 accent-[#7C3AED] cursor-pointer'
-                      />
-                      <label
-                        htmlFor='stageAiPixelsInFinal'
-                        className='font-bold text-[#171717] cursor-pointer select-none'
-                      >
-                        {t('producer.seriesPipelineModal.aiPixelsInFinalLabel')}
-                      </label>
-                    </div>
-                    <p className='text-xs text-[#737373]'>
-                      {t('producer.seriesPipelineModal.aiPixelsInFinalHint')}
-                    </p>
-                  </div>
-
                   {isEditing && (
                     <div className='flex flex-col gap-1 pt-3 col-span-full border-t border-studio-accent-border/40'>
                       <div className='flex items-center gap-2'>
@@ -907,46 +828,6 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                           <span className='inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200'>
                             <Shield className='w-3 h-3 text-amber-600' />
                             {t('producer.seriesPipelineModal.approvalGateBadge')}
-                          </span>
-                        )}
-
-                        {stage.aiImageTool &&
-                          stage.aiImageTool !== 'None' &&
-                          (() => {
-                            const isToolDisabled =
-                              pipeline.availableAiImageTools != null &&
-                              !pipeline.availableAiImageTools.includes(stage.aiImageTool);
-                            const label =
-                              stage.aiImageTool === 'TextToImage'
-                                ? t('producer.seriesPipelineModal.aiToolTextToImage')
-                                : stage.aiImageTool === 'LineArt'
-                                  ? t('producer.seriesPipelineModal.aiToolLineArt')
-                                  : t('producer.seriesPipelineModal.aiToolFlatColor');
-                            return (
-                              <span
-                                data-testid={`stage-ai-tool-badge-${stage.id}`}
-                                className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded border ${
-                                  isToolDisabled
-                                    ? 'text-amber-800 bg-amber-50 border-amber-200'
-                                    : 'text-violet-700 bg-violet-50 border-violet-200'
-                                }`}
-                              >
-                                <Sparkles
-                                  className={`w-3 h-3 ${isToolDisabled ? 'text-amber-600' : 'text-violet-600'}`}
-                                />
-                                {isToolDisabled
-                                  ? `${label} (${t('producer.seriesPipelineModal.aiToolTemporarilyDisabled', 'đang tạm tắt')})`
-                                  : label}
-                              </span>
-                            );
-                          })()}
-
-                        {stage.aiPixelsInFinal && (
-                          <span
-                            data-testid={`stage-ai-pixels-badge-${stage.id}`}
-                            className='inline-flex items-center text-xs font-medium text-orange-800 bg-orange-50 px-2 py-0.5 rounded border border-orange-200'
-                          >
-                            {t('producer.seriesPipelineModal.aiPixelsInFinalBadge')}
                           </span>
                         )}
 

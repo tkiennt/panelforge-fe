@@ -494,11 +494,11 @@ describe('SeriesPipelineModal - Bật/Tắt stage (Line 210)', () => {
     });
   });
 
-  it('gắn công cụ AI sinh ảnh (aiImageTool) và cờ điểm ảnh vào bản cuối (aiPixelsInFinal) khi sửa bước (TASK-425.10)', async () => {
-    vi.mocked(pipelineService.updateStage).mockResolvedValueOnce({
+  it('AI sinh ảnh tách sang nhánh feature/ai-image: không còn ô chọn công cụ AI hay huy hiệu AI trên bước', async () => {
+    vi.mocked(pipelineService.getSeriesPipeline).mockResolvedValueOnce({
       id: 'pipe-1',
       seriesId: 'series-1',
-      name: 'Test Pipeline',
+      name: 'Manga Pipeline',
       stages: mockStages.map((s) =>
         s.id === 'stage-color' ? { ...s, aiImageTool: 'FlatColor', aiPixelsInFinal: true } : s,
       ) as any,
@@ -515,87 +515,11 @@ describe('SeriesPipelineModal - Bật/Tắt stage (Line 210)', () => {
     );
 
     await screen.findByText('Color');
-    const editButtons = screen.getAllByTitle('Sửa công đoạn');
-    fireEvent.click(editButtons[1]);
-
-    const toolSelect = await screen.findByTestId('stage-ai-image-tool-select');
-    fireEvent.change(toolSelect, { target: { value: 'FlatColor' } });
-    fireEvent.click(screen.getByTestId('stage-ai-pixels-final-checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi|Save changes/i }));
-
-    await waitFor(() => {
-      expect(pipelineService.updateStage).toHaveBeenCalledWith(
-        'series-1',
-        'stage-color',
-        expect.objectContaining({
-          aiImageTool: 'FlatColor',
-          aiPixelsInFinal: true,
-        }),
-      );
-    });
-  });
-
-  it('ẩn công cụ AI sinh ảnh đang tắt khỏi dropdown và gắn nhãn "đang tạm tắt" cho công cụ đã gắn sẵn (TASK-425.41)', async () => {
-    vi.mocked(pipelineService.getSeriesPipeline).mockResolvedValueOnce({
-      id: 'pipe-1',
-      seriesId: 'series-1',
-      name: 'Manga Pipeline',
-      availableAiImageTools: ['TextToImage', 'LineArt'],
-      stages: [
-        {
-          id: 'stage-pencil',
-          name: 'Pencil',
-          slug: 'pencil',
-          stageOrder: 1,
-          isApprovalGate: true,
-          isInitial: true,
-          isTerminal: false,
-          aiImageTool: 'TextToImage',
-        },
-        {
-          id: 'stage-color',
-          name: 'Color',
-          slug: 'color',
-          stageOrder: 2,
-          isApprovalGate: false,
-          isInitial: false,
-          isTerminal: false,
-          aiImageTool: 'FlatColor',
-        },
-      ],
-      transitions: [],
-    });
-
-    render(
-      <SeriesPipelineModal
-        isOpen={true}
-        seriesId='series-1'
-        seriesTitle='Bộ truyện Test'
-        onClose={vi.fn()}
-      />,
-    );
-
-    // Badge trên bước Color đã gắn sẵn FlatColor phải có nhãn "đang tạm tắt"
-    expect(await screen.findByTestId('stage-ai-tool-badge-stage-color')).toHaveTextContent(
-      /đang tạm tắt/i,
-    );
-
-    // Mở sửa bước Pencil (không gắn FlatColor) -> FlatColor bị ẩn khỏi dropdown
-    const editButtons = screen.getAllByTitle('Sửa công đoạn');
-    fireEvent.click(editButtons[0]);
-    const selectOnPencil = (await screen.findByTestId(
-      'stage-ai-image-tool-select',
-    )) as HTMLSelectElement;
-    const pencilOptionValues = Array.from(selectOnPencil.options).map((o) => o.value);
-    expect(pencilOptionValues).toEqual(['None', 'TextToImage', 'LineArt']);
-
-    // Mở sửa bước Color (đang gắn sẵn FlatColor) -> vẫn giữ FlatColor kèm nhãn "đang tạm tắt"
-    fireEvent.click(editButtons[1]);
-    const selectOnColor = (await screen.findByTestId(
-      'stage-ai-image-tool-select',
-    )) as HTMLSelectElement;
-    const flatColorOption = Array.from(selectOnColor.options).find((o) => o.value === 'FlatColor');
-    expect(flatColorOption).toBeDefined();
-    expect(flatColorOption?.textContent).toMatch(/đang tạm tắt/i);
+    expect(screen.queryByTestId('stage-ai-tool-badge-stage-color')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('stage-ai-pixels-badge-stage-color')).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByTitle('Sửa công đoạn')[1]);
+    await screen.findByRole('button', { name: /Lưu thay đổi|Save changes/i });
+    expect(screen.queryByTestId('stage-ai-image-tool-select')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('stage-ai-pixels-final-checkbox')).not.toBeInTheDocument();
   });
 });

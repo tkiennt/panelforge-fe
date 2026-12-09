@@ -1,7 +1,7 @@
 {
   "producerTranslation": {
     "settings": {
-      "title": "Translation settings",
+      "title": "AI and translation",
       "loading": "Loading translation settings",
       "loadError": "Could not load translation settings",
       "reload": "Reload settings",
@@ -11,12 +11,16 @@
         "Ai": "AI translation"
       },
       "context": "Use Bible context",
-      "balloonFit": "Prefer fitting the balloon",
       "conflict": "Settings changed on the server. Reload before saving.",
       "saveError": "Could not save translation settings",
       "saved": "Translation settings saved",
       "save": "Save translation settings",
-      "routeHint": "AI translation uses the Translation route set by Admin (primary and fallback API)."
+      "routeHint": "AI translation uses the Translation route set by Admin (primary and fallback API).",
+      "strategyAiLocked": "AI translation (not opened by Admin)",
+      "routeReady": "The Translation route uses the {name} API.",
+      "route_missing": "Admin has not set an API for the Translation route. This Series can only be translated by hand until Admin sets one.",
+      "route_disabled": "Admin has turned AI translation off. This Series can only be translated by hand until Admin turns it back on.",
+      "routeLockedCurrentAi": "This Series is set to AI translation: Letterers will not get AI suggestions. Switch to manual translation or tell Admin."
     },
     "quota": {
       "title": "Studio translation quota",
@@ -2852,7 +2856,25 @@
     "eraStatusDraft": "Draft – waiting for Artist",
     "eraStatusSubmitted": "Submitted – waiting for Editor lock",
     "eraStatusRework": "Rework required",
-    "eraStatusLocked": "Locked"
+    "eraStatusLocked": "Locked",
+    "followChapterNone": "Chapter default",
+    "pickEraForChapter": "Pick the chapter default era",
+    "confirmChange": "Confirm change",
+    "saveEra": "Save",
+    "confirmChangeTitle": "Confirm design change",
+    "noRevisionsYet": "No eras yet. Use \"New era…\" to add one.",
+    "selectPanelHint": "Select at least 1 Panel to assign",
+    "deselectAll": "Deselect all",
+    "selectAll": "Select all",
+    "pageWord": "Page",
+    "selectEntityFirst": "Select a character above to see its eras.",
+    "followingPanel": "Following Panel",
+    "followingPanelSelect": "Choose the Panel to follow",
+    "noPanelSelectedDefault": "Chapter default",
+    "noPanelSublabel": "No specific Panel",
+    "saveDrawerBtn": "Save",
+    "unsavedDrawerChanges": "Unsaved changes",
+    "syncedDrawerChanges": "Saved"
   },
   "seriesDashboard": {
     "workBoard": "Task board",
@@ -4460,7 +4482,9 @@
     "viewMenu": "View",
     "chapterProgress": "Chapter: {done}/{total} lines · {approved}/{pages} pages approved",
     "jumpToBlock": "Click to jump to the cell",
-    "toolsPickBalloon": "Select a balloon to edit"
+    "toolsPickBalloon": "Select a balloon to edit",
+    "aiNotReady": "AI translation isn't ready: Admin hasn't set an API for the Translation route. Tell your Producer; you can still translate by hand.",
+    "aiProvidersDown": "The AI translation API is failing. Try again in a few minutes; you can still translate by hand."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",

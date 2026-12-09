@@ -184,12 +184,10 @@ export const AdminStudioDetailView: React.FC<{
       <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
         <AdminCard title={t('admin.details.studio.settings')}>
           <dl className='divide-y divide-admin-line/70'>
-            <InfoRow label={t('admin.details.studio.aiStatus')}>
-              {r.aiEnabled ? (
-                <AdminBadge tone='success'>{t('admin.details.studio.aiOn')}</AdminBadge>
-              ) : (
-                <AdminBadge>{t('admin.details.studio.aiOff')}</AdminBadge>
-              )}
+            <InfoRow label={t('admin.details.studio.tokenSource')}>
+              {r.sharedTokenPool
+                ? t('admin.details.studio.tokenSourcePool')
+                : t('admin.details.studio.tokenSourceMonthly')}
             </InfoRow>
             <InfoRow label={t('admin.details.studio.aiProvider')}>{data.aiProvider || '—'}</InfoRow>
             <InfoRow label={t('admin.details.studio.requestsPerMinute')}>

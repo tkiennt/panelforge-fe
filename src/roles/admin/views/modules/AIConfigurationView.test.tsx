@@ -15,7 +15,6 @@ vi.mock('@/services/admin.service', async () => {
     adminService: {
       getWorkspaces: vi.fn(),
       getWorkspaceAiConfig: vi.fn(),
-      updateWorkspaceAiConfig: vi.fn(),
       getAiProviders: vi.fn(),
       createAiProvider: vi.fn(),
       updateAiProvider: vi.fn(),
@@ -108,7 +107,6 @@ describe('AIConfigurationView', () => {
     vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValue({
       id: 'cfg-1',
       workspaceId: 'ws-1',
-      isEnabled: true,
       monthlyTokenQuota: 1000000,
       usedTokensCurrentMonth: 0,
       monthlyImageQuota: 0,
@@ -120,13 +118,12 @@ describe('AIConfigurationView', () => {
     });
   });
 
-  it('Studio không còn chọn API riêng: tab API chỉ có bật/tắt AI và hạn mức ảnh ngày', async () => {
+  it('tab API chỉ có bảng API dùng chung: không còn bật/tắt AI hay hạn mức theo Studio (Kiên 2026-12-09)', async () => {
     renderView();
-    await screen.findByTestId('ai-studio-daily-image-quota');
-    expect(screen.queryByLabelText(/API cho chữ|Text API/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/API cho ảnh|Image API/i)).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: /API AI|AI API/ });
+    expect(screen.queryByTestId('ai-studio-daily-image-quota')).not.toBeInTheDocument();
     expect(
-      screen.queryByLabelText(/API mặc định cho chữ|Default text API/i),
+      screen.queryByRole('button', { name: /Lưu cấu hình|Save configuration/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Nhà cung cấp dịch/i)).not.toBeInTheDocument();
   });
@@ -371,54 +368,6 @@ describe('AIConfigurationView', () => {
     expect(
       screen.queryByText(/Tỷ lệ sử dụng quota AI theo Studio|AI quota usage by Studio/i),
     ).not.toBeInTheDocument();
-  });
-
-  it('cho phép Admin cấu hình hạn mức ảnh AI ngày (dailyImageQuota) và hiển thị cảnh báo 80% (TASK-425.20)', async () => {
-    vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValueOnce({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 100,
-      monthlyImageQuota: 100,
-      usedImagesCurrentMonth: 82,
-      dailyImageQuota: 20,
-      usedImagesToday: 17,
-      imageQuotaWarning: true,
-      routes: [],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-    vi.mocked(adminService.updateWorkspaceAiConfig).mockResolvedValueOnce({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 100,
-      monthlyImageQuota: 100,
-      usedImagesCurrentMonth: 82,
-      dailyImageQuota: 50,
-      usedImagesToday: 17,
-      imageQuotaWarning: true,
-      routes: [],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-
-    renderView();
-
-    const dailyInput = await screen.findByTestId('ai-studio-daily-image-quota');
-    expect((dailyInput as HTMLInputElement).value).toBe('20');
-    expect(screen.getByTestId('ai-summary-daily-images')).toHaveTextContent('17');
-    expect(screen.getByTestId('admin-ai-image-quota-warning')).toBeInTheDocument();
-
-    fireEvent.change(dailyInput, { target: { value: '50' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình|Save configuration/i }));
-
-    await waitFor(() => {
-      expect(adminService.updateWorkspaceAiConfig).toHaveBeenCalledWith(
-        'ws-1',
-        expect.objectContaining({ dailyImageQuota: 50 }),
-      );
-    });
   });
 
   it('tab Tuyến hiện đủ 3 tuyến, chỉ liệt kê API hợp lệ theo loại việc và số lần dùng dự phòng', async () => {

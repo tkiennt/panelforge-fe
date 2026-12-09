@@ -182,41 +182,12 @@ describe('SeriesSettingsView (P10)', () => {
     expect(screen.getByText('Sắp đầy')).toBeInTheDocument();
   });
 
-  it('allows Producer to switch Series aiImageLevel via seriesService.updateSeries (TASK-425.10)', async () => {
-    vi.mocked(seriesService.updateSeries).mockResolvedValue({
-      ...mockSeries,
-      aiImageLevel: 'DraftPerStep',
-    });
-
+  it('AI sinh ảnh tách sang nhánh feature/ai-image: không còn công tắc mức AI ảnh hay chế độ duyệt ảnh AI', async () => {
     renderComponent();
 
-    const aiSwitch = await screen.findByTestId('series-ai-image-switch');
-    fireEvent.click(aiSwitch);
-
-    await waitFor(() => {
-      expect(seriesService.updateSeries).toHaveBeenCalledWith(
-        'ser-1',
-        expect.objectContaining({ aiImageLevel: 'DraftPerStep' }),
-      );
-    });
-  });
-
-  it('allows Producer to switch Series aiReviewMode (HoldForReview | PassWithMark) via seriesService.updateSeries (TASK-425.40)', async () => {
-    vi.mocked(seriesService.updateSeries).mockResolvedValue({
-      ...mockSeries,
-      aiReviewMode: 'PassWithMark',
-    });
-
-    renderComponent();
-
-    const passOpt = await screen.findByTestId('ai-review-mode-PassWithMark');
-    fireEvent.click(passOpt);
-
-    await waitFor(() => {
-      expect(seriesService.updateSeries).toHaveBeenCalledWith(
-        'ser-1',
-        expect.objectContaining({ aiReviewMode: 'PassWithMark' }),
-      );
-    });
+    expect(await screen.findByText('Phác thảo')).toBeInTheDocument();
+    expect(screen.queryByTestId('series-ai-image-switch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-ai-review-mode-group')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-ai-model-pin')).not.toBeInTheDocument();
   });
 });

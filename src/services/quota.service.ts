@@ -9,8 +9,6 @@ export interface QuotaPolicyDto {
   storageQuotaBytes: number;
   monthlyTokenQuota: number;
   monthlyImageQuota: number;
-  /** Studio mới có bật AI sẵn không. */
-  aiEnabledByDefault: boolean;
   /** Ngưỡng "Gần hết" (%) ở màn Tài nguyên, 1..99. */
   warningThresholdPercent: number;
   /** true khi Admin chưa lưu chính sách: đang dùng cấu hình server. */
@@ -26,7 +24,6 @@ export interface UpdateQuotaPolicyRequest {
   storageQuotaBytes: number;
   monthlyTokenQuota: number;
   monthlyImageQuota: number;
-  aiEnabledByDefault: boolean;
   warningThresholdPercent: number;
   monthlyRequestQuota: number;
   requestsPerMinute: number;
@@ -97,7 +94,6 @@ export interface AdminWorkspaceResourceDto {
   seriesCount: number;
   createdAt: string;
   storage: UsageMeter;
-  aiEnabled: boolean;
   aiTokens: UsageMeter | null;
   aiImages: UsageMeter | null;
   /** Đầu tháng UTC kế tiếp, lúc bộ đếm AI về 0. */
@@ -112,6 +108,8 @@ export interface AdminWorkspaceResourceDto {
   translationTokens?: TranslationMeterDto | null;
   translationNextResetAt?: string | null;
   translationProviderUsage?: TranslationProviderUsageDto[] | null;
+  /** true: aiTokens là kho token chung của chủ Studio, không chỉnh được ở từng Studio. */
+  sharedTokenPool?: boolean;
 }
 
 export interface AdminResourceOverviewDto {
@@ -119,7 +117,6 @@ export interface AdminResourceOverviewDto {
   totalStorageUsedBytes: number;
   totalTokensUsedThisMonth: number;
   totalImagesThisMonth: number;
-  aiEnabledStudios: number;
   nearLimitStudios: number;
   exhaustedStudios: number;
   pendingRequests: number;
@@ -133,7 +130,6 @@ export interface UpdateWorkspaceResourcesRequest {
   storageQuotaBytes: number | null;
   monthlyTokenQuota: number | null;
   monthlyImageQuota: number | null;
-  aiEnabled: boolean | null;
   reason: string;
   monthlyRequestQuota?: number | null;
   requestsPerMinute?: number | null;

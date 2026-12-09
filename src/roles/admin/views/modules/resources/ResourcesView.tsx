@@ -126,14 +126,7 @@ export const ResourcesView: React.FC = () => {
         <AdminStat
           label={t('admin.resources.stats.tokensMonth')}
           value={statValue(overview?.totalTokensUsedThisMonth.toLocaleString(locale))}
-          hint={
-            overview
-              ? t('admin.resources.stats.aiEnabledHint', {
-                  enabled: overview.aiEnabledStudios,
-                  total: overview.totalStudios,
-                })
-              : undefined
-          }
+          hint={overview ? t('admin.resources.stats.tokensMonthHint') : undefined}
           icon={<Cpu className='w-5 h-5' />}
         />
         <AdminStat
@@ -228,7 +221,6 @@ export const ResourcesView: React.FC = () => {
                 .flatMap((studio) => {
                   const meter = studio[key];
                   if (
-                    (key !== 'storage' && !studio.aiEnabled) ||
                     !meter ||
                     meter.isUnlimited ||
                     meter.percentUsed == null ||
@@ -350,21 +342,26 @@ export const ResourcesView: React.FC = () => {
                         />
                       </td>
                       <td className={adminTable.td}>
-                        {!s.aiEnabled ? (
-                          <AdminBadge>{t('admin.resources.aiDisabled')}</AdminBadge>
-                        ) : s.aiTokens ? (
-                          <UsageBar
-                            meter={s.aiTokens}
-                            type='AiTokens'
-                            warningPercent={warn}
-                            label={t('admin.resources.allocation.tokensAria', { name: s.name })}
-                          />
+                        {s.aiTokens ? (
+                          <>
+                            <UsageBar
+                              meter={s.aiTokens}
+                              type='AiTokens'
+                              warningPercent={warn}
+                              label={t('admin.resources.allocation.tokensAria', { name: s.name })}
+                            />
+                            {s.sharedTokenPool && (
+                              <div className='mt-1 text-xs text-admin-muted'>
+                                {t('admin.resources.allocation.sharedTokenPool')}
+                              </div>
+                            )}
+                          </>
                         ) : (
                           <span className='text-admin-muted text-sm'>—</span>
                         )}
                       </td>
                       <td className={adminTable.td}>
-                        {s.aiEnabled && s.aiImages ? (
+                        {s.aiImages ? (
                           <UsageBar
                             meter={s.aiImages}
                             type='AiImages'
@@ -376,7 +373,7 @@ export const ResourcesView: React.FC = () => {
                         )}
                       </td>
                       <td className={adminTable.td}>
-                        {s.aiEnabled && s.aiRequests ? (
+                        {s.aiRequests ? (
                           <>
                             <UsageBar
                               meter={s.aiRequests}

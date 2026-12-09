@@ -1,7 +1,7 @@
 {
   "producerTranslation": {
     "settings": {
-      "title": "Cài đặt dịch",
+      "title": "AI và dịch",
       "loading": "Đang tải cấu hình dịch",
       "loadError": "Không tải được cấu hình dịch",
       "reload": "Tải lại cấu hình",
@@ -11,12 +11,16 @@
         "Ai": "Dịch bằng AI"
       },
       "context": "Dùng ngữ cảnh Bible",
-      "balloonFit": "Ưu tiên vừa bóng thoại",
       "conflict": "Cấu hình trên máy chủ đã đổi. Tải lại trước khi lưu.",
       "saveError": "Không lưu được cấu hình dịch",
       "saved": "Đã lưu cấu hình dịch",
       "save": "Lưu cấu hình dịch",
-      "routeHint": "AI dịch đi qua tuyến Dịch do Admin đặt (API chính và dự phòng)."
+      "routeHint": "AI dịch đi qua tuyến Dịch do Admin đặt (API chính và dự phòng).",
+      "strategyAiLocked": "Dịch bằng AI (Admin chưa mở)",
+      "routeReady": "Tuyến Dịch đang dùng API {name}.",
+      "route_missing": "Admin chưa đặt API cho tuyến Dịch. Series chỉ dịch tay được tới khi Admin đặt.",
+      "route_disabled": "Admin đang tắt dịch AI. Series chỉ dịch tay được tới khi Admin bật lại.",
+      "routeLockedCurrentAi": "Series đang để dịch bằng AI: Letterer sẽ không lấy được gợi ý AI. Đổi sang dịch tay hoặc báo Admin."
     },
     "quota": {
       "title": "Quota dịch của Studio",
@@ -2852,7 +2856,25 @@
     "eraStatusDraft": "Nháp – chờ Artist vẽ",
     "eraStatusSubmitted": "Đã nộp – chờ Editor khoá",
     "eraStatusRework": "Vẽ lại",
-    "eraStatusLocked": "Đã khoá"
+    "eraStatusLocked": "Đã khoá",
+    "followChapterNone": "Mặc định theo chương",
+    "pickEraForChapter": "Chọn thời kỳ mặc định cho chương",
+    "confirmChange": "Xác nhận đổi",
+    "saveEra": "Lưu",
+    "confirmChangeTitle": "Xác nhận đổi bản tạo hình",
+    "noRevisionsYet": "Chưa có thời kỳ nào. Bấm \"Thời kỳ mới…\" để tạo.",
+    "selectPanelHint": "Chọn ít nhất 1 Panel để gán",
+    "deselectAll": "Bỏ chọn tất cả",
+    "selectAll": "Chọn tất cả",
+    "pageWord": "Trang",
+    "selectEntityFirst": "Chọn một nhân vật ở trên để xem các thời kỳ.",
+    "followingPanel": "Kéo theo Panel",
+    "followingPanelSelect": "Chọn Panel đang theo dõi",
+    "noPanelSelectedDefault": "Mặc định theo chương",
+    "noPanelSublabel": "Không chọn Panel riêng",
+    "saveDrawerBtn": "Lưu",
+    "unsavedDrawerChanges": "Có thay đổi chưa lưu",
+    "syncedDrawerChanges": "Đã lưu"
   },
   "seriesDashboard": {
     "workBoard": "Bảng việc",
@@ -4460,7 +4482,9 @@
     "viewMenu": "Hiển thị",
     "chapterProgress": "Chương: {done}/{total} câu · {approved}/{pages} trang duyệt",
     "jumpToBlock": "Bấm để tới ô cần xử lý",
-    "toolsPickBalloon": "Chọn một bóng để chỉnh"
+    "toolsPickBalloon": "Chọn một bóng để chỉnh",
+    "aiNotReady": "Dịch AI chưa sẵn sàng: Admin chưa đặt API cho tuyến Dịch. Báo Producer; bạn vẫn dịch tay được.",
+    "aiProvidersDown": "API dịch AI đang lỗi, thử lại sau ít phút. Bạn vẫn dịch tay được."
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",
