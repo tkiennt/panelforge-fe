@@ -392,19 +392,17 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     renderView({ workspaceRole: 'WRITER' });
     await user.click(await screen.findByTestId('rail-characters-btn'));
     const drawer = await screen.findByTestId('script-right-bible-panel');
-    fireEvent.change(within(drawer).getByRole('combobox'), {
-      target: { value: '__new-era__' },
-    });
+    await user.click(within(drawer).getByTestId('chapter-cast-entity-char-1'));
+    await user.click(within(drawer).getByRole('button', { name: /Thời kỳ mới/ }));
     await user.type(within(drawer).getByLabelText(/Tên thời kỳ/), 'Thiếu niên');
-    await user.type(within(drawer).getByLabelText('Tuổi'), '15');
     await user.type(within(drawer).getByLabelText('Ghi chú cho Artist'), 'Áo khoác ngắn');
     await user.click(within(drawer).getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() =>
       expect(bibleService.createVariant).toHaveBeenCalledWith('se-1', 'char-1', {
         stageName: 'Thiếu niên',
-        age: '15',
         artistNotes: 'Áo khoác ngắn',
+        description: 'Áo khoác ngắn',
         chapterId: 'chap-1',
         bindTo: 'chapter',
       }),
@@ -455,9 +453,8 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     await user.click(await screen.findByRole('button', { name: 'Đặt theo Panel' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('checkbox'));
-    const [entitySelect, revisionSelect] = within(dialog).getAllByRole('combobox');
-    fireEvent.change(entitySelect, { target: { value: 'char-1' } });
-    fireEvent.change(revisionSelect, { target: { value: '__new-era__' } });
+    await user.click(within(dialog).getByRole('radio', { name: 'Akira' }));
+    await user.click(within(dialog).getByRole('button', { name: /Thời kỳ mới/ }));
     await user.type(within(dialog).getByLabelText(/Tên thời kỳ/), 'Thiếu niên');
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
@@ -468,9 +465,11 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         bindTo: 'panel',
       }),
     );
-    await waitFor(() =>
-      expect(document.querySelector('[data-label*="Akira · Thiếu niên"]')).toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      const panelNode = document.querySelector('[data-cast-revisions*="Thiếu niên"]');
+      expect(panelNode).toBeInTheDocument();
+    });
+    expect(document.querySelector('[data-label*="Akira · Thiếu niên"]')).not.toBeInTheDocument();
     expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
   });
 

@@ -291,4 +291,29 @@ describe('ScriptLineBlockNode — gõ kịch bản kiểu WriterSolo', () => {
     }
     expect(els(editor)).toEqual(['page', 'panel', 'panel']);
   });
+
+  it('hiển thị ghi chú thời kỳ kế bên tên nhân vật trong Panel, không gắn vào tiêu đề Panel', () => {
+    const editor = createEditor([
+      line('page'),
+      {
+        type: 'scriptLine',
+        attrs: {
+          el: 'panel',
+          refId: null,
+          castRevisions: [{ entryName: 'Goku', variantLabel: 'Lúc nhỏ', versionNumber: 1 }],
+        },
+      },
+      line('character', 'GOKU:'),
+      line('dialogue', 'Tui là Goku trẻ'),
+    ]);
+
+    const panelEl = editor.view.dom.querySelector('.gn-panel');
+    expect(panelEl?.getAttribute('data-label')).not.toContain('Goku');
+    expect(panelEl?.getAttribute('data-label')).not.toContain('Lúc nhỏ');
+
+    const charEl = editor.view.dom.querySelector('.gn-character');
+    expect(charEl?.getAttribute('data-era')).toBe('Lúc nhỏ');
+    const eraWidget = charEl?.querySelector('.gn-char-era');
+    expect(eraWidget?.textContent).toBe(' (Lúc nhỏ)');
+  });
 });

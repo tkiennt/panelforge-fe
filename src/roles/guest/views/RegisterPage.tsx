@@ -135,12 +135,6 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     if (response.user) {
       localStorage.setItem('user', JSON.stringify(response.user));
     }
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-    }
-    if (response.refreshToken) {
-      localStorage.setItem('refreshToken', response.refreshToken);
-    }
 
     if (redirectTarget) {
       navigate(redirectTarget);

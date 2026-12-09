@@ -878,13 +878,6 @@ function AppContent() {
     localStorage.setItem('userRole', role);
     localStorage.setItem('pf_has_session', 'true');
 
-    if (authResponse?.token) {
-      localStorage.setItem('token', authResponse.token);
-    }
-    if (authResponse?.refreshToken) {
-      localStorage.setItem('refreshToken', authResponse.refreshToken);
-    }
-
     const displayName =
       authResponse?.user?.fullName ||
       authResponse?.user?.name ||

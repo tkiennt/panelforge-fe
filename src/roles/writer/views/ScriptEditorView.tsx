@@ -385,6 +385,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const [drawerRefreshTick, setDrawerRefreshTick] = useState(0);
   const [workingCopySyncTick, setWorkingCopySyncTick] = useState(0);
   const flowDirtyRef = useRef(false);
+  const [hasFlowDirty, setHasFlowDirty] = useState(false);
   const reloadInFlightRef = useRef<{ chapterId: string; promise: Promise<void> } | null>(null);
   const [hasUnpushedChanges, setHasUnpushedChanges] = useState(false);
   const [expectedRevisionId, setExpectedRevisionId] = useState<string | null>(null);
@@ -607,6 +608,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     [openConsistencyFindings],
   );
   const [isPanelStageModalOpen, setIsPanelStageModalOpen] = useState(false);
+  const [cursorPanel, setCursorPanel] = useState<{
+    pageNumber: number;
+    panelNumber: number;
+  } | null>(null);
   const [activePanelJump, setActivePanelJump] = useState<{
     pageNumber?: number | null;
     panelNumber?: number | null;
@@ -2885,7 +2890,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             </>
           }
           action={
-            <div className='mt-1.5 flex items-center gap-2'>
+            <div className='flex items-center gap-2'>
               <Button
                 size='sm'
                 variant='primary'
@@ -3157,6 +3162,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onToggleCommentsSidePanel={() => toggleRightDrawer('comments')}
               activeLineId={activeCommentLineId}
               activePanel={activePanelJump}
+              onCursorPanelChange={setCursorPanel}
               allBibleEntries={allBibleEntries}
               onRewriteLineId={
                 canEditScript && !isChapterLocked ? handleRewriteLineById : undefined
@@ -3233,6 +3239,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               syncRevision={workingCopySyncTick}
               onDirtyChange={(dirty) => {
                 flowDirtyRef.current = dirty;
+                setHasFlowDirty(dirty);
               }}
               onContentChange={scheduleAutosave}
               autosaveStatusNode={
@@ -3321,6 +3328,27 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onPreviewChapterRevision={handlePreviewChapterRevision}
               onOpenPanelStage={() => setIsPanelStageModalOpen(true)}
               onCreateChapterEra={handleCreateChapterEra}
+              panelTargets={panelStageTargets}
+              activePanel={cursorPanel}
+              currentPanelStages={currentPanelStages}
+              onChangePanelRevision={(panelKey, entryId, revId) =>
+                handleApplyPanelStage([panelKey], entryId, revId)
+              }
+              onCreatePanelEra={async (panelKey, entryId, values) => {
+                const revision = await handleCreatePanelEra(entryId, values);
+                const entityName =
+                  chapterCast?.entities?.find((e) => e.bibleEntryId === entryId)?.name ?? '';
+                handleApplyPanelStage([panelKey], entryId, revision.id, {
+                  bibleEntryId: entryId,
+                  revisionId: revision.id,
+                  entryName: entityName,
+                  variantLabel: revision.stageName ?? values.stageName,
+                  versionNumber: revision.versionNumber,
+                  status: revision.reviewStatus ?? 'Draft',
+                });
+              }}
+              hasUnsavedChanges={hasFlowDirty || Object.keys(panelStageOverrides).length > 0}
+              onSaveChanges={triggerManualSave}
             />
           </aside>
         )}

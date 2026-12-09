@@ -1117,7 +1117,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
         expect(reviewSpy).toHaveBeenCalledWith('series-123', 'sug-accept-2', 'accept', {});
       });
       expect(descInput.value).toBe('Nhân vật áo đen xuất hiện dưới mưa.');
-      expect(subtitleInput.value).toBe('Thủ lĩnh ám sát');
+      expect(stageInput.value).toBe('Lúc nhỏ');
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
     });
   });
