@@ -880,7 +880,8 @@
     "perMinuteLimit": "Up to {count} requests/minute",
     "perMinuteUnlimited": "No per-minute limit",
     "aiRequestShort": "AI requests:",
-    "monthlyRequests": "Monthly requests"
+    "monthlyRequests": "Monthly requests",
+    "sharedTokenPool": "Shared token pool"
   },
   "notifications": {
     "assignmentReady": "Your turn"
@@ -2156,31 +2157,30 @@
     "back": "Back to studios",
     "eyebrow": "Resource pool",
     "title": "Studio resources",
-    "subtitle": "Storage and AI tokens you bought, split between the studios you own. Tokens are a one-time purchase: buy more when they run out.",
+    "subtitle": "Storage you split between your studios, and AI tokens all your studios share. Tokens are a one-time purchase: buy more when they run out.",
     "buyMore": "Buy more",
     "legacyTitle": "No resource pool yet",
     "legacyDesc": "Your studios use limits the administrator set for each one. Buy resources to start splitting them yourself.",
     "storageTitle": "Storage",
     "tokensTitle": "AI tokens",
-    "tokensNote": "One-time tokens, not reset every month.",
+    "tokensNote": "All your studios share this token pool. One-time tokens, not reset every month.",
     "remaining": "Left to allocate",
     "total": "Bought",
     "allocated": "Allocated to studios",
-    "studiosTitle": "Split per studio",
+    "studiosTitle": "Split storage per studio",
     "noStudios": "You haven't created a studio yet. Resources are allocated when you create one.",
     "usedLine": "Using {storage} · {tokens}",
-    "unlimited": "Created before the pool existed, currently unlimited. Save a limit to bring it into the pool.",
+    "unlimited": "Created before the pool existed, currently unlimited storage. Save a limit to bring it into the pool.",
     "maxHint": "Up to {value}",
-    "save": "Save allocation",
+    "save": "Save storage",
     "gb": "{value} GB",
     "millionTokens": "{value}M tokens",
     "create": {
       "legend": "Resources for this studio",
-      "poolLeft": "Your pool has {storage} GB and {tokens}M tokens left to allocate.",
+      "poolLeft": "Your pool has {storage} GB left to allocate. AI tokens are not split: all your studios share the {tokens}M tokens left.",
       "storageGb": "Storage (GB)",
-      "tokenMillions": "AI tokens (millions)",
       "shortageTitle": "Not enough resources",
-      "shortageDesc": "Lower the allocation, take some back from another studio, or buy more storage and tokens.",
+      "shortageDesc": "Lower the storage share, take some back from another studio, or buy more storage.",
       "reallocate": "Reallocate resources",
       "limitTitle": "Studio limit reached",
       "limitDesc": "Your current plan allows up to {max} Studios. Move to a higher open Studio plan to create more.",
@@ -2211,7 +2211,9 @@
       "tokens": "+{amount} script AI tokens",
       "buy": "Buy with Wallet",
       "done": "Bought {name} ({total}); your pool has been topped up."
-    }
+    },
+    "tokensRemaining": "Left",
+    "tokensUsed": "Used"
   },
   "letterer": {
     "overview": {

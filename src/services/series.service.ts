@@ -8,7 +8,6 @@ import type { TranslationStrategy } from './chapter-edition.service';
 export interface SeriesTranslationSettings {
   strategy: TranslationStrategy;
   useBibleContext: boolean;
-  enforceBalloonFit: boolean;
 }
 
 export interface SeriesTranslationConfigDto {

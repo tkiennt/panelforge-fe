@@ -280,7 +280,6 @@
       "getAiUsageRecordsFailed": "Failed to load AI usage records.",
       "exportAiUsageFailed": "Failed to export AI Usage CSV.",
       "getWorkspaceAiConfigFailed": "Failed to load Workspace AI configuration.",
-      "updateWorkspaceAiConfigFailed": "Failed to save Workspace AI configuration.",
       "getAiProvidersFailed": "Failed to load AI API providers.",
       "createAiProviderFailed": "Failed to add AI API provider.",
       "updateAiProviderFailed": "Failed to update AI API provider.",

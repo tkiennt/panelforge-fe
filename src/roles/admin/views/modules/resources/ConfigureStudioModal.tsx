@@ -34,7 +34,8 @@ export const ConfigureStudioModal: React.FC<{
   const [translationTokens, setTranslationTokens] = useState(
     studio.translationTokens?.quota?.toString() ?? '',
   );
-  const [aiEnabled, setAiEnabled] = useState(studio.aiEnabled);
+  // D12 sửa 2026-12-09: Studio của chủ có kho dùng chung token của kho; Admin không đặt token riêng
+  const sharedPool = studio.sharedTokenPool === true;
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -60,7 +61,7 @@ export const ConfigureStudioModal: React.FC<{
     if (translationTokens.trim() && !Number.isSafeInteger(translationTokenNum))
       next.translationTokens = t('admin.resources.validation.nonNegativeInt');
     if (storageBytes === null) next.storage = t('admin.resources.validation.nonNegative');
-    if (tokenNum === null || !Number.isInteger(tokenNum))
+    if (!sharedPool && (tokenNum === null || !Number.isInteger(tokenNum)))
       next.tokens = t('admin.resources.validation.nonNegativeInt');
     if (imageNum === null || !Number.isInteger(imageNum))
       next.images = t('admin.resources.validation.nonNegativeInt');
@@ -77,7 +78,7 @@ export const ConfigureStudioModal: React.FC<{
     try {
       await quotaService.updateResources(studio.workspaceId, {
         storageQuotaBytes: storageBytes!,
-        monthlyTokenQuota: tokenNum!,
+        monthlyTokenQuota: sharedPool ? null : tokenNum!,
         monthlyImageQuota: imageNum!,
         monthlyRequestQuota: requestNum!,
         requestsPerMinute: perMinuteNum!,
@@ -85,7 +86,6 @@ export const ConfigureStudioModal: React.FC<{
           monthlyTranslationCharacterQuota: translationCharacterNum,
         }),
         ...(translationTokenNum !== null && { monthlyTranslationTokenQuota: translationTokenNum }),
-        aiEnabled,
         reason: reason.trim(),
       });
       onSaved();
@@ -167,26 +167,20 @@ export const ConfigureStudioModal: React.FC<{
 
         <fieldset className='grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-admin-line'>
           <legend className='sr-only'>{t('admin.resources.configure.aiLegend')}</legend>
-          <label className='sm:col-span-2 flex items-center gap-2 text-sm font-semibold text-admin-ink pt-3'>
-            <input
-              type='checkbox'
-              checked={aiEnabled}
-              onChange={(e) => setAiEnabled(e.target.checked)}
-              className='w-4 h-4'
-            />
-            {t('admin.resources.configure.aiEnabled')}
-          </label>
           <AdminField
             label={t('admin.resources.configure.tokenQuota')}
             htmlFor='rq-tokens'
             required
             error={errors.tokens}
-            hint={current(
-              unlimitedOr(studio.aiTokens?.quota ?? 0, (n) => n.toLocaleString(locale)),
-            )}
+            hint={
+              sharedPool
+                ? t('admin.resources.configure.sharedTokenPool')
+                : current(unlimitedOr(studio.aiTokens?.quota ?? 0, (n) => n.toLocaleString(locale)))
+            }
           >
             <input
               id='rq-tokens'
+              disabled={sharedPool}
               type='number'
               min='0'
               step='1000'

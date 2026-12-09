@@ -206,7 +206,6 @@ describe('studioOverview.ts', () => {
           percentUsed: 85,
         },
         aiTokens: null,
-        aiEnabled: null,
         images: null,
       };
 
@@ -321,7 +320,6 @@ describe('studioOverview.ts', () => {
           percentUsed: 80, // Làm tròn là 80 nhưng ratio = 0.796 < 0.8
         },
         aiTokens: null,
-        aiEnabled: null,
         images: null,
       };
 

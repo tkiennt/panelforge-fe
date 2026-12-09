@@ -104,7 +104,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const originalLang = (series?.originalLanguage || 'vi').toLowerCase();
   const releaseLangs = (series?.releaseLanguages || []).map((l) => l.toLowerCase());
   const languagesQuery = useContentLanguages();
-  const otherLanguages = (languagesQuery.data ?? []).filter((l) => !l.isOriginal && l.code !== originalLang);
+  const otherLanguages = (languagesQuery.data ?? []).filter(
+    (l) => !l.isOriginal && l.code !== originalLang,
+  );
   const languageName = (code: string) =>
     languagesQuery.data?.find((l) => l.code === code)?.nativeName ?? code.toUpperCase();
   // Mutation to update release languages (BR-34)
@@ -143,11 +145,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     updateLanguagesMutation.mutate(updated, {
       onSuccess: () => {
         if (isCurrentlySelected) {
-          showToast(
-            t('producer.seriesSettings.langRemovedToast', { lang: name }),
-            undefined,
-            { tone: 'neutral' },
-          );
+          showToast(t('producer.seriesSettings.langRemovedToast', { lang: name }), undefined, {
+            tone: 'neutral',
+          });
         } else {
           showToast(t('producer.seriesSettings.langAddedToast', { lang: name }), undefined, {
             tone: 'success',
@@ -445,7 +445,11 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               </Panel>
             </div>
 
-            <SeriesTranslationSettingsPanel key={seriesId} seriesId={seriesId} />
+            <SeriesTranslationSettingsPanel
+              key={seriesId}
+              seriesId={seriesId}
+              workspaceId={workspaceId}
+            />
 
             <div id={TRANSLATION_QUOTA_ANCHOR} className='scroll-mt-4'>
               <ProducerTranslationQuota workspaceId={workspaceId} />

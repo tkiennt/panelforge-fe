@@ -580,7 +580,6 @@
     "save": "Save",
     "cancel": "Cancel",
     "unlimited": "Unlimited",
-    "aiDisabled": "AI disabled",
     "tabsAria": "Resource sections",
     "tabs": {
       "allocation": "Studio allocation",
@@ -592,10 +591,10 @@
       "storageUsed": "Storage used",
       "storageHint": "Actual stored bytes across all Studios",
       "tokensMonth": "AI tokens this month",
-      "aiEnabledHint": "{enabled}/{total} Studios with AI enabled",
       "attention": "Studios needing attention",
       "attentionHint": "{near} near limit · {exhausted} exhausted",
-      "pendingRequests": "Pending requests"
+      "pendingRequests": "Pending requests",
+      "tokensMonthHint": "Shared token pools are not counted per month"
     },
     "health": {
       "Ok": "Normal",
@@ -640,7 +639,8 @@
       "empty": "No Studios yet.",
       "noResults": "No Studios match the filters.",
       "clearFilters": "Clear filters",
-      "openDetail": "View studio {name}"
+      "openDetail": "View studio {name}",
+      "sharedTokenPool": "Owner's shared pool"
     },
     "configure": {
       "title": "Configure resource allocation",
@@ -651,14 +651,14 @@
       "storageQuota": "Storage Quota (GB)",
       "storageUsed": "In use: {used}",
       "belowUsageWarning": "The new quota is below current usage. Existing files are kept, but the Studio cannot store new data until it cleans up or the quota is raised.",
-      "aiEnabled": "Enable AI for this Studio",
       "tokenQuota": "AI tokens / month",
       "imageQuota": "AI images / month",
       "requestQuota": "AI requests / month",
       "requestsPerMinute": "AI requests / minute",
       "reason": "Adjustment reason",
       "reasonHint": "Recorded in the Audit Log with the old and new values.",
-      "saved": "Updated resources of {name}."
+      "saved": "Updated resources of {name}.",
+      "sharedTokenPool": "This Studio shares its owner's token pool. The owner buys more tokens to increase it."
     },
     "policy": {
       "title": "Default resource policy",
@@ -671,7 +671,6 @@
       "perMinute": "AI requests / minute",
       "warn": "Warning threshold (%)",
       "warnHint": "Studios at this level are flagged \"Near limit\".",
-      "aiEnabled": "Enable AI for new Studios",
       "resetNote": "AI Quota resets on the 1st of every month (UTC). Storage Quota does not reset.",
       "discard": "Discard",
       "updatedAt": "Last updated {time} by {name}",
@@ -852,9 +851,6 @@
         "reset": "Quota resets"
       },
       "settings": "Settings",
-      "aiStatus": "AI",
-      "aiOn": "On",
-      "aiOff": "Off",
       "aiProvider": "AI provider",
       "aiReset": "AI counters reset at",
       "sessionLifetime": "Session lifetime",
@@ -878,7 +874,10 @@
       "requests": "Recent quota requests",
       "noRequests": "This studio has not sent any request.",
       "aiRequests": "AI requests / month",
-      "requestsPerMinute": "Max AI requests per minute"
+      "requestsPerMinute": "Max AI requests per minute",
+      "tokenSource": "AI token source",
+      "tokenSourcePool": "Owner's shared token pool",
+      "tokenSourceMonthly": "Own monthly limit"
     }
   },
   "health": {

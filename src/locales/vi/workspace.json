@@ -880,7 +880,8 @@
     "perMinuteLimit": "Tối đa {count} lượt/phút",
     "perMinuteUnlimited": "Không giới hạn lượt/phút",
     "aiRequestShort": "Lượt AI:",
-    "monthlyRequests": "Lượt gọi theo tháng"
+    "monthlyRequests": "Lượt gọi theo tháng",
+    "sharedTokenPool": "Kho token chung"
   },
   "notifications": {
     "assignmentReady": "Đến lượt bạn"
@@ -2156,31 +2157,30 @@
     "back": "Về danh sách Studio",
     "eyebrow": "Kho tài nguyên",
     "title": "Tài nguyên Studio",
-    "subtitle": "Dung lượng lưu trữ và token AI bạn đã mua, chia cho từng Studio bạn sở hữu. Token mua một lần, dùng hết thì mua thêm.",
+    "subtitle": "Dung lượng lưu trữ bạn chia cho từng Studio, và token AI mọi Studio của bạn dùng chung. Token mua một lần, dùng hết thì mua thêm.",
     "buyMore": "Mua thêm",
     "legacyTitle": "Chưa có kho tài nguyên",
     "legacyDesc": "Các Studio hiện dùng hạn mức do Administrator đặt riêng. Mua thêm tài nguyên để bắt đầu tự chia cho từng Studio.",
     "storageTitle": "Dung lượng lưu trữ",
     "tokensTitle": "Token AI",
-    "tokensNote": "Token mua một lần, không reset theo tháng.",
+    "tokensNote": "Mọi Studio của bạn dùng chung kho token này. Token mua một lần, không reset theo tháng.",
     "remaining": "Còn lại để chia",
     "total": "Đã mua",
     "allocated": "Đã chia cho Studio",
-    "studiosTitle": "Chia cho từng Studio",
+    "studiosTitle": "Chia dung lượng cho từng Studio",
     "noStudios": "Bạn chưa tạo Studio nào. Tài nguyên sẽ được chia khi tạo Studio mới.",
     "usedLine": "Đang dùng {storage} · {tokens}",
-    "unlimited": "Studio tạo trước khi có kho, đang không giới hạn. Lưu một mức để đưa vào kho.",
+    "unlimited": "Studio tạo trước khi có kho, đang không giới hạn dung lượng. Lưu một mức để đưa vào kho.",
     "maxHint": "Tối đa {value}",
-    "save": "Lưu phần chia",
+    "save": "Lưu dung lượng",
     "gb": "{value} GB",
     "millionTokens": "{value} triệu token",
     "create": {
       "legend": "Tài nguyên cho Studio này",
-      "poolLeft": "Kho còn {storage} GB và {tokens} triệu token để chia.",
+      "poolLeft": "Kho còn {storage} GB để chia. Token AI không chia: mọi Studio của bạn dùng chung {tokens} triệu token còn lại.",
       "storageGb": "Dung lượng (GB)",
-      "tokenMillions": "Token AI (triệu)",
       "shortageTitle": "Thiếu tài nguyên",
-      "shortageDesc": "Giảm phần chia, thu bớt từ Studio khác hoặc mua thêm dung lượng và token.",
+      "shortageDesc": "Giảm dung lượng chia, thu bớt từ Studio khác hoặc mua thêm dung lượng.",
       "reallocate": "Chia lại tài nguyên",
       "limitTitle": "Đã tạo đủ số Studio của gói",
       "limitDesc": "Gói hiện tại cho tạo tối đa {max} Studio. Nâng lên gói mở Studio cao hơn để tạo thêm.",
@@ -2211,7 +2211,9 @@
       "tokens": "+{amount} token AI kịch bản",
       "buy": "Mua bằng Ví",
       "done": "Đã mua {name} ({total}), kho đã được cộng."
-    }
+    },
+    "tokensRemaining": "Còn lại",
+    "tokensUsed": "Đã dùng"
   },
   "letterer": {
     "overview": {

@@ -14,13 +14,11 @@ vi.mock('@/services/adminDetail.service', () => ({
 }));
 vi.mock('@/services/admin.service', () => ({
   adminService: {
-    getWorkspaceSessionPolicy: vi
-      .fn()
-      .mockResolvedValue({
-        sessionLifetimeMinutes: 60,
-        idleTimeoutMinutes: 20,
-        maxConcurrentSessions: 2,
-      }),
+    getWorkspaceSessionPolicy: vi.fn().mockResolvedValue({
+      sessionLifetimeMinutes: 60,
+      idleTimeoutMinutes: 20,
+      maxConcurrentSessions: 2,
+    }),
     getAuditLogs: vi.fn().mockResolvedValue({ items: [], totalCount: 0 }),
     getEmailHealth: vi.fn().mockResolvedValue({ status: 'OK' }),
     fetchSystemStats: vi.fn().mockResolvedValue({
@@ -41,7 +39,6 @@ vi.mock('@/services/quota.service', async (importOriginal) => ({
       totalStorageUsedBytes: 0,
       totalTokensUsedThisMonth: 0,
       totalImagesThisMonth: 0,
-      aiEnabledStudios: 1,
       nearLimitStudios: 0,
       exhaustedStudios: 0,
       pendingRequests: 2,
