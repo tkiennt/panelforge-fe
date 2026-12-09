@@ -1132,7 +1132,7 @@
       "manifestOutdatedRemoved": "Đã gỡ",
       "manifestOutdatedRemovedVersion": "Đã gỡ ({version})",
       "firstStageOnlyLabel": "Chỉ giao công đoạn đầu",
-      "firstStageOnlyHint": "Bây giờ chỉ giao {stage}. Người và hạn của các công đoạn sau vẫn lưu trong kế hoạch chương. Studio bật tự giao công đoạn kế tiếp thì đến lượt sẽ giao theo kế hoạch này; nếu không, lưới giao việc lấy kế hoạch này làm gợi ý.",
+      "firstStageOnlyHint": "Bây giờ chỉ giao {stage}. Các công đoạn sau vẫn lưu trong kế hoạch chương.",
       "split": {
         "title": "Chia việc sản xuất",
         "mode": {
@@ -1161,6 +1161,7 @@
         "noOne": "Chưa giao",
         "personSummary": "{name}: {pages} trang, {cells} ô mới, đang có {open} việc mở",
         "noStages": "Pipeline của Series chưa có công đoạn Artist hoặc Letterer đang bật.",
+        "requiredBadge": "Bắt buộc",
         "saveAsSeriesDefault": "Lưu \"{mode}\" làm cách chia mặc định của Series",
         "saveDefaultHint": "Lần sau mở Gate 1 ở Series này, cách chia này được chọn sẵn."
       }
