@@ -213,7 +213,7 @@ describe('LettererScriptTab (L07)', () => {
     renderScriptTab();
 
     await waitFor(() => {
-      expect(screen.getByText('✓ đã đặt trên trang')).toBeInTheDocument();
+      expect(screen.getByText('đã đặt trên trang')).toBeInTheDocument();
       expect(screen.getByText('chưa đặt')).toBeInTheDocument();
     });
   });

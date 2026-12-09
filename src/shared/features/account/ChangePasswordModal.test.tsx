@@ -30,7 +30,7 @@ describe('ChangePasswordModal Component', () => {
       <ChangePasswordModal isOpen={true} onClose={mockOnClose} twoFactorEnabled={false} />,
     );
 
-    expect(screen.getByText('Change Password')).toBeInTheDocument();
+    expect(screen.getByText('Change password')).toBeInTheDocument();
     expect(screen.getByText('Current Password')).toBeInTheDocument();
     expect(screen.getByText('New Password')).toBeInTheDocument();
     expect(screen.getByText('Confirm New Password')).toBeInTheDocument();
@@ -53,9 +53,7 @@ describe('ChangePasswordModal Component', () => {
     );
 
     expect(
-      screen.getByText(
-        '2FA is enabled. Enter the 6-digit Authenticator code.',
-      ),
+      screen.getByText('2FA is enabled. Enter the 6-digit Authenticator code.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Authenticator Code (6 digits)')).toBeInTheDocument();
   });

@@ -590,7 +590,7 @@ describe('PageReviewChangeRequests', () => {
 
     // 4. Cần làm rõ: bắt buộc câu hỏi
     fireEvent.click(within(findingCard).getByText('Cần làm rõ'));
-    expect(within(findingCard).getByText('Nội dung cần làm rõ / câu hỏi')).toBeInTheDocument();
+    expect(within(findingCard).getByText('Nội dung cần làm rõ')).toBeInTheDocument();
 
     const textareaClarify = within(findingCard).getByRole('textbox');
     const submitClarifyBtn = within(findingCard).getByRole('button', { name: 'Cần làm rõ' });

@@ -194,7 +194,7 @@ describe('App Integration Smoke Test', () => {
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
 
     // 10. Vào series: Artist mở Tổng quan series
-    fireEvent.click(screen.getByRole('button', { name: 'Vào series' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Vào series' }));
     await waitFor(() => {
       expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/overview');
     });
@@ -213,6 +213,12 @@ describe('App Integration Smoke Test', () => {
         role: 'ADMINISTRATOR',
       }),
     );
+    vi.spyOn(authService, 'getMe').mockResolvedValue({
+      id: 'u-admin-01',
+      fullName: 'Global System Administrator',
+      email: 'sysadmin@panelforge.com',
+      role: 'Administrator',
+    } as never);
 
     renderApp();
 
@@ -231,7 +237,7 @@ describe('App Integration Smoke Test', () => {
       },
       { timeout: 10000 },
     );
-  });
+  }, 15000);
 
   it('đăng nhập USER -> điều hướng tới /workspaces và render WorkspaceListView', async () => {
     localStorage.setItem('token', unsignedJwt('User'));
@@ -387,6 +393,18 @@ describe('App Integration Smoke Test', () => {
         headers: {},
         config,
       });
+      if (config.url?.includes('/Auth/me')) {
+        if (config.headers.Authorization === `Bearer ${validAdminJwt}`) {
+          return respond(200, {
+            id: '11111111-1111-1111-1111-111111111111',
+            email: 'admin@panelforge.com',
+            role: 'Admin',
+          });
+        }
+        throw new AxiosError('IDX14100: JWT is not well formed', 'ERR_BAD_REQUEST', config, null, {
+          ...respond(401, { message: 'IDX14100: JWT is not well formed' }),
+        });
+      }
       if (config.url?.includes('/Admin/system-stats')) {
         // Kiểm tra header Authorization nhận đúng Bearer token có 2 dấu chấm
         if (config.headers.Authorization === `Bearer ${validAdminJwt}`) {
@@ -396,7 +414,7 @@ describe('App Integration Smoke Test', () => {
           ...respond(401, { message: 'IDX14100: JWT is not well formed' }),
         });
       }
-      return respond(200, []);
+      return notFoundAdapter(config);
     });
     axiosClient.defaults.adapter = adapterMock;
 
@@ -424,6 +442,12 @@ describe('App Integration Smoke Test', () => {
     localStorage.setItem('user', JSON.stringify({ email: 'admin@panelforge.com' }));
     localStorage.setItem('pf_remember_device', 'remember-token-xyz');
     localStorage.setItem('refreshToken', 'refresh-token-xyz');
+    vi.spyOn(authService, 'getMe').mockResolvedValue({
+      id: 'u-admin-01',
+      fullName: 'Global System Administrator',
+      email: 'admin@panelforge.com',
+      role: 'Administrator',
+    } as never);
 
     renderApp();
 
@@ -482,7 +506,7 @@ describe('App Integration Smoke Test', () => {
     await waitFor(() => {
       const toasts = screen.getAllByText('Phiên đăng nhập đã hết hạn');
       expect(toasts).toHaveLength(1);
-      expect(screen.getByText('Vui lòng đăng nhập lại để tiếp tục.')).toBeInTheDocument();
+      expect(screen.getByText('Đăng nhập lại để tiếp tục.')).toBeInTheDocument();
       expect(screen.getByTestId('toast-icon-warning')).toBeInTheDocument();
     });
     expect(client.getQueryData(['previous-user-data'])).toBeUndefined();

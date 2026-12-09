@@ -102,7 +102,7 @@ describe('personal series work', () => {
   });
 
   it.each([
-    ['vi', 'Biên kịch', 'Họa sĩ', 'Thoại & chữ'],
+    ['vi', 'Biên kịch', 'Hoạ sĩ', 'Thoại & chữ'],
     ['en', 'Writer', 'Artist', 'Letterer'],
   ] as const)('localizes all three contributor roles in %s', (lang, writer, artist, letterer) => {
     expect(workRoleLabel('WRITER', lang)).toBe(writer);

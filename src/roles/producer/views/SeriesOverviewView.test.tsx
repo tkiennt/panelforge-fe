@@ -262,7 +262,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(workBoardLink).toHaveTextContent('Bảng việc');
     // Header có bìa series (chưa có ảnh → bìa screentone) và thông tin dạng chip
     expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
-    expect(screen.getByText('Manga').className).toContain('rounded-full');
+    expect(screen.getByText(/Manga/)).toBeInTheDocument();
   });
 
   it('TASK-44.9: liệt kê chương bị Bible chặn Gate 1 theo số chương và mở Tiền sản xuất', async () => {

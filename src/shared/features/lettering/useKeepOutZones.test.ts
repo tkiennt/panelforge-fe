@@ -161,7 +161,7 @@ describe('useKeepOutZones (GET/PUT /api/pages/{pageId}/keep-out-zones)', () => {
     expect(result.current.zones[0].label).toBe('Cũ');
     expect(result.current.conflictMessage).toContain('Tải lại');
     expect(toast.error).toHaveBeenCalledWith(
-      expect.stringContaining('tải lại'),
+      expect.stringContaining('Tải lại'),
       expect.stringContaining('Tải lại'),
     );
 

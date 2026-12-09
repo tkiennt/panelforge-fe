@@ -39,7 +39,7 @@ describe('SeriesCrewList', () => {
     expect(await screen.findByText('Minh Anh')).toBeInTheDocument();
     expect(screen.getByText('Bao Chau')).toBeInTheDocument();
     expect(screen.getByText(/Biên kịch/)).toBeInTheDocument();
-    expect(screen.getByText(/Họa sĩ/)).toBeInTheDocument();
+    expect(screen.getByText(/Hoạ sĩ/)).toBeInTheDocument();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });

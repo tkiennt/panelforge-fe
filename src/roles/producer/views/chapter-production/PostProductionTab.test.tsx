@@ -212,7 +212,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         ).toBeInTheDocument();
       });
 
-      const btn = screen.getByRole('button', { name: 'Xem bảng phân công' });
+      const btn = screen.getByRole('button', { name: 'Xem bảng việc' });
       expect(btn).toBeInTheDocument();
       fireEvent.click(btn);
       expect(onNavigateTab).toHaveBeenCalledWith('grid');

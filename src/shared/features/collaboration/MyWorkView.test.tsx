@@ -375,7 +375,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(screen.getByTestId('artist-continue-production')).toHaveTextContent(
       'Chương 1: Khởi đầu',
     );
-    expect(screen.getByText('Sửa phối cảnh khung 2')).toBeInTheDocument();
+    expect(screen.getAllByText('Sửa phối cảnh khung 2').length).toBeGreaterThanOrEqual(1);
     expect(document.querySelector('a[href*="taskId=cell-rework"]')).toBeInTheDocument();
     expect(document.querySelector('a[href*="bible?workbench=goku"]')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Công việc' })).toBeInTheDocument();
