@@ -219,18 +219,20 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                   }`}
                 >
                   <div className='flex items-start justify-between gap-2'>
-                    <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
+                    <span className='font-mono text-[11px] font-medium text-studio-ink-subtle'>
+                      {f.ruleCode}
+                    </span>
                     <span
-                      className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${
+                      className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                         SEVERITY_BADGE[severity] ?? SEVERITY_BADGE.Info
                       }`}
                     >
                       {t(`scriptReview.severity.${severity}`, severity)}
                     </span>
                   </div>
-                  <p className='mt-1 text-sm leading-relaxed text-studio-ink'>{f.message}</p>
+                  <p className='mt-1.5 text-[13px] leading-relaxed text-studio-ink'>{f.message}</p>
                   {f.evidence && (
-                    <p className='mt-1 border-l-2 border-studio-line-soft pl-2 text-xs italic text-studio-ink-muted'>
+                    <p className='mt-1.5 inline-block rounded bg-studio-hover px-2 py-0.5 text-xs font-medium text-studio-ink-muted'>
                       {f.evidence}
                     </p>
                   )}
@@ -246,25 +248,25 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                     <button
                       type='button'
                       onClick={() => onSelectAnchor(anchorKey(f.sceneId, f.scriptLineId))}
-                      className='mt-1 font-mono text-xs text-studio-ink-muted hover:text-orange-700 hover:underline'
+                      className='mt-1 block font-mono text-xs text-studio-ink-muted hover:text-orange-700 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xs'
                     >
                       {locateLabel(f.sceneId, f.scriptLineId)}
                     </button>
                   )}
                   {String(f.status) !== 'Open' && (
-                    <p className='mt-1 text-xs text-studio-ink-subtle'>
+                    <p className='mt-1.5 text-xs text-studio-ink-subtle'>
                       {t(`scriptReview.findingStatus.${String(f.status)}`, String(f.status))}
                       {f.triageNote ? ` · ${f.triageNote}` : ''}
                     </p>
                   )}
 
                   {canTriage && noteFor?.id !== f.id && (
-                    <div className='mt-2 flex flex-wrap gap-1.5'>
+                    <div className='mt-2.5 pt-2 border-t border-studio-line-soft/70 flex flex-wrap gap-1.5'>
                       {canComment && hasAnchor && (
                         <button
                           type='button'
                           onClick={() => onFindingToComment(f)}
-                          className='inline-flex items-center gap-1 rounded-full border border-orange-200 bg-studio-accent-soft px-2.5 py-0.5 text-xs font-semibold text-orange-800 hover:bg-orange-100'
+                          className='inline-flex items-center gap-1 rounded-md border border-orange-200 bg-studio-accent-soft px-2 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
                         >
                           <MessageSquarePlus className='h-3.5 w-3.5' aria-hidden='true' />
                           {t('scriptReview.checks.toComment')}
@@ -274,7 +276,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                         <button
                           type='button'
                           onClick={() => onTriage(f, 'Confirmed')}
-                          className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                          className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
                         >
                           {t('scriptReview.checks.confirm')}
                         </button>
@@ -282,21 +284,21 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'Rejected' })}
-                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                        className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
                       >
                         {t('scriptReview.checks.notAnIssue')}
                       </button>
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'Ignored' })}
-                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                        className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
                       >
                         {t('scriptReview.checks.ignore')}
                       </button>
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'NeedsClarification' })}
-                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                        className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
                       >
                         {t('scriptReview.checks.clarify')}
                       </button>

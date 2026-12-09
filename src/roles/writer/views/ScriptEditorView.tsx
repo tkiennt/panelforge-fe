@@ -136,6 +136,7 @@ interface ScriptEditorViewProps {
 }
 
 import { formatChapterOption } from '../utils/chapterFormat';
+import { classifyScriptSaveError, isChapterScriptLocked } from '../utils/scriptSaveErrors';
 
 /** D9c: chờ 4 giây (trong khoảng 3–5s) sau lần sửa cuối mới tự lưu bản nháp. */
 const SCRIPT_AUTOSAVE_DEBOUNCE_MS = 4000;
@@ -412,6 +413,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   useEffect(() => {
     expectedRevisionIdRef.current = expectedRevisionId;
   }, [expectedRevisionId]);
+  // Chương mà expectedRevisionId đã biết chắc; khác chương hiện tại thì không gửi lưu (tránh 409 do phiên bản rỗng/sai)
+  const revisionKnownForRef = useRef<string | null>(null);
+  const [versionsLoadError, setVersionsLoadError] = useState<string | null>(null);
 
   const editorGetPayloadRef = useRef<(() => ChapterScriptBody) | null>(null);
 
@@ -420,9 +424,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     if (!id) {
       setExpectedRevisionId(null);
       expectedRevisionIdRef.current = null;
+      revisionKnownForRef.current = null;
+      setVersionsLoadError(null);
       setHasUnpushedChanges(false);
       return;
     }
+    if (revisionKnownForRef.current !== id) revisionKnownForRef.current = null;
     let cancelled = false;
     chapterService
       .getScriptVersions(id)
@@ -431,6 +438,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         const latestId = list[0]?.id ?? null;
         setExpectedRevisionId(latestId);
         expectedRevisionIdRef.current = latestId;
+        revisionKnownForRef.current = id;
+        setVersionsLoadError(null);
 
         const pushedId = currentChapter?.lastSubmittedVersionId;
         if (pushedId) {
@@ -442,10 +451,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           setHasUnpushedChanges(false);
         }
       })
-      .catch(() => {
+      .catch((err: any) => {
         if (!cancelled) {
-          setExpectedRevisionId(null);
-          expectedRevisionIdRef.current = null;
+          revisionKnownForRef.current = null;
+          setVersionsLoadError(err?.message ?? '');
           setHasUnpushedChanges(false);
         }
       });
@@ -557,11 +566,14 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const pendingDraftRef = useRef<ScriptWorkingCopyDraftDto | null>(null);
   const [discardingDraft, setDiscardingDraft] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<{
-    kind: 'idle' | 'saving' | 'saved' | 'conflict';
+    kind: 'idle' | 'saving' | 'saved' | 'pending' | 'conflict' | 'error';
     updatedAt?: string | null;
+    message?: string;
   }>({ kind: 'idle' });
   const [unsavedDraftSubmitError, setUnsavedDraftSubmitError] = useState<string | null>(null);
+  const [scriptLockedReason, setScriptLockedReason] = useState<string | null>(null);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleAutosaveRef = useRef<(() => void) | null>(null);
   const autosaveGenRef = useRef(0);
   const autosavePausedByConflictRef = useRef(false);
   const manualSaveInFlightRef = useRef(false);
@@ -592,6 +604,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     setPendingDraft(null);
     pendingDraftRef.current = null;
     setUnsavedDraftSubmitError(null);
+    setScriptLockedReason(null);
     return () => {
       clearAutosaveTimer();
       autosaveGenRef.current += 1;
@@ -1179,6 +1192,45 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     }
   }, []);
 
+  /**
+   * BE trả khoá kịch bản (Gate 1) cùng mã 409 với xung đột phiên bản; message chính là lý do khoá.
+   * Tải lại chương để phân biệt: đã khoá thì màn chuyển sang chỉ đọc và hiện lý do, không mời tải lại phiên bản.
+   */
+  const handleLockedSaveConflict = useCallback(
+    async (err: any, chapId: string): Promise<boolean> => {
+      let locked = err?.code === 'SCRIPT_FROZEN';
+      try {
+        const detail = await chapterService.getChapterById(chapId);
+        if (isChapterScriptLocked(detail)) {
+          locked = true;
+          setCurrentChapter((prev) => (prev ? { ...prev, ...detail } : detail));
+        }
+      } catch (refreshErr) {
+        console.error('Lỗi tải lại chương sau 409 khi lưu kịch bản:', refreshErr);
+      }
+      if (!locked) return false;
+      const reason = err?.message || t('scriptStudio.save.lockedFallback');
+      clearAutosaveTimer();
+      autosaveGenRef.current += 1;
+      autosavePausedByConflictRef.current = true;
+      setAutosaveStatus({ kind: 'idle' });
+      setConcurrencyError(null);
+      setScriptLockedReason(reason);
+      notify(t('scriptStudio.save.lockedTitle'), reason);
+      return true;
+    },
+    [clearAutosaveTimer, notify, t],
+  );
+
+  const ensureRevisionKnown = useCallback(
+    (chapId: string): boolean => {
+      if (revisionKnownForRef.current === chapId) return true;
+      notify(t('scriptStudio.gn.saveFailed'), t('scriptStudio.save.versionsUnknown'));
+      return false;
+    },
+    [notify, t],
+  );
+
   // 3. Tải chi tiết Scene kèm danh sách dòng kịch bản
   const loadSceneDetail = useCallback(
     async (sceneId: string) => {
@@ -1330,6 +1382,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     async (snapshotOrBody: ScriptDocSnapshot | ChapterScriptBody) => {
       if (!currentChapter) return;
       const chapterId = currentChapter.id;
+      if (!ensureRevisionKnown(chapterId)) return false;
 
       const body: ChapterScriptBody =
         'pages' in snapshotOrBody && !('lines' in snapshotOrBody)
@@ -1356,6 +1409,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         setUnsavedDraftSubmitError(null);
         setExpectedRevisionId(res.revisionId);
         expectedRevisionIdRef.current = res.revisionId;
+        revisionKnownForRef.current = chapterId;
 
         if (res.warnings && res.warnings.length > 0) {
           res.warnings.forEach((warning) => {
@@ -1433,6 +1487,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           err?.message?.includes('409') ||
           err?.message?.includes('phiên bản khác')
         ) {
+          if (await handleLockedSaveConflict(err, chapterId)) return false;
           const conflictMsg = t('scriptStudio.save.conflict');
           setConcurrencyError(conflictMsg);
           notify(conflictMsg, '');
@@ -1447,6 +1502,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     [
       chapterPages,
       clearAutosaveTimer,
+      ensureRevisionKnown,
+      handleLockedSaveConflict,
       fetchPagesAndPanels,
       fetchScenesAndDetails,
       currentChapter,
@@ -1500,12 +1557,15 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       ) {
         return;
       }
-      const payload = editorGetPayloadRef.current
-        ? editorGetPayloadRef.current()
-        : buildFallbackScriptTree();
-      const pages = payload.pages ?? [];
-      const serialized = JSON.stringify(pages);
+      if (revisionKnownForRef.current !== chapId) return;
+      const readPagesJson = () =>
+        JSON.stringify(
+          (editorGetPayloadRef.current ? editorGetPayloadRef.current() : buildFallbackScriptTree())
+            .pages ?? [],
+        );
+      const serialized = readPagesJson();
       if (serialized === lastAutosavedPagesJsonRef.current) return;
+      const pages = JSON.parse(serialized);
 
       setAutosaveStatus((prev) => ({ kind: 'saving', updatedAt: prev.updatedAt }));
       try {
@@ -1515,23 +1575,35 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         });
         if (gen !== autosaveGenRef.current) return;
         lastAutosavedPagesJsonRef.current = serialized;
+        if (readPagesJson() !== serialized) {
+          setAutosaveStatus({ kind: 'pending', updatedAt: res.updatedAt });
+          if (!autosaveTimerRef.current) scheduleAutosaveRef.current?.();
+          return;
+        }
         setAutosaveStatus({ kind: 'saved', updatedAt: res.updatedAt });
       } catch (err: any) {
         if (gen !== autosaveGenRef.current) return;
-        if (err?.status === 409 || err?.code === 'CONFLICT' || err?.message?.includes('409')) {
+        const kind = classifyScriptSaveError(err);
+        if (kind === 'conflict' || err?.message?.includes('409')) {
           autosavePausedByConflictRef.current = true;
           clearAutosaveTimer();
+          if (await handleLockedSaveConflict(err, chapId)) return;
           setAutosaveStatus({ kind: 'conflict' });
           setConcurrencyError(err?.message || t('scriptStudio.autosave.conflictFallback'));
           return;
         }
-        if (err?.status === 403 || err?.code === 'FORBIDDEN') {
+        if (kind === 'forbidden') {
           autosavePausedByConflictRef.current = true;
           clearAutosaveTimer();
         }
-        setAutosaveStatus((prev) =>
-          prev.updatedAt ? { kind: 'saved', updatedAt: prev.updatedAt } : { kind: 'idle' },
-        );
+        const message =
+          kind === 'forbidden'
+            ? t('scriptStudio.autosave.errorForbidden')
+            : kind === 'validation'
+              ? t('scriptStudio.autosave.errorValidation')
+              : t('scriptStudio.autosave.errorServer');
+        setAutosaveStatus((prev) => ({ kind: 'error', updatedAt: prev.updatedAt, message }));
+        notify(t('scriptStudio.autosave.failedTitle'), err?.message ? `${message} ${err.message}` : message);
       }
     }, SCRIPT_AUTOSAVE_DEBOUNCE_MS);
   }, [
@@ -1540,8 +1612,11 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     isChapterLocked,
     clearAutosaveTimer,
     buildFallbackScriptTree,
+    handleLockedSaveConflict,
+    notify,
     t,
   ]);
+  scheduleAutosaveRef.current = scheduleAutosave;
 
   const handleRestorePendingDraft = useCallback(() => {
     const draft = pendingDraftRef.current;
@@ -2065,6 +2140,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       variant: 'info',
     });
     if (!confirmed) return;
+    if (!ensureRevisionKnown(currentChapter.id)) return;
 
     const body: ChapterScriptBody = editorGetPayloadRef.current
       ? editorGetPayloadRef.current()
@@ -2157,6 +2233,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         err?.message?.includes('409') ||
         err?.message?.includes('phiên bản khác')
       ) {
+        if (await handleLockedSaveConflict(err, currentChapter.id)) return;
         const conflictMsg = t('scriptStudio.save.conflict');
         setConcurrencyError(conflictMsg);
         notify(conflictMsg, '');
@@ -3004,6 +3081,41 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         </Alert>
       )}
 
+      {scriptLockedReason && (
+        <Alert
+          tone='danger'
+          announce
+          data-testid='script-locked-reason-banner'
+          icon={<Lock className='size-4' aria-hidden='true' />}
+          dismissLabel={t('common.close', 'Đóng')}
+          onDismiss={() => setScriptLockedReason(null)}
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+        >
+          <span className='font-bold'>{t('scriptStudio.save.lockedTitle')}</span>
+          <span className='ml-2'>{scriptLockedReason}</span>
+        </Alert>
+      )}
+
+      {versionsLoadError !== null && canEditScript && (
+        <Alert
+          tone='danger'
+          data-testid='script-versions-load-error-banner'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              data-testid='script-versions-retry-btn'
+              onClick={() => setVersionsTick((n) => n + 1)}
+            >
+              {t('scriptStudio.save.versionsRetry')}
+            </Button>
+          }
+        >
+          {t('scriptStudio.save.versionsLoadFailed')} {versionsLoadError}
+        </Alert>
+      )}
+
       {concurrencyError && (
         <Alert
           tone='warning'
@@ -3516,16 +3628,23 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                 canEditScript && !isChapterLocked && autosaveStatus.kind !== 'idle' ? (
                   <span
                     data-testid='script-autosave-status'
+                    title={autosaveStatus.kind === 'error' ? autosaveStatus.message : undefined}
                     className={`text-xs font-medium ${
-                      autosaveStatus.kind === 'conflict'
-                        ? 'text-amber-700'
-                        : autosaveStatus.kind === 'saving'
-                          ? 'text-studio-ink-muted'
-                          : 'text-emerald-700'
+                      autosaveStatus.kind === 'error'
+                        ? 'text-rose-700'
+                        : autosaveStatus.kind === 'conflict'
+                          ? 'text-amber-700'
+                          : autosaveStatus.kind === 'saving' || autosaveStatus.kind === 'pending'
+                            ? 'text-studio-ink-muted'
+                            : 'text-emerald-700'
                     }`}
                   >
                     {autosaveStatus.kind === 'saving'
                       ? t('scriptStudio.autosave.saving', 'Đang tự lưu nháp...')
+                      : autosaveStatus.kind === 'pending'
+                        ? t('scriptStudio.autosave.pending')
+                      : autosaveStatus.kind === 'error'
+                        ? autosaveStatus.message
                       : autosaveStatus.kind === 'conflict'
                         ? t('scriptStudio.autosave.pausedConflict', 'Đã tạm dừng tự lưu')
                         : t('scriptStudio.autosave.savedAt', {

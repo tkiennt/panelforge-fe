@@ -930,6 +930,14 @@ function AppContent() {
     handleApiLoginSuccess(authResponse, customRedirect);
   };
 
+  // Q44: Publisher is verified at studio scope and has no series membership role.
+  const verifiedPublisherStudio =
+    Boolean(workspaceIdInPath) &&
+    activeWorkspace?.id === workspaceIdInPath &&
+    checkedWorkspaceKey ===
+      `${currentUserInfo?.id ?? getStoredCurrentUserId() ?? 'anon'}:${workspaceIdInPath}` &&
+    normalizeWorkspaceRole(activeWorkspace?.currentUserRole) === 'PUBLISHER';
+
   return (
     <div className='min-h-screen bg-studio-paper-warm text-studio-ink font-sans antialiased selection:bg-studio-accent/20 selection:text-studio-accent-hover relative'>
       <SignedOutByUserContext.Provider value={signedOutByUser}>
@@ -941,8 +949,8 @@ function AppContent() {
           firebaseUser={firebaseUser}
           currentRole={currentRole}
           sessionRoleResolved={sessionRoleResolved}
-          currentWorkspaceRole={currentWorkspaceRole}
-          activeProjectRoles={activeProjectRoles}
+          currentWorkspaceRole={verifiedPublisherStudio ? 'PUBLISHER' : currentWorkspaceRole}
+          activeProjectRoles={verifiedPublisherStudio ? ['PUBLISHER'] : activeProjectRoles}
           roleResolved={isRoleResolved}
           verifiedSeriesRole={
             checkedSeries?.id === seriesIdInPath ? checkedSeries?.role : undefined

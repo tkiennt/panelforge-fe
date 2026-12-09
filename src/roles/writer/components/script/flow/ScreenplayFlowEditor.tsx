@@ -263,6 +263,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const dirtyRef = useRef(false);
   const loadingRef = useRef(false);
   const savingRef = useRef(false);
+  const editSeqRef = useRef(0);
+  const resaveAfterSaveRef = useRef(false);
+  const handleSaveRef = useRef<((force?: boolean) => Promise<boolean>) | null>(null);
   const onCursorPanelChangeRef = useRef(onCursorPanelChange);
   onCursorPanelChangeRef.current = onCursorPanelChange;
   const lastCursorPanelKeyRef = useRef<string | null>(null);
@@ -466,6 +469,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   const markDirty = useCallback(
     (value: boolean) => {
+      if (value) editSeqRef.current += 1;
       dirtyRef.current = value;
       setIsDirty(value);
       onDirtyChange?.(value);
@@ -763,15 +767,22 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const handleSave = useCallback(
     async (force = false): Promise<boolean> => {
       if (!editor || isReadOnly || (!force && !dirtyRef.current)) return true;
-      if (savingRef.current || isSaving) return false;
+      if (savingRef.current) return false;
       savingRef.current = true;
       setIsSaving(true);
+      const sentEditSeq = editSeqRef.current;
       try {
         const snapshot = docToScript(editor.state.doc, scenes[0]?.id ?? '');
         const saved = await onSave(snapshot);
         if (saved === false) {
           markDirty(true);
           return false;
+        }
+        // Chữ gõ trong lúc chờ máy chủ chưa nằm trong bản vừa lưu: giữ "Chưa lưu" và lưu tiếp
+        if (editSeqRef.current !== sentEditSeq) {
+          markDirty(true);
+          resaveAfterSaveRef.current = true;
+          return true;
         }
         markDirty(false);
         return true;
@@ -782,10 +793,15 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       } finally {
         savingRef.current = false;
         setIsSaving(false);
+        if (resaveAfterSaveRef.current) {
+          resaveAfterSaveRef.current = false;
+          setTimeout(() => void handleSaveRef.current?.(false), 0);
+        }
       }
     },
-    [editor, isReadOnly, isSaving, scenes, onSave, onShowToast, t, markDirty],
+    [editor, isReadOnly, scenes, onSave, onShowToast, t, markDirty],
   );
+  handleSaveRef.current = handleSave;
 
   useEffect(() => {
     if (!registerSave) return;

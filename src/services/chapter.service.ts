@@ -3,7 +3,6 @@ import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
 import type { ChapterCastBlockerDto } from './chapterCast.service';
-import type { StageTaskLotDto } from '@/types/pipeline';
 import type { SfxSizeLevel } from './font.service';
 
 export interface ScriptTreeCast {
@@ -88,30 +87,8 @@ export interface SubmitChapterScriptResult {
 export type ChapterStatus =
   'PreProduction' | 'InProduction' | 'ChapterApproved' | 'HandedOffAndPublished' | 'Archived';
 
-export interface ProductionPageAssignmentRequest {
-  artistId: string;
-  pageFrom: number;
-  pageTo: number;
-}
-
-/** ASG-09: một dải trang của một công đoạn giao cho một người, kèm hạn lô. */
-export interface ProductionStageAssignmentRequest {
-  pipelineStageId: string;
-  assigneeId: string;
-  pageFrom: number;
-  pageTo: number;
-  dueDate?: string | null;
-}
-
+/** Gate 1 không giao việc (2026-12-09): Producer giao người và hạn trên lưới sau khi bắt đầu. */
 export interface StartChapterProductionRequest {
-  /** Đường cũ; khi có stageAssignments thì backend bỏ qua. */
-  pageAssignments?: ProductionPageAssignmentRequest[];
-  stageAssignments?: ProductionStageAssignmentRequest[];
-  /** ASG-10: lưu cùng chương; R1 giao công đoạn sau theo kế hoạch này. */
-  splitMode?: 'ByPage' | 'ByStage' | 'Combined';
-  saveSplitModeAsSeriesDefault?: boolean;
-  lettererAssignments?: ProductionPageAssignmentRequest[] | null;
-  firstStageOnly?: boolean;
   /** Q26: id bản kịch bản Producer đang xem. Backend trả 409 SCRIPT_VERSION_OUTDATED nếu Writer đã nộp bản mới. */
   expectedSubmittedVersionId?: string | null;
 }
@@ -140,8 +117,6 @@ export interface ScriptManifestOutdatedDetails {
 
 export interface StartChapterProductionResultDto {
   chapter: ChapterDto;
-  /** Các lô lưới Gate 1 vừa giao (Pencil + Letterer theo dải trang). */
-  lots: StageTaskLotDto[];
 }
 
 /** D12: vòng đời kịch bản Draft ↔ InReview → Frozen. */

@@ -261,6 +261,21 @@ describe('E04 · EditorSeriesOverview', () => {
     );
   });
 
+  it('shows retry and an unknown count when the review queue is unavailable', async () => {
+    const refetch = vi.fn();
+    vi.mocked(useEditorQueue).mockReturnValue(
+      makeEditorQueueResult({ queue: [], isError: true, refetch }),
+    );
+    renderView();
+
+    const panel = await screen.findByTestId('panel-series-needs-you');
+    const kpi = screen.getByTestId('kpi-link-waiting');
+    expect(kpi).toHaveTextContent('Chưa tải đủ dữ liệu');
+    expect(kpi).not.toHaveTextContent('Đã xử lý hết');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Thử lại' }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it('không có chương sản xuất: khối Tiền SX lấy từ readiness SCRIPT/BIBLE/SETUP', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([

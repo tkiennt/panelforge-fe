@@ -17,7 +17,7 @@ import {
   type MyTodoKpi,
 } from '@/shared/lib/myTodos';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
-import { Badge, Card, EmptyState, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
+import { Badge, Card, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
@@ -66,12 +66,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       { replace: true },
     );
 
-  const { todos, workQuery, editionQuery, isLoading: loading, isError } = useMyTodos();
-  const allTodos = useMemo(
-    () => todos.filter((todo) =>
-      todo.bibleCell?.kind !== 'ArtistDesign' || Boolean(todo.bibleCell.assignedArtistUserId)),
-    [todos],
-  );
+  const { todos: allTodos, workQuery, editionQuery, isLoading: loading, isError } = useMyTodos();
   const seriesQuery = useQuery({
     queryKey: ['me', 'series', workspaceId ?? null],
     queryFn: () => workspaceId ? seriesService.getMySeries(workspaceId) : seriesService.getMySeries(),
@@ -376,11 +371,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             data-testid='my-work-list'
           >
             {workQuery.isError ? (
-              <EmptyState
-                title={t('workspace.myWorkHub.loadError')}
-                description={(workQuery.error as Error)?.message}
-                actionLabel={t('workspace.myWorkHub.retry')}
-                onAction={() => void workQuery.refetch()}
+              <BlockError
+                message={workQuery.error?.message || t('workspace.myWorkHub.loadError')}
+                onRetry={() => void workQuery.refetch()}
+                testId='my-work-load-error'
               />
             ) : loading ? (
               <p className='text-xs text-studio-ink-subtle' role='status'>
@@ -391,6 +385,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             ) : standardTodos.length > 0 || editionTodos.length === 0 ? (
               <MyTodoList
                 todos={standardTodos}
+                compactEmpty
                 showStudio={multiStudio}
                 renderExtra={flaggedBadge}
                 emptyTitle={

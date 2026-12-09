@@ -218,6 +218,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   const [mountedAt] = useState(() => Date.now());
   const seriesQueue = editorQueue.queue.filter((q) => q.seriesId === seriesId);
   const kindsPresent = Array.from(new Set(seriesQueue.map((q) => q.kind)));
+  const queueReady = !editorQueue.isLoading && !editorQueue.isError;
+  const allHandled = queueReady && seriesQueue.length === 0;
+  const queueIncomplete = t('workspace.editorOverview.queueIncomplete');
   const needsYouItems = queueToNeedsYouItems(seriesQueue, {
     t,
     lang,
@@ -404,6 +407,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             'production.seriesOverview.needsYou.loadError',
             'Không tải được hàng đợi duyệt',
           ),
+          partialError: queueIncomplete,
           retry: t('production.retry', 'Thử lại'),
         }}
         emphasis
@@ -422,14 +426,16 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           <KpiCard
             className={KPI_CARD_LINK_CLASS}
             label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
-            value={editorQueue.isLoading ? '—' : seriesQueue.length}
+            value={queueReady ? seriesQueue.length : '—'}
             subLine={
-              seriesQueue.length === 0
-                ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
-                : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
+              editorQueue.isError
+                ? queueIncomplete
+                : allHandled
+                  ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
+                  : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
             }
-            subLineTone={seriesQueue.length === 0 ? 'ok' : 'muted'}
-            visual={<QueueKindRing counts={countQueueByKind(seriesQueue)} />}
+            subLineTone={allHandled ? 'ok' : 'muted'}
+            visual={queueReady && <QueueKindRing counts={countQueueByKind(seriesQueue)} />}
           />
         </Link>
         {!reviewStatsQuery.isError && (

@@ -92,6 +92,12 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
   const moreTodos = todos.filter((todo) => !previewKeys.has(todo.key));
   const hasUpcoming = !isError && !isLoading && upcomingTodos(moreTodos).length > 0;
   const mySeries = useMemo(() => seriesQuery.data ?? [], [seriesQuery.data]);
+  const bibleCountBySeriesRole = new Map<string, number>();
+  for (const todo of todos) {
+    if (todo.kind !== 'bible') continue;
+    const key = `${todo.seriesId}-${todo.role}`;
+    bibleCountBySeriesRole.set(key, (bibleCountBySeriesRole.get(key) ?? 0) + 1);
+  }
   const roles = useMemo(() => summarizeRoles(mySeries), [mySeries]);
   const reviewCount = todos.filter((i) => i.kind === 'review').length;
   // Q3: người có vai Editor ở series nào đó trong studio có thêm khối "Chờ bạn duyệt".
@@ -160,6 +166,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           ) : (
             <MyTodoList
               todos={shown}
+              compactEmpty
               emptyTitle={
                 kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
               }
@@ -222,6 +229,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
             />
           ) : mySeries.length === 0 ? (
             <EmptyState
+              size='sm'
               title={t('workspace.contributorOverview.noSeries')}
               description={t('workspace.contributorOverview.noSeriesHint')}
             />
@@ -245,6 +253,14 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                         >
                           {workRoleLabel(row.myRole, lang)}
                         </Badge>
+                        {!isLoading && !isError &&
+                          bibleCountBySeriesRole.has(`${row.seriesId}-${row.myRole.toUpperCase()}`) && (
+                            <Badge tone='neutral' size='sm'>
+                              {t('workspace.contributorOverview.bibleWorkCount', {
+                                count: bibleCountBySeriesRole.get(`${row.seriesId}-${row.myRole.toUpperCase()}`),
+                              })}
+                            </Badge>
+                          )}
                         {row.chaptersInProduction > 0 && (
                           <span>
                             {t('workspace.contributorOverview.chaptersInProduction', {
@@ -256,7 +272,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                     </div>
                     <StageStackBar
                       className='max-lg:col-span-3 max-lg:row-start-2'
-                      label={t('workspace.contributorOverview.myPart')}
+                      label={t('workspace.contributorOverview.chapterWork')}
                       stages={{
                         done: row.myCells.done,
                         review: row.myCells.pendingReview,

@@ -919,6 +919,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       <KpiRow>
         <KpiCard
           data-testid='kpi-overdue-studio'
+          wrapText
           label={t('producerStudioOverview.kpi.overdue')}
           value={
             <span
@@ -940,6 +941,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
         <KpiCard
           data-testid='kpi-waiting-review-studio'
+          wrapText
           label={t('producerStudioOverview.kpi.waitingReview')}
           value={attentionValue(attention.waitingReview)}
           subLine={t('producerStudioOverview.kpi.waitingReviewSub')}
@@ -948,6 +950,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
         <KpiCard
           data-testid='kpi-due-soon-studio'
+          wrapText
           label={t('producerStudioOverview.kpi.dueSoon')}
           value={
             <span className={cn(totalsReady && attention.dueSoon > 0 && toneTokens.warn.text)}>
@@ -965,6 +968,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
         <KpiCard
           data-testid='kpi-in-progress-studio'
+          wrapText
           label={t('producerStudioOverview.kpi.inProgress')}
           value={kpiValue(studioTotals.inProgressCount)}
           subLine={

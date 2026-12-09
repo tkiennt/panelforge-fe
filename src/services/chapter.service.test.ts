@@ -193,14 +193,10 @@ describe('chapterService - saveChapterScript & submitChapterScript (SCR-14)', ()
   });
 
   describe('startProduction (Gate 1)', () => {
-    it('gọi POST /chapters/{id}/start-production với payload giao trang', async () => {
-      const payload = {
-        pageAssignments: [{ artistId: 'artist-1', pageFrom: 1, pageTo: 5 }],
-        lettererAssignments: [{ artistId: 'letterer-1', pageFrom: 1, pageTo: 5 }],
-      };
+    it('gọi POST /chapters/{id}/start-production chỉ với bản kịch bản đang xem', async () => {
+      const payload = { expectedSubmittedVersionId: 'ver-1' };
       const mockResult = {
         chapter: { id: 'chap-1', status: 'InProduction' } as any,
-        lots: [{ id: 'lot-1', chapterId: 'chap-1', taskIds: ['task-1'] } as any],
       };
       vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockResult });
 
@@ -230,9 +226,7 @@ describe('chapterService - saveChapterScript & submitChapterScript (SCR-14)', ()
       vi.mocked(axiosClient.post).mockRejectedValueOnce(axiosErr);
 
       await expect(
-        chapterService.startProduction('chap-1', {
-          pageAssignments: [{ artistId: 'artist-1', pageFrom: 1, pageTo: 5 }],
-        }),
+        chapterService.startProduction('chap-1', { expectedSubmittedVersionId: 'ver-1' }),
       ).rejects.toMatchObject({
         message: 'Không thể bắt đầu sản xuất do Series Bible chưa sẵn sàng.',
         status: 409,
@@ -269,9 +263,7 @@ describe('chapterService - saveChapterScript & submitChapterScript (SCR-14)', ()
       vi.mocked(axiosClient.post).mockRejectedValueOnce(axiosErr);
 
       await expect(
-        chapterService.startProduction('chap-1', {
-          pageAssignments: [{ artistId: 'artist-1', pageFrom: 1, pageTo: 5 }],
-        }),
+        chapterService.startProduction('chap-1', { expectedSubmittedVersionId: 'ver-1' }),
       ).rejects.toMatchObject({
         status: 409,
         code: 'SCRIPT_MANIFEST_OUTDATED',
