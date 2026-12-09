@@ -4,6 +4,7 @@ import {
   BookOpen,
   MessageSquare,
   History,
+  GitBranch,
   Clapperboard,
   Compass,
   PanelLeft,
@@ -94,6 +95,8 @@ import {
   type PanelStageCast,
 } from '../components/script/chapterCastStage';
 import { ScriptVersionsDrawer } from '../components/script/versions/ScriptVersionsDrawer';
+import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
+import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
 import { ScriptScenesDrawer } from '../components/script/ScriptScenesDrawer';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { parseScenePanelRange, formatSceneSummaryWithPanels } from '../utils/sceneUtils';
@@ -320,6 +323,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 }) => {
   const { t, lang } = useTranslation('production');
   const { t: tReview } = useTranslation('review');
+  const { t: tFeatures } = useTranslation('features');
   const confirm = useConfirm();
   const { workspaceId, seriesId } = useParams<{ workspaceId?: string; seriesId?: string }>();
   const navigate = useNavigate();
@@ -654,6 +658,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   // Điều hướng phân cảnh (collapsible)
   const [isSceneNavOpen, setIsSceneNavOpen] = useState(true);
+  // F-19 / DS-04a bước 5: Writer mở báo cáo nguồn gốc (provenance) của chương, chỉ đọc
+  const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [sceneSearchQuery, setSceneSearchQuery] = useState('');
 
   // Modals
@@ -2970,6 +2976,18 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               <History className='w-3.5 h-3.5' />
               <span>{t('scriptStudio.versions.title')}</span>
             </button>
+
+            {canViewProvenanceReport(effectiveRole) && currentChapter?.id && seriesId && (
+              <button
+                type='button'
+                data-testid='open-script-provenance-btn'
+                onClick={() => setProvenanceOpen(true)}
+                className='inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer text-studio-ink-muted hover:bg-studio-track/60 font-medium'
+              >
+                <GitBranch className='w-3.5 h-3.5' />
+                <span>{tFeatures('productionWorkspace.taskEditor.historyProvenance')}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -3786,6 +3804,17 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             </div>
           </div>
         </Modal>
+      )}
+
+      {provenanceOpen && currentChapter?.id && seriesId && (
+        <ChapterProvenanceModal
+          seriesId={seriesId}
+          chapterId={currentChapter.id}
+          chapterNumber={currentChapter.chapterNumber}
+          chapterTitle={currentChapter.title}
+          viewerRole='Writer'
+          onClose={() => setProvenanceOpen(false)}
+        />
       )}
     </div>
   );

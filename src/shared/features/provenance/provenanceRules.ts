@@ -9,13 +9,13 @@ import { translate } from '@/lib/i18n';
 
 /**
  * Hàm thuần cho màn Lịch sử & Provenance (CF4). Chỉ là UX: Backend vẫn kiểm quyền thật
- * (Provenance Report: Producer/Editor; snapshot và lịch sử AI: mọi thành viên Workspace).
+ * (Provenance Report: Producer/Editor/Writer; snapshot và lịch sử AI: mọi thành viên Workspace).
  */
 
-/** UC-19: Producer xem Provenance Report; Editor xem chỉ đọc. Role khác BE trả 403 nên ẩn tab. */
+/** UC-19 / F-19: Producer, Editor và Writer xem Provenance Report (chỉ đọc). Role khác BE trả 403 nên ẩn tab. */
 export const canViewProvenanceReport = (role?: string | null): boolean => {
   const r = normalizeRole(role);
-  return r === 'PRODUCER' || r === 'EDITOR';
+  return r === 'PRODUCER' || r === 'EDITOR' || r === 'WRITER';
 };
 
 /** CF4 4.3 / US-12: chỉ Producer/Artist khôi phục canvas trang về bản cũ; mọi thành viên xem lịch sử. */

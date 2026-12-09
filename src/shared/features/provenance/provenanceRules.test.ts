@@ -87,13 +87,14 @@ const report: ProvenanceReportResponse = {
 };
 
 describe('canViewProvenanceReport (UC-19)', () => {
-  it('Producer và Editor xem được, không phân biệt hoa thường', () => {
+  it('Producer, Editor và Writer xem được, không phân biệt hoa thường (F-19, DS-04a bước 5)', () => {
     expect(canViewProvenanceReport('Producer')).toBe(true);
     expect(canViewProvenanceReport('EDITOR')).toBe(true);
+    expect(canViewProvenanceReport('Writer')).toBe(true);
   });
 
   it('role khác và chưa rõ role thì ẩn tab (BE trả 403)', () => {
-    for (const role of ['Writer', 'ARTIST', 'Publisher', 'Letterer', null, undefined])
+    for (const role of ['ARTIST', 'Publisher', 'Letterer', null, undefined])
       expect(canViewProvenanceReport(role)).toBe(false);
   });
 });
