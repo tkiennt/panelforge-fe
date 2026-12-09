@@ -576,6 +576,7 @@
     "sceneMissingDesc": "The scene the Editor commented on is no longer in this chapter."
   },
   "scriptStudio": {
+    "deleteChapter": "Delete this chapter",
     "aiPanel": {
       "basedOn": "AI will use",
       "storyArc": "Series Story Arc",
@@ -722,18 +723,8 @@
       "saving": "Saving…"
     },
     "scenes": {
-      "title": "Scenes",
-      "add": "Add scene",
-      "rename": "Rename scene",
-      "delete": "Delete scene",
-      "empty": "This chapter has no scenes yet.",
       "untitled": "Untitled",
-      "lines": "{count} lines",
-      "search": "Search scenes…",
-      "deleteChapter": "Delete this chapter",
-      "close": "Close",
-      "scene": "Scene {n}",
-      "openListTitle": "Open scene list"
+      "close": "Close"
     },
     "save": {
       "unlistedTitle": "Unlisted pages",
@@ -4522,7 +4513,6 @@
       "scriptState": "Script",
       "frozen": "Frozen",
       "draft": "In progress",
-      "scenes": "Scenes",
       "pages": "Pages",
       "read": "Read chapter",
       "feedback": "Feedback & change requests"

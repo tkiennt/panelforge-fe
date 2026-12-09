@@ -1,6 +1,7 @@
 // src/services/scriptLine.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import type { ScriptLineSfxHint } from './chapter.service';
 
 export type NarrationMode =
   'Present' | 'Flashback' | 'Dream' | 'Imagination' | 'Lie' | 'Rumor' | 'UnreliableNarrator';
@@ -28,6 +29,7 @@ export interface ChapterScriptLineDto {
   pageId?: string | null;
   pageNumber?: number | null;
   panelNumber?: number | null;
+  sfx?: ScriptLineSfxHint | null;
 }
 
 export interface ScriptLineRefInput {

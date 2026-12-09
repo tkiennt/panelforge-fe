@@ -13,7 +13,6 @@ vi.mock('@/services/aiAgents.service', () => ({
 
 const mockReport = {
   chapterId: 'chap-1',
-  sceneId: null,
   generatedAtUtc: '2026-11-28T14:30:00Z',
   stats: {} as any,
   edges: [],

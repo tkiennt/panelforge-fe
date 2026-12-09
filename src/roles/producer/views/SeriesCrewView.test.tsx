@@ -78,7 +78,6 @@ describe('SeriesCrewView (P08)', () => {
     targetReleaseDate: '2026-12-01',
     versionVector: 1,
     createdAt: '2026-11-01T00:00:00Z',
-    scenesCount: 5,
     pagesCount: 20,
     status: 'InProduction',
   };
@@ -91,7 +90,6 @@ describe('SeriesCrewView (P08)', () => {
     targetReleaseDate: '2026-12-15',
     versionVector: 1,
     createdAt: '2026-11-05T00:00:00Z',
-    scenesCount: 4,
     pagesCount: 18,
     status: 'PreProduction',
   };

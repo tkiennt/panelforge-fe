@@ -576,6 +576,7 @@
     "sceneMissingDesc": "Phân cảnh Editor nhận xét không còn trong chương này."
   },
   "scriptStudio": {
+    "deleteChapter": "Xoá chương này",
     "aiPanel": {
       "basedOn": "AI sẽ dựa trên",
       "storyArc": "Story arc Series",
@@ -722,18 +723,8 @@
       "saving": "Đang lưu…"
     },
     "scenes": {
-      "title": "Phân cảnh",
-      "add": "Thêm cảnh",
-      "rename": "Đổi tên cảnh",
-      "delete": "Xoá cảnh",
-      "empty": "Chương này chưa có phân cảnh.",
       "untitled": "Chưa đặt tiêu đề",
-      "lines": "{count} dòng",
-      "search": "Tìm phân cảnh…",
-      "deleteChapter": "Xoá chương này",
-      "close": "Đóng",
-      "scene": "Cảnh {n}",
-      "openListTitle": "Mở danh sách Phân cảnh"
+      "close": "Đóng"
     },
     "save": {
       "unlistedTitle": "Trang ngoài kịch bản",
@@ -4522,7 +4513,6 @@
       "scriptState": "Kịch bản",
       "frozen": "Đã khoá",
       "draft": "Đang viết",
-      "scenes": "Phân cảnh",
       "pages": "Trang",
       "read": "Đọc chương",
       "feedback": "Góp ý & yêu cầu chỉnh sửa"

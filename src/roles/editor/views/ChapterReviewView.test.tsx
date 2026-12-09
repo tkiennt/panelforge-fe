@@ -657,7 +657,6 @@ describe('ChapterReviewView Component', () => {
       ruleCode: 'IMAGE_INCONSISTENCY',
       severity: 'Warning',
       message: 'Đạo cụ thanh kiếm khác màu chuôi',
-      sceneId: null,
       panelId: 'panel-2',
       scriptLineId: null,
       status: 'Open',

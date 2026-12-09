@@ -10,9 +10,6 @@ const lines: ScriptLineItem[] = [
     pageNumber: 1,
     panelNumber: 1,
     panelId: 'panel-1',
-    sceneId: 'scene-1',
-    sceneTitle: 'Phân cảnh 1',
-    sceneSlugline: 'NGOẠI · CỔNG THÀNH · SÁNG',
     stageDirection: 'Minh Triết bước qua cánh cổng phủ sương.',
   },
   {
@@ -20,7 +17,6 @@ const lines: ScriptLineItem[] = [
     pageNumber: 1,
     panelNumber: 1,
     panelId: 'panel-1',
-    sceneId: 'scene-1',
     characterName: 'Minh Triết',
     characterColor: 'rgb(200, 80, 20)',
     dialogueText: 'Chúng ta đến rồi.',

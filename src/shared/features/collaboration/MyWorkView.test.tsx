@@ -58,7 +58,7 @@ vi.mock('@/services/workspace.service', () => ({
 
 vi.mock('@/services/scriptLine.service', () => ({
   scriptLineService: {
-    getScenesByChapter: vi.fn().mockResolvedValue([]),
+    getChapterScriptLines: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -112,7 +112,6 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     vi.mocked(workspaceService.getMembers).mockResolvedValue([
       { userId: 'u-artist', fullName: 'Minh Artist', email: 'artist@test.com', role: 'Artist' },
     ] as any);
-    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([]);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue([]);
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({
       id: 'se-1',
@@ -158,7 +157,6 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
           versionVector: 1,
           createdAt: '2026-11-01T08:00:00Z',
           updatedAt: '2026-11-10T08:00:00Z',
-          scenesCount: 1,
           pagesCount: 3,
           scriptStatus: 'Draft',
           isScriptFrozen: false,
@@ -172,7 +170,6 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
           createdAt: '2026-11-02T08:00:00Z',
           updatedAt: '2026-11-25T09:30:00Z',
           targetReleaseDate: '2026-12-31',
-          scenesCount: 4,
           pagesCount: 13,
           outline: 'Goku cùng Bulma lên đường vào Thành phố.',
           scriptStatus: 'Draft',

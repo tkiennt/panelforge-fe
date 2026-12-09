@@ -228,7 +228,6 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
           title: 'Khởi Hành Lúc Bình Minh',
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 2,
         },
       ],
@@ -331,27 +330,8 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
       return [];
     });
 
-    vi.spyOn(scriptLineService, 'getScenesByChapter').mockResolvedValueOnce([
-      {
-        id: 'sc-real-1',
-        chapterId: 'chap-real-1',
-        sceneNumber: 1,
-        heading: 'Lò Rèn Bên Vách Núi',
-        slugline: 'NỘI · LÒ RÈN · BÌNH MINH',
-        createdAt: '2026-01-01T00:00:00Z',
-        scriptLinesCount: 3,
-        pagesCount: 2,
-      },
-    ]);
 
-    vi.spyOn(scriptLineService, 'getSceneById').mockResolvedValueOnce({
-      id: 'sc-real-1',
-      chapterId: 'chap-real-1',
-      sceneNumber: 1,
-      heading: 'Lò Rèn Bên Vách Núi',
-      slugline: 'NỘI · LÒ RÈN · BÌNH MINH',
-      createdAt: '2026-01-01T00:00:00Z',
-      scriptLines: [
+    vi.spyOn(scriptLineService, 'getChapterScriptLines').mockResolvedValueOnce([
         {
           id: 'ln-1',
           lineOrder: 1,
@@ -375,8 +355,7 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
           stageDirection: 'Cảnh chuyển sang bầu trời đầy mây xám (chưa gán trang).',
           panelId: null,
         },
-      ],
-    });
+      ]);
 
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-real/artist']}>
@@ -401,8 +380,8 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
     expect(screen.getAllByText('Kurogane').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Thanh kiếm này vẫn chưa đủ sắc\./i)).toBeInTheDocument();
     expect(screen.getByText(/Chúng ta cần thêm tinh thể băng\./i)).toBeInTheDocument();
-    // Unpaged line still flows cleanly under unpaged scene section
-    expect(screen.getByTestId('script-unpaged-scenes')).toBeInTheDocument();
+    // Unpaged line still flows cleanly under the unpaged section
+    expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
     expect(
       screen.getAllByText(/Cảnh chuyển sang bầu trời đầy mây xám/i).length,
     ).toBeGreaterThanOrEqual(1);
@@ -435,7 +414,6 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
           isScriptFrozen: false,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 0,
         },
       ],
@@ -484,7 +462,6 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
           title: 'Khởi Hành',
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 1,
         },
         {
@@ -494,7 +471,6 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
           title: 'Cơn Bão Đêm',
           versionVector: 1,
           createdAt: '2026-01-02T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 1,
         },
       ],
@@ -1054,7 +1030,6 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           isScriptFrozen: true,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 1,
         },
       ],
@@ -1175,7 +1150,6 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           isScriptFrozen: true,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 1,
         },
       ],
@@ -1823,7 +1797,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.getByTestId('script-line-line-2')).toBeInTheDocument();
     });
 
-    it('filters by pageId/pageNumber from GET /api/scenes/{sceneId} (TASK-6)', async () => {
+    it('filters by pageId/pageNumber from GET /api/chapters/{chapterId}/script-lines (TASK-6)', async () => {
       Element.prototype.scrollIntoView = vi.fn();
       vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
       vi.spyOn(elementService, 'getPageSnapshot').mockResolvedValue({
@@ -1887,25 +1861,8 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         return [];
       });
 
-      vi.spyOn(scriptLineService, 'getScenesByChapter').mockResolvedValueOnce([
-        {
-          id: 'sc-t6',
-          chapterId: 'chap-t6',
-          sceneNumber: 1,
-          heading: 'Hành lang tối',
-          createdAt: '2026-01-01T00:00:00Z',
-          scriptLinesCount: 4,
-          pagesCount: 2,
-        },
-      ]);
 
-      vi.spyOn(scriptLineService, 'getSceneById').mockResolvedValueOnce({
-        id: 'sc-t6',
-        chapterId: 'chap-t6',
-        sceneNumber: 1,
-        heading: 'Hành lang tối',
-        createdAt: '2026-01-01T00:00:00Z',
-        scriptLines: [
+      vi.spyOn(scriptLineService, 'getChapterScriptLines').mockResolvedValueOnce([
           {
             id: 'ln-p1-k1',
             lineOrder: 1,
@@ -1942,8 +1899,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
             pageNumber: null,
             panelNumber: null,
           },
-        ],
-      });
+        ]);
 
       render(
         <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-t6']}>
@@ -1979,7 +1935,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.queryByTestId('script-line-ln-unpaged')).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByTestId('canva-script-mode-all'));
-      expect(screen.getByTestId('script-unpaged-scenes')).toBeInTheDocument();
+      expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-ln-unpaged')).toBeInTheDocument();
     });
   });

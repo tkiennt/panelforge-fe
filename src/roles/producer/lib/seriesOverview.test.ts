@@ -34,7 +34,6 @@ const createMockChapterInfo = (
     status: phase === 'published' ? 'HandedOffAndPublished' : 'InProduction',
     publishedAt: phase === 'published' ? '2026-01-05T00:00:00Z' : undefined,
     createdAt: '2026-01-01T00:00:00Z',
-    scenesCount: 0,
     pagesCount: 20,
     versionVector: 1,
   };
@@ -63,7 +62,6 @@ describe('seriesOverview.ts', () => {
         isHandedOff: true,
         publishedAt: '2026-05-01T00:00:00Z',
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -81,7 +79,6 @@ describe('seriesOverview.ts', () => {
         isHandedOff: true,
         publishedAt: '2026-07-01T00:00:00Z',
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -99,7 +96,6 @@ describe('seriesOverview.ts', () => {
         isHandedOff: true,
         publishedAt: null,
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -117,7 +113,6 @@ describe('seriesOverview.ts', () => {
         isHandedOff: true,
         publishedAt: '2026-05-01T00:00:00Z',
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -496,7 +491,6 @@ describe('seriesOverview.ts', () => {
         status: 'HandedOffAndPublished',
         publishedAt: '2026-06-02T00:00:00Z',
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -512,7 +506,6 @@ describe('seriesOverview.ts', () => {
         status: 'HandedOffAndPublished',
         publishedAt: '2026-05-31T00:00:00Z',
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -523,7 +516,6 @@ describe('seriesOverview.ts', () => {
         title: 'Ch 3',
         status: 'InProduction',
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -542,7 +534,6 @@ describe('seriesOverview.ts', () => {
         status: 'InProduction',
         isHandedOff: false,
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -559,7 +550,6 @@ describe('seriesOverview.ts', () => {
         status: 'InProduction',
         isHandedOff: true,
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -571,7 +561,6 @@ describe('seriesOverview.ts', () => {
         status: 'ChapterApproved',
         isHandedOff: false,
         createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
@@ -594,7 +583,6 @@ describe('seriesOverview.ts', () => {
           publishedAt: '2026-07-01T00:00:00Z', // tương lai
           isHandedOff: true,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 20,
           versionVector: 1,
         },
@@ -610,7 +598,6 @@ describe('seriesOverview.ts', () => {
           publishedAt: '2026-05-01T00:00:00Z', // quá khứ
           isHandedOff: true,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 20,
           versionVector: 1,
         },

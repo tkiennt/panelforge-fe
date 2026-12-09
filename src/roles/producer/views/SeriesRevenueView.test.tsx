@@ -53,7 +53,6 @@ const makeChapter = (over: Partial<ChapterDto>): ChapterDto => ({
   title: 'Mở đầu',
   versionVector: 1,
   createdAt: '2026-01-01T00:00:00Z',
-  scenesCount: 3,
   pagesCount: 20,
   ...over,
 });
