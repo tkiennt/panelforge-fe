@@ -12,7 +12,6 @@ import {
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import type { StageTaskDto, TaskGridDto, TaskGridStageDto } from '@/types/pipeline';
-import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import {
   makeCheck,
@@ -40,6 +39,7 @@ vi.mock('@/services/assignment.service', async (importOriginal) => {
       getSeriesReviewStats: vi.fn().mockResolvedValue({
         seriesId: 'ser-ksg',
         chapters: [],
+        reasons: [{ reason: 'None', count: 3 }],
         decisions: [],
       }),
       getTaskGrid: vi.fn(),
@@ -53,9 +53,7 @@ vi.mock('@/services/pipeline.service', async (importOriginal) => {
 vi.mock('@/services/chapter.service', () => ({
   chapterService: { getChapterReadiness: vi.fn() },
 }));
-vi.mock('@/services/pending/editorDashboard.adapter', () => ({
-  getChangeRequestReasons: vi.fn().mockResolvedValue([]),
-}));
+
 vi.mock('@/roles/editor/hooks', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/roles/editor/hooks')>();
   return { ...actual, useEditorQueue: vi.fn() };
@@ -307,12 +305,12 @@ describe('E04 · EditorSeriesOverview', () => {
     );
   });
 
-  it('gọi getChangeRequestReasons với seriesId để lọc lý do theo series', async () => {
+  it('hiển thị lý do từ thống kê của bộ truyện', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' })]),
     );
     renderView();
     await screen.findByText('Kiếm Sĩ Gió');
-    expect(getChangeRequestReasons).toHaveBeenCalledWith('ws-1', null, undefined, 'ser-ksg');
+    expect(await screen.findByText('Chưa phân loại')).toBeInTheDocument();
   });
 });

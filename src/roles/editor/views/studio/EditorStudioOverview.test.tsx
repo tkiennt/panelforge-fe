@@ -7,7 +7,6 @@ import { I18nProvider } from '@/lib/i18n';
 import { EditorStudioOverview } from './EditorStudioOverview';
 import * as editorHooks from '@/roles/editor/hooks/useEditorQueue';
 import { seriesService } from '@/services/series.service';
-import * as pendingAdapter from '@/services/pending/editorDashboard.adapter';
 
 vi.mock('@/services/series.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/series.service')>();
@@ -19,11 +18,6 @@ vi.mock('@/services/series.service', async (importOriginal) => {
     },
   };
 });
-
-vi.mock('@/services/pending/editorDashboard.adapter', () => ({
-  getChangeRequestReasons: vi.fn(),
-  getPendingEditorDashboardFields: vi.fn(),
-}));
 
 describe('E01 · EditorStudioOverview', () => {
   let queryClient: QueryClient;
@@ -92,10 +86,6 @@ describe('E01 · EditorStudioOverview', () => {
 
     vi.mocked(seriesService.getSeriesList).mockResolvedValue(mockSeries as any);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress as any);
-    vi.mocked(pendingAdapter.getChangeRequestReasons).mockResolvedValue([
-      { label: 'Sai thiết lập Bible', value: 4 },
-      { label: 'Bố cục chưa rõ thứ tự đọc', value: 3 },
-    ]);
   });
 
   const renderView = (queueResultOverrides: Partial<editorHooks.UseEditorQueueResult> = {}) => {
@@ -149,6 +139,7 @@ describe('E01 · EditorStudioOverview', () => {
       openChangeRequests: 4,
       resubmittedCount: 1,
       disputedCount: 1,
+      reasons: [{ reason: 'None', count: 4 }],
       avgReviewHours: 3.2,
       avgReviewHoursPrevWeek: 4.1,
       processedByDay: [
@@ -214,9 +205,8 @@ describe('E01 · EditorStudioOverview', () => {
   });
 
   it('ẩn KPI tranh luận khi null và ẩn panel lý do khi rỗng', async () => {
-    vi.mocked(pendingAdapter.getChangeRequestReasons).mockResolvedValue([]);
-
     renderView({
+      reasons: [],
       disputedCount: null,
       avgReviewHours: null,
     });

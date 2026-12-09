@@ -161,6 +161,12 @@ describe('ReaderStatsView charts (BR-32)', () => {
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'en' } });
     await waitFor(() =>
+      expect(workspaceService.getReaderTimeseries).toHaveBeenLastCalledWith(
+        'ws1',
+        expect.objectContaining({ language: 'en' }),
+      ),
+    );
+    await waitFor(() =>
       expect(workspaceService.getReadershipDashboard).toHaveBeenLastCalledWith(
         'ws1',
         expect.objectContaining({ language: 'en' }),

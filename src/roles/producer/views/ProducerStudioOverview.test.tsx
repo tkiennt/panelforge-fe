@@ -229,6 +229,15 @@ describe('ProducerStudioOverview.test.tsx', () => {
     );
   };
 
+  it('hiển thị việc quá hạn theo bộ từ thống kê duyệt', async () => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
+      ...mockReviewStats,
+      chapters: mockReviewStats.chapters.map((chapter) => ({ ...chapter, tasksOverdue: 2 })),
+    } as unknown as Awaited<ReturnType<typeof assignmentService.getSeriesReviewStats>>);
+    renderView();
+    expect(await screen.findByText('Việc quá hạn theo bộ truyện')).toBeInTheDocument();
+  });
+
   it('một series lỗi không làm mất series khác và tổng hiện "—"', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockImplementation((seriesId: string) => {
       if (seriesId === 'ser-1') {

@@ -602,6 +602,25 @@ export interface SeriesReviewStatsDto {
   decisions: ReviewDecisionPointDto[];
   avgReviewHours?: number | null;
   bible?: BibleReviewSummaryDto | null;
+  weeklyPages?: { start: string; count: number }[];
+  reasons?: { reason: string; count: number }[];
+  disputedCount?: number;
+  stageLoads?: {
+    stage: string;
+    active: number;
+    waiting: number;
+    rework: number;
+    overdue: number;
+  }[];
+  editionProgress?: {
+    chapterId: string;
+    language: string;
+    status: string;
+    approved: number;
+    total: number;
+    waiting: number;
+    rework: number;
+  }[];
 }
 
 // Assignment Grid V3 (StageTask × StageTaskLot)

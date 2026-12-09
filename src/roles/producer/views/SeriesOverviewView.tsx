@@ -41,7 +41,8 @@ import {
 import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
-import { seriesOverviewPendingAdapter } from '@/services/pending/seriesOverviewPending.adapter';
+import { reviewReasons } from '@/shared/lib/reviewReasons';
+import { SeriesProductionStats } from '../components/SeriesProductionStats';
 import {
   computeProducerChaptersList,
   evaluateChapterPreProductionConditions,
@@ -257,26 +258,18 @@ export const SeriesOverviewView: React.FC = () => {
     enabled: Boolean(workspaceId && seriesId),
   });
 
-  // 6. Throughput (Weekly pages) - Pending Adapter
-  const { data: throughputData } = useQuery({
-    queryKey: ['series', seriesId, 'throughput'],
-    queryFn: () => seriesOverviewPendingAdapter.getSeriesThroughput(seriesId),
-    enabled: Boolean(seriesId),
-  });
-
-  // 7. Change Request Reasons - Pending Adapter
-  const { data: crReasons } = useQuery({
-    queryKey: ['series', seriesId, 'changeRequestReasons'],
-    queryFn: () => seriesOverviewPendingAdapter.getChangeRequestReasons(seriesId),
-    enabled: Boolean(seriesId),
-  });
-
-  // 8. Disputed Change Requests count - Pending Adapter
-  const { data: disputedCrCount } = useQuery({
-    queryKey: ['series', seriesId, 'changeRequestsDisputed'],
-    queryFn: () => seriesOverviewPendingAdapter.getSeriesDisputedCrCount(seriesId),
-    enabled: Boolean(seriesId),
-  });
+  const throughputData = seriesReviewStats?.weeklyPages?.map((row) => ({
+    week: new Date(row.start + 'T00:00:00Z').toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US', {
+      day: 'numeric',
+      month: 'numeric',
+      timeZone: 'UTC',
+    }),
+    count: row.count,
+  }));
+  const crReasons = seriesReviewStats?.reasons
+    ? reviewReasons(seriesReviewStats.reasons, lang)
+    : null;
+  const disputedCrCount = seriesReviewStats?.disputedCount ?? null;
 
   // Computed producer chapters list
   const computedChapters = useMemo(() => {
@@ -1124,6 +1117,9 @@ export const SeriesOverviewView: React.FC = () => {
         </div>
       </div>
 
+      {seriesReviewStats && (
+        <SeriesProductionStats stats={seriesReviewStats} original={series?.originalLanguage} />
+      )}
       {(throughputData || crReasons) && (
         <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
           {throughputData && (
@@ -1131,24 +1127,23 @@ export const SeriesOverviewView: React.FC = () => {
               data-testid='panel-weekly-throughput'
               title={t('producerOverview.panels.weeklyPages')}
               note={
-                throughputData.goal && throughputData.goal > 0
-                  ? t('producerOverview.panels.weeklyPagesGoal', { goal: throughputData.goal })
-                  : undefined
+                lang === 'vi'
+                  ? 'Trang đang sẵn sàng · 8 tuần UTC'
+                  : 'Currently ready pages · 8 weeks UTC'
               }
             >
-              {throughputData.points.length === 0 ? (
+              {throughputData.length === 0 ? (
                 <div className='h-[150px] flex items-center justify-center text-studio-ink-subtle text-xs text-center px-4'>
                   {t('producerOverview.panels.weeklyPagesEmpty')}
                 </div>
               ) : (
                 <BarChart
-                  data={throughputData.points.map((p, idx): BarChartDatum => ({
+                  data={throughputData.map((p, idx): BarChartDatum => ({
                     label: p.week,
                     value: p.count,
-                    tone: idx === throughputData.points.length - 1 ? 'brand' : 'doing',
+                    tone: idx === throughputData.length - 1 ? 'brand' : 'doing',
                     tooltip: t('producerOverview.tooltips.weeklyPages', { count: p.count }),
                   }))}
-                  goal={throughputData.goal ?? undefined}
                   height={150}
                 />
               )}
@@ -1167,10 +1162,10 @@ export const SeriesOverviewView: React.FC = () => {
               ) : (
                 <HBarList
                   items={crReasons.map((r) => ({
-                    label: r.reason,
-                    value: r.count,
-                    tooltip: `${r.reason}
-  ${t('producerOverview.tooltips.requests', { count: r.count })}`,
+                    label: r.label,
+                    value: r.value,
+                    tooltip: `${r.label}
+  ${t('producerOverview.tooltips.requests', { count: r.value })}`,
                   }))}
                 />
               )}

@@ -14,7 +14,7 @@ import {
 } from '@/services/series.service';
 import { chapterService, type ReadinessCheckDto } from '@/services/chapter.service';
 import { getSeriesDashboard } from '@/services/pending/seriesDashboard.adapter';
-import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
+import { reviewReasons } from '@/shared/lib/reviewReasons';
 import { assignmentService } from '@/services/assignment.service';
 import {
   buildChapterProductionUrl,
@@ -151,11 +151,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     queryFn: () => assignmentService.getSeriesReviewStats(seriesId),
     enabled: Boolean(seriesId),
   });
-  const reasonsQuery = useQuery({
-    queryKey: ['pending-cr-reasons', workspaceId, seriesId],
-    queryFn: () => getChangeRequestReasons(workspaceId, null, undefined, seriesId),
-    enabled: Boolean(workspaceId && seriesId),
-  });
 
   const chapters: ChapterRow[] = useMemo(() => {
     const rows: ChapterRow[] = progressForbidden
@@ -233,7 +228,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   const series = seriesQuery.data;
   const dashboard = dashboardQuery.data;
 
-  const reasons = reasonsQuery.data ?? [];
+  const reasons = reviewReasons(reviewStatsQuery.data?.reasons, lang);
   const openChangeRequests = (reviewStatsQuery.data?.chapters ?? []).reduce(
     (sum, ch) => sum + ch.openChangeRequests,
     0,
@@ -751,9 +746,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     </td>
                     <td className='p-2'>
                       {waiting > 0 ? (
-                        <CountChip>
-                          {waiting}
-                        </CountChip>
+                        <CountChip>{waiting}</CountChip>
                       ) : (
                         <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
                       )}

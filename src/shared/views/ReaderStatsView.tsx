@@ -108,10 +108,11 @@ export const ReaderStatsView: React.FC = () => {
   useEffect(() => {
     if (!workspaceId) return;
     let mounted = true;
+    setTrend(null);
     setTrendLoading(true);
     setTrendError(null);
     workspaceService
-      .getReaderTimeseries(workspaceId, { ...range, seriesId })
+      .getReaderTimeseries(workspaceId, { ...range, seriesId, language: language || undefined })
       .then((res) => mounted && setTrend(res))
       .catch(
         (err) => mounted && setTrendError(getApiErrorMessage(err) || t('charts.trendLoadError')),
@@ -120,7 +121,7 @@ export const ReaderStatsView: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [workspaceId, seriesId, range, t]);
+  }, [workspaceId, seriesId, language, range, t]);
 
   const series = data?.series ?? [];
   const totals = data?.totals;
@@ -277,6 +278,19 @@ export const ReaderStatsView: React.FC = () => {
             }))}
             granularity={trend?.granularity ?? range.granularity}
             valueLabel={t('readerStats.views')}
+            formatValue={fmt}
+            loading={trendLoading}
+            error={trendError}
+          />
+
+          <TrendCard
+            title={t('readerStats.uniqueReaders')}
+            points={(trend?.points ?? []).map((p) => ({
+              periodStart: p.periodStart,
+              value: p.uniqueReaders,
+            }))}
+            granularity={trend?.granularity ?? range.granularity}
+            valueLabel={t('readerStats.uniqueReaders')}
             formatValue={fmt}
             loading={trendLoading}
             error={trendError}
