@@ -178,6 +178,8 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(screen.queryByRole('heading', { name: 'Kai' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
     fireEvent.click(card);
+    // Chọn mục là mở thẳng hồ sơ đầy đủ (route đổi sang trang hồ sơ khi có `workbench`).
+    expect(screen.getByTestId('location')).toHaveTextContent(/entry=kai&workbench=kai/);
     expect(screen.getByRole('heading', { name: 'Kai' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Đang chặn: Ch\.13/)).toBeInTheDocument();

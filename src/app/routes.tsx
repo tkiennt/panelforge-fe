@@ -351,6 +351,10 @@ function SeriesBibleRoute({
               const next = new URLSearchParams(params);
               next.delete('workbench');
               next.delete('revisionId');
+              // Đóng hồ sơ là về thẳng danh sách (giữ loại / bộ lọc / từ khoá).
+              next.delete('entry');
+              next.delete('rev');
+              next.delete('era');
               setParams(next, { replace: true });
             }
           : undefined
