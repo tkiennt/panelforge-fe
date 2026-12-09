@@ -131,11 +131,30 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
   });
 
+  it('counts deadlines through day six and respects the studio filter', async () => {
+    const next = (days: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() + days);
+      return date.toISOString();
+    };
+    const tasks = structuredClone(studios);
+    tasks[0].lots[0].dueDate = next(6);
+    tasks[0].lots[1].dueDate = next(7);
+    tasks[1].lots[0].dueDate = next(-1);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(tasks);
+    renderHub();
+    expect(await screen.findByText(/1 việc đến hạn trong 7 ngày/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
+    expect(screen.getByText(/0 việc đến hạn trong 7 ngày/)).toBeInTheDocument();
+  });
+
   it('CTR-03: KPI tiles count like the sidebar and filter the list when clicked', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
     // 4 open items (sidebar counts the same todosFromMyWork)
+    expect(screen.getByText('Tiến độ việc đang mở')).toBeInTheDocument();
+    expect(screen.getByText(/việc đến hạn trong 7 ngày/)).toBeInTheDocument();
     expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
     const rework = screen.getByTestId('my-todo-kpi-rework');
     expect(rework).toHaveTextContent('1');

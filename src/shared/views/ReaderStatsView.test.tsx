@@ -139,7 +139,25 @@ describe('ReaderStatsView charts (BR-32)', () => {
   it('shows 360° metrics from real data and refetches by language (RDR-06)', async () => {
     vi.mocked(workspaceService.getReadershipDashboard).mockResolvedValue(
       dashboard(
-        [{ seriesId: 's1', title: 'Alpha', stats: stats(4), chapters: [] }],
+        [
+          {
+            seriesId: 's1',
+            title: 'Alpha',
+            stats: stats(4),
+            chapters: [
+              {
+                ...chapter(1, 4),
+                stats: stats(4, {
+                  trackedSessions: 3,
+                  completionRate: 66.67,
+                  avgReadingTimeSeconds: 95,
+                  ratingAverage: 4.5,
+                  ratingCount: 7,
+                }),
+              },
+            ],
+          },
+        ],
         stats(4, {
           trackedSessions: 3,
           completedReads: 2,
@@ -159,6 +177,9 @@ describe('ReaderStatsView charts (BR-32)', () => {
     expect(await screen.findByText(/2\/3/)).toBeInTheDocument();
     expect(screen.getByText(/1 ph 30|1 min 30/)).toBeInTheDocument();
 
+    expect(screen.getAllByText('Mobile').length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole('tab', { name: /Đánh giá|Rating/ }));
+    expect(screen.getByText(/4[.,]5\/5 \(7\)/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'en' } });
     await waitFor(() =>
       expect(workspaceService.getReaderTimeseries).toHaveBeenLastCalledWith(

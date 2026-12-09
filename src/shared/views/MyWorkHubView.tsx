@@ -20,6 +20,7 @@ import { Badge, Card, EmptyState, OverviewLayout, PageHeader, Panel } from '@/sh
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
+import { PersonalWorkStats } from '@/shared/features/my-todos/PersonalWorkStats';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
 import { FocusTaskCard, MyWorkBoard, MyWorkProgress } from '@/shared/features/my-todos/MyWorkParts';
@@ -209,6 +210,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             />
           )}
           {!isError && <MyWorkProgress {...progress} loading={loading} />}
+          {!isError && !loading && <PersonalWorkStats todos={shown} />}
         </>
       }
       main={

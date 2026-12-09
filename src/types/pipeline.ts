@@ -602,6 +602,17 @@ export interface SeriesReviewStatsDto {
   decisions: ReviewDecisionPointDto[];
   avgReviewHours?: number | null;
   bible?: BibleReviewSummaryDto | null;
+  quality?: {
+    firstPass: number;
+    firstDecisions: number;
+    underDay: number;
+    oneToThree: number;
+    threeToSeven: number;
+    sevenPlus: number;
+    unknownAge: number;
+  };
+  eras?: { era: string; locked: number; total: number }[];
+  schedule?: { onTime: number; late: number; overdue: number; upcoming: number };
   weeklyPages?: { start: string; count: number }[];
   reasons?: { reason: string; count: number }[];
   disputedCount?: number;

@@ -9,7 +9,6 @@ import { SessionPolicySettings } from './modules/SessionPolicySettings';
 import { EmailSettingsView } from './modules/EmailSettingsView';
 import { EmailLogsView } from './modules/EmailLogsView';
 import { PaymentSettings } from './modules/PaymentSettings';
-import { ReaderStatsView } from '@/shared/views/ReaderStatsView';
 import { AdminUserDetailView } from './modules/details/AdminUserDetailView';
 import { AdminStudioDetailView } from './modules/details/AdminStudioDetailView';
 import { SystemHealthView } from './modules/details/SystemHealthView';
@@ -25,7 +24,6 @@ export type AdminTab =
   | 'email-logs'
   | 'payments'
   | 'audit'
-  | 'analytics'
   | 'system-health';
 
 const VALID_TABS: AdminTab[] = [
@@ -39,7 +37,6 @@ const VALID_TABS: AdminTab[] = [
   'email-logs',
   'payments',
   'audit',
-  'analytics',
   'system-health',
 ];
 
@@ -102,7 +99,6 @@ export const AdminDashboard: React.FC = () => {
             onNavigateToResources={(extra) =>
               setSearchParams(new URLSearchParams({ tab: 'resources', ...extra }))
             }
-            onNavigateToAnalytics={() => go('analytics')}
           />
         )}
         {activeTab === 'users' &&
@@ -138,7 +134,6 @@ export const AdminDashboard: React.FC = () => {
         {activeTab === 'audit' && (
           <AdminAuditLogView key={auditUserEmail} initialUserEmail={auditUserEmail} />
         )}
-        {activeTab === 'analytics' && <ReaderStatsView />}
         {activeTab === 'system-health' && <SystemHealthView onNavigate={openParams} />}
       </div>
     </div>

@@ -329,6 +329,12 @@ export const StudioRevenueView: React.FC = () => {
         description={t('producer.revenue.subtitle', 'Tổng hợp từ các chương đã phát hành')}
         actions={
           <div className='flex items-center gap-2'>
+            <Button
+              size='sm'
+              onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/readers'))}
+            >
+              {lang === 'en' ? 'Reader insights' : 'Thống kê độc giả'}
+            </Button>
             {/* Q52: tài khoản Studio nhận tiền mở khoá và đối soát giao dịch */}
             <Button
               size='sm'

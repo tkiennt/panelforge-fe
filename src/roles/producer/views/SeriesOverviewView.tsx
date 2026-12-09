@@ -1,3 +1,4 @@
+import { ReviewInsights } from '@/shared/features/production/ReviewInsights';
 import React, { useState, useMemo, useCallback } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import {
@@ -1117,6 +1118,7 @@ export const SeriesOverviewView: React.FC = () => {
         </div>
       </div>
 
+      {seriesReviewStats && <ReviewInsights stats={seriesReviewStats} />}
       {seriesReviewStats && (
         <SeriesProductionStats stats={seriesReviewStats} original={series?.originalLanguage} />
       )}

@@ -1,3 +1,4 @@
+import { calculateRpm } from '../lib/rpm';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
@@ -86,11 +87,20 @@ export const PublisherRevenueView: React.FC = () => {
   const trendGranularity = trend?.granularity ?? rangeForPreset(preset).granularity;
 
   const s = data?.summary;
+  const rpmRows = (data?.series ?? [])
+    .filter((row) => row.totalViews > 0)
+    .map((row) => ({
+      label: row.seriesTitle,
+      value: calculateRpm(row.chapterRevenueVnd, row.totalViews),
+      tooltip: fmt(row.totalViews) + ' ' + t('revenue.views'),
+    }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, TOP_SERIES);
   const revenueBySeries = rankWithOther(
     (data?.series ?? []).map((r) => ({
       key: r.seriesId,
       label: r.seriesTitle,
-      value: r.totalRevenueVnd,
+      value: r.chapterRevenueVnd,
     })),
     TOP_SERIES,
     t('charts.other'),
@@ -116,26 +126,8 @@ export const PublisherRevenueView: React.FC = () => {
       </p>
 
       {s && (
-        <div className='grid grid-cols-2 lg:grid-cols-5 gap-4'>
-          <Kpi
-            label={t('revenue.total')}
-            value={vnd(s.totalRevenueVnd)}
-            sub={
-              (s.topupRevenueVnd ?? 0) > 0
-                ? t('publisher.revenue.topupBreakdown', { topup: vnd(s.topupRevenueVnd ?? 0) })
-                : undefined
-            }
-            highlight
-          />
-          <Kpi label={t('revenue.chapterRevenue')} value={vnd(s.chapterRevenueVnd)} />
-          <Kpi
-            label={t('publisher.revenue.studioSales')}
-            value={vnd((s.studioPackageRevenueVnd ?? 0) + (s.studioResourcesRevenueVnd ?? 0))}
-            sub={t('publisher.revenue.studioSalesBreakdown', {
-              package: vnd(s.studioPackageRevenueVnd ?? 0),
-              resources: vnd(s.studioResourcesRevenueVnd ?? 0),
-            })}
-          />
+        <div className='grid grid-cols-2 lg:grid-cols-3 gap-4'>
+          <Kpi label={t('revenue.chapterRevenue')} value={vnd(s.chapterRevenueVnd)} highlight />
           <Kpi
             label={t('revenue.pending')}
             value={fmt(s.pendingCount)}
@@ -223,6 +215,18 @@ export const PublisherRevenueView: React.FC = () => {
         </Card>
       )}
 
+      {!loading && rpmRows.length > 0 && (
+        <Card>
+          <CardHeader
+            title={lang === 'vi' ? 'Doanh thu trên 1.000 lượt đọc' : 'Revenue per 1,000 reads'}
+            subtitle={'Top ' + TOP_SERIES + ' · VND'}
+          />
+          <CardBody>
+            <HBarList items={rpmRows} formatValue={vnd} />
+          </CardBody>
+        </Card>
+      )}
+
       {!loading && (data?.byLanguage?.length ?? 0) > 0 && (
         <Card>
           <CardHeader title={t('ledger.byLanguageTitle')} subtitle={t('ledger.byLanguageSub')} />
@@ -282,7 +286,7 @@ export const PublisherRevenueView: React.FC = () => {
                     </button>
                   </td>
                   <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
-                    {vnd(r.totalRevenueVnd)}
+                    {vnd(r.chapterRevenueVnd)}
                   </td>
                   <td className='px-4 py-2.5 text-right text-xs text-studio-ink-muted'>
                     {t('revenue.chapterUnlocksCount', { count: r.chapterUnlocks })}

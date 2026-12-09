@@ -131,7 +131,7 @@ describe('StudioPaymentsView (Q52: tài khoản Studio nhận tiền mở khoá)
     expect(
       within(platformRow).queryByRole('button', { name: /Xác nhận đã nhận tiền/ }),
     ).not.toBeInTheDocument();
-    expect(within(platformRow).getByText('Admin đối soát')).toBeInTheDocument();
+    expect(within(platformRow).getByText('Chờ xác nhận tự động')).toBeInTheDocument();
 
     await user.click(within(studioRow).getByRole('button', { name: /Xác nhận đã nhận tiền/ }));
     expect(paymentService.approvePayment).toHaveBeenCalledWith('1', 'ws-1');
@@ -196,27 +196,22 @@ describe('StudioPaymentsView (Q52: tài khoản Studio nhận tiền mở khoá)
 });
 
 describe('PaymentLedger toàn nền tảng (Admin)', () => {
-  it('Admin thấy tiền nạp Ví, chỉ duyệt đơn vào tài khoản nền tảng', async () => {
+  it('Admin chỉ thấy giao dịch mua gói', async () => {
     const user = userEvent.setup();
-    vi.mocked(paymentService.getPayments).mockResolvedValue(page([tx('1', true), tx('2', false)]));
-
-    withProviders(
-      <PaymentLedger workspaceId={null} canReview={(t) => !t.paidToStudio} />,
-      '/admin',
+    vi.mocked(paymentService.getPayments).mockResolvedValue(
+      page([
+        tx('1', true),
+        { ...tx('2', false), type: 'StudioPackage' },
+        tx('3', false),
+        { ...tx('4', false), type: 'Topup' },
+      ]),
     );
-
-    await waitFor(() =>
-      expect(screen.getByTestId('kpi-total-topups')).toHaveTextContent(/100[.,]000/),
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId('kpi-platform-unlock')).toHaveTextContent(/25[.,]000/),
-    );
-    expect(paymentService.getPayments).toHaveBeenCalledWith(null, expect.anything());
-
-    const studioRow = (await screen.findByText('PF1')).closest('tr')!;
-    expect(
-      within(studioRow).queryByRole('button', { name: /Xác nhận đã nhận tiền/ }),
-    ).not.toBeInTheDocument();
+    withProviders(<PaymentLedger workspaceId={null} canReview={() => true} />, '/admin');
+    await screen.findByText('PF2');
+    expect(screen.queryByText(/PF[134]/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('revenue-by-language')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('kpi-unlock-revenue')).not.toBeInTheDocument();
+    expect(screen.getByTestId('kpi-package-revenue')).toHaveTextContent(/40[.,]000/);
     await user.click(
       within(screen.getByText('PF2').closest('tr')!).getByRole('button', {
         name: /Xác nhận đã nhận tiền/,

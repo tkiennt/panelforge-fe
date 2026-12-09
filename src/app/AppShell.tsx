@@ -31,7 +31,6 @@ import {
   ChevronDown,
   Search,
   UserCircle,
-  Eye,
   Activity,
   Grid,
   LogOut,
@@ -171,7 +170,6 @@ const getRoleNavConfig = (
       section: t('admin.nav.groups.monitoring'),
       items: [
         { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
-        { icon: Eye, label: t('admin.nav.items.analytics'), href: '/admin?tab=analytics' },
         {
           icon: Activity,
           label: t('admin.nav.items.systemHealth'),
@@ -1147,7 +1145,10 @@ export function AppShell({
 
               {userMenuOpen && (
                 <>
-                  <div className='fixed inset-x-0 inset-y-0 z-40' onClick={() => setUserMenuOpen(false)} />
+                  <div
+                    className='fixed inset-x-0 inset-y-0 z-40'
+                    onClick={() => setUserMenuOpen(false)}
+                  />
                   <div className='app-shell-user-menu absolute right-0 mt-2 w-56 bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
                     <div className='px-3 py-2 border-b border-studio-line-soft mb-1'>
                       <p className='font-semibold text-studio-ink'>{currentUser.name}</p>

@@ -11,7 +11,6 @@ import {
   UserCheck,
   ChevronRight,
   AlertCircle,
-  Eye,
   Inbox,
 } from 'lucide-react';
 import { adminService, SystemStatsResponse } from '@/services/admin.service';
@@ -21,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminButton, AdminCard, AdminPageHeader, AdminStat } from './components/AdminUi';
 import { adminFocusRing } from './components/adminUiStyles';
+import { OperationsInsights } from './components/OperationsInsights';
 import { EmailHealthAlert } from './modules/EmailHealthAlert';
 
 interface AdminDashboardViewProps {
@@ -30,7 +30,6 @@ interface AdminDashboardViewProps {
   onNavigateToSessionPolicy?: () => void;
   onNavigateToPayments?: () => void;
   onNavigateToStorage?: () => void;
-  onNavigateToAnalytics?: () => void;
   /** Mở Tài nguyên với query phụ (view=requests, filter=attention…). */
   onNavigateToResources?: (extra?: Record<string, string>) => void;
   onNavigateToEmailSettings?: () => void;
@@ -44,7 +43,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onNavigateToSessionPolicy,
   onNavigateToPayments,
   onNavigateToStorage,
-  onNavigateToAnalytics,
   onNavigateToResources,
   onNavigateToEmailSettings,
   onNavigateToEmailLogs,
@@ -124,12 +122,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       desc: t('admin.overview.shortcuts.audit.desc'),
       icon: List,
       onClick: onNavigateToAudit,
-    },
-    {
-      label: t('admin.overview.shortcuts.analytics.label'),
-      desc: t('admin.overview.shortcuts.analytics.desc'),
-      icon: Eye,
-      onClick: onNavigateToAnalytics,
     },
   ];
 
@@ -238,6 +230,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           icon={<Inbox className='w-5 h-5' />}
         />
       </div>
+
+      {stats && <OperationsInsights stats={stats} resources={resources} />}
 
       <AdminCard
         title={t('admin.overview.attention.title')}

@@ -58,7 +58,7 @@ const DETAIL_LABEL_KEYS: Partial<Record<PaymentTransactionType, string>> = {
 };
 
 interface PaymentLedgerProps {
-  /** null: toàn nền tảng (Admin). Có giá trị: giao dịch của một Studio. */
+  /** null: gói Studio và tài nguyên (Admin). Có giá trị: giao dịch của một Studio. */
   workspaceId: string | null;
   /**
    * Q52: người xem được duyệt / từ chối dòng nào. Studio: tiền vào tài khoản Studio và người xem là Producer/Owner;
@@ -108,7 +108,11 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
     placeholderData: keepPreviousData,
   });
   const summary = query.data?.summary;
-  const transactions = query.data?.items ?? [];
+  const transactions = (query.data?.items ?? []).filter((tx) =>
+    workspaceId
+      ? tx.type === 'ChapterUnlock'
+      : tx.type === 'StudioPackage' || tx.type === 'StudioResources',
+  );
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: paymentsKey(workspaceId) });
 
@@ -155,7 +159,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
   const platformUnlock = Math.max(0, unlockTotal - studioTotal);
   const pendingStudio = summary?.pendingStudioCount ?? 0;
   const pendingPlatform = Math.max(0, (summary?.pendingCount ?? 0) - pendingStudio);
-  const pendingMine = workspaceId ? pendingStudio : pendingPlatform;
+  const pendingMine = workspaceId ? pendingStudio : (summary?.pendingCount ?? 0);
   const byLanguage = summary?.byLanguage ?? [];
   const languageMax = Math.max(0, ...byLanguage.map((l) => l.revenueVnd));
   const languageLabel = (code: string) =>
@@ -166,13 +170,15 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
   return (
     <div className='space-y-4'>
       <KpiRow>
-        <KpiCard
-          loading={loading}
-          data-testid='kpi-unlock-revenue'
-          label={t('ledger.kpiUnlock')}
-          value={formatVnd(unlockTotal)}
-          subLine={t('ledger.kpiUnlockSub', { count: summary?.paidTransactionsCount ?? 0 })}
-        />
+        {workspaceId && (
+          <KpiCard
+            loading={loading}
+            data-testid='kpi-unlock-revenue'
+            label={t('ledger.kpiUnlock')}
+            value={formatVnd(unlockTotal)}
+            subLine={t('ledger.kpiUnlockSub', { count: summary?.paidTransactionsCount ?? 0 })}
+          />
+        )}
         {workspaceId ? (
           <KpiCard
             loading={loading}
@@ -185,19 +191,10 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
         ) : (
           <KpiCard
             loading={loading}
-            data-testid='kpi-platform-unlock'
-            label={t('ledger.kpiPlatformUnlock')}
-            value={formatVnd(platformUnlock)}
-            subLine={t('ledger.kpiStudioDirect', { amount: formatVnd(studioTotal) })}
-          />
-        )}
-        {!workspaceId && (
-          <KpiCard
-            loading={loading}
-            data-testid='kpi-total-topups'
-            label={t('kpi.totalTopups')}
-            value={formatVnd(summary?.totalTopupsVnd ?? 0)}
-            subLine={t('kpi.totalTopupsSub')}
+            data-testid='kpi-package-revenue'
+            label={t('ledger.packageRevenue')}
+            value={formatVnd(summary?.totalRevenueVnd ?? 0)}
+            subLine={t('ledger.packageCount', { count: summary?.paidTransactionsCount ?? 0 })}
           />
         )}
         <KpiCard
@@ -206,33 +203,33 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
           label={t('ledger.kpiPendingMine')}
           value={String(pendingMine)}
           subLine={
-            workspaceId
-              ? t('ledger.kpiPendingOthersAdmin', { count: pendingPlatform })
-              : t('ledger.kpiPendingOthersStudio', { count: pendingStudio })
+            workspaceId ? t('ledger.kpiPendingOthersAdmin', { count: pendingPlatform }) : undefined
           }
           subLineTone={pendingMine > 0 ? 'warn' : undefined}
         />
       </KpiRow>
 
-      <Card as='section' padding='none'>
-        <CardHeader
-          icon={<Languages className='w-4 h-4' />}
-          title={t('ledger.byLanguageTitle')}
-          subtitle={t('ledger.byLanguageSub')}
-        />
-        <CardBody>
-          <HBarList
-            data-testid='revenue-by-language'
-            items={byLanguage.map((l) => ({
-              label: languageLabel(l.language),
-              value: l.revenueVnd,
-              max: languageMax || 1,
-              countText: formatVnd(l.revenueVnd),
-              tooltip: t('ledger.unlockCount', { count: l.unlockCount }),
-            }))}
+      {workspaceId && (
+        <Card as='section' padding='none'>
+          <CardHeader
+            icon={<Languages className='w-4 h-4' />}
+            title={t('ledger.byLanguageTitle')}
+            subtitle={t('ledger.byLanguageSub')}
           />
-        </CardBody>
-      </Card>
+          <CardBody>
+            <HBarList
+              data-testid='revenue-by-language'
+              items={byLanguage.map((l) => ({
+                label: languageLabel(l.language),
+                value: l.revenueVnd,
+                max: languageMax || 1,
+                countText: formatVnd(l.revenueVnd),
+                tooltip: t('ledger.unlockCount', { count: l.unlockCount }),
+              }))}
+            />
+          </CardBody>
+        </Card>
+      )}
 
       <Card as='section' padding='none'>
         <CardHeader
@@ -297,7 +294,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
             <thead>
               <tr>
                 <th>{t('table.orderCode')}</th>
-                <th>{t('table.reader')}</th>
+                <th>{workspaceId ? t('table.reader') : t('ledger.buyer')}</th>
                 <th>{t('table.content')}</th>
                 <th>{t('ledger.colAccount')}</th>
                 <th className='text-right'>{t('table.amount')}</th>
@@ -348,7 +345,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
                       </td>
                       <td>
                         <div className='font-semibold text-studio-ink'>
-                          {tx.readerName || t('table.unknownReader')}
+                          {tx.readerName || (workspaceId ? t('table.unknownReader') : '—')}
                         </div>
                         <div className='text-xs text-studio-ink-subtle'>
                           {tx.readerEmail || '—'}
@@ -359,7 +356,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
                           {t(TYPE_LABEL_KEYS[tx.type] ?? 'type.chapterUnlock')}
                         </div>
                         <div className='text-xs text-studio-ink-subtle'>
-                          {tx.seriesTitle
+                          {workspaceId && tx.seriesTitle
                             ? `${tx.seriesTitle}${tx.chapterNumber != null ? ` · Ch. ${tx.chapterNumber}` : ''}`
                             : DETAIL_LABEL_KEYS[tx.type]
                               ? t(DETAIL_LABEL_KEYS[tx.type]!)
@@ -368,9 +365,11 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
                       </td>
                       <td>
                         <Badge tone={tx.paidToStudio ? 'success' : 'neutral'} size='sm'>
-                          {tx.paidToStudio
-                            ? t('ledger.accountStudio')
-                            : t('ledger.accountPlatform')}
+                          {!tx.qrImageUrl && tx.status === 'Approved'
+                            ? t('ledger.wallet')
+                            : tx.paidToStudio
+                              ? t('ledger.accountStudio')
+                              : t('ledger.accountPlatform')}
                         </Badge>
                       </td>
                       <td className='text-right font-mono font-bold text-studio-ink tabular-nums'>
@@ -432,7 +431,9 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
                           <span className='text-xs text-studio-ink-subtle'>
                             {tx.paidToStudio
                               ? t('ledger.reviewedByStudio')
-                              : t('ledger.reviewedByAdmin')}
+                              : workspaceId
+                                ? t('ledger.automatic')
+                                : t('ledger.reviewedByAdmin')}
                           </span>
                         ) : (
                           <span className='text-studio-ink-subtle'>—</span>

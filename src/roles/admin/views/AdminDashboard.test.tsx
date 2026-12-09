@@ -87,9 +87,10 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
   });
 
-  it('hiển thị Thống kê độc giả khi URL có ?tab=analytics (Row #13)', async () => {
+  it('không mở báo cáo Studio từ URL Admin cũ', () => {
     renderAt('/admin?tab=analytics');
-    expect(await screen.findByText('Độc giả & doanh thu (360°)')).toBeInTheDocument();
+    expect(screen.queryByText('Độc giả & doanh thu (360°)')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
   });
 
   it('Cần xử lý: yêu cầu chờ duyệt dẫn tới Tài nguyên › Yêu cầu', async () => {

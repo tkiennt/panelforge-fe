@@ -1042,7 +1042,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     <StudioPaymentsView onShowToast={showToast} />,
                   )}
                 />
-                <Route path='revenue/readers' element={guard(['PUBLISHER'], <ReaderStatsView />)} />
+                <Route
+                  path='revenue/readers'
+                  element={guard(['PRODUCER', 'PUBLISHER'], <ReaderStatsView />)}
+                />
                 <Route path='reader-stats' element={<Navigate to='../revenue' replace />} />
                 <Route path='payments' element={<Navigate to='../revenue' replace />} />
 

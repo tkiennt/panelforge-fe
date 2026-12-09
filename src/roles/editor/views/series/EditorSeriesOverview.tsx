@@ -1,3 +1,4 @@
+import { ReviewInsights } from '@/shared/features/production/ReviewInsights';
 import React, { useMemo, useState } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -484,6 +485,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         />
       )}
 
+      {reviewStatsQuery.data && <ReviewInsights stats={reviewStatsQuery.data} />}
       <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
         <Panel
           title={

@@ -35,7 +35,24 @@ export interface AssignRoleResponse {
   canCreateStudio?: boolean;
 }
 
+export interface OperationsWeek {
+  start: string;
+  users: number;
+  studios: number;
+  retainedBytes: number;
+  aiCalls: number;
+  aiUnsuccessful: number;
+  translationFailures: number;
+  characters: number;
+  tokens: number;
+  emailsSent: number;
+  emailsFailed: number;
+}
+
 export interface SystemStatsResponse {
+  weeks?: OperationsWeek[];
+  forecasts?: { workspaceId: string; name: string; daysLeft: number }[];
+  planSales?: { name: string; purchases: number }[];
   totalUsers: number;
   admins: number;
   registeredUsers: number;

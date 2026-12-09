@@ -100,7 +100,7 @@
   "bank": {
     "notConfigured": "Payout account not configured",
     "modalTitle": "VietQR bank account",
-    "modalSubtitle": "The platform bank account. Every wallet top-up and chapter unlock paid by VietQR, for every studio, goes into this account.",
+    "modalSubtitle": "Receiving bank account for platform payments.",
     "bankLabel": "Bank",
     "accountNoLabel": "Account number",
     "accountNoInvalid": "Account number must be 6–19 digits.",
@@ -116,8 +116,8 @@
     "historyTitle": "Payout account history",
     "historyCurrent": "In use",
     "historyChangedBy": "{name} · {date}",
-    "scopePlatform": "Transactions across the platform, including wallet top-ups and chapter unlocks for every studio.",
-    "scopeWorkspace": "Chapter unlock transactions for this studio. Wallet top-ups are listed on the platform transactions page.",
+    "scopePlatform": "Studio and resource package orders only.",
+    "scopeWorkspace": "Edition purchases in this Studio.",
     "platformPayments": "Payout account & transactions"
   },
   "toast": {
@@ -319,7 +319,7 @@
   },
   "studioBank": {
     "title": "Studio payout account",
-    "subtitle": "Readers unlocking this Studio's chapters scan VietQR and pay straight into this account. Without one, money goes to the platform account and Admin reconciles it.",
+    "subtitle": "Studio transfers are confirmed automatically or reviewed by the Producer. Platform transfers await automatic confirmation.",
     "setup": "Add account",
     "change": "Change account",
     "save": "Save account",
@@ -331,6 +331,8 @@
     "savedDesc": "New unlock orders now pay into {bankName} {accountNo}."
   },
   "ledger": {
+    "buyer": "Buyer",
+    "wallet": "Wallet",
     "studioTitle": "Unlock revenue & reconciliation",
     "studioDescProducer": "Set the Studio's payout account, follow unlock revenue by edition language and reconcile payments into the Studio account.",
     "studioDescPublisher": "The Studio's unlock revenue and transactions. The Producer sets the account and reconciles.",
@@ -338,22 +340,25 @@
     "kpiUnlock": "Unlock revenue",
     "kpiUnlockSub": "{count} approved transactions",
     "kpiStudioAccount": "Into Studio account",
-    "kpiViaPlatform": "Via platform account: {amount}",
+    "kpiViaPlatform": "Wallet or platform account {amount}",
     "kpiPlatformUnlock": "Into platform account",
     "kpiStudioDirect": "Paid straight to Studios: {amount}",
-    "kpiPendingMine": "Waiting for you",
-    "kpiPendingOthersAdmin": "{count} via platform account waiting for Admin",
+    "kpiPendingMine": "Pending review",
+    "kpiPendingOthersAdmin": "{count} awaiting automatic confirmation",
     "kpiPendingOthersStudio": "{count} into Studio accounts waiting for Producers",
     "byLanguageTitle": "Revenue by edition language",
     "byLanguageSub": "Approved unlock money, original and translated editions (paid by wallet or VietQR).",
     "unlockCount": "{count} unlocks",
-    "scopeStudio": "This Studio's chapter unlock transactions. Wallet top-ups belong to the platform.",
-    "scopePlatform": "All platform transactions: wallet top-ups and chapter unlocks of every Studio.",
+    "scopeStudio": "Edition purchases in this Studio.",
+    "scopePlatform": "Studio and resource package orders only.",
     "colAccount": "Paid to",
     "accountStudio": "Studio account",
     "accountPlatform": "Platform account",
     "reviewedByStudio": "Producer reconciles",
     "reviewedByAdmin": "Admin reconciles",
-    "clearSeries": "Filtered to 1 series · Show all"
+    "clearSeries": "Filtered to 1 series · Show all",
+    "packageRevenue": "Package revenue",
+    "packageCount": "{count} paid orders",
+    "automatic": "Awaiting automatic confirmation"
   }
 }

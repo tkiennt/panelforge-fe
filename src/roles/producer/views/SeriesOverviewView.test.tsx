@@ -240,6 +240,17 @@ describe('SeriesOverviewView.test.tsx', () => {
   it('hiển thị sản lượng, Canon, tải công đoạn và trạng thái bản dịch từ review-stats', async () => {
     vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
       ...mockReviewStats,
+      quality: {
+        firstPass: 3,
+        firstDecisions: 4,
+        underDay: 1,
+        oneToThree: 0,
+        threeToSeven: 0,
+        sevenPlus: 2,
+        unknownAge: 0,
+      },
+      schedule: { onTime: 2, late: 1, upcoming: 0, overdue: 1 },
+      eras: [{ era: 'Thời niên thiếu', locked: 1, total: 4 }],
       weeklyPages: [{ start: '2026-11-30', count: 3 }],
       reasons: [{ reason: 'None', count: 2 }],
       bible: { entries: 4, draft: 0, conceptSubmitted: 1, reworkRequired: 1, canonLocked: 2 },
@@ -261,6 +272,10 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByText('Chưa phân loại')).toBeInTheDocument();
     expect(screen.getByText('2/4 đã khóa Canon')).toBeInTheDocument();
     expect(screen.getByText(/Quá hạn · Ink 2/)).toBeInTheDocument();
+    expect(screen.getByText('Thời niên thiếu')).toBeInTheDocument();
+    expect(screen.getByText('Từ 7 ngày')).toBeInTheDocument();
+    expect(screen.getByText('Phát hành trễ')).toBeInTheDocument();
+    expect(screen.getByText('3 / 4')).toBeInTheDocument();
     expect(screen.getByText('3/7')).toBeInTheDocument();
   });
 

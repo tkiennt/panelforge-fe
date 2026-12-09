@@ -40,7 +40,7 @@ interface StudioBankAccountCardProps {
 
 /**
  * Q52: tài khoản ngân hàng Studio nhận tiền độc giả mở khoá chương bằng VietQR. Producer/Owner đổi (bắt buộc 2FA),
- * Publisher của Studio chỉ xem. Chưa khai thì độc giả chuyển vào tài khoản nền tảng và Admin đối soát.
+ * Publisher của Studio chỉ xem. Chưa khai thì độc giả chuyển vào tài khoản nền tảng và chờ xác nhận tự động.
  */
 export const StudioBankAccountCard: React.FC<StudioBankAccountCardProps> = ({
   workspaceId,

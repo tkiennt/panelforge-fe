@@ -49,16 +49,12 @@
         "desc": "Thời hạn phiên, thời gian chờ, số thiết bị"
       },
       "payments": {
-        "label": "Thanh toán & ngân hàng",
-        "desc": "Tài khoản SePay nhận tiền VietQR của độc giả"
+        "label": "Thanh toán gói & ngân hàng",
+        "desc": "Đối soát đơn mua gói Studio và tài nguyên"
       },
       "audit": {
         "label": "Nhật ký hệ thống",
         "desc": "Tra cứu và xuất lịch sử thao tác"
-      },
-      "analytics": {
-        "label": "Thống kê độc giả",
-        "desc": "Lượt đọc và độc giả các bộ truyện"
       }
     },
     "resources": {
@@ -113,9 +109,8 @@
       "sessionPolicy": "Chính sách phiên",
       "emailSettings": "Cấu hình email",
       "emailLogs": "Lịch sử email",
-      "payments": "Thanh toán & ngân hàng",
+      "payments": "Thanh toán gói & ngân hàng",
       "audit": "Nhật ký hệ thống",
-      "analytics": "Thống kê độc giả",
       "resources": "Tài nguyên & hạn mức",
       "systemHealth": "Tình trạng hệ thống"
     }
@@ -343,8 +338,8 @@
     }
   },
   "payments": {
-    "title": "Thanh toán & ngân hàng",
-    "description": "Sổ tiền VietQR toàn nền tảng và tài khoản ngân hàng nền tảng (đã liên kết SePay). Tài khoản nền tảng nhận tiền nạp Ví và tiền mở khoá của Studio chưa khai tài khoản riêng; Admin đối soát phần này.",
+    "title": "Thanh toán gói & ngân hàng",
+    "description": "Đối soát đơn mua gói Studio và gói tài nguyên. Nạp ví được xác nhận tự động.",
     "refresh": "Làm mới",
     "retry": "Thử lại",
     "loading": "Đang tải cấu hình thanh toán...",
@@ -375,7 +370,7 @@
       "saved": "Đã cập nhật tài khoản nhận tiền.",
       "saveFailed": "Không lưu được tài khoản nhận tiền."
     },
-    "ledgerTitle": "Giao dịch toàn nền tảng"
+    "ledgerTitle": "Giao dịch mua gói"
   },
   "aiConfig": {
     "title": "Cấu hình AI",
@@ -940,13 +935,13 @@
         "label": "Xuất file lỗi trong 24 giờ",
         "hint": "Dựng CBZ, PDF hoặc ảnh thất bại."
       },
-      "pendingTopUps": {
-        "label": "Đơn nạp Ví chờ duyệt",
-        "hint": "Publisher duyệt tay. Cảnh báo khi có đơn chờ quá 24 giờ."
-      },
       "pendingQuotaRequests": {
         "label": "Yêu cầu tăng hạn mức chờ duyệt",
         "hint": "Cảnh báo khi có yêu cầu chờ quá 3 ngày."
+      },
+      "pendingPackages": {
+        "label": "Đơn mua gói chờ thanh toán",
+        "hint": "Cảnh báo khi đơn chờ quá 24 giờ."
       }
     },
     "openEmailSettings": "Cấu hình email"

@@ -17,11 +17,7 @@ type Errors = Partial<Record<keyof Form, string>>;
 
 const EMPTY: Form = { bankBin: '', accountNo: '', accountName: '', twoFactorCode: '' };
 
-/**
- * BR-32, Q52: tài khoản ngân hàng nền tảng (đã liên kết SePay) nhận tiền nạp Ví và tiền mở khoá của Studio chưa khai
- * tài khoản riêng; Admin đối soát phần tiền này. Tiền vào tài khoản Studio do Producer của Studio đối soát.
- * Đổi tài khoản bắt buộc mã 2FA của Admin.
- */
+/** Admin chỉ đối soát giao dịch mua gói Studio và tài nguyên. */
 export const PaymentSettings: React.FC = () => {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : 'vi-VN';
@@ -129,7 +125,7 @@ export const PaymentSettings: React.FC = () => {
       <section className='max-w-5xl mb-6' aria-label={t('admin.payments.ledgerTitle')}>
         <PaymentLedger
           workspaceId={null}
-          canReview={(tx) => !tx.paidToStudio}
+          canReview={(tx) => tx.type === 'StudioPackage' || tx.type === 'StudioResources'}
           onShowToast={(title, desc, variant) =>
             showToast(`${title}: ${desc}`, variant === 'error' ? 'error' : 'success')
           }

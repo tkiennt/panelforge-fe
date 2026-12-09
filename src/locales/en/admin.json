@@ -49,16 +49,12 @@
         "desc": "Session lifetime, idle time, device limit"
       },
       "payments": {
-        "label": "Payments & bank",
-        "desc": "SePay account receiving reader VietQR payments"
+        "label": "Package payments & banking",
+        "desc": "Review Studio and resource package purchases"
       },
       "audit": {
         "label": "Audit Logs",
         "desc": "Search and export activity history"
-      },
-      "analytics": {
-        "label": "Reader Analytics",
-        "desc": "Reads and readers across series"
       }
     },
     "resources": {
@@ -113,9 +109,8 @@
       "sessionPolicy": "Session Policy",
       "emailSettings": "Email settings",
       "emailLogs": "Email log",
-      "payments": "Payments & bank",
+      "payments": "Package payments & banking",
       "audit": "Audit Logs",
-      "analytics": "Reader Analytics",
       "resources": "Resources & quotas",
       "systemHealth": "System health"
     }
@@ -343,8 +338,8 @@
     }
   },
   "payments": {
-    "title": "Payments & bank",
-    "description": "Platform-wide VietQR ledger and the platform bank account (linked to SePay). The platform account receives wallet top-ups and unlock payments for Studios without their own account; Admin reconciles these.",
+    "title": "Package payments & banking",
+    "description": "Review Studio and resource package orders. Wallet top-ups are confirmed automatically.",
     "refresh": "Refresh",
     "retry": "Retry",
     "loading": "Loading payment settings...",
@@ -375,7 +370,7 @@
       "saved": "Receiving account updated.",
       "saveFailed": "Could not save the receiving account."
     },
-    "ledgerTitle": "Platform transactions"
+    "ledgerTitle": "Package orders"
   },
   "aiConfig": {
     "title": "AI configuration",
@@ -940,13 +935,13 @@
         "label": "Exports failed in 24h",
         "hint": "CBZ / PDF / image render failed."
       },
-      "pendingTopUps": {
-        "label": "Wallet top-ups awaiting approval",
-        "hint": "Approved by hand by the Publisher. Warns when one waits over 24 hours."
-      },
       "pendingQuotaRequests": {
         "label": "Quota requests awaiting review",
         "hint": "Warns when one waits over 3 days."
+      },
+      "pendingPackages": {
+        "label": "Pending package orders",
+        "hint": "Warn after 24 hours."
       }
     },
     "openEmailSettings": "Open email settings"

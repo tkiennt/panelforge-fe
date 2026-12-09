@@ -50,7 +50,7 @@ describe('PublisherRevenueView trend charts (BR-32)', () => {
     );
   });
 
-  it('shows studio package and resource sales as platform revenue (D11, D12)', async () => {
+  it('excludes package sales and calculates RPM from editions only', async () => {
     vi.mocked(monetizationService.getPublisherRevenue).mockResolvedValue({
       summary: {
         totalRevenueVnd: 170000,
@@ -60,7 +60,20 @@ describe('PublisherRevenueView trend charts (BR-32)', () => {
         studioPackageRevenueVnd: 100000,
         studioResourcesRevenueVnd: 70000,
       },
-      series: [],
+      series: [
+        {
+          seriesId: 's',
+          seriesTitle: 'Moon',
+          workspaceId: 'w',
+          workspaceName: 'Studio',
+          totalRevenueVnd: 170000,
+          chapterRevenueVnd: 12000,
+          pendingCount: 0,
+          chapterUnlocks: 1,
+          totalViews: 200,
+          uniqueReaders: 90,
+        },
+      ],
     });
     render(
       <MemoryRouter>
@@ -68,13 +81,8 @@ describe('PublisherRevenueView trend charts (BR-32)', () => {
       </MemoryRouter>,
     );
 
-    const label = await screen.findByText(
-      /Bán gói & tài nguyên Studio|Studio package & resource sales/,
-    );
-    const card = label.parentElement!;
-    expect(card).toHaveTextContent(/170[.,]000/);
-    expect(card).toHaveTextContent(/100[.,]000/);
-    expect(card).toHaveTextContent(/70[.,]000/);
+    expect(await screen.findByText(/60[.,]000/)).toBeInTheDocument();
+    expect(screen.queryByText(/170[.,]000|100[.,]000|70[.,]000/)).not.toBeInTheDocument();
   });
 
   it('GAP-06: tách doanh thu theo ấn bản ngôn ngữ, gồm ấn bản dịch', async () => {
