@@ -5,10 +5,6 @@ export interface ScriptLineItem {
   pageId?: string;
   panelNumber?: number;
   pageNumber?: number;
-  sceneId?: string;
-  sceneNumber?: number;
-  sceneTitle?: string;
-  sceneSlugline?: string;
   speakerCharacterId?: string | null;
   speakerLabel?: string | null;
   characterName?: string;

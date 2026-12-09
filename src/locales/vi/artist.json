@@ -14,11 +14,11 @@
     "noMatch": "Không tìm thấy nội dung phù hợp.",
     "noScriptForPage": "Trang {page} chưa có kịch bản.",
     "viewAllChapter": "Xem cả chương",
-    "unpagedScenes": "Phân cảnh chưa gán trang",
     "directionLabel": "Chỉ dẫn",
     "moreOptions": "Tuỳ chọn hiển thị",
     "fontSize": "Cỡ chữ",
-    "pageHeading": "Trang {page}"
+    "pageHeading": "Trang {page}",
+    "unpagedLines": "Dòng chưa gán trang"
   },
   "letteringScript": {
     "title": "Kịch bản truyện",
@@ -245,7 +245,6 @@
     "straightenTitle": "Gom các cạnh lệch nhẹ về cùng một đường",
     "straightenBtn": "Căn thẳng cạnh",
     "panelNumberBadge": "Khung #{number}",
-    "sceneAssigned": "Đã gán phân cảnh",
     "positionLabel": "Vị trí: ",
     "sizeLabel": "Kích thước: ",
     "marginLeftRight": "Lề trái {left}% · phải {right}%",
@@ -396,7 +395,6 @@
     "pendingDesignPanelLocation": "Ch {chapter} · Trang {page} · Panel {panel}"
   },
   "deskView": {
-    "sceneTitleFallback": "Phân cảnh {number}",
     "resolveCrSuccessTitle": "Đã báo hoàn tất chỉnh sửa",
     "resolveCrSuccessDesc": "Yêu cầu đã được chuyển sang trạng thái chờ duyệt lại.",
     "resolveCrErrorTitle": "Không thể cập nhật yêu cầu",
@@ -732,7 +730,6 @@
   },
   "scriptRefSidebar": {
     "sceneNumbered": "Phân cảnh {sceneNumber}",
-    "sceneFallback": "Phân cảnh",
     "openTitle": "Mở kịch bản tham chiếu",
     "verticalLabel": "Kịch bản · Trang {pageNumber}",
     "asideAria": "Kịch bản tham chiếu cho Hoạ sĩ",
@@ -750,7 +747,8 @@
     "emptyPage": "Trang {pageNumber} chưa có dòng kịch bản nào.",
     "unpagedFallback": "Các dòng kịch bản của chương (chưa gán khung vào Trang {pageNumber}):",
     "sceneDescriptionTag": "[Mô tả cảnh]",
-    "shortDescriptionTag": "[Mô tả]"
+    "shortDescriptionTag": "[Mô tả]",
+    "noPanelHeading": "Chưa gán khung"
   },
   "lettering": {
     "readingOrder": "Thứ tự đọc",
@@ -876,8 +874,6 @@
     "resetZoomTitle": "Khôi phục tỷ lệ 100%"
   },
   "scriptReaderPanel": {
-    "defaultSceneTitle": "CẢNH 1: MỞ ĐẦU",
-    "defaultSceneSlugline": "NGOẠI · CỔNG THÀNH · SÁNG",
     "pageScriptTitle": "Kịch bản Trang {pageNumber}",
     "linesCount": "{count} đoạn kịch bản",
     "emptyScript": "Trang này chưa có nội dung kịch bản nào.",
@@ -948,7 +944,6 @@
     "stageUpdatedDescription": "{pageNumber} đã chuyển sang công đoạn {stage}.",
     "printBadge": "Bản in Tankōbon 600 DPI",
     "standardVectorCheck": "Kiểm tra vectơ tiêu chuẩn",
-    "sceneDetails": "{pageType} • Chi Tiết Phân Cảnh",
     "approveToastTitle": "Đã duyệt trang",
     "approveToastDesc": "{pageNumber} đã được duyệt để in.",
     "approveButton": "Duyệt trang",
@@ -962,7 +957,8 @@
     "artworkSaved": "Đã lưu an toàn",
     "editorialNotesLabel": "Ghi Chú Biên Tập & Yêu Cầu Chỉnh Sửa",
     "notePlaceholder": "Nhập hướng dẫn biên tập hoặc phản hồi chỉnh sửa...",
-    "send": "Gửi"
+    "send": "Gửi",
+    "pageDetails": "{pageType} • Chi tiết trang"
   },
   "crop": {
     "loadSourceError": "Không thể tải ảnh nguồn để cắt.",

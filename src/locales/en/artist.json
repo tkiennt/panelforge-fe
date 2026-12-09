@@ -14,11 +14,11 @@
     "noMatch": "No matching content found.",
     "noScriptForPage": "Page {page} has no script yet.",
     "viewAllChapter": "View full chapter",
-    "unpagedScenes": "Unassigned scenes",
     "directionLabel": "Direction",
     "moreOptions": "Display options",
     "fontSize": "Text size",
-    "pageHeading": "Page {page}"
+    "pageHeading": "Page {page}",
+    "unpagedLines": "Lines without a page"
   },
   "letteringScript": {
     "title": "Comic script",
@@ -245,7 +245,6 @@
     "straightenTitle": "Snap slightly misaligned edges onto the same line",
     "straightenBtn": "Straighten edges",
     "panelNumberBadge": "Panel #{number}",
-    "sceneAssigned": "Scene assigned",
     "positionLabel": "Position: ",
     "sizeLabel": "Size: ",
     "marginLeftRight": "Left {left}% · Right {right}%",
@@ -396,7 +395,6 @@
     "pendingDesignPanelLocation": "Ch {chapter} · Page {page} · Panel {panel}"
   },
   "deskView": {
-    "sceneTitleFallback": "Scene {number}",
     "resolveCrSuccessTitle": "Reported fix complete",
     "resolveCrSuccessDesc": "The request has been moved to pending re-review.",
     "resolveCrErrorTitle": "Could not update request",
@@ -732,7 +730,6 @@
   },
   "scriptRefSidebar": {
     "sceneNumbered": "Scene {sceneNumber}",
-    "sceneFallback": "Scene",
     "openTitle": "Open reference script",
     "verticalLabel": "Script · Page {pageNumber}",
     "asideAria": "Reference script for Artist",
@@ -750,7 +747,8 @@
     "emptyPage": "Page {pageNumber} has no script lines yet.",
     "unpagedFallback": "Chapter script lines (not yet assigned to panels on Page {pageNumber}):",
     "sceneDescriptionTag": "[Scene Description]",
-    "shortDescriptionTag": "[Desc]"
+    "shortDescriptionTag": "[Desc]",
+    "noPanelHeading": "No panel"
   },
   "lettering": {
     "readingOrder": "Reading order",
@@ -876,8 +874,6 @@
     "resetZoomTitle": "Reset zoom to 100%"
   },
   "scriptReaderPanel": {
-    "defaultSceneTitle": "SCENE 1: OPENING",
-    "defaultSceneSlugline": "EXT. · CITY GATE · MORNING",
     "pageScriptTitle": "Page {pageNumber} script",
     "linesCount": "{count} script lines",
     "emptyScript": "This page has no script content yet.",
@@ -948,7 +944,6 @@
     "stageUpdatedDescription": "{pageNumber} moved to {stage}.",
     "printBadge": "600 DPI Tankōbon print",
     "standardVectorCheck": "Standard vector check",
-    "sceneDetails": "{pageType} • Scene Details",
     "approveToastTitle": "Page approved",
     "approveToastDesc": "{pageNumber} has been signed off for Tankōbon print.",
     "approveButton": "Approve page",
@@ -962,7 +957,8 @@
     "artworkSaved": "Saved safely",
     "editorialNotesLabel": "Editorial Notes & Revision Requests",
     "notePlaceholder": "Enter editorial instructions or revision feedback...",
-    "send": "Send"
+    "send": "Send",
+    "pageDetails": "{pageType} • Page details"
   },
   "crop": {
     "loadSourceError": "Could not load source image for cropping.",

@@ -6,8 +6,6 @@ import { Button, Spinner } from '@/shared/ui';
 
 interface ScriptReaderPanelProps {
   pageNumber: number;
-  sceneTitle?: string;
-  sceneSlugline?: string;
   lines: ScriptLineItem[];
   selectedPanelId?: string | null;
   onSelectPanel?: (panelId: string) => void;
@@ -17,8 +15,6 @@ interface ScriptReaderPanelProps {
 
 export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
   pageNumber,
-  sceneTitle,
-  sceneSlugline,
   lines,
   selectedPanelId,
   onSelectPanel,
@@ -26,14 +22,11 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
   isSyncing = false,
 }) => {
   const { t } = useTranslation('artist');
-  const resolvedSceneTitle = sceneTitle ?? t('scriptReaderPanel.defaultSceneTitle');
-  const resolvedSceneSlugline = sceneSlugline ?? t('scriptReaderPanel.defaultSceneSlugline');
   return (
     <aside
       data-testid='writer-script-reader-panel'
       className='w-[340px] shrink-0 bg-studio-paper-warm border-r border-studio-line-soft flex flex-col h-full overflow-hidden select-none'
     >
-      {/* 1. Header Trang & Phân cảnh */}
       <div className='p-4 border-b border-studio-line-soft/80 bg-[#F5F2EB]/50 shrink-0 space-y-1.5'>
         <div className='flex items-center justify-between'>
           <div className='flex items-center gap-2'>
@@ -45,16 +38,6 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
           <span className='text-xs font-mono px-1.5 py-0.5 rounded bg-studio-track/70 text-studio-ink-muted font-semibold'>
             {t('scriptReaderPanel.linesCount', { count: lines.length })}
           </span>
-        </div>
-
-        {/* Scene Heading & Slugline */}
-        <div className='pt-1'>
-          <div className='font-serif font-bold text-studio-ink text-sm tracking-tight truncate'>
-            {resolvedSceneTitle}
-          </div>
-          <div className='text-xs font-mono text-studio-ink-subtle uppercase tracking-wide truncate mt-0.5'>
-            {resolvedSceneSlugline}
-          </div>
         </div>
       </div>
 

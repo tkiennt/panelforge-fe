@@ -101,7 +101,7 @@ import { scriptPanelCounts } from '../lib/scriptPanelCounts';
 import { useLetteringBalloons } from '@/shared/features/lettering/useLetteringBalloons';
 import {
   buildCharacterLookup,
-  buildScriptLinesFromScenes,
+  buildChapterScriptLines,
   panelPageRefs,
   resolveScriptLines,
   sortPanelsByReadingOrder,
@@ -270,7 +270,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [panelPageMap, setPanelPageMap] = useState<
     Record<
       string,
-      { pageId?: string; pageNumber: number; panelNumber: number; sceneId?: string | null }
+      { pageId?: string; pageNumber: number; panelNumber: number }
     >
   >({});
   const [rawBibleEntries, setRawBibleEntries] = useState<BibleEntryDto[]>([]);
@@ -717,36 +717,21 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [artistStages, currentStageIndex, loadPageArtworks],
   );
 
-  // Tải dữ liệu kịch bản thực tế của chương qua danh sách phân cảnh (sắp xếp theo thứ tự cảnh & dòng)
-  const loadScriptLines = useCallback(
-    async (chapId: string) => {
-      if (!scriptLineService?.getScenesByChapter) return;
-      setIsLoadingScript(true);
-      try {
-        const scenes = await scriptLineService.getScenesByChapter(chapId);
-        if (Array.isArray(scenes)) {
-          const sortedScenes = [...scenes].sort((a, b) => a.sceneNumber - b.sceneNumber);
-          const sceneDetails = await Promise.all(
-            sortedScenes.map((s) =>
-              scriptLineService.getSceneById
-                ? scriptLineService.getSceneById(s.id).catch(() => null)
-                : Promise.resolve(null),
-            ),
-          );
-          const combined = buildScriptLinesFromScenes(sortedScenes, sceneDetails, (number) =>
-            t('artist.deskView.sceneTitleFallback', { number }),
-          );
-          setRawScriptLines(combined);
-          setHasLoadedRealScript(true);
-        }
-      } catch {
-        // Giữ fallback mặc định trong ArtistCanvaSidebar nếu offline/chưa kết nối backend
-      } finally {
-        setIsLoadingScript(false);
+  const loadScriptLines = useCallback(async (chapId: string) => {
+    if (!scriptLineService?.getChapterScriptLines) return;
+    setIsLoadingScript(true);
+    try {
+      const lines = await scriptLineService.getChapterScriptLines(chapId);
+      if (Array.isArray(lines)) {
+        setRawScriptLines(buildChapterScriptLines(lines));
+        setHasLoadedRealScript(true);
       }
-    },
-    [t],
-  );
+    } catch {
+      // Giữ fallback mặc định trong ArtistCanvaSidebar nếu offline/chưa kết nối backend
+    } finally {
+      setIsLoadingScript(false);
+    }
+  }, []);
 
   // Tải dữ liệu Hồ sơ truyện thực tế của bộ truyện
   const loadBibleEntities = useCallback(async (sId: string) => {
@@ -1780,14 +1765,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     castVariantOf,
   ]);
 
-  const firstSceneMeta = useMemo(() => {
-    const first = resolvedScriptLines?.find((l) => l.sceneTitle || l.sceneSlugline);
-    return {
-      title: first?.sceneTitle || (activeChapterTitle ? activeChapterTitle : undefined),
-      slugline: first?.sceneSlugline || undefined,
-    };
-  }, [resolvedScriptLines, activeChapterTitle]);
-
   const activeStageKey: PageStage = useMemo(() => {
     if (isStageFlowCompleted) return 'completed';
     const current = artistStages[currentStageIndex];
@@ -2405,7 +2382,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               pageId: targetPage.id,
               pageNumber: targetPage.pageNumber,
               panelNumber: panel.panelNumber || panel.readingOrder || 1,
-              sceneId: panel.sceneId,
             };
           });
           return next;
@@ -3644,8 +3620,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           hideScriptTab={isLettererRole}
           scriptLines={resolvedScriptLines}
           chapterPanels={allChapterPanels}
-          sceneTitle={firstSceneMeta.title}
-          sceneSlugline={firstSceneMeta.slugline}
           chapterTitle={activeChapterTitle}
           isLoadingScript={isLoadingScript}
           selectedPanelId={selectedPanelId}

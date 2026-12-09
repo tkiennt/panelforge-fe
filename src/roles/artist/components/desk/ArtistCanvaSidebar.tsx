@@ -91,8 +91,6 @@ export interface ArtistCanvaSidebarProps {
   // Script props
   scriptLines?: ScriptLineItem[];
   chapterPanels?: ChapterPanelRef[];
-  sceneTitle?: string;
-  sceneSlugline?: string;
   chapterTitle?: string;
   isLoadingScript?: boolean;
   selectedPanelId?: string | null;
@@ -422,8 +420,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
         line.dialogueText,
         line.stageDirection,
         line.text,
-        line.sceneTitle,
-        line.sceneSlugline,
       ])
       .filter(Boolean)
       .join(' ')

@@ -1,6 +1,6 @@
 import type { PageDto } from '@/services/page.service';
 import type { BibleEntryDto } from '@/services/bible.service';
-import type { SceneDetailDto, SceneDto } from '@/services/scriptLine.service';
+import type { ChapterScriptLineDto } from '@/services/scriptLine.service';
 import type { PanelDto } from '@/types/pipeline';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
 import type { buildCastVariantLookup } from '@/shared/lib/castVariant';
@@ -28,7 +28,6 @@ export interface PanelPageRef {
   pageId?: string;
   pageNumber: number;
   panelNumber: number;
-  sceneId?: string | null;
 }
 
 export interface CharacterRef {
@@ -57,48 +56,25 @@ export function panelPageRefs(
   return refs;
 }
 
-/** Gộp dòng kịch bản của các phân cảnh theo thứ tự cảnh & dòng. */
-export function buildScriptLinesFromScenes(
-  sortedScenes: SceneDto[],
-  sceneDetails: Array<SceneDetailDto | null>,
-  sceneTitleFallback: (sceneNumber: number) => string,
-): ScriptLineItem[] {
-  const combined: ScriptLineItem[] = [];
-  sceneDetails.forEach((detail, idx) => {
-    const sc = sortedScenes[idx];
-    const rawLines = detail?.scriptLines || [];
-    const sortedLines = [...rawLines].sort((a, b) => (a.lineOrder ?? 0) - (b.lineOrder ?? 0));
-    sortedLines.forEach((l: any) => {
-      combined.push({
-        id: l.id,
-        pageId: l.pageId ?? undefined,
-        panelNumber: l.panelNumber ?? undefined,
-        pageNumber: l.pageNumber ?? undefined,
-        sceneId: sc.id,
-        sceneNumber: sc.sceneNumber,
-        sceneTitle:
-          detail?.heading ||
-          detail?.sceneName ||
-          sc.heading ||
-          sc.sceneName ||
-          sceneTitleFallback(sc.sceneNumber),
-        sceneSlugline: detail?.slugline || sc.slugline || undefined,
-        speakerCharacterId: l.speakerCharacterId,
-        speakerLabel: l.speakerLabel ?? null,
-        characterName: l.characterName || l.speakerLabel,
-        characterColor: l.characterColor,
-        dialogueText: l.dialogueText ?? l.content ?? undefined,
-        stageDirection: l.stageDirection ?? l.actionDescription ?? undefined,
-        narrationMode: l.narrationMode || l.type,
-        kind: l.kind ?? l.type ?? null,
-        text: l.text ?? null,
-        panelId: l.panelId || undefined,
-        lineOrder: l.lineOrder,
-        sfx: l.sfx ?? null,
-      });
-    });
-  });
-  return combined;
+/** Dòng kịch bản của chương (GET /chapters/{id}/script-lines) theo thứ tự dòng. */
+export function buildChapterScriptLines(lines: ChapterScriptLineDto[]): ScriptLineItem[] {
+  return [...lines]
+    .sort((a, b) => (a.lineOrder ?? 0) - (b.lineOrder ?? 0))
+    .map((l) => ({
+      id: l.id,
+      pageId: l.pageId ?? undefined,
+      panelNumber: l.panelNumber ?? undefined,
+      pageNumber: l.pageNumber ?? undefined,
+      speakerLabel: l.speakerLabel ?? null,
+      characterName: l.speakerLabel ?? undefined,
+      dialogueText: l.dialogueText ?? undefined,
+      stageDirection: l.stageDirection ?? undefined,
+      narrationMode: l.narrationMode,
+      kind: l.kind ?? null,
+      text: l.text ?? null,
+      panelId: l.panelId || undefined,
+      lineOrder: l.lineOrder,
+    }));
 }
 
 /** Tra cứu người nói theo id và mã mục Bible (kèm màu và ảnh đại diện). */
@@ -137,21 +113,13 @@ export function resolveScriptLines(
   ctx: ResolveScriptLinesContext,
 ): ScriptLineItem[] {
   const { pages, panelPageMap, characterById, bibleEntries, castVariantOf } = ctx;
-  const sceneToPageMap = new Map<string, number>();
-  pages.forEach((p) => {
-    if (p.sceneId && !sceneToPageMap.has(p.sceneId)) {
-      sceneToPageMap.set(p.sceneId, p.pageNumber);
-    }
-  });
-
   return source.map((line): ScriptLineItem => {
     const fromPanel = line.panelId ? panelPageMap[line.panelId] : undefined;
     const resolvedPageId = fromPanel?.pageId ?? line.pageId;
     const resolvedPageNum =
       fromPanel?.pageNumber ??
       line.pageNumber ??
-      (resolvedPageId ? pages.find((p) => p.id === resolvedPageId)?.pageNumber : undefined) ??
-      (line.sceneId ? sceneToPageMap.get(line.sceneId) : undefined);
+      (resolvedPageId ? pages.find((p) => p.id === resolvedPageId)?.pageNumber : undefined);
     const resolvedPanelNum = fromPanel?.panelNumber ?? line.panelNumber;
 
     // Phân tích người nói và nội dung hội thoại

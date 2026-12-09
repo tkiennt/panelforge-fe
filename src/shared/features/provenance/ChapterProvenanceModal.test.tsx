@@ -11,7 +11,6 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/aiAgents.service', () => ({
   aiAgentsService: {
     getProvenanceReport: vi.fn(),
-    getScenesByChapter: vi.fn(),
     getRunHistory: vi.fn(),
   },
 }));
@@ -65,7 +64,6 @@ describe('ChapterProvenanceModal (CF4)', () => {
       },
       hashVerified: id === 'snap-2',
     }));
-    vi.mocked(aiAgentsService.getScenesByChapter).mockResolvedValue([]);
     vi.mocked(aiAgentsService.getRunHistory).mockResolvedValue({
       totalCount: 0,
       page: 1,
@@ -97,7 +95,6 @@ describe('ChapterProvenanceModal (CF4)', () => {
   it('Editor mở tab Provenance: thấy thống kê, truy vết và dòng thời gian', async () => {
     vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
       chapterId: 'c1',
-      sceneId: null,
       generatedAtUtc: '2026-10-17T04:00:00Z',
       stats: {
         totalRuns: 0,
@@ -138,7 +135,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
 
     await waitFor(() =>
-      expect(aiAgentsService.getProvenanceReport).toHaveBeenCalledWith('s1', 'c1', undefined),
+      expect(aiAgentsService.getProvenanceReport).toHaveBeenCalledWith('s1', 'c1'),
     );
     expect(await screen.findByText('Do người viết/sửa')).toBeInTheDocument();
     expect(screen.getByText('Revision v1 (người)')).toBeInTheDocument();
@@ -165,7 +162,6 @@ describe('ChapterProvenanceModal (CF4)', () => {
     });
     vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
       chapterId: 'c1',
-      sceneId: null,
       generatedAtUtc: '2026-10-17T04:00:00Z',
       stats: {
         totalRuns: 0,
@@ -217,7 +213,6 @@ describe('ChapterProvenanceModal (CF4)', () => {
   it('hiển thị chi tiết production và liên kết bản liền trước (previousVersion), timeline sự kiện mới', async () => {
     vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
       chapterId: 'c1',
-      sceneId: null,
       generatedAtUtc: '2026-10-17T05:00:00Z',
       stats: {
         totalRuns: 0,

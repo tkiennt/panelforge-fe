@@ -294,7 +294,6 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
     setIsSaving(true);
     try {
       await chapterService.addScriptComment(chapter.id, {
-        sceneId: null,
         scriptLineId: composer.scriptLineId,
         quotedText: composer.quotedText,
         body: text,

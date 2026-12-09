@@ -980,15 +980,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               </p>
               <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-studio-ink-muted'>
                 <div className='flex items-center gap-1.5'>
-                  <Film className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
-                  <dt className='sr-only'>{t('writerStudio.scenesMetric')}</dt>
-                  <dd>
-                    {t('writerStudio.scenesCount', {
-                      count: writerActiveChapter.scenesCount || 0,
-                    })}
-                  </dd>
-                </div>
-                <div className='flex items-center gap-1.5'>
                   <BookOpen className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
                   <dt className='sr-only'>{t('writerStudio.pagesMetric')}</dt>
                   <dd>{t('myWork.pagesCount', { count: writerActiveChapter.pagesCount || 0 })}</dd>
