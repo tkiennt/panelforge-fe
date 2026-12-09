@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { isAxiosError } from 'axios';
-import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
 import {
-  Building2,
   ArrowLeft,
   AlertTriangle,
   Check,
@@ -17,13 +15,9 @@ import {
 } from 'lucide-react';
 import {
   paymentService,
-  buildVietQrImageUrl,
-  toBankAccountName,
-  POPULAR_VIETNAM_BANKS,
   type PaymentStatusFilter,
   type PaymentTransactionDto,
   type PaymentTransactionType,
-  type PlatformBankAccountDto,
 } from '@/services/payment.service';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -41,8 +35,6 @@ import {
 } from '@/shared/ui';
 import { getApiErrorMessage } from '@/lib/api-error';
 
-const SAMPLE_ORDER_CODE = 'PF123456';
-const SAMPLE_AMOUNT_VND = 10000;
 const STATUS_TABS: PaymentStatusFilter[] = ['All', 'Pending', 'Approved', 'Rejected'];
 // OPS-06/11: mỗi loại giao dịch một nhãn riêng; Hoàn tiền / gói Studio không còn bị hiện là "Mở khóa chương".
 const TYPE_LABEL_KEYS: Record<PaymentTransactionType, string> = {
@@ -62,20 +54,6 @@ const DETAIL_LABEL_KEYS: Partial<Record<PaymentTransactionType, string>> = {
 };
 const formatVnd = (amount: number) => `${Number(amount || 0).toLocaleString('vi-VN')} ₫`;
 
-interface BankForm {
-  bankBin: string;
-  bankName: string;
-  bankAccountNo: string;
-  bankAccountName: string;
-}
-
-const EMPTY_BANK_FORM: BankForm = {
-  bankBin: POPULAR_VIETNAM_BANKS[0].bin,
-  bankName: POPULAR_VIETNAM_BANKS[0].name,
-  bankAccountNo: '',
-  bankAccountName: '',
-};
-
 interface PublisherBankSettingsViewProps {
   onShowToast?: (title: string, desc: string, variant?: 'success' | 'error') => void;
 }
@@ -87,16 +65,8 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
   // Không có workspaceId: toàn nền tảng (gồm đơn nạp Ví). Tài khoản nhận tiền luôn là của nền tảng (Q13).
   const { workspaceId } = useParams<{ workspaceId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedSuccess, setSavedSuccess] = useState(false);
-  const [bankForm, setBankForm] = useState<BankForm>(EMPTY_BANK_FORM);
-  const [twoFactorCode, setTwoFactorCode] = useState('');
-  const [bankConfigured, setBankConfigured] = useState(true);
-  const [bankHistory, setBankHistory] = useState<PlatformBankAccountDto[]>([]);
 
   // Danh sách giao dịch VietQR của Studio (Đối soát & Duyệt)
   const [txLoading, setTxLoading] = useState(false);
@@ -184,101 +154,11 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
     }
   };
 
-  const fetchBankSettings = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await paymentService.getPlatformBankAccount();
-      const current = data?.current;
-      setBankConfigured(current?.isConfigured ?? false);
-      setBankHistory(data?.history ?? []);
-      if (current?.isConfigured) {
-        setBankForm({
-          bankBin: current.bankBin,
-          bankName:
-            current.bankName ||
-            POPULAR_VIETNAM_BANKS.find((b) => b.bin === current.bankBin)?.name ||
-            '',
-          bankAccountNo: current.accountNo,
-          bankAccountName: current.accountName,
-        });
-      } else {
-        setBankForm(EMPTY_BANK_FORM);
-      }
-    } catch (err) {
-      setError(getApiErrorMessage(err) || t('toast.loadErrorDesc'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    void fetchBankSettings();
-  }, [fetchBankSettings]);
-
-  const bankFormValid =
-    bankForm.bankBin &&
-    /^\d{6,19}$/.test(bankForm.bankAccountNo.trim()) &&
-    bankForm.bankAccountName.trim().length >= 3 &&
-    twoFactorCode.trim().length >= 6;
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bankFormValid || saving) return;
-
-    setSaving(true);
-    setError(null);
-    setSavedSuccess(false);
-
-    try {
-      await paymentService.updatePlatformBankAccount({
-        bankBin: bankForm.bankBin,
-        bankName: bankForm.bankName,
-        accountNo: bankForm.bankAccountNo.trim(),
-        accountName: bankForm.bankAccountName.trim(),
-        twoFactorCode: twoFactorCode.trim(),
-      });
-      setSavedSuccess(true);
-      await fetchBankSettings();
-      onShowToast?.(
-        t('toast.bankSavedTitle'),
-        t('toast.bankSavedDesc', {
-          accountNo: bankForm.bankAccountNo,
-          bankName: bankForm.bankName,
-        }),
-        'success',
-      );
-    } catch (err) {
-      // 403 ở đây có lý do cụ thể (chưa bật 2FA); câu chung "không có quyền" của mã FORBIDDEN che mất lý do đó.
-      const backendMsg = isAxiosError(err) ? err.response?.data?.message : undefined;
-      const msg =
-        (typeof backendMsg === 'string' && backendMsg) ||
-        getApiErrorMessage(err) ||
-        t('toast.bankErrorDesc');
-      setError(msg);
-      onShowToast?.(t('toast.bankErrorTitle'), msg, 'error');
-    } finally {
-      setTwoFactorCode('');
-      setSaving(false);
-    }
-  };
-
-  const bankPreviewUrl =
-    bankForm.bankBin && bankForm.bankAccountNo && bankForm.bankAccountNo.length >= 6
-      ? buildVietQrImageUrl({
-          bankBin: bankForm.bankBin,
-          bankAccountNo: bankForm.bankAccountNo,
-          amount: SAMPLE_AMOUNT_VND,
-          addInfo: SAMPLE_ORDER_CODE,
-          accountName: bankForm.bankAccountName.trim() || 'STUDIO',
-        })
-      : '';
-
   return (
     <div className='p-6 max-w-4xl mx-auto space-y-6'>
       {/* ─── Header ─── */}
       <PageHeader
-        icon={<Building2 className='w-6 h-6' />}
+        icon={<CreditCard className='w-6 h-6' />}
         eyebrow={
           <Link
             to={workspaceId ? publisherPaths.revenue(workspaceId) : '/admin'}
@@ -288,246 +168,13 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
             {t('revenue.back')}
           </Link>
         }
-        title={t('bank.modalTitle')}
-        description={t('bank.modalSubtitle')}
+        title={t('insights.transactions')}
       />
 
       {error && (
         <Alert tone='danger' icon={<AlertTriangle className='w-4 h-4' />}>
           {error}
         </Alert>
-      )}
-
-      {savedSuccess && (
-        <Alert tone='success' icon={<Check className='w-4 h-4' />}>
-          {t('toast.bankSavedDesc', {
-            accountNo: bankForm.bankAccountNo,
-            bankName: bankForm.bankName,
-          })}
-        </Alert>
-      )}
-
-      {!loading && !bankConfigured && (
-        <div className='flex items-center gap-2 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm'>
-          <AlertTriangle className='w-4 h-4 shrink-0' />
-          <span>{t('bank.usingDefault')}</span>
-        </div>
-      )}
-
-      {loading ? (
-        <div className='flex justify-center py-16 text-studio-ink-subtle'>
-          <Spinner size='md' tone='muted' label={t('common.loading')} />
-        </div>
-      ) : (
-        <form onSubmit={handleSave} className='space-y-6'>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-            {/* Cột 1: Thông tin ngân hàng */}
-            <div className='p-5 rounded-2xl bg-studio-paper-pure border border-studio-line-soft space-y-4 shadow-xs'>
-              <h2 className='text-sm font-bold text-studio-ink flex items-center gap-2'>
-                <Building2 className='w-4 h-4 text-studio-accent' />
-                <span>{t('publisher.bank.accountInfo')}</span>
-              </h2>
-
-              {/* Ngân hàng */}
-              <div>
-                <label
-                  htmlFor='pf-pub-bank-bin'
-                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
-                >
-                  {t('bank.bankLabel')} *
-                </label>
-                <select
-                  id='pf-pub-bank-bin'
-                  value={bankForm.bankBin}
-                  onChange={(e) => {
-                    const found = POPULAR_VIETNAM_BANKS.find((b) => b.bin === e.target.value);
-                    setBankForm((prev) => ({
-                      ...prev,
-                      bankBin: e.target.value,
-                      bankName: found ? found.name : prev.bankName,
-                    }));
-                  }}
-                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm bg-studio-paper-pure focus:outline-none focus:border-studio-accent'
-                >
-                  {!POPULAR_VIETNAM_BANKS.some((b) => b.bin === bankForm.bankBin) && (
-                    <option value={bankForm.bankBin}>
-                      {bankForm.bankName || bankForm.bankBin} ({bankForm.bankBin})
-                    </option>
-                  )}
-                  {POPULAR_VIETNAM_BANKS.map((b) => (
-                    <option key={b.bin} value={b.bin}>
-                      {b.name} ({b.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Số tài khoản */}
-              <div>
-                <label
-                  htmlFor='pf-pub-bank-no'
-                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
-                >
-                  {t('bank.accountNoLabel')} *
-                </label>
-                <input
-                  id='pf-pub-bank-no'
-                  type='text'
-                  inputMode='numeric'
-                  placeholder='0123456789'
-                  value={bankForm.bankAccountNo}
-                  onChange={(e) =>
-                    setBankForm((prev) => ({
-                      ...prev,
-                      bankAccountNo: e.target.value.replace(/\D/g, ''),
-                    }))
-                  }
-                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm font-mono tracking-wider focus:outline-none focus:border-studio-accent'
-                  required
-                />
-                {bankForm.bankAccountNo && !/^\d{6,19}$/.test(bankForm.bankAccountNo) && (
-                  <p className='text-xs text-rose-600 mt-1'>{t('bank.accountNoInvalid')}</p>
-                )}
-              </div>
-
-              {/* Tên chủ tài khoản */}
-              <div>
-                <label
-                  htmlFor='pf-pub-bank-name'
-                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
-                >
-                  {t('bank.accountNameLabel')} *
-                </label>
-                <input
-                  id='pf-pub-bank-name'
-                  type='text'
-                  placeholder='NGUYEN VAN A'
-                  value={bankForm.bankAccountName}
-                  onChange={(e) =>
-                    setBankForm((prev) => ({
-                      ...prev,
-                      bankAccountName: toBankAccountName(e.target.value),
-                    }))
-                  }
-                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm font-mono uppercase tracking-wider focus:outline-none focus:border-studio-accent'
-                  required
-                />
-                <p className='text-xs text-studio-ink-subtle mt-1'>{t('bank.accountNameHint')}</p>
-              </div>
-
-              {/* Mã 2FA: đổi tài khoản nhận tiền là chuyển hướng dòng tiền */}
-              <div>
-                <label
-                  htmlFor='pf-pub-bank-2fa'
-                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
-                >
-                  {t('bank.twoFactorLabel')} *
-                </label>
-                <input
-                  id='pf-pub-bank-2fa'
-                  type='text'
-                  autoComplete='one-time-code'
-                  placeholder='123456'
-                  value={twoFactorCode}
-                  onChange={(e) => setTwoFactorCode(e.target.value.slice(0, 11))}
-                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm font-mono tracking-wider focus:outline-none focus:border-studio-accent'
-                  required
-                />
-                <p className='text-xs text-studio-ink-subtle mt-1'>{t('bank.twoFactorHint')}</p>
-              </div>
-            </div>
-
-            {/* Cột 2: Xem trước mã VietQR */}
-            <div className='p-5 rounded-2xl bg-studio-paper-pure border border-studio-line-soft space-y-3 shadow-xs flex flex-col items-center justify-center text-center'>
-              <h2 className='text-sm font-bold text-studio-ink flex items-center gap-2 mb-2'>
-                <QrCode className='w-4 h-4 text-studio-accent' />
-                <span>{t('bank.previewTitle')}</span>
-              </h2>
-
-              {bankPreviewUrl ? (
-                <div className='p-3 rounded-2xl bg-studio-paper-warm border border-studio-line-soft inline-block shadow-2xs'>
-                  <img
-                    src={bankPreviewUrl}
-                    alt={t('bank.previewTitle')}
-                    className='w-56 h-auto mx-auto rounded-lg'
-                  />
-                </div>
-              ) : (
-                <div className='w-56 h-56 rounded-2xl border-2 border-dashed border-studio-line-soft flex flex-col items-center justify-center text-xs text-studio-ink-faint p-4 gap-2'>
-                  <QrCode className='w-8 h-8 text-studio-ink-faint' />
-                  <span>{t('bank.previewEmpty')}</span>
-                </div>
-              )}
-
-              <div className='text-xs text-studio-ink-muted font-mono'>
-                <div className='font-bold text-studio-ink'>
-                  {bankForm.bankName} • {bankForm.bankAccountNo || '---'}
-                </div>
-                <div className='text-studio-ink-subtle'>{bankForm.bankAccountName || '---'}</div>
-              </div>
-              <p className='text-xs text-studio-ink-faint'>
-                {t('bank.previewSample', {
-                  amount: `${SAMPLE_AMOUNT_VND.toLocaleString('vi-VN')} ₫`,
-                  code: SAMPLE_ORDER_CODE,
-                })}
-              </p>
-            </div>
-          </div>
-
-          <div className='flex items-center justify-end gap-3 pt-3'>
-            <Button
-              onClick={() => navigate(workspaceId ? publisherPaths.revenue(workspaceId) : '/admin')}
-            >
-              {t('actions.cancel')}
-            </Button>
-            <Button
-              type='submit'
-              variant='primary'
-              disabled={!bankFormValid}
-              loading={saving}
-              leadingIcon={<Check />}
-            >
-              {saving ? t('refreshing') : t('bank.save')}
-            </Button>
-          </div>
-        </form>
-      )}
-
-      {bankHistory.length > 0 && (
-        <div className='p-5 rounded-2xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-3'>
-          <h2 className='text-sm font-bold text-studio-ink flex items-center gap-2'>
-            <Clock className='w-4 h-4 text-studio-accent' />
-            <span>{t('bank.historyTitle')}</span>
-          </h2>
-          <ul className='divide-y divide-[#F0F0F0] text-xs'>
-            {bankHistory.map((h, i) => (
-              <li
-                key={`${h.changedAt}-${h.accountNo}`}
-                className='py-2 flex flex-wrap items-center justify-between gap-2'
-              >
-                <span className='font-mono text-studio-ink'>
-                  {h.bankName} • {h.accountNo} • {h.accountName}
-                  {i === 0 && (
-                    <span className='ml-2 font-sans text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
-                      {t('bank.historyCurrent')}
-                    </span>
-                  )}
-                </span>
-                <span className='text-studio-ink-subtle'>
-                  {t('bank.historyChangedBy', {
-                    name: h.changedByName || '—',
-                    date: h.changedAt
-                      ? new Intl.DateTimeFormat(lang, {
-                          dateStyle: 'short',
-                          timeStyle: 'short',
-                        }).format(new Date(h.changedAt))
-                      : '—',
-                  })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
 
       {/* ─── Danh sách Giao dịch & Đối soát VietQR ─── */}
@@ -760,7 +407,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                             </Button>
                           </div>
                         ) : (
-                          <span className='text-studio-ink-faint'>—</span>
+                          <span className='text-studio-ink-subtle'>—</span>
                         )}
                       </td>
                     </tr>
