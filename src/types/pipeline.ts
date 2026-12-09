@@ -421,8 +421,6 @@ export interface ConsistencyFindingDto {
   severity: ConsistencyFindingSeverity;
   message: string;
   evidence?: string | null;
-  /** @deprecated BE bỏ Scene (TASK-74.4), không còn trả; chỉ giữ để ChecksTab còn biên dịch. */
-  sceneId?: string | null;
   scriptLineId?: string | null;
   bibleEntryId?: string | null;
   status: ConsistencyFindingStatus;
