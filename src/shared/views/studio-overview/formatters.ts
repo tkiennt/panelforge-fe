@@ -26,15 +26,18 @@ export const formatGenre = (genre: string | undefined | null) => {
   return genre.trim();
 };
 
-export const formatReadingDirection = (direction: number | string | undefined) => {
-  if (direction === 'Vertical' || direction === 2 || direction === '2') {
+/** Cuộn dọc lấy từ readerLayout; hướng chỉ còn RTL/LTR (0 RightToLeft, 1 LeftToRight). */
+export const formatReadingDirection = (
+  direction: number | string | undefined,
+  readerLayout?: string | null,
+) => {
+  if (readerLayout === 'VerticalScroll') {
     return {
       label: translate('workspace.formatters.directionVertical'),
       shortLabel: translate('workspace.formatters.directionVerticalShort'),
       type: 'vertical' as const,
     };
   }
-  // Enum BE: 0 RightToLeft, 1 LeftToRight, 2 Vertical
   if (direction === 'LeftToRight' || direction === 1 || direction === '1') {
     return {
       label: translate('workspace.formatters.directionLtr'),

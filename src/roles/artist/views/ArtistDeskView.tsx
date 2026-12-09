@@ -896,9 +896,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             if (ser.originalLanguage) {
               setOriginalLang(ser.originalLanguage);
             }
-            setArtistReadingDirection(
-              resolveArtistReadingDirection(ser.readingDirection, ser.format),
-            );
+            setArtistReadingDirection(resolveArtistReadingDirection(ser.readingDirection));
           }
         })
         .catch(() => {});
@@ -2383,7 +2381,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
         const requestPanels = currentPagePanels.map((panel) => ({
           panelNumber: panel.panelNumber,
-          readingOrder: panel.readingOrder,
           boundingBox: panel.boundingBox,
           direction: panel.direction,
         }));
@@ -3253,12 +3250,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (shouldFallbackToBackendSplit(detection.panels.length, isGuid(targetPage.id))) {
         try {
           const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
-          const beResult = await panelService.splitArtwork(
-            targetPage.id,
-            sketchFile,
-            isRTL,
-            artistReadingDirection,
-          );
+          const beResult = await panelService.splitArtwork(targetPage.id, sketchFile);
           const converted = splitResultToDetectedPanels(beResult);
           if (shouldUseBackendSplitResult(detection.panels.length, converted.panels.length)) {
             finalPanels = converted.panels;
@@ -3347,12 +3339,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     setTemplateError(null);
     try {
       const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
-      const beResult = await panelService.splitArtwork(
-        targetPage.id,
-        sketchFile,
-        isRTL,
-        artistReadingDirection,
-      );
+      const beResult = await panelService.splitArtwork(targetPage.id, sketchFile);
       const converted = splitResultToDetectedPanels(beResult);
       if (!canApplyDetectedPanels(converted.panels)) {
         toast.warning(

@@ -9,6 +9,7 @@ import {
   calculateOpenCrKpi,
   calculateReaderKpi,
   getRecentPublishedChaptersForChart,
+  formatReaderLayout,
   formatReadingDirection,
   isChapterTrulyPublished,
   isChapterScheduledRelease,
@@ -463,10 +464,17 @@ describe('seriesOverview.ts', () => {
       expect(formatReadingDirection('1')).toBe('producerOverview.readingDirection.leftToRight');
     });
 
-    it('nhận Vertical hoặc 2 và trả về key dịch (2 = Vertical)', () => {
-      expect(formatReadingDirection('Vertical')).toBe('producerOverview.readingDirection.vertical');
-      expect(formatReadingDirection(2)).toBe('producerOverview.readingDirection.vertical');
-      expect(formatReadingDirection('2')).toBe('producerOverview.readingDirection.vertical');
+    it('không còn coi Vertical là hướng đọc', () => {
+      expect(formatReadingDirection('Vertical')).toBeNull();
+      expect(formatReadingDirection(2)).toBeNull();
+    });
+
+    it('cuộn dọc lấy từ readerLayout', () => {
+      expect(formatReaderLayout('VerticalScroll')).toBe(
+        'producerOverview.readingDirection.vertical',
+      );
+      expect(formatReaderLayout('Paged')).toBeNull();
+      expect(formatReaderLayout(undefined)).toBeNull();
     });
 
     it('trả về null khi không xác định', () => {

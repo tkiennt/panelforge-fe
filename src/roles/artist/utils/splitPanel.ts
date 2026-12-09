@@ -15,12 +15,11 @@ export interface SplitPanelDeps {
 }
 
 export interface SplitPanelArgs {
-  panel: Pick<PanelDto, 'id' | 'readingOrder' | 'boundingBox' | 'version'>;
+  panel: Pick<PanelDto, 'id' | 'boundingBox' | 'version'>;
   pageId: string;
   firstBox: string;
   secondBox: string;
   newPanelNumber: number;
-  newReadingOrder: number;
 }
 
 /**
@@ -36,13 +35,11 @@ export async function splitPanelWithRollback(
   const { panel } = args;
   const updated = await deps.updateCoordinates(panel.id, {
     boundingBox: args.firstBox,
-    readingOrder: panel.readingOrder,
     expectedVersion: panel.version,
   });
   try {
     const created = await deps.createPanel(args.pageId, {
       panelNumber: args.newPanelNumber,
-      readingOrder: args.newReadingOrder,
       boundingBox: args.secondBox,
     });
     return { updated, created };
@@ -50,7 +47,6 @@ export async function splitPanelWithRollback(
     try {
       await deps.updateCoordinates(panel.id, {
         boundingBox: panel.boundingBox ?? '',
-        readingOrder: panel.readingOrder,
         expectedVersion: updated.version,
       });
     } catch {

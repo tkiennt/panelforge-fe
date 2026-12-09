@@ -79,4 +79,31 @@ describe('CreateSeriesModal', () => {
 
     expect(screen.getByLabelText('Mẫu quy trình')).toBeInTheDocument();
   });
+
+  it('picking a format presets direction and reader layout separately', async () => {
+    const user = userEvent.setup();
+    const onDirectionChange = vi.fn();
+    const onReaderLayoutChange = vi.fn();
+    render(
+      modal(createProps({ format: 'WEBTOON', onDirectionChange, onReaderLayoutChange })),
+    );
+
+    await user.click(screen.getByRole('radio', { name: /Manga khổ B5/i }));
+    expect(onDirectionChange).toHaveBeenLastCalledWith(0);
+    expect(onReaderLayoutChange).toHaveBeenLastCalledWith('Paged');
+  });
+
+  it('offers only RTL/LTR as direction and a separate reader layout choice', async () => {
+    const user = userEvent.setup();
+    const onReaderLayoutChange = vi.fn();
+    render(
+      modal(createProps({ direction: 1, readerLayout: 'Paged', onReaderLayoutChange })),
+    );
+
+    const direction = screen.getByLabelText('Hướng Đọc');
+    expect(direction.querySelectorAll('option')).toHaveLength(2);
+
+    await user.selectOptions(screen.getByLabelText('Kiểu hiển thị'), 'Cuộn dọc');
+    expect(onReaderLayoutChange).toHaveBeenLastCalledWith('VerticalScroll');
+  });
 });

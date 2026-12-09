@@ -591,7 +591,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
     if (directionFilter !== 'ALL') {
       const want = { RTL: 'rtl', LTR: 'ltr', VERTICAL: 'vertical' }[directionFilter];
-      result = result.filter((s) => formatReadingDirection(s.readingDirection).type === want);
+      result = result.filter((s) => formatReadingDirection(s.readingDirection, s.readerLayout).type === want);
     }
 
     if (statusFilter !== 'ALL') {

@@ -57,6 +57,7 @@ import {
   selectPagesDoneChapter,
   calculateReaderKpi,
   getRecentPublishedChaptersForChart,
+  formatReaderLayout,
   formatReadingDirection,
   normalizeOverviewChapters,
   buildSeriesTodos,
@@ -525,6 +526,10 @@ export const SeriesOverviewView: React.FC = () => {
     const readingDirKey = formatReadingDirection(series?.readingDirection);
     if (readingDirKey) {
       parts.push(t(readingDirKey));
+    }
+    const readerLayoutKey = formatReaderLayout(series?.readerLayout);
+    if (readerLayoutKey) {
+      parts.push(t(readerLayoutKey));
     }
     if (!isPendingChapters && !isErrorChapters) {
       parts.push(

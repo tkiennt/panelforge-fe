@@ -371,7 +371,6 @@ export interface PanelDetailDto extends PanelDto {
 
 export interface CreatePanelRequest {
   panelNumber?: number;
-  readingOrder?: number;
   boundingBox?: string;
   direction?: string | null;
 }
@@ -383,7 +382,6 @@ export interface PageLayoutDto {
 
 export interface UpdatePanelCoordinatesRequest {
   boundingBox: string;
-  readingOrder?: number;
   /** Version panel lúc tải (BR-11). Lệch → 409 CONFLICT; bỏ trống = không kiểm (hàng chờ ngoại tuyến). */
   expectedVersion?: number;
 }
