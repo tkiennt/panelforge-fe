@@ -562,9 +562,6 @@ export function AppShell({
       },
       bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
-      aiImage: Boolean(
-        currentSeriesDetail?.aiImageLevel && currentSeriesDetail.aiImageLevel !== 'Off',
-      ),
     });
   };
 

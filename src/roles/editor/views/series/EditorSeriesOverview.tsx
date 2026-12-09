@@ -48,7 +48,6 @@ import { pipelineService } from '@/services/pipeline.service';
 import { getSeriesReviewStatsQueryKey, useEditorQueue } from '@/roles/editor/hooks';
 import { phasePercents } from '@/roles/editor/utils/chapterProgress';
 import { countQueueByKind, queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
-import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { QueueKindRing } from '@/roles/editor/views/studio/QueueKindRing';
 import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -772,7 +771,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         )}
       </Panel>
 
-      {seriesId && <AiImageUsagePanel scope='series' seriesId={seriesId} />}
     </div>
   );
 };
