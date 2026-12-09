@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { Alert, EmptyState, PageHeader, Skeleton, Tabs } from '@/shared/ui';
 import { catalogService, type PublicSeriesDto } from '@/services/catalog.service';
@@ -26,7 +26,10 @@ interface SeriesInfo {
 export const ReaderLibraryView: React.FC = () => {
   const { t, lang } = useTranslation();
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
-  const [tab, setTab] = useState<LibraryTab>('following');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<LibraryTab>(() =>
+    searchParams.get('tab') === 'history' ? 'history' : 'following',
+  );
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
   const [series, setSeries] = useState<Map<string, SeriesInfo>>(new Map());
   const [error, setError] = useState<string | null>(null);
