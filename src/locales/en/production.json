@@ -750,7 +750,12 @@
       "reloadConfirmBody": "You have unsaved changes. Copy any text you want to keep before reloading so you can merge it into the latest version.",
       "reloadConfirmBtn": "Reload latest",
       "keepEditingBtn": "Keep to merge",
-      "deleteBlocked": "Could not delete page"
+      "deleteBlocked": "Could not delete page",
+      "lockedTitle": "Script is locked",
+      "lockedFallback": "The Producer started production (Gate 1), so this chapter script is locked and can no longer be edited.",
+      "versionsLoadFailed": "Could not load the script version list, so saving is paused to avoid overwriting a newer version.",
+      "versionsRetry": "Retry",
+      "versionsUnknown": "The current script version is unknown. Press Retry in the error bar above, then save again."
     },
     "autosave": {
       "saving": "Autosaving draft...",
@@ -769,7 +774,12 @@
       "discardFailedTitle": "Could not discard draft",
       "unsavedDraftSubmitTitle": "Save draft before submitting",
       "unsavedDraftSubmitError": "There is an unsaved autosave draft. Press Save (Ctrl+S) first, then submit for review again.",
-      "saveNowBtn": "Save now (Ctrl+S)"
+      "saveNowBtn": "Save now (Ctrl+S)",
+      "pending": "New changes, autosaving soon",
+      "failedTitle": "Draft not autosaved",
+      "errorForbidden": "Autosave was denied: you no longer have permission to edit this script. Autosave stopped.",
+      "errorValidation": "Autosave failed because the content is not valid. Fix it, then save.",
+      "errorServer": "Autosave failed due to a server error. It will retry when you keep editing."
     },
     "cast": {
       "referenceTitle": "Reference Series Bible",

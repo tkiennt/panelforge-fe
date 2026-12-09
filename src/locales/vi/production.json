@@ -750,7 +750,12 @@
       "reloadConfirmBody": "Bạn đang có thay đổi chưa lưu. Hãy sao chép phần cần giữ trước khi tải lại để tự gộp vào bản mới nhất.",
       "reloadConfirmBtn": "Tải bản mới",
       "keepEditingBtn": "Giữ để tự gộp",
-      "deleteBlocked": "Không xoá được trang"
+      "deleteBlocked": "Không xoá được trang",
+      "lockedTitle": "Kịch bản đã khoá",
+      "lockedFallback": "Producer đã bắt đầu sản xuất (Gate 1) nên kịch bản chương này đã khoá, không sửa được nữa.",
+      "versionsLoadFailed": "Chưa tải được danh sách phiên bản kịch bản, nên tạm chưa lưu để tránh ghi đè bản mới hơn.",
+      "versionsRetry": "Thử lại",
+      "versionsUnknown": "Chưa biết phiên bản hiện tại của kịch bản. Bấm Thử lại ở dải báo lỗi phía trên rồi lưu lại."
     },
     "autosave": {
       "saving": "Đang tự lưu nháp...",
@@ -769,7 +774,12 @@
       "discardFailedTitle": "Không bỏ được bản nháp",
       "unsavedDraftSubmitTitle": "Cần lưu bản nháp trước khi gửi duyệt",
       "unsavedDraftSubmitError": "Còn bản nháp tự lưu chưa lưu thành phiên bản. Bấm Lưu (Ctrl+S) rồi gửi duyệt lại.",
-      "saveNowBtn": "Lưu ngay (Ctrl+S)"
+      "saveNowBtn": "Lưu ngay (Ctrl+S)",
+      "pending": "Có thay đổi mới, sắp tự lưu",
+      "failedTitle": "Chưa tự lưu được bản nháp",
+      "errorForbidden": "Tự lưu bị từ chối: bạn không còn quyền sửa kịch bản này. Đã dừng tự lưu.",
+      "errorValidation": "Chưa tự lưu được vì nội dung chưa hợp lệ. Sửa lại rồi lưu.",
+      "errorServer": "Chưa tự lưu được do lỗi máy chủ. Sẽ thử lại khi bạn sửa tiếp."
     },
     "cast": {
       "referenceTitle": "Tham chiếu Series Bible",
