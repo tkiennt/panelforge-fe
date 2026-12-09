@@ -110,9 +110,9 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
   onShowToast,
 }) => {
   const { t } = useTranslation();
-  const subtitleInputId = useId();
+  const stageInputId = useId();
   const descriptionInputId = useId();
-  const [subtitle, setSubtitle] = useState('');
+  const [stageName, setStageName] = useState('Mặc định');
   const [description, setDescription] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -126,7 +126,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
     }
     if (initializedEntityIdRef.current !== entity.id) {
       initializedEntityIdRef.current = entity.id;
-      setSubtitle(entity.subtitle || '');
+      setStageName(entity.stageName?.trim() || 'Mặc định');
       setDescription(entity.description || '');
       setSubmitError(null);
       setIsSubmitting(false);
@@ -140,7 +140,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
     if (submittingRef.current || !seriesId) return;
     const trimmedDescription = description.trim();
     if (!trimmedDescription) return;
-    const trimmedSubtitle = subtitle.trim();
+    const trimmedStageName = stageName.trim() || 'Mặc định';
 
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -149,11 +149,14 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
       const updatedDto = await bibleService.defineBibleEntry(seriesId, entity.id, {
         name: entity.name,
         description: trimmedDescription,
-        subtitle: trimmedSubtitle || undefined,
+        artistNotes: trimmedDescription,
+        detailsJson: JSON.stringify({ artistNotes: trimmedDescription }),
+        stageName: trimmedStageName,
+        variantLabel: trimmedStageName,
       });
       await onDefined(entity, {
         description: trimmedDescription,
-        subtitle: trimmedSubtitle,
+        subtitle: '',
         dto: updatedDto,
       });
       onShowToast(
@@ -197,8 +200,11 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
           entryId={entity.id}
           canUseAi={isWriter}
           onApplyDraft={({ description: draftDesc, subtitle: draftSub }) => {
-            setDescription(draftDesc);
-            if (draftSub) setSubtitle(draftSub);
+            const merged =
+              draftSub?.trim() && draftDesc?.trim()
+                ? `${draftSub.trim()} — ${draftDesc.trim()}`
+                : draftDesc?.trim() || draftSub?.trim() || '';
+            setDescription(merged);
             setSubmitError(null);
           }}
         />
@@ -217,18 +223,20 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
 
         <div>
           <label
-            htmlFor={subtitleInputId}
+            htmlFor={stageInputId}
             className='block text-xs font-semibold text-studio-ink-muted mb-1'
           >
-            {t('bible.defineStub.subtitleLabel')}
+            {t('bible.addEntityModal.variantLabel')} <span className='text-red-500'>*</span>
           </label>
           <input
-            id={subtitleInputId}
-            name='subtitle'
+            id={stageInputId}
+            name='stageName'
             type='text'
-            value={subtitle}
+            maxLength={100}
+            required
+            value={stageName}
             disabled={isSubmitting}
-            onChange={(e) => setSubtitle(e.target.value)}
+            onChange={(e) => setStageName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) {
@@ -239,8 +247,8 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
                 void runSubmit();
               }
             }}
-            placeholder={t('bible.defineStub.subtitlePlaceholder')}
-            data-testid='define-entity-subtitle-input'
+            placeholder={t('bible.addEntityModal.variantPlaceholder')}
+            data-testid='define-entity-stage-input'
             className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
           />
         </div>

@@ -810,6 +810,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     stageName?: string;
     summary: string;
     detailsJson?: string;
+    artistNotes?: string;
     age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
@@ -1063,22 +1064,19 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       else if (newEntity.category === 'style' || newEntity.category === 'rule')
         catPayload = 'StyleRule';
 
-      const detailsPayload = JSON.stringify({
-        turnaroundGallery: newEntity.gallery || [],
-        attributes: newEntity.attributes || {},
-      });
+      const artistNotes = newEntity.artistNotes?.trim() || newEntity.description.trim();
+      const detailsPayload =
+        newEntity.detailsJson || JSON.stringify({ artistNotes });
 
       const created = await bibleService.createBibleEntry(effectiveSeries.id, {
         category: catPayload,
-        code: newEntity.code,
         name: newEntity.name,
-        subtitle: newEntity.subtitle,
         description: newEntity.description,
+        artistNotes,
         detailsJson: detailsPayload,
         referenceImageUrl: newEntity.imageUrl || undefined,
-        priority: 'Standard',
-        strictCheck: true,
         variantLabel: newEntity.variantLabel.trim(),
+        stageName: newEntity.variantLabel.trim(),
         isCrowd: newEntity.isCrowd,
       });
 
@@ -1120,14 +1118,17 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   ): Promise<boolean> => {
     if (!effectiveSeries?.id) return false;
     try {
+      const artistNotes =
+        typeof attributes.artistNotes === 'string' ? attributes.artistNotes.trim() : '';
       await bibleService.addRevision(effectiveSeries.id, entity.id, {
         expectedVersionNumber,
         targetRevisionId,
         name: entity.name,
-        subtitle: entity.subtitle || '',
-        description: entity.description || '',
+        description: artistNotes || entity.description || '',
+        artistNotes: artistNotes || undefined,
         referenceImageUrl: entity.imageUrl || undefined,
         variantLabel,
+        stageName: variantLabel,
         summary: t('bible.detailModal.specSavedTitle', 'Đã lưu đặc tả'),
         detailsJson: JSON.stringify({ turnaroundGallery: entity.gallery || [], attributes }),
       });

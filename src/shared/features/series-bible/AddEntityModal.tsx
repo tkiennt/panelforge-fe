@@ -50,7 +50,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const referenceLimit = useUploadLimit('referenceImage');
-  const [code, setCode] = useState('');
+  const [selectedTempCode, setSelectedTempCode] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState<BibleCategory>('characters');
   const [isCrowd, setIsCrowd] = useState(false);
@@ -127,19 +127,16 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
     e.preventDefault();
     if (!name.trim() || !description.trim() || !variantLabel.trim()) return;
 
-    const generatedCode =
-      code.trim().toUpperCase() || `ENT-${Math.floor(1000 + Math.random() * 9000)}`;
-
     const designBrief = description.trim();
     const detailsPayload = JSON.stringify({ artistNotes: designBrief });
 
     const newEntity: NewBibleEntityPayload = {
       id: `entity-${Date.now()}`,
-      code: generatedCode,
+      code: selectedTempCode || '',
       name: name.trim(),
       category: category,
       tags: ['CANON', String(category).toUpperCase()],
-      description: description.trim(),
+      description: designBrief,
       imageUrl: imageUrl.trim() || '',
       status: 'Draft',
       variantLabel: variantLabel.trim(),
@@ -150,9 +147,11 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
     };
 
     onAdd(newEntity);
-    removeTempBibleCode(generatedCode);
+    if (selectedTempCode) {
+      removeTempBibleCode(selectedTempCode);
+    }
     setName('');
-    setCode('');
+    setSelectedTempCode('');
     setVariantLabel('');
     setIsCrowd(false);
     setDescription('');
@@ -178,88 +177,69 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
       description={t('bible.addEntityModal.subtitle')}
     >
       <form onSubmit={handleSubmit} className='space-y-4 custom-scrollbar'>
-        {/* Tên & Mã */}
-        <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
-          <div className='sm:col-span-2'>
-            <label
-              htmlFor='bible-entity-name'
-              className='block text-xs font-semibold text-studio-ink mb-1'
-            >
-              {t('bible.addEntityModal.nameLabel')} <span className='text-red-500'>*</span>
-            </label>
-            <input
-              id='bible-entity-name'
-              type='text'
-              required
-              autoFocus
-              placeholder={t('bible.addEntityModal.namePlaceholder')}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className='w-full px-3 py-2 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:border-studio-accent transition-colors'
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor='bible-entity-code'
-              className='block text-xs font-semibold text-studio-ink mb-1'
-            >
-              {t('bible.addEntityModal.codeLabel')}
-            </label>
-            <input
-              id='bible-entity-code'
-              type='text'
-              placeholder={t('bible.addEntityModal.codePlaceholder')}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className='w-full px-3 py-2 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft font-mono text-xs text-studio-ink placeholder-stone-400 uppercase focus:outline-none focus:border-studio-accent transition-colors'
-            />
-            {tempCodes.length > 0 && (
-              <div className='mt-1.5' data-testid='temp-bible-code-suggestions'>
-                <span className='text-xs text-studio-ink-subtle font-medium block mb-1'>
-                  {t('bible.addEntityModal.tempCodeSuggestions')}
-                </span>
-                <div className='flex flex-wrap gap-1'>
-                  {tempCodes.map((item) => (
-                    <button
-                      key={item.code}
-                      type='button'
-                      onClick={() => {
-                        setCode(item.code);
-                        if (!name.trim()) setName(item.name);
-                        const cat = item.category?.toLowerCase() || '';
-                        if (cat.includes('loc') || cat.includes('địa danh')) {
-                          setCategory('locations');
-                        } else if (
-                          cat.includes('prop') ||
-                          cat.includes('term') ||
-                          cat.includes('thuật ngữ')
-                        ) {
-                          setCategory('terminology');
-                        } else {
-                          setCategory('characters');
-                        }
-                      }}
-                      className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-dashed border-amber-300 transition-colors cursor-pointer'
-                      title={
-                        item.chapterNumber
-                          ? t('bible.addEntityModal.tempCodeUsageChapter', {
-                              count: item.count,
-                              chapter: item.chapterNumber,
-                            })
-                          : t('bible.addEntityModal.tempCodeUsage', { count: item.count })
+        {/* Tên mục */}
+        <div>
+          <label
+            htmlFor='bible-entity-name'
+            className='block text-xs font-semibold text-studio-ink mb-1'
+          >
+            {t('bible.addEntityModal.nameLabel')} <span className='text-red-500'>*</span>
+          </label>
+          <input
+            id='bible-entity-name'
+            type='text'
+            required
+            autoFocus
+            placeholder={t('bible.addEntityModal.namePlaceholder')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className='w-full px-3 py-2 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:border-studio-accent transition-colors'
+          />
+          {tempCodes.length > 0 && (
+            <div className='mt-1.5' data-testid='temp-bible-code-suggestions'>
+              <span className='text-xs text-studio-ink-subtle font-medium block mb-1'>
+                {t('bible.addEntityModal.tempCodeSuggestions')}
+              </span>
+              <div className='flex flex-wrap gap-1'>
+                {tempCodes.map((item) => (
+                  <button
+                    key={item.code}
+                    type='button'
+                    onClick={() => {
+                      setSelectedTempCode(item.code);
+                      if (!name.trim()) setName(item.name);
+                      const cat = item.category?.toLowerCase() || '';
+                      if (cat.includes('loc') || cat.includes('địa danh')) {
+                        setCategory('locations');
+                      } else if (
+                        cat.includes('prop') ||
+                        cat.includes('term') ||
+                        cat.includes('thuật ngữ')
+                      ) {
+                        setCategory('terminology');
+                      } else {
+                        setCategory('characters');
                       }
-                    >
-                      <span>@{item.code}</span>
-                      <span className='text-xs text-amber-700 font-normal'>
-                        ({item.count}x{item.chapterNumber ? ` Ch.${item.chapterNumber}` : ''})
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                    }}
+                    className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-dashed border-amber-300 transition-colors cursor-pointer'
+                    title={
+                      item.chapterNumber
+                        ? t('bible.addEntityModal.tempCodeUsageChapter', {
+                            count: item.count,
+                            chapter: item.chapterNumber,
+                          })
+                        : t('bible.addEntityModal.tempCodeUsage', { count: item.count })
+                    }
+                  >
+                    <span>@{item.code}</span>
+                    <span className='text-xs text-amber-700 font-normal'>
+                      ({item.count}x{item.chapterNumber ? ` Ch.${item.chapterNumber}` : ''})
+                    </span>
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Danh mục */}

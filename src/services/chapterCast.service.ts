@@ -107,6 +107,9 @@ export interface DefineBibleEntryRequest {
   priority?: number;
   strictCheck?: boolean;
   code?: string | null;
+  artistNotes?: string | null;
+  stageName?: string | null;
+  variantLabel?: string | null;
 }
 
 export const chapterCastService = {

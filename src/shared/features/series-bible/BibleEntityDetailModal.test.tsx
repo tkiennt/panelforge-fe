@@ -1262,7 +1262,10 @@ describe('BibleEntityDetailModal UX/UI', () => {
         expect(defineSpy).toHaveBeenCalledWith('series-123', 'stub-detail-1', {
           name: 'Hắc Y Nhân',
           description: 'Nhân vật bí ẩn mặc áo choàng đen.',
-          subtitle: undefined,
+          artistNotes: 'Nhân vật bí ẩn mặc áo choàng đen.',
+          detailsJson: JSON.stringify({ artistNotes: 'Nhân vật bí ẩn mặc áo choàng đen.' }),
+          stageName: 'Mặc định',
+          variantLabel: 'Mặc định',
         });
       });
     });

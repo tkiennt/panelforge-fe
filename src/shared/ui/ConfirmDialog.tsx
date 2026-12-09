@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { Button } from './Button';
 import { Modal } from './Modal';
+import '@/styles/modules/lucian/lucian-269.css';
 
 export type ConfirmDialogVariant = 'default' | 'danger' | 'type-to-confirm';
 
@@ -52,10 +54,24 @@ export function ConfirmDialog({
     (result ? onConfirm : onCancel)();
   };
 
+  const isDestructive = variant === 'danger' || requiresText;
+
   return (
     <Modal
       isOpen={isOpen}
-      title={title}
+      title={
+        variant === 'danger' ? (
+          <span className='inline-flex items-center gap-2'>
+            <AlertTriangle
+              className='size-5 shrink-0 text-[var(--studio-status-danger)]'
+              aria-hidden='true'
+            />
+            <span>{title}</span>
+          </span>
+        ) : (
+          title
+        )
+      }
       description={description}
       size='sm'
       layer='confirm'
@@ -66,32 +82,32 @@ export function ConfirmDialog({
       data-testid={requiresText ? 'type-to-confirm-modal' : 'lucian-confirm-modal'}
       footer={
         <>
-          <button
+          <Button
             ref={cancelRef}
             type='button'
+            variant='secondary'
+            size='md'
             onClick={() => settle(false)}
-            className='pf-delete-btn-cancel'
             data-testid={requiresText ? 'confirm-delete-cancel-btn' : 'confirm-cancel-btn'}
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             type='button'
+            variant={isDestructive ? 'danger' : 'primary'}
+            size='md'
             disabled={!matched || confirmDisabled}
             onClick={() => settle(true)}
-            className='pf-delete-btn-confirm'
+            className={
+              isDestructive ? 'border-red-600 bg-red-600 text-white hover:bg-red-700' : undefined
+            }
             data-testid={requiresText ? 'confirm-delete-submit-btn' : 'confirm-accept-btn'}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </>
       }
     >
-      {variant === 'danger' && (
-        <div className='mb-4 flex items-center gap-2 text-[var(--studio-status-danger)]'>
-          <AlertTriangle className='size-5' aria-hidden='true' />
-        </div>
-      )}
       {children}
       {requiresText && confirmationText && (
         <div className='space-y-3'>

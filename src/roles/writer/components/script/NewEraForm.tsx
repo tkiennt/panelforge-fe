@@ -4,7 +4,6 @@ import { Alert, Button, Field, Input, Textarea } from '@/shared/ui';
 
 export interface NewEraFormValues {
   stageName: string;
-  age?: string;
   artistNotes?: string;
 }
 
@@ -16,7 +15,6 @@ export interface NewEraFormProps {
 export const NewEraForm: React.FC<NewEraFormProps> = ({ onSubmit, onCancel }) => {
   const { t } = useTranslation('production');
   const [stageName, setStageName] = useState('');
-  const [age, setAge] = useState('');
   const [artistNotes, setArtistNotes] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -36,7 +34,6 @@ export const NewEraForm: React.FC<NewEraFormProps> = ({ onSubmit, onCancel }) =>
     try {
       await onSubmit({
         stageName: trimmedName,
-        ...(age.trim() ? { age: age.trim() } : {}),
         ...(artistNotes.trim() ? { artistNotes: artistNotes.trim() } : {}),
       });
     } catch (error: any) {
@@ -58,9 +55,6 @@ export const NewEraForm: React.FC<NewEraFormProps> = ({ onSubmit, onCancel }) =>
     >
       <Field label={t('production.cast.newEraName', 'Tên thời kỳ')} required error={nameError}>
         <Input autoFocus value={stageName} onChange={(event) => setStageName(event.target.value)} />
-      </Field>
-      <Field label={t('production.cast.newEraAge', 'Tuổi')}>
-        <Input value={age} onChange={(event) => setAge(event.target.value)} />
       </Field>
       <Field label={t('production.cast.newEraArtistNotes', 'Ghi chú cho Artist')}>
         <Textarea

@@ -33,8 +33,9 @@ describe('AddEntityModal UX/UI improvements', () => {
 
     // Field labels with accessible htmlFor
     expect(screen.getByLabelText(/Danh mục tri thức/i)).toBeDefined();
-    expect(screen.getByLabelText(/Mã định danh/i)).toBeDefined();
+    expect(screen.queryByLabelText(/Mã định danh/i)).toBeNull();
     expect(screen.getByLabelText(/Tên mục/i)).toBeDefined();
+    expect(screen.getByLabelText(/Nhãn biến thể tạo hình/i)).toBeDefined();
     expect(screen.getByLabelText(/Ghi chú nhân vật & Yêu cầu thiết kế/i)).toBeDefined();
 
     // Verify fake LoRA slider is NOT present
@@ -172,8 +173,6 @@ describe('AddEntityModal UX/UI improvements', () => {
 
     fireEvent.click(screen.getByText(/@CHR-LAM-DU/i));
 
-    const codeInput = screen.getByLabelText(/Mã định danh/i) as HTMLInputElement;
-    expect(codeInput.value).toBe('CHR-LAM-DU');
     const nameInput = screen.getByLabelText(/Tên mục/i) as HTMLInputElement;
     expect(nameInput.value).toBe('Lâm Du');
 
