@@ -8,9 +8,11 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   FileStack,
   FileText,
   GitBranch,
+  Image,
   Info,
   Layers,
   Search,
@@ -36,12 +38,15 @@ import {
 import { Alert, Badge, CountChip, EmptyState, Modal, Spinner } from '@/shared/ui';
 import {
   EVENT_LABEL,
+  aiImageDraftsOf,
   canViewProvenanceReport,
   detail,
   eventTone,
   formatDateTime,
+  isAiImageDraft,
   revisionsOf,
   shortHash,
+  traceAiImageDraft,
   traceRevision,
 } from './provenanceRules';
 import { PageHistoryPanel } from './PageHistoryPanel';
@@ -49,7 +54,7 @@ import { workRoleLabel } from '@/shared/lib/workDisplay';
 
 type Tab = 'snapshots' | 'provenance' | 'runs' | 'pages';
 type RevisionKindFilter =
-  'ALL' | 'Script' | 'Layout' | 'ImagePrompt' | 'Artwork' | 'Lettering' | 'Review';
+  'ALL' | 'Script' | 'Layout' | 'ImagePrompt' | 'AiImage' | 'Artwork' | 'Lettering' | 'Review';
 
 interface ChapterProvenanceModalProps {
   seriesId: string;
@@ -108,6 +113,10 @@ const KIND_ROLE_LABEL: Record<string, { role: string; color: string }> = {
   ImagePrompt: {
     role: 'Artist / AI',
     color: 'bg-violet-50 text-violet-700 border-violet-200',
+  },
+  AiImage: {
+    role: 'Artist / AI',
+    color: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
   },
   Artwork: {
     role: 'Artist',
@@ -224,7 +233,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
       .then((r) => {
         if (!alive) return;
         setReport(r);
-        const firstRev = revisionsOf(r)[0];
+        const firstRev = revisionsOf(r)[0] ?? aiImageDraftsOf(r)[0];
         setTraceId(firstRev?.id ?? '');
       })
       .catch((e) => alive && setReportError(e.message));
@@ -242,11 +251,17 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
   }, [tab, chapterId, scenes.length]);
 
   const allRevisions = useMemo(() => (report ? revisionsOf(report) : []), [report]);
+  const allAiImageDrafts = useMemo(() => (report ? aiImageDraftsOf(report) : []), [report]);
 
   const filteredRevisions = useMemo(() => {
-    if (kindFilter === 'ALL') return allRevisions;
+    if (kindFilter === 'AiImage') return allAiImageDrafts;
+    if (kindFilter === 'ALL') {
+      return [...allRevisions, ...allAiImageDrafts].sort((a, b) =>
+        b.timestamp.localeCompare(a.timestamp),
+      );
+    }
     return allRevisions.filter((r) => String(detail(r, 'kind')) === kindFilter);
-  }, [allRevisions, kindFilter]);
+  }, [allRevisions, allAiImageDrafts, kindFilter]);
 
   // Phiên bản đang truy vết phải thuộc bộ lọc vai trò; đổi bộ lọc thì chuyển sang phiên bản mới nhất của vai trò đó
   const activeTraceId = filteredRevisions.some((r) => r.id === traceId)
@@ -256,6 +271,151 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
     () => (report && activeTraceId ? traceRevision(report, activeTraceId) : null),
     [report, activeTraceId],
   );
+  const draftTrace = useMemo(
+    () => (report && activeTraceId && !trace ? traceAiImageDraft(report, activeTraceId) : null),
+    [report, activeTraceId, trace],
+  );
+
+  const jumpToNode = (id: string) => {
+    setKindFilter('ALL');
+    setTraceId(id);
+  };
+
+  const renderAiImageDraftDetails = (
+    draft: ProvenanceNode,
+    parentDrafts: ProvenanceNode[],
+    draftInputs: ProvenanceNode[],
+  ) => {
+    const provider = str(detail(draft, 'provider'));
+    const model = str(detail(draft, 'model'));
+    const tool = str(detail(draft, 'tool'));
+    const seed = str(detail(draft, 'seed'));
+    const prompt = str(detail(draft, 'prompt'));
+    const instruction = str(detail(draft, 'instruction'));
+    const sha256 = str(detail(draft, 'sha256'));
+    const requestedBy = detail(draft, 'requestedBy');
+    const decidedBy = detail(draft, 'decidedBy');
+    const decidedAt = str(detail(draft, 'decidedAt'));
+    const backgroundOnly = detail(draft, 'backgroundOnly') === true;
+
+    return (
+      <div className='space-y-1.5' data-testid='ai-image-draft-details'>
+        {tool && (
+          <div className='flex justify-between gap-2 items-center'>
+            <span className='text-studio-ink-subtle'>{t('provenance.report.draftToolLabel')}</span>
+            <span className='font-bold text-studio-ink flex items-center gap-1.5'>
+              <span>{tool}</span>
+              {backgroundOnly && (
+                <Badge tone='ai' size='sm'>
+                  {t('provenance.report.draftBackgroundOnlyBadge')}
+                </Badge>
+              )}
+            </span>
+          </div>
+        )}
+        {(provider || model) && (
+          <div className='flex justify-between gap-2'>
+            <span className='text-studio-ink-subtle'>{t('provenance.report.aiModelLabel')}</span>
+            <span className='font-medium text-studio-ink text-right'>
+              {[provider, model].filter(Boolean).join(' • ')}
+            </span>
+          </div>
+        )}
+        {seed && (
+          <div className='flex justify-between gap-2'>
+            <span className='text-studio-ink-subtle'>{t('provenance.report.draftSeedLabel')}</span>
+            <span className='font-mono text-studio-ink'>{seed}</span>
+          </div>
+        )}
+        {requestedBy != null && (
+          <div className='flex justify-between gap-2'>
+            <span className='text-studio-ink-subtle'>
+              {t('provenance.report.draftGeneratedByLabel')}
+            </span>
+            <span className='font-medium text-studio-ink'>{formatAuthor(requestedBy)}</span>
+          </div>
+        )}
+        {decidedBy != null && (
+          <div className='flex justify-between gap-2'>
+            <span className='text-studio-ink-subtle'>
+              {t('provenance.report.draftUsedByLabel')}
+            </span>
+            <span className='font-medium text-studio-ink text-right'>
+              {formatAuthor(decidedBy)}
+              {decidedAt ? ` · ${formatDateTime(decidedAt)}` : ''}
+            </span>
+          </div>
+        )}
+        {sha256 && (
+          <div className='flex justify-between gap-2'>
+            <span className='text-studio-ink-subtle'>
+              {t('provenance.report.draftSha256Label')}
+            </span>
+            <span className='font-mono text-studio-ink'>{shortHash(sha256, 14)}</span>
+          </div>
+        )}
+        {prompt && (
+          <div className='pt-1 space-y-1'>
+            <span className='text-studio-ink-subtle block'>
+              {t('provenance.report.draftPromptLabel')}
+            </span>
+            <p className='text-xs text-studio-ink bg-studio-paper-warm border border-studio-line-soft rounded-lg p-2 whitespace-pre-wrap break-words'>
+              {prompt}
+            </p>
+          </div>
+        )}
+        {instruction && instruction !== prompt && (
+          <div className='pt-1 space-y-1'>
+            <span className='text-studio-ink-subtle block'>
+              {t('provenance.report.draftInstructionLabel')}
+            </span>
+            <p className='text-xs text-studio-ink-muted italic break-words'>{instruction}</p>
+          </div>
+        )}
+        {parentDrafts.length > 0 && (
+          <div className='pt-1.5 border-t border-studio-line-soft space-y-1'>
+            <span className='text-studio-ink-subtle block'>
+              {t('provenance.report.draftRegeneratedFromLabel')}
+            </span>
+            <ul className='space-y-1'>
+              {parentDrafts.map((parent) => (
+                <li key={parent.id}>
+                  <button
+                    type='button'
+                    onClick={() => jumpToNode(parent.id)}
+                    className='text-xs font-semibold text-violet-700 hover:text-violet-800 underline cursor-pointer text-left break-words'
+                  >
+                    {parent.summary}
+                    {str(detail(parent, 'seed')) ? ` (seed ${str(detail(parent, 'seed'))})` : ''}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {draftInputs.length > 0 && (
+          <div className='pt-1.5 border-t border-studio-line-soft space-y-1'>
+            <span className='text-studio-ink-subtle block'>
+              {t('provenance.report.draftBasedOnLabel')}
+            </span>
+            <ul className='space-y-1'>
+              {draftInputs.map((inp) => (
+                <li key={inp.id}>
+                  <button
+                    type='button'
+                    onClick={() => jumpToNode(inp.id)}
+                    className='text-xs font-semibold text-orange-600 hover:text-orange-700 underline cursor-pointer text-left break-words'
+                  >
+                    {inp.summary}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // ── Lịch sử AI ──
   const [runs, setRuns] = useState<AiRunSummaryDto[] | null>(null);
@@ -341,7 +501,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
             type='button'
             onClick={onClose}
             aria-label={t('provenance.closeLabel')}
-            className='w-8 h-8 rounded-xl hover:bg-studio-hover text-studio-ink-faint hover:text-studio-ink-muted transition-colors flex items-center justify-center cursor-pointer'
+            className='w-8 h-8 rounded-xl hover:bg-studio-hover text-studio-ink-subtle hover:text-studio-ink-muted transition-colors flex items-center justify-center cursor-pointer'
           >
             <X className='w-4 h-4' />
           </button>
@@ -370,9 +530,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                 {tabItem.icon}
                 <span>{tabItem.label}</span>
                 {tabItem.badgeCount !== undefined && tabItem.badgeCount > 0 && (
-                  <CountChip className='font-mono'>
-                    {tabItem.badgeCount}
-                  </CountChip>
+                  <CountChip className='font-mono'>{tabItem.badgeCount}</CountChip>
                 )}
               </button>
             );
@@ -454,7 +612,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
 
                       <div className='grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-xl border border-studio-line-soft bg-studio-paper-warm'>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.versionLabel')}
                           </span>
                           <p className='text-xs font-bold text-studio-ink mt-0.5'>
@@ -462,7 +620,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.hashManifestLabel')}
                           </span>
                           <p className='text-xs font-mono font-bold text-studio-ink mt-0.5'>
@@ -470,7 +628,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.scriptRevisionsLabel')}
                           </span>
                           <p className='text-xs font-bold text-studio-ink mt-0.5'>
@@ -480,7 +638,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.effectiveBibleLabel')}
                           </span>
                           <p className='text-xs font-bold text-studio-ink mt-0.5'>
@@ -575,6 +733,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                       { key: 'Script', label: t('provenance.kinds.Script.filterLabel') },
                       { key: 'Layout', label: t('provenance.kinds.Layout.filterLabel') },
                       { key: 'ImagePrompt', label: t('provenance.kinds.ImagePrompt.filterLabel') },
+                      { key: 'AiImage', label: t('provenance.kinds.AiImage.filterLabel') },
                       { key: 'Artwork', label: t('provenance.kinds.Artwork.filterLabel') },
                       { key: 'Lettering', label: t('provenance.kinds.Lettering.filterLabel') },
                       { key: 'Review', label: t('provenance.kinds.Review.filterLabel') },
@@ -599,6 +758,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
               {/* Informational Banner explaining current role stage */}
               {report &&
                 allRevisions.length > 0 &&
+                allAiImageDrafts.length === 0 &&
                 allRevisions.every((r) => String(detail(r, 'kind')) === 'Script') && (
                   <div className='flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs shadow-soft-xs'>
                     <Info className='w-4 h-4 text-amber-600 shrink-0 mt-0.5' />
@@ -678,6 +838,24 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         icon: <Sparkles className='w-4 h-4 text-sky-600' />,
                         bg: 'bg-sky-50/70 border-sky-200/70',
                       },
+                      {
+                        label: t('provenance.report.kpi.aiImageDrafts'),
+                        value: report.stats.aiImageDrafts ?? 0,
+                        icon: <Image className='w-4 h-4 text-fuchsia-600' />,
+                        bg: 'bg-fuchsia-50/70 border-fuchsia-200/70',
+                      },
+                      {
+                        label: t('provenance.report.kpi.usedAiImageDrafts'),
+                        value: report.stats.usedAiImageDrafts ?? 0,
+                        icon: <CheckCircle2 className='w-4 h-4 text-violet-600' />,
+                        bg: 'bg-violet-50/70 border-violet-200/70',
+                      },
+                      {
+                        label: t('provenance.report.kpi.aiArtworkVersions'),
+                        value: report.stats.aiArtworkVersions ?? 0,
+                        icon: <Bot className='w-4 h-4 text-orange-600' />,
+                        bg: 'bg-orange-50/70 border-orange-200/70',
+                      },
                     ].map((stat, i) => (
                       <div
                         key={i}
@@ -718,6 +896,13 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           filteredRevisions.map((r) => {
                             const kind = String(detail(r, 'kind') ?? 'Script');
                             const kindMeta = KIND_ROLE_LABEL[kind];
+                            if (isAiImageDraft(r)) {
+                              return (
+                                <option key={r.id} value={r.id}>
+                                  [{kindMeta?.role ?? kind}] {r.summary}
+                                </option>
+                              );
+                            }
                             return (
                               <option key={r.id} value={r.id}>
                                 v{String(detail(r, 'versionNumber') ?? '')} [
@@ -729,11 +914,133 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                       </select>
                     </div>
 
-                    {!trace ? (
-                      <p className='text-xs text-studio-ink-faint py-3 text-center'>
+                    {!trace && !draftTrace ? (
+                      <p className='text-xs text-studio-ink-subtle py-3 text-center'>
                         {t('provenance.report.noRevisionsInScope')}
                       </p>
-                    ) : (
+                    ) : draftTrace ? (
+                      <div className='space-y-3 pt-1'>
+                        <div className='flex items-center justify-between gap-2 flex-wrap bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft'>
+                          <div className='flex items-center gap-2'>
+                            <Badge tone='ai' size='sm'>
+                              <Image className='w-3.5 h-3.5' />{' '}
+                              {t('provenance.kinds.AiImage.label')}
+                            </Badge>
+                            <span className='text-xs font-bold text-studio-ink'>
+                              {draftTrace.draft.summary}
+                            </span>
+                          </div>
+                          <div className='flex items-center gap-1 text-xs text-studio-ink-subtle font-mono'>
+                            <Clock className='w-3 h-3 text-studio-ink-faint' />
+                            <span>{formatDateTime(draftTrace.draft.timestamp)}</span>
+                          </div>
+                        </div>
+
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-xs'>
+                          <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider flex items-center gap-1'>
+                              <Bot className='w-3 h-3' /> {t('provenance.report.aiGenesisTitle')}
+                            </span>
+                            {renderAiImageDraftDetails(
+                              draftTrace.draft,
+                              draftTrace.parentDrafts,
+                              draftTrace.draftInputs,
+                            )}
+                          </div>
+
+                          <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider flex items-center gap-1'>
+                              <UserCheck className='w-3 h-3' />{' '}
+                              {t('provenance.report.reviewRightsTitle')}
+                            </span>
+                            <div className='space-y-1.5'>
+                              {str(detail(draftTrace.draft, 'status')) && (
+                                <div className='flex justify-between gap-2'>
+                                  <span className='text-studio-ink-subtle'>
+                                    {t('provenance.report.draftStatusLabel')}
+                                  </span>
+                                  <span className='font-bold text-studio-ink'>
+                                    {t(
+                                      `provenance.report.draftStatuses.${str(detail(draftTrace.draft, 'status'))}`,
+                                      str(detail(draftTrace.draft, 'status')),
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                              {str(detail(draftTrace.draft, 'purpose')) && (
+                                <div className='flex justify-between gap-2'>
+                                  <span className='text-studio-ink-subtle'>
+                                    {t('provenance.report.draftPurposeLabel')}
+                                  </span>
+                                  <span className='font-medium text-studio-ink'>
+                                    {str(detail(draftTrace.draft, 'purpose'))}
+                                  </span>
+                                </div>
+                              )}
+                              {str(detail(draftTrace.draft, 'stage')) && (
+                                <div className='flex justify-between gap-2'>
+                                  <span className='text-studio-ink-subtle'>
+                                    {t('provenance.report.stageLabel')}
+                                  </span>
+                                  <span className='font-semibold text-studio-ink'>
+                                    {str(detail(draftTrace.draft, 'stage'))}
+                                  </span>
+                                </div>
+                              )}
+                              {detail(draftTrace.draft, 'pageNumber') != null && (
+                                <div className='flex justify-between gap-2'>
+                                  <span className='text-studio-ink-subtle'>
+                                    {t('provenance.report.locationLabel')}
+                                  </span>
+                                  <span className='font-semibold text-studio-ink'>
+                                    {t('provenance.report.pageLabel', {
+                                      number: String(detail(draftTrace.draft, 'pageNumber')),
+                                    })}
+                                    {detail(draftTrace.draft, 'panelNumber') != null
+                                      ? ` · Panel ${String(detail(draftTrace.draft, 'panelNumber'))}`
+                                      : ''}
+                                  </span>
+                                </div>
+                              )}
+                              {draftTrace.usedByRevisions.length > 0 && (
+                                <div className='pt-1.5 border-t border-studio-line-soft space-y-1'>
+                                  <span className='text-studio-ink-subtle block'>
+                                    {t('provenance.report.draftLinkedArtworkLabel')}
+                                  </span>
+                                  {draftTrace.usedByRevisions.map((rev) => (
+                                    <button
+                                      key={rev.id}
+                                      type='button'
+                                      onClick={() => jumpToNode(rev.id)}
+                                      className='block text-xs font-semibold text-orange-600 hover:text-orange-700 underline cursor-pointer text-left'
+                                    >
+                                      {rev.summary}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              {draftTrace.downloadedByRevisions.length > 0 && (
+                                <div className='pt-1.5 border-t border-studio-line-soft space-y-1'>
+                                  <span className='text-studio-ink-subtle block'>
+                                    {t('provenance.report.draftDownloadedIntoLabel')}
+                                  </span>
+                                  {draftTrace.downloadedByRevisions.map((rev) => (
+                                    <button
+                                      key={rev.id}
+                                      type='button'
+                                      onClick={() => jumpToNode(rev.id)}
+                                      className='block text-xs font-semibold text-orange-600 hover:text-orange-700 underline cursor-pointer text-left'
+                                    >
+                                      {rev.summary}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : trace ? (
                       <div className='space-y-3 pt-1'>
                         {/* Status Bar of selected Revision */}
                         <div className='flex items-center justify-between gap-2 flex-wrap bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft'>
@@ -763,7 +1070,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-xs'>
                           {/* Left Column: AI Genesis */}
                           <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
-                            <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider flex items-center gap-1'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider flex items-center gap-1'>
                               <Bot className='w-3 h-3' /> {t('provenance.report.aiGenesisTitle')}
                             </span>
                             {trace.run ? (
@@ -805,8 +1112,83 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                   </div>
                                 )}
                               </div>
+                            ) : trace.suggestion && isAiImageDraft(trace.suggestion) ? (
+                              renderAiImageDraftDetails(
+                                trace.suggestion,
+                                trace.parentDrafts,
+                                trace.draftInputs,
+                              )
+                            ) : trace.aiDownloadedDrafts.length > 0 ? (
+                              <div className='space-y-2' data-testid='ai-download-provenance'>
+                                <div className='inline-flex items-center gap-1.5 font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1'>
+                                  <Download className='w-3.5 h-3.5' />
+                                  <span>{t('provenance.report.aiDownloadTitle')}</span>
+                                </div>
+                                {(
+                                  detail(trace.revision, 'production') as
+                                    Record<string, unknown> | undefined
+                                )?.aiDownloadDeclined === true && (
+                                  <p className='text-xs text-studio-ink-muted italic'>
+                                    {t('provenance.report.aiDownloadDeclinedNote')}
+                                  </p>
+                                )}
+                                <ul className='space-y-2'>
+                                  {trace.aiDownloadedDrafts.map((dl) => (
+                                    <li
+                                      key={dl.id}
+                                      className='p-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure space-y-1'
+                                    >
+                                      <button
+                                        type='button'
+                                        onClick={() => jumpToNode(dl.id)}
+                                        className='font-semibold text-violet-700 hover:text-violet-800 underline cursor-pointer text-left'
+                                      >
+                                        {dl.summary}
+                                      </button>
+                                      {(str(detail(dl, 'provider')) ||
+                                        str(detail(dl, 'model'))) && (
+                                        <div className='text-studio-ink-subtle'>
+                                          {[str(detail(dl, 'provider')), str(detail(dl, 'model'))]
+                                            .filter(Boolean)
+                                            .join(' • ')}
+                                          {str(detail(dl, 'seed'))
+                                            ? ` · seed ${str(detail(dl, 'seed'))}`
+                                            : ''}
+                                        </div>
+                                      )}
+                                      {str(detail(dl, 'prompt')) && (
+                                        <p className='text-studio-ink-muted break-words'>
+                                          {str(detail(dl, 'prompt'))}
+                                        </p>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ) : trace.suggestion ? (
+                              <div className='space-y-1.5'>
+                                <p className='font-semibold text-studio-ink'>
+                                  {trace.suggestion.summary}
+                                </p>
+                                {(str(detail(trace.suggestion, 'provider')) ||
+                                  str(detail(trace.suggestion, 'model'))) && (
+                                  <div className='flex justify-between gap-2'>
+                                    <span className='text-studio-ink-subtle'>
+                                      {t('provenance.report.aiModelLabel')}
+                                    </span>
+                                    <span className='font-medium text-studio-ink'>
+                                      {[
+                                        str(detail(trace.suggestion, 'provider')),
+                                        str(detail(trace.suggestion, 'model')),
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' • ')}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
                             ) : (
-                              <p className='text-xs text-studio-ink-faint italic'>
+                              <p className='text-xs text-studio-ink-subtle italic'>
                                 {t('provenance.report.manualRevisionNote')}
                               </p>
                             )}
@@ -814,7 +1196,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
 
                           {/* Right Column: Human Review & Decision */}
                           <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
-                            <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider flex items-center gap-1'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider flex items-center gap-1'>
                               <UserCheck className='w-3 h-3' />{' '}
                               {t('provenance.report.reviewRightsTitle')}
                             </span>
@@ -896,9 +1278,67 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                 if (!prod) return null;
                                 return (
                                   <div className='pt-2 mt-2 border-t border-studio-line-soft/80 space-y-1.5'>
-                                    <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                                    <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                                       {t('provenance.report.executionDetailsTitle')}
                                     </span>
+                                    {prod.aiSource != null && (
+                                      <div className='flex justify-between gap-2'>
+                                        <span className='text-studio-ink-subtle'>
+                                          {t('provenance.report.aiSourceLabel')}
+                                        </span>
+                                        <span className='font-semibold text-studio-ink'>
+                                          {t(
+                                            `provenance.report.aiSources.${String(prod.aiSource)}`,
+                                            String(prod.aiSource),
+                                          )}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {(prod.aiMarkClearedBy != null ||
+                                      prod.aiMarkClearedAt != null) && (
+                                      <div className='flex justify-between gap-2'>
+                                        <span className='text-studio-ink-subtle'>
+                                          {t('provenance.report.aiMarkClearedLabel')}
+                                        </span>
+                                        <span className='font-medium text-emerald-700 text-right'>
+                                          {[
+                                            prod.aiMarkClearedBy != null
+                                              ? formatAuthor(prod.aiMarkClearedBy)
+                                              : undefined,
+                                            str(prod.aiMarkClearedAt)
+                                              ? formatDateTime(str(prod.aiMarkClearedAt))
+                                              : undefined,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {typeof prod.aiBackgroundKept === 'boolean' && (
+                                      <div className='flex justify-between gap-2'>
+                                        <span className='text-studio-ink-subtle'>
+                                          {t('provenance.report.aiBackgroundKeptLabel')}
+                                        </span>
+                                        <span className='font-medium text-studio-ink text-right'>
+                                          {prod.aiBackgroundKept
+                                            ? t('provenance.report.aiBackgroundKeptYes')
+                                            : t('provenance.report.aiBackgroundKeptNo')}
+                                          {prod.aiBackgroundAnsweredBy != null
+                                            ? ` · ${formatAuthor(prod.aiBackgroundAnsweredBy)}`
+                                            : ''}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {prod.aiDownloadDeclined === true && (
+                                      <div className='flex justify-between gap-2'>
+                                        <span className='text-studio-ink-subtle'>
+                                          {t('provenance.report.aiDownloadDeclinedLabel')}
+                                        </span>
+                                        <span className='font-medium text-amber-800'>
+                                          {t('provenance.report.aiDownloadDeclinedValue')}
+                                        </span>
+                                      </div>
+                                    )}
                                     {prod.stage != null && (
                                       <div className='flex justify-between'>
                                         <span className='text-studio-ink-subtle'>
@@ -981,7 +1421,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </div>
                         </div>
                       </div>
-                    )}
+                    ) : null}
                   </section>
 
                   {/* Dòng thời gian trực quan (Interactive Timeline) */}
@@ -993,7 +1433,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           {t('provenance.report.timelineTitle')}
                         </h4>
                       </div>
-                      <span className='text-xs text-studio-ink-faint font-mono'>
+                      <span className='text-xs text-studio-ink-subtle font-mono'>
                         {t('provenance.report.eventsRecorded', { count: report.timeline.length })}
                       </span>
                     </div>
@@ -1027,7 +1467,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                   >
                                     {EVENT_LABEL[ev.eventType] ?? ev.eventType}
                                   </span>
-                                  <span className='text-studio-ink-faint font-mono'>
+                                  <span className='text-studio-ink-subtle font-mono'>
                                     {formatDateTime(ev.timestamp)}
                                   </span>
                                 </div>
@@ -1112,11 +1552,11 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </span>
                           <span className='text-xs text-studio-ink-subtle font-mono flex items-center gap-1'>
                             <span>{r.provider}</span>
-                            <span className='text-studio-ink-faint'>•</span>
+                            <span className='text-studio-ink-subtle'>•</span>
                             <span className='text-studio-ink-muted font-medium'>{r.model}</span>
                           </span>
                         </div>
-                        <span className='text-xs text-studio-ink-faint font-mono flex items-center gap-1'>
+                        <span className='text-xs text-studio-ink-subtle font-mono flex items-center gap-1'>
                           <Clock className='w-3 h-3 text-studio-ink-faint' />
                           <span>{formatDateTime(r.createdAt)}</span>
                         </span>
@@ -1165,7 +1605,11 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </span>
                         </span>
                         {r.errorCode && (
-                          <Badge tone='danger' size='sm' icon={<AlertTriangle aria-hidden='true' />}>
+                          <Badge
+                            tone='danger'
+                            size='sm'
+                            icon={<AlertTriangle aria-hidden='true' />}
+                          >
                             <span className='font-mono'>
                               {t('provenance.runs.errorCode', { code: r.errorCode })}
                             </span>

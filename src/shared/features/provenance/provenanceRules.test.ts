@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import type { ProvenanceNode, ProvenanceReportResponse } from '@/services/aiAgents.service';
 import {
+  aiImageDraftsOf,
   canRestorePage,
   canViewProvenanceReport,
   detail,
   eventTone,
+  isAiImageDraft,
   revisionOrigin,
   revisionsOf,
   shortHash,
+  traceAiImageDraft,
   traceRevision,
 } from './provenanceRules';
 
@@ -175,5 +178,124 @@ describe('canRestorePage (CF4 4.3, US-12)', () => {
     expect(canRestorePage('Writer')).toBe(false);
     expect(canRestorePage('Editor')).toBe(false);
     expect(canRestorePage(null)).toBe(false);
+  });
+});
+
+describe('AI image drafts & artwork provenance (TASK-432 / TASK-431)', () => {
+  const aiImageReport: ProvenanceReportResponse = {
+    ...report,
+    stats: {
+      ...report.stats,
+      aiImageDrafts: 2,
+      usedAiImageDrafts: 1,
+      aiArtworkVersions: 2,
+    },
+    nodes: [
+      node({
+        nodeType: 'Revision',
+        id: 'art-base',
+        timestamp: '2026-10-17T01:00:00Z',
+        summary: 'v1 [Artwork] Pencil — Trang 1',
+        details: { kind: 'Artwork', origin: 'Human', versionNumber: 1 },
+      }),
+      node({
+        nodeType: 'Suggestion',
+        id: 'draft-1',
+        timestamp: '2026-10-17T02:00:00Z',
+        summary: 'Nháp ảnh AI #1 (TextToImage)',
+        details: {
+          kind: 'AiImage',
+          tool: 'TextToImage',
+          provider: 'Gemini',
+          model: 'imagen-3',
+          seed: 101,
+          prompt: 'Neo Tokyo alley in rain',
+          requestedBy: 'Artist Minh',
+          status: 'Discarded',
+        },
+      }),
+      node({
+        nodeType: 'Suggestion',
+        id: 'draft-2',
+        timestamp: '2026-10-17T02:30:00Z',
+        summary: 'Nháp ảnh AI #2 (FlatColor)',
+        details: {
+          kind: 'AiImage',
+          tool: 'FlatColor',
+          provider: 'Gemini',
+          model: 'imagen-3',
+          seed: 202,
+          prompt: 'Neo Tokyo alley neon flat color',
+          requestedBy: 'Artist Minh',
+          decidedBy: 'Artist Minh',
+          status: 'Used',
+        },
+      }),
+      node({
+        nodeType: 'Revision',
+        id: 'art-ai',
+        timestamp: '2026-10-17T03:00:00Z',
+        summary: 'v2 [Artwork] FlatColor — Trang 1',
+        details: {
+          kind: 'Artwork',
+          origin: 'AI',
+          versionNumber: 2,
+          production: { aiSource: 'AiDraft', sourceAiImageDraftId: 'draft-2' },
+        },
+      }),
+      node({
+        nodeType: 'Revision',
+        id: 'art-dl',
+        timestamp: '2026-10-17T03:30:00Z',
+        summary: 'v3 [Artwork] Ink — Trang 1',
+        details: {
+          kind: 'Artwork',
+          origin: 'Human',
+          versionNumber: 3,
+          production: {
+            aiSource: 'AiDownload',
+            aiMarkClearedBy: 'Emma Editor',
+            aiMarkClearedAt: '2026-10-17T04:00:00Z',
+            aiBackgroundKept: true,
+          },
+        },
+      }),
+    ],
+    edges: [
+      { fromId: 'draft-1', toId: 'draft-2', relationship: 'dependsOn' },
+      { fromId: 'art-base', toId: 'draft-2', relationship: 'basedOn' },
+      { fromId: 'draft-2', toId: 'art-ai', relationship: 'originatedFrom' },
+      { fromId: 'draft-1', toId: 'art-dl', relationship: 'aiDownload' },
+    ],
+  };
+
+  it('nhận diện nháp ảnh AI (details.kind=AiImage) và sắp xếp mới nhất trước', () => {
+    expect(aiImageDraftsOf(aiImageReport).map((n) => n.id)).toEqual(['draft-2', 'draft-1']);
+    expect(isAiImageDraft(aiImageReport.nodes[1])).toBe(true);
+    expect(isAiImageDraft(aiImageReport.nodes[0])).toBe(false);
+  });
+
+  it('traceRevision trả nháp nguồn, chuỗi dependsOn và artwork đầu vào basedOn', () => {
+    const tr = traceRevision(aiImageReport, 'art-ai')!;
+    expect(tr.origin).toBe('AI');
+    expect(tr.suggestion?.id).toBe('draft-2');
+    expect(tr.parentDrafts.map((d) => d.id)).toEqual(['draft-1']);
+    expect(tr.draftInputs.map((n) => n.id)).toEqual(['art-base']);
+    expect(tr.aiDownloadedDrafts).toEqual([]);
+  });
+
+  it('traceRevision trả cạnh aiDownload cho artwork tải lên sau Tải PNG gốc', () => {
+    const tr = traceRevision(aiImageReport, 'art-dl')!;
+    expect(tr.origin).toBe('Human');
+    expect(tr.suggestion).toBeUndefined();
+    expect(tr.aiDownloadedDrafts.map((d) => d.id)).toEqual(['draft-1']);
+  });
+
+  it('traceAiImageDraft truy ngược parentDrafts, draftInputs và artwork liên kết', () => {
+    const dt = traceAiImageDraft(aiImageReport, 'draft-2')!;
+    expect(dt.parentDrafts.map((d) => d.id)).toEqual(['draft-1']);
+    expect(dt.draftInputs.map((n) => n.id)).toEqual(['art-base']);
+    expect(dt.usedByRevisions.map((r) => r.id)).toEqual(['art-ai']);
+    expect(traceAiImageDraft(aiImageReport, 'art-ai')).toBeNull();
   });
 });

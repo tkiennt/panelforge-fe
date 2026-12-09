@@ -109,12 +109,59 @@ export interface RevisionTrace {
   restoredFrom?: ProvenanceNode;
   /** Các bản duyệt chương có chứa revision này. */
   snapshots: ProvenanceNode[];
+  /** TASK-431/432: nháp ảnh AI đã Tải PNG gốc dẫn tới artwork này (cạnh aiDownload). */
+  aiDownloadedDrafts: ProvenanceNode[];
+  /** TASK-431/432: chuỗi nháp ảnh AI cha qua cạnh dependsOn (sinh lại nhiều lần). */
+  parentDrafts: ProvenanceNode[];
+  /** TASK-431/432: artwork đầu vào / khung trước làm nền cho nháp ảnh AI (cạnh basedOn). */
+  draftInputs: ProvenanceNode[];
 }
+
+export interface AiImageDraftTrace {
+  draft: ProvenanceNode;
+  parentDrafts: ProvenanceNode[];
+  draftInputs: ProvenanceNode[];
+  usedByRevisions: ProvenanceNode[];
+  downloadedByRevisions: ProvenanceNode[];
+}
+
+/** Kiểm tra node có phải nháp ảnh AI (Suggestion với details.kind = 'AiImage') hay không. */
+export const isAiImageDraft = (node?: ProvenanceNode): boolean =>
+  node?.nodeType === 'Suggestion' && String(detail(node, 'kind') ?? '') === 'AiImage';
 
 const incoming = (edges: ProvenanceEdge[], toId: string, rel: string) =>
   edges.filter((e) => e.toId === toId && e.relationship === rel).map((e) => e.fromId);
 const outgoing = (edges: ProvenanceEdge[], fromId: string, rel: string) =>
   edges.filter((e) => e.fromId === fromId && e.relationship === rel).map((e) => e.toId);
+
+const collectParentDrafts = (
+  edges: ProvenanceEdge[],
+  byId: Map<string, ProvenanceNode>,
+  draftId: string,
+): ProvenanceNode[] => {
+  const chain: ProvenanceNode[] = [];
+  const visited = new Set<string>([draftId]);
+  let cur: string | undefined = draftId;
+  while (cur) {
+    const parentId = incoming(edges, cur, 'dependsOn')[0];
+    if (!parentId || visited.has(parentId)) break;
+    visited.add(parentId);
+    const parent = byId.get(parentId);
+    if (!parent || parent.nodeType !== 'Suggestion') break;
+    chain.push(parent);
+    cur = parentId;
+  }
+  return chain;
+};
+
+const collectDraftInputs = (
+  edges: ProvenanceEdge[],
+  byId: Map<string, ProvenanceNode>,
+  draftId: string,
+): ProvenanceNode[] =>
+  incoming(edges, draftId, 'basedOn')
+    .map((id) => byId.get(id))
+    .filter((n): n is ProvenanceNode => n?.nodeType === 'Revision');
 
 /**
  * BR-10: truy ngược một revision → đề xuất AI → bước agent → run, cùng quyết định của người và bản duyệt chứa nó.
@@ -144,6 +191,17 @@ export function traceRevision(
   const snapshots = outgoing(report.edges, revisionId, 'includedIn')
     .map((id) => byId.get(id))
     .filter((n): n is ProvenanceNode => n?.nodeType === 'Snapshot');
+  const aiDownloadedDrafts = incoming(report.edges, revisionId, 'aiDownload')
+    .map((id) => byId.get(id))
+    .filter((n): n is ProvenanceNode => n?.nodeType === 'Suggestion');
+  const parentDrafts =
+    suggestion && isAiImageDraft(suggestion)
+      ? collectParentDrafts(report.edges, byId, suggestion.id)
+      : [];
+  const draftInputs =
+    suggestion && isAiImageDraft(suggestion)
+      ? collectDraftInputs(report.edges, byId, suggestion.id)
+      : [];
 
   return {
     revision,
@@ -155,6 +213,34 @@ export function traceRevision(
     previousVersion,
     restoredFrom,
     snapshots,
+    aiDownloadedDrafts,
+    parentDrafts,
+    draftInputs,
+  };
+}
+
+/** TASK-432: truy vết trực tiếp một node nháp ảnh AI (Suggestion kind=AiImage). */
+export function traceAiImageDraft(
+  report: ProvenanceReportResponse,
+  draftId: string,
+): AiImageDraftTrace | null {
+  const byId = new Map(report.nodes.map((n) => [n.id, n]));
+  const draft = byId.get(draftId);
+  if (!draft || !isAiImageDraft(draft)) return null;
+
+  const usedByRevisions = outgoing(report.edges, draftId, 'originatedFrom')
+    .map((id) => byId.get(id))
+    .filter((n): n is ProvenanceNode => n?.nodeType === 'Revision');
+  const downloadedByRevisions = outgoing(report.edges, draftId, 'aiDownload')
+    .map((id) => byId.get(id))
+    .filter((n): n is ProvenanceNode => n?.nodeType === 'Revision');
+
+  return {
+    draft,
+    parentDrafts: collectParentDrafts(report.edges, byId, draftId),
+    draftInputs: collectDraftInputs(report.edges, byId, draftId),
+    usedByRevisions,
+    downloadedByRevisions,
   };
 }
 
@@ -163,6 +249,10 @@ export const revisionsOf = (report: ProvenanceReportResponse): ProvenanceNode[] 
   report.nodes
     .filter((n) => n.nodeType === 'Revision')
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+/** Nháp ảnh AI (Suggestion kind=AiImage) mới nhất trước. */
+export const aiImageDraftsOf = (report: ProvenanceReportResponse): ProvenanceNode[] =>
+  report.nodes.filter(isAiImageDraft).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
 /** Rút gọn hash/id dài để hiển thị (đủ để đối chiếu bằng mắt). */
 export const shortHash = (value?: string | null, size = 10): string =>

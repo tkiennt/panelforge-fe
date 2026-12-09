@@ -332,4 +332,151 @@ describe('ChapterProvenanceModal (CF4)', () => {
     expect(screen.getByText('Nộp công đoạn')).toBeInTheDocument();
     expect(screen.getByText('Biên tập viên thẩm định')).toBeInTheDocument();
   });
+
+  it('TASK-432: Writer vẫn xem được tab Provenance; hiển thị nháp ảnh AI, chuỗi dependsOn, aiDownload, gỡ dấu AI, giữ nền AI và 3 KPI mới', async () => {
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      sceneId: null,
+      generatedAtUtc: '2026-12-06T10:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 2,
+        acceptedSuggestions: 1,
+        rejectedSuggestions: 1,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 2,
+        aiOriginatedRevisions: 1,
+        manualRevisions: 1,
+        totalSnapshots: 0,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+        aiImageDrafts: 2,
+        usedAiImageDrafts: 1,
+        aiArtworkVersions: 1,
+      },
+      nodes: [
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-old',
+          timestamp: '2026-12-06T08:00:00Z',
+          summary: 'Nháp ảnh AI gốc #1',
+          details: {
+            kind: 'AiImage',
+            status: 'Discarded',
+            tool: 'TextToImage',
+            provider: 'Gemini',
+            model: 'imagen-3',
+            seed: 42,
+            prompt: 'Cyberpunk rain street draft 1',
+            requestedBy: 'Artist Minh',
+          },
+        },
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-used',
+          timestamp: '2026-12-06T08:30:00Z',
+          summary: 'Nháp ảnh AI sinh lại #2',
+          details: {
+            kind: 'AiImage',
+            status: 'Used',
+            tool: 'FlatColor',
+            purpose: 'Production',
+            backgroundOnly: true,
+            provider: 'Gemini',
+            model: 'imagen-3-fast',
+            seed: 9988,
+            prompt: 'Neon night skyline background only',
+            requestedBy: 'Artist Minh',
+            decidedBy: 'Artist Minh',
+            decidedAt: '2026-12-06T08:35:00Z',
+            sha256: 'deadbeef1234567890abcdef',
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-from-draft',
+          timestamp: '2026-12-06T09:00:00Z',
+          summary: 'v2 [Artwork] FlatColor — Trang 1: panel1_ai.png',
+          details: {
+            kind: 'Artwork',
+            role: 'Artist',
+            versionNumber: 2,
+            origin: 'AI',
+            createdBy: 'Artist Minh',
+            production: {
+              stage: 'FlatColor',
+              pageNumber: 1,
+              fileName: 'panel1_ai.png',
+              aiSource: 'AiDraft',
+              sourceAiImageDraftId: 'draft-used',
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-after-download',
+          timestamp: '2026-12-06T08:45:00Z',
+          summary: 'v1 [Artwork] Ink — Trang 1: panel1_redraw.png',
+          details: {
+            kind: 'Artwork',
+            role: 'Artist',
+            versionNumber: 1,
+            origin: 'Human',
+            createdBy: 'Artist Minh',
+            production: {
+              stage: 'Ink',
+              pageNumber: 1,
+              fileName: 'panel1_redraw.png',
+              aiSource: 'AiDownload',
+              aiDownloadDeclined: true,
+              aiMarkClearedBy: 'Emma Editor',
+              aiMarkClearedAt: '2026-12-06T09:10:00Z',
+              aiBackgroundKept: true,
+              aiBackgroundAnsweredBy: 'Artist Minh',
+            },
+          },
+        },
+      ],
+      edges: [
+        { fromId: 'draft-old', toId: 'draft-used', relationship: 'dependsOn' },
+        { fromId: 'draft-used', toId: 'art-from-draft', relationship: 'originatedFrom' },
+        { fromId: 'draft-old', toId: 'art-after-download', relationship: 'aiDownload' },
+      ],
+      timeline: [],
+    });
+
+    // Writer vẫn có quyền xem tab Provenance
+    open('Writer');
+    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+
+    // 3 số liệu mới xuất hiện trong KPI (Nháp ảnh AI xuất hiện ở cả KPI và nguồn AI = AiDraft)
+    expect((await screen.findAllByText('Nháp ảnh AI')).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Nháp ảnh đã dùng')).toBeInTheDocument();
+    expect(screen.getByText('Artwork từ AI')).toBeInTheDocument();
+
+    // Mặc định chọn art-from-draft (mới nhất): hiện chi tiết nháp ảnh AI thay vì manualRevisionNote
+    expect(screen.getByTestId('ai-image-draft-details')).toBeInTheDocument();
+    expect(screen.getByText('Neon night skyline background only')).toBeInTheDocument();
+    expect(screen.getByText('9988')).toBeInTheDocument();
+    expect(screen.getByText('Gemini • imagen-3-fast')).toBeInTheDocument();
+    expect(screen.getByText('Chỉ nền AI')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nháp ảnh AI gốc #1/ })).toBeInTheDocument();
+    expect(screen.queryByText(/thực hiện thủ công/)).not.toBeInTheDocument();
+
+    // Chuyển sang art-after-download: hiện cạnh aiDownload, gỡ dấu AI, giữ nền AI
+    const select = screen.getByLabelText('Chọn revision để truy vết');
+    await userEvent.selectOptions(select, 'art-after-download');
+    expect(screen.getByTestId('ai-download-provenance')).toBeInTheDocument();
+    expect(screen.getByText('Đã tải ảnh AI gốc')).toBeInTheDocument();
+    expect(screen.getByText(/Emma Editor/)).toBeInTheDocument();
+    expect(screen.getByText(/Có \(còn giữ nền AI\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/thực hiện thủ công/)).not.toBeInTheDocument();
+
+    // Lọc theo chip Nháp ảnh AI (Artist)
+    await userEvent.click(screen.getByRole('button', { name: 'Nháp ảnh AI (Artist)' }));
+    expect(select.querySelectorAll('option')).toHaveLength(2);
+    expect(screen.getByText('Nháp ảnh AI sinh lại #2')).toBeInTheDocument();
+  });
 });

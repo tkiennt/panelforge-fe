@@ -462,6 +462,10 @@
         "label": "Prompt ảnh nhân vật",
         "filterLabel": "Prompt vẽ (Artist)"
       },
+      "AiImage": {
+        "label": "Nháp ảnh AI",
+        "filterLabel": "Nháp ảnh AI (Artist)"
+      },
       "Artwork": {
         "label": "Phiên bản artwork",
         "filterLabel": "Artwork (Artist)"
@@ -529,7 +533,10 @@
         "rejectedSuggestions": "Đề xuất bị từ chối",
         "pendingSuggestions": "Đề xuất chờ duyệt",
         "approvedSnapshots": "Bản duyệt đã chốt",
-        "aiTokensUsed": "Token AI tiêu thụ"
+        "aiTokensUsed": "Token AI tiêu thụ",
+        "aiImageDrafts": "Nháp ảnh AI",
+        "usedAiImageDrafts": "Nháp ảnh đã dùng",
+        "aiArtworkVersions": "Artwork từ AI"
       },
       "traceTitle": "Truy vết phả hệ nội dung",
       "selectRevisionAria": "Chọn revision để truy vết",
@@ -542,6 +549,40 @@
       "aiModelLabel": "Mô hình AI:",
       "requestedByLabel": "Người chạy:",
       "agentPromptLabel": "Agent / Prompt:",
+      "draftToolLabel": "Công cụ sinh ảnh:",
+      "draftStatusLabel": "Trạng thái nháp:",
+      "draftPurposeLabel": "Mục đích:",
+      "draftBackgroundOnlyBadge": "Chỉ nền AI",
+      "draftSeedLabel": "Seed:",
+      "draftPromptLabel": "Prompt:",
+      "draftInstructionLabel": "Chỉ dẫn:",
+      "draftSha256Label": "SHA-256:",
+      "draftGeneratedByLabel": "Người sinh:",
+      "draftUsedByLabel": "Người bấm Dùng:",
+      "draftRegeneratedFromLabel": "Sinh lại từ nháp:",
+      "draftBasedOnLabel": "Ảnh đầu vào / khung trước:",
+      "draftLinkedArtworkLabel": "Artwork đã dùng nháp:",
+      "draftDownloadedIntoLabel": "Artwork tải lên sau Tải PNG:",
+      "aiDownloadTitle": "Đã tải ảnh AI gốc",
+      "aiDownloadDeclinedNote": "Hoạ sĩ xác nhận không dùng ảnh AI đã tải; hệ thống vẫn lưu vết tải PNG.",
+      "aiSourceLabel": "Nguồn AI:",
+      "aiSources": {
+        "Manual": "Thủ công",
+        "AiDraft": "Nháp ảnh AI",
+        "AiThumbnail": "AI Thumbnail",
+        "AiDownload": "Tải PNG ảnh AI"
+      },
+      "draftStatuses": {
+        "Pending": "Chờ quyết định",
+        "Used": "Đã dùng",
+        "Discarded": "Đã bỏ"
+      },
+      "aiMarkClearedLabel": "Đã gỡ dấu AI:",
+      "aiBackgroundKeptLabel": "Giữ nền AI:",
+      "aiBackgroundKeptYes": "Có (còn giữ nền AI)",
+      "aiBackgroundKeptNo": "Không (đã vẽ mới nền)",
+      "aiDownloadDeclinedLabel": "Tải ảnh AI gốc:",
+      "aiDownloadDeclinedValue": "Xác nhận không dùng",
       "manualRevisionNote": "Phiên bản này được thực hiện thủ công bởi thành viên dự án, không qua chuỗi đề xuất tự động.",
       "reviewRightsTitle": "Thẩm định & Bản quyền",
       "decidedByLabel": "Người duyệt:",

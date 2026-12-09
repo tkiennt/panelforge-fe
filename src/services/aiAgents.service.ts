@@ -579,6 +579,10 @@ export interface ProvenanceStats {
   totalSnapshots: number;
   totalPromptTokens: number;
   totalCompletionTokens: number;
+  /** TASK-431 / TASK-432: số liệu nháp ảnh AI và phiên bản artwork có nguồn AI. */
+  aiImageDrafts?: number;
+  usedAiImageDrafts?: number;
+  aiArtworkVersions?: number;
 }
 
 export type ProvenanceEventType =
