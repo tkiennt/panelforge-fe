@@ -9,6 +9,7 @@ export type BibleCategory =
 export type BiblePriority = 'Low' | 'Standard' | 'StrictCheck' | 'High' | 'CanonCritical' | number;
 
 export type BibleRevisionEventType =
+  | 'DesignStarted'
   | 'Created'
   | 'ConceptSubmitted'
   | 'ReworkRequested'
