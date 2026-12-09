@@ -883,7 +883,7 @@ export const assignmentService = {
     }
   },
 
-  /** BR-27.1: Artist giữ ô Pencil tự quay lại sửa khi trang chưa vào duyệt (POST .../task-grid/tasks/{taskId}/rollback-to-pencil) */
+  /** BR-27.1, TASK-74.1: Editor/Producer mở lại Pencil đã duyệt của một trang (POST .../task-grid/tasks/{taskId}/rollback-to-pencil) */
   rollbackToPencil: async (
     chapterId: string,
     taskId: string,

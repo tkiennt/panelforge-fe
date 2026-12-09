@@ -843,7 +843,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     }
   });
 
-  it('BR-27.1: artist reopens own finished Pencil with a reason from the header button', async () => {
+  it('TASK-74.1: artist cannot reopen an approved Pencil from the desk', async () => {
     localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
     vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
       id: 'pipe-1',
@@ -942,21 +942,11 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
         </MemoryRouter>,
       );
 
-      // The rollback sits in the header's ⋯ menu, away from the submit button.
+      // Pencil đã duyệt chỉ Editor/Producer mở lại; Artist chỉ rút bài khi Pencil còn chờ duyệt.
       fireEvent.click(await screen.findByTestId('focus-stage-menu-btn'));
-      const btn = await screen.findByRole('button', { name: /Sửa lại Pencil/ });
-      fireEvent.click(btn);
-      const confirm = (await screen.findAllByRole('button', { name: 'Sửa lại Pencil' })).at(
-        -1,
-      )!;
-      expect(confirm).toBeDisabled();
-      fireEvent.change(screen.getByTestId('rollback-pencil-reason'), {
-        target: { value: 'Sai phối cảnh' },
-      });
-      fireEvent.click(screen.getAllByRole('button', { name: 'Sửa lại Pencil' }).at(-1)!);
-      await waitFor(() =>
-        expect(rollbackSpy).toHaveBeenCalledWith('chap-1', 'c-pencil', 'Sai phối cảnh'),
-      );
+      expect(await screen.findByRole('button', { name: /Rút bài/ })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /Sửa lại Pencil/ })).toBeNull();
+      expect(rollbackSpy).not.toHaveBeenCalled();
     } finally {
       localStorage.removeItem('user');
     }
