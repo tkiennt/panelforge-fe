@@ -79,7 +79,7 @@
     "nameLabel": "Tên tài liệu tham chiếu (Bất biến)",
     "subtitleLabel": "Vai trò",
     "subtitlePlaceholder": "Ví dụ: Kiếm sĩ lang thang",
-    "descriptionLabel": "Mô tả & Đặc điểm nhận diện *",
+    "descriptionLabel": "Mô tả *",
     "descriptionPlaceholder": "Ngoại hình, trang phục, vũ khí hoặc đặc điểm nhận diện chính...",
     "cancel": "Huỷ",
     "save": "Lưu định nghĩa",
@@ -104,7 +104,7 @@
       "prop": "Đạo cụ",
       "terminology": "Thuật ngữ",
       "style": "Quy tắc mỹ thuật",
-      "notes": "Ghi chú cho hoạ sĩ"
+      "notes": "Mô tả"
     },
     "fields": {
       "age": {
@@ -112,7 +112,7 @@
         "placeholder": "vd. 17 tuổi, 25–28"
       },
       "artistNotes": {
-        "label": "Ghi chú nhân vật & Yêu cầu thiết kế",
+        "label": "Mô tả",
         "placeholder": "Viết tự do mọi thông tin Writer muốn chuyển cho Artist: ngoại hình, tính cách, trang phục, biểu cảm, chi tiết nhận diện và điều cần tránh…"
       },
       "build": {

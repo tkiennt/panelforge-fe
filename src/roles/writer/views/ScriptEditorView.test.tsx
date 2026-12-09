@@ -395,8 +395,10 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     await user.click(within(drawer).getByTestId('chapter-cast-entity-char-1'));
     await user.click(within(drawer).getByRole('button', { name: /Thời kỳ mới/ }));
     await user.type(within(drawer).getByLabelText(/Tên thời kỳ/), 'Thiếu niên');
-    await user.type(within(drawer).getByLabelText('Ghi chú cho Artist'), 'Áo khoác ngắn');
-    await user.click(within(drawer).getByRole('button', { name: 'Lưu' }));
+    await user.type(within(drawer).getByLabelText('Mô tả'), 'Áo khoác ngắn');
+    await user.click(
+      within(within(drawer).getByTestId('new-era-form')).getByRole('button', { name: 'Lưu' }),
+    );
 
     await waitFor(() =>
       expect(bibleService.createVariant).toHaveBeenCalledWith('se-1', 'char-1', {

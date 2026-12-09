@@ -54,7 +54,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
   const [name, setName] = useState('');
   const [category, setCategory] = useState<BibleCategory>('characters');
   const [isCrowd, setIsCrowd] = useState(false);
-  const [variantLabel, setVariantLabel] = useState('');
+  const [variantLabel, setVariantLabel] = useState('Mặc định');
   const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
 
@@ -152,7 +152,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
     }
     setName('');
     setSelectedTempCode('');
-    setVariantLabel('');
+    setVariantLabel('Mặc định');
     setIsCrowd(false);
     setDescription('');
     setImageUrl('');

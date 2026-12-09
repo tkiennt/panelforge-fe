@@ -56,7 +56,7 @@ export const NewEraForm: React.FC<NewEraFormProps> = ({ onSubmit, onCancel }) =>
       <Field label={t('production.cast.newEraName', 'Tên thời kỳ')} required error={nameError}>
         <Input autoFocus value={stageName} onChange={(event) => setStageName(event.target.value)} />
       </Field>
-      <Field label={t('production.cast.newEraArtistNotes', 'Ghi chú cho Artist')}>
+      <Field label={t('production.cast.newEraArtistNotes', 'Mô tả')}>
         <Textarea
           rows={2}
           value={artistNotes}

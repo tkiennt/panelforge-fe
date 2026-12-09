@@ -108,7 +108,7 @@ describe('PanelStageModal', () => {
     fireEvent.change(within(dialog).getByLabelText(/Tên thời kỳ/), {
       target: { value: '  Thiếu niên  ' },
     });
-    fireEvent.change(within(dialog).getByLabelText(/Ghi chú cho Artist/), {
+    fireEvent.change(within(dialog).getByLabelText(/Mô tả/), {
       target: { value: 'Áo cam rách vai' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu', hidden: true }));

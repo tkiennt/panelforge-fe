@@ -36,7 +36,7 @@ describe('AddEntityModal UX/UI improvements', () => {
     expect(screen.queryByLabelText(/Mã định danh/i)).toBeNull();
     expect(screen.getByLabelText(/Tên mục/i)).toBeDefined();
     expect(screen.getByLabelText(/Nhãn biến thể tạo hình/i)).toBeDefined();
-    expect(screen.getByLabelText(/Ghi chú nhân vật & Yêu cầu thiết kế/i)).toBeDefined();
+    expect(screen.getByLabelText(/Mô tả/i)).toBeDefined();
 
     // Verify fake LoRA slider is NOT present
     expect(screen.queryByText(/LoRA Enforcement Weight/i)).toBeNull();
@@ -63,7 +63,7 @@ describe('AddEntityModal UX/UI improvements', () => {
     fireEvent.change(screen.getByLabelText(/Tên mục/i), {
       target: { value: 'Bạch Du' },
     });
-    fireEvent.change(screen.getByLabelText(/Ghi chú nhân vật & Yêu cầu thiết kế/i), {
+    fireEvent.change(screen.getByLabelText(/Mô tả/i), {
       target: { value: 'Cố nhân của Tần Mục tại Diên Khang.' },
     });
     fireEvent.change(screen.getByLabelText(/Nhãn biến thể tạo hình/i), {
@@ -92,7 +92,7 @@ describe('AddEntityModal UX/UI improvements', () => {
     fireEvent.change(screen.getByLabelText(/Tên mục/i), {
       target: { value: 'Goku' },
     });
-    fireEvent.change(screen.getByLabelText(/Ghi chú nhân vật & Yêu cầu thiết kế/i), {
+    fireEvent.change(screen.getByLabelText(/Mô tả/i), {
       target: { value: 'Chiến binh Saiyan' },
     });
     fireEvent.change(screen.getByLabelText(/Nhãn biến thể tạo hình/i), {
@@ -129,10 +129,10 @@ describe('AddEntityModal UX/UI improvements', () => {
 
     expect(screen.queryByText(/Bộ Sưu Tập Phác Thảo/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Độ tuổi/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Ghi chú nhân vật & Yêu cầu thiết kế/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Mô tả/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Tên mục/i), { target: { value: 'Luffy' } });
-    fireEvent.change(screen.getByLabelText(/Ghi chú nhân vật & Yêu cầu thiết kế/i), {
+    fireEvent.change(screen.getByLabelText(/Mô tả/i), {
       target: { value: 'Mũ rơm, vết sẹo dưới mắt trái, áo đỏ' },
     });
     fireEvent.change(screen.getByLabelText(/Nhãn biến thể tạo hình/i), {

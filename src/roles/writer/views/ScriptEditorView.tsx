@@ -941,16 +941,52 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     setPanelStageOverrides({});
   }, [chapterPanels]);
 
-  // Nhãn "Naruto · Lúc nhỏ v1" cạnh tiêu đề Panel cần tên thực thể và nhãn bản từ Danh sách thực thể chương.
+  // Nhãn thời kỳ theo Panel: ưu tiên bản vừa đặt chưa lưu (panelStageOverrides), sau đó lấy từ panel.castRevisions hoặc chapterCast.entities[].panelRevisions.
+  const serverPanelCastFor = useCallback(
+    (panel: PanelDto | undefined, pageNumber: number): PanelStageCast[] => {
+      if (!panel) return [];
+      const fromPanel = readPanelCast(panel);
+      if (fromPanel.length > 0) return labelPanelCast(fromPanel, chapterCast);
+      const fromCast: PanelStageCast[] = [];
+      for (const ent of chapterCast?.entities ?? []) {
+        const match = ent.panelRevisions?.find(
+          (pr) =>
+            pr.panelId === panel.id ||
+            (pageNumber > 0 && pr.pageNumber === pageNumber && pr.panelNumber === panel.panelNumber),
+        );
+        if (match) {
+          fromCast.push({
+            bibleEntryId: ent.bibleEntryId,
+            revisionId: match.revisionId,
+            entryName: ent.name,
+            variantLabel: match.variantLabel ?? undefined,
+            versionNumber: match.versionNumber,
+            status: match.status,
+          });
+        }
+      }
+      return fromCast;
+    },
+    [chapterCast],
+  );
+
   const flowPanels = useMemo(
     () =>
       chapterPanels.map((panel) => {
-        const cast = readPanelCast(panel);
+        const pageNumber =
+          (panel as { pageNumber?: number }).pageNumber ??
+          chapterPages.find((pg) => pg.id === panel.pageId)?.pageNumber ??
+          0;
+        const key = pageNumber > 0 ? panelStageKey(pageNumber, panel.panelNumber) : '';
+        const cast =
+          key && panelStageOverrides[key]
+            ? panelStageOverrides[key]
+            : serverPanelCastFor(panel, pageNumber);
         return cast.length > 0
           ? ({ ...panel, castRevisions: labelPanelCast(cast, chapterCast) } as PanelDto)
           : panel;
       }),
-    [chapterPanels, chapterCast],
+    [chapterPanels, chapterPages, chapterCast, panelStageOverrides, serverPanelCastFor],
   );
 
   const panelStageTargets = useMemo(
@@ -972,9 +1008,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           ((p as { pageNumber?: number }).pageNumber === target.pageNumber ||
             pageIds.has(p.pageId)),
       );
-      return labelPanelCast(readPanelCast(panel), chapterCast);
+      return serverPanelCastFor(panel, target.pageNumber);
     },
-    [panelStageOverrides, panelStageTargets, chapterPages, chapterPanels, chapterCast],
+    [panelStageOverrides, panelStageTargets, chapterPages, chapterPanels, serverPanelCastFor],
   );
 
   const handleApplyPanelStage = useCallback(
@@ -1286,7 +1322,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           const [freshPagesAndPanels, freshScenesAndDetails] = await Promise.all([
             fetchPagesAndPanels(chapterId),
             fetchScenesAndDetails(chapterId),
+            loadChapterCast(chapterId),
           ]);
+          setHasFlowDirty(false);
           setChapterPages(freshPagesAndPanels.pages);
           setChapterPanels(freshPagesAndPanels.panels);
           setScenes(freshScenesAndDetails.scenes);
@@ -1308,7 +1346,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               ),
             );
           }
-          void loadChapterCast(chapterId);
           void loadConsistencyFindings(chapterId);
         } catch (refreshErr) {
           console.error('Lỗi làm mới kịch bản sau khi lưu:', refreshErr);

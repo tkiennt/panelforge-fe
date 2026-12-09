@@ -435,10 +435,24 @@ export const bibleService = {
   /**
    * Lấy hàng đợi thiết kế Series Bible cho Artist (các mục Draft hoặc ReworkRequired)
    */
-  async getBibleDesignQueue(seriesId: string): Promise<BibleDesignQueueItemDto[]> {
+  async getBibleDesignQueue(
+    seriesId: string,
+    options?: { includeCompleted?: boolean; assignedToMe?: boolean },
+  ): Promise<BibleDesignQueueItemDto[]> {
     try {
-      const response = await axiosClient.get(`/series/${seriesId}/bible/design-queue`);
+      const url = `/series/${seriesId}/bible/design-queue`;
+      const response = options
+        ? await axiosClient.get(url, { params: options })
+        : await axiosClient.get(url);
       return response.data;
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.getDesignQueueFailed'));
+    }
+  },
+
+  async startDesign(seriesId: string, entryId: string, revisionId: string): Promise<void> {
+    try {
+      await axiosClient.post(`/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/start-design`);
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.getDesignQueueFailed'));
     }
@@ -782,6 +796,10 @@ export interface BibleDesignQueueItemDto {
   assignedArtistUserId?: string | null;
   assignedArtistName?: string | null;
   assignmentDueDate?: string | null;
+  assignedByName?: string | null;
+  inheritsAssignment?: boolean;
+  hasLockedCanon?: boolean;
+  productionStarted?: boolean;
   /** TASK-44.8 (Q-c): hạn sớm nhất của các chương đang chờ mục/thời kỳ này (yyyy-MM-dd). */
   earliestWaitingDueDate?: string | null;
 }
