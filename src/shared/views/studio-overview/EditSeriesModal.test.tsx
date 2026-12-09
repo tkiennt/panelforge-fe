@@ -94,6 +94,25 @@ describe('EditSeriesModal colour mode', () => {
   });
 });
 
+describe('EditSeriesModal reading direction', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
+  });
+
+  it('maps options to the backend ReadingDirection enum', async () => {
+    const user = userEvent.setup();
+    const onDirectionChange = vi.fn();
+    render(modal(editProps({ direction: 0, onDirectionChange })));
+
+    const select = screen.getByLabelText('Hướng Đọc');
+    expect(select).toHaveDisplayValue('Phải sang Trái (Manga RTL)');
+
+    await user.selectOptions(select, 'Trái sang Phải (Comic LTR)');
+    expect(onDirectionChange).toHaveBeenLastCalledWith(1);
+  });
+});
+
 describe('EditSeriesModal languages (TASK-56.3)', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');

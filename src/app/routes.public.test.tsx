@@ -35,9 +35,6 @@ vi.mock('@/roles/reader/views/PublicPreviewView', () => ({
 vi.mock('@/roles/guest/views/AuthLayout', () => ({
   AuthLayout: () => <div data-testid='screen'>login</div>,
 }));
-vi.mock('@/roles/guest/views/LandingPageView', () => ({
-  LandingPageView: () => <div data-testid='screen'>landing</div>,
-}));
 
 let current = '';
 const Where = () => {
@@ -89,7 +86,7 @@ const renderGuestAt = (url: string, props: Partial<typeof guestProps> = {}) => {
 
 describe('Đường dẫn công khai cho khách', () => {
   it.each([
-    ['/', 'landing'],
+    ['/', 'catalog'],
     ['/catalog', 'catalog'],
     ['/catalog/pricing', 'pricing'],
     ['/catalog/series/se-1', 'series'],

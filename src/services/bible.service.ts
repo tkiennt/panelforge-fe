@@ -159,6 +159,8 @@ export interface DefineBibleEntryRequest {
   code?: string;
   age?: string;
   artistNotes?: string;
+  stageName?: string;
+  variantLabel?: string;
 }
 
 export interface ConfirmBibleRevisionRequest {

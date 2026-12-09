@@ -113,8 +113,8 @@ describe('PanelStageModal', () => {
     fireEvent.change(within(dialog).getByLabelText(/Tên thời kỳ/), {
       target: { value: '  Thiếu niên  ' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Tuổi', { exact: true }), {
-      target: { value: '15' },
+    fireEvent.change(within(dialog).getByLabelText(/Ghi chú cho Artist/), {
+      target: { value: 'Áo cam rách vai' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu', hidden: true }));
 
@@ -133,7 +133,7 @@ describe('PanelStageModal', () => {
     );
     expect(onCreateEra).toHaveBeenCalledWith('naruto', {
       stageName: 'Thiếu niên',
-      age: '15',
+      artistNotes: 'Áo cam rách vai',
     });
   });
 });

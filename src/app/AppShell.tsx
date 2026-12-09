@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
-import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
 import {
   LayoutDashboard,
@@ -1104,6 +1104,18 @@ export function AppShell({
                 </select>
               </label>
             )}
+            {/* Lối vào trang đọc truyện (Catalog) cho Producer và mọi vai trò Studio */}
+            <Link
+              to='/catalog'
+              data-testid='header-catalog-link'
+              title={t('workspace.reader.layout.navCatalog')}
+              aria-label={t('workspace.reader.layout.navCatalog')}
+              className='inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink transition-colors focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+            >
+              <BookOpen className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
+              <span className='max-sm:sr-only'>{t('workspace.reader.layout.navCatalog')}</span>
+            </Link>
+
             {/* Chuyển đổi ngôn ngữ VI / EN */}
             <LanguageSwitcher />
 

@@ -868,16 +868,16 @@ describe('SeriesBibleView UX/UI improvements', () => {
         expect(reviewSpy).toHaveBeenCalledWith('series-123', 'sug-stub-1', 'accept', {});
       });
 
-      const subtitleInput = screen.getByTestId('define-entity-subtitle-input') as HTMLInputElement;
+      const stageInput = screen.getByTestId('define-entity-stage-input') as HTMLInputElement;
       const descInput = screen.getByTestId(
         'define-entity-description-input',
       ) as HTMLTextAreaElement;
-      expect(subtitleInput.value).toBe('Sát thủ bí ẩn');
-      expect(descInput.value).toBe('Sát thủ mặc áo choàng đen xuất hiện trên mái ngói.');
+      expect(stageInput.value).toBe('Mặc định');
+      expect(descInput.value).toBe('Sát thủ bí ẩn — Sát thủ mặc áo choàng đen xuất hiện trên mái ngói.');
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 
-      // IME composition Enter on subtitle input must be ignored
-      fireEvent.keyDown(subtitleInput, { key: 'Enter', isComposing: true });
+      // IME composition Enter on stage input must be ignored
+      fireEvent.keyDown(stageInput, { key: 'Enter', isComposing: true });
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 
       // Writer edits description manually and saves; double-click must not double-submit
@@ -892,7 +892,10 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(bibleService.defineBibleEntry).toHaveBeenCalledWith('series-123', 'stub-1', {
         name: 'Hắc Y Nhân',
         description: 'Sát thủ mặc áo choàng đen, mang mặt nạ bạc.',
-        subtitle: 'Sát thủ bí ẩn',
+        artistNotes: 'Sát thủ mặc áo choàng đen, mang mặt nạ bạc.',
+        detailsJson: JSON.stringify({ artistNotes: 'Sát thủ mặc áo choàng đen, mang mặt nạ bạc.' }),
+        stageName: 'Mặc định',
+        variantLabel: 'Mặc định',
       });
 
       const callsBeforeResolve = (bibleService.getSeriesBible as any).mock.calls.length;
@@ -1083,11 +1086,11 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.click(await screen.findByTestId('bible-card-stub-1'));
       fireEvent.click(await screen.findByTestId('detail-define-stub-btn'));
 
-      const subtitleInput = screen.getByTestId('define-entity-subtitle-input') as HTMLInputElement;
+      const stageInput = screen.getByTestId('define-entity-stage-input') as HTMLInputElement;
       const descInput = screen.getByTestId(
         'define-entity-description-input',
       ) as HTMLTextAreaElement;
-      fireEvent.change(subtitleInput, { target: { value: 'Thủ lĩnh ám sát' } });
+      fireEvent.change(stageInput, { target: { value: 'Lúc nhỏ' } });
       fireEvent.change(descInput, { target: { value: 'Mô tả tự viết ban đầu.' } });
 
       // 1. Request AI draft then Reject -> form remains untouched and defineBibleEntry is NOT called
@@ -1100,7 +1103,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       await waitFor(() => {
         expect(reviewSpy).toHaveBeenCalledWith('series-123', 'sug-reject-1', 'reject', {});
       });
-      expect(subtitleInput.value).toBe('Thủ lĩnh ám sát');
+      expect(stageInput.value).toBe('Lúc nhỏ');
       expect(descInput.value).toBe('Mô tả tự viết ban đầu.');
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 

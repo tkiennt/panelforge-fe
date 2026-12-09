@@ -807,6 +807,30 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     }
   }, [currentChapter?.id, loadChapterCast, loadConsistencyFindings]);
 
+  const formatScriptWarning = useCallback(
+    (rawWarning: string): string => {
+      const trimmed = rawWarning.trim();
+      const prefixMatch = trimmed.match(/^Series Bible chưa hoàn thành:\s*(.+)$/i);
+      if (prefixMatch) {
+        const names = prefixMatch[1]
+          .split(';')
+          .map((part) => part.trim().split(':')[0]?.trim())
+          .filter(Boolean);
+        if (names.length > 0) {
+          const shown = names.slice(0, 3).join(', ');
+          return names.length > 3
+            ? t('scriptStudio.save.biblePendingSummaryMore', {
+                names: shown,
+                count: names.length - 3,
+              })
+            : t('scriptStudio.save.biblePendingSummary', { names: shown });
+        }
+      }
+      return trimmed.length > 110 ? `${trimmed.slice(0, 107).trimEnd()}…` : trimmed;
+    },
+    [t],
+  );
+
   const notify = useCallback(
     (
       title: string,
@@ -877,6 +901,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       if (!currentSeriesId || !currentChapter?.id) return;
       await bibleService.createVariant(currentSeriesId, entryId, {
         ...values,
+        ...(values.artistNotes ? { description: values.artistNotes } : {}),
         chapterId: currentChapter.id,
         bindTo: 'chapter',
       });
@@ -893,6 +918,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       }
       const revision = await bibleService.createVariant(currentSeriesId, entryId, {
         ...values,
+        ...(values.artistNotes ? { description: values.artistNotes } : {}),
         chapterId: currentChapter.id,
         bindTo: 'panel',
       });
@@ -1241,7 +1267,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
         if (res.warnings && res.warnings.length > 0) {
           res.warnings.forEach((warning) => {
-            notify(t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'), warning);
+            notify(
+              t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'),
+              formatScriptWarning(warning),
+            );
           });
         }
 
@@ -1967,7 +1996,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
       if (res.warnings && res.warnings.length > 0) {
         res.warnings.forEach((warning) => {
-          notify(t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'), warning);
+          notify(
+            t('scriptStudio.save.lostRefsWarning', 'Cảnh báo kịch bản'),
+            formatScriptWarning(warning),
+          );
         });
       }
 

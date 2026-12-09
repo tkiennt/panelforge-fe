@@ -679,16 +679,21 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
 
           <div className='grid grid-cols-2 gap-3'>
             <div>
-              <label className='block font-semibold text-studio-ink mb-1'>
+              <label
+                htmlFor='edit-series-direction'
+                className='block font-semibold text-studio-ink mb-1'
+              >
                 {t('workspace.seriesModals.directionLabel')}
               </label>
               <select
+                id='edit-series-direction'
                 value={direction}
                 onChange={(e) => onDirectionChange(parseInt(e.target.value, 10))}
                 className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
-                <option value={1}>{t('workspace.seriesModals.dirRtl')}</option>
-                <option value={0}>{t('workspace.seriesModals.dirLtr')}</option>
+                {/* BE ReadingDirection: 0 = RightToLeft, 1 = LeftToRight, 2 = Vertical */}
+                <option value={0}>{t('workspace.seriesModals.dirRtl')}</option>
+                <option value={1}>{t('workspace.seriesModals.dirLtr')}</option>
                 <option value={2}>{t('workspace.seriesModals.dirVertical')}</option>
               </select>
             </div>

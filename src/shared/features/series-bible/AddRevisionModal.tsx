@@ -316,6 +316,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         stageName: payloadVariantLabel,
         summary: summary.trim(),
         detailsJson: detailsPayload,
+        artistNotes: effectiveNotes || undefined,
         age: legacyAge || undefined,
         attributes: updatedAttrs,
         isNewVariant: variantMode === 'new' && !supersedeTarget,
