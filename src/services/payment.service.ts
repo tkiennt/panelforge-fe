@@ -5,7 +5,16 @@ import type { PagedResult } from './chapter.service';
 import type { ReaderTimeseriesDto, ReaderTimeseriesParams } from './workspace.service';
 
 /** WorkspacePaymentsSummaryDto */
+export interface PackageSalesBucket {
+  day: string;
+  type: string;
+  status: PaymentTransactionStatus;
+  plan?: string | null;
+  orders: number;
+  revenueVnd: number;
+}
 export interface WorkspacePaymentSummaryDto {
+  packageSales?: PackageSalesBucket[] | null;
   totalRevenueVnd: number;
   totalTopupsVnd: number;
   totalUnlockRevenueVnd: number;
@@ -30,7 +39,7 @@ export interface PaymentLanguageRevenueDto {
 export type PaymentTransactionType =
   'Topup' | 'ChapterUnlock' | 'VipSubscription' | 'Refund' | 'StudioPackage' | 'StudioResources';
 export type PaymentTransactionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired';
-export type PaymentStatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
+export type PaymentStatusFilter = 'All' | PaymentTransactionStatus;
 
 /** WorkspacePaymentItemDto */
 export interface PaymentTransactionDto {
@@ -103,6 +112,9 @@ export interface UpdatePlatformBankAccountRequest {
 }
 
 export interface GetPaymentsParams {
+  packageType?: string;
+  from?: string;
+  to?: string;
   status?: PaymentStatusFilter;
   seriesId?: string;
   search?: string;

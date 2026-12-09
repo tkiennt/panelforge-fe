@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
+import { adminService } from '@/services/admin.service';
 import type { OperationsWeek, SystemStatsResponse } from '@/services/admin.service';
 import { formatBytes, type AdminResourceOverviewDto } from '@/services/quota.service';
 import { BarChart, HBarList } from '@/shared/ui/dashboard';
-import { AdminCard } from './AdminUi';
+import { AdminCard, AdminButton } from './AdminUi';
 import { adminFieldClass } from './adminUiStyles';
 
 type Metric = Exclude<keyof OperationsWeek, 'start'>;
@@ -11,7 +12,9 @@ type Metric = Exclude<keyof OperationsWeek, 'start'>;
 export function OperationsInsights({
   stats,
   resources,
+  onStudio,
 }: {
+  onStudio?: (id: string) => void;
   stats: SystemStatsResponse;
   resources: AdminResourceOverviewDto | null;
 }) {
@@ -19,8 +22,39 @@ export function OperationsInsights({
   const vi = lang === 'vi';
   const locale = vi ? 'vi-VN' : 'en-US';
   const [metric, setMetric] = useState<Metric>('users');
-  const { weeks = [], forecasts = [], planSales = [] } = stats;
-  if (!weeks.length) return null;
+  const [range, setRange] = useState<{ start: string; end: string }>();
+  const [custom, setCustom] = useState<SystemStatsResponse>();
+  const [failed, setFailed] = useState(false);
+  const valid =
+    !range ||
+    Boolean(
+      range.start &&
+      range.end &&
+      range.start <= range.end &&
+      (Date.parse(range.end) - Date.parse(range.start)) / 86400000 < 366,
+    );
+  useEffect(() => {
+    let active = true;
+    setCustom(undefined);
+    setFailed(false);
+    if (range && valid)
+      adminService
+        .fetchSystemStats(range)
+        .then((data) => {
+          if (active) setCustom(data);
+        })
+        .catch(() => {
+          if (active) setFailed(true);
+        });
+    return () => {
+      active = false;
+    };
+  }, [range, valid, stats]);
+  const { forecasts = [] } = stats;
+  const selected = range ? custom : stats;
+  const weeks = selected?.weeks ?? [],
+    planSales = selected?.planSales ?? [];
+  if (!stats.weeks?.length) return null;
   const labels: Record<Metric, string> = {
     users: vi ? 'Tài khoản mới' : 'New accounts',
     studios: vi ? 'Studio mới' : 'New studios',
@@ -35,7 +69,7 @@ export function OperationsInsights({
   };
   const format = (n: number) =>
     metric === 'retainedBytes' ? formatBytes(n, locale) : n.toLocaleString(locale);
-  const last = weeks[weeks.length - 1][metric];
+  const last = weeks[weeks.length - 1]?.[metric] ?? 0;
   const previous = weeks[weeks.length - 2]?.[metric];
   const change =
     previous > 0
@@ -48,11 +82,24 @@ export function OperationsInsights({
   return (
     <div className='grid gap-4 lg:grid-cols-2'>
       <AdminCard
-        title={vi ? '8 tuần đã kết thúc · UTC' : '8 completed weeks · UTC'}
+        title={
+          range
+            ? vi
+              ? 'Vận hành · UTC'
+              : 'Operations · UTC'
+            : vi
+              ? '8 tuần đã kết thúc · UTC'
+              : '8 completed weeks · UTC'
+        }
         description={
-          (vi ? 'Tuần gần nhất ' : 'Last week ') +
-          format(last) +
-          (change ? ' · ' + change + (vi ? ' so với tuần trước' : ' week over week') : '')
+          range
+            ? custom
+              ? (vi ? 'Tổng trong kỳ ' : 'Period total ') +
+                format(weeks.reduce((sum, w) => sum + w[metric], 0))
+              : ''
+            : (vi ? 'Tuần gần nhất ' : 'Last week ') +
+              format(last) +
+              (change ? ' · ' + change + (vi ? ' so với tuần trước' : ' week over week') : '')
         }
         actions={
           <select
@@ -69,18 +116,58 @@ export function OperationsInsights({
           </select>
         }
       >
-        <BarChart
-          formatValue={format}
-          data={weeks.map((row) => ({
-            label: new Date(row.start + 'T00:00:00Z').toLocaleDateString(locale, {
-              day: 'numeric',
-              month: 'numeric',
-              timeZone: 'UTC',
-            }),
-            value: row[metric],
-            tooltip: row.start + ' · ' + format(row[metric]),
-          }))}
-        />
+        <div className='mb-3 flex flex-wrap items-center gap-2'>
+          {[0, 7, 30, 90].map((n) => (
+            <AdminButton
+              key={n}
+              size='sm'
+              variant={!n && !range ? 'primary' : 'ghost'}
+              onClick={() =>
+                setRange(
+                  n
+                    ? {
+                        start: new Date(Date.now() - (n - 1) * 86400000).toISOString().slice(0, 10),
+                        end: new Date().toISOString().slice(0, 10),
+                      }
+                    : undefined,
+                )
+              }
+            >
+              {n ? n + (vi ? ' ngày' : ' days') : vi ? '8 tuần' : '8 weeks'}
+            </AdminButton>
+          ))}
+          {range &&
+            (['start', 'end'] as const).map((k) => (
+              <input
+                key={k}
+                type='date'
+                aria-label={k === 'start' ? (vi ? 'Từ ngày' : 'From') : vi ? 'Đến ngày' : 'To'}
+                className={adminFieldClass}
+                value={range[k]}
+                onChange={(e) => setRange({ ...range, [k]: e.target.value })}
+              />
+            ))}
+        </div>
+        {!valid ? (
+          <p role='alert'>{vi ? 'Chọn từ 1 đến 366 ngày.' : 'Select 1 to 366 days.'}</p>
+        ) : failed ? (
+          <p role='alert'>{vi ? 'Không tải được kỳ này.' : 'Period unavailable.'}</p>
+        ) : range && !custom ? (
+          <p role='status'>{vi ? 'Đang tải…' : 'Loading…'}</p>
+        ) : (
+          <BarChart
+            formatValue={format}
+            data={weeks.map((row) => ({
+              label: new Date(row.start + 'T00:00:00Z').toLocaleDateString(locale, {
+                day: 'numeric',
+                month: 'numeric',
+                timeZone: 'UTC',
+              }),
+              value: row[metric],
+              tooltip: row.start + ' · ' + format(row[metric]),
+            }))}
+          />
+        )}
       </AdminCard>
       <AdminCard
         title={vi ? 'Ước tính thời gian đầy kho' : 'Estimated time to storage limit'}
@@ -94,6 +181,7 @@ export function OperationsInsights({
           <HBarList
             items={forecasts.map((s) => ({
               label: s.name,
+              onClick: onStudio ? () => onStudio(s.workspaceId) : undefined,
               value: s.daysLeft,
               countText: s.daysLeft + (vi ? ' ngày' : ' days'),
             }))}
@@ -108,7 +196,15 @@ export function OperationsInsights({
       </AdminCard>
       {planSales.length > 0 && (
         <AdminCard
-          title={vi ? 'Lượt mua gói đã duyệt · 8 tuần' : 'Approved plan purchases · 8 weeks'}
+          title={
+            range
+              ? vi
+                ? 'Lượt mua gói trong kỳ'
+                : 'Plan purchases in period'
+              : vi
+                ? 'Lượt mua gói đã duyệt · 8 tuần'
+                : 'Approved plan purchases · 8 weeks'
+          }
         >
           <HBarList items={planSales.map((p) => ({ label: p.name, value: p.purchases }))} />
         </AdminCard>
@@ -120,7 +216,13 @@ export function OperationsInsights({
             if (!meter || !meter.quota) return [];
             const percent = (meter.used * 100) / meter.quota;
             return [
-              { label: studio.name, value: percent, max: 100, countText: percent.toFixed(1) + '%' },
+              {
+                label: studio.name,
+                onClick: onStudio ? () => onStudio(studio.workspaceId) : undefined,
+                value: percent,
+                max: 100,
+                countText: percent.toFixed(1) + '%',
+              },
             ];
           })
           .sort((a, b) => b.value - a.value)

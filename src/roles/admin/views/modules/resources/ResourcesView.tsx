@@ -239,6 +239,7 @@ export const ResourcesView: React.FC = () => {
                   return [
                     {
                       label: studio.name,
+                      onClick: () => setParam('studio', studio.workspaceId),
                       value,
                       max: Math.max(100, value),
                       countText: value.toFixed(1) + '%',

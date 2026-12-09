@@ -102,6 +102,7 @@ export interface AuditLogsPagedResponse {
 }
 
 export interface AuditLogFilterParams {
+  hideSystemLogs?: boolean;
   workspaceId?: string;
   userId?: string;
   userEmail?: string;
@@ -625,8 +626,13 @@ export const adminService = {
     }
   },
 
-  fetchSystemStats: async (): Promise<SystemStatsResponse> => {
-    const response = await axiosClient.get<SystemStatsResponse>('/Admin/system-stats');
+  fetchSystemStats: async (range?: {
+    start: string;
+    end: string;
+  }): Promise<SystemStatsResponse> => {
+    const response = await axiosClient.get<SystemStatsResponse>('/Admin/system-stats', {
+      params: range,
+    });
     return response.data;
   },
 
