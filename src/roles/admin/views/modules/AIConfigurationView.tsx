@@ -8,7 +8,6 @@ import { useAdminToast } from '../components/adminUiStyles';
 import { AiProvidersPanel, type ShowToast } from './ai-config/AiProvidersPanel';
 import { AiRoutesPanel } from './ai-config/AiRoutesPanel';
 import { AiUsageReportsPanel } from './ai-config/AiUsageReportsPanel';
-import { StudioAiPanel } from './ai-config/StudioAiPanel';
 
 type SubTab = 'credentials' | 'routes' | 'reports';
 
@@ -43,7 +42,6 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
         onMutated={load}
         showToast={showToast}
       />
-      <StudioAiPanel showToast={showToast} />
     </div>
   );
 };

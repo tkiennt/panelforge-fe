@@ -301,11 +301,10 @@ export interface UpdateAiProviderCredentialRequest {
   imageFallbackModel?: string | null;
 }
 
-/** Cấu hình AI của Studio: công tắc, hạn mức, từ cấm. API theo tuyến nền tảng, Studio chỉ xem `routes`. */
+/** Cấu hình AI của Studio: hạn mức, từ cấm. API theo tuyến nền tảng, Studio chỉ xem `routes`. */
 export interface WorkspaceAiConfigDto {
   id: string;
   workspaceId: string;
-  isEnabled: boolean;
   monthlyTokenQuota: number;
   usedTokensCurrentMonth: number;
   lastResetAt?: string | null;
@@ -322,15 +321,6 @@ export interface WorkspaceAiConfigDto {
   imageBlockedTerms?: string[] | null;
   /** Plan 24: tuyến Chữ, Ảnh, Dịch đang nhận dữ liệu của Studio (kèm khai báo dữ liệu từng API). */
   routes: AiRouteDto[];
-}
-
-/** Hạn mức token/ảnh đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
-export interface UpdateWorkspaceAiConfigRequest {
-  isEnabled: boolean;
-  monthlyTokenQuota?: number | null;
-  monthlyImageQuota?: number | null;
-  /** Hạn mức ảnh mỗi ngày UTC (null = giữ nguyên, 0 = không giới hạn). */
-  dailyImageQuota?: number | null;
 }
 
 export interface AdminWorkspaceDto {
@@ -783,20 +773,6 @@ export const adminService = {
     } catch (error) {
       throw new Error(
         extractError(error, translate('errors.services.admin.getWorkspaceAiConfigFailed')),
-      );
-    }
-  },
-
-  updateWorkspaceAiConfig: async (
-    workspaceId: string,
-    data: UpdateWorkspaceAiConfigRequest,
-  ): Promise<WorkspaceAiConfigDto> => {
-    try {
-      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/ai-config`, data);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.updateWorkspaceAiConfigFailed')),
       );
     }
   },

@@ -5,9 +5,8 @@ import type { TranslationMeterDto, TranslationProviderUsageDto } from './quota.s
 
 export interface CreateWorkspaceRequest {
   name: string;
-  /** D12: phần chia từ kho Producer; bỏ trống = hạn mức mặc định. Server bỏ qua khi chưa có kho. */
+  /** D12: dung lượng chia từ kho Producer; bỏ trống = hạn mức mặc định. Token AI dùng chung kho, không chia. */
   storageQuotaBytes?: number;
-  tokenQuota?: number;
 }
 
 export interface UpdateWorkspaceRequest {
@@ -52,7 +51,6 @@ export interface WorkspaceUsageDto {
   workspaceId: string;
   storage: UsageMeterDto;
   aiTokens: UsageMeterDto | null;
-  aiEnabled: boolean | null;
   images: UsageMeterDto | null;
   activeSessions?: UsageMeterDto | null;
   activeMemberCount?: number | null;
@@ -65,6 +63,8 @@ export interface WorkspaceUsageDto {
   translationTokens?: TranslationMeterDto;
   translationNextResetAt?: string;
   translationProviderUsage?: TranslationProviderUsageDto[];
+  /** true: aiTokens là kho token chung của chủ Studio (D12 sửa 2026-12-09), không phải hạn mức riêng. */
+  sharedTokenPool?: boolean;
 }
 
 export interface WorkspaceSessionDto {

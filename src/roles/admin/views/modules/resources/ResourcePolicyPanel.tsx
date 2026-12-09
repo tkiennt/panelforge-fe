@@ -13,7 +13,6 @@ type Form = {
   images: string;
   requests: string;
   perMinute: string;
-  aiEnabled: boolean;
   warn: string;
 };
 
@@ -23,7 +22,6 @@ const toForm = (p: QuotaPolicyDto): Form => ({
   images: String(p.monthlyImageQuota),
   requests: String(p.monthlyRequestQuota),
   perMinute: String(p.requestsPerMinute),
-  aiEnabled: p.aiEnabledByDefault,
   warn: String(p.warningThresholdPercent),
 });
 
@@ -113,7 +111,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
         monthlyImageQuota: images,
         monthlyRequestQuota: requests,
         requestsPerMinute: perMinute,
-        aiEnabledByDefault: form.aiEnabled,
         warningThresholdPercent: warn,
       });
       setPolicy(saved);
@@ -240,15 +237,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
             />
           </AdminField>
         </div>
-        <label className='flex items-center gap-2 text-sm font-semibold text-admin-ink'>
-          <input
-            type='checkbox'
-            checked={form.aiEnabled}
-            onChange={(e) => set({ aiEnabled: e.target.checked })}
-            className='w-4 h-4'
-          />
-          {t('admin.resources.policy.aiEnabled')}
-        </label>
         <p className='text-xs text-admin-muted'>{t('admin.resources.policy.resetNote')}</p>
         {serverError && (
           <p

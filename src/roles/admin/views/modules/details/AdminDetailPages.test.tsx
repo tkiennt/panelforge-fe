@@ -68,7 +68,6 @@ const studio: AdminWorkspaceDetailDto = {
     seriesCount: 1,
     createdAt: '2026-11-01T00:00:00Z',
     storage: meter(1, 10),
-    aiEnabled: true,
     aiTokens: meter(100, 1000),
     aiImages: null,
     aiRequests: meter(5, 100),

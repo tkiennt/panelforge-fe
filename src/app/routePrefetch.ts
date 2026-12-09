@@ -161,16 +161,6 @@ export function prefetchRoute(href: string, role?: string) {
     }
     return;
   }
-  if (tail === 'ai-images') {
-    if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorAiStudioView', () =>
-        import('@/roles/editor/views/ai-studio/EditorAiStudioView'),
-      );
-    } else {
-      prefetchOnce('SeriesAiImagesView', () => import('@/roles/producer/views/SeriesAiImagesView'));
-    }
-    return;
-  }
   if (tail === 'read') {
     prefetchOnce('SeriesReaderView', () =>
       import('@/shared/features/series-reader/SeriesReaderView'),

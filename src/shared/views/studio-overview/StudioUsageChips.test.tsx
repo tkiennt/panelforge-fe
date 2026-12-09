@@ -15,7 +15,6 @@ const usage = (storagePct: number, aiPct: number): WorkspaceUsageDto => ({
     percentUsed: storagePct,
   },
   aiTokens: { used: aiPct * 100, quota: 10_000, isUnlimited: false, percentUsed: aiPct },
-  aiEnabled: true,
   images: null,
 });
 

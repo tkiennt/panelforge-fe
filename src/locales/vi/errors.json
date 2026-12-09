@@ -280,7 +280,6 @@
       "getAiUsageRecordsFailed": "Không thể tải lịch sử gọi AI records.",
       "exportAiUsageFailed": "Không thể xuất file CSV AI Usage.",
       "getWorkspaceAiConfigFailed": "Không thể tải cấu hình AI của Workspace.",
-      "updateWorkspaceAiConfigFailed": "Không thể lưu cấu hình AI của Workspace.",
       "getAiProvidersFailed": "Không thể tải danh sách API AI.",
       "createAiProviderFailed": "Không thể thêm API AI.",
       "updateAiProviderFailed": "Không thể cập nhật API AI.",

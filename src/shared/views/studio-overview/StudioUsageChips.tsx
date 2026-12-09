@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Ban, Cpu, HardDrive, Languages } from 'lucide-react';
+import { AlertTriangle, Cpu, HardDrive, Languages } from 'lucide-react';
 import type { UsageMeterDto, WorkspaceUsageDto } from '@/services/workspace.service';
 import type { TranslationMeterDto } from '@/services/quota.service';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
@@ -107,7 +107,7 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, trans
   const ai = usage?.aiTokens;
   const storage = usage?.storage;
 
-  if (!storage && !chars && !tokens && !ai && usage?.aiEnabled !== false) return null;
+  if (!storage && !chars && !tokens && !ai) return null;
 
   const storageLabel = t('workspace.studioHub.series.resourceStorage');
   const aiLabel = t('workspace.studioHub.series.resourceAiTokens');
@@ -165,11 +165,6 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, trans
                 ? `${formatTokens(ai.used)} · ${t(`${KEY}.unlimited`)}`
                 : `${formatTokens(ai.used)} / ${formatTokens(ai.quota)}`}
             </span>
-          </Chip>
-        )}
-        {usage?.aiEnabled === false && (
-          <Chip tone='muted' icon={<Ban aria-hidden='true' />} testId='studio-usage-ai-off'>
-            {t('workspace.studioHub.series.resourceAiDisabled')}
           </Chip>
         )}
       </div>

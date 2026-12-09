@@ -135,7 +135,6 @@ export const StudioOverviewView: React.FC = () => {
   // Pipeline Templates (B1 / UC-03)
   const [pipelineTemplates, setPipelineTemplates] = useState<PipelineTemplateDto[]>([]);
   const [newSeriesTemplateId, setNewSeriesTemplateId] = useState('');
-  const [newSeriesAiImage, setNewSeriesAiImage] = useState(false);
 
   // Edit Series Modal State (F5)
   const [editingSeries, setEditingSeries] = useState<SeriesDto | null>(null);
@@ -458,8 +457,7 @@ export const StudioOverviewView: React.FC = () => {
         colorMode: newSeriesColorMode,
         colorFirstPageCount:
           newSeriesColorMode === 'ColorFirstPages' ? newSeriesColorFirstPageCount : undefined,
-        pipelineTemplateId: newSeriesAiImage ? undefined : newSeriesTemplateId || undefined,
-        aiImageLevel: newSeriesAiImage ? 'DraftPerStep' : 'Off',
+        pipelineTemplateId: newSeriesTemplateId || undefined,
       });
 
       setSeriesList((prev) => [created, ...prev]);
@@ -476,7 +474,6 @@ export const StudioOverviewView: React.FC = () => {
       setNewSeriesColorMode('FullColor');
       setNewSeriesColorFirstPageCount(4);
       setNewSeriesTemplateId('');
-      setNewSeriesAiImage(false);
       showToast(
         t('workspace.overviewView.createSeriesSuccessTitle'),
         t('workspace.overviewView.createSeriesSuccessDesc', { title: created.title }),
@@ -1018,9 +1015,6 @@ export const StudioOverviewView: React.FC = () => {
           templateId={newSeriesTemplateId}
           onTemplateIdChange={setNewSeriesTemplateId}
           creating={creatingSeries}
-          aiImageEnabled={newSeriesAiImage}
-          onAiImageEnabledChange={setNewSeriesAiImage}
-          studioAiEnabled={workspaceUsage?.aiEnabled}
         />
 
         {/* UC-03: Series Pipeline Configuration Modal */}

@@ -580,7 +580,6 @@
     "save": "Lưu",
     "cancel": "Huỷ",
     "unlimited": "Không giới hạn",
-    "aiDisabled": "AI đang tắt",
     "tabsAria": "Các mục tài nguyên",
     "tabs": {
       "allocation": "Cấp phát theo Studio",
@@ -592,10 +591,10 @@
       "storageUsed": "Dung lượng đã dùng",
       "storageHint": "Tổng dung lượng thực đã lưu của mọi Studio",
       "tokensMonth": "Token AI tháng này",
-      "aiEnabledHint": "{enabled}/{total} Studio bật AI",
       "attention": "Studio cần chú ý",
       "attentionHint": "{near} gần hết · {exhausted} đã hết",
-      "pendingRequests": "Yêu cầu chờ duyệt"
+      "pendingRequests": "Yêu cầu chờ duyệt",
+      "tokensMonthHint": "Kho token chung không tính theo tháng"
     },
     "health": {
       "Ok": "Bình thường",
@@ -640,7 +639,8 @@
       "empty": "Chưa có Studio nào.",
       "noResults": "Không có Studio khớp bộ lọc.",
       "clearFilters": "Xoá bộ lọc",
-      "openDetail": "Xem chi tiết Studio {name}"
+      "openDetail": "Xem chi tiết Studio {name}",
+      "sharedTokenPool": "Kho chung của chủ Studio"
     },
     "configure": {
       "title": "Cấu hình Resource Allocation",
@@ -651,14 +651,14 @@
       "storageQuota": "Storage Quota (GB)",
       "storageUsed": "Đang dùng: {used}",
       "belowUsageWarning": "Quota mới thấp hơn dung lượng đang dùng. File hiện có được giữ nguyên, nhưng Studio sẽ không tải thêm được dữ liệu mới cho đến khi dọn bớt hoặc được tăng quota.",
-      "aiEnabled": "Bật AI cho Studio",
       "tokenQuota": "AI Token / tháng",
       "imageQuota": "Ảnh AI / tháng",
       "requestQuota": "Lượt gọi AI / tháng",
       "requestsPerMinute": "Lượt gọi AI / phút",
       "reason": "Lý do điều chỉnh",
       "reasonHint": "Ghi vào Nhật ký hệ thống cùng giá trị cũ và mới.",
-      "saved": "Đã cập nhật tài nguyên của {name}."
+      "saved": "Đã cập nhật tài nguyên của {name}.",
+      "sharedTokenPool": "Studio này dùng chung kho token của chủ Studio. Chủ Studio mua thêm token để tăng."
     },
     "policy": {
       "title": "Chính sách tài nguyên mặc định",
@@ -671,7 +671,6 @@
       "perMinute": "Lượt gọi AI / phút",
       "warn": "Ngưỡng cảnh báo (%)",
       "warnHint": "Studio đạt mức này được đánh dấu \"Gần hết\".",
-      "aiEnabled": "Bật AI cho Studio mới",
       "resetNote": "AI Quota reset vào ngày 1 hằng tháng (UTC). Storage Quota không reset.",
       "discard": "Hoàn tác",
       "updatedAt": "Cập nhật lần cuối {time} bởi {name}",
@@ -852,9 +851,6 @@
         "reset": "Đặt lại hạn mức"
       },
       "settings": "Cấu hình",
-      "aiStatus": "AI",
-      "aiOn": "Đang bật",
-      "aiOff": "Đang tắt",
       "aiProvider": "Nhà cung cấp AI",
       "aiReset": "Bộ đếm AI về 0 lúc",
       "sessionLifetime": "Thời hạn phiên",
@@ -878,7 +874,10 @@
       "requests": "Yêu cầu tăng hạn mức gần đây",
       "noRequests": "Studio chưa gửi yêu cầu nào.",
       "aiRequests": "Lượt gọi AI / tháng",
-      "requestsPerMinute": "Lượt gọi AI tối đa mỗi phút"
+      "requestsPerMinute": "Lượt gọi AI tối đa mỗi phút",
+      "tokenSource": "Nguồn token AI",
+      "tokenSourcePool": "Kho token chung của chủ Studio",
+      "tokenSourceMonthly": "Hạn mức riêng theo tháng"
     }
   },
   "health": {

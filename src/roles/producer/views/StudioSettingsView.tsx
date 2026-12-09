@@ -19,7 +19,6 @@ import { StudioAutomationTab } from '@/shared/views/studio-overview/StudioAutoma
 import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
 import { StudioPublishersPanel } from '../components/StudioPublishersPanel';
 import { normalizeWorkspaceRole } from '@/types/auth';
-import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
 
 const SETTINGS_SECTIONS = ['info', 'automation', 'ai', 'publishers', 'audit'] as const;
@@ -54,39 +53,13 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
-  const [blockedTermsText, setBlockedTermsText] = useState('');
 
-  const { data: studioAiConfig, refetch: refetchStudioAiConfig } = useQuery({
+  const { data: studioAiConfig } = useQuery({
     queryKey: ['studio-ai-config', workspaceId],
     queryFn: () => adminService.getProducerWorkspaceAiConfig(workspaceId),
     enabled:
       Boolean(workspaceId) && typeof adminService.getProducerWorkspaceAiConfig === 'function',
     retry: false,
-  });
-
-  useEffect(() => {
-    if (studioAiConfig?.imageBlockedTerms) {
-      setBlockedTermsText(studioAiConfig.imageBlockedTerms.join('\n'));
-    }
-  }, [studioAiConfig?.imageBlockedTerms]);
-
-  const saveBlockedTermsMutation = useMutation({
-    mutationFn: (terms: string[]) =>
-      adminService.setWorkspaceAiImageBlockedTerms(workspaceId, terms),
-    onSuccess: (saved) => {
-      setBlockedTermsText(saved.join('\n'));
-      void refetchStudioAiConfig();
-      showToast(
-        t('producer.settings.aiImage.savedToast'),
-        t('producer.settings.aiImage.savedToastDesc', { count: saved.length }),
-        { tone: 'success' },
-      );
-    },
-    onError: (err: unknown) => {
-      showToast(t('producer.settings.aiImage.saveError'), err instanceof Error ? err.message : '', {
-        tone: 'danger',
-      });
-    },
   });
 
   // 1. Fetch workspace info
@@ -149,11 +122,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   }, [auditData]);
 
   const totalMembersCount = members.length;
-  const memberNameById = useMemo(
-    () =>
-      Object.fromEntries(members.map((m) => [m.userId, m.fullName?.trim() || m.email || m.userId])),
-    [members],
-  );
 
   const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? null;
   const quotaBytes = usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? null;
@@ -447,61 +415,14 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
 
       {section === 'ai' && workspaceId && (
         <div className='space-y-2'>
-          {/* AI của Studio: API nhận dữ liệu theo tuyến (plan 24) + từ cấm prompt ảnh (TASK-425.32) */}
+          {/* AI của Studio: API nhận dữ liệu theo tuyến (plan 24) */}
           <Panel
             title={t('producer.settings.aiImage.title')}
             note={t('producer.settings.aiImage.note')}
             className='p-4 space-y-3'
           >
             <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
-
-            <div className='space-y-1.5'>
-              <label
-                htmlFor='studio-ai-blocked-terms'
-                className='block text-xs font-semibold text-studio-ink'
-              >
-                {t('producer.settings.aiImage.blockedTermsLabel')}
-              </label>
-              <p className='text-xs text-studio-ink-subtle'>
-                {t('producer.settings.aiImage.blockedTermsHint')}
-              </p>
-              <textarea
-                id='studio-ai-blocked-terms'
-                data-testid='studio-ai-blocked-terms-input'
-                rows={3}
-                value={blockedTermsText}
-                onChange={(e) => setBlockedTermsText(e.target.value)}
-                placeholder={t('producer.settings.aiImage.blockedTermsPlaceholder')}
-                className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs outline-none focus:border-violet-500'
-              />
-              <div className='flex justify-end'>
-                <button
-                  type='button'
-                  data-testid='studio-ai-blocked-terms-save-btn'
-                  disabled={saveBlockedTermsMutation.isPending}
-                  onClick={() => {
-                    const terms = blockedTermsText
-                      .split(/[\n,]+/)
-                      .map((s) => s.trim())
-                      .filter(Boolean);
-                    saveBlockedTermsMutation.mutate(terms);
-                  }}
-                  className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
-                >
-                  {saveBlockedTermsMutation.isPending && <Spinner size='sm' tone='current' />}
-                  <span>{t('producer.settings.aiImage.saveBlockedTerms')}</span>
-                </button>
-              </div>
-            </div>
           </Panel>
-
-          {/* Hạn mức & chi phí AI sinh ảnh toàn Studio */}
-          <AiImageUsagePanel
-            scope='workspace'
-            workspaceId={workspaceId}
-            nameById={memberNameById}
-            className='p-4'
-          />
         </div>
       )}
 

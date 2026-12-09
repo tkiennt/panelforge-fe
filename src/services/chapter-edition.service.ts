@@ -315,7 +315,18 @@ export class EditionApiError extends Error {
   }
 }
 
+// Lỗi AI chưa sẵn sàng (tuyến Dịch chưa đặt API, API lỗi): báo người dịch bằng i18n thay cho chuỗi BE
+const AI_NOT_READY_CODES = new Set([
+  'AI_NOT_CONFIGURED',
+  'AI_DISABLED',
+  'AI_PROVIDERS_UNAVAILABLE',
+]);
+
 function extractError(err: any, defaultMsg: string): string {
+  const code = err.response?.data?.code;
+  if (code === 'AI_PROVIDERS_UNAVAILABLE')
+    return translate('production.lettererTranslate.aiProvidersDown');
+  if (AI_NOT_READY_CODES.has(code)) return translate('production.lettererTranslate.aiNotReady');
   const details = err.response?.data?.details;
   const msg = err.response?.data?.error || err.response?.data?.message || err.message || defaultMsg;
   if (Array.isArray(details) && details.length > 0) {
