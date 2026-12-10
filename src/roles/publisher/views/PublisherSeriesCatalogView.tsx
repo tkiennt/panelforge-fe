@@ -6,7 +6,6 @@ import {
   BookMarked,
   BookOpen,
   Briefcase,
-  RefreshCw,
   Clock,
   CheckCircle2,
   ChevronRight,
@@ -97,18 +96,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
             <Button
               variant='secondary'
               size='sm'
-              onClick={() => {
-                void catalog.refetch();
-                if (selectedWorkspaceId) void releaseQueue.refetch();
-              }}
-              loading={catalog.isFetching || releaseQueue.isFetching}
-              leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
-            >
-              {t('shared.refresh')}
-            </Button>
-            <Button
-              variant='secondary'
-              size='sm'
               onClick={() => navigate('/catalog')}
               leadingIcon={<BookOpen className='w-3.5 h-3.5 text-studio-ink-subtle' />}
             >
@@ -182,29 +169,31 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       {/* Filter Tabs and Search Bar */}
       <div className='bg-studio-zone border border-studio-line-card rounded-2xl p-4 space-y-4'>
         {/* Tabs */}
-        <SegTabs
-          aria-label={t('catalog.title')}
-          value={activeTab}
-          onChange={(id) => setActiveTab(id as FilterTab)}
-          items={[
-            {
-              id: 'all',
-              label: t('catalog.tabAll'),
-              icon: <Layers className='w-3.5 h-3.5' />,
-            },
-            {
-              id: 'needs_review',
-              label: t('catalog.tabNeedsReview'),
-              icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
-              count: releaseQueue.isSuccess ? releaseQueue.data.totalCount : undefined,
-            },
-            {
-              id: 'scheduled',
-              label: t('catalog.tabScheduled'),
-              icon: <Calendar className='w-3.5 h-3.5' />,
-            },
-          ]}
-        />
+        <div className='-mx-1 overflow-x-auto px-1'>
+          <SegTabs
+            aria-label={t('catalog.title')}
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as FilterTab)}
+            items={[
+              {
+                id: 'all',
+                label: t('catalog.tabAll'),
+                icon: <Layers className='w-3.5 h-3.5' />,
+              },
+              {
+                id: 'needs_review',
+                label: t('catalog.tabNeedsReview'),
+                icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
+                count: releaseQueue.isSuccess ? releaseQueue.data.totalCount : undefined,
+              },
+              {
+                id: 'scheduled',
+                label: t('catalog.tabScheduled'),
+                icon: <Calendar className='w-3.5 h-3.5' />,
+              },
+            ]}
+          />
+        </div>
 
         {/* Search, Studio dropdown, Sort dropdown */}
         <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
