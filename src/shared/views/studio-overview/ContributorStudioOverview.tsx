@@ -158,7 +158,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
         />
       }
       turn={
-        !isLoading && !isError ? (
+        !isError ? (
           <SummaryBand
             aria-label={t('workspace.contributorOverview.band.label')}
             data-testid='studio-band'
@@ -166,35 +166,35 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
               {
                 id: 'work',
                 label: t('workspace.contributorOverview.band.work'),
-                value: todos.length,
+                value: isLoading ? '–' : todos.length,
                 icon: <ListTodo />,
-                muted: todos.length === 0,
+                muted: isLoading || todos.length === 0,
                 onActivate: () => navigate(hubUrl('')),
               },
               {
                 id: 'overdue',
                 label: t('workspace.contributorOverview.band.overdue'),
-                value: overdueCount,
+                value: isLoading ? '–' : overdueCount,
                 icon: <AlertCircle />,
                 tone: overdueCount > 0 ? 'danger' : 'default',
-                muted: overdueCount === 0,
+                muted: isLoading || overdueCount === 0,
                 onActivate: () => navigate(hubUrl('due=overdue')),
               },
               {
                 id: 'soon',
                 label: t('workspace.contributorOverview.band.soon'),
-                value: soonCount,
+                value: isLoading ? '–' : soonCount,
                 icon: <CalendarClock />,
                 tone: soonCount > 0 ? 'warning' : 'default',
-                muted: soonCount === 0,
+                muted: isLoading || soonCount === 0,
                 onActivate: () => navigate(hubUrl('due=week')),
               },
               {
                 id: 'bible',
                 label: t('workspace.contributorOverview.band.bible'),
-                value: bibleCount,
+                value: isLoading ? '–' : bibleCount,
                 icon: <BookMarked />,
-                muted: bibleCount === 0,
+                muted: isLoading || bibleCount === 0,
                 onActivate: () => navigate(hubUrl('kind=bible')),
               },
             ]}
@@ -289,13 +289,12 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                         <div className='min-w-0'>
                           <p className='truncate text-sm font-bold text-studio-ink'>{row.title}</p>
                           <div className='mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
-                            <Badge
-                              tone='neutral'
-                              size='sm'
+                            <span
+                              className='font-semibold text-studio-ink-muted'
                               data-testid={`studio-series-role-${row.seriesId}`}
                             >
                               {workRoleLabel(row.myRole, lang)}
-                            </Badge>
+                            </span>
                             {!isLoading && !isError && bible && (
                               <Link
                                 to={bible.href}
@@ -382,6 +381,22 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                 {t('workspace.contributorOverview.openReviewQueue')}
               </Button>
             </Panel>
+          )}
+          {isLoading && (
+            <>
+              <Panel
+                title={t('workspace.myWorkHub.calendar.title')}
+                icon={CalendarClock}
+                loading
+                skeletonRows={6}
+              />
+              <Panel
+                title={t('workspace.contributorOverview.next.title')}
+                icon={ListTodo}
+                loading
+                skeletonRows={3}
+              />
+            </>
           )}
           {!isLoading && !isError && (
             <>
