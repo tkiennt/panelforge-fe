@@ -1108,24 +1108,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           className='lg:col-span-7'
           title={t('producerStudioOverview.chaptersChart.title')}
           count={chaptersChartPending ? undefined : chaptersBySeries.length}
-          actions={
-            <span className='flex items-center gap-3 text-xs text-studio-ink-muted'>
-              <span className='inline-flex items-center gap-1.5'>
-                <span
-                  aria-hidden='true'
-                  className='size-2.5 rounded-xs bg-blue-500 dark:bg-blue-400'
-                />
-                {t('producerStudioOverview.chaptersChart.inProduction')}
-              </span>
-              <span className='inline-flex items-center gap-1.5'>
-                <span
-                  aria-hidden='true'
-                  className='size-2.5 rounded-xs bg-emerald-500 dark:bg-emerald-400'
-                />
-                {t('producerStudioOverview.chaptersChart.published')}
-              </span>
-            </span>
-          }
           loading={chaptersChartPending && chaptersBySeries.length === 0}
           data-testid='studio-chapters-chart'
         >
@@ -1141,23 +1123,45 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               {t('producerStudioOverview.chaptersChart.empty')}
             </p>
           ) : (
-            <StackedBarChart
-              data={chaptersBySeries}
-              series={[
-                {
-                  key: 'inProduction',
-                  label: t('producerStudioOverview.chaptersChart.inProduction'),
-                  className: 'fill-blue-500 dark:fill-blue-400',
-                },
-                {
-                  key: 'published',
-                  label: t('producerStudioOverview.chaptersChart.published'),
-                  className: 'fill-emerald-500 dark:fill-emerald-400',
-                },
-              ]}
-              showGridlines
-              height={200}
-            />
+            <>
+              {/* Dưới ~520px SVG co lại làm chữ trục nhỏ hơn 12px: giữ kích thước và cuộn trong panel. */}
+              <div className='overflow-x-auto'>
+                <StackedBarChart
+                  className='min-w-[520px]'
+                  data={chaptersBySeries}
+                  series={[
+                    {
+                      key: 'inProduction',
+                      label: t('producerStudioOverview.chaptersChart.inProduction'),
+                      className: 'fill-blue-500 dark:fill-blue-400',
+                    },
+                    {
+                      key: 'published',
+                      label: t('producerStudioOverview.chaptersChart.published'),
+                      className: 'fill-emerald-500 dark:fill-emerald-400',
+                    },
+                  ]}
+                  showGridlines
+                  height={200}
+                />
+              </div>
+              <div className='mt-2 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
+                <span className='inline-flex items-center gap-1.5'>
+                  <span
+                    aria-hidden='true'
+                    className='size-2.5 rounded-xs bg-blue-500 dark:bg-blue-400'
+                  />
+                  {t('producerStudioOverview.chaptersChart.inProduction')}
+                </span>
+                <span className='inline-flex items-center gap-1.5'>
+                  <span
+                    aria-hidden='true'
+                    className='size-2.5 rounded-xs bg-emerald-500 dark:bg-emerald-400'
+                  />
+                  {t('producerStudioOverview.chaptersChart.published')}
+                </span>
+              </div>
+            </>
           )}
         </Panel>
 
