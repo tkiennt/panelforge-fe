@@ -6,9 +6,27 @@ import { walletService, WalletApiError } from '@/services/wallet.service';
 
 const { CATALOG } = vi.hoisted(() => ({
   CATALOG: [
-    { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
-    { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
-    { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
+    {
+      code: 'vi',
+      nativeName: 'Tiếng Việt',
+      nameVi: 'Tiếng Việt',
+      nameEn: 'Vietnamese',
+      isOriginal: true,
+    },
+    {
+      code: 'en',
+      nativeName: 'English',
+      nameVi: 'Tiếng Anh',
+      nameEn: 'English',
+      isOriginal: false,
+    },
+    {
+      code: 'ja',
+      nativeName: '日本語',
+      nameVi: 'Tiếng Nhật',
+      nameEn: 'Japanese',
+      isOriginal: false,
+    },
   ],
 }));
 vi.mock('@/services/language.service', async (importOriginal) => {
@@ -76,6 +94,16 @@ describe('UnlockEditionModal', () => {
     const props = renderModal();
     fireEvent.click(await screen.findByRole('button', { name: /Nạp thêm/ }));
     expect(props.onTopup).toHaveBeenCalledWith(3000);
+    expect(walletService.unlockChapter).not.toHaveBeenCalled();
+  });
+
+  it('rechecks the balance on focus when the reader tops up on mobile', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(2000));
+    renderModal();
+    await screen.findByRole('button', { name: /Nạp thêm/ });
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(8000));
+    fireEvent.focus(window);
+    expect(await screen.findByRole('button', { name: /Mở khóa ·/ })).toBeEnabled();
     expect(walletService.unlockChapter).not.toHaveBeenCalled();
   });
 

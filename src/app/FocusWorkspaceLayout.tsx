@@ -32,7 +32,7 @@ import { MangaProject } from '@/types';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { seriesService } from '@/services/series.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
-import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import {
@@ -262,7 +262,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             />
             <div
               data-testid='focus-chapter-breadcrumb'
-              className='inline-flex items-center min-w-0 shrink-0 max-w-[240px]'
+              className='inline-flex items-center min-w-0 max-w-[240px]'
             >
               {chapters.length > 0 && headerConfig?.onSelectChapter ? (
                 <select
@@ -447,7 +447,8 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
       )}
 
       {/* Phía phải: Nút Rút bài / Nộp qua công đoạn / Gửi duyệt kịch bản */}
-      <div className='flex items-center gap-1.5 shrink-0'>
+      <div className='ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5'>
+        <LanguageSwitcher className='shrink-0' />
         {headerConfig?.readerUrl && (
           <Link
             to={headerConfig.readerUrl}

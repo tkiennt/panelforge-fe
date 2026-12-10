@@ -74,6 +74,28 @@ describe('ReaderWalletView', () => {
     await flush();
   };
 
+  it('refreshes the reader wallet and history on focus after a mobile payment', async () => {
+    renderView();
+    await flush();
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 20_000,
+      unlockedChapterIds: ['chapter-1:vi'],
+      transactions: [
+        {
+          id: 'tx-mobile',
+          title: 'Nạp qua Google Play',
+          amountVnd: 20_000,
+          createdAt: '2026-11-01T00:00:00Z',
+          balanceAfter: 20_000,
+        },
+      ],
+    });
+    fireEvent.focus(window);
+    await flush();
+    expect(walletService.getMyWallet).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Nạp qua Google Play')).toBeInTheDocument();
+  });
+
   it('stops asking for the order status after leaving the page', async () => {
     const { unmount } = renderView();
     await flush();

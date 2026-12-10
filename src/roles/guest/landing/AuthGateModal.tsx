@@ -3,7 +3,7 @@ import { BookLock, Building2, Check, Library } from 'lucide-react';
 import type { AuthResponse } from '@/types/auth';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Modal, Tabs } from '@/shared/ui';
-import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { LoginPage } from '../views/LoginPage';
 import { RegisterPage } from '../views/RegisterPage';
 import type { PendingAction } from './pendingAction';
@@ -55,6 +55,7 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
       onClose={onClose}
       size='xl'
       title={t(`portal.auth.${context.key}.title`)}
+      headerActions={<LanguageSwitcher className='shrink-0' />}
       closeLabel={t('auth.close')}
       data-testid='auth-gate-modal'
       className='backdrop:bg-black/40 md:max-w-[880px] [&>div]:p-0'

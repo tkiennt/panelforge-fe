@@ -112,7 +112,7 @@
     "save": "Save VietQR settings",
     "usingDefault": "No platform account saved yet: VietQR codes use the server default account (SePay:DefaultBank). Save the real account linked to SePay.",
     "twoFactorLabel": "2FA code",
-    "twoFactorHint": "Enter the 6-digit code from your Authenticator app or a recovery code. The Publisher account must have 2FA turned on to change the payout account.",
+    "twoFactorHint": "Enter the 6-digit code from your Authenticator app or a recovery code. Your account (Publisher or Admin) must have 2FA turned on to change the payout account.",
     "historyTitle": "Payout account history",
     "historyCurrent": "In use",
     "historyChangedBy": "{name} · {date}",

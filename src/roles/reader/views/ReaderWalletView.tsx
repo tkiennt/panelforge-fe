@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -120,17 +120,26 @@ export const ReaderWalletView: React.FC = () => {
   const [orderNote, setOrderNote] = useState<string | null>(null);
   const [pollError, setPollError] = useState<string | null>(null);
 
+  const walletRequest = useRef(0);
   const loadWallet = useCallback(async () => {
+    const request = ++walletRequest.current;
     setLoadError(null);
     try {
-      setWallet(await walletService.getMyWallet());
+      const updated = await walletService.getMyWallet();
+      if (request === walletRequest.current) setWallet(updated);
     } catch (err) {
-      setLoadError((err as Error).message);
+      if (request === walletRequest.current) setLoadError((err as Error).message);
     }
   }, []);
 
   useEffect(() => {
     void loadWallet();
+    const onFocus = () => void loadWallet();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      walletRequest.current++;
+    };
   }, [loadWallet]);
 
   // Chờ Publisher duyệt / webhook xác nhận: hỏi lần lượt (không chồng request) tới khi đơn kết thúc,
