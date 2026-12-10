@@ -63,12 +63,13 @@ function planShare(summary: WorkspacePaymentSummaryDto | null, month: number | n
   return [...plans].map(([plan, v]) => ({ plan, ...v })).sort((a, b) => b.orders - a.orders);
 }
 
-function useYearSummary(year: number) {
+export function useYearSummary(year: number) {
   const [summary, setSummary] = useState<WorkspacePaymentSummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   useEffect(() => {
+    if (year < 0) return;
     let alive = true;
     setLoading(true);
     setError(null);
@@ -140,10 +141,43 @@ const PeriodFilter: React.FC<{
 };
 
 /** Nạp Ví và Mua gói theo tháng của một năm; chọn tháng sẽ tô nền tháng đó. */
-export const SalesInflowCard: React.FC<{ className?: string }> = ({ className }) => {
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [month, setMonth] = useState<number | null>(null);
-  const { summary, loading, error, retry } = useYearSummary(year);
+export type YearSummary = ReturnType<typeof useYearSummary>;
+
+/** Tổng của kỳ đang chọn (cả năm hoặc một tháng), cùng nguồn với biểu đồ. */
+export function periodTotals(summary: WorkspacePaymentSummaryDto | null, month: number | null) {
+  const inPeriod = (day: string) => month === null || Number(day.slice(5, 7)) === month;
+  const days = (summary?.dailySeries ?? []).filter((d) => inPeriod(d.day));
+  return {
+    topupsVnd: days.reduce((n, d) => n + d.topupsVnd, 0),
+    packagesVnd: days.reduce((n, d) => n + d.packagesVnd, 0),
+    unlocksVnd: days.reduce((n, d) => n + d.unlocksVnd, 0),
+    paidCount: (summary?.packageSales ?? [])
+      .filter((s) => s.status === 'Approved' && inPeriod(s.day))
+      .reduce((n, s) => n + s.orders, 0),
+  };
+}
+
+interface PeriodControl {
+  year: number;
+  month: number | null;
+  onYear: (y: number) => void;
+  onMonth: (m: number | null) => void;
+  data: YearSummary;
+}
+
+/** Không truyền `period` thì thẻ tự giữ kỳ và tự tải; truyền vào khi màn cần dùng chung kỳ với số liệu khác. */
+export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodControl }> = ({
+  className,
+  period,
+}) => {
+  const [ownYear, setOwnYear] = useState(new Date().getFullYear());
+  const [ownMonth, setOwnMonth] = useState<number | null>(null);
+  const ownData = useYearSummary(period ? -1 : ownYear);
+  const year = period?.year ?? ownYear;
+  const month = period ? period.month : ownMonth;
+  const setYear = period?.onYear ?? setOwnYear;
+  const setMonth = period?.onMonth ?? setOwnMonth;
+  const { summary, loading, error, retry } = period?.data ?? ownData;
   const points = byMonth(summary);
   const picked = month ? points[month - 1] : null;
   const total = picked

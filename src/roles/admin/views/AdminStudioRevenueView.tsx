@@ -8,7 +8,8 @@ import {
   type AdminStudioRevenueRowDto,
 } from '@/services/admin.service';
 import { EmptyState } from '@/shared/ui';
-import { DashboardErrorState, HBarList } from '@/shared/ui/dashboard';
+import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
+import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
   AdminAnchorStrip,
   AdminButton,
@@ -22,6 +23,11 @@ import { useTranslation } from '@/lib/i18n';
 function formatVnd(n: number): string {
   return `${n.toLocaleString('vi-VN')} ₫`;
 }
+
+const TOP_STUDIOS = 10;
+
+const compactVnd = (n: number) =>
+  new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
 function defaultMonth(): string {
   const d = new Date();
@@ -146,18 +152,21 @@ export const AdminStudioRevenueView: React.FC = () => {
     [data],
   );
 
-  const studioBarItems = useMemo(
-    () =>
-      (data?.studios ?? []).slice(0, 6).map((s) => ({
-        id: s.workspaceId,
-        label: s.workspaceName,
-        value: s.revenueVnd,
-        max: maxRev,
-        countText: formatVnd(s.revenueVnd),
-        barClassName: 'bg-[var(--color-admin-accent,#F97316)]',
-      })),
-    [data, maxRev],
-  );
+  // Nhiều Studio: giữ 10 Studio cao nhất, gộp phần còn lại thành một thanh; danh sách đầy đủ ở bảng dưới.
+  const studioBars = useMemo(() => {
+    const sorted = [...(data?.studios ?? [])].sort((a, b) => b.revenueVnd - a.revenueVnd);
+    const top = sorted
+      .slice(0, TOP_STUDIOS)
+      .map((s) => ({ key: s.workspaceId, label: s.workspaceName, value: s.revenueVnd }));
+    const rest = sorted.slice(TOP_STUDIOS);
+    if (rest.length > 0)
+      top.push({
+        key: 'others',
+        label: `${rest.length} Studio khác`,
+        value: rest.reduce((n, s) => n + s.revenueVnd, 0),
+      });
+    return top;
+  }, [data]);
 
   const selected = data?.studios.find((s) => s.workspaceId === selectedId) ?? null;
 
@@ -255,7 +264,13 @@ export const AdminStudioRevenueView: React.FC = () => {
             <div className='grid gap-6 grid-cols-1 lg:grid-cols-12'>
               <div className={selected ? 'lg:col-span-7' : 'lg:col-span-12'}>
                 <AdminCard title='Top Studio theo doanh thu'>
-                  <HBarList items={studioBarItems} />
+                  <StatBarChart
+                    data={studioBars}
+                    variant='ranked'
+                    valueLabel='Doanh thu'
+                    formatValue={compactVnd}
+                    ariaLabel='Doanh thu chương theo Studio'
+                  />
                 </AdminCard>
               </div>
               {selected && (

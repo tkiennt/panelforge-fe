@@ -18,7 +18,7 @@ import {
   AdminPageHeader,
   AdminToast,
 } from './components/AdminUi';
-import { SalesInflowCard } from './components/SalesCharts';
+import { SalesInflowCard, periodTotals, useYearSummary } from './components/SalesCharts';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const DAY = 86_400_000;
@@ -97,6 +97,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
   const [reconLoading, setReconLoading] = useState(false);
   const [reconError, setReconError] = useState<string | null>(null);
   const [reconDate, setReconDate] = useState(() => isoDate(Date.now() - DAY));
+  const [chartYear, setChartYear] = useState(() => new Date().getFullYear());
+  const [chartMonth, setChartMonth] = useState<number | null>(null);
+  const chartData = useYearSummary(chartYear);
 
   const rangeParams = () => {
     if (daysPreset === 'all') return { from: undefined, to: undefined };
@@ -244,7 +247,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
     }
   };
 
-  const summary = ledger?.summary;
+  const totals = periodTotals(chartData.summary, chartMonth);
 
   return (
     <div className='space-y-6'>
@@ -294,34 +297,42 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             <DashboardErrorState description={ledgerError} onRetry={() => loadLedger()} />
           ) : (
             <>
-              {summary && (
+              {!chartData.loading && !chartData.error && (
                 <AdminAnchorStrip
                   items={[
                     {
                       label: 'Nạp Ví',
-                      value: formatVnd(summary.totalTopupsVnd ?? 0),
+                      value: formatVnd(totals.topupsVnd),
                       icon: <Wallet className='size-5' />,
                     },
                     {
                       label: 'Bán gói',
-                      value: formatVnd(summary.totalPackagesVnd ?? 0),
+                      value: formatVnd(totals.packagesVnd),
                       icon: <Package className='size-5' />,
                     },
                     {
                       label: 'Doanh thu chương',
-                      value: formatVnd(summary.totalUnlockRevenueVnd ?? 0),
+                      value: formatVnd(totals.unlocksVnd),
                       icon: <BookOpen className='size-5' />,
                     },
                     {
                       label: 'Giao dịch',
-                      value: summary.paidTransactionsCount.toLocaleString('vi-VN'),
+                      value: totals.paidCount.toLocaleString('vi-VN'),
                       icon: <CheckCircle2 className='size-5' />,
                     },
                   ]}
                 />
               )}
 
-              <SalesInflowCard />
+              <SalesInflowCard
+                period={{
+                  year: chartYear,
+                  month: chartMonth,
+                  onYear: setChartYear,
+                  onMonth: setChartMonth,
+                  data: chartData,
+                }}
+              />
 
               <AdminCard bodyClassName='p-0'>
                 <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
