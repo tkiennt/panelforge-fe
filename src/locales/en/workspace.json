@@ -1309,7 +1309,6 @@
     "emptyFiltered": "No tasks match this filter.",
     "next14Days": "Due in the next 14 days",
     "unreadTitle": "Unread notifications",
-    "seeAll": "See all",
     "myStudios": "My studios",
     "activeStudios": "Active studios",
     "openCount": "{count} open tasks",
@@ -2406,7 +2405,6 @@
     "awaitingReviewCount": "{count} cells are waiting for your review.",
     "awaitingReviewNone": "Nothing is waiting for your review.",
     "openReviewQueue": "Review queue",
-    "upcoming": "Upcoming deadlines",
     "mySeries": "My series",
     "seriesLoadError": "Could not load your series",
     "noSeries": "You are not on any series in this studio yet",
@@ -2415,6 +2413,7 @@
     "chapterWork": "Chapter work",
     "bibleWorkCount": "{count} Bible tasks",
     "openSeries": "Open series",
-    "noDue": "No due date"
+    "noDue": "No due date",
+    "openMyWork": "My work ({count})"
   }
 }

@@ -1309,7 +1309,6 @@
     "emptyFiltered": "Không có việc nào ở trạng thái này.",
     "next14Days": "Hạn 14 ngày tới",
     "unreadTitle": "Thông báo chưa đọc",
-    "seeAll": "Xem tất cả",
     "myStudios": "Studio của tôi",
     "activeStudios": "Studio có việc",
     "openCount": "{count} việc mở",
@@ -2406,7 +2405,6 @@
     "awaitingReviewCount": "{count} ô đang chờ bạn duyệt.",
     "awaitingReviewNone": "Không có ô nào chờ bạn duyệt.",
     "openReviewQueue": "Mở hàng duyệt",
-    "upcoming": "Hạn sắp tới",
     "mySeries": "Series của tôi",
     "seriesLoadError": "Không tải được series của bạn",
     "noSeries": "Bạn chưa tham gia series nào ở studio này",
@@ -2415,6 +2413,7 @@
     "chapterWork": "Việc theo chương",
     "bibleWorkCount": "{count} việc Bible",
     "openSeries": "Vào series",
-    "noDue": "Chưa có hạn"
+    "noDue": "Chưa có hạn",
+    "openMyWork": "Việc của tôi ({count})"
   }
 }
