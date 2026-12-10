@@ -10,16 +10,8 @@ const ContentSkeleton: React.FC = () => (
     </div>
     <SkeletonBone className='h-20 w-full rounded-xl' />
     <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]'>
-      <div className='flex flex-col gap-3 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-5'>
-        {Array.from({ length: 6 }, (_, i) => (
-          <SkeletonBone key={i} className={i % 3 === 2 ? 'h-4 w-3/5' : 'h-4 w-full'} />
-        ))}
-      </div>
-      <div className='hidden flex-col gap-3 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-5 lg:flex'>
-        {Array.from({ length: 4 }, (_, i) => (
-          <SkeletonBone key={i} className='h-4 w-full' />
-        ))}
-      </div>
+      <SkeletonBone className='h-80 w-full rounded-xl' />
+      <SkeletonBone className='hidden h-64 w-full rounded-xl lg:block' />
     </div>
   </div>
 );
