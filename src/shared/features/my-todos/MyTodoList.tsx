@@ -7,7 +7,7 @@ import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { StageBadge, TodoDeadlineText } from './MyWorkParts';
 import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
-import { todoActionKey, todoTitle } from './myWorkBoard';
+import { groupTodosByChapterList, todoActionKey, todoTitle } from './myWorkBoard';
 import { Badge, Button, Card, EmptyState, type SurfaceTone } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 
@@ -96,26 +96,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
           </h3>
           <ul className='space-y-2'>
             {(groupByChapter
-              ? (() => {
-                  const grouped: Array<{ primary: MyTodo; extras: MyTodo[] }> = [];
-                  const byKey = new Map<string, { primary: MyTodo; extras: MyTodo[] }>();
-                  for (const item of items) {
-                    if (item.kind !== 'lot') {
-                      grouped.push({ primary: item, extras: [] });
-                      continue;
-                    }
-                    const k = `${item.workspaceId}:${item.seriesId}:${item.chapterId}:${item.role}`;
-                    const existing = byKey.get(k);
-                    if (!existing) {
-                      const entry = { primary: item, extras: [] as MyTodo[] };
-                      byKey.set(k, entry);
-                      grouped.push(entry);
-                    } else {
-                      existing.extras.push(item);
-                    }
-                  }
-                  return grouped;
-                })()
+              ? groupTodosByChapterList(items)
               : items.map((item) => ({ primary: item, extras: [] as MyTodo[] }))
             ).map(({ primary: todo, extras }) => (
               <li key={todo.key}>
@@ -231,19 +212,43 @@ const TodoRow: React.FC<TodoRowProps> = ({
               </>
             )}
             {pagesText && <span>{pagesText}</span>}
-            {extras.map((sub) => (
-              <button
-                key={sub.key}
-                type='button'
-                onClick={() => onOpen(sub)}
-                data-testid={`my-todo-open-${sub.key}`}
-                className='inline-flex items-center gap-1 rounded focus-visible:outline-2 focus-visible:outline-studio-accent cursor-pointer'
-              >
-                <span data-testid={`my-todo-${sub.key}`} className='inline-flex items-center gap-1'>
-                  <StageBadge todo={sub} />
-                </span>
-              </button>
-            ))}
+            {extras.map((sub) => {
+              const subStatusKey = sub.waitingPrevStage
+                ? 'chipWaiting'
+                : sub.bucket === 'rework'
+                  ? 'chipRework'
+                  : sub.waitingReview
+                    ? 'chipReview'
+                    : sub.isInProgress
+                      ? 'chipDoing'
+                      : 'chipStart';
+              const subToneClass = sub.waitingPrevStage
+                ? 'border-dashed border-studio-line-soft opacity-70 cursor-default'
+                : 'border-studio-line-control hover:border-studio-accent-border cursor-pointer';
+              return (
+                <button
+                  key={sub.key}
+                  type='button'
+                  disabled={Boolean(sub.waitingPrevStage)}
+                  onClick={() => {
+                    if (!sub.waitingPrevStage) onOpen(sub);
+                  }}
+                  title={t(`workspace.myTodos.action.${todoActionKey(sub)}`)}
+                  data-testid={`my-todo-open-${sub.key}`}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs focus-visible:outline-2 focus-visible:outline-studio-accent',
+                    subToneClass,
+                  )}
+                >
+                  <span data-testid={`my-todo-${sub.key}`} className='inline-flex items-center gap-1'>
+                    <StageBadge todo={sub} />
+                    <span className='pr-1 text-[11px] font-medium text-studio-ink-muted'>
+                      {t(`workspace.myWorkHub.${subStatusKey}`)}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
           {cell && todo.note && (
             <p className='text-xs text-rose-700' data-testid={`my-todo-note-${todo.key}`}>
@@ -251,15 +256,15 @@ const TodoRow: React.FC<TodoRowProps> = ({
             </p>
           )}
         </div>
-        {todo.dueDate && (
-          <div className='flex shrink-0 flex-col items-end gap-0.5'>
-            <TodoDeadlineText todo={todo} />
-            <span className='text-xs text-studio-ink-faint'>
-              {formatWorkDeadline(todo.dueDate, lang)}
-            </span>
+        <div className='ml-auto flex shrink-0 items-center gap-3'>
+          <div className='w-28 shrink-0 text-right'>
+            {todo.dueDate ? (
+              <TodoDeadlineText todo={todo} />
+            ) : (
+              <span className='text-xs text-studio-ink-subtle'>—</span>
+            )}
           </div>
-        )}
-        <div className='ml-auto flex shrink-0 items-center gap-1.5'>
+          <div className='flex shrink-0 items-center gap-1.5'>
           {hasNotes && (
             // Dòng có nhận xét của Editor luôn hiện nút xem ghi chú; brief chỉ hiện khi rê chuột/focus.
             <Button
@@ -286,6 +291,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
           >
             {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
           </Button>
+        </div>
         </div>
       </div>
       {notesOpen && hasNotes && (

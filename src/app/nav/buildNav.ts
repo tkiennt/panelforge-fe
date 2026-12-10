@@ -191,7 +191,6 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
           icon: Bell,
           label: t('navigation.nav.items.notifications'),
           href: '/notifications',
-          badge: alertCount(counts.notifications),
         },
       ],
     },

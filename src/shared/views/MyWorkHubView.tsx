@@ -22,7 +22,7 @@ import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
 import { FocusTaskCard, MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
-import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
+import { groupTodosByChapterList, pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -272,7 +272,13 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
           <Panel
             icon={ClipboardList}
             title={t('workspace.myWorkHub.todoTitle')}
-            count={loading || isError ? undefined : shown.length}
+            count={
+              loading || isError
+                ? undefined
+                : viewMode === 'list'
+                  ? groupTodosByChapterList(shown).length
+                  : shown.length
+            }
             emphasis={shown.length > 0 ? 'attention' : 'default'}
             actions={
               <SegTabs
@@ -289,13 +295,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             data-testid='my-work-list'
             aria-busy={loading || undefined}
           >
-            <p className='pb-2 text-sm text-studio-ink-muted' data-testid='my-work-scope'>
-              {t(
-                studioFilter
-                  ? 'workspace.overviewScope.myWorkStudio'
-                  : 'workspace.overviewScope.myWorkAccount',
-              )}
-            </p>
             {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
               <BlockError
                 testId='edition-tasks-error'

@@ -71,7 +71,7 @@ export const todoTitle = (
   const rawTitle = (todo.chapterTitle ?? '').trim();
   const strippedTitle = rawTitle
     .replace(
-      new RegExp(`^(?:chương|chapter|ch\\.)\\s*${todo.chapterNumber}\\s*[:.\\-–]?\\s*`, 'i'),
+      new RegExp(`^(?:chương|chuong|chapter|ch\\.)\\s*${todo.chapterNumber}\\s*[:.\\-–]?\\s*`, 'i'),
       '',
     )
     .trim();
@@ -86,4 +86,28 @@ export const todoActionKey = (todo: MyTodo): string => {
   if (todo.bucket === 'rework') return 'fix';
   if (todo.waitingReview || todo.waitingPrevStage) return 'view';
   return todo.isInProgress ? 'continue' : 'start';
+};
+
+/** Gộp các lô cùng chương của cùng người thành 1 dòng (giữ nguyên thứ tự đầu). */
+export const groupTodosByChapterList = (
+  items: readonly MyTodo[],
+): Array<{ primary: MyTodo; extras: MyTodo[] }> => {
+  const grouped: Array<{ primary: MyTodo; extras: MyTodo[] }> = [];
+  const byKey = new Map<string, { primary: MyTodo; extras: MyTodo[] }>();
+  for (const item of items) {
+    if (item.kind !== 'lot') {
+      grouped.push({ primary: item, extras: [] });
+      continue;
+    }
+    const k = `${item.workspaceId}:${item.seriesId}:${item.chapterId}:${item.role}`;
+    const existing = byKey.get(k);
+    if (!existing) {
+      const entry = { primary: item, extras: [] as MyTodo[] };
+      byKey.set(k, entry);
+      grouped.push(entry);
+    } else {
+      existing.extras.push(item);
+    }
+  }
+  return grouped;
 };

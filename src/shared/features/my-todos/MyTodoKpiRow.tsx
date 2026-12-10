@@ -39,7 +39,7 @@ export const MyTodoKpiRow: React.FC<MyTodoKpiRowProps> = ({ todos, active, onCha
             data-testid={`my-todo-kpi-${kpi}`}
             className={cn(
               'border-l-4 px-3.5 py-2 shadow-[0_2px_8px_rgba(0,0,0,0.04)]',
-              KPI_ACCENT[kpi].base,
+              counts[kpi] > 0 ? KPI_ACCENT[kpi].base : 'border-l-studio-line-soft opacity-75',
               counts[kpi] > 0 && KPI_ACCENT[kpi].active,
               selected && 'ring-2 ring-studio-accent-text',
             )}

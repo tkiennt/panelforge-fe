@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Timer } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
-import { formatWorkDeadlineTime, workStageLabel } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, formatWorkDeadlineTime, workStageLabel } from '@/shared/lib/workDisplay';
 import type { MyTodo } from '@/shared/lib/myTodos';
 import { Badge, Button, Panel, ProgressBar } from '@/shared/ui';
 import {
@@ -44,6 +44,7 @@ export const TodoDeadlineText: React.FC<{ todo: MyTodo; className?: string }> = 
   return (
     <span
       className={cn('whitespace-nowrap text-xs', tone, className)}
+      title={todo.dueDate ? formatWorkDeadline(todo.dueDate, lang) : undefined}
       data-testid={`my-todo-deadline-${todo.key}`}
     >
       {text}
@@ -111,43 +112,14 @@ export const MyWorkProgress: React.FC<{
   );
 };
 
-/** Thời gian còn lại tới hạn, cập nhật mỗi phút. */
-const useCountdown = (dueDate: string | null) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!dueDate) return;
-    const id = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(id);
-  }, [dueDate]);
-  if (!dueDate) return null;
-  const due = Date.parse(dueDate);
-  if (Number.isNaN(due)) return null;
-  const diff = due - now;
-  const mins = Math.floor(Math.abs(diff) / 60_000);
-  return {
-    late: diff < 0,
-    d: Math.floor(mins / 1440),
-    h: Math.floor((mins % 1440) / 60),
-    m: mins % 60,
-  };
-};
-
-/** Focus mode: một việc quan trọng nhất cần làm ngay kèm đếm ngược tới hạn. */
+/** Focus mode: một việc quan trọng nhất cần làm ngay, dùng cùng định dạng hạn với danh sách. */
 export const FocusTaskCard: React.FC<{ todo: MyTodo | null; loading?: boolean }> = ({
   todo,
   loading,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const countdown = useCountdown(todo?.dueDate ?? null);
   if (loading) return null;
-  const countdownText = countdown
-    ? countdown.d > 0
-      ? t('workspace.myTodos.countdown.dhm', { d: countdown.d, h: countdown.h })
-      : countdown.h > 0
-        ? t('workspace.myTodos.countdown.hm', { h: countdown.h, m: countdown.m })
-        : t('workspace.myTodos.countdown.m', { m: countdown.m })
-    : null;
   return (
     <section
       aria-label={t('workspace.myTodos.focus.title')}
@@ -178,23 +150,8 @@ export const FocusTaskCard: React.FC<{ todo: MyTodo | null; loading?: boolean }>
             )}
           </div>
           <div className='flex shrink-0 items-center gap-2.5'>
-            <div
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
-                countdown?.late
-                  ? 'border-rose-200 bg-rose-50 text-rose-800'
-                  : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted',
-              )}
-              data-testid='my-work-focus-countdown'
-            >
-              <Timer className='size-3.5 shrink-0' aria-hidden='true' />
-              <span>
-                {countdown
-                  ? countdown.late
-                    ? `${t('workspace.myTodos.focus.overdueBy')} ${countdownText}`
-                    : `${t('workspace.myTodos.focus.timeLeft')} ${countdownText}`
-                  : t('workspace.myTodos.focus.noDeadline')}
-              </span>
+            <div data-testid='my-work-focus-countdown'>
+              <TodoDeadlineText todo={todo} />
             </div>
             <Button
               size='sm'

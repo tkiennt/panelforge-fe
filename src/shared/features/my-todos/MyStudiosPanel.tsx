@@ -5,6 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { Button, Panel } from '@/shared/ui';
 import { buildStudioOverviewUrl } from '@/app/routePaths';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { describeTodoDeadline } from './myWorkBoard';
 import type { MyStudioSummary } from './mySeriesSummary';
 import { RoleCountChips } from './RoleCountChips';
 import { BlockError } from './BlockError';
@@ -28,7 +29,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
   if (!loading && !error && studios.length === 0) return null;
   return (
     <Panel
-      title={t('workspace.myWorkHub.myStudios')}
+      title={t('workspace.myWorkHub.activeStudios')}
       icon={Building2}
       count={loading || error ? undefined : studios.length}
       loading={loading}
@@ -49,13 +50,20 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                 <div className='mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-studio-ink-subtle'>
                   <RoleCountChips roles={s.roles} />
                   <span>{t('workspace.myWorkHub.openCount', { count: s.openTodos })}</span>
-                  {s.nextDueDate && (
-                    <span>
-                      {t('workspace.myWorkHub.due', {
-                        date: formatWorkDeadline(s.nextDueDate, lang),
-                      })}
-                    </span>
-                  )}
+                  {s.nextDueDate && (() => {
+                    const due = describeTodoDeadline(s.nextDueDate);
+                    return due.kind === 'overdue' ? (
+                      <span className='font-semibold text-rose-700'>
+                        {t('workspace.myWorkHub.overdue')} ({formatWorkDeadline(s.nextDueDate, lang)})
+                      </span>
+                    ) : (
+                      <span>
+                        {t('workspace.myWorkHub.due', {
+                          date: formatWorkDeadline(s.nextDueDate, lang),
+                        })}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
               <Button
