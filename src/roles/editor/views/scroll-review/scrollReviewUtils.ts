@@ -646,9 +646,7 @@ export function filterChangeRequestsForTask(
 ): ChangeRequestDto[] {
   if (!task) return [];
   return allCrs.filter((cr) => {
-    const stageTaskId = (cr as ChangeRequestDto & { stageTaskId?: string | null }).stageTaskId;
-    if (stageTaskId && stageTaskId === task.id) return true;
-    if (cr.assignmentId === task.id) return true;
+    if (cr.stageTaskId === task.id) return true;
     if (cr.pageId === pageId && cr.pipelineStageId === task.pipelineStageId) return true;
     return false;
   });

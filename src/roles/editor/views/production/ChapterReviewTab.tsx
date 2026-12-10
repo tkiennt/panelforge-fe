@@ -626,7 +626,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         t.status === 'ReworkRequired' &&
         !currentPageCrs.some((cr) => {
           const s = String(cr.status);
-          return s === 'Open' && (cr.stageTaskId === t.id || cr.assignmentId === t.id);
+          return s === 'Open' && cr.stageTaskId === t.id;
         }),
     );
   }, [currentPageTasks, currentPageCrs]);
@@ -643,7 +643,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         .map((task) => task.id),
     );
     const openCrs = currentPageCrs.filter((cr) => {
-      if (deferredArtworkTasks.has(cr.stageTaskId ?? cr.assignmentId ?? '')) return false;
+      if (deferredArtworkTasks.has(cr.stageTaskId ?? '')) return false;
       return String(cr.status) === 'Open';
     });
     return (
@@ -660,7 +660,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     );
     const openLetteringCrs = currentPageCrs.filter((cr) => {
       if (String(cr.status) !== 'Open') return false;
-      const crTaskId = cr.stageTaskId ?? cr.assignmentId ?? '';
+      const crTaskId = cr.stageTaskId ?? '';
       return cr.layer === 'Lettering' || letteringTaskIds.has(crTaskId);
     });
     const reworkLetteringWithoutCr = currentPageV3ReworkTasks.filter((task) =>

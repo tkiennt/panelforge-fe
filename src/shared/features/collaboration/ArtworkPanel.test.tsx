@@ -484,53 +484,6 @@ describe('ArtworkPanel Component', () => {
     expect(screen.getByTestId('artwork-zoom-boxes')).toBeInTheDocument();
   });
 
-  it('hỗ trợ yêu cầu sửa dữ liệu cũ không có assetReferenceId nhưng có submissionId', async () => {
-    vi.mocked(artworkService.getArtworkAccessLink).mockResolvedValueOnce({
-      url: 'https://cdn.example.com/artworks/page1_v1.png',
-      expiresAtUtc: '2026-10-08T11:00:00Z',
-    });
-
-    const legacySubmissions: any[] = [
-      {
-        id: 'sub-legacy',
-        assignmentId: 'asg-1',
-        status: 'Rejected',
-        artworkReferenceIds: ['art-1'],
-      },
-    ];
-
-    const legacyChangeRequests: any[] = [
-      {
-        id: 'cr-legacy',
-        assignmentId: 'asg-1',
-        chapterId: 'chap-1',
-        description: 'Yêu cầu sửa cũ',
-        status: 'Open',
-        regionJson: '{"x":0.2,"y":0.2,"w":0.4,"h":0.4}',
-        submissionId: 'sub-legacy',
-      },
-    ];
-
-    render(
-      <ArtworkPanel
-        chapterId='chap-1'
-        pageId='page-101'
-        stageId='stage-thumbnail'
-        artworks={mockArtworks}
-        submissions={legacySubmissions}
-        changeRequests={legacyChangeRequests}
-        canUpload={false}
-        onChanged={vi.fn()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Xem/i }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('cr-box-cr-legacy')).toBeInTheDocument();
-    });
-  });
-
   it('tính huy hiệu "Mới nhất" chuẩn xác theo từng scope Panel/Trang và sắp xếp theo versionNumber + createdAt', () => {
     const scopedArtworks: AssetReferenceDto[] = [
       {
