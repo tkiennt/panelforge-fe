@@ -205,18 +205,19 @@ describe('E05 · EditorSeriesBibleView', () => {
       { ...queueItem('minh', []), revisionId: 'another-review' },
     ]);
     renderView();
-    const summary = within(await screen.findByRole('region', { name: 'Trạng thái toàn series' }));
-    const counts = summary.getAllByRole('listitem');
-    expect(counts[0]).toHaveTextContent(/Tổng số mục\s*3/);
-    expect(counts[2]).toHaveTextContent(/Bản nháp\s*1/);
-    expect(counts[3]).toHaveTextContent(/Chờ duyệt\s*2/);
-    expect(counts[5]).toHaveTextContent(/Đã khoá Canon\s*1/);
+    await screen.findByRole('region', { name: 'Trạng thái toàn series' });
+    const count = (status: string) => screen.getByTestId(`bible-status-${status}`);
+    expect(count('total')).toHaveTextContent(/Tổng số mục\s*3/);
+    expect(count('Draft')).toHaveTextContent(/Bản nháp\s*1/);
+    expect(count('ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(count('CanonLocked')).toHaveTextContent(/Đã khoá Canon\s*1/);
+    // Thẻ chỉ còn badge việc cần làm: chờ duyệt thắng Canon đã khoá.
     const row = screen.getByRole('button', { name: /Minh Anh/ });
-    expect(row).toHaveTextContent('Đã khoá Canon');
     expect(row).toHaveTextContent('Chờ duyệt');
+    expect(row).not.toHaveTextContent('Đã khoá Canon');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'không khớp' } });
     expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
-    expect(counts[3]).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(count('ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*2/);
   });
 
   it('shows status cards first and opens review details only after choosing an entry', async () => {

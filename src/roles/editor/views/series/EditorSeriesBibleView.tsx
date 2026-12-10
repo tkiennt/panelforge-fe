@@ -1,5 +1,6 @@
 import {
   BibleOverviewStatusSummary,
+  pickActionableStatus,
   getBibleEntryOverviewStatuses,
 } from '@/shared/features/series-bible/BibleOverviewStatuses';
 import React, { useMemo, useState } from 'react';
@@ -426,18 +427,19 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
               return {
                 id: key,
                 label: t(`production.scriptBible.category.${key}`, key),
-                count: (
-                  <span className='inline-flex items-center gap-1'>
-                    <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                      {items.length}
-                    </span>
-                    {pending > 0 && (
-                      <span className='rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
-                        {pending}
+                count:
+                  items.length === 0 ? undefined : (
+                    <span className='inline-flex items-center gap-1'>
+                      <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                        {items.length}
                       </span>
-                    )}
-                  </span>
-                ),
+                      {pending > 0 && (
+                        <span className='rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
+                          {pending}
+                        </span>
+                      )}
+                    </span>
+                  ),
               };
             })}
           />
@@ -491,7 +493,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                             entry.pendingReviewRevision?.conceptImageUrl ||
                             entry.pendingReviewRevision?.referenceImageUrl
                           }
-                          statuses={entryStatuses.get(entry.id)}
+                          statuses={pickActionableStatus(entryStatuses.get(entry.id))}
                           onSelect={() => openDossier(entry)}
                         />
                       </li>
