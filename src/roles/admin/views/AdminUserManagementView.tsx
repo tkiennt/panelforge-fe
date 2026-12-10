@@ -197,23 +197,6 @@ export const AdminUserManagementView: React.FC<{
         ]}
       />
 
-      {userGrowthBars.length > 0 && (
-        <AdminCard
-          title={t('admin.users.growth.title')}
-          description={t('admin.users.growth.description', { count: totalNewUsers })}
-        >
-          <div className='min-w-0' data-testid='admin-user-growth-chart'>
-            <StatBarChart
-              ariaLabel={t('admin.users.growth.title')}
-              valueLabel={t('admin.users.growth.valueLabel')}
-              data={userGrowthBars}
-              height={140}
-              formatValue={(n) => n.toLocaleString(locale)}
-            />
-          </div>
-        </AdminCard>
-      )}
-
       <div className='flex flex-wrap items-center gap-3'>
         <div className='relative flex-1 min-w-[240px] max-w-md'>
           <Search
@@ -253,6 +236,23 @@ export const AdminUserManagementView: React.FC<{
         setInspectUser={(user) => onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter })}
         renderProjectRoles={renderProjectRoles}
       />
+
+      {userGrowthBars.length > 0 && (
+        <AdminCard
+          title={t('admin.users.growth.title')}
+          description={t('admin.users.growth.description', { count: totalNewUsers })}
+        >
+          <div className='min-w-0' data-testid='admin-user-growth-chart'>
+            <StatBarChart
+              ariaLabel={t('admin.users.growth.title')}
+              valueLabel={t('admin.users.growth.valueLabel')}
+              data={userGrowthBars}
+              height={140}
+              formatValue={(n) => n.toLocaleString(locale)}
+            />
+          </div>
+        </AdminCard>
+      )}
 
       {assigningUser && (
         <AdminAssignRoleModal
