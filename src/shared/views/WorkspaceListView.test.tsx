@@ -524,7 +524,8 @@ describe('WorkspaceListView Component', () => {
     expect(await screen.findByTestId('ws-chip-pending')).toHaveTextContent('2');
     await waitFor(() => expect(mine).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId('ws-today')).toBeNull();
-    expect(screen.getByTestId('open-my-work-hub')).toHaveTextContent('Tổng quan');
+    // The band's work tile already opens /my-work; no duplicate header button.
+    expect(screen.queryByTestId('open-my-work-hub')).toBeNull();
     expect(screen.getByTestId('ws-chip-reviews')).toHaveTextContent('1');
   });
 

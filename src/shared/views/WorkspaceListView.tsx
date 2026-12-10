@@ -621,10 +621,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         data-title={ws.name.toLowerCase()}
         className='flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-studio-hover/60'
       >
-        <div className='grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[auto_minmax(0,1fr)_13rem_auto]'>
+        <div className='grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[auto_minmax(0,1fr)_13rem_auto]'>
           <span
             aria-hidden='true'
-            className='relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-head-wash'
+            className='relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-head-wash max-sm:hidden'
           >
             {studioArt(ws, 'hero')}
           </span>
@@ -866,7 +866,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               {/* PAGE HEADER (§4.8.2 — directly on paper background, no hollow wrapper card) */}
               <PageHeader
                 icon={<Building2 className='w-5 h-5' aria-hidden='true' />}
-                eyebrow={t('workspace.shelf.hubBadge')}
                 title={t('workspace.shelf.title')}
                 description={
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
@@ -881,38 +880,23 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   </div>
                 }
                 actions={
-                  <div className='flex items-center gap-2 shrink-0'>
-                    {/* UIQ-11q: việc xuyên mọi Studio */}
-                    <button
-                      type='button'
-                      onClick={() => navigate('/my-work')}
-                      data-testid='open-my-work-hub'
-                      className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer'
-                    >
-                      {t('navigation.nav.items.myOverview')}
-                    </button>
-                    {canCreate && (
-                      <button
-                        type='button'
+                  canCreate ? (
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <Button
+                        size='sm'
+                        variant='secondary'
                         onClick={() => navigate('/workspaces/resources')}
                         data-testid='open-studio-resources'
-                        className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5'
                       >
-                        <HardDrive className='w-4 h-4' aria-hidden='true' />
-                        <span>{t('workspace.shelf.groups.manageResources')}</span>
-                      </button>
-                    )}
-                    {canCreate && (
-                      <button
-                        type='button'
-                        onClick={handleOpenCreate}
-                        className='focus-ring bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs'
-                      >
-                        <Plus className='w-4 h-4' aria-hidden='true' />
-                        <span>{t('workspace.studioHub.directory.createStudioBtn')}</span>
-                      </button>
-                    )}
-                  </div>
+                        <HardDrive className='size-4' aria-hidden='true' />
+                        {t('workspace.shelf.groups.manageResources')}
+                      </Button>
+                      <Button size='sm' variant='primary' onClick={handleOpenCreate}>
+                        <Plus className='size-4' aria-hidden='true' />
+                        {t('workspace.studioHub.directory.createStudioBtn')}
+                      </Button>
+                    </div>
+                  ) : undefined
                 }
               />
 
