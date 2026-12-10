@@ -267,11 +267,13 @@ describe('ReaderWalletView', () => {
     expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
     expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tiền vào' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền vào' }));
+    expect(screen.getByRole('tab', { name: 'Tiền vào' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toContainElement(screen.getByTestId('wallet-tx-tx-top'));
     expect(screen.queryByTestId('wallet-tx-tx-buy')).not.toBeInTheDocument();
     expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tiền ra' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền ra' }));
     expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
     expect(screen.queryByTestId('wallet-tx-tx-top')).not.toBeInTheDocument();
   });
@@ -280,6 +282,6 @@ describe('ReaderWalletView', () => {
     renderView();
     await flush();
     expect(screen.getByTestId('wallet-history-empty')).toHaveTextContent('mua gói');
-    expect(screen.queryByRole('button', { name: 'Tiền vào' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Tiền vào' })).not.toBeInTheDocument();
   });
 });
