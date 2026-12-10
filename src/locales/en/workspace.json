@@ -1789,13 +1789,18 @@
     "progress": {
       "title": "Production progress",
       "headline": "{count} chapters",
-      "boardLink": "Task board"
+      "boardLink": "Task board",
+      "tabsAria": "View progress by",
+      "tabStages": "By stage"
     },
     "band": {
       "label": "Studio work",
       "revenue": "Chapter revenue this month",
       "toDate": "to date",
-      "detailZone": "Risks and resources"
+      "detailZone": "Risks and resources",
+      "ofOpen": "{value} of {max} open tasks",
+      "ofActiveChapters": "{value} of {max} unpublished chapters",
+      "revenueTrend": "Chapter revenue, last 6 months"
     },
     "resources": {
       "title": "Studio resources",
@@ -1848,7 +1853,13 @@
       "myDeadlinesTitle": "My deadlines",
       "myDeadlinesNote": "script and grid-cell deadlines for your role in each series",
       "myDeadlinesEmpty": "You have no dated work in this studio yet.",
-      "myDeadlinesLoadError": "Could not load your deadlines."
+      "myDeadlinesLoadError": "Could not load your deadlines.",
+      "bandLabel": "Chapter deadline summary",
+      "bandOverdue": "Overdue chapters",
+      "bandDueSoon": "Due within 7 days",
+      "bandNoDue": "No due date",
+      "bandOnTrack": "On track",
+      "bandOfActive": "{value} of {max} unpublished chapters"
     },
     "members": {
       "title": "Team",
@@ -1908,7 +1919,7 @@
       "filterLate": "Has overdue tasks",
       "filterInvited": "Pending invitation",
       "workloadTargetNote": "mark = {limit} tasks",
-      "workloadAria": "{open} open tasks, {overdue} overdue, overload limit {limit}",
+      "workloadAria": "Open tasks per member",
       "decide": {
         "title": "Crew decisions",
         "note": "late first, then overloaded",
@@ -1922,7 +1933,10 @@
         "overloadDesc": "{open} open · limit {limit}",
         "overloadAction": "Review to reassign"
       },
-      "bandLabel": "Team summary"
+      "bandLabel": "Team summary",
+      "meterActive": "{value} of {max} members joined",
+      "meterOverdue": "{value} of {max} open tasks",
+      "meterOverloaded": "{value} of {max} members"
     },
     "revenue": {
       "title": "Studio revenue",

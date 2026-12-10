@@ -9,6 +9,7 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
+import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
@@ -205,6 +206,12 @@ export const StudioMembersView: React.FC = () => {
     };
   }, [members, hasProgressError, memberWorkloadMap]);
 
+  const workloadBars = members
+    .map((m) => ({ name: m.fullName, open: memberWorkloadMap.get(m.userId)?.open ?? 0 }))
+    .sort((a, b) => b.open - a.open);
+  const membersMeter = (value: number | null, max: number | null, key: string) =>
+    value !== null && max ? { value, max, label: t(key, { value, max }) } : undefined;
+
   // Lọc danh sách thành viên theo filter
   const filteredMembers = useMemo(() => {
     return members.filter((m) => {
@@ -346,6 +353,17 @@ export const StudioMembersView: React.FC = () => {
                 ? t('producer.members.pendingInvitesSub', { count: kpiData.pendingInvites })
                 : undefined,
             tone: 'brand',
+            meter:
+              kpiData.totalMembers > 0
+                ? {
+                    value: kpiData.totalMembers - kpiData.pendingInvites,
+                    max: kpiData.totalMembers,
+                    label: t('producer.members.meterActive', {
+                      value: kpiData.totalMembers - kpiData.pendingInvites,
+                      max: kpiData.totalMembers,
+                    }),
+                  }
+                : undefined,
             onActivate:
               kpiData.pendingInvites > 0 ? () => handleFilterChange('invited') : undefined,
           },
@@ -356,6 +374,15 @@ export const StudioMembersView: React.FC = () => {
             value: kpiData.totalOpen ?? '—',
             hint: hasProgressError ? t('producer.members.progressDataError') : undefined,
             tone: 'info',
+            visual: workloadBars.some((w) => w.open > 0) ? (
+              <MiniBars
+                tone='doing'
+                height={28}
+                highlightLast={false}
+                label={t('producer.members.workloadAria')}
+                data={workloadBars.map((w) => ({ value: w.open, title: `${w.name}: ${w.open}` }))}
+              />
+            ) : undefined,
             muted: kpiData.totalOpen === 0,
           },
           {
@@ -369,6 +396,11 @@ export const StudioMembersView: React.FC = () => {
                 ? t('producer.members.overduePeople', { count: kpiData.overdueCount })
                 : undefined,
             tone: 'danger',
+            meter: membersMeter(
+              kpiData.totalOverdue,
+              kpiData.totalOpen,
+              'producer.members.meterOverdue',
+            ),
             muted: kpiData.totalOverdue === 0,
             onActivate: kpiData.totalOverdue ? () => handleFilterChange('late') : undefined,
           },
@@ -381,6 +413,11 @@ export const StudioMembersView: React.FC = () => {
               ? t('producer.members.progressDataError')
               : t('producer.members.overloadedSub', '> 8 việc mở'),
             tone: 'warning',
+            meter: membersMeter(
+              kpiData.overloadedCount,
+              kpiData.totalMembers,
+              'producer.members.meterOverloaded',
+            ),
             muted: kpiData.overloadedCount === 0,
           },
         ]}

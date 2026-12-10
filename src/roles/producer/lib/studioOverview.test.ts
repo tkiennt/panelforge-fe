@@ -536,7 +536,10 @@ describe('studioOverview.ts', () => {
             { overdueAssignments: 2, overdueChangeRequests: 1 },
             { overdueAssignments: 1 },
           ],
-          workload: [{ waitingReview: 3 }, { waitingReview: 1 }],
+          workload: [
+            { waitingReview: 3, open: 6 },
+            { waitingReview: 1, open: 2 },
+          ],
         },
         undefined,
       ] as never;
@@ -553,7 +556,15 @@ describe('studioOverview.ts', () => {
           ],
           now,
         ),
-      ).toEqual({ overdueTasks: 3, overdueCr: 1, waitingReview: 4, dueSoon: 1, noDue: 1 });
+      ).toEqual({
+        overdueTasks: 3,
+        overdueCr: 1,
+        waitingReview: 4,
+        dueSoon: 1,
+        noDue: 1,
+        openTasks: 8,
+        activeChapters: 4,
+      });
     });
   });
 

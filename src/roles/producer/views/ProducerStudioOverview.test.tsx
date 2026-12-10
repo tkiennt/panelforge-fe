@@ -237,6 +237,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
       Promise.resolve((seriesId === 'ser-1' ? mockChaptersSer1 : []) as any),
     );
     renderView();
+    fireEvent.click(await screen.findByTestId('progress-tab-series'));
     const chart = await screen.findByTestId('studio-chapters-chart');
     await waitFor(() => expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument());
     expect(within(chart).getByText('Đang sản xuất')).toBeInTheDocument();
@@ -246,6 +247,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
   it('biểu đồ chương theo bộ truyện theo bộ lọc bộ truyện của trang', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChaptersSer1 as any);
     renderView();
+    fireEvent.click(await screen.findByTestId('progress-tab-series'));
     const chart = await screen.findByTestId('studio-chapters-chart');
     await waitFor(() => expect(within(chart).getByText(/^Robot/)).toBeInTheDocument());
     fireEvent.change(document.getElementById('series-search') as HTMLInputElement, {
