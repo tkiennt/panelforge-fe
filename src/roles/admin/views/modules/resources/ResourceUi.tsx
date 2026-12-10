@@ -24,33 +24,35 @@ export const UsageBar: React.FC<{
   const pct = meter.percentUsed ?? 0;
   const tone = pct >= 100 ? 'danger' : pct >= warningPercent ? 'warning' : 'success';
   return (
-    <div className='min-w-[140px]'>
-      <div className='flex items-baseline justify-between gap-2 text-sm tabular-nums'>
-        <span className='font-medium'>{formatAmount(type, meter.used, locale)}</span>
-        <span className='text-admin-muted text-xs'>
-          {meter.isUnlimited
-            ? t('admin.resources.unlimited')
-            : `/ ${formatAmount(type, meter.quota, locale)}`}
-        </span>
-      </div>
-      {!meter.isUnlimited && (
-        <>
-          <ProgressBar
-            value={Math.round(pct)}
-            max={100}
-            tone={tone}
-            label={label}
-            className='mt-1 w-full h-1.5 bg-admin-hover'
-          />
-          <div
+    <div className='min-w-[148px]'>
+      <div className='flex items-baseline justify-between gap-2 text-xs tabular-nums'>
+        <div className='min-w-0 truncate'>
+          <span className='text-sm font-semibold text-admin-ink-strong'>
+            {formatAmount(type, meter.used, locale)}
+          </span>{' '}
+          <span className='text-admin-muted'>
+            / {meter.isUnlimited ? t('admin.resources.unlimited') : formatAmount(type, meter.quota, locale)}
+          </span>
+        </div>
+        {!meter.isUnlimited && (
+          <span
             className={cn(
-              'mt-0.5 text-xs text-right tabular-nums',
-              pct >= 100 ? 'text-red-700 font-medium' : 'text-admin-muted',
+              'shrink-0 font-medium',
+              pct >= 100 ? 'text-red-700' : 'text-admin-muted',
             )}
           >
             {pct.toLocaleString(locale, { maximumFractionDigits: 1 })}%
-          </div>
-        </>
+          </span>
+        )}
+      </div>
+      {!meter.isUnlimited && (
+        <ProgressBar
+          value={Math.round(pct)}
+          max={100}
+          tone={tone}
+          label={label}
+          className='mt-1.5 w-full h-1.5 bg-admin-hover'
+        />
       )}
     </div>
   );
