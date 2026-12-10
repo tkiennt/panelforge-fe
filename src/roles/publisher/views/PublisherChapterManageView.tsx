@@ -471,7 +471,7 @@ const EditionsSection: React.FC<{
                 {statusInfo.label}
               </Badge>
             </div>
-            <div className='flex items-center gap-2 text-[#7C2D12] dark:text-studio-accent-text font-mono text-xs'>
+            <div className='flex items-center gap-2 text-studio-accent-text dark:text-studio-accent-text text-xs'>
               <span>{uiLang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}</span>
               <span>·</span>
               <span>{priceInfo.label}</span>

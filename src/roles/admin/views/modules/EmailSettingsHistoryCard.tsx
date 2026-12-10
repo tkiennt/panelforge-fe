@@ -36,10 +36,11 @@ export const EmailSettingsHistoryCard: React.FC<{
     onError: (err: Error) => onError(err.message),
   });
 
+  // Chưa từng lưu cấu hình thì không có gì để khôi phục: ẩn hẳn thẻ thay vì để một thẻ rỗng giữa SMTP và Mẫu email.
+  if (!isLoading && !isError && !data?.length) return null;
+
   return (
-    <AdminCard
-      title={t('admin.emailSettings.history.title')}
-    >
+    <AdminCard title={t('admin.emailSettings.history.title')}>
       {isLoading ? (
         <p className='text-sm text-admin-muted'>{t('admin.emailSettings.history.loading')}</p>
       ) : isError ? (

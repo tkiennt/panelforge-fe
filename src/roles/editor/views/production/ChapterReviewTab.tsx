@@ -1198,10 +1198,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             <Badge tone='neutral' size='sm'>
               {t('production.review.legacyVersion', 'Phân công cũ')}
             </Badge>
-          ) : (
+          ) : currentPageStatus.status === 'review' ? (
             <span
               className={cn(
-                'px-2 py-0.5 rounded-full text-xs font-medium border',
+                'whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium border',
                 currentToken.chip,
               )}
             >
@@ -1209,7 +1209,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 ? t('production.review.gate1ReviewLabel', 'Chờ duyệt bố cục')
                 : t(currentToken.labelKey, currentToken.defaultLabel)}
             </span>
-          )}
+          ) : null}
 
           {currentPageAiFlags.hasAiInFinal && (
             <Badge
@@ -1337,19 +1337,28 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                         aria-hidden='true'
                       />
                     )}
-                    <Badge
+                    <span
                       aria-current={isActive ? 'step' : undefined}
-                      size='sm'
-                      tone={isDone ? 'success' : isActive ? 'brand' : 'neutral'}
+                      className={cn(
+                        'inline-flex items-center gap-1',
+                        isDone
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : isActive
+                            ? 'text-studio-accent-text'
+                            : 'font-medium text-studio-ink-faint dark:text-stone-500',
+                      )}
                     >
                       {isDone && <Check className='size-3.5' aria-hidden='true' />}
                       {t(`production.review.gate.${gate}`)}
-                    </Badge>
+                    </span>
                   </li>
                 );
               })}
             </ol>
-            <p className='text-xs text-studio-ink-muted dark:text-stone-400'>{gateDesc}</p>
+            {/* Khi trang chưa nộp hoặc đã duyệt xong, khung bên phải đã ghi đúng câu này. */}
+            {gateState !== 'done' && gateState !== 'notSubmitted' && (
+              <p className='text-xs text-studio-ink-muted dark:text-stone-400'>{gateDesc}</p>
+            )}
           </div>
         )}
 
