@@ -75,12 +75,21 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
   const dayFormat = new Intl.DateTimeFormat(lang, { weekday: 'narrow' });
   const weekdays = Array.from({ length: 7 }, (_, i) => dayFormat.format(new Date(2024, 0, 1 + i)));
   const fullDate = new Intl.DateTimeFormat(lang, { dateStyle: 'full' });
+  const soonLimit = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+  const soonKey = localDayKey(soonLimit);
+  // Đỏ: đã qua hạn · Vàng: từ hôm nay tới 7 ngày tới · Xanh: còn xa.
+  const dayTone = (key: string) => (key < todayKey ? 'overdue' : key <= soonKey ? 'soon' : 'later');
+  const DOT: Record<'overdue' | 'soon' | 'later', string> = {
+    overdue: 'bg-rose-500',
+    soon: 'bg-amber-400',
+    later: 'bg-blue-500',
+  };
   const shiftMonth = (delta: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
 
   return (
     <Panel
-      title={t('workspace.myWorkHub.dueTitle')}
+      title={t('workspace.myWorkHub.calendar.title')}
       icon={CalendarClock}
       data-testid='my-due-summary'
     >
@@ -124,7 +133,7 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
           const key = localDayKey(day);
           const count = byDay.get(key) ?? 0;
           const isToday = key === todayKey;
-          const isPast = key < todayKey;
+          const tone = dayTone(key);
           const active = selectedDay === key;
           return (
             <button
@@ -144,31 +153,35 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
                 'focus-ring relative flex h-9 flex-col items-center justify-center rounded-md text-xs tabular-nums',
                 'cursor-pointer disabled:cursor-default',
                 active
-                  ? 'bg-studio-accent text-white'
+                  ? 'bg-studio-accent-soft font-semibold text-studio-ink ring-1 ring-inset ring-studio-accent'
                   : count > 0
-                    ? isPast
-                      ? 'bg-rose-50 font-semibold text-rose-700 hover:bg-rose-100'
-                      : 'bg-studio-accent-soft font-semibold text-studio-ink hover:bg-orange-100'
+                    ? 'font-semibold text-studio-ink hover:bg-studio-hover'
                     : 'text-studio-ink-subtle',
                 isToday && !active && 'ring-1 ring-inset ring-studio-accent',
               )}
             >
               <span>{day.getDate()}</span>
               {count > 0 && (
-                <span
-                  className={cn(
-                    'text-xs font-bold leading-none',
-                    active ? 'text-white' : isPast ? 'text-rose-600' : 'text-accent-dark',
-                  )}
-                  aria-hidden='true'
-                >
-                  {count}
+                <span className='mt-0.5 flex gap-0.5' aria-hidden='true' data-tone={tone}>
+                  {Array.from({ length: Math.min(count, 3) }, (_, n) => (
+                    <span key={n} className={cn('size-1.5 rounded-full', DOT[tone])} />
+                  ))}
                 </span>
               )}
             </button>
           );
         })}
       </div>
+      <ul className='mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
+        {(['overdue', 'soon', 'later'] as const).map((tone) => (
+          <li key={tone} className='inline-flex items-center gap-1.5'>
+            <span className={cn('size-2 rounded-full', DOT[tone])} aria-hidden='true' />
+            {tone === 'overdue'
+              ? t('workspace.myTodos.group.overdue')
+              : t(`workspace.myWorkHub.calendar.${tone}`)}
+          </li>
+        ))}
+      </ul>
       <div className='mt-3 flex flex-wrap gap-1.5 border-t border-studio-line-soft pt-2.5'>
         {(['overdue', 'none'] as const).map((group) => {
           const count = groupCounts.get(group) ?? 0;

@@ -506,12 +506,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     }
     return new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
   }, [workspaces]);
-  // Banner: studio vừa vào; chưa có thì studio đang có việc chờ (khi có từ 2 studio)
-  const heroWorkspace =
-    recent ??
-    (workspaces.length > 1 && featuredWorkspaceId
-      ? (workspaces.find((w) => w.id === featuredWorkspaceId) ?? null)
-      : null);
 
   // Bìa studio: ảnh bìa riêng > dải bìa series (như kệ truyện bên Reader) > poster monogram theo tông riêng
   const studioArt = (ws: WorkspaceDto, size: 'tile' | 'hero' = 'tile') => {
@@ -843,11 +837,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   };
 
   // Dải truy cập nhanh gọn nhẹ (thay banner tối màu lớn để nhường chỗ cho danh sách studio & việc cần làm)
-  const studioHero = (ws: WorkspaceDto, isRecent: boolean) => {
+  // Việc chờ đã hiện ngay trên thẻ studio, nên thanh này chỉ dành cho studio vừa vào.
+  const studioHero = (ws: WorkspaceDto) => {
     const isEditor = String(ws.currentUserRole || '').toUpperCase() === 'EDITOR';
-    const eyebrow = isRecent
-      ? t('workspace.shelf.hero.eyebrow')
-      : t('workspace.shelf.hero.pendingEyebrow');
+    const eyebrow = t('workspace.shelf.hero.eyebrow');
     return (
       <section
         aria-label={eyebrow}
@@ -860,11 +853,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           <div className='min-w-0 flex-1'>
             <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
               <span className='inline-flex items-center gap-1 font-semibold text-orange-700'>
-                {isRecent ? (
-                  <Clock className='w-3.5 h-3.5' aria-hidden='true' />
-                ) : (
-                  <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
-                )}
+                <Clock className='w-3.5 h-3.5' aria-hidden='true' />
                 {eyebrow}
               </span>
               <span>·</span>
@@ -907,7 +896,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             onClick={() => onSelectWorkspace(ws)}
             className='focus-ring inline-flex items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-orange-700 cursor-pointer'
           >
-            {isRecent ? t('workspace.shelf.continue') : t('workspace.shelf.hero.openStudio')}
+            {t('workspace.shelf.continue')}
             <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
           </button>
         </div>
@@ -1374,7 +1363,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               )}
 
               {/* Banner studio gần nhất (thay dải "Truy cập gần đây") */}
-              {heroWorkspace && studioHero(heroWorkspace, heroWorkspace === recent)}
+              {recent && studioHero(recent)}
 
               <div>
                 <div className='flex min-w-0 flex-col gap-6'>

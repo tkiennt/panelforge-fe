@@ -145,9 +145,7 @@
     },
     "hero": {
       "eyebrow": "Pick up where you left off",
-      "noDescription": "This studio has no description yet. Open it to see its series and team work.",
-      "openStudio": "Open studio",
-      "pendingEyebrow": "Studio with work waiting for you"
+      "noDescription": "This studio has no description yet. Open it to see its series and team work."
     },
     "createdOn": "Created {date}",
     "waitingBadge": "{count} waiting",
@@ -1319,12 +1317,14 @@
     "studiosLoadError": "Could not load your studios",
     "descriptionStudio": "Your work at {name}, by deadline.",
     "byStudio": "By studio",
-    "dueTitle": "Deadlines",
     "enterStudioNamed": "Open studio {name}",
     "calendar": {
       "prev": "Previous month",
       "next": "Next month",
-      "dayCount": "{count} tasks due"
+      "dayCount": "{count} tasks due",
+      "title": "Calendar",
+      "soon": "Within 7 days",
+      "later": "Later"
     }
   },
   "contributorSeries": {
