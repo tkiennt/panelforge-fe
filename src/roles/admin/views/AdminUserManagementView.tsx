@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, Search, Shield, ShieldCheck, RefreshCw, UserPlus, Users } from 'lucide-react';
+import { Building2, Search, ShieldCheck, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { adminService, AdminUserItem } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -27,7 +27,6 @@ export type UserFilters = {
   page: number;
   searchQuery: string;
   selectedRoleFilter: string;
-  filter2faOnly: boolean;
 };
 export const AdminUserManagementView: React.FC<{
   initial?: UserFilters;
@@ -49,7 +48,6 @@ export const AdminUserManagementView: React.FC<{
   const [selectedRoleFilter, setSelectedRoleFilter] = useState(
     initial?.selectedRoleFilter ?? 'ALL',
   );
-  const [filter2faOnly, setFilter2faOnly] = useState(initial?.filter2faOnly ?? false);
 
   const [assigningUser, setAssigningUser] = useState<AdminUserItem | null>(null);
   const [creatingUser, setCreatingUser] = useState(false);
@@ -118,12 +116,11 @@ export const AdminUserManagementView: React.FC<{
         matchesRole = user.role.toLowerCase() === 'user' && !producer;
       else matchesRole = user.role.toLowerCase() === selectedRoleFilter.toLowerCase();
 
-      const matches2fa = !filter2faOnly || user.twoFactorEnabled;
-      return matchesQuery && matchesRole && matches2fa;
+      return matchesQuery && matchesRole;
     });
-  }, [users, searchQuery, selectedRoleFilter, filter2faOnly]);
+  }, [users, searchQuery, selectedRoleFilter]);
 
-  const isFiltered = searchQuery.trim() !== '' || selectedRoleFilter !== 'ALL' || filter2faOnly;
+  const isFiltered = searchQuery.trim() !== '' || selectedRoleFilter !== 'ALL';
 
   const renderProjectRoles = (user: AdminUserItem) => {
     if (user.currentPlanName) {
@@ -205,16 +202,6 @@ export const AdminUserManagementView: React.FC<{
           onChange={(id) => setSelectedRoleFilter(id as typeof selectedRoleFilter)}
           items={roleFilters.map((r) => ({ id: r.value, label: r.label }))}
         />
-        <label className='inline-flex items-center gap-2 whitespace-nowrap min-h-11 px-3 rounded-xl border border-admin-line bg-admin-card text-sm text-admin-ink cursor-pointer select-none'>
-          <input
-            type='checkbox'
-            checked={filter2faOnly}
-            onChange={(e) => setFilter2faOnly(e.target.checked)}
-            className='w-4 h-4 accent-[#F97316]'
-          />
-          <Shield className='w-4 h-4 text-admin-muted' aria-hidden />
-          {t('admin.users.filter2faOnly')}
-        </label>
       </div>
 
       <AdminUserTable
@@ -230,7 +217,7 @@ export const AdminUserManagementView: React.FC<{
         setAssigningUser={setAssigningUser}
         setSelectedNewRoles={setSelectedNewRoles}
         setInspectUser={(user) =>
-          onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter, filter2faOnly })
+          onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter })
         }
         renderProjectRoles={renderProjectRoles}
       />
