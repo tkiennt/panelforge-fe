@@ -73,6 +73,20 @@ export function useLettererDeskFrame(
       .filter((ch) => ids.has(ch.id))
       .sort((a, b) => a.chapterNumber - b.chapterNumber);
   }, [lotsQuery.data, myEditions, chapters, seriesId]);
+  /** Hạn gần nhất của các lô chữ còn mở trong chương đang mở (hiện ở header như bàn vẽ). */
+  const chapterDueDate = useMemo(() => {
+    const dates = (lotsQuery.data ?? [])
+      .filter(
+        (lot) =>
+          lot.chapterId === chapterId &&
+          lot.status === 'Active' &&
+          isLettererLot(lot) &&
+          Boolean(lot.dueDate),
+      )
+      .map((lot) => lot.dueDate as string)
+      .sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+    return dates[0] ?? null;
+  }, [lotsQuery.data, chapterId]);
   const chapterEditionsQuery = useOpenedLettererEditions(chapterId);
 
   const frameQueries = [seriesQuery, chaptersQuery, lotsQuery, editionsQuery, chapterEditionsQuery];
@@ -85,6 +99,7 @@ export function useLettererDeskFrame(
     seriesTitle: series?.title ?? '',
     chapter: chapters.find((ch) => ch.id === chapterId) ?? null,
     myChapters,
+    chapterDueDate,
     chapterEditions: chapterEditionsQuery.data ?? [],
     isFrameLoading: frameQueries.some((q) => q.isLoading),
     frameError: frameQueries.find((q) => q.isError)?.error ?? null,

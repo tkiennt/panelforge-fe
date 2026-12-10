@@ -679,6 +679,7 @@ function LettererLetterMode({
       <LettererDeskShell
         onExit={() => navigate(productionUrl(chapterId, page?.pageNumber))}
         seriesTitle={data.seriesTitle}
+        dueDate={data.chapterDueDate}
         chapters={data.myChapters}
         chapterId={chapterId}
         onSelectChapter={selectChapter}

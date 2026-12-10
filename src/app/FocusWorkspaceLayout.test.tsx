@@ -164,6 +164,9 @@ describe('FocusWorkspaceLayout Component', () => {
     );
     expect(screen.getByTestId('letterer-desk-content')).toBeInTheDocument();
     expect(screen.queryByTestId('focus-studio-header')).not.toBeInTheDocument();
+    // Cùng khung với bàn vẽ: sidebar app thu gọn, có dòng báo khi màn hẹp.
+    expect(screen.getByTestId('app-shell-sidebar')).toHaveAttribute('data-collapsed', 'true');
+    expect(screen.getByTestId('focus-desk-narrow-notice')).toHaveClass('md:hidden');
   });
 
   it('reuses and updates the persisted sidebar theme in focus routes', () => {
@@ -305,6 +308,28 @@ describe('FocusStudioHeaderBar stage stepper', () => {
     expect(pencil).toHaveAttribute('data-stage-state', 'awaiting-approval');
     expect(pencil).toHaveTextContent('chờ duyệt');
     expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute('data-stage-state', 'current');
+  });
+
+  it('marks the deadline meta as overdue when the desk says so', () => {
+    render(
+      <MemoryRouter>
+        <FocusStudioHeaderBar
+          pathname='/workspaces/ws-1/series/ser-1/artist/desk'
+          userRole='ARTIST'
+          workspaceId='ws-1'
+          seriesId='ser-1'
+          headerConfig={{
+            chapters: [{ id: 'ch-7', chapterNumber: 7 }],
+            currentChapterId: 'ch-7',
+            chapterMeta: 'Hạn 09/12/2026',
+            isChapterMetaOverdue: true,
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const meta = screen.getByTestId('focus-chapter-meta');
+    expect(meta).toHaveAttribute('data-overdue', 'true');
+    expect(meta).toHaveClass('text-rose-700');
   });
 
   it('keeps an earlier stage completed when no approval info is given', () => {

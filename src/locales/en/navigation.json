@@ -220,6 +220,7 @@
     "breadcrumbAria": "Series and chapter navigation",
     "backToChapter": "‹ Ch.{number}",
     "backToChapterTooltip": "Back to chapter {number} · {title}",
+    "narrowScreenNotice": "The desk needs a screen at least 768 px wide. On a phone you can only look around; open it on a computer to work.",
     "openSeriesTooltip": "Open series page: {title}",
     "selectChapterAria": "Select chapter",
     "stageProgressAria": "Stage progress",

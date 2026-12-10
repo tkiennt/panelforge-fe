@@ -299,7 +299,9 @@ describe('LettererDeskView', () => {
 
       expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
       expect(await screen.findByTestId('letterer-dialogue-tools')).toBeInTheDocument();
-      expect(await screen.findByRole('option', { name: /Ch\.1 · Khởi đầu/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('option', { name: /Chương 1: Khởi đầu/i }),
+      ).toBeInTheDocument();
       await waitFor(() => {
         expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent('Trang 2');
       });
@@ -309,7 +311,8 @@ describe('LettererDeskView', () => {
       fireEvent.click(guidesToggle);
       expect(guidesToggle).toHaveAttribute('aria-pressed', 'false');
       expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
+      // Nút quay về cùng kiểu header bàn viết / bàn vẽ: "‹ Ch.N" về Khung chương.
+      fireEvent.click(screen.getByTestId('letterer-desk-exit'));
       expect(await screen.findByTestId('production-target')).toHaveTextContent(
         `chapter=chap-1&tab=${tab}&page=2`,
       );
