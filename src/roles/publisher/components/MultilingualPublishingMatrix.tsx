@@ -331,9 +331,9 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
               aria-label={t('matrix.openEdition')}
               title={t('matrix.openEdition')}
-              className='rounded-md p-1 text-studio-ink-subtle hover:text-studio-accent-text hover:bg-studio-hover'
+              className='focus-ring cursor-pointer rounded-md p-1 text-studio-ink-subtle hover:text-studio-accent-text hover:bg-studio-hover'
             >
-              <ChevronRight className='w-4 h-4' />
+              <ChevronRight className='w-4 h-4' aria-hidden='true' />
             </button>
           </div>
         </div>
