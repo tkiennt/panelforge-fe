@@ -143,7 +143,10 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
           );
           const cellClass = cn(
             'flex items-start gap-3 px-5 py-4',
-            tinted && ['rounded-xl border transition-colors', TINT_CELL[item.tone ?? 'default']],
+            tinted && [
+              'rounded-xl border transition-colors max-sm:gap-2 max-sm:px-3 max-sm:py-3',
+              TINT_CELL[item.tone ?? 'default'],
+            ],
             item.muted && !isSelected && !tinted && 'opacity-60',
           );
           if (!interactive && item.onActivate) {

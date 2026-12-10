@@ -324,7 +324,7 @@ export const StudioRevenueView: React.FC = () => {
       <PageHeader
         title={t('producer.revenue.title', 'Doanh thu studio')}
         actions={
-          <div className='flex items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2'>
             <Button
               size='sm'
               onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/readers'))}
