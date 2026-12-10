@@ -1,9 +1,9 @@
 {
   "overviewScope": {
     "desk": "Source chapters in the loaded results, up to {count} results, with the current filters applied.",
-    "studio": "Source chapters awaiting release in this studio. Up to {count} chapters are shown.",
-    "series": "Source chapters in this series handed off for release. Up to {count} chapters are shown.",
-    "seriesTotals": "This series · {chapters} handed-off chapters · {languages} release languages shown"
+    "studio": "Showing the first {count} chapters.",
+    "series": "Showing the first {count} chapters.",
+    "seriesTotals": "{chapters} handed-off chapters · {languages} release languages"
   },
   "gate": {
     "title": "Publishing Gate",
@@ -74,6 +74,13 @@
     "publishSchedule": "Publish / Schedule"
   },
   "detail": {
+    "tabChapters": "Chapter List ({count})",
+    "tabPricing": "Pricing Matrix",
+    "tabEditions": "Language Editions",
+    "tabMatrix": "Publishing Matrix",
+    "workspaceTabs": "Publishing workspace",
+    "performance": "Performance & Analytics",
+    "sourceLanguage": "Source language",
     "releaseQueueTitle": "Chapters awaiting release",
     "releaseQueueChapter": "Chapter {number} · {title}",
     "backToSeries": "Series Catalog",
@@ -195,6 +202,7 @@
     "publishedLabel": "Published"
   },
   "catalog": {
+    "openSeries": "Open series",
     "openReleaseQueue": "Open release queue",
     "openEditionPricing": "Open editions and pricing",
     "loadErrorTitle": "Unable to load series catalog",

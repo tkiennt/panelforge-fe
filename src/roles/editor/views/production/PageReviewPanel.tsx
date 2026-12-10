@@ -512,31 +512,6 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
   return (
     <div className='bg-studio-paper-pure dark:bg-stone-900 border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
-      {/* Tiêu đề & Số phiếu đang mở */}
-      <div className='flex items-center justify-between pb-2.5 border-b border-studio-line-soft dark:border-stone-800'>
-        <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
-          <span>{t('production.review.changeRequestsTitle', 'Yêu cầu sửa')}</span>
-          {isReviewDataLoading ? (
-            <small className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400'>
-              · {t('production.loading', 'Đang tải...')}
-            </small>
-          ) : isReviewDataError ? (
-            <small className='text-xs font-normal text-rose-500 dark:text-rose-400'>
-              · {t('production.error', 'Lỗi')}
-            </small>
-          ) : isV2Chapter ? null : (
-            <small className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400'>
-              ·{' '}
-              {t(
-                'production.review.openCount',
-                { count: totalPageOpenCount },
-                `${totalPageOpenCount} đang mở`,
-              )}
-            </small>
-          )}
-        </h3>
-      </div>
-
       {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
       {displayedBackendError && (
         <div
@@ -684,6 +659,98 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           {noSubmissionNotice}
         </p>
       )}
+
+      {/* Quyết định duyệt đặt trước form yêu cầu sửa: việc chính của Editor ở trang này */}
+      {canReview && !isV2Chapter && hasSubmission && (
+        <div
+          className='space-y-1.5 pb-3 border-b border-studio-line-soft dark:border-stone-800'
+          data-testid='approve-section'
+        >
+          {approvableStagesText && !approvalBlockReason && (
+            <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+              {t(
+                'production.review.approvingStages',
+                { stages: approvableStagesText },
+                `Công đoạn sẽ duyệt: ${approvableStagesText}`,
+              )}
+            </p>
+          )}
+          {canApproveLettering && onApproveLettering && (
+            <div className='space-y-1'>
+              <button
+                type='button'
+                data-testid='approve-lettering-btn'
+                disabled={Boolean(letteringApprovalBlockReason) || isSubmitting}
+                onClick={onApproveLettering}
+                className={cn(
+                  'w-full py-2 px-3 rounded-lg text-xs font-bold border transition-colors',
+                  Boolean(letteringApprovalBlockReason) || isSubmitting
+                    ? 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-900 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
+                    : 'border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer',
+                )}
+              >
+                {t('production.review.approveLettering', 'Duyệt bóng thoại riêng')}
+              </button>
+              {letteringApprovalBlockText && (
+                <p
+                  className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'
+                  data-testid='lettering-approval-block-reason'
+                >
+                  {letteringApprovalBlockText}
+                </p>
+              )}
+            </div>
+          )}
+          <button
+            type='button'
+            disabled={Boolean(approvalBlockReason) || isSubmitting}
+            onClick={onApprove}
+            className={cn(
+              'w-full py-2.5 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
+              Boolean(approvalBlockReason) || isSubmitting
+                ? 'bg-studio-track dark:bg-stone-800 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
+                : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer',
+            )}
+          >
+            {isGate1Review
+              ? t('production.review.approveLayout', 'Duyệt bố cục · mở Đi nét')
+              : t('production.review.approvePage', 'Duyệt trang')}
+          </button>
+          {approvalBlockText && (
+            <p
+              className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-1 italic'
+              data-testid='approval-block-reason'
+            >
+              {approvalBlockText}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Tiêu đề & Số phiếu đang mở */}
+      <div className='flex items-center justify-between'>
+        <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
+          <span>{t('production.review.changeRequestsTitle', 'Yêu cầu sửa')}</span>
+          {isReviewDataLoading ? (
+            <small className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400'>
+              · {t('production.loading', 'Đang tải...')}
+            </small>
+          ) : isReviewDataError ? (
+            <small className='text-xs font-normal text-rose-500 dark:text-rose-400'>
+              · {t('production.error', 'Lỗi')}
+            </small>
+          ) : isV2Chapter ? null : (
+            <small className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400'>
+              ·{' '}
+              {t(
+                'production.review.openCount',
+                { count: totalPageOpenCount },
+                `${totalPageOpenCount} đang mở`,
+              )}
+            </small>
+          )}
+        </h3>
+      </div>
 
       {canReview && !isV2Chapter && hasSubmission && (
         <>
@@ -1436,73 +1503,6 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           </div>
         </details>
       </div>
-
-      {/* 7. Khối Duyệt trang (chỉ hiện khi canReview, có bài nộp và không phải V2) */}
-      {canReview && !isV2Chapter && hasSubmission && (
-        <div
-          className='space-y-1.5 pt-2 border-t border-studio-line-soft dark:border-stone-800'
-          data-testid='approve-section'
-        >
-          {approvableStagesText && !approvalBlockReason && (
-            <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-              {t(
-                'production.review.approvingStages',
-                { stages: approvableStagesText },
-                `Công đoạn sẽ duyệt: ${approvableStagesText}`,
-              )}
-            </p>
-          )}
-          {canApproveLettering && onApproveLettering && (
-            <div className='space-y-1'>
-              <button
-                type='button'
-                data-testid='approve-lettering-btn'
-                disabled={Boolean(letteringApprovalBlockReason) || isSubmitting}
-                onClick={onApproveLettering}
-                className={cn(
-                  'w-full py-2 px-3 rounded-lg text-xs font-bold border transition-colors',
-                  Boolean(letteringApprovalBlockReason) || isSubmitting
-                    ? 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-900 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
-                    : 'border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer',
-                )}
-              >
-                {t('production.review.approveLettering', 'Duyệt bóng thoại riêng')}
-              </button>
-              {letteringApprovalBlockText && (
-                <p
-                  className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'
-                  data-testid='lettering-approval-block-reason'
-                >
-                  {letteringApprovalBlockText}
-                </p>
-              )}
-            </div>
-          )}
-          <button
-            type='button'
-            disabled={Boolean(approvalBlockReason) || isSubmitting}
-            onClick={onApprove}
-            className={cn(
-              'w-full py-2.5 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
-              Boolean(approvalBlockReason) || isSubmitting
-                ? 'bg-studio-track dark:bg-stone-800 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
-                : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer',
-            )}
-          >
-            {isGate1Review
-              ? t('production.review.approveLayout', 'Duyệt bố cục · mở Đi nét')
-              : t('production.review.approvePage', 'Duyệt trang')}
-          </button>
-          {approvalBlockText && (
-            <p
-              className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-1 italic'
-              data-testid='approval-block-reason'
-            >
-              {approvalBlockText}
-            </p>
-          )}
-        </div>
-      )}
 
       {/* Dòng trạng thái E10: chỉ hiện khi ở chế độ xem lại (không được duyệt) */}
       {!canReview && !isV2Chapter && (

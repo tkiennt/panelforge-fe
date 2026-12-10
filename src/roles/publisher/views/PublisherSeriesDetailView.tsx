@@ -270,9 +270,11 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         emphasis={approvedCount > 0 ? 'attention' : 'default'}
         data-testid='publisher-series-release-queue'
       >
-        <p className='pb-2 text-sm text-studio-ink-muted'>
-          {t('overviewScope.series', { count: RELEASE_PREVIEW_SIZE })}
-        </p>
+        {approvedCount > RELEASE_PREVIEW_SIZE && (
+          <p className='pb-2 text-xs text-studio-ink-muted'>
+            {t('overviewScope.series', { count: RELEASE_PREVIEW_SIZE })}
+          </p>
+        )}
         {approvedCount > 0 ? (
           <ul className='divide-y divide-studio-line-soft'>
             {pendingReleaseChapters.slice(0, RELEASE_PREVIEW_SIZE).map((chapter) => (
@@ -345,12 +347,6 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               </div>
 
               <div className='flex items-center gap-1.5'>
-                <Badge tone='success' size='sm' dot>
-                  {detail.status === 'Ongoing'
-                    ? t('publisher.detail.ongoing', 'Đang sản xuất')
-                    : detail.status}
-                </Badge>
-
                 <Badge tone='warning' size='sm'>
                   {detail.ageRating || t('detail.ageAll', 'Mọi lứa tuổi')}
                 </Badge>
@@ -360,7 +356,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
             {/* Hàng nút công cụ dành cho Publisher + Thông tin đa ngôn ngữ */}
             <div className='flex items-center gap-2.5 flex-wrap pt-1'>
               <span className='px-3 py-1.5 rounded-xl bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-semibold'>
-                {lang === 'en' ? 'Source language' : 'Ngôn ngữ gốc'}:{' '}
+                {t('detail.sourceLanguage')}:{' '}
                 <strong>{formatContentLanguageName(originalLanguage, lang)}</strong>
               </span>
               <span className='text-sm text-studio-ink-muted' data-testid='overview-kpi-scope'>
@@ -381,7 +377,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                 onClick={() => navigate(publisherPaths.seriesRevenue(workspaceId, seriesId))}
                 leadingIcon={<Layers />}
               >
-                {lang === 'en' ? 'Performance & Analytics' : 'Hiệu quả phát hành'}
+                {t('detail.performance')}
               </Button>
             </div>
 
@@ -424,26 +420,26 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         {/* Primary Series Publishing Workspace Tabs */}
         <div className='flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E2D7] pb-3.5'>
           <Tabs
-            aria-label={lang === 'en' ? 'Publishing workspace' : 'Khu xuất bản'}
+            aria-label={t('detail.workspaceTabs')}
             className='border-b-0'
             value={workspaceTab}
             onChange={(id) => setWorkspaceTab(id as typeof workspaceTab)}
             items={[
               {
                 id: 'matrix' as const,
-                label: lang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản',
+                label: t('detail.tabMatrix'),
               },
               {
                 id: 'editions' as const,
-                label: lang === 'en' ? 'Language Editions' : 'Ấn bản ngôn ngữ',
+                label: t('detail.tabEditions'),
               },
               {
                 id: 'pricing' as const,
-                label: lang === 'en' ? 'Pricing Matrix' : 'Ma trận giá bán',
+                label: t('detail.tabPricing'),
               },
               {
                 id: 'chapters' as const,
-                label: `${lang === 'en' ? 'Chapter List' : 'Danh sách chương'} (${handedOffChapters.length})`,
+                label: t('detail.tabChapters', { count: handedOffChapters.length }),
               },
             ].map((tabItem) => ({ ...tabItem, testId: `series-pub-tab-${tabItem.id}` }))}
           />
