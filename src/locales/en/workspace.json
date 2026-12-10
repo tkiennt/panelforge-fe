@@ -2466,6 +2466,7 @@
       "none": "Nothing left to do in this studio.",
       "chapter": "Chapter {number}"
     },
-    "noWorkHere": "No work for you yet"
+    "noWorkHere": "No work for you yet",
+    "readyWaiting": "{ready} ready to work on · {waiting} waiting on an earlier stage"
   }
 }

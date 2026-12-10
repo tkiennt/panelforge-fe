@@ -138,7 +138,12 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           description={
             isLoading || isError
               ? t('workspace.contributorOverview.description')
-              : t('workspace.myWorkHub.needsYou', { count: actionable.length })
+              : todos.length > actionable.length
+                ? t('workspace.contributorOverview.readyWaiting', {
+                    ready: actionable.length,
+                    waiting: todos.length - actionable.length,
+                  })
+                : t('workspace.myWorkHub.needsYou', { count: actionable.length })
           }
           actions={
             <ButtonLink

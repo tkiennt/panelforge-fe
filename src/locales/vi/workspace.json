@@ -2466,6 +2466,7 @@
       "none": "Không còn việc cần làm ở studio này.",
       "chapter": "Chương {number}"
     },
-    "noWorkHere": "Chưa có việc của bạn"
+    "noWorkHere": "Chưa có việc của bạn",
+    "readyWaiting": "{ready} việc làm được ngay · {waiting} việc chờ khâu trước"
   }
 }
