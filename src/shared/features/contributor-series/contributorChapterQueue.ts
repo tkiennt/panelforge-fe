@@ -128,14 +128,18 @@ export function buildChapterQueue(
       const directAction = chapterTodos
         .map((todo) => deskAction(todo, chapter, chapterTasks, viewerId))
         .find((action) => action !== null);
+      // Kịch bản viết theo từng chương, cả khi chương đã sang Sản xuất: còn việc kịch bản của tôi
+      // thì chương là lượt của tôi, giống khối "Tới lượt bạn" (W2).
+      const hasScriptTodo = chapterTodos.some((todo) => todo.kind === 'script');
+      const scriptPhase = chapterStatusToPhase(chapter.status) === 'preProduction' || hasScriptTodo;
       const scriptInReview =
         role === 'WRITER' &&
-        chapterStatusToPhase(chapter.status) === 'preProduction' &&
+        scriptPhase &&
         (chapter.scriptStatus === 'InReview' ||
           chapterTodos.some((todo) => todo.kind === 'script' && todo.waitingReview));
       const draft =
         role === 'WRITER' &&
-        chapterStatusToPhase(chapter.status) === 'preProduction' &&
+        scriptPhase &&
         chapter.scriptStatus === 'Draft' &&
         !chapter.isScriptFrozen &&
         !scriptInReview;

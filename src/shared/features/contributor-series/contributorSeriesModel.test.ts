@@ -88,6 +88,34 @@ describe('chapter queue next action', () => {
     });
   });
 
+  it('W2: keeps a writer script todo as my turn after the chapter enters production', () => {
+    const todos = todosFromScriptChapters(
+      'ws',
+      'Studio',
+      [
+        {
+          seriesId: 's1',
+          seriesTitle: 'S',
+          chapterId: 'c1',
+          chapterNumber: 1,
+          status: 'Draft',
+          dueDate: '2026-12-04',
+        },
+      ],
+      new Date(NOW),
+    );
+    const [row] = buildChapterQueue(
+      [chapter({ status: 'InProduction', scriptStatus: 'Draft' })],
+      [],
+      todos,
+      { ...queueOptions, role: 'WRITER' },
+    );
+    expect(row).toMatchObject({
+      waiting: { kind: 'mine' },
+      action: { kind: 'write', href: '/workspaces/ws/series/s1/script/editor?chapterId=c1' },
+    });
+  });
+
   it.each([
     ['ARTIST', 'Pencil', 'draw', 'chapterId'],
     ['LETTERER', 'Letter', 'letter', 'chapter'],
