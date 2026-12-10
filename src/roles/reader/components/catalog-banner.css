@@ -737,17 +737,6 @@
   border-radius: 0;
   aspect-ratio: 1;
 }
-.pf-update-badge {
-  position: absolute;
-  top: 0.4rem;
-  inset-inline-start: 0.4rem;
-  border-radius: 0.25rem;
-  padding: 0.15rem 0.35rem;
-  color: var(--reader-on-dark);
-  background: var(--reader-primary);
-  font-size: 0.68rem;
-  font-weight: 750;
-}
 .pf-update-copy {
   display: grid;
   gap: 0.2rem;
