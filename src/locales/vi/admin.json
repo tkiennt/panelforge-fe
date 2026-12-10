@@ -367,6 +367,7 @@
     }
   },
   "payments": {
+    "pageDescription": "Tài khoản nhận tiền của nền tảng và lịch sử thay đổi.",
     "title": "Thanh toán gói & ngân hàng",
     "description": "Đối soát đơn mua gói Studio và gói tài nguyên. Nạp ví được xác nhận tự động.",
     "refresh": "Làm mới",

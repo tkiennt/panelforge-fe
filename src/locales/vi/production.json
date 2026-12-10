@@ -2634,10 +2634,7 @@
       "languagesDisclaimer": "Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).",
       "langAddedToast": "Đã thêm {lang}",
       "langRemovedToast": "Đã bỏ {lang}",
-      "storageTitle": "Lưu trữ ảnh",
-      "storageAlmostFull": "Sắp đầy",
       "storageNormal": "Ổn",
-      "storageHint": "Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.",
       "loadError": "Không thể tải cấu hình series",
       "saveLanguageError": "Không thể lưu ngôn ngữ phát hành",
       "selectChapterPreview": "Chọn chương xem trước",
@@ -2645,7 +2642,6 @@
       "pipelineError": "Không thể tải công đoạn quy trình",
       "pipelineEmpty": "Chưa có công đoạn quy trình",
       "pipelineEmptyDesc": "Chưa thiết lập quy trình sản xuất cho series này.",
-      "storageStudioNote": "Dung lượng studio",
       "aiImageTitle": "Mức AI sinh ảnh",
       "aiImageNote": "áp dụng cho toàn bộ Series (Producer cài đặt)",
       "aiLevelOffTitle": "Tắt (mặc định)",
@@ -3796,9 +3792,6 @@
     "waitingLockChip": "Chờ chốt"
   },
   "langTab": {
-    "singleLangTitle": "Series chỉ phát hành một ngôn ngữ.",
-    "singleLangDesc": "Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ.",
-    "addReleaseLangBtn": "Thêm ngôn ngữ",
     "notReadyTitle": "Chương {number} đã lưu trữ, không mở được bản dịch.",
     "notReadyDesc": "Producer mở ấn bản và giao Letterer lúc nào cũng được, trừ chương đã lưu trữ. Letterer dịch từng trang khi Editor đã duyệt Pencil và Letterer bản gốc đã nộp trang đó.",
     "viewProgressBtn": "Xem tiến độ",

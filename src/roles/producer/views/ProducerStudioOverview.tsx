@@ -84,8 +84,6 @@ export interface ProducerStudioOverviewProps {
   viewsBySeries?: Record<string, number>;
   canCreateSeries?: boolean;
   onCreateSeries: () => void;
-  onOpenPipeline: (series: { id: string; title: string }) => void;
-  onOpenPresets: (series: { id: string; title: string }) => void;
   onOpenMembers?: (series: { id: string; title: string }) => void;
   onPickCover: (series: { id: string; title: string }) => void;
   onClearCover: (seriesId: string) => void;
@@ -103,8 +101,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   viewsBySeries,
   canCreateSeries = true,
   onCreateSeries,
-  onOpenPipeline,
-  onOpenPresets,
   onOpenMembers,
   onPickCover,
   onClearCover,
@@ -1267,8 +1263,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               return s ? (
                 <SeriesOptionsMenu
                   series={s}
-                  onOpenPipeline={onOpenPipeline}
-                  onOpenPresets={onOpenPresets}
                   onOpenMembers={onOpenMembers}
                   onPickCover={onPickCover}
                   onClearCover={onClearCover}

@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/lib/i18n';
@@ -125,28 +125,19 @@ describe('EditSeriesModal reading direction', () => {
   });
 });
 
-describe('EditSeriesModal languages (TASK-56.3)', () => {
+describe('EditSeriesModal languages (decision 2026-12-10)', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');
     vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
   });
 
-  it('lists release languages from the catalog with the original fixed to Vietnamese', async () => {
-    const user = userEvent.setup();
-    const onReleaseLanguagesChange = vi.fn();
-    render(
-      modal(
-        editProps({ originalLanguage: 'vi', releaseLanguages: ['vi', 'en'], onReleaseLanguagesChange }),
-      ),
-    );
+  it('shows the fixed Vietnamese, English and Japanese release languages read-only', async () => {
+    render(modal(editProps({ originalLanguage: 'vi' })));
 
-    const ja = await screen.findByRole('checkbox', { name: /Tiếng Nhật \(JA\)/ });
-    expect(ja).not.toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /Tiếng Việt \(VI\)/ })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: /Tiếng Anh \(EN\)/ })).toBeChecked();
-    expect(screen.queryByRole('combobox', { name: /Ngôn Ngữ Gốc/i })).not.toBeInTheDocument();
-
-    await user.click(ja);
-    expect(onReleaseLanguagesChange).toHaveBeenCalledWith(['vi', 'en', 'ja']);
+    const list = await screen.findByTestId('series-release-languages');
+    expect(await within(list).findByText(/Tiếng Nhật \(JA\)/)).toBeInTheDocument();
+    expect(within(list).getByText(/Tiếng Anh \(EN\)/)).toBeInTheDocument();
+    expect(within(list).getByText(/Tiếng Việt \(VI\).*Gốc/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Tiếng Nhật/ })).not.toBeInTheDocument();
   });
 });

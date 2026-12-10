@@ -28,8 +28,8 @@ import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import {
   buildChapterProductionUrl,
-  buildSeriesPath,
   buildSeriesWorkBoardUrl,
+  buildWorkspacePath,
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
@@ -651,7 +651,7 @@ export const SeriesOverviewView: React.FC = () => {
             <ProducerTranslationQuota
               workspaceId={workspaceId}
               variant='chip'
-              href={`${buildSeriesPath(workspaceId, seriesId, 'settings')}#${TRANSLATION_QUOTA_ANCHOR}`}
+              href={`${buildWorkspacePath(workspaceId, 'settings')}#${TRANSLATION_QUOTA_ANCHOR}`}
             />
           </span>
         }

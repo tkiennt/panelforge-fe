@@ -81,7 +81,7 @@ describe('buildNav · cấp series', () => {
     [
       'PRODUCER',
       [
-        ['seriesResources', ['seriesOverview', 'bible', 'crew', 'seriesRevenue', 'storageAndAi']],
+        ['seriesResources', ['seriesOverview', 'bible', 'crew', 'seriesRevenue']],
         ['production', ['chapterProduction']],
       ],
     ],

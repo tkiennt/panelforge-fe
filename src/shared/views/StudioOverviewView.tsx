@@ -17,8 +17,6 @@ import {
   type SeriesColorMode,
 } from '@/services/series.service';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
-import { SeriesPipelineModal } from '@/roles/producer/modals/SeriesPipelineModal';
-import { SeriesPresetsModal } from '@/roles/producer/modals/SeriesPresetsModal';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
 import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages';
@@ -30,7 +28,6 @@ import { QuotaIncreaseRequestModal } from './studio-overview/QuotaIncreaseReques
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
-import { StudioAutomationTab } from './studio-overview/StudioAutomationTab';
 import { ContributorStudioOverview } from './studio-overview/ContributorStudioOverview';
 import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
 import { isMemberPending } from '@/roles/producer/lib/studioOverview';
@@ -46,7 +43,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 
-const STUDIO_TABS = ['series', 'members', 'schedule', 'audit', 'automation'] as const;
+const STUDIO_TABS = ['series', 'members', 'schedule', 'audit'] as const;
 type StudioTab = (typeof STUDIO_TABS)[number];
 
 export const StudioOverviewView: React.FC = () => {
@@ -90,14 +87,6 @@ export const StudioOverviewView: React.FC = () => {
   const [loadedOnce, setLoadedOnce] = useState(false);
 
   // Selected series for UC-03 Modals
-  const [selectedPipelineSeries, setSelectedPipelineSeries] = useState<{
-    id: string;
-    title: string;
-  } | null>(null);
-  const [selectedPresetsSeries, setSelectedPresetsSeries] = useState<{
-    id: string;
-    title: string;
-  } | null>(null);
   const [selectedMembersSeries, setSelectedMembersSeries] = useState<{
     id: string;
     title: string;
@@ -125,7 +114,8 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
   const [newSeriesDirection, setNewSeriesDirection] = useState(1);
-  const [newSeriesReaderLayout, setNewSeriesReaderLayout] = useState<ReaderLayout>('VerticalScroll');
+  const [newSeriesReaderLayout, setNewSeriesReaderLayout] =
+    useState<ReaderLayout>('VerticalScroll');
   const [newSeriesColorMode, setNewSeriesColorMode] = useState<SeriesColorMode>('FullColor');
   const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
@@ -150,10 +140,6 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
   const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
   const [editSeriesOriginalLanguage, setEditSeriesOriginalLanguage] = useState('vi');
-  const [editSeriesReleaseLanguages, setEditSeriesReleaseLanguages] = useState<string[]>([
-    'vi',
-    'en',
-  ]);
   const [updatingSeries, setUpdatingSeries] = useState(false);
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
@@ -286,14 +272,12 @@ export const StudioOverviewView: React.FC = () => {
   const loadData = React.useCallback(async () => {
     if (inFlightLoadRef.current) return inFlightLoadRef.current;
     const cachedFetch = <T,>(queryKey: readonly unknown[], queryFn: () => Promise<T>) =>
-      queryClient
-        ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 })
-        : queryFn();
+      queryClient ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 }) : queryFn();
     const hasWarmCache = Boolean(
       queryClient &&
-        workspaceId &&
-        queryClient.getQueryData(['workspaces', 'mine']) &&
-        queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
+      workspaceId &&
+      queryClient.getQueryData(['workspaces', 'mine']) &&
+      queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
     );
     const run = (async () => {
       if (!hasWarmCache) setLoading(true);
@@ -545,9 +529,6 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
     setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
     setEditSeriesOriginalLanguage(s.originalLanguage || 'vi');
-    setEditSeriesReleaseLanguages(
-      s.releaseLanguages && s.releaseLanguages.length > 0 ? s.releaseLanguages : ['vi'],
-    );
   };
 
   const handleUpdateSeries = async (e: React.FormEvent) => {
@@ -577,36 +558,14 @@ export const StudioOverviewView: React.FC = () => {
             : undefined,
       });
 
-      let finalSeries = updated;
-      try {
-        const langUpdated = await seriesService.updateSeriesLanguages(
-          editingSeries.id,
-          editSeriesOriginalLanguage,
-          editSeriesReleaseLanguages,
-        );
-        finalSeries = {
-          ...updated,
-          originalLanguage: langUpdated.originalLanguage,
-          releaseLanguages: langUpdated.releaseLanguages,
-        };
-      } catch (langErr) {
-        // Thông tin chung đã lưu; giữ form mở để Producer sửa ngôn ngữ bị chặn (vd. 409 ngôn ngữ đã có ấn bản).
-        setSeriesList((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
-        showToast(
-          t('workspace.overviewView.updateSeriesLanguagesErrorTitle'),
-          langErr instanceof Error ? langErr.message : '',
-        );
-        return;
-      }
-
-      setSeriesList((prev) => prev.map((s) => (s.id === finalSeries.id ? finalSeries : s)));
+      setSeriesList((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
       setEditingSeries(null);
       void queryClient?.invalidateQueries({
         queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
       });
       showToast(
         t('workspace.overviewView.updateSeriesSuccessTitle'),
-        t('workspace.overviewView.updateSeriesSuccessDesc', { title: finalSeries.title }),
+        t('workspace.overviewView.updateSeriesSuccessDesc', { title: updated.title }),
       );
     } catch (err: any) {
       showToast(t('workspace.overviewView.updateSeriesErrorTitle'), err.message);
@@ -896,8 +855,6 @@ export const StudioOverviewView: React.FC = () => {
                     viewsBySeries={viewsBySeries}
                     canCreateSeries={isProducerOrAdmin}
                     onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                    onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
-                    onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
                     onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
                     onPickCover={(ser) => setCoverPickerSeries(ser)}
                     onClearCover={(sId) => void handleClearCover(sId)}
@@ -959,16 +916,6 @@ export const StudioOverviewView: React.FC = () => {
               members={members}
             />
           )}
-
-          {/* TAB 5: Assign Automation Settings View */}
-          {activeTab === 'automation' && (
-            <StudioAutomationTab
-              workspaceId={activeWorkspace?.id || workspaceId}
-              workspaceName={activeWorkspace?.name}
-              canEdit={isProducer}
-              onShowToast={showToast}
-            />
-          )}
         </div>
 
         {/* Invite Member Modal */}
@@ -1016,28 +963,6 @@ export const StudioOverviewView: React.FC = () => {
           creating={creatingSeries}
         />
 
-        {/* UC-03: Series Pipeline Configuration Modal */}
-        {selectedPipelineSeries && (
-          <SeriesPipelineModal
-            isOpen={!!selectedPipelineSeries}
-            seriesId={selectedPipelineSeries.id}
-            seriesTitle={selectedPipelineSeries.title}
-            onClose={() => setSelectedPipelineSeries(null)}
-            onShowToast={showToast}
-          />
-        )}
-
-        {/* NFR-08: Series Typography Presets & Consistency Rules Modal */}
-        {selectedPresetsSeries && (
-          <SeriesPresetsModal
-            isOpen={!!selectedPresetsSeries}
-            seriesId={selectedPresetsSeries.id}
-            seriesTitle={selectedPresetsSeries.title}
-            onClose={() => setSelectedPresetsSeries(null)}
-            onShowToast={showToast}
-          />
-        )}
-
         {/* UC-04 / RBAC: Series Members Management Modal */}
         {selectedMembersSeries && activeWorkspace && (
           <SeriesMembersModal
@@ -1073,8 +998,6 @@ export const StudioOverviewView: React.FC = () => {
           isCompleted={editSeriesCompleted}
           onCompletedChange={setEditSeriesCompleted}
           originalLanguage={editSeriesOriginalLanguage}
-          releaseLanguages={editSeriesReleaseLanguages}
-          onReleaseLanguagesChange={setEditSeriesReleaseLanguages}
           colorMode={editSeriesColorMode}
           onColorModeChange={setEditSeriesColorMode}
           colorFirstPageCount={editSeriesColorFirstPageCount}

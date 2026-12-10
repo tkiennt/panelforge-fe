@@ -154,9 +154,7 @@ export function prefetchRoute(href: string, role?: string) {
     return;
   }
   if (tail === 'settings') {
-    if (isSeriesPath) {
-      prefetchOnce('SeriesSettingsView', () => import('@/roles/producer/views/SeriesSettingsView'));
-    } else {
+    if (!isSeriesPath) {
       prefetchOnce('StudioSettingsView', () => import('@/roles/producer/views/StudioSettingsView'));
     }
     return;

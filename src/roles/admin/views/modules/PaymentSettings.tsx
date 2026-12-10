@@ -117,11 +117,7 @@ export const PaymentSettings: React.FC = () => {
 
       <AdminPageHeader
         title={t('admin.nav.items.bank')}
-        description={
-          lang === 'vi'
-            ? 'Tài khoản nhận tiền của nền tảng và lịch sử thay đổi.'
-            : 'Platform receiving account and change history.'
-        }
+        description={t('admin.payments.pageDescription')}
         actions={
           <AdminButton
             onClick={fetchAccount}

@@ -89,9 +89,6 @@ export function getProducerBreadcrumb({
     if (path.endsWith('/revenue')) {
       return [seriesCrumb, leaf(t('navigation.producer.revenue', 'Doanh thu'))];
     }
-    if (path.endsWith('/settings')) {
-      return [seriesCrumb, leaf(t('navigation.producer.storageAndAi', 'Lưu trữ & AI'))];
-    }
     if (path.endsWith('/work')) {
       return [seriesCrumb, leaf(t('navigation.producer.taskBoard', 'Bảng việc'))];
     }
