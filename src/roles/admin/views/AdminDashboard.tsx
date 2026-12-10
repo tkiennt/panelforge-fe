@@ -39,6 +39,8 @@ function resolveLegacyRedirect(searchParams: URLSearchParams): string | null {
     case 'plans':
       return '/admin/plans';
     case 'payments':
+      if (view === 'exceptions' || view === 'reconciliation')
+        return `/admin/transactions?view=${view}`;
       return searchParams.get('status') === 'Pending'
         ? '/admin/transactions?status=Pending'
         : '/admin/transactions';

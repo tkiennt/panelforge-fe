@@ -1005,9 +1005,38 @@
       "pendingPackages": {
         "label": "Đơn mua gói chờ thanh toán",
         "hint": "Cảnh báo khi đơn chờ quá 24 giờ."
+      },
+      "paymentExceptions": {
+        "label": "Giao dịch cần xử lý",
+        "hint": "Tiền vào không cộng được Ví: chuyển thiếu, chuyển trùng hoặc sai tài khoản."
+      },
+      "paymentDisputes": {
+        "label": "Độc giả báo lỗi giao dịch",
+        "hint": "Độc giả báo đã trả tiền nhưng chưa nhận được chương hoặc xu."
+      },
+      "aiRoutesMissing": {
+        "label": "Chức năng AI chưa có tuyến",
+        "hint": "Loại việc AI chưa gắn API chính nên Studio không gọi được."
+      },
+      "aiAuthFailing": {
+        "label": "API AI lỗi xác thực",
+        "hint": "Khoá API bị nhà cung cấp từ chối trong 24 giờ qua."
+      },
+      "aiFallback24h": {
+        "label": "Gọi AI dự phòng trong 24 giờ",
+        "hint": "API chính lỗi nên hệ thống chuyển sang API dự phòng."
+      },
+      "sepayReconciliationMismatch": {
+        "label": "Lệch đối soát SePay",
+        "hint": "Ngày có số tiền hệ thống khác số tiền SePay báo về."
       }
     },
-    "openEmailSettings": "Cấu hình email"
+    "openEmailSettings": "Cấu hình email",
+    "summary": {
+      "Healthy": "Mọi dịch vụ đang chạy ổn định",
+      "Degraded": "Có dịch vụ đang chậm",
+      "Down": "Có dịch vụ không hoạt động"
+    }
   },
   "studioPackage": {
     "notOnSale": "Chưa bán",

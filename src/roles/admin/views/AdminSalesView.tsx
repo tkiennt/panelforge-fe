@@ -7,10 +7,7 @@ import {
   type SepayReconciliationDayDto,
 } from '@/services/admin.service';
 import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/payment.service';
-import {
-  EmptyState,
-  Modal,
-} from '@/shared/ui';
+import { EmptyState, Modal } from '@/shared/ui';
 import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
 import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import {
@@ -57,7 +54,8 @@ function formatVnd(n: number): string {
 export function AdminSalesView({ pending = false }: { pending?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast, show: showToast, clear: clearToast } = useAdminToast();
-  const tabParam = searchParams.get('tab');
+  // `view`, not `tab`: AdminDashboard reads ?tab= as an old link and redirects it.
+  const tabParam = searchParams.get('view');
   const activeTab =
     tabParam === 'exceptions' || tabParam === 'reconciliation'
       ? tabParam
@@ -68,8 +66,8 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
   const setTab = (next: string) => {
     setSearchParams((prev) => {
       const p = new URLSearchParams(prev);
-      if (next === 'ledger') p.delete('tab');
-      else p.set('tab', next);
+      if (next === 'ledger') p.delete('view');
+      else p.set('view', next);
       return p;
     });
   };
@@ -429,7 +427,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                           };
                           return (
                             <tr key={r.id} className={adminTable.tr}>
-                              <td className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                              <td
+                                className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}
+                              >
                                 {r.orderCode}
                               </td>
                               <td className={adminTable.td}>
@@ -443,13 +443,17 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                   {TX_TYPE_LABELS[r.type] ?? r.type}
                                 </AdminBadge>
                               </td>
-                              <td className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                              <td
+                                className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                              >
                                 {formatVnd(r.amountVnd)}
                               </td>
                               <td className={adminTable.td}>
                                 <AdminBadge tone={statusMeta.tone}>{statusMeta.label}</AdminBadge>
                               </td>
-                              <td className={`${adminTable.td} text-right text-xs tabular-nums text-admin-muted whitespace-nowrap`}>
+                              <td
+                                className={`${adminTable.td} text-right text-xs tabular-nums text-admin-muted whitespace-nowrap`}
+                              >
                                 {new Date(r.confirmedAt ?? r.createdAt).toLocaleString('vi-VN')}
                               </td>
                             </tr>
@@ -503,7 +507,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 <tbody className={adminTable.tbody}>
                   {exceptions.map((r) => (
                     <tr key={r.id} className={adminTable.tr}>
-                      <td className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                      <td
+                        className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}
+                      >
                         {r.orderCode}
                       </td>
                       <td className={adminTable.td}>
@@ -511,7 +517,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         <div className='text-xs text-admin-muted'>{r.userEmail ?? '—'}</div>
                       </td>
                       <td className={adminTable.td}>{r.reason}</td>
-                      <td className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                      <td
+                        className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                      >
                         {formatVnd(r.amountVnd)}
                       </td>
                       <td className={`${adminTable.td} text-xs text-admin-muted`}>
@@ -595,7 +603,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 <tbody className={adminTable.tbody}>
                   {reconDays.map((r) => (
                     <tr key={r.id} className={adminTable.tr}>
-                      <td className={`${adminTable.td} tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                      <td
+                        className={`${adminTable.td} tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                      >
                         {r.date}
                       </td>
                       <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
@@ -604,7 +614,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                       <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
                         {formatVnd(r.sepayTotalVnd)}
                       </td>
-                      <td className={`${adminTable.td} text-right tabular-nums font-semibold whitespace-nowrap`}>
+                      <td
+                        className={`${adminTable.td} text-right tabular-nums font-semibold whitespace-nowrap`}
+                      >
                         {formatVnd(r.differenceVnd)}
                       </td>
                       <td className={adminTable.td}>
@@ -647,9 +659,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             Đơn: <span className='font-mono text-admin-ink'>{refundTarget?.orderCode}</span>
           </div>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>
-              Số tiền (VNĐ)
-            </label>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>Số tiền (VNĐ)</label>
             <input
               type='number'
               min={1000}
@@ -672,7 +682,12 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             />
           </div>
           <div className='flex justify-end gap-2'>
-            <AdminButton type='button' variant='secondary' size='sm' onClick={() => setRefundTarget(null)}>
+            <AdminButton
+              type='button'
+              variant='secondary'
+              size='sm'
+              onClick={() => setRefundTarget(null)}
+            >
               Huỷ
             </AdminButton>
             <AdminButton type='submit' variant='primary' size='sm' disabled={busy}>

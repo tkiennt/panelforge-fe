@@ -1005,9 +1005,38 @@
       "pendingPackages": {
         "label": "Pending package orders",
         "hint": "Warn after 24 hours."
+      },
+      "paymentExceptions": {
+        "label": "Payments to resolve",
+        "hint": "Incoming money not credited to a wallet: short, duplicate or wrong account."
+      },
+      "paymentDisputes": {
+        "label": "Reader payment reports",
+        "hint": "Readers say they paid but did not get the chapter or coins."
+      },
+      "aiRoutesMissing": {
+        "label": "AI jobs without a route",
+        "hint": "An AI job has no primary API, so studios cannot call it."
+      },
+      "aiAuthFailing": {
+        "label": "AI API auth failures",
+        "hint": "The provider rejected an API key in the last 24 hours."
+      },
+      "aiFallback24h": {
+        "label": "AI fallback calls in 24h",
+        "hint": "The primary API failed and calls moved to the fallback."
+      },
+      "sepayReconciliationMismatch": {
+        "label": "SePay reconciliation gaps",
+        "hint": "Days where the system total differs from SePay."
       }
     },
-    "openEmailSettings": "Open email settings"
+    "openEmailSettings": "Open email settings",
+    "summary": {
+      "Healthy": "All services are running",
+      "Degraded": "Some services are slow",
+      "Down": "Some services are down"
+    }
   },
   "studioPackage": {
     "notOnSale": "Not on sale",
