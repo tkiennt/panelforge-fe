@@ -152,7 +152,7 @@ export const EmailTemplatesCard: React.FC<{
       },
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setDraft({ ...draft, [field.key]: e.target.value }),
-      className: cn(adminFieldClass, field.multiline && 'min-h-24 leading-relaxed'),
+      className: cn(adminFieldClass, field.multiline && 'min-h-16 py-2 leading-relaxed'),
     };
     return (
       <AdminField
@@ -169,7 +169,7 @@ export const EmailTemplatesCard: React.FC<{
             ref={(el) => {
               inputs.current[field.key] = el;
             }}
-            rows={3}
+            rows={2}
             maxLength={2000}
           />
         ) : (
@@ -200,9 +200,9 @@ export const EmailTemplatesCard: React.FC<{
           </AdminButton>
         </div>
       ) : (
-        <div className='grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]'>
+        <div className='grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]'>
           <nav aria-label={t('admin.emailSettings.templates.typesLabel')}>
-            <ul className='space-y-2'>
+            <ul className='space-y-1.5'>
               {data!.map((x) => {
                 const active = x.key === template.key;
                 return (
@@ -215,7 +215,7 @@ export const EmailTemplatesCard: React.FC<{
                         setTouched(false);
                       }}
                       className={cn(
-                        'w-full text-left p-3 rounded-xl border transition-colors cursor-pointer',
+                        'w-full text-left px-3 py-2 rounded-xl border transition-colors cursor-pointer',
                         adminFocusRing,
                         active
                           ? 'border-admin-accent bg-admin-accent-soft'
@@ -232,7 +232,7 @@ export const EmailTemplatesCard: React.FC<{
                           </AdminBadge>
                         )}
                       </span>
-                      <span className='block mt-1 text-xs text-admin-muted'>
+                      <span className='block mt-0.5 text-[11px] text-admin-muted line-clamp-1'>
                         {t(`admin.emailSettings.templates.when.${x.key}`, '')}
                       </span>
                     </button>
@@ -242,14 +242,14 @@ export const EmailTemplatesCard: React.FC<{
             </ul>
           </nav>
 
-          <div className='grid gap-6 2xl:grid-cols-2 min-w-0'>
+          <div className='grid gap-5 2xl:grid-cols-2 min-w-0'>
             <form
               noValidate
               onSubmit={(e) => {
                 e.preventDefault();
                 guard(() => save.mutate({ key: template.key, content: draft }));
               }}
-              className='space-y-4 min-w-0'
+              className='space-y-3 min-w-0'
             >
               {template.changedAt && (
                 <p className='text-xs text-admin-muted'>
@@ -260,21 +260,26 @@ export const EmailTemplatesCard: React.FC<{
                 </p>
               )}
 
-              {FIELDS.slice(0, 3).map(renderField)}
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+                {FIELDS.slice(0, 2).map(renderField)}
+              </div>
+              {renderField(FIELDS[2])}
               {template.hasCode && (
-                <div className='flex items-center gap-3 p-3 rounded-xl border border-dashed border-admin-line bg-admin-subtle'>
+                <div className='flex items-center gap-2.5 px-3 py-2 rounded-xl border border-dashed border-admin-line bg-admin-subtle'>
                   <KeyRound className='w-4 h-4 text-admin-muted shrink-0' aria-hidden />
-                  <div>
-                    <p className='text-sm font-semibold text-admin-ink'>
+                  <div className='min-w-0'>
+                    <span className='text-xs font-semibold text-admin-ink'>
                       {t('admin.emailSettings.templates.codeBox')}
-                    </p>
-                    <p className='text-xs text-admin-muted'>
+                    </span>{' '}
+                    <span className='text-xs text-admin-muted'>
                       {t('admin.emailSettings.templates.codeBoxHint')}
-                    </p>
+                    </span>
                   </div>
                 </div>
               )}
-              {FIELDS.slice(3).map(renderField)}
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+                {FIELDS.slice(3).map(renderField)}
+              </div>
 
               <div className='space-y-2'>
                 <p className='text-xs text-admin-muted'>
@@ -341,7 +346,7 @@ export const EmailTemplatesCard: React.FC<{
                       title={t('admin.emailSettings.templates.previewTitle')}
                       sandbox=''
                       srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px">${preview.data.bodyHtml}</body>`}
-                      className={cn('w-full h-96 bg-white', preview.isFetching && 'opacity-60')}
+                      className={cn('w-full h-80 bg-white', preview.isFetching && 'opacity-60')}
                     />
                   </>
                 ) : (
