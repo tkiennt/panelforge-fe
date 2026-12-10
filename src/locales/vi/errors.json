@@ -416,6 +416,7 @@
     },
     "catalog": {
       "getPublicSeriesFailed": "Không thể tải danh mục truyện công khai.",
+      "getRankingFailed": "Không thể tải bảng xếp hạng.",
       "getPublicSeriesDetailFailed": "Không tìm thấy bộ truyện hoặc chưa có chương phát hành.",
       "getPublicChapterFailed": "Không thể tải nội dung chương truyện. Chương có thể chưa được xuất bản hoặc chưa tới giờ phát hành."
     },
