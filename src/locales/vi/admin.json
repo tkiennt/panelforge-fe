@@ -255,6 +255,11 @@
       "admins": "Quản trị viên",
       "users": "Tài khoản thường",
       "studios": "Studio"
+    },
+    "growth": {
+      "title": "Tăng trưởng tài khoản",
+      "description": "8 tuần gần nhất · {count} tài khoản mới",
+      "valueLabel": "Tài khoản mới"
     }
   },
   "auditLog": {

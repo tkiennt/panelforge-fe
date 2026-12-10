@@ -255,6 +255,11 @@
       "admins": "Administrators",
       "users": "Regular accounts",
       "studios": "Studios"
+    },
+    "growth": {
+      "title": "User growth",
+      "description": "Last 8 weeks · {count} new accounts",
+      "valueLabel": "New accounts"
     }
   },
   "auditLog": {

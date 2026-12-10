@@ -11,9 +11,11 @@ import {
   AdminAnchorStrip,
   AdminBadge,
   AdminButton,
+  AdminCard,
   AdminPageHeader,
   AdminToast,
 } from './components/AdminUi';
+import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
 import { SegTabs } from '@/shared/ui';
 
@@ -32,13 +34,12 @@ export const AdminUserManagementView: React.FC<{
   initial?: UserFilters;
   onOpenUser?: (userId: string, filters: UserFilters) => void;
 }> = ({ initial, onOpenUser }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const queryClient = useQueryClient();
 
   const roleFilters = [
     { value: 'ALL', label: t('admin.users.roles.all') },
     { value: 'Admin', label: t('admin.users.roles.admin') },
-    { value: 'Producer', label: t('admin.users.roles.producer') },
     { value: 'User', label: t('admin.users.roles.user') },
   ];
   const [page, setPage] = useState(initial?.page ?? 1);
@@ -67,6 +68,24 @@ export const AdminUserManagementView: React.FC<{
 
   const users = useMemo(() => data?.items || [], [data?.items]);
   const total = data?.total || 0;
+  const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
+  const userGrowthBars = useMemo(
+    () =>
+      (stats?.weeks ?? []).map((row) => ({
+        key: row.start,
+        label: new Date(row.start + 'T00:00:00Z').toLocaleDateString(locale, {
+          day: 'numeric',
+          month: 'numeric',
+          timeZone: 'UTC',
+        }),
+        value: row.users,
+      })),
+    [stats?.weeks, locale],
+  );
+  const totalNewUsers = useMemo(
+    () => userGrowthBars.reduce((sum, item) => sum + item.value, 0),
+    [userGrowthBars],
+  );
 
   const assignRoleMutation = useMutation({
     mutationFn: (variables: { userId: string; newRole: string }) =>
@@ -110,10 +129,8 @@ export const AdminUserManagementView: React.FC<{
 
       let matchesRole: boolean;
       if (selectedRoleFilter === 'ALL') matchesRole = true;
-      else if (selectedRoleFilter === 'Producer') matchesRole = producer;
       else if (selectedRoleFilter === 'Admin') matchesRole = isAdminRole(user.role);
-      else if (selectedRoleFilter === 'User')
-        matchesRole = user.role.toLowerCase() === 'user' && !producer;
+      else if (selectedRoleFilter === 'User') matchesRole = !isAdminRole(user.role);
       else matchesRole = user.role.toLowerCase() === selectedRoleFilter.toLowerCase();
 
       return matchesQuery && matchesRole;
@@ -179,6 +196,23 @@ export const AdminUserManagementView: React.FC<{
           },
         ]}
       />
+
+      {userGrowthBars.length > 0 && (
+        <AdminCard
+          title={t('admin.users.growth.title')}
+          description={t('admin.users.growth.description', { count: totalNewUsers })}
+        >
+          <div className='min-w-0' data-testid='admin-user-growth-chart'>
+            <StatBarChart
+              ariaLabel={t('admin.users.growth.title')}
+              valueLabel={t('admin.users.growth.valueLabel')}
+              data={userGrowthBars}
+              height={140}
+              formatValue={(n) => n.toLocaleString(locale)}
+            />
+          </div>
+        </AdminCard>
+      )}
 
       <div className='flex flex-wrap items-center gap-3'>
         <div className='relative flex-1 min-w-[240px] max-w-md'>
