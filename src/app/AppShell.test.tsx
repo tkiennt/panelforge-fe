@@ -1161,7 +1161,7 @@ describe('AppShell Component', () => {
         renderInRouter(member, route, { activeWorkspace: { id: 'ws-9', name: 'Old Studio' } });
 
         const sidebar = screen.getByTestId('app-shell-sidebar');
-        expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+        expect(within(sidebar).getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
           'href',
           '#/my-work',
         );

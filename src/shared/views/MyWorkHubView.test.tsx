@@ -121,18 +121,17 @@ describe('MyWorkHubView', () => {
     expect(screen.queryByRole('button', { name: /Đăng xuất|Log out|Logout/i })).toBeNull();
   });
 
-  it('lists work across studios and filters by studio SegTabs when >= 2 studios', async () => {
+  it('lists work across studios, names each studio and filters from the studio panel', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
     expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
     expect(screen.getByTestId('my-todo-studio-lot-c')).toHaveTextContent('Moonlight');
 
-    expect(screen.getByRole('tab', { name: /Tất cả studio/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /GG/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Moonlight/ })).toBeInTheDocument();
+    expect(await screen.findByTestId('my-studio-all')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('my-studio-filter-w1')).toHaveTextContent('GG');
 
-    fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
+    fireEvent.click(await screen.findByTestId('my-studio-filter-w2'));
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
   });
@@ -150,16 +149,32 @@ describe('MyWorkHubView', () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(tasks);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
+    fireEvent.click(await screen.findByTestId('my-studio-filter-w2'));
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
+  });
+
+  it('filters the list by deadline group from the deadline panel', async () => {
+    const tasks = structuredClone(studios);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    tasks[1].lots[0].dueDate = yesterday.toISOString();
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(tasks);
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    const overdue = screen.getByTestId('my-due-overdue');
+    expect(overdue).toHaveTextContent('1');
+    fireEvent.click(overdue);
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
+    fireEvent.click(overdue);
+    expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
   });
 
   it('CUX-08: status tabs split every task once and filter the list; the first task is flagged', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
-    expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
     expect(screen.queryByTestId('my-todo-kpis')).toBeNull();
     // Rework comes first when nothing is overdue.
     expect(screen.getByTestId('my-work-focus-flag')).toBeInTheDocument();
@@ -272,8 +287,7 @@ describe('MyWorkHubView', () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([studios[0]]);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: /Tất cả studio/ })).toBeNull();
-    expect(screen.queryByRole('tab', { name: /GG/ })).toBeNull();
+    expect(screen.queryByTestId('my-studio-all')).toBeNull();
   });
 
   it('filters edition tasks by studio and shows studio name when >= 2 studios', async () => {
@@ -317,13 +331,12 @@ describe('MyWorkHubView', () => {
 
     const task1 = await screen.findByTestId('my-todo-edition-ed1');
     expect(task1).toHaveTextContent('GG');
-    expect(screen.getByText('6 việc cần bạn')).toBeInTheDocument();
     expect(screen.getByTestId('my-todo-edition-ed2')).toHaveTextContent('Moonlight');
 
-    fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
+    fireEvent.click(await screen.findByTestId('my-studio-filter-w2'));
     expect(screen.queryByTestId('my-todo-edition-ed1')).toBeNull();
     expect(screen.getByTestId('my-todo-edition-ed2')).toBeInTheDocument();
-    expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
+    expect(screen.getByText(/Việc của bạn ở Moonlight/)).toBeInTheDocument();
   });
 
   it('shows error banner with retry button when loading edition tasks fails', async () => {
@@ -492,11 +505,10 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-bible-WriterComplete-e3-stub')).toHaveTextContent(
       'Hoàn thiện mục nháp',
     );
-    expect(await screen.findByText('4 việc cần bạn')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('my-todo-open-bible-EditorLock-e2-r2'));
   });
 
-  it('TASK-77.2: shows waiting status without start button and excludes blocked lots from needsYou', async () => {
+  it('TASK-77.2: shows waiting status without start button and counts blocked lots as waiting', async () => {
     const blockedLot = {
       id: 'blocked-1',
       seriesId: 's1',
@@ -518,7 +530,7 @@ describe('MyWorkHubView', () => {
       },
     ]);
     renderHub();
-    expect(await screen.findByText('1 việc cần bạn')).toBeInTheDocument();
+    expect(await screen.findByTestId('my-todo-state-waiting')).toHaveTextContent('1');
     const blockedRow = screen.getByTestId('my-todo-lot-blocked-1');
     expect(blockedRow).toHaveTextContent('Chờ công đoạn trước');
     expect(within(blockedRow).getByTestId('my-todo-open-lot-blocked-1')).toHaveTextContent('Xem');

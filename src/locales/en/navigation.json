@@ -344,7 +344,8 @@
       "openStudio": "Open a studio",
       "viewPlans": "View studio plans",
       "publishing": "Editions & pricing",
-      "aiImages": "AI images"
+      "aiImages": "AI images",
+      "myOverview": "Overview"
     },
     "back": {
       "studioOverview": "Studio overview",

@@ -180,7 +180,7 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
         {
           id: 'myWork',
           icon: Layers,
-          label: t('navigation.nav.items.myWork'),
+          label: t('navigation.nav.items.myOverview'),
           href: '/my-work',
           badge: alertCount(counts.myWork),
         },
