@@ -2625,7 +2625,13 @@
       "loadError": "Could not load revenue data",
       "chaptersLoadError": "Could not load chapters list",
       "editionsError": "Could not load editions info",
-      "noEdition": "No edition yet"
+      "noEdition": "No edition yet",
+      "bandLabel": "Series revenue summary",
+      "revenueByChapterAria": "Revenue per chapter",
+      "readsByChapterAria": "Reads per chapter",
+      "trendTitle": "Revenue by chapter",
+      "trendTotal": "All languages",
+      "languageShareAria": "Revenue share by language"
     },
     "seriesSettings": {
       "title": "Storage & AI",
