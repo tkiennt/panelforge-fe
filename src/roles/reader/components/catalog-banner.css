@@ -16,12 +16,12 @@
   --reader-orange: #ff884c;
   --reader-primary: #ba3c0a;
   --reader-primary-hover: #9e2e08;
-  --reader-ribbon: #f59e0b;
-  --reader-ribbon-ink: #1c1917;
-  --reader-ribbon-hover: #1c19171a;
-  --reader-ribbon-selection: #fffefa;
-  --reader-ribbon-selection-ink: #92400e;
-  --reader-ribbon-shadow: 0 10px 24px -8px #1c191738;
+  --reader-ribbon: #fffcfa;
+  --reader-ribbon-ink: #241e22;
+  --reader-ribbon-hover: #241e2210;
+  --reader-ribbon-selection: #ba3c0a;
+  --reader-ribbon-selection-ink: #fffcfa;
+  --reader-ribbon-shadow: 0 6px 18px -10px #1c191730;
   --reader-focus: #ed7437;
   --reader-glow: #5d322d;
   --reader-scrim-dark: #19151df5;
@@ -562,6 +562,7 @@
   min-width: 0;
   max-width: 100%;
   padding: 0.4rem 0.5rem;
+  border: 1px solid var(--reader-edge);
   border-radius: 0.75rem;
   color: var(--reader-ribbon-ink);
   background: var(--reader-ribbon);
@@ -735,17 +736,6 @@
   border: 0;
   border-radius: 0;
   aspect-ratio: 1;
-}
-.pf-update-badge {
-  position: absolute;
-  top: 0.4rem;
-  inset-inline-start: 0.4rem;
-  border-radius: 0.25rem;
-  padding: 0.15rem 0.35rem;
-  color: var(--reader-on-dark);
-  background: var(--reader-primary);
-  font-size: 0.68rem;
-  font-weight: 750;
 }
 .pf-update-copy {
   display: grid;

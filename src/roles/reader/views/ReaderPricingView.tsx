@@ -561,7 +561,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                   setCompareCol(cell?.dataset.planCol ?? null);
                 }}
               >
-                <table>
+                <table style={{ '--u217p-cols': plans.length } as React.CSSProperties}>
                   <colgroup>
                     <col style={{ width: '28%' }} />
                     {plans.map((p) => (

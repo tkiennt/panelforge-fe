@@ -206,12 +206,23 @@ describe('ReaderWalletView', () => {
   it('walks through the three top-up steps before an order exists', async () => {
     renderView();
     await flush();
+    expect(screen.getByText('Cách nạp tiền')).toBeInTheDocument();
+    expect(screen.queryByText('Đơn nạp đang chờ')).not.toBeInTheDocument();
     const steps = screen.getByTestId('wallet-topup-steps');
     expect(steps.querySelectorAll('li')).toHaveLength(3);
     expect(steps).toHaveTextContent('Quét mã bằng app ngân hàng');
 
     await createOrder();
     expect(screen.queryByTestId('wallet-topup-steps')).not.toBeInTheDocument();
+  });
+
+  it('shows the pending top-up title after creating an order', async () => {
+    renderView();
+    await flush();
+    await createOrder();
+
+    expect(screen.getByText('Đơn nạp đang chờ')).toBeInTheDocument();
+    expect(screen.queryByText('Cách nạp tiền')).not.toBeInTheDocument();
   });
 
   it('shows the whole transfer note and brings the QR card into view once created', async () => {
@@ -267,11 +278,13 @@ describe('ReaderWalletView', () => {
     expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
     expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tiền vào' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền vào' }));
+    expect(screen.getByRole('tab', { name: 'Tiền vào' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toContainElement(screen.getByTestId('wallet-tx-tx-top'));
     expect(screen.queryByTestId('wallet-tx-tx-buy')).not.toBeInTheDocument();
     expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tiền ra' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền ra' }));
     expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
     expect(screen.queryByTestId('wallet-tx-tx-top')).not.toBeInTheDocument();
   });
@@ -280,6 +293,6 @@ describe('ReaderWalletView', () => {
     renderView();
     await flush();
     expect(screen.getByTestId('wallet-history-empty')).toHaveTextContent('mua gói');
-    expect(screen.queryByRole('button', { name: 'Tiền vào' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Tiền vào' })).not.toBeInTheDocument();
   });
 });
