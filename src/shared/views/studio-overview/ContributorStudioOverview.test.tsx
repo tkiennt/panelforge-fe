@@ -103,7 +103,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
 
     // Only this studio's work is counted; the list itself lives on /my-work, not here
     expect(await screen.findByText('2 việc cần bạn')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-open-my-work')).toHaveTextContent('(2)');
+    expect(screen.getByTestId('studio-open-my-work')).toHaveTextContent('Việc của tôi');
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     expect(screen.queryByTestId('my-todo-states')).toBeNull();
     // Not an Editor anywhere here: no review block
@@ -122,7 +122,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     vi.mocked(seriesService.getMySeries).mockResolvedValue([series({})]);
     renderOverview();
     const link = await screen.findByTestId('studio-open-my-work');
-    await waitFor(() => expect(link).toHaveTextContent('(10)'));
+    await waitFor(() => expect(screen.getByText('10 việc cần bạn')).toBeInTheDocument());
     expect(link).toHaveAttribute('href', '/workspaces/w1/my-work');
     expect(screen.queryByTestId(/^my-todo-lot-/)).toBeNull();
     expect(screen.queryByTestId('my-todo-states')).toBeNull();

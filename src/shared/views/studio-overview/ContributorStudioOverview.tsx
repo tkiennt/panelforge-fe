@@ -111,7 +111,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                 variant={todos.length > 0 ? 'primary' : 'secondary'}
                 data-testid='studio-open-my-work'
               >
-                {t('workspace.contributorOverview.openMyWork', { count: todos.length })}
+                {t('workspace.contributorOverview.openMyWork')}
               </ButtonLink>
             </>
           }

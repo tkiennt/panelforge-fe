@@ -2414,6 +2414,6 @@
     "bibleWorkCount": "{count} Bible tasks",
     "openSeries": "Open series",
     "noDue": "No due date",
-    "openMyWork": "My work ({count})"
+    "openMyWork": "My work"
   }
 }
