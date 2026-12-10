@@ -15,7 +15,6 @@ import { adminTable } from '../../components/adminUiStyles';
 import { HealthBadge, UsageBar } from '../resources/ResourceUi';
 import { useLocale } from '../resources/resourceFormat';
 import { ActivityList, BackButton, InfoRow, SummaryNumber } from './DetailUi';
-import { TranslationQuotaBreakdown } from './TranslationQuotaBreakdown';
 import { formatDateTime } from './detailFormat';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
@@ -170,8 +169,6 @@ export const AdminStudioDetailView: React.FC<{
           />
         </div>
       </AdminCard>
-
-      <TranslationQuotaBreakdown resources={r} />
 
       <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
         <AdminCard title={t('admin.details.studio.settings')}>

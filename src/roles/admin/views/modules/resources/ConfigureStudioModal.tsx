@@ -29,12 +29,6 @@ export const ConfigureStudioModal: React.FC<{
   const [images, setImages] = useState(String(studio.aiImages?.quota ?? 0));
   const [requests, setRequests] = useState(String(studio.aiRequests?.quota ?? 0));
   const [perMinute, setPerMinute] = useState(String(studio.requestsPerMinuteLimit ?? 0));
-  const [translationCharacters, setTranslationCharacters] = useState(
-    studio.translationCharacters?.quota?.toString() ?? '',
-  );
-  const [translationTokens, setTranslationTokens] = useState(
-    studio.translationTokens?.quota?.toString() ?? '',
-  );
   // D12 sửa 2026-12-09: Studio của chủ có kho dùng chung token của kho; Admin không đặt token riêng
   const sharedPool = studio.sharedTokenPool === true;
   const [reason, setReason] = useState('');
@@ -55,12 +49,6 @@ export const ConfigureStudioModal: React.FC<{
     const requestNum = parseNonNegative(requests);
     const perMinuteNum = parseNonNegative(perMinute);
     const next: Record<string, string> = {};
-    const translationCharacterNum = parseNonNegative(translationCharacters);
-    const translationTokenNum = parseNonNegative(translationTokens);
-    if (translationCharacters.trim() && !Number.isSafeInteger(translationCharacterNum))
-      next.translationCharacters = t('admin.resources.validation.nonNegativeInt');
-    if (translationTokens.trim() && !Number.isSafeInteger(translationTokenNum))
-      next.translationTokens = t('admin.resources.validation.nonNegativeInt');
     if (storageBytes === null) next.storage = t('admin.resources.validation.nonNegative');
     if (!sharedPool && (tokenNum === null || !Number.isInteger(tokenNum)))
       next.tokens = t('admin.resources.validation.nonNegativeInt');
@@ -83,10 +71,6 @@ export const ConfigureStudioModal: React.FC<{
         monthlyImageQuota: imageNum!,
         monthlyRequestQuota: requestNum!,
         requestsPerMinute: perMinuteNum!,
-        ...(translationCharacterNum !== null && {
-          monthlyTranslationCharacterQuota: translationCharacterNum,
-        }),
-        ...(translationTokenNum !== null && { monthlyTranslationTokenQuota: translationTokenNum }),
         reason: reason.trim(),
       });
       onSaved();
@@ -259,45 +243,6 @@ export const ConfigureStudioModal: React.FC<{
           </AdminField>
         </fieldset>
 
-        <fieldset className='grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-admin-line pt-3'>
-          <legend className='sr-only'>{t('admin.translationProviders.quotaTitle')}</legend>
-          <AdminField
-            label={t('admin.translationProviders.characterQuota')}
-            htmlFor='rq-translation-characters'
-            error={errors.translationCharacters}
-            hint={t('admin.translationProviders.quotaHint')}
-          >
-            <input
-              id='rq-translation-characters'
-              type='number'
-              min='0'
-              step='1'
-              inputMode='numeric'
-              value={translationCharacters}
-              onChange={(e) => setTranslationCharacters(e.target.value)}
-              aria-invalid={!!errors.translationCharacters}
-              className={cn(adminFieldClass, 'tabular-nums')}
-            />
-          </AdminField>
-          <AdminField
-            label={t('admin.translationProviders.tokenQuota')}
-            htmlFor='rq-translation-tokens'
-            error={errors.translationTokens}
-            hint={t('admin.translationProviders.quotaHint')}
-          >
-            <input
-              id='rq-translation-tokens'
-              type='number'
-              min='0'
-              step='1'
-              inputMode='numeric'
-              value={translationTokens}
-              onChange={(e) => setTranslationTokens(e.target.value)}
-              aria-invalid={!!errors.translationTokens}
-              className={cn(adminFieldClass, 'tabular-nums')}
-            />
-          </AdminField>
-        </fieldset>
         <AdminField
           label={t('admin.resources.configure.reason')}
           htmlFor='rq-reason'

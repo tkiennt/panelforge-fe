@@ -175,34 +175,6 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
     );
   });
 
-  it('cấp hạn mức ký tự và token dịch qua form tài nguyên Studio', async () => {
-    vi.mocked(quotaService.updateResources).mockResolvedValue(overview.studios[0]);
-    renderAt();
-    await screen.findByRole('row', { name: /Studio Alpha/ });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Hạn mức ký tự dịch'), {
-      target: { value: '3000' },
-    });
-    fireEvent.change(within(dialog).getByLabelText('Hạn mức token dịch'), {
-      target: { value: '0' },
-    });
-    fireEvent.change(within(dialog).getByLabelText(/Lý do điều chỉnh/), {
-      target: { value: 'Cấp quota dịch' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
-    await waitFor(() =>
-      expect(quotaService.updateResources).toHaveBeenCalledWith(
-        'ws-a',
-        expect.objectContaining({
-          monthlyTranslationCharacterQuota: 3000,
-          monthlyTranslationTokenQuota: 0,
-          reason: 'Cấp quota dịch',
-        }),
-      ),
-    );
-  });
-
   it('báo lỗi từ server và giữ modal mở', async () => {
     vi.mocked(quotaService.updateResources).mockRejectedValue(
       new Error('Studio vừa được cập nhật'),

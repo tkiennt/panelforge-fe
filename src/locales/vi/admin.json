@@ -1061,7 +1061,7 @@
     "colResources": "Tài nguyên",
     "colStatus": "Trạng thái",
     "colSold": "Lượt mua",
-    "tokens": "{amount} token AI kịch bản",
+    "tokens": "{amount} token AI",
     "active": "Đang bán",
     "hidden": "Đã ẩn",
     "order": "Thứ tự {order}",
@@ -1078,7 +1078,7 @@
     "priceRange": "Từ {min} đến {max}",
     "priceInvalid": "Giá phải là số nguyên trong khoảng cho phép.",
     "storageGb": "Lưu trữ (GB)",
-    "tokenMillions": "Token AI kịch bản (triệu)",
+    "tokenMillions": "Token AI (triệu)",
     "resourcesInvalid": "Gói phải có dung lượng hoặc token AI lớn hơn 0.",
     "sortOrder": "Thứ tự hiển thị",
     "sortOrderHint": "Số nhỏ hiện trước.",
@@ -1096,7 +1096,7 @@
     },
     "topUp": {
       "title": "Gói tài nguyên",
-      "hint": "Chủ Studio mua để cộng token AI kịch bản và dung lượng vào kho, rồi chia cho các Studio.",
+      "hint": "Chủ Studio mua để cộng token AI và dung lượng vào kho, rồi chia cho các Studio.",
       "add": "Thêm gói tài nguyên",
       "empty": "Chưa có gói tài nguyên",
       "emptyHint": "Chủ Studio vẫn mua lẻ được theo đơn giá mỗi GB và mỗi triệu token."

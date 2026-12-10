@@ -1061,7 +1061,7 @@
     "colResources": "Resources",
     "colStatus": "Status",
     "colSold": "Purchases",
-    "tokens": "{amount} script AI tokens",
+    "tokens": "{amount} AI tokens",
     "active": "On sale",
     "hidden": "Hidden",
     "order": "Order {order}",
@@ -1078,7 +1078,7 @@
     "priceRange": "From {min} to {max}",
     "priceInvalid": "Price must be a whole number within the allowed range.",
     "storageGb": "Storage (GB)",
-    "tokenMillions": "Script AI tokens (millions)",
+    "tokenMillions": "AI tokens (millions)",
     "resourcesInvalid": "A plan needs storage or AI tokens above 0.",
     "sortOrder": "Display order",
     "sortOrderHint": "Lower numbers show first.",
@@ -1096,7 +1096,7 @@
     },
     "topUp": {
       "title": "Top-up plans",
-      "hint": "Studio owners buy these to add script AI tokens and storage to their pool, then share it across their Studios.",
+      "hint": "Studio owners buy these to add AI tokens and storage to their pool, then share it across their Studios.",
       "add": "Add top-up plan",
       "empty": "No top-up plans yet",
       "emptyHint": "Owners can still buy resources at the per-GB and per-million-token price."
