@@ -431,8 +431,20 @@ describe('MyWorkHubView', () => {
   it('loads assigned Bible work for Artist series in the account-level tab', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
     vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
-      { seriesId: 's1', workspaceId: 'w1', title: 'Dragon Ball', myRole: 'Artist' },
-      { seriesId: 's2', workspaceId: 'w1', title: 'Another series', myRole: 'Editor' },
+      {
+        seriesId: 's1',
+        workspaceId: 'w1',
+        workspaceName: 'Toei Animation',
+        title: 'Dragon Ball',
+        myRole: 'Artist',
+      },
+      {
+        seriesId: 's2',
+        workspaceId: 'w1',
+        workspaceName: 'Toei Animation',
+        title: 'Another series',
+        myRole: 'Editor',
+      },
     ] as Awaited<ReturnType<typeof seriesService.getMySeries>>);
     const queue = vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([{
       entryId: 'goku',
@@ -449,6 +461,8 @@ describe('MyWorkHubView', () => {
       renderHub();
       fireEvent.click(await screen.findByRole('tab', { name: 'Series Bible' }));
       expect(await screen.findByRole('heading', { name: 'Goku · Trưởng thành' })).toBeInTheDocument();
+      expect(screen.getByTestId('bible-assignment-studio-r2')).toHaveTextContent('Toei Animation');
+      expect(screen.getByTestId('bible-assignment-series-r2')).toHaveTextContent('Dragon Ball');
       expect(queue).toHaveBeenCalledExactlyOnceWith('s1', { includeCompleted: true, assignedToMe: true });
       expect(screen.getByRole('link', { name: 'Xem bản đã nộp' })).toHaveAttribute(
         'href', '/workspaces/w1/series/s1/bible?workbench=goku&revisionId=r2',

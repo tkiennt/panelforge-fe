@@ -122,6 +122,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     (bibleQueries[index]?.data ?? []).map((item) => ({
       item,
       workspaceId: series.workspaceId,
+      workspaceName: series.workspaceName,
       seriesId: series.seriesId,
       seriesTitle: series.title,
     })),
