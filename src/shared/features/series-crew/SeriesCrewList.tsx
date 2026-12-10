@@ -98,7 +98,7 @@ export const SeriesCrewList: React.FC<SeriesCrewListProps> = ({
 
   return (
     <div className='overflow-x-auto'>
-      <table className='w-full min-w-[640px] text-left text-sm'>
+      <table className={`w-full text-left text-sm ${columns.length > 0 ? 'min-w-[640px]' : ''}`}>
         <thead>
           <tr className='border-b border-studio-line-soft text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
             <th className='p-2 font-medium'>{t('production.seriesCrew.member', 'Thành viên')}</th>

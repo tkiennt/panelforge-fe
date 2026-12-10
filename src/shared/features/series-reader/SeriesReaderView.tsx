@@ -941,7 +941,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     className='max-w-[900px] mx-auto space-y-4'
                   >
                     {/* Chapter Section Header */}
-                    <div className='sticky top-0 z-10 bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
+                    <div className='sticky -top-6 z-10 bg-studio-paper-pure border border-studio-line-soft rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
                       <div className='flex items-center gap-2.5 min-w-0'>
                         <BookOpen className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
                         <h3 className='text-sm font-bold text-studio-ink truncate'>

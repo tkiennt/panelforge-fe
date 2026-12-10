@@ -2,7 +2,11 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { formatWorkDeadline, formatWorkDeadlineTime, workStageLabel } from '@/shared/lib/workDisplay';
+import {
+  formatWorkDeadline,
+  formatWorkDeadlineTime,
+  workStageLabel,
+} from '@/shared/lib/workDisplay';
 import type { MyTodo } from '@/shared/lib/myTodos';
 import { Badge, Panel, ProgressBar } from '@/shared/ui';
 import {
@@ -52,7 +56,7 @@ export const TodoDeadlineText: React.FC<{ todo: MyTodo; className?: string }> = 
   );
 };
 
-/** Badge công đoạn (Concept, Lineart, Color, Lettering…) kèm màu công đoạn của pipeline. */
+/** Nhãn công đoạn dạng chữ (Concept, Lineart, Color, Lettering…) kèm màu công đoạn của pipeline. */
 export const StageBadge: React.FC<{ todo: MyTodo }> = ({ todo }) => {
   const { t, lang } = useTranslation();
   const label = todo.bibleCell
@@ -63,10 +67,8 @@ export const StageBadge: React.FC<{ todo: MyTodo }> = ({ todo }) => {
   if (!label) return null;
   const color = todo.lot?.stageColorCode;
   return (
-    <Badge
-      tone='neutral'
-      size='sm'
-      className='max-w-[12rem]'
+    <span
+      className='inline-flex max-w-[12rem] items-center gap-1.5 text-xs font-semibold text-studio-ink'
       data-testid={`my-todo-stage-${todo.key}`}
     >
       <span
@@ -75,7 +77,7 @@ export const StageBadge: React.FC<{ todo: MyTodo }> = ({ todo }) => {
         aria-hidden='true'
       />
       <span className='truncate'>{label}</span>
-    </Badge>
+    </span>
   );
 };
 
@@ -148,7 +150,7 @@ export const MyWorkBoard: React.FC<{ todos: readonly MyTodo[]; showStudio?: bool
               </Badge>
             </h3>
             {items.length === 0 ? (
-              <p className='px-1 py-3 text-center text-xs text-studio-ink-faint'>
+              <p className='px-1 py-3 text-center text-xs text-studio-ink-subtle'>
                 {t('workspace.myTodos.boardEmpty')}
               </p>
             ) : (

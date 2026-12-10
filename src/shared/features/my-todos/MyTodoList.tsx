@@ -114,16 +114,16 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                     focused={Boolean(focusKey) && [todo, ...extras].some((x) => x.key === focusKey)}
                   />
                 ) : (
-                <TodoRow
-                  todo={todo}
-                  extras={extras}
-                  showStudio={showStudio}
-                  showRole={showRole}
-                  showSeries={showSeries}
-                  onOpen={open}
-                  extra={renderExtra?.(todo)}
-                  focused={Boolean(focusKey) && todo.key === focusKey}
-                />
+                  <TodoRow
+                    todo={todo}
+                    extras={extras}
+                    showStudio={showStudio}
+                    showRole={showRole}
+                    showSeries={showSeries}
+                    onOpen={open}
+                    extra={renderExtra?.(todo)}
+                    focused={Boolean(focusKey) && todo.key === focusKey}
+                  />
                 )}
               </li>
             ))}
@@ -223,7 +223,9 @@ const TodoRow: React.FC<TodoRowProps> = ({
             {edition && (
               <>
                 {todo.pages.length === 0 && (
-                  <span>{t('production.translationEdition.pageCount', { n: edition.pageCount })}</span>
+                  <span>
+                    {t('production.translationEdition.pageCount', { n: edition.pageCount })}
+                  </span>
                 )}
                 {!(state?.key === 'waitingReview' && edition.status === 'Submitted') && (
                   <Badge tone={EDITION_STEP_TONE[edition.status]} size='sm'>
@@ -266,7 +268,10 @@ const TodoRow: React.FC<TodoRowProps> = ({
                     subToneClass,
                   )}
                 >
-                  <span data-testid={`my-todo-${sub.key}`} className='inline-flex items-center gap-1'>
+                  <span
+                    data-testid={`my-todo-${sub.key}`}
+                    className='inline-flex items-center gap-1'
+                  >
                     <StageBadge todo={sub} />
                     <span className='pr-1 text-[11px] font-medium text-studio-ink-muted'>
                       {t(`workspace.myWorkHub.${subStatusKey}`)}
@@ -291,33 +296,33 @@ const TodoRow: React.FC<TodoRowProps> = ({
             )}
           </div>
           <div className='flex shrink-0 items-center gap-1.5'>
-          {hasNotes && (
-            // Dòng có nhận xét của Editor luôn hiện nút xem ghi chú; brief chỉ hiện khi rê chuột/focus.
+            {hasNotes && (
+              // Dòng có nhận xét của Editor luôn hiện nút xem ghi chú; brief chỉ hiện khi rê chuột/focus.
+              <Button
+                size='sm'
+                variant='ghost'
+                aria-expanded={notesOpen}
+                onClick={() => setNotesOpen((v) => !v)}
+                className={
+                  feedback
+                    ? 'opacity-100'
+                    : 'opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+                }
+                data-testid={`my-todo-notes-${todo.key}`}
+              >
+                <StickyNote className='size-3.5' aria-hidden='true' />
+                {t(notesOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
+              </Button>
+            )}
             <Button
               size='sm'
-              variant='ghost'
-              aria-expanded={notesOpen}
-              onClick={() => setNotesOpen((v) => !v)}
-              className={
-                feedback
-                  ? 'opacity-100'
-                  : 'opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
-              }
-              data-testid={`my-todo-notes-${todo.key}`}
+              variant={todo.waitingPrevStage || todo.waitingReview ? 'secondary' : 'primary'}
+              onClick={() => onOpen(todo)}
+              data-testid={`my-todo-open-${todo.key}`}
             >
-              <StickyNote className='size-3.5' aria-hidden='true' />
-              {t(notesOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
+              {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
             </Button>
-          )}
-          <Button
-            size='sm'
-            variant={todo.waitingPrevStage || todo.waitingReview ? 'secondary' : 'primary'}
-            onClick={() => onOpen(todo)}
-            data-testid={`my-todo-open-${todo.key}`}
-          >
-            {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
-          </Button>
-        </div>
+          </div>
         </div>
       </div>
       {notesOpen && hasNotes && (
@@ -414,15 +419,14 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
         )}
         <p className='min-w-0 break-words text-sm font-bold text-studio-ink'>{prefix}</p>
         {subtitle && <span className='min-w-0 text-sm text-studio-ink-subtle'>{subtitle}</span>}
-        {showStudio && head.workspaceName && (
-          <Badge tone='brand' size='sm' data-testid={`my-todo-studio-${head.key}`}>
-            {head.workspaceName}
-          </Badge>
-        )}
-        {showRole && (
-          <Badge tone='neutral' size='sm'>
-            {workRoleLabel(head.role, lang)}
-          </Badge>
+        {((showStudio && head.workspaceName) || showRole) && (
+          <span className='min-w-0 text-xs text-studio-ink-subtle'>
+            {showStudio && head.workspaceName && (
+              <span data-testid={`my-todo-studio-${head.key}`}>{head.workspaceName}</span>
+            )}
+            {showStudio && head.workspaceName && showRole && ' · '}
+            {showRole && workRoleLabel(head.role, lang)}
+          </span>
         )}
         <span className='ml-auto flex items-center gap-2 text-xs text-studio-ink-subtle'>
           {briefs.length > 0 && (
@@ -483,7 +487,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
                 {todo.dueDate ? (
                   <>
                     <TodoDeadlineText todo={todo} className='block' />
-                    <span className='text-xs text-studio-ink-faint'>
+                    <span className='text-xs text-studio-ink-subtle'>
                       {formatWorkDeadline(todo.dueDate, lang)}
                     </span>
                   </>
