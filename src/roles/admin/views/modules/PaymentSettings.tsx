@@ -16,10 +16,7 @@ type Errors = Partial<Record<keyof Form, string>>;
 
 const EMPTY: Form = { bankBin: '', accountNo: '', accountName: '', twoFactorCode: '' };
 
-/**
- * BR-32: tài khoản ngân hàng nền tảng (đã liên kết SePay) nhận mọi tiền VietQR của độc giả.
- * Tài khoản ngân hàng Studio tự khai chỉ để hiển thị. Đổi tài khoản bắt buộc mã 2FA của Admin.
- */
+/** Admin chỉ đối soát giao dịch mua gói Studio và tài nguyên. */
 export const PaymentSettings: React.FC = () => {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : 'vi-VN';
@@ -111,8 +108,12 @@ export const PaymentSettings: React.FC = () => {
       <AdminToast toast={toast} onClose={clearToast} />
 
       <AdminPageHeader
-        title={t('admin.payments.title')}
-        description={t('admin.payments.description')}
+        title={t('admin.nav.items.bank')}
+        description={
+          lang === 'vi'
+            ? 'Tài khoản nhận tiền của nền tảng và lịch sử thay đổi.'
+            : 'Platform receiving account and change history.'
+        }
         actions={
           <AdminButton
             onClick={fetchAccount}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { MotionConfig, motion } from 'motion/react';
+import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   Bell,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
+import { ReaderInterfaceLanguage } from '../components/ReaderLanguagePicker';
 import type { ReaderContextValue } from './readerContext';
 import '../components/catalog-banner.css';
 
@@ -41,8 +42,10 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   onBackToStudio,
 }) => {
   const { t } = useTranslation();
+  const reducedMotion = useReducedMotion();
   const { pathname } = useLocation();
-  const catalogIndex = pathname === '/catalog' || pathname === '/catalog/';
+  // `/` cũng hiển thị trang chủ catalog (gộp tuyến), nên dùng chung header catalog.
+  const catalogIndex = pathname === '/' || pathname === '/catalog' || pathname === '/catalog/';
   const [catalogHeader, setCatalogHeader] = useState<HTMLDivElement | null>(null);
   // Lời mời vào Studio đang chờ: đếm lại mỗi lần đổi trang để huy hiệu khớp sau khi nhận / từ chối.
   const [inviteCount, setInviteCount] = useState(0);
@@ -159,6 +162,8 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
             )}
           </nav>
 
+          <ReaderInterfaceLanguage />
+
           {userName
             ? onLogout && (
                 <button
@@ -188,7 +193,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
         <motion.div
           key={pathname}
           className='flex flex-1 flex-col'
-          initial={{ opacity: 0 }}
+          initial={catalogIndex || reducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
         >

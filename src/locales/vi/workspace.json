@@ -419,6 +419,7 @@
       "creatorDescFree": "Mở Studio miễn phí, mời biên kịch, hoạ sĩ, người chèn chữ và biên tập viên cùng làm từng chương."
     },
     "layout": {
+      "interfaceLanguage": "Ngôn ngữ giao diện",
       "backToStudio": "Về Studio",
       "homeLink": "Trang chủ PanelForge",
       "mainNav": "Điều hướng độc giả",
@@ -681,25 +682,21 @@
       "lastUpdated": "Cập nhật"
     },
     "readerPage": {
+      "readingArea": "Vùng đọc truyện",
+      "completedTitle": "Bạn đã đọc xong chương {number}",
+      "chapterList": "Danh sách chương",
+      "readAgain": "Đọc lại",
+      "close": "Đóng",
+      "editionFallback": "Chương này chưa có bản {requested}. Đang hiển thị {current}.",
       "backToSeries": "Về trang bộ truyện",
+      "backToSeriesShort": "Về bộ truyện",
+      "back": "Quay lại",
       "chapterSelect": "Chọn chương",
-      "prevChapter": "Chương trước",
       "nextChapter": "Chương sau",
       "progress": "Tiến độ đọc chương",
-      "pageSlider": "Chuyển tới trang",
-      "toggleChrome": "Ẩn / hiện thanh công cụ",
       "endTitle": "Hết chương {number}",
       "endLatest": "Bạn đã đọc tới chương mới nhất. Theo dõi bộ truyện để nhận thông báo chương mới.",
       "nextChapterCta": "Đọc tiếp Chương {number}",
-      "rereadLastPage": "Xem lại trang cuối",
-      "shortcuts": "Phím tắt",
-      "shortcutFlip": "Lật trang",
-      "shortcutNext": "Trang kế (Shift: trang trước)",
-      "shortcutChapter": "Chương trước / sau",
-      "shortcutMode": "Đổi lật trang / cuộn dọc",
-      "shortcutFullscreen": "Toàn màn hình",
-      "shortcutChrome": "Ẩn / hiện thanh công cụ",
-      "shortcutBack": "Về trang bộ truyện",
       "rateTitle": "Bạn thấy chương này thế nào?",
       "rateStar": "{stars} sao",
       "rateSummary": "{average} / 5 · {count} đánh giá",
@@ -985,7 +982,9 @@
     "directionLabel": "Hướng Đọc",
     "dirRtl": "Phải sang Trái (Manga RTL)",
     "dirLtr": "Trái sang Phải (Comic LTR)",
-    "dirVertical": "Cuộn Dọc (Webtoon)",
+    "readerLayoutLabel": "Kiểu hiển thị",
+    "layoutPaged": "Lật trang",
+    "layoutVerticalScroll": "Cuộn dọc",
     "scheduleLabel": "Lịch xuất bản",
     "schedulePlaceholder": "Ví dụ: Thứ 6 hàng tuần",
     "completedLabel": "Bộ truyện đã hoàn thành",
@@ -1412,6 +1411,7 @@
     "myTodos": {
       "title": "Việc trong series",
       "empty": "Bạn chưa có việc nào ở series này.",
+      "noChapterWork": "Chưa có việc theo chương.",
       "error": "Không tải được việc của bạn"
     },
     "chapters": {
@@ -1586,6 +1586,7 @@
     "openQueue": "Hàng chờ duyệt",
     "allHandled": "Đã xử lý hết",
     "loadQueueErrorTitle": "Không tải được hàng đợi",
+    "queueIncomplete": "Chưa tải đủ dữ liệu",
     "loadQueueErrorDesc": "Không nạp được dữ liệu duyệt bài. Thử lại sau.",
     "kpi": {
       "waitingReview": "Chờ bạn duyệt",
@@ -2012,7 +2013,8 @@
       "readerPanelTitle": "Lượt đọc",
       "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương",
       "kpiNoPublishedSub": "Chưa có chương phát hành",
-      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí"
+      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
+      "paymentsLink": "Tiền mở khoá & đối soát"
     },
     "settings": {
       "title": "Cài đặt studio",
@@ -2507,7 +2509,8 @@
     "noSeries": "Bạn chưa tham gia series nào ở studio này",
     "noSeriesHint": "Producer sẽ thêm bạn vào series khi giao việc.",
     "chaptersInProduction": "{count} chương đang sản xuất",
-    "myPart": "Phần của tôi",
+    "chapterWork": "Việc theo chương",
+    "bibleWorkCount": "{count} việc Bible",
     "openSeries": "Vào series",
     "noDue": "Chưa có hạn"
   }

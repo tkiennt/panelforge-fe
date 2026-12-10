@@ -10,6 +10,7 @@ import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-e
 import { seriesService } from '@/services/series.service';
 import { notificationService } from '@/services/notification.service';
 import { bibleCell } from '@/test/bibleCells';
+import { bibleService } from '@/services/bible.service';
 
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
 vi.mock('@/services/panel.service', () => ({
@@ -131,11 +132,30 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
   });
 
+  it('counts deadlines through day six and respects the studio filter', async () => {
+    const next = (days: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() + days);
+      return date.toISOString();
+    };
+    const tasks = structuredClone(studios);
+    tasks[0].lots[0].dueDate = next(6);
+    tasks[0].lots[1].dueDate = next(7);
+    tasks[1].lots[0].dueDate = next(-1);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(tasks);
+    renderHub();
+    expect(await screen.findByText(/1 việc đến hạn trong 7 ngày/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
+    expect(screen.getByText(/0 việc đến hạn trong 7 ngày/)).toBeInTheDocument();
+  });
+
   it('CTR-03: KPI tiles count like the sidebar and filter the list when clicked', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
     // 4 open items (sidebar counts the same todosFromMyWork)
+    expect(screen.getByText('Tiến độ việc đang mở')).toBeInTheDocument();
+    expect(screen.getByText(/việc đến hạn trong 7 ngày/)).toBeInTheDocument();
     expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
     const rework = screen.getByTestId('my-todo-kpi-rework');
     expect(rework).toHaveTextContent('1');
@@ -353,6 +373,36 @@ describe('MyWorkHubView', () => {
     });
   });
 
+  it('loads assigned Bible work for Artist series in the account-level tab', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      { seriesId: 's1', workspaceId: 'w1', title: 'Dragon Ball', myRole: 'Artist' },
+      { seriesId: 's2', workspaceId: 'w1', title: 'Another series', myRole: 'Editor' },
+    ] as Awaited<ReturnType<typeof seriesService.getMySeries>>);
+    const queue = vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([{
+      entryId: 'goku',
+      revisionId: 'r2',
+      code: 'GOKU',
+      name: 'Goku',
+      stageName: 'Trưởng thành',
+      category: 'Character',
+      reviewStatus: 'ConceptSubmitted',
+      assignedArtistUserId: 'artist-1',
+      updatedAt: '2026-12-09T00:00:00Z',
+    }]);
+    try {
+      renderHub();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Series Bible' }));
+      expect(await screen.findByRole('heading', { name: 'Goku · Trưởng thành' })).toBeInTheDocument();
+      expect(queue).toHaveBeenCalledExactlyOnceWith('s1', { includeCompleted: true, assignedToMe: true });
+      expect(screen.getByRole('link', { name: 'Xem bản đã nộp' })).toHaveAttribute(
+        'href', '/workspaces/w1/series/s1/bible?workbench=goku&revisionId=r2',
+      );
+    } finally {
+      queue.mockRestore();
+    }
+  });
+
   it('TASK-44.3: hiện ô việc Bible của Artist, Editor, Writer xuyên studio, có chip Bible và mở đúng mục', async () => {
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([
@@ -366,6 +416,13 @@ describe('MyWorkHubView', () => {
             workspaceId: 'w1',
             status: 'ReworkRequired',
             reworkFeedback: 'Tóc sai màu',
+            assignedArtistUserId: 'artist-1',
+          }),
+          bibleCell({
+            workspaceId: 'w1',
+            entryId: 'unassigned',
+            revisionId: 'r4',
+            assignedArtistUserId: null,
           }),
           bibleCell({
             workspaceId: 'w1',
@@ -397,6 +454,9 @@ describe('MyWorkHubView', () => {
     renderHub();
     const artist = await screen.findByTestId('my-todo-bible-ArtistDesign-b1-r1');
     expect(artist).toHaveTextContent('Cần vẽ concept');
+    expect(screen.getByTestId('my-todo-bible-ArtistDesign-unassigned-r4')).toHaveTextContent(
+      'Cần vẽ concept',
+    );
     expect(screen.getByTestId('my-todo-note-bible-ArtistDesign-b1-r1')).toHaveTextContent(
       'Tóc sai màu',
     );
@@ -409,7 +469,7 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-bible-WriterComplete-e3-stub')).toHaveTextContent(
       'Hoàn thiện mục nháp',
     );
-    expect(await screen.findByText('3 việc cần bạn')).toBeInTheDocument();
+    expect(await screen.findByText('4 việc cần bạn')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('my-todo-open-bible-EditorLock-e2-r2'));
   });
 });

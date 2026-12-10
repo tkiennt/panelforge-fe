@@ -23,6 +23,8 @@ import {
   MapPin,
   Wrench,
   Zap,
+  Trash2,
+  Star,
 } from 'lucide-react';
 import { BibleEntity, normalizeWorkspaceRole } from '@/types';
 import {
@@ -32,6 +34,7 @@ import {
   bibleService,
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { useConfirm } from '@/shared/context/ConfirmContext';
 import { Alert, Badge, Card, CountChip, Modal, Spinner } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
@@ -110,9 +113,9 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
   onShowToast,
 }) => {
   const { t } = useTranslation();
-  const subtitleInputId = useId();
+  const stageInputId = useId();
   const descriptionInputId = useId();
-  const [subtitle, setSubtitle] = useState('');
+  const [stageName, setStageName] = useState('Mặc định');
   const [description, setDescription] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -126,7 +129,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
     }
     if (initializedEntityIdRef.current !== entity.id) {
       initializedEntityIdRef.current = entity.id;
-      setSubtitle(entity.subtitle || '');
+      setStageName(entity.stageName?.trim() || 'Mặc định');
       setDescription(entity.description || '');
       setSubmitError(null);
       setIsSubmitting(false);
@@ -140,7 +143,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
     if (submittingRef.current || !seriesId) return;
     const trimmedDescription = description.trim();
     if (!trimmedDescription) return;
-    const trimmedSubtitle = subtitle.trim();
+    const trimmedStageName = stageName.trim() || 'Mặc định';
 
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -149,11 +152,14 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
       const updatedDto = await bibleService.defineBibleEntry(seriesId, entity.id, {
         name: entity.name,
         description: trimmedDescription,
-        subtitle: trimmedSubtitle || undefined,
+        artistNotes: trimmedDescription,
+        detailsJson: JSON.stringify({ artistNotes: trimmedDescription }),
+        stageName: trimmedStageName,
+        variantLabel: trimmedStageName,
       });
       await onDefined(entity, {
         description: trimmedDescription,
-        subtitle: trimmedSubtitle,
+        subtitle: '',
         dto: updatedDto,
       });
       onShowToast(
@@ -197,8 +203,11 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
           entryId={entity.id}
           canUseAi={isWriter}
           onApplyDraft={({ description: draftDesc, subtitle: draftSub }) => {
-            setDescription(draftDesc);
-            if (draftSub) setSubtitle(draftSub);
+            const merged =
+              draftSub?.trim() && draftDesc?.trim()
+                ? `${draftSub.trim()} — ${draftDesc.trim()}`
+                : draftDesc?.trim() || draftSub?.trim() || '';
+            setDescription(merged);
             setSubmitError(null);
           }}
         />
@@ -217,18 +226,20 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
 
         <div>
           <label
-            htmlFor={subtitleInputId}
+            htmlFor={stageInputId}
             className='block text-xs font-semibold text-studio-ink-muted mb-1'
           >
-            {t('bible.defineStub.subtitleLabel')}
+            {t('bible.addEntityModal.variantLabel')} <span className='text-red-500'>*</span>
           </label>
           <input
-            id={subtitleInputId}
-            name='subtitle'
+            id={stageInputId}
+            name='stageName'
             type='text'
-            value={subtitle}
+            maxLength={100}
+            required
+            value={stageName}
             disabled={isSubmitting}
-            onChange={(e) => setSubtitle(e.target.value)}
+            onChange={(e) => setStageName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) {
@@ -239,8 +250,8 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
                 void runSubmit();
               }
             }}
-            placeholder={t('bible.defineStub.subtitlePlaceholder')}
-            data-testid='define-entity-subtitle-input'
+            placeholder={t('bible.addEntityModal.variantPlaceholder')}
+            data-testid='define-entity-stage-input'
             className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
           />
         </div>
@@ -329,6 +340,8 @@ interface BibleEntityDetailModalProps {
   isEditor?: boolean;
   workspaceRole?: string | null;
   currentUserId?: string;
+  /** Series cho tác giả solo tự khoá Canon bản mình vẽ (AllowSoloCreatorReview, ngoại lệ BR-06). */
+  allowSoloCreatorReview?: boolean;
   canCreateDraft?: boolean;
   canEndorse?: boolean;
   canRequestRework?: boolean;
@@ -337,7 +350,6 @@ interface BibleEntityDetailModalProps {
   onOpenHistory: (entity: BibleEntity) => void;
   onOpenAddRevision: (
     entity: BibleEntity,
-    supersede?: BibleEntryRevisionDto | null,
     fromQueue?: boolean,
     reworkFeedback?: string,
     isResubmit?: boolean,
@@ -350,6 +362,8 @@ interface BibleEntityDetailModalProps {
   onShowToast: (title: string, desc: string) => void;
   onZoomImage: (image: { url: string; title: string }) => void;
   onDeleteRevision?: (entity: BibleEntity, rev: BibleEntryRevisionDto) => Promise<void>;
+  /** Q53: Writer chọn thời kỳ Mặc định của mục. */
+  onSetDefaultStage?: (entity: BibleEntity, stageName: string) => Promise<void>;
   onSubmitConceptFile?: (
     entity: BibleEntity,
     revision: BibleEntryRevisionDto | null,
@@ -385,6 +399,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   isEditor = false,
   workspaceRole,
   currentUserId,
+  allowSoloCreatorReview = false,
   canCreateDraft = true,
   canEndorse = false,
   canRequestRework = canEndorse,
@@ -400,6 +415,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   onShowToast,
   onZoomImage,
   onDeleteRevision,
+  onSetDefaultStage,
   onSubmitConceptFile,
   onToggleCrowd,
   onRefreshBible,
@@ -499,27 +515,43 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const canReply = canComment || isArtistUser;
   const [localDefinedForId, setLocalDefinedForId] = useState<string | null>(null);
   const [isLocalDefineOpen, setIsLocalDefineOpen] = useState(false);
-  const [cancelingReplacementId, setCancelingReplacementId] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const [eraActionBusy, setEraActionBusy] = useState(false);
 
-  const handleCancelReplacement = async (rev: BibleEntryRevisionDto) => {
-    if (!seriesId) return;
-    setCancelingReplacementId(rev.id);
+  // Q53: Writer xoá bản chưa chương/Panel nào dùng; BE trả 409 kèm danh sách chương nếu đang dùng.
+  const handleDeleteRevision = async (rev: BibleEntryRevisionDto) => {
+    if (!onDeleteRevision) return;
+    const ok = await confirm({
+      title: t('bible.detailModal.deleteRevisionConfirmTitle', {
+        version: rev.versionNumber,
+        era: getRevisionVariantLabel(rev),
+      }),
+      description: t('bible.detailModal.deleteRevisionConfirmDesc'),
+      confirmLabel: t('bible.detailModal.deleteRevisionBtn'),
+      variant: 'danger',
+    });
+    if (!ok) return;
+    setEraActionBusy(true);
     try {
-      await bibleService.cancelReplacement(seriesId, rev.id);
+      await onDeleteRevision(entity, rev);
       setAllRevisions((prev) => prev.filter((r) => r.id !== rev.id));
       setSelectedVersionId(null);
-      onRefreshBible?.();
-      onShowToast(
-        t('bible.detailModal.cancelReplacementSuccessTitle', 'Đã huỷ bản thay thế'),
-        `v${rev.versionNumber}`,
-      );
-    } catch (err: any) {
-      onShowToast(
-        t('bible.detailModal.cancelReplacementErrorTitle', 'Không thể huỷ bản thay thế'),
-        err?.message || '',
-      );
+    } catch {
+      // SeriesBibleView đã báo lỗi (409 kèm chương đang dùng)
     } finally {
-      setCancelingReplacementId(null);
+      setEraActionBusy(false);
+    }
+  };
+
+  const handleSetDefaultStage = async (stageName: string) => {
+    if (!onSetDefaultStage) return;
+    setEraActionBusy(true);
+    try {
+      await onSetDefaultStage(entity, stageName);
+    } catch {
+      // SeriesBibleView đã báo lỗi
+    } finally {
+      setEraActionBusy(false);
     }
   };
   const isStubEntity =
@@ -603,6 +635,19 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       );
     }
   }, [variants, rawEntry?.effectiveRevision, selectedVariantKey]);
+
+  // Q53: thời kỳ Mặc định do BE trả (Writer chọn, hoặc thời kỳ tạo đầu tiên).
+  const defaultVariantKey = useMemo(() => {
+    const stage = rawEntry?.defaultStageName?.trim().toLowerCase();
+    if (!stage) return variants[0]?.variantKey;
+    return (
+      variants.find(
+        (variant) =>
+          (variant.latestRevision.stageName ?? '').trim().toLowerCase() === stage ||
+          variant.variantLabel.trim().toLowerCase() === stage,
+      )?.variantKey ?? variants[0]?.variantKey
+    );
+  }, [variants, rawEntry?.defaultStageName]);
 
   const activeVariant = useMemo(() => {
     return variants.find((variant) => variant.variantKey === selectedVariantKey) || variants[0];
@@ -1279,6 +1324,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             actorDesc = t('bible.detailModal.actorArtist');
             actionDesc = `${t('bible.detailModal.actionConceptSubmitted')}${evt.comment ? `: "${evt.comment}"` : ''}`;
             break;
+          case 'DesignStarted':
+            actorDesc = t('bible.detailModal.actorArtist');
+            actionDesc = t('bible.productionBoard.actionStarted');
+            break;
           case 'ReworkRequested':
             actorDesc = t('bible.detailModal.actorWriterEditor');
             actionDesc = `${t('bible.detailModal.actionReworkRequested')}${evt.comment ? `: "${evt.comment}"` : ''}`;
@@ -1731,11 +1780,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 {entity.name}
               </h2>
               {entity.latestDraftVersionNumber != null && (
-                <Badge
-                  tone='warning'
-                  size='sm'
-                  data-testid='pending-draft-badge-detail'
-                >
+                <Badge tone='warning' size='sm' data-testid='pending-draft-badge-detail'>
                   {t('bible.view.pendingDraftBadge', { n: entity.latestDraftVersionNumber })}
                 </Badge>
               )}
@@ -1949,19 +1994,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               {variants.map((variant) => {
                 const vLabel = variant.variantLabel || t('bible.detailModal.defaultVariant');
                 const isActive = selectedVariantKey === variant.variantKey;
-                const isDefaultVariant =
-                  vLabel.toLowerCase().includes('chuẩn') ||
-                  vLabel.toLowerCase().includes('mặc định') ||
-                  vLabel.toLowerCase().includes('default');
+                const isDefaultVariant = variant.variantKey === defaultVariantKey;
                 const variantIcon = isDefaultVariant
                   ? null
                   : getVariantIcon(vLabel, entity.category);
                 const pendingDraftRev = variant.revisions.find(
                   (r) =>
                     r.reviewStatus !== 'CanonLocked' &&
-                    ((r.versionNumber || 0) > 1 ||
-                      r.supersedesRevisionId != null ||
-                      variant.isLocked),
+                    ((r.versionNumber || 0) > 1 || variant.isLocked),
                 );
 
                 return (
@@ -1981,6 +2021,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   >
                     {variantIcon && <span>{variantIcon}</span>}
                     <span>{vLabel}</span>
+                    {isDefaultVariant && variants.length > 1 && (
+                      <Badge
+                        tone='neutral'
+                        size='sm'
+                        data-testid={`default-era-badge-${variant.variantKey}`}
+                      >
+                        <Star className='w-3 h-3' />
+                        {t('bible.detailModal.defaultEraBadge')}
+                      </Badge>
+                    )}
 
                     {variant.isLocked ? (
                       <Badge tone='success' size='sm'>
@@ -2022,7 +2072,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               <button
                 type='button'
                 onClick={() => {
-                  onOpenAddRevision(entity, null, false, undefined, false, true);
+                  onOpenAddRevision(entity, false, undefined, false, true);
                 }}
                 data-testid='add-new-variant-btn'
                 className='px-3 py-1.5 border border-dashed border-studio-accent-hover hover:border-studio-accent-dark text-studio-accent-hover hover:text-studio-accent-text hover:bg-studio-accent-soft/50 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs'
@@ -2095,10 +2145,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 {u.isScriptFrozen ? t('bible.detailModal.scriptFrozen') : ''}
                               </span>
                             </span>
-                            <Badge
-                              tone={u.isCanonSatisfied ? 'success' : 'danger'}
-                              size='sm'
-                            >
+                            <Badge tone={u.isCanonSatisfied ? 'success' : 'danger'} size='sm'>
                               {u.isCanonSatisfied
                                 ? t('bible.detailModal.canonSatisfied')
                                 : isVisualDesign
@@ -2137,13 +2184,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       activeVariant.revisions.map((rev) => {
                         const isSelected = rev.id === activeRevision?.id;
                         const isCanon = rev.reviewStatus === 'CanonLocked';
-                        const isSuperseded = Boolean(
-                          activeVariant?.revisions.some(
-                            (other) =>
-                              (other.versionNumber || 0) > (rev.versionNumber || 0) &&
-                              other.reviewStatus === 'CanonLocked',
-                          ),
-                        );
                         return (
                           <button
                             type='button'
@@ -2162,26 +2202,22 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               <Badge
                                 size='sm'
                                 tone={
-                                  isCanon && !isSuperseded
+                                  isCanon
                                     ? 'success'
-                                    : isSuperseded
-                                      ? 'neutral'
-                                      : rev.reviewStatus === 'ConceptSubmitted'
-                                        ? 'warning'
-                                        : rev.reviewStatus === 'ReworkRequired'
-                                          ? 'danger'
-                                          : 'neutral'
+                                    : rev.reviewStatus === 'ConceptSubmitted'
+                                      ? 'warning'
+                                      : rev.reviewStatus === 'ReworkRequired'
+                                        ? 'danger'
+                                        : 'neutral'
                                 }
                               >
-                                {isCanon && !isSuperseded
+                                {isCanon
                                   ? t('bible.detailModal.officialBadge', 'Đã khóa chuẩn')
-                                  : isSuperseded
-                                    ? t('bible.detailModal.supersededBadge', 'Đã thay thế')
-                                    : rev.reviewStatus === 'ConceptSubmitted'
-                                      ? t('bible.detailModal.pendingReview', 'Chờ duyệt')
-                                      : rev.reviewStatus === 'ReworkRequired'
-                                        ? t('bible.detailModal.stepRework', 'Cần vẽ lại')
-                                        : t('bible.detailModal.draftBadge', 'Bản nháp')}
+                                  : rev.reviewStatus === 'ConceptSubmitted'
+                                    ? t('bible.detailModal.pendingReview', 'Chờ duyệt')
+                                    : rev.reviewStatus === 'ReworkRequired'
+                                      ? t('bible.detailModal.stepRework', 'Cần vẽ lại')
+                                      : t('bible.detailModal.draftBadge', 'Bản nháp')}
                               </Badge>
                               {(rev.currentConceptVersionNumber || 0) > 1 && (
                                 <span className='text-xs px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-muted border border-studio-line-soft whitespace-nowrap'>
@@ -2202,33 +2238,44 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     )}
                   </div>
 
-                  {/* Active Version Immutability & Action */}
-                  {activeRevision &&
-                    activeRevision.supersedesRevisionId &&
-                    !activeRevision.isLocked &&
-                    activeRevision.reviewStatus === 'Draft' &&
-                    isWriterUser &&
-                    seriesId && (
-                      <div className='p-2.5 bg-amber-50/80 rounded-xl border border-amber-200 space-y-2 text-xs'>
-                        <p className='font-semibold text-amber-900'>
-                          {t('bible.detailModal.supersedeDraftNotice', {
-                            version: activeRevision.versionNumber,
-                            defaultValue: `Đang soạn bản thay thế nháp v${activeRevision.versionNumber}.`,
-                          })}
-                        </p>
+                  {isWriterUser && !isStubEntity && activeRevision && activeVariant && (
+                    <div className='flex flex-wrap gap-1.5' data-testid='era-actions'>
+                      {onSetDefaultStage &&
+                        variants.length > 1 &&
+                        activeVariant.variantKey !== defaultVariantKey && (
+                          <button
+                            type='button'
+                            disabled={eraActionBusy}
+                            onClick={() =>
+                              void handleSetDefaultStage(
+                                activeVariant.latestRevision.stageName ??
+                                  activeVariant.variantLabel,
+                              )
+                            }
+                            data-testid='set-default-era-btn'
+                            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink transition cursor-pointer disabled:opacity-50'
+                          >
+                            <Star className='w-3.5 h-3.5' />
+                            {t('bible.detailModal.setDefaultEraBtn')}
+                          </button>
+                        )}
+                      {onDeleteRevision && allRevisions.length > 1 && (
                         <button
                           type='button'
-                          disabled={cancelingReplacementId === activeRevision.id}
-                          onClick={() => void handleCancelReplacement(activeRevision)}
-                          data-testid={`cancel-replacement-btn-${activeRevision.id}`}
-                          className='w-full py-1.5 px-2 bg-studio-paper-pure hover:bg-rose-50 text-rose-700 border border-rose-300 font-semibold text-xs rounded-lg transition-all cursor-pointer disabled:opacity-50'
+                          disabled={eraActionBusy}
+                          onClick={() => void handleDeleteRevision(activeRevision)}
+                          data-testid={`delete-revision-btn-${activeRevision.id}`}
+                          title={t('bible.detailModal.deleteRevisionTitle')}
+                          className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-studio-paper-pure hover:bg-rose-50 text-xs font-semibold text-rose-700 transition cursor-pointer disabled:opacity-50'
                         >
-                          {cancelingReplacementId === activeRevision.id
-                            ? t('bible.detailModal.cancelingReplacementBtn', 'Đang huỷ...')
-                            : t('bible.detailModal.cancelReplacementBtn', 'Huỷ bản thay thế')}
+                          <Trash2 className='w-3.5 h-3.5' />
+                          {t('bible.detailModal.deleteRevisionVersionBtn', {
+                            version: activeRevision.versionNumber,
+                          })}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  )}
 
                   {activeRevision?.reviewStatus === 'CanonLocked' && (
                     <div className='p-2.5 bg-studio-paper-warm/80 rounded-xl border border-studio-line-soft/80 space-y-1.5 text-xs'>
@@ -2263,12 +2310,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         !isStubEntity && (
                           <button
                             type='button'
-                            onClick={() => onOpenAddRevision(entity, activeRevision)}
+                            onClick={() => onOpenAddRevision(entity, false, undefined, false, true)}
                             className='w-full py-1.5 px-2 bg-studio-hover hover:bg-studio-track text-studio-ink border border-studio-line font-semibold text-xs rounded-lg transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer mt-1'
-                            title={t('bible.detailModal.supersedeLockedTitle')}
+                            title={t('bible.detailModal.newEraFromLockedTitle')}
                           >
                             <Plus className='w-3 h-3' />
-                            <span>{t('bible.detailModal.supersedeLockedBtn')}</span>
+                            <span>{t('bible.detailModal.newEraFromLockedBtn')}</span>
                           </button>
                         )}
                     </div>
@@ -2937,7 +2984,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               if (isArtistUser) {
                                 selectConceptFile(e.dataTransfer.files?.[0]);
                               } else {
-                                onOpenAddRevision(entity, activeRevision);
+                                onOpenAddRevision(entity);
                               }
                             }
                           }}
@@ -2965,7 +3012,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     if (isArtistUser) {
                                       conceptFileInputRef.current?.click();
                                     } else {
-                                      onOpenAddRevision(entity, activeRevision);
+                                      onOpenAddRevision(entity);
                                     }
                                   }}
                                   className='inline-flex items-center gap-2 px-6 py-2.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-[0.98]'
@@ -3096,7 +3143,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           {/* Editor Confirm (= Lock Canon) Action per Q20/Q22 */}
                           {isEditorUser &&
                             !isProducerUser &&
-                            !isEditorOwnSubmission &&
+                            (!isEditorOwnSubmission || allowSoloCreatorReview) &&
                             !isHistoricalConcept &&
                             (entity.isVisualDesign ?? (isCharacter || isLocation || isProp)) &&
                             activeRevision &&
@@ -3289,9 +3336,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           <span>
                             {t('bible.detailModal.conceptCommentsTitle', 'Nhận xét Concept Art')}
                           </span>
-                          <CountChip>
-                            {conceptComments.length}
-                          </CountChip>
+                          <CountChip>{conceptComments.length}</CountChip>
                         </div>
                       </div>
 

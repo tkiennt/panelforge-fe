@@ -70,23 +70,22 @@ describe('PanelStageModal', () => {
     const checkboxes = within(dialog).getAllByRole('checkbox', { hidden: true });
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
-    const [entitySelect, revisionSelect] = within(dialog).getAllByRole('combobox', {
-      hidden: true,
-    });
-    fireEvent.change(entitySelect, { target: { value: 'naruto' } });
-    fireEvent.change(revisionSelect, { target: { value: 'r-kid' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Lúc nhỏ · v1/, hidden: true }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Áp dụng', hidden: true }));
     expect(onApply).toHaveBeenCalledWith(['1.1', '1.2'], 'naruto', 'r-kid');
   });
 
-  it('hiện giai đoạn riêng hiện có và gỡ được', () => {
+  it('hiện giai đoạn riêng hiện có và gỡ được bằng 1 click hoặc nút Gỡ', () => {
     const onApply = renderModal();
     const dialog = screen.getByRole('dialog', { hidden: true });
     expect(within(dialog).getByText(/Naruto · Lúc nhỏ · v1/)).toBeInTheDocument();
+
+    // Gỡ trực tiếp bằng nút × trên chip của Panel 2
+    fireEvent.click(within(dialog).getByRole('button', { name: /Gỡ Naruto/, hidden: true }));
+    expect(onApply).toHaveBeenCalledWith(['1.2'], 'naruto', null);
+
+    // Hoặc chọn Panel rồi bấm "Gỡ giai đoạn riêng"
     fireEvent.click(within(dialog).getAllByRole('checkbox', { hidden: true })[1]);
-    fireEvent.change(within(dialog).getAllByRole('combobox', { hidden: true })[0], {
-      target: { value: 'naruto' },
-    });
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Gỡ giai đoạn riêng', hidden: true }),
     );
@@ -105,16 +104,12 @@ describe('PanelStageModal', () => {
     renderModal(onApply, onCreateEra);
     const dialog = screen.getByRole('dialog', { hidden: true });
     fireEvent.click(within(dialog).getAllByRole('checkbox', { hidden: true })[0]);
-    const [entitySelect, revisionSelect] = within(dialog).getAllByRole('combobox', {
-      hidden: true,
-    });
-    fireEvent.change(entitySelect, { target: { value: 'naruto' } });
-    fireEvent.change(revisionSelect, { target: { value: '__new-era__' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Thời kỳ mới/, hidden: true }));
     fireEvent.change(within(dialog).getByLabelText(/Tên thời kỳ/), {
       target: { value: '  Thiếu niên  ' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Tuổi', { exact: true }), {
-      target: { value: '15' },
+    fireEvent.change(within(dialog).getByLabelText(/Mô tả/), {
+      target: { value: 'Áo cam rách vai' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu', hidden: true }));
 
@@ -133,7 +128,7 @@ describe('PanelStageModal', () => {
     );
     expect(onCreateEra).toHaveBeenCalledWith('naruto', {
       stageName: 'Thiếu niên',
-      age: '15',
+      artistNotes: 'Áo cam rách vai',
     });
   });
 });

@@ -181,7 +181,6 @@
       "draftRejectComment": "Draft reject comment:"
     },
     "layoutPreview": {
-      "directionVertical": "top → bottom (Vertical)",
       "directionRtl": "right → left (RTL)",
       "directionLtr": "left → right (LTR)",
       "pageLabel": "Page {page}",

@@ -39,10 +39,12 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: true,
-    timeout: 120000,
-  },
+  webServer: process.env.PW_SKIP_WEBSERVER
+    ? undefined
+    : {
+        command: 'npm run dev',
+        url: process.env.BASE_URL || 'http://localhost:3000',
+        reuseExistingServer: true,
+        timeout: 120000,
+      },
 });

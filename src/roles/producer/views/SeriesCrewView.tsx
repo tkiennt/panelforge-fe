@@ -37,6 +37,7 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<SeriesMemberDto | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [updatingRoleUserId, setUpdatingRoleUserId] = useState<string | null>(null);
 
   const { data: series } = useQuery({
     queryKey: ['series', seriesId],
@@ -82,6 +83,34 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
   const workloadList = useMemo(() => {
     return [...(progress?.workload ?? [])].sort((a, b) => b.overdue - a.overdue || b.open - a.open);
   }, [progress]);
+
+  const handleRoleChange = async (member: SeriesMemberDto, nextRole: string) => {
+    if (readOnly || updatingRoleUserId) return;
+    const currentRole = member.seriesRole || member.studioRole || '';
+    if (currentRole.toLowerCase() === nextRole.toLowerCase()) return;
+    setUpdatingRoleUserId(member.userId);
+    try {
+      await seriesService.updateSeriesMember(workspaceId, seriesId, member.userId, {
+        seriesRole: nextRole,
+      });
+      showToast(
+        t('common.success', 'Thành công'),
+        t(
+          'producer.crew.updateRoleSuccess',
+          { name: member.fullName, role: workRoleLabel(nextRole, lang) },
+          `Đã đổi vai trò của ${member.fullName} thành ${workRoleLabel(nextRole, lang)}`,
+        ),
+      );
+      await refetchMembers();
+    } catch (err) {
+      showToast(
+        t('common.error', 'Lỗi'),
+        extractError(err, t('producer.crew.updateRoleError', 'Không thể đổi vai trò thành viên')),
+      );
+    } finally {
+      setUpdatingRoleUserId(null);
+    }
+  };
 
   const handleConfirmRemove = async () => {
     if (!memberToRemove || isRemoving) return;
@@ -213,7 +242,28 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
                         </div>
                       </td>
                       <td className='py-2.5 px-4 text-studio-ink-muted dark:text-stone-300'>
-                        {workRoleLabel(roleCode, lang)}
+                        {!readOnly && !isProducerMember ? (
+                          <select
+                            aria-label={t('producer.crew.roleSelectLabel', 'Vai trò trong series')}
+                            data-testid={`crew-role-select-${member.userId}`}
+                            value={
+                              ['Writer', 'Artist', 'Letterer', 'Editor'].find(
+                                (r) => r.toLowerCase() === roleCode.toLowerCase(),
+                              ) ?? 'Artist'
+                            }
+                            disabled={updatingRoleUserId === member.userId}
+                            onChange={(e) => void handleRoleChange(member, e.target.value)}
+                            className='h-8 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900 px-2 text-xs font-semibold text-studio-ink dark:text-stone-100 focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-60'
+                          >
+                            {(['Writer', 'Artist', 'Letterer', 'Editor'] as const).map((r) => (
+                              <option key={r} value={r}>
+                                {workRoleLabel(r, lang)}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          workRoleLabel(roleCode, lang)
+                        )}
                       </td>
                       <td className='py-2.5 px-4 text-studio-ink-muted dark:text-stone-300'>
                         {member.email || '—'}

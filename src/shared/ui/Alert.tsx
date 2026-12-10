@@ -41,6 +41,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
 ) {
   const Icon = config[tone].icon;
   const role = tone === 'danger' || tone === 'warning' ? 'alert' : announce ? 'status' : undefined;
+  const hasBody = React.Children.toArray(children).length > 0;
   return (
     <div ref={ref} {...props} role={role} className={cn('u072 u072-it', className)}>
       <div className='u072-a' style={{ '--c': config[tone].color } as React.CSSProperties}>
@@ -48,9 +49,13 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
           {icon ?? <Icon className='size-4' />}
         </span>
         <div className='u072-tx'>
-          {title && <b>{title}</b>}
-          <div>{children}</div>
-          {action}
+          {(title || hasBody) && (
+            <div className='u072-main'>
+              {title && <b>{title}</b>}
+              {hasBody && <div>{children}</div>}
+            </div>
+          )}
+          {action && <div className='u072-action'>{action}</div>}
         </div>
         {onDismiss && dismissLabel && (
           <button type='button' onClick={onDismiss} aria-label={dismissLabel} className='u072-x'>

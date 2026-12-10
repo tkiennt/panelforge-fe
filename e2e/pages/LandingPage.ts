@@ -12,13 +12,13 @@ export class LandingPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.logo = page.locator('span:has-text("PanelForge")').first();
-    this.loginButton = page.locator('button[aria-label="Đăng nhập"]').first();
-    this.registerButton = page.locator('button[aria-label="Tạo tài khoản"]').first();
-    this.heroSection = page.locator('#hero-section');
-    this.navFeaturesLink = page.locator('a[href="#block-features"]');
-    this.navWorkflowLink = page.locator('a[href="#block-workflow"]');
-    this.navShowcaseLink = page.locator('a[href="#block-showcase"]');
+    this.logo = page.locator('header span:has-text("PanelForge")').first();
+    this.loginButton = page.locator('header').getByRole('button', { name: /Đăng nhập|Sign in/i }).first();
+    this.registerButton = page.getByTestId('nav-open-studio').first();
+    this.heroSection = page.locator('section[aria-labelledby="landing-hero-title"]').first();
+    this.navFeaturesLink = page.locator('header a[href="#landing-explore"]').first();
+    this.navWorkflowLink = page.locator('header button[popovertarget="landing-genre-menu"]').first();
+    this.navShowcaseLink = page.locator('header a[href="#landing-studio"]').first();
   }
 
   async goto() {
@@ -27,7 +27,7 @@ export class LandingPage {
 
   async openLoginModal() {
     await this.loginButton.click();
-    await this.page.waitForSelector('[role="dialog"], form', { state: 'visible' });
+    await this.page.getByTestId('auth-gate-modal').waitFor({ state: 'visible' });
   }
 
   async openRegisterModal() {

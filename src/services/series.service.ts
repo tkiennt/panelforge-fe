@@ -59,6 +59,8 @@ export interface MySeriesDto {
   nextDueDate: string | null;
 }
 
+export type ReaderLayout = 'Paged' | 'VerticalScroll';
+
 export interface SeriesDto {
   id: string;
   workspaceId: string;
@@ -68,6 +70,8 @@ export interface SeriesDto {
   synopsis?: string | null;
   storyArc?: string | null;
   readingDirection: number | string;
+  /** Kiểu hiển thị cho người đọc, tách khỏi hướng sản xuất (2026-12-09). */
+  readerLayout?: ReaderLayout;
   pipelineDefinitionId?: string | null;
   genre: string;
   format: string;
@@ -124,6 +128,7 @@ export interface CreateSeriesRequest {
   title: string;
   format?: string;
   readingDirection?: number | string;
+  readerLayout?: ReaderLayout;
   synopsis?: string;
   genre?: string;
   storyArc?: string;
@@ -139,6 +144,8 @@ export interface UpdateSeriesRequest {
   synopsis?: string;
   storyArc?: string;
   readingDirection: number | string;
+  /** undefined = giữ nguyên kiểu hiển thị. */
+  readerLayout?: ReaderLayout;
   pipelineDefinitionId?: string;
   pipelineTemplateId?: string;
   genre?: string;

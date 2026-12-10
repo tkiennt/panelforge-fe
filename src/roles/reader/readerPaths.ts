@@ -1,7 +1,9 @@
 /** Đường dẫn khu độc giả: chi tiết bộ truyện và trình đọc là trang riêng (không còn là modal). */
 
-export const catalogSeriesPath = (seriesId: string): string =>
-  `/catalog/series/${encodeURIComponent(seriesId)}`;
+export const catalogSeriesPath = (seriesId: string, language?: string): string => {
+  const path = `/catalog/series/${encodeURIComponent(seriesId)}`;
+  return language ? `${path}?${new URLSearchParams({ lang: language })}` : path;
+};
 
 export const catalogBackPath = (state: unknown): string => {
   if (state && typeof state === 'object' && 'catalogBackTo' in state) {
@@ -9,7 +11,7 @@ export const catalogBackPath = (state: unknown): string => {
     if (
       typeof catalogBackTo === 'string' &&
       (catalogBackTo === '/catalog/library' ||
-        /^\/catalog(?:\?tab=(?:home|updates|ranking|browse))?$/.test(catalogBackTo))
+        /^\/(?:catalog)?(?:\?tab=(?:home|updates|ranking|browse))?$/.test(catalogBackTo))
     ) {
       return catalogBackTo;
     }

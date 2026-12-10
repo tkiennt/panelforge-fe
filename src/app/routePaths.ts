@@ -182,12 +182,14 @@ export const buildScriptEditorUrl = (
     chapterId?: string;
     assignmentId?: string;
     from?: 'grid' | 'script';
+    tab?: string;
   },
 ): string => {
   const query = new URLSearchParams();
   if (params?.chapterId) query.set('chapterId', params.chapterId);
   if (params?.assignmentId) query.set('assignmentId', params.assignmentId);
   if (params?.from) query.set('from', params.from);
+  if (params?.tab) query.set('tab', params.tab);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'script/editor'), query);
 };
 
@@ -226,14 +228,11 @@ export const buildScriptReviewUrl = (
   seriesId: string,
   chapterId: string,
   tab?: 'entities' | 'comments' | 'changes' | 'checks',
-): string => {
-  const query = tab ? `?tab=${encodeURIComponent(tab)}` : '';
-  return buildSeriesPath(
-    workspaceId,
-    seriesId,
-    `chapters/${encodeURIComponent(chapterId)}/script/review${query}`,
-  );
-};
+): string =>
+  buildScriptEditorUrl(workspaceId, seriesId, {
+    chapterId,
+    tab,
+  });
 
 export const buildChapterReviewUrl = (
   workspaceId: string,

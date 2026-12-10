@@ -215,7 +215,31 @@
   border-radius: 6px;
 }
 
+.u072-action {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .u072.rounded-none .u072-ic svg {
   width: 13px;
   height: 13px;
+}
+
+.u072.rounded-none .u072-tx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.u072.rounded-none .u072-main {
+  min-width: 0;
+}
+
+.u072.rounded-none .u072-action {
+  margin-top: 0;
+  flex-shrink: 0;
 }

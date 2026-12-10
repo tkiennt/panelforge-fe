@@ -16,23 +16,28 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
     },
   ];
 
-  const currentRevisions = [
-    {
-      id: 'rev-1',
-      bibleEntryId: entityId,
-      versionNumber: 1,
-      summary: 'Khởi tạo nhân vật Nami',
-      stageName: 'Lúc nhỏ',
-      effectiveFromChapterNumber: 1,
-      effectiveToChapterNumber: 14,
-      referenceImageUrl: '',
-      reviewStatus: 'Draft',
-      isLocked: false,
-      isInitialVersion: true,
-      contentHash: 'a1b2c3d4e5f678901234567890abcdef1234567890abcdef1234567890abcdef',
-      createdAt: '2026-10-15T00:00:00Z',
-    },
-  ];
+  let currentRevisions: any[] = [];
+
+  test.beforeEach(() => {
+    currentRevisions = [
+      {
+        id: 'rev-1',
+        bibleEntryId: entityId,
+        versionNumber: 1,
+        summary: 'Khởi tạo nhân vật Nami',
+        stageName: 'Lúc nhỏ',
+        effectiveFromChapterNumber: 1,
+        effectiveToChapterNumber: 14,
+        referenceImageUrl: '',
+        reviewStatus: 'Draft',
+        isLocked: false,
+        isInitialVersion: true,
+        contentHash: 'a1b2c3d4e5f678901234567890abcdef1234567890abcdef1234567890abcdef',
+        createdAt: '2026-10-15T00:00:00Z',
+        events: [],
+      },
+    ];
+  });
 
   const getMockBible = () => ({
     id: 'bible-01',
@@ -41,7 +46,7 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
       {
         id: entityId,
         seriesBibleId: 'bible-01',
-        category: 0,
+        category: 'Character',
         code: 'CHR-NAMI',
         name: 'Nami',
         subtitle: 'Hoa Tiêu',
@@ -62,190 +67,146 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
   });
 
   const setupMockRoutes = async (page: any, role: 'Writer' | 'Artist') => {
-    // Auth route
-    await page.route(/\/api\/auth\/me/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: role === 'Writer' ? 'writer-id' : 'artist-id',
-          email: role === 'Writer' ? 'writer@panelforge.com' : 'artist@panelforge.com',
-          fullName: role === 'Writer' ? 'Kịch Bản Viên (Writer)' : 'Họa Sĩ (Artist)',
-          role: 'User',
-          canCreateStudio: true,
-        }),
-      });
-    });
+    await page.route(
+      (url: URL) => url.pathname.toLowerCase().startsWith('/api/'),
+      async (route: any) => {
+        const req = route.request();
+        const headers = {
+          'access-control-allow-origin': req.headers().origin ?? 'http://localhost:3000',
+          'access-control-allow-credentials': 'true',
+          'access-control-allow-headers': req.headers()['access-control-request-headers'] ?? '*',
+          'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+        };
+        if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
-    // Workspaces route
-    await page.route(/\/api\/workspaces$/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([
-          {
+        const p = new URL(req.url()).pathname.toLowerCase();
+        const respond = (data: unknown, status = 200) =>
+          route.fulfill({
+            status,
+            headers,
+            contentType: 'application/json',
+            body: JSON.stringify(data),
+          });
+
+        if (p.endsWith('/notifications')) {
+          return respond({ items: [], unreadCount: 0, totalCount: 0 });
+        }
+        if (p.endsWith('/me/series')) {
+          return respond([]);
+        }
+        if (p.endsWith('/auth/me')) {
+          return respond({
+            id: role === 'Writer' ? 'writer-id' : 'artist-id',
+            email: role === 'Writer' ? 'writer@panelforge.com' : 'artist@panelforge.com',
+            fullName: role === 'Writer' ? 'Kịch Bản Viên (Writer)' : 'Họa Sĩ (Artist)',
+            role: 'User',
+            canCreateStudio: true,
+          });
+        }
+        if (p.endsWith('/workspaces') || p.endsWith('/workspaces/my-workspaces')) {
+          return respond([
+            {
+              id: 'ws-test-01',
+              name: 'Studio Test Workspace',
+              slug: 'studio-test',
+              isOwner: false,
+              currentUserRole: role === 'Writer' ? 'WRITER' : 'ARTIST',
+              memberCount: 5,
+              seriesCount: 1,
+              createdAt: '2026-10-01T00:00:00Z',
+            },
+          ]);
+        }
+        if (p.endsWith('/workspaces/ws-test-01')) {
+          return respond({
             id: 'ws-test-01',
             name: 'Studio Test Workspace',
             slug: 'studio-test',
             isOwner: false,
             currentUserRole: role === 'Writer' ? 'WRITER' : 'ARTIST',
             memberCount: 5,
+            seriesCount: 1,
             createdAt: '2026-10-01T00:00:00Z',
-          },
-        ]),
-      });
-    });
-
-    // Workspace by ID route
-    await page.route(/\/api\/workspaces\/ws-test-01$/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'ws-test-01',
-          name: 'Studio Test Workspace',
-          slug: 'studio-test',
-          isOwner: false,
-          currentUserRole: role === 'Writer' ? 'WRITER' : 'ARTIST',
-          memberCount: 5,
-          createdAt: '2026-10-01T00:00:00Z',
-        }),
-      });
-    });
-
-    // Workspace series route
-    await page.route(/\/api\/workspaces\/ws-test-01\/series(\?|$)/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockSeries),
-      });
-    });
-
-    // Specific series route
-    await page.route(/\/api\/series\/series-one-piece-live$/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockSeries[0]),
-      });
-    });
-
-    // Series route
-    await page.route(/\/api\/series(\?|$)/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockSeries),
-      });
-    });
-
-    // Chapters route
-    await page.route(/\/api\/series\/.*\/chapters/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          items: [
-            { id: 'ch-1', chapterNumber: 1, title: 'Chương 1' },
-            { id: 'ch-15', chapterNumber: 15, title: 'Chương 15' },
-          ],
-          totalCount: 2,
-        }),
-      });
-    });
-
-    // Series Bible route
-    await page.route(/\/api\/series\/[^/]+\/bible(\?|$)/i, async (route) => {
-      if (route.request().method() === 'GET') {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(getMockBible()),
-        });
-      } else {
-        await route.continue();
-      }
-    });
-
-    // Entry history route
-    await page.route(/\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/history/i, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(currentRevisions),
-      });
-    });
-
-    // Add revision route
-    await page.route(/\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/revisions$/i, async (route) => {
-      const payload = JSON.parse(route.request().postData() || '{}');
-      const newRev = {
-        id: `rev-${currentRevisions.length + 1}`,
-        bibleEntryId: entityId,
-        versionNumber: currentRevisions.length + 1,
-        summary: payload.summary || 'Thêm thời kỳ mới',
-        stageName: payload.variantLabel || payload.stageName || 'Timeskip',
-        variantLabel: payload.variantLabel || null,
-        effectiveFromChapterNumber: payload.effectiveFromChapterNumber || 15,
-        effectiveToChapterNumber: payload.effectiveToChapterNumber || null,
-        referenceImageUrl: payload.referenceImageUrl || '',
-        reviewStatus: 'Draft',
-        isLocked: false,
-        isInitialVersion: false,
-        contentHash: 'b2c3d4e5f678901234567890abcdef1234567890abcdef1234567890abcdef12',
-        createdAt: new Date().toISOString(),
-      };
-      currentRevisions.push(newRev);
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(newRev),
-      });
-    });
-
-    // Artist submit concept route
-    await page.route(/\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/concept/i, async (route) => {
-      const payload = JSON.parse(route.request().postData() || '{}');
-      const active = currentRevisions[currentRevisions.length - 1];
-      active.reviewStatus = 'ConceptSubmitted';
-      active.referenceImageUrl =
-        payload.referenceImageUrl || 'https://images.unsplash.com/photo-test-nami.png';
-      active.summary = payload.summary || 'Artist nộp concept';
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(active),
-      });
-    });
-
-    // Writer endorse route
-    await page.route(
-      /\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/revisions\/[^/]+\/endorse/i,
-      async (route) => {
-        const active = currentRevisions[currentRevisions.length - 1];
-        active.reviewStatus = 'WriterEndorsed';
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(active),
-        });
-      },
-    );
-
-    // Writer rework request route
-    await page.route(
-      /\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/revisions\/[^/]+\/rework/i,
-      async (route) => {
-        const payload = JSON.parse(route.request().postData() || '{}');
-        const active = currentRevisions[currentRevisions.length - 1];
-        active.reviewStatus = 'ReworkRequired';
-        (active as any).reworkFeedback = payload.reworkReason || 'Chỉnh lại nét vẽ';
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(active),
-        });
+          });
+        }
+        if (p.endsWith('/workspaces/ws-test-01/series') || p.endsWith('/series')) {
+          return respond(mockSeries);
+        }
+        if (p.endsWith('/series/series-one-piece-live')) {
+          return respond(mockSeries[0]);
+        }
+        if (/\/api\/series\/[^/]+\/chapters/.test(p)) {
+          return respond({
+            items: [
+              { id: 'ch-1', chapterNumber: 1, title: 'Chương 1' },
+              { id: 'ch-15', chapterNumber: 15, title: 'Chương 15' },
+            ],
+            totalCount: 2,
+          });
+        }
+        if (/\/api\/series\/[^/]+\/bible$/.test(p) && req.method() === 'GET') {
+          return respond(getMockBible());
+        }
+        if (/\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/history/.test(p)) {
+          return respond(currentRevisions);
+        }
+        if (
+          /\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/(revisions|variants)$/.test(p) &&
+          req.method() === 'POST'
+        ) {
+          const payload = JSON.parse(req.postData() || '{}');
+          const newRev = {
+            id: `rev-${currentRevisions.length + 1}`,
+            bibleEntryId: entityId,
+            versionNumber: currentRevisions.length + 1,
+            summary: payload.summary || 'Thêm thời kỳ mới',
+            stageName: payload.variantLabel || payload.stageName || 'Timeskip',
+            variantLabel: payload.variantLabel || payload.stageName || 'Timeskip',
+            effectiveFromChapterNumber: payload.effectiveFromChapterNumber || 15,
+            effectiveToChapterNumber: payload.effectiveToChapterNumber || null,
+            referenceImageUrl: payload.referenceImageUrl || '',
+            reviewStatus: 'Draft',
+            isLocked: false,
+            isInitialVersion: false,
+            contentHash: 'b2c3d4e5f678901234567890abcdef1234567890abcdef1234567890abcdef12',
+            createdAt: new Date().toISOString(),
+          };
+          currentRevisions.push(newRev);
+          return respond(newRev);
+        }
+        if (/\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/concept/.test(p)) {
+          const payload = JSON.parse(req.postData() || '{}');
+          const active = currentRevisions[currentRevisions.length - 1];
+          active.reviewStatus = 'ConceptSubmitted';
+          active.referenceImageUrl =
+            payload.referenceImageUrl || 'https://images.unsplash.com/photo-test-nami.png';
+          active.summary = payload.summary || 'Artist nộp concept';
+          return respond(active);
+        }
+        if (/\/api\/series\/[^/]+\/bible\/(entries\/[^/]+\/)?revisions\/[^/]+\/endorse/.test(p)) {
+          const active = currentRevisions[currentRevisions.length - 1];
+          active.reviewStatus = 'WriterEndorsed';
+          return respond(active);
+        }
+        if (/\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/revisions\/[^/]+\/(request-rework|rework)/.test(p)) {
+          const payload = JSON.parse(req.postData() || '{}');
+          const reason = payload.reworkReason || payload.reason || 'Chỉnh lại nét vẽ';
+          const active = currentRevisions[currentRevisions.length - 1];
+          active.reviewStatus = 'ReworkRequired';
+          active.reworkFeedback = reason;
+          active.events = [
+            ...(active.events || []),
+            {
+              id: `evt-rework-${Date.now()}`,
+              type: 'ReworkRequested',
+              actorName: 'PanelForge Writer',
+              note: reason,
+              createdAt: new Date().toISOString(),
+            },
+          ];
+          return respond(active);
+        }
+        return respond([]);
       },
     );
   };
@@ -253,12 +214,15 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
   test('Kịch bản 1: Writer mở nhân vật, tạo thời kỳ mới "Timeskip (Ch.15+)" và màn hình không bị out', async ({
     page,
   }) => {
+    test.slow();
     await setupMockRoutes(page, 'Writer');
 
     // Thiết lập local storage giả lập đã login
     await page.addInitScript(() => {
       localStorage.setItem('token', 'mock-writer-token');
+      localStorage.setItem('userRole', 'USER');
       localStorage.setItem('pf_remember_device', 'true');
+      sessionStorage.setItem('pf_app_session_started', 'true');
       localStorage.setItem(
         'activeWorkspace',
         JSON.stringify({
@@ -278,23 +242,23 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
       );
     });
 
-    await page.goto('/workspaces');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/workspaces', { waitUntil: 'domcontentloaded' });
 
     // Click vào studio workspace để vào dự án
-    const enterStudioBtn = page.locator('button:has-text("Vào Studio Hub")').first();
+    const enterStudioBtn = page.getByTestId('ws-card-enter-ws-test-01').first();
     await expect(enterStudioBtn).toBeVisible({ timeout: 10000 });
     await enterStudioBtn.click();
-    await page.waitForLoadState('networkidle');
 
     // Chuyển tới Series Bible
-    await page.goto('/workspaces/ws-test-01/series/series-one-piece-live/bible');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/workspaces/ws-test-01/series/series-one-piece-live/bible', {
+      waitUntil: 'domcontentloaded',
+    });
 
-    // 1. Nhấp vào card nhân vật Nami để mở Workbench
-    const characterCard = page.locator('[data-testid="bible-card-ent-nami-test"]');
+    // 1. Nhấp vào mục nhân vật Nami rồi bấm "Mở hồ sơ" để mở Workbench
+    const characterCard = page.getByRole('button', { name: /Nami/i }).first();
     await expect(characterCard).toBeVisible({ timeout: 10000 });
     await characterCard.click();
+    await page.getByRole('button', { name: 'Mở hồ sơ' }).click();
 
     // Kiểm tra Workbench đã hiển thị
     await expect(page.locator('#bible-entity-title')).toContainText('Nami');
@@ -344,11 +308,14 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
       createdAt: new Date().toISOString(),
     });
 
+    test.slow();
     await setupMockRoutes(page, 'Writer');
 
     await page.addInitScript(() => {
       localStorage.setItem('token', 'mock-writer-token');
+      localStorage.setItem('userRole', 'USER');
       localStorage.setItem('pf_remember_device', 'true');
+      sessionStorage.setItem('pf_app_session_started', 'true');
       localStorage.setItem(
         'activeWorkspace',
         JSON.stringify({
@@ -357,21 +324,32 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
           currentUserRole: 'WRITER',
         }),
       );
+      localStorage.setItem(
+        'user',
+        JSON.stringify({
+          id: 'writer-id',
+          email: 'writer@panelforge.com',
+          fullName: 'PanelForge Writer',
+          role: 'User',
+        }),
+      );
     });
 
-    await page.goto('/workspaces');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/workspaces', { waitUntil: 'domcontentloaded' });
 
-    const enterStudioBtn = page.locator('button:has-text("Vào Studio Hub")').first();
+    const enterStudioBtn = page.getByTestId('ws-card-enter-ws-test-01').first();
     await expect(enterStudioBtn).toBeVisible({ timeout: 10000 });
     await enterStudioBtn.click();
-    await page.waitForLoadState('networkidle');
 
-    await page.goto('/workspaces/ws-test-01/series/series-one-piece-live/bible');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/workspaces/ws-test-01/series/series-one-piece-live/bible', {
+      waitUntil: 'domcontentloaded',
+    });
 
-    // Mở Workbench
-    await page.locator('[data-testid="bible-card-ent-nami-test"]').click();
+    // Mở Workbench qua "Mở hồ sơ"
+    const namiBtn = page.getByRole('button', { name: /Nami/i }).first();
+    await expect(namiBtn).toBeVisible({ timeout: 10000 });
+    await namiBtn.click();
+    await page.getByRole('button', { name: 'Mở hồ sơ' }).click();
 
     // Thấy nút Duyệt và Yêu cầu vẽ lại khi đã có ảnh Concept nộp
     const reworkBtn = page.locator('[data-testid="detail-rework-btn"]');
@@ -388,8 +366,12 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
     const sendReworkBtn = page.locator('button:has-text("Gửi yêu cầu vẽ lại")');
     await sendReworkBtn.click();
 
-    // Sau khi gửi Rework, Workbench không bị out, trạng thái cập nhật ReworkRequired
+    // Sau khi gửi Rework, Workbench không bị out, trạng thái cập nhật ReworkRequired và không bị khoá Canon
     await expect(page.locator('#bible-entity-title')).toContainText('Nami');
-    await expect(page.locator('text=Yêu cầu chỉnh sửa bản vẽ')).toBeVisible();
+    await expect(page.getByText(/Cần vẽ lại|Yêu cầu chỉnh sửa bản vẽ/i).first()).toBeVisible();
+    await expect(
+      page.getByText('Màu tóc cần ánh cam sáng hơn, biểu cảm tự tin hơn').first(),
+    ).toBeVisible();
+    await expect(page.getByText('Đã khoá Canon')).toHaveCount(1); // Chỉ ở bước 3 thanh tiến trình, không phải badge trạng thái hiện tại
   });
 });

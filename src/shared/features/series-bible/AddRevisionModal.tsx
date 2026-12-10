@@ -11,7 +11,6 @@ import {
   Layers,
 } from 'lucide-react';
 import type { BibleEntity } from '@/types';
-import type { BibleEntryRevisionDto } from '@/services/bible.service';
 import type { CharacterVariant } from './BibleEntityDetailModal';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
@@ -33,7 +32,6 @@ import {
 export interface AddRevisionModalProps {
   isOpen: boolean;
   revisionTarget: BibleEntity | null;
-  supersedeTarget: BibleEntryRevisionDto | null;
   isNewVariantInitial?: boolean;
   existingVariants?: CharacterVariant[];
   isArtistConceptSubmit: boolean;
@@ -86,7 +84,6 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
   ({
     isOpen,
     revisionTarget,
-    supersedeTarget,
     isNewVariantInitial = false,
     existingVariants = [],
     isArtistConceptSubmit,
@@ -163,7 +160,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         setEntryName(revisionTarget?.name || initialName);
         setLegacyAge(
           parseBibleDetails(
-            supersedeTarget?.snapshotJson || (revisionTarget as any)?.detailsJson || '{}',
+            (revisionTarget as any)?.detailsJson || '{}',
             revisionTarget?.attributes,
           ).age ||
             revisionTarget?.age ||
@@ -173,27 +170,11 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         setReferenceImageUrl(initialReferenceImageUrl);
         setVariantLabel(initialVariantLabel);
 
-        let initialAttrs: Record<string, any> = revisionTarget?.attributes || {};
-        if (supersedeTarget?.snapshotJson) {
-          try {
-            const snap = JSON.parse(supersedeTarget.snapshotJson);
-            const snapAttrs = snap.Attributes || snap.attributes;
-            if (snapAttrs && typeof snapAttrs === 'object') {
-              initialAttrs = { ...initialAttrs, ...snapAttrs };
-            } else if (snap.DetailsJson || snap.detailsJson) {
-              const inner = JSON.parse(snap.DetailsJson || snap.detailsJson);
-              if (inner.attributes) initialAttrs = { ...initialAttrs, ...inner.attributes };
-            }
-          } catch {
-            // ignore
-          }
-        }
+        const initialAttrs: Record<string, any> = revisionTarget?.attributes || {};
         if (revisionTarget) {
           const cat = specCategoryOf(revisionTarget);
           const rawDetails =
-            supersedeTarget?.snapshotJson ||
-            (revisionTarget as any).detailsJson ||
-            JSON.stringify(revisionTarget.attributes || {});
+            (revisionTarget as any).detailsJson || JSON.stringify(revisionTarget.attributes || {});
           const parsed = parseBibleDetails(rawDetails, revisionTarget.attributes);
           const combinedAttrs: Record<string, any> = {
             ...initialAttrs,
@@ -235,18 +216,13 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       initialDescription,
       initialReferenceImageUrl,
       revisionTarget,
-      supersedeTarget,
       isArtistConceptSubmit,
     ]);
 
     if (!isOpen || !revisionTarget) return null;
 
-    const modalTitle = supersedeTarget
-      ? t('bible.addRevisionModal.headerSupersede', {
-          version: supersedeTarget.versionNumber,
-          name: revisionTarget.name,
-        })
-      : variantMode === 'new'
+    const modalTitle =
+      variantMode === 'new'
         ? t('bible.addRevisionModal.headerNewVariant', { name: revisionTarget.name })
         : isArtistResubmit
           ? t('bible.addRevisionModal.headerResubmit', { name: revisionTarget.name })
@@ -263,6 +239,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
             variant: variantLabel || t('bible.addRevisionModal.unlabeledVariant'),
           });
     const isWideVariantForm = variantMode === 'new' && !isArtistConceptSubmit;
+    const requiresSummary = isArtistConceptSubmit || variantMode !== 'new';
 
     const handleSubmit = () => {
       const updatedAttrs = mergeSpecAttributes(
@@ -272,9 +249,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       ) as Record<string, any>;
 
       const rawDetails =
-        supersedeTarget?.snapshotJson ||
-        (revisionTarget as any).detailsJson ||
-        JSON.stringify(revisionTarget.attributes || {});
+        (revisionTarget as any).detailsJson || JSON.stringify(revisionTarget.attributes || {});
       const parsedDetails = parseBibleDetails(rawDetails, revisionTarget.attributes);
       const effectiveNotes =
         specValues.artistNotes?.trim() ||
@@ -291,7 +266,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       // Biến thể có sẵn: gửi stageName gốc, không gửi nhãn hiển thị. Biến thể mặc định có stageName null,
       // nhãn hiển thị là chữ đã dịch ("Mặc định") nên gửi lên sẽ bị BE coi là đổi biến thể và trả 409.
       const selectedExistingVariant =
-        variantMode === 'existing' && !supersedeTarget
+        variantMode === 'existing'
           ? existingVariants.find((variant) => variant.variantKey === selectedExistingVariantKey)
           : undefined;
       const payloadVariantLabel = selectedExistingVariant
@@ -303,7 +278,6 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         !revisionTarget.isLocked &&
         !isArtist &&
         !isArtistConceptSubmit &&
-        !supersedeTarget &&
         variantMode !== 'new',
       );
       const submissionPayload = {
@@ -314,11 +288,12 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         referenceImageUrl: referenceImageUrl || undefined,
         variantLabel: payloadVariantLabel,
         stageName: payloadVariantLabel,
-        summary: summary.trim(),
+        summary: requiresSummary ? summary.trim() : '',
         detailsJson: detailsPayload,
+        artistNotes: effectiveNotes || undefined,
         age: legacyAge || undefined,
         attributes: updatedAttrs,
-        isNewVariant: variantMode === 'new' && !supersedeTarget,
+        isNewVariant: variantMode === 'new',
       };
 
       if (isArtistConceptSubmit && isArtist && onConfirmArtistSubmit) {
@@ -364,7 +339,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
               <button
                 type='button'
                 disabled={
-                  !summary.trim() ||
+                  (requiresSummary && !summary.trim()) ||
                   savingRevision ||
                   !variantLabel.trim() ||
                   (isArtistConceptSubmit && !referenceImageUrl)
@@ -385,19 +360,17 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                 <span>
                   {savingRevision
                     ? t('bible.addRevisionModal.saving')
-                    : supersedeTarget
-                      ? t('bible.addRevisionModal.btnSupersede')
-                      : isArtistConceptSubmit && isArtist
-                        ? isArtistResubmit
-                          ? t('bible.addRevisionModal.btnResubmit')
-                          : t('bible.addRevisionModal.btnSubmitConcept')
-                        : variantMode === 'new'
-                          ? isProducer
-                            ? t('bible.addRevisionModal.btnCreateVariantSave')
-                            : t('bible.addRevisionModal.btnCreateVariantSend')
-                          : isProducer
-                            ? t('bible.addRevisionModal.btnSaveVersion')
-                            : t('bible.addRevisionModal.btnSendDraft')}
+                    : isArtistConceptSubmit && isArtist
+                      ? isArtistResubmit
+                        ? t('bible.addRevisionModal.btnResubmit')
+                        : t('bible.addRevisionModal.btnSubmitConcept')
+                      : variantMode === 'new'
+                        ? isProducer
+                          ? t('bible.addRevisionModal.btnCreateVariantSave')
+                          : t('bible.addRevisionModal.btnCreateVariantSend')
+                        : isProducer
+                          ? t('bible.addRevisionModal.btnSaveVersion')
+                          : t('bible.addRevisionModal.btnSendDraft')}
                 </span>
               </button>
             </div>
@@ -595,10 +568,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     {t('bible.addRevisionModal.designVariantTitle')}
                   </span>
                 </div>
-                {!supersedeTarget &&
-                  !isNewVariantInitial &&
-                  !isArtist &&
-                  existingVariants.length > 0 && (
+                {!isNewVariantInitial && !isArtist && existingVariants.length > 0 && (
                   <div className='inline-flex rounded-xl bg-studio-track/70 p-0.5 text-xs font-medium'>
                     <button
                       type='button'
@@ -639,7 +609,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                 )}
               </div>
 
-              {variantMode === 'existing' && existingVariants.length > 0 && !supersedeTarget ? (
+              {variantMode === 'existing' && existingVariants.length > 0 ? (
                 <div className='space-y-2 pt-1'>
                   <label
                     htmlFor='existing-variant-select'
@@ -698,34 +668,33 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
             </div>
 
             {/* ================= SUMMARY / REVISION NOTE ================= */}
-            <div className={isWideVariantForm ? 'lg:col-span-5 lg:row-start-2' : ''}>
-              <label
-                htmlFor='revision-summary-input'
-                className='block text-xs font-semibold text-studio-ink mb-1'
-              >
-                {supersedeTarget
-                  ? t('bible.addRevisionModal.summaryLabelSupersede')
-                  : isArtistConceptSubmit
+            {requiresSummary && (
+              <div>
+                <label
+                  htmlFor='revision-summary-input'
+                  className='block text-xs font-semibold text-studio-ink mb-1'
+                >
+                  {isArtistConceptSubmit
                     ? t('bible.addRevisionModal.summaryLabelArtist')
                     : t('bible.addRevisionModal.summaryLabelDefault')}
-              </label>
-              <input
-                id='revision-summary-input'
-                type='text'
-                maxLength={supersedeTarget ? 400 : undefined}
-                placeholder={
-                  isArtistConceptSubmit
-                    ? t('bible.addRevisionModal.summaryPlaceholderArtist')
-                    : t('bible.addRevisionModal.summaryPlaceholderDefault')
-                }
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                data-testid='revision-summary-input'
-                className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-xl text-xs text-studio-ink focus:outline-none focus:border-studio-accent'
-                required
-                aria-required='true'
-              />
-            </div>
+                </label>
+                <input
+                  id='revision-summary-input'
+                  type='text'
+                  placeholder={
+                    isArtistConceptSubmit
+                      ? t('bible.addRevisionModal.summaryPlaceholderArtist')
+                      : t('bible.addRevisionModal.summaryPlaceholderDefault')
+                  }
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  data-testid='revision-summary-input'
+                  className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-xl text-xs text-studio-ink focus:outline-none focus:border-studio-accent'
+                  required
+                  aria-required='true'
+                />
+              </div>
+            )}
 
             {/* Artist chỉ đọc nội dung do Writer định nghĩa; chỉ thao tác ảnh concept và phần ghi chú nộp bài. */}
             {isArtist ? (
@@ -896,10 +865,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     >
                       {t('bible.addRevisionModal.entryNameLabel')}
                     </label>
-                    {!revisionTarget.isLocked &&
-                    !isArtistConceptSubmit &&
-                    !supersedeTarget &&
-                    variantMode !== 'new' ? (
+                    {!revisionTarget.isLocked && !isArtistConceptSubmit && variantMode !== 'new' ? (
                       <input
                         id='revision-name-input'
                         type='text'
@@ -936,7 +902,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                   onChange={(key, value) => setSpecValues((prev) => ({ ...prev, [key]: value }))}
                 />
 
-                {/* Upload reference sheet image for Producer/Writer */}
+                {/* Upload reference sheet image for Artist (or preview existing image) */}
+                {(isArtist || referenceImageUrl) && (
                 <div>
                   <div className='flex items-center justify-between mb-1'>
                     <label className='text-xs font-semibold text-studio-ink'>
@@ -1027,6 +994,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     </button>
                   )}
                 </div>
+                )}
               </div>
             )}
           </div>

@@ -54,6 +54,7 @@ import {
 } from '@/shared/lib/personalWork';
 import { lotHref } from '@/shared/views/myWorkItems';
 import { todosFromBibleCells, type MyTodo } from '@/shared/lib/myTodos';
+import { BibleArtistAssignments } from '@/shared/features/series-bible/BibleArtistAssignments';
 import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
 import {
   formatChapterLabel,
@@ -66,7 +67,7 @@ interface MyWorkViewProps {
   onShowToast?: (title: string, desc: string) => void;
 }
 
-type Tab = 'mine' | 'review' | 'all' | 'studio' | 'completed';
+type Tab = 'mine' | 'review' | 'all' | 'studio' | 'completed' | 'bible';
 const deadlineBuckets = ['overdue', 'soon', 'later', 'undated'] as const;
 
 /**
@@ -107,6 +108,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   const [gridLots, setGridLots] = useState<MyTaskLotViewItem[]>([]);
   const [gridReviewItems, setGridReviewItems] = useState<TaskGridReviewItemDto[]>([]);
   const [artistDesignQueue, setArtistDesignQueue] = useState<BibleDesignQueueItemDto[]>([]);
+  const [artistDesignError, setArtistDesignError] = useState(false);
+  const [artistDesignLoading, setArtistDesignLoading] = useState(false);
+  const [artistDesignReload, setArtistDesignReload] = useState(0);
   const [editionTasks, setEditionTasks] = useState<EditionTaskDto[]>([]);
   const [editorBibleTodos, setEditorBibleTodos] = useState<MyTodo[]>([]);
   const isEditor = normalizedRole === 'EDITOR';
@@ -133,18 +137,29 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       return;
     }
     let cancelled = false;
-    bibleService
-      .getBibleDesignQueue(seriesId)
-      .then((queue) => {
-        if (!cancelled) setArtistDesignQueue(queue || []);
-      })
-      .catch(() => {
-        if (!cancelled) setArtistDesignQueue([]);
-      });
+    setArtistDesignQueue([]);
+    setArtistDesignLoading(true);
+    const load = async () => {
+      try {
+        const queue = await bibleService.getBibleDesignQueue(seriesId, { assignedToMe: true, includeCompleted: true });
+        if (!cancelled) {
+          setArtistDesignQueue((queue ?? []).filter((item) => item.assignedArtistUserId &&
+            (!currentUserId || item.assignedArtistUserId === currentUserId)));
+          setArtistDesignError(false);
+        }
+      } catch {
+        if (!cancelled) setArtistDesignError(true);
+      } finally {
+        if (!cancelled) setArtistDesignLoading(false);
+      }
+    };
+    void load();
+    const interval = window.setInterval(() => void load(), 30_000);
     return () => {
       cancelled = true;
+      window.clearInterval(interval);
     };
-  }, [isArtist, seriesId]);
+  }, [isArtist, seriesId, currentUserId, artistDesignReload]);
 
   // TASK-44.3: Editor thấy hàng "Chờ khoá Canon" của series, cùng nguồn ô việc Bible với /me/work.
   useEffect(() => {
@@ -573,6 +588,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       (chapterId === 'ALL_STUDIO' ? gridReviewItems.length : 0),
     studio: studioLots.length,
     completed: completedLots.length + editionTasks.length - openEditionTasks.length,
+    bible: artistDesignQueue.length,
   };
 
   const hasHighlightedInData = useMemo(() => {
@@ -661,6 +677,12 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   const workTabs: TabItem[] = isArtist
     ? [
         ...baseTabs,
+        {
+          key: 'bible',
+          label: t('bible.productionBoard.bibleTab'),
+          tooltip: t('bible.productionBoard.bibleTab'),
+          icon: <BookOpen className='w-3.5 h-3.5' />,
+        },
         {
           key: 'completed',
           label: t('workLabels.completed'),
@@ -1267,7 +1289,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 variant='secondary'
                 aria-label={t('collaboration.myWork.reload')}
                 onClick={() =>
-                  void (isStudioTab
+                  tab === 'bible' ? setArtistDesignReload((value) => value + 1) : void (isStudioTab
                     ? loadStudioWork()
                     : Promise.all([loadWork(), loadEditionTasks()]))
                 }
@@ -1488,7 +1510,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           </div>
         )}
 
-      {isStudioTab ? (
+      {tab === 'bible' && workspaceId && seriesId ? (
+        artistDesignLoading ? <Spinner /> :
+        artistDesignError ? <Alert tone='danger'>{t('production.scriptBible.bibleError')}</Alert> :
+        <BibleArtistAssignments
+          assignments={artistDesignQueue.map((item) => ({ item, workspaceId, seriesId, seriesTitle }))}
+          onChanged={() => setArtistDesignReload((value) => value + 1)}
+        />
+      ) : isStudioTab ? (
         loadingStudio ? (
           <div className='py-12 text-center text-studio-ink-subtle text-xs'>
             <Spinner size='lg' tone='current' className='mx-auto mb-2 text-accent flex w-fit' />
@@ -1641,7 +1670,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         </div>
       )}
 
-      {isArtist && workspaceId && seriesId && (
+      {isArtist && workspaceId && seriesId && tab !== 'bible' && (
         <div className='grid grid-cols-1 gap-5 xl:grid-cols-2'>
           <OverviewPanel
             id='artist-revisions'

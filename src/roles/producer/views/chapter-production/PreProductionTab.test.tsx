@@ -12,10 +12,6 @@ vi.mock('@/services/chapter.service', () => ({
   },
 }));
 
-vi.mock('../../modals/ChapterAssignmentsModal', () => ({
-  ChapterAssignmentsModal: () => null,
-}));
-
 vi.mock('@/shared/modals/StartProductionModal', () => ({
   StartProductionModal: () => null,
 }));

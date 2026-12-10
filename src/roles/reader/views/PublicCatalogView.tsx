@@ -21,6 +21,7 @@ import { CatalogHero, GenreRibbon } from '../components/CatalogHero';
 import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
+import { useReaderSelectionIndicator } from '../components/useReaderSelectionIndicator';
 import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { readerLibraryService, type ReaderLibraryDto } from '@/services/readerLibrary.service';
@@ -75,6 +76,7 @@ export const PublicCatalogView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as CatalogTab | null;
   const tab: CatalogTab = tabParam && CATALOG_TABS.includes(tabParam) ? tabParam : 'home';
+  const catalogTabsRef = useReaderSelectionIndicator<HTMLDivElement>(tab);
   const catalogBackTo = tab === 'home' ? '/catalog' : `/catalog?tab=${tab}`;
   const setTab = useCallback(
     (next: CatalogTab) =>
@@ -100,10 +102,22 @@ export const PublicCatalogView: React.FC = () => {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [genre, setGenre] = useState('');
   const [pageIndex, setPageIndex] = useState(1);
-  const [browseList, setBrowseList] = useState<PublicSeriesDto[]>([]);
-  const [browseTotalPages, setBrowseTotalPages] = useState(1);
-  const [browseTotal, setBrowseTotal] = useState(0);
-  const [browseLoading, setBrowseLoading] = useState(false);
+  const [homeFilter, setHomeFilter] = useState({ genre: '', page: 1 });
+  const isHome = tab === 'home';
+  const selectedGenre = isHome ? homeFilter.genre : genre;
+  const selectedPage = isHome ? homeFilter.page : pageIndex;
+  const selectedSearch = isHome ? '' : appliedSearch;
+  const showBrowseResults = tab === 'browse' || (isHome && Boolean(selectedGenre));
+  const browseQueryKey = JSON.stringify([selectedSearch, selectedGenre, selectedPage]);
+  const [browseResult, setBrowseResult] = useState<{
+    key: string;
+    items: PublicSeriesDto[];
+    totalPages: number;
+    total: number;
+  } | null>(null);
+  const browseLoading = browseResult?.key !== browseQueryKey;
+  const browseTotalPages = browseResult?.totalPages ?? 1;
+  const browseTotal = browseResult?.total ?? 0;
 
   const [rankingPeriod, setRankingPeriod] = useState<RankingPeriod>('week');
 
@@ -166,35 +180,32 @@ export const PublicCatalogView: React.FC = () => {
   }, [tab, homeList.length, latestUpdates, heroItems]);
 
   useEffect(() => {
-    if (tab !== 'browse') return;
+    if (!showBrowseResults) return;
     let active = true;
-    setBrowseLoading(true);
     catalogService
       .getPublicSeries({
-        search: appliedSearch || undefined,
-        genre: genre || undefined,
-        pageIndex,
+        search: selectedSearch || undefined,
+        genre: selectedGenre || undefined,
+        pageIndex: selectedPage,
         pageSize: BROWSE_PAGE_SIZE,
       })
       .then((res) => {
         if (!active) return;
-        setBrowseList(res.items || []);
-        setBrowseTotalPages(Math.max(1, res.totalPages || 1));
-        setBrowseTotal(res.totalCount || 0);
+        setBrowseResult({
+          key: browseQueryKey,
+          items: res.items || [],
+          totalPages: Math.max(1, res.totalPages || 1),
+          total: res.totalCount || 0,
+        });
       })
       .catch(() => {
         if (!active) return;
-        setBrowseList([]);
-        setBrowseTotalPages(1);
-        setBrowseTotal(0);
-      })
-      .finally(() => {
-        if (active) setBrowseLoading(false);
+        setBrowseResult({ key: browseQueryKey, items: [], totalPages: 1, total: 0 });
       });
     return () => {
       active = false;
     };
-  }, [tab, appliedSearch, genre, pageIndex]);
+  }, [showBrowseResults, selectedSearch, selectedGenre, selectedPage, browseQueryKey]);
 
   // Link cũ (?series= / ?chapter=, vd trang chủ gửi sang sau đăng nhập): chuyển sang trang riêng.
   const legacySeries = searchParams.get('series');
@@ -540,7 +551,7 @@ export const PublicCatalogView: React.FC = () => {
         </button>
       </div>
       <div className='mb-1 border-b border-studio-line-soft/80'>{periodSwitch}</div>
-      <ol>
+      <ol key={rankingPeriod} className='pf-reader-rank-list'>
         {ranking
           .slice(0, tab === 'home' ? HOME_ROW_SIZE : RANKING_SIDEBAR_SIZE)
           .map((item, i) => rankRow(item, i + 1, rankingPeriod, true))}
@@ -757,7 +768,10 @@ export const PublicCatalogView: React.FC = () => {
         ) : ranking.length === 0 ? (
           catalogEmpty
         ) : (
-          <ol className='grid gap-x-6 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 shadow-xs md:grid-cols-2'>
+          <ol
+            key={rankingPeriod}
+            className='pf-reader-rank-list grid gap-x-6 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 shadow-xs md:grid-cols-2'
+          >
             {ranking.map((item, i) => rankRow(item, i + 1, rankingPeriod))}
           </ol>
         )}
@@ -767,21 +781,26 @@ export const PublicCatalogView: React.FC = () => {
 
   // Ít kết quả thì gợi ý thêm truyện khác để trang không trống.
   const suggestions = useMemo(() => {
-    if (browseLoading || browseList.length >= SUGGEST_THRESHOLD) return [];
-    const shown = new Set(browseList.map((s) => s.id));
+    if (!browseResult || browseResult.items.length >= SUGGEST_THRESHOLD) return [];
+    const shown = new Set(browseResult.items.map((s) => s.id));
     return latestUpdates.filter((s) => !shown.has(s.id)).slice(0, SUGGEST_COUNT);
-  }, [browseLoading, browseList, latestUpdates]);
+  }, [browseResult, latestUpdates]);
 
   const selectGenre = (g: string) => {
+    if (isHome) {
+      setHomeFilter({ genre: g, page: 1 });
+      return;
+    }
     setGenre(g);
     setPageIndex(1);
   };
 
-  // Đi từ dải thể loại Trang chủ đến đầu danh sách lọc.
-  const pickGenreFromRibbon = (g: string) => {
-    selectGenre(g);
-    setTab('browse');
-    window.scrollTo({ top: 0 });
+  const changeBrowsePage = (delta: number) => {
+    if (isHome) {
+      setHomeFilter((filter) => ({ ...filter, page: filter.page + delta }));
+      return;
+    }
+    setPageIndex((page) => page + delta);
   };
 
   const browseTab = () => (
@@ -789,34 +808,47 @@ export const PublicCatalogView: React.FC = () => {
       {withRanking(
         <div className='space-y-4'>
           {sectionHeader(
-            genre || t('workspace.reader.catalog.genreAll'),
+            selectedGenre || t('workspace.reader.catalog.genreAll'),
             undefined,
             browseLoading
               ? undefined
               : t('workspace.reader.catalog.seriesCount', { count: browseTotal }),
           )}
-          {appliedSearch && (
+          {selectedSearch && !browseLoading && (
             <p className='text-xs text-studio-ink-muted'>
               {t('workspace.reader.catalog.searchResult', {
                 count: browseTotal,
-                query: appliedSearch,
+                query: selectedSearch,
               })}
             </p>
           )}
-          {browseLoading ? (
+          {browseLoading && (
+            <span role='status' className='sr-only'>
+              {t('workspace.reader.catalog.loading')}
+            </span>
+          )}
+          {!browseResult ? (
             <div className={browseGridClass}>
               {Array.from({ length: 6 }, (_, i) => (
                 <Skeleton key={i} className='h-32 w-full rounded-xl' />
               ))}
             </div>
-          ) : browseList.length === 0 ? (
-            <EmptyState
-              icon={<Search />}
-              title={t('workspace.reader.catalog.noResultTitle')}
-              description={t('workspace.reader.catalog.noResultDesc')}
-            />
           ) : (
-            browseGrid(browseList)
+            <div className='pf-browse-results' aria-busy={browseLoading} inert={browseLoading}>
+              <div key={browseResult.key} className='pf-browse-content'>
+                {browseResult.items.length === 0 ? (
+                  <EmptyState
+                    icon={<Search />}
+                    title={t('workspace.reader.catalog.noResultTitle')}
+                    description={t('workspace.reader.catalog.noResultDesc')}
+                  />
+                ) : (
+                  <div className={browseGridClass}>
+                    {browseResult.items.map((item) => seriesCard(item, false, true))}
+                  </div>
+                )}
+              </div>
+            </div>
           )}
           {browseTotalPages > 1 && (
             <nav
@@ -825,20 +857,23 @@ export const PublicCatalogView: React.FC = () => {
             >
               <button
                 type='button'
-                disabled={pageIndex <= 1 || browseLoading}
-                onClick={() => setPageIndex((p) => p - 1)}
+                disabled={selectedPage <= 1 || browseLoading}
+                onClick={() => changeBrowsePage(-1)}
                 aria-label={t('workspace.reader.catalog.prevPage')}
                 className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
               >
                 <ChevronLeft className='w-4 h-4' />
               </button>
               <span className='text-xs text-studio-ink-muted'>
-                {t('workspace.reader.catalog.pageOf', { page: pageIndex, total: browseTotalPages })}
+                {t('workspace.reader.catalog.pageOf', {
+                  page: selectedPage,
+                  total: browseTotalPages,
+                })}
               </span>
               <button
                 type='button'
-                disabled={pageIndex >= browseTotalPages || browseLoading}
-                onClick={() => setPageIndex((p) => p + 1)}
+                disabled={selectedPage >= browseTotalPages || browseLoading}
+                onClick={() => changeBrowsePage(1)}
                 aria-label={t('workspace.reader.catalog.nextPage')}
                 className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
               >
@@ -847,7 +882,11 @@ export const PublicCatalogView: React.FC = () => {
             </nav>
           )}
           {suggestions.length > 0 && (
-            <section className='pt-2'>
+            <section
+              className='pf-browse-results pt-2'
+              aria-busy={browseLoading}
+              inert={browseLoading}
+            >
               {sectionHeader(t('workspace.reader.catalog.youMayLike'))}
               {browseGrid(suggestions)}
             </section>
@@ -862,11 +901,12 @@ export const PublicCatalogView: React.FC = () => {
   const catalogControls = (
     <div className='pf-reader-controls'>
       <Tabs
+        ref={catalogTabsRef}
         items={tabs}
         value={tab}
         onChange={(id) => setTab(id as CatalogTab)}
         aria-label={t('workspace.reader.catalog.tabsLabel')}
-        className='pf-reader-tabs border-b-0'
+        className='pf-reader-tabs pf-reader-selection border-b-0'
       />
       <form onSubmit={submitSearch} className='pf-reader-search' role='search'>
         <Search size={18} aria-hidden='true' />
@@ -884,18 +924,6 @@ export const PublicCatalogView: React.FC = () => {
   return (
     <div className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''}`}>
       {catalogHeader ? createPortal(catalogControls, catalogHeader) : catalogControls}
-      {tab === 'browse' && genres.length > 0 && (
-        <div className='pf-reader-frame pf-genre-ribbon-outer'>
-          <GenreRibbon
-            className='min-w-0'
-            genres={genres}
-            active={genre}
-            onSelect={selectGenre}
-            onBrowseAll={() => selectGenre('')}
-          />
-        </div>
-      )}
-
       {heroShown && (
         <CatalogHero
           items={heroItems}
@@ -918,25 +946,24 @@ export const PublicCatalogView: React.FC = () => {
         </p>
       )}
 
-      {heroShown && genres.length > 0 && (
+      {(heroShown || tab === 'browse') && genres.length > 0 && (
         <div className='pf-reader-frame pf-genre-ribbon-outer'>
           <GenreRibbon
             genres={genres}
-            onSelect={(g) => {
-              pickGenreFromRibbon(g);
-            }}
-            onBrowseAll={() => {
-              pickGenreFromRibbon('');
-            }}
+            active={selectedGenre}
+            onSelect={selectGenre}
+            onBrowseAll={() => selectGenre('')}
           />
         </div>
       )}
 
       <main className='pf-reader-frame pf-reader-main'>
-        {tab === 'home' && homeTab()}
-        {tab === 'updates' && updatesTab()}
-        {tab === 'ranking' && rankingTab()}
-        {tab === 'browse' && browseTab()}
+        <div key={tab} className='pf-reader-tab-panel' data-tab={tab}>
+          {isHome && !showBrowseResults && homeTab()}
+          {tab === 'updates' && updatesTab()}
+          {tab === 'ranking' && rankingTab()}
+          {showBrowseResults && browseTab()}
+        </div>
         {tab !== 'browse' && (
           <div className='mt-12'>
             <AppDownloadStrip />

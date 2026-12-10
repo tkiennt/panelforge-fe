@@ -9,36 +9,6 @@ export interface PendingEditorDashboardFields {
   processedByDay: EditorProcessedByDay[] | null;
 }
 
-export interface ChangeRequestReasonStat {
-  label: string;
-  value: number;
-}
-
-/**
- * GET /api/workspaces/{workspaceId}/change-requests/reasons?from=<startOfMonth>&editorId=<me> (C2a)
- * Thống kê lý do yêu cầu sửa theo loại trong tháng hiện tại của Editor.
- * Mặc định trả [] (rỗng). Khi VITE_PENDING_API_MOCK === 'true', trả dữ liệu mẫu từ mock editor.html.
- */
-export async function getChangeRequestReasons(
-  _workspaceId: string,
-  _editorId?: string | null,
-  _from?: string,
-  _seriesId?: string | null,
-): Promise<ChangeRequestReasonStat[]> {
-  const isMock = import.meta.env.VITE_PENDING_API_MOCK === 'true';
-
-  if (!isMock) {
-    return [];
-  }
-
-  return [
-    { label: 'Sai thiết lập Bible', value: 4 },
-    { label: 'Bố cục chưa rõ thứ tự đọc', value: 3 },
-    { label: 'Nét vẽ chưa đạt chuẩn', value: 2 },
-    { label: 'Sai sót thoại / chính tả', value: 1 },
-  ];
-}
-
 /**
  * GET /api/workspaces/{workspaceId}/editor-dashboard (C1)
  * Số liệu riêng theo Editor đang xem. Khi có số (khác null), hook ưu tiên số này hơn số tính

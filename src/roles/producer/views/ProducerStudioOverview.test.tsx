@@ -69,7 +69,8 @@ describe('ProducerStudioOverview.test.tsx', () => {
       workspaceId: 'ws-1',
       title: 'Robot Số 9',
       format: 'WEBTOON',
-      readingDirection: 2,
+      readingDirection: 1,
+      readerLayout: 'VerticalScroll',
       genre: 'Sci-Fi',
       chaptersCount: 1,
       createdAt: '2026-01-02T00:00:00Z',
@@ -228,6 +229,15 @@ describe('ProducerStudioOverview.test.tsx', () => {
       </QueryClientProvider>,
     );
   };
+
+  it('hiển thị việc quá hạn theo bộ từ thống kê duyệt', async () => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
+      ...mockReviewStats,
+      chapters: mockReviewStats.chapters.map((chapter) => ({ ...chapter, tasksOverdue: 2 })),
+    } as unknown as Awaited<ReturnType<typeof assignmentService.getSeriesReviewStats>>);
+    renderView();
+    expect(await screen.findByText('Việc quá hạn theo bộ truyện')).toBeInTheDocument();
+  });
 
   it('một series lỗi không làm mất series khác và tổng hiện "—"', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockImplementation((seriesId: string) => {

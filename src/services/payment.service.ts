@@ -5,20 +5,41 @@ import type { PagedResult } from './chapter.service';
 import type { ReaderTimeseriesDto, ReaderTimeseriesParams } from './workspace.service';
 
 /** WorkspacePaymentsSummaryDto */
+export interface PackageSalesBucket {
+  day: string;
+  type: string;
+  status: PaymentTransactionStatus;
+  plan?: string | null;
+  orders: number;
+  revenueVnd: number;
+}
 export interface WorkspacePaymentSummaryDto {
+  packageSales?: PackageSalesBucket[] | null;
   totalRevenueVnd: number;
   totalTopupsVnd: number;
   totalUnlockRevenueVnd: number;
   pendingCount: number;
   totalUnlockedChapters: number;
   paidTransactionsCount: number;
+  /** Q52: phần tiền mở khoá chuyển thẳng vào tài khoản Studio (Producer đối soát). Phần còn lại vào tài khoản nền tảng. */
+  studioAccountRevenueVnd?: number;
+  pendingStudioCount?: number;
+  /** Doanh thu mở khoá đã duyệt theo ngôn ngữ ấn bản; đơn cũ không ghi ngôn ngữ tính là bản gốc. */
+  byLanguage?: PaymentLanguageRevenueDto[] | null;
+}
+
+/** PaymentLanguageRevenueDto */
+export interface PaymentLanguageRevenueDto {
+  language: string;
+  revenueVnd: number;
+  unlockCount: number;
 }
 
 /** Khớp enum BE `PaymentTransactionType`; `VipSubscription` chỉ còn ở giao dịch cũ (OPS-11 đã gỡ VIP). */
 export type PaymentTransactionType =
   'Topup' | 'ChapterUnlock' | 'VipSubscription' | 'Refund' | 'StudioPackage' | 'StudioResources';
 export type PaymentTransactionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired';
-export type PaymentStatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
+export type PaymentStatusFilter = 'All' | PaymentTransactionStatus;
 
 /** WorkspacePaymentItemDto */
 export interface PaymentTransactionDto {
@@ -40,6 +61,8 @@ export interface PaymentTransactionDto {
   confirmedAt?: string | null;
   confirmedByName?: string | null;
   rejectionReason?: string | null;
+  /** Q52: true = tiền vào tài khoản Studio, Producer/Owner Studio đối soát; false = tài khoản nền tảng, Admin đối soát. */
+  paidToStudio?: boolean;
 }
 
 /** WorkspacePaymentsResponseDto (raw shape returned by the API) */
@@ -53,7 +76,7 @@ export interface WorkspacePaymentsPagedResult extends PagedResult<PaymentTransac
   summary: WorkspacePaymentSummaryDto;
 }
 
-/** PlatformBankAccountDto — tài khoản ngân hàng nền tảng nhận mọi tiền VietQR (Q13). */
+/** Tài khoản ngân hàng nhận VietQR: của nền tảng (Q13) hoặc của một Studio (Q52), cùng dạng. */
 export interface PlatformBankAccountDto {
   bankBin: string;
   bankName: string;
@@ -71,6 +94,14 @@ export interface PlatformBankAccountResponseDto {
   history: PlatformBankAccountDto[];
 }
 
+/** StudioBankAccountResponseDto (Q52). `current = null`: Studio chưa khai, độc giả chuyển vào tài khoản nền tảng. */
+export interface StudioBankAccountResponseDto {
+  current: PlatformBankAccountDto | null;
+  history: PlatformBankAccountDto[];
+  /** Người xem là Producer/Owner; Publisher chỉ xem. */
+  canEdit: boolean;
+}
+
 /** UpdatePlatformBankAccountRequest — bắt buộc mã 2FA (TOTP 6 số hoặc mã khôi phục). */
 export interface UpdatePlatformBankAccountRequest {
   bankBin: string;
@@ -81,6 +112,9 @@ export interface UpdatePlatformBankAccountRequest {
 }
 
 export interface GetPaymentsParams {
+  packageType?: string;
+  from?: string;
+  to?: string;
   status?: PaymentStatusFilter;
   seriesId?: string;
   search?: string;
@@ -96,6 +130,9 @@ const EMPTY_SUMMARY: WorkspacePaymentSummaryDto = {
   totalUnlockedChapters: 0,
   paidTransactionsCount: 0,
 };
+
+const paymentsBase = (workspaceId?: string | null) =>
+  workspaceId ? `/workspaces/${workspaceId}/payments` : '/platform/payments';
 
 export const paymentService = {
   /**
@@ -122,20 +159,54 @@ export const paymentService = {
     };
   },
 
-  /** POST /platform/payments/{transactionId}/approve — Publisher duyệt giao dịch của mọi Studio. */
-  async approvePayment(transactionId: string): Promise<{ message: string }> {
+  /**
+   * Duyệt tay giao dịch VietQR. Có workspaceId: Producer/Owner duyệt tiền vào tài khoản Studio (Q52);
+   * không có: Admin duyệt tiền vào tài khoản nền tảng. Máy chủ kiểm quyền theo nơi tiền về.
+   */
+  async approvePayment(
+    transactionId: string,
+    workspaceId?: string | null,
+  ): Promise<{ message: string }> {
     const res = await axiosClient.post<{ message: string }>(
-      `/platform/payments/${transactionId}/approve`,
+      `${paymentsBase(workspaceId)}/${transactionId}/approve`,
       {},
     );
     return res.data;
   },
 
-  /** POST /platform/payments/{transactionId}/reject — body: RejectPaymentRequest */
-  async rejectPayment(transactionId: string, reason?: string): Promise<{ message: string }> {
+  /** POST .../payments/{transactionId}/reject — body: RejectPaymentRequest; cùng quyền với duyệt. */
+  async rejectPayment(
+    transactionId: string,
+    reason?: string,
+    workspaceId?: string | null,
+  ): Promise<{ message: string }> {
     const res = await axiosClient.post<{ message: string }>(
-      `/platform/payments/${transactionId}/reject`,
+      `${paymentsBase(workspaceId)}/${transactionId}/reject`,
       { reason: reason?.trim() || null },
+    );
+    return res.data;
+  },
+
+  /** GET /workspaces/{id}/payments/bank-account — tài khoản Studio nhận tiền mở khoá (Q52). */
+  async getStudioBankAccount(workspaceId: string): Promise<StudioBankAccountResponseDto> {
+    const res = await axiosClient.get<StudioBankAccountResponseDto>(
+      `/workspaces/${workspaceId}/payments/bank-account`,
+    );
+    return {
+      current: res.data?.current ?? null,
+      history: res.data?.history ?? [],
+      canEdit: !!res.data?.canEdit,
+    };
+  },
+
+  /** PUT /workspaces/{id}/payments/bank-account — chỉ Producer/Owner, bắt buộc mã 2FA. */
+  async updateStudioBankAccount(
+    workspaceId: string,
+    request: UpdatePlatformBankAccountRequest,
+  ): Promise<PlatformBankAccountDto> {
+    const res = await axiosClient.put<PlatformBankAccountDto>(
+      `/workspaces/${workspaceId}/payments/bank-account`,
+      request,
     );
     return res.data;
   },
@@ -148,7 +219,7 @@ export const paymentService = {
     return res.data;
   },
 
-  /** PUT /platform/payments/bank-account — chỉ Publisher, bắt buộc mã 2FA. */
+  /** PUT /platform/payments/bank-account — chỉ Admin, bắt buộc mã 2FA. */
   async updatePlatformBankAccount(
     request: UpdatePlatformBankAccountRequest,
   ): Promise<PlatformBankAccountDto> {
@@ -348,6 +419,17 @@ export interface PublisherRevenueDto {
     studioResourcesRevenueVnd?: number;
   };
   series: PublisherSeriesRevenueDto[];
+  /** GAP-06: doanh thu mở khoá, lượt mở khoá và lượt đọc theo ấn bản ngôn ngữ (gồm ấn bản dịch). */
+  byLanguage?: PublisherLanguageRevenueDto[] | null;
+}
+
+/** PublisherLanguageRevenueDto */
+export interface PublisherLanguageRevenueDto {
+  language: string;
+  currency: string;
+  revenueAmount: number;
+  chapterUnlocks: number;
+  views: number;
 }
 
 /** ChapterReaderStatsDto */

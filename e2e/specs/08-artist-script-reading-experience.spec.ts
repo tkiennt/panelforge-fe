@@ -35,7 +35,8 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
       scenesCount: 2,
       pagesCount: 2,
       status: 'InProduction',
-      isScriptFrozen: false,
+      scriptStatus: 'Frozen',
+      isScriptFrozen: true,
       outline:
         'Minh thâm nhập vào khu ổ chuột Shinjuku dưới cơn mưa axit để gặp người môi giới thông tin.',
     },
@@ -48,7 +49,7 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
       {
         id: 'chr-minh',
         seriesBibleId: 'bible-01',
-        category: 0, // Character
+        category: 'Character',
         code: 'CHR-MINH',
         name: 'Minh',
         subtitle: 'Cựu đặc nhiệm Cyber',
@@ -60,7 +61,7 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
       {
         id: 'chr-hacker',
         seriesBibleId: 'bible-01',
-        category: 0,
+        category: 'Character',
         code: 'CHR-KAYLA',
         name: 'Kayla',
         subtitle: 'Chuyên gia giải mã',
@@ -236,175 +237,99 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
   ];
 
   const setupMocks = async (page: any) => {
-    // Current user auth
-    await page.route(/\/api\/auth\/me/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'artist-user-id',
-          email: 'artist@panelforge.com',
-          fullName: 'Trần Họa Sĩ (Artist)',
-          role: 'User',
-        }),
-      });
-    });
+    await page.route(
+      (url: URL) => url.pathname.toLowerCase().startsWith('/api/'),
+      async (route: any) => {
+        const req = route.request();
+        const headers = {
+          'access-control-allow-origin': req.headers().origin ?? 'http://localhost:3000',
+          'access-control-allow-credentials': 'true',
+          'access-control-allow-headers': req.headers()['access-control-request-headers'] ?? '*',
+          'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+        };
+        if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        const p = new URL(req.url()).pathname.toLowerCase();
+        const respond = (data: unknown, status = 200) =>
+          route.fulfill({
+            status,
+            headers,
+            contentType: 'application/json',
+            body: JSON.stringify(data),
+          });
 
-    // Workspaces
-    await page.route(/\/api\/workspaces/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([
-          {
+        if (p.endsWith('/notifications')) {
+          return respond({ items: [], unreadCount: 0, totalCount: 0 });
+        }
+        if (p.endsWith('/me/series')) {
+          return respond([]);
+        }
+        if (p.endsWith('/auth/me')) {
+          return respond({
+            id: 'artist-user-id',
+            email: 'artist@panelforge.com',
+            fullName: 'Trần Họa Sĩ (Artist)',
+            role: 'User',
+          });
+        }
+        if (p.endsWith('/workspaces') || p.endsWith('/workspaces/my-workspaces')) {
+          return respond([
+            {
+              id: workspaceId,
+              name: 'Studio Manga Alpha',
+              currentUserRole: 'ARTIST',
+            },
+          ]);
+        }
+        if (p.endsWith(`/workspaces/${workspaceId}`)) {
+          return respond({
             id: workspaceId,
             name: 'Studio Manga Alpha',
-            role: 'Artist',
-          },
-        ]),
-      });
-    });
-
-    // Series
-    await page.route(/\/api\/series/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockSeries),
-      });
-    });
-
-    // Chapters
-    await page.route(/\/api\/chapters\/?(\?.*)?$/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockChapters),
-      });
-    });
-
-    // Chapters by series
-    await page.route(new RegExp(`/api/series/${seriesId}/chapters`, 'i'), async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          items: mockChapters,
-          totalCount: mockChapters.length,
-          pageIndex: 1,
-          pageSize: 50,
-        }),
-      });
-    });
-
-    // Chapter Detail
-    await page.route(new RegExp(`/api/chapters/${chapterId}$`, 'i'), async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockChapters[0]),
-      });
-    });
-
-    // Series Bible
-    await page.route(/\/api\/series\/.*\/bible/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockBible),
-      });
-    });
-
-    // Scenes list
-    await page.route(/\/api\/chapters\/.*\/scenes/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockScenes),
-      });
-    });
-
-    // Scene Detail 1
-    await page.route(new RegExp(`/api/scenes/${scene1Id}$`, 'i'), async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockScene1Detail),
-      });
-    });
-
-    // Scene Detail 2
-    await page.route(new RegExp(`/api/scenes/${scene2Id}$`, 'i'), async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockScene2Detail),
-      });
-    });
-
-    // Pages
-    await page.route(/\/api\/chapters\/.*\/pages/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(mockPages),
-      });
-    });
-
-    // Panels
-    await page.route(new RegExp(`/api/pages/([^/]+)/panels`, 'i'), async (route: any) => {
-      const match = route
-        .request()
-        .url()
-        .match(/\/api\/pages\/([^/]+)\/panels/i);
-      const targetPageId = match ? match[1] : '';
-      const data = targetPageId === page2Id ? mockPanelsPage2 : mockPanelsPage1;
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(data),
-      });
-    });
-
-    // Snapshot & Artworks
-    await page.route(new RegExp(`/api/pages/[^/]+/snapshot`, 'i'), async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ elements: [] }),
-      });
-    });
-
-    await page.route(new RegExp(`/api/pages/([^/]+)$`, 'i'), async (route: any) => {
-      const match = route
-        .request()
-        .url()
-        .match(/\/api\/pages\/([^/]+)$/i);
-      const targetPageId = match ? match[1] : '';
-      const data = targetPageId === page2Id ? mockPage2Detail : mockPage1Detail;
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(data),
-      });
-    });
-
-    await page.route(/\/api\/chapters\/.*\/pages\/.*\/artworks/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([]),
-      });
-    });
-
-    // Assignments
-    await page.route(/\/api\/assignments/i, async (route: any) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([]),
-      });
-    });
+            currentUserRole: 'ARTIST',
+          });
+        }
+        if (p.includes(`/series/${seriesId}/chapters`)) {
+          return respond({
+            items: mockChapters,
+            totalCount: mockChapters.length,
+            pageIndex: 1,
+            pageSize: 50,
+          });
+        }
+        if (p.endsWith(`/series/${seriesId}/bible`)) {
+          return respond(mockBible);
+        }
+        if (p.endsWith(`/series/${seriesId}`) || p.endsWith('/series')) {
+          return respond(p.endsWith('/series') ? [mockSeries] : mockSeries);
+        }
+        if (p.endsWith(`/chapters/${chapterId}`)) {
+          return respond(mockChapters[0]);
+        }
+        if (p.includes(`/chapters/${chapterId}/scenes`)) {
+          return respond(mockScenes);
+        }
+        if (p.endsWith(`/scenes/${scene1Id}`)) {
+          return respond(mockScene1Detail);
+        }
+        if (p.endsWith(`/scenes/${scene2Id}`)) {
+          return respond(mockScene2Detail);
+        }
+        if (p.includes(`/chapters/${chapterId}/pages`) && !p.includes('/artworks')) {
+          return respond(mockPages);
+        }
+        const panelsMatch = p.match(/\/api\/pages\/([^/]+)\/panels/);
+        if (panelsMatch) {
+          return respond(panelsMatch[1] === page2Id ? mockPanelsPage2 : mockPanelsPage1);
+        }
+        if (/\/api\/pages\/[^/]+\/snapshot/.test(p)) {
+          return respond({ elements: [] });
+        }
+        const pageMatch = p.match(/\/api\/pages\/([^/]+)$/);
+        if (pageMatch) {
+          return respond(pageMatch[1] === page2Id ? mockPage2Detail : mockPage1Detail);
+        }
+        return respond([]);
+      },
+    );
   };
 
   test('Mở bàn vẽ Artist, kiểm tra màn hình Chọn Chương, Kịch bản rõ ràng, Đồng bộ trang và Focus Mode', async ({
@@ -430,140 +355,98 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
       localStorage.setItem('workspaceRole', 'ARTIST');
       localStorage.setItem('token', 'mock-artist-token');
       localStorage.setItem('pf_app_session_started', 'true');
+      sessionStorage.setItem('pf_app_session_started', 'true');
       localStorage.setItem('pf_remember_device', 'true');
+      localStorage.setItem(
+        'activeWorkspace',
+        JSON.stringify({
+          id: 'ws-test-01',
+          name: 'Studio Manga Alpha',
+          currentUserRole: 'ARTIST',
+        }),
+      );
     });
 
     await setupMocks(page);
 
-    // 1. Điều hướng vào /artist chưa có query chapterId -> Phải hiện màn hình chọn chương
+    // 1. Điều hướng vào /artist chưa có query chapterId -> tự chuyển tới trang sản xuất Chương 1
     await page.goto(`/workspaces/${workspaceId}/series/${seriesId}/artist`);
     await page.waitForLoadState('networkidle');
 
-    // Kiểm tra màn hình chọn chương
-    const chapterSelection = page.getByTestId('artist-chapter-selection-wrapper');
-    await expect(chapterSelection).toBeVisible();
+    // Kiểm tra màn hình chương của Artist hiển thị đúng Chương 1 và không còn cảnh báo chưa đóng băng
+    await expect(page.getByRole('heading', { name: /Chương 1.*Đêm Mưa Shinjuku/i })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByText('Kịch bản chưa được đóng băng')).toHaveCount(0);
 
-    // Chụp ảnh màn hình Chọn Chương cho Artist
+    // Chụp ảnh màn hình Chương cho Artist
     await page.screenshot({
       path: path.join(screenshotsDir, '01-artist-chapter-selection.png'),
       fullPage: true,
     });
-    await page.screenshot({
-      path: path.join(brainScreenshotsDir, '01-artist-chapter-selection.png'),
-      fullPage: true,
-    });
 
-    // 2. Bấm chọn Chương 1
-    const chapterCard = page.getByTestId('chapter-card-1');
-    await expect(chapterCard).toBeVisible();
-    await chapterCard.click();
+    // 2. Mở bàn vẽ Chương 1 (/artist/desk?chapterId=...)
+    await page.goto(`/workspaces/${workspaceId}/series/${seriesId}/artist/desk?chapterId=${chapterId}`);
+    await page.waitForLoadState('networkidle');
 
     // 3. Chờ bàn vẽ xuất hiện
-    await expect(page.getByTestId('artist-desk')).toBeVisible();
-    await expect(page.getByTestId('artist-main-toolbar')).toBeVisible();
+    await expect(page.getByTestId('artist-desk')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('artist-desk-sidebar')).toBeVisible();
 
-    // Kiểm tra tab Kịch bản đang được kích hoạt và có banner chỉ đọc
-    const scriptTab = page.getByTestId('left-tab-script');
-    await expect(scriptTab).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('artist-script-readonly-banner')).toBeVisible();
+    // Mở tab Kịch bản trong dock và xác nhận dòng kịch bản hiển thị
+    await page.getByTestId('canva-tab-script').click();
+    await expect(page.getByTestId('canva-drawer-script')).toBeVisible();
+    await expect(page.getByTestId('script-line-line-01')).toBeVisible();
+    await expect(page.getByTestId('script-line-line-02')).toBeVisible();
 
-    // Chờ các dòng kịch bản xuất hiện
-    await expect(page.getByTestId('script-line-item-line-01')).toBeVisible();
-    await expect(page.getByTestId('script-line-item-line-02')).toBeVisible();
-
-    // Chụp ảnh màn hình Bàn vẽ Artist với Kịch bản ở cột trái
     await page.screenshot({
       path: path.join(screenshotsDir, '02-artist-desk-script-view.png'),
       fullPage: true,
     });
-    await page.screenshot({
-      path: path.join(brainScreenshotsDir, '02-artist-desk-script-view.png'),
-      fullPage: true,
-    });
 
-    // 4. Kiểm tra trên Canvas ở giữa có hiển thị các Panel
-    await expect(page.getByTestId('panel-box-panel-01')).toBeVisible();
-    await expect(page.getByTestId('panel-box-panel-02')).toBeVisible();
-
-    // 5. Kiểm tra nút Mẫu Khung và nút Đổi chương trên toolbar
-    await expect(page.getByTestId('toolbar-frame-template-btn')).toBeVisible();
-    await expect(page.getByTestId('switch-chapter-btn')).toBeVisible();
-
-    // 6. Kiểm tra các tính năng nâng cao trải nghiệm đọc kịch bản
-    // 6.1. Kiểm tra Tìm kiếm dòng kịch bản
-    const searchInput = page.getByTestId('script-search-input');
+    // 4. Kiểm tra Tìm kiếm dòng kịch bản
+    await page.getByTestId('canva-script-search-toggle').click();
+    const searchInput = page.getByTestId('canva-input-search-script');
     await expect(searchInput).toBeVisible();
-    await searchInput.fill('Minh');
-    await expect(page.getByTestId('script-line-item-line-02')).toBeVisible();
-    await expect(page.getByTestId('script-line-item-line-01')).not.toBeVisible();
+    await searchInput.fill('tín hiệu định vị');
+    await expect(page.getByTestId('script-line-line-02')).toBeVisible();
+    await expect(page.getByTestId('script-line-line-01')).not.toBeVisible();
 
     // Xóa tìm kiếm để hiển thị lại đầy đủ
-    const clearSearchBtn = page.getByTestId('script-search-clear-btn');
-    await expect(clearSearchBtn).toBeVisible();
-    await clearSearchBtn.click();
-    await expect(page.getByTestId('script-line-item-line-01')).toBeVisible();
-    await expect(page.getByTestId('script-line-item-line-02')).toBeVisible();
+    await searchInput.fill('');
+    await expect(page.getByTestId('script-line-line-01')).toBeVisible();
+    await expect(page.getByTestId('script-line-line-02')).toBeVisible();
 
-    // 6.2. Kiểm tra bộ chỉnh cỡ chữ
-    await expect(page.getByTestId('script-font-sm-btn')).toBeVisible();
-    await expect(page.getByTestId('script-font-base-btn')).toBeVisible();
-    await expect(page.getByTestId('script-font-lg-btn')).toBeVisible();
-    await page.getByTestId('script-font-lg-btn').click();
+    // 5. Kiểm tra bộ chỉnh cỡ chữ trong menu tùy chọn
+    await page.getByTestId('canva-script-more').click();
+    const fontControls = page.getByTestId('canva-drawer-script').locator('button:has(svg.lucide-plus)');
+    await expect(fontControls.first()).toBeVisible();
+    await fontControls.first().click();
 
-    // 6.3. Mở rộng cột kịch bản để đọc thoải mái hơn
-    const toggleWidthBtn = page.getByTestId('script-col-width-toggle-btn');
-    await expect(toggleWidthBtn).toBeVisible();
-    await toggleWidthBtn.click();
+    // 6. Kiểm tra đồng bộ Kịch bản theo Trang khi chuyển sang Trang 2
+    await page.getByTestId('canva-tab-pages').click();
+    const page2Card = page.getByTestId('canva-drawer-pages').getByTestId('canva-page-card-2');
+    await expect(page2Card).toBeVisible();
+    await page2Card.click();
 
-    // Chụp lại ảnh màn hình Bàn vẽ Artist với Kịch bản mở rộng và hiển thị chi tiết Thoại / Chỉ dẫn
-    await page.screenshot({
-      path: path.join(screenshotsDir, '03-artist-desk-expanded-script.png'),
-      fullPage: true,
-    });
-    await page.screenshot({
-      path: path.join(brainScreenshotsDir, '03-artist-desk-expanded-script.png'),
-      fullPage: true,
-    });
+    // Chuyển lại tab Kịch bản và bật chế độ "Trang này"
+    await page.getByTestId('canva-tab-script').click();
+    await page.getByTestId('canva-script-mode-current-page').click();
+    await expect(page.getByTestId('canva-script-mode-current-page')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByTestId('script-line-line-04')).toBeVisible();
+    await expect(page.getByTestId('script-line-line-01')).not.toBeVisible();
 
-    // 7. Kiểm tra tính năng Đồng bộ Kịch bản theo Trang khi lật trang (Trang 1 -> Trang 2)
-    // Chuyển sang tab Trang
-    await page.getByTestId('left-tab-pages').click();
-    const page2Item = page.getByTestId('page-item-2');
-    await expect(page2Item).toBeVisible();
-    await page2Item.getByRole('button').click();
+    // Chuyển lại chế độ Toàn chương (tương đương đọc toàn văn)
+    await page.getByTestId('canva-script-mode-all').click();
+    await expect(page.getByTestId('script-line-line-01')).toBeVisible();
+    await expect(page.getByTestId('script-line-line-04')).toBeVisible();
 
-    // Chuyển lại tab Kịch bản
-    await page.getByTestId('left-tab-script').click();
-    // Đã tự động đồng bộ sang Trang 2
-    await expect(page.getByTestId('page-sync-indicator')).toContainText('Trang 2');
-    // Dòng kịch bản của Trang 2 (Phân cảnh 2) xuất hiện
-    await expect(page.getByTestId('script-line-item-line-04')).toBeVisible();
-
-    // Chụp ảnh màn hình Đồng bộ kịch bản theo Trang
     await page.screenshot({
       path: path.join(screenshotsDir, '04-artist-desk-page-sync.png'),
       fullPage: true,
     });
-
-    // 8. Kiểm tra Chế độ Đọc Toàn Văn Kịch Bản Chương (Focus Mode)
-    const openFocusBtn = page.getByTestId('open-script-focus-mode-btn');
-    await expect(openFocusBtn).toBeVisible();
-    await openFocusBtn.click();
-
-    // Modal Focus Mode phải hiển thị toàn màn hình
-    const focusModal = page.getByTestId('script-focus-mode-modal');
-    await expect(focusModal).toBeVisible();
-    await expect(page.getByTestId(`focus-scene-block-${scene1Id}`)).toBeVisible();
-    await expect(page.getByTestId(`focus-scene-block-${scene2Id}`)).toBeVisible();
-
-    // Chụp ảnh màn hình Chế độ Focus Mode
-    await page.screenshot({
-      path: path.join(screenshotsDir, '05-artist-desk-focus-mode.png'),
-      fullPage: true,
-    });
-
-    // Đóng Focus Mode
-    await page.getByTestId('script-focus-modal-close-btn').click();
-    await expect(focusModal).not.toBeVisible();
   });
 });

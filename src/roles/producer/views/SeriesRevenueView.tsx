@@ -7,8 +7,7 @@ import { ProducerSharedHeader } from '@/shared/features/production-workspace/Pro
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
-import { monetizationService } from '@/services/payment.service';
-import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
+import { studioRevenueService } from '@/services/studioRevenue.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getLanguageToken } from '@/roles/producer/lib/langTokens';
 import { fmt, money, formatDate } from '@/shared/ui/dashboard/format';
@@ -50,42 +49,39 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
     isError: isChaptersError,
     refetch: refetchChapters,
   } = useQuery({
-    queryKey: ['series', seriesId, 'chapters'],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryKey: ['series', seriesId, 'chapters', 'revenue'],
+    queryFn: async () => {
+      const first = await chapterService.getChaptersBySeries(seriesId, 1, 100);
+      const items = [...first.items];
+      for (let page = 2; page <= first.totalPages; page++) {
+        const next = await chapterService.getChaptersBySeries(seriesId, page, 100);
+        items.push(...next.items);
+      }
+      return items;
+    },
     enabled: Boolean(seriesId),
   });
 
-  // 3. Reader stats query
-  const {
-    data: readerStats,
-    isLoading: isReaderLoading,
-    isError: isReaderError,
-    refetch: refetchReader,
-  } = useQuery({
-    queryKey: ['workspace', workspaceId, 'reader-stats'],
-    queryFn: () => monetizationService.getReaderStats(workspaceId),
-    enabled: Boolean(workspaceId),
-  });
-
-  // 4. Series revenue query (per selected language, without keeping stale data)
+  // 3. Series revenue query (per selected language, without keeping stale data)
   const {
     data: seriesRevenue,
     isLoading: isRevenueLoading,
     isError: isRevenueError,
     refetch: refetchRevenue,
   } = useQuery({
-    queryKey: ['series', seriesId, 'revenue', selectedLang],
+    queryKey: ['workspace', workspaceId, 'series', seriesId, 'revenue', selectedLang],
     queryFn: () =>
-      revenuePendingAdapter.getSeriesRevenue(
+      studioRevenueService.getSeriesRevenue(
+        workspaceId,
         seriesId,
         selectedLang === 'all' ? undefined : selectedLang,
       ),
-    enabled: Boolean(seriesId),
+    enabled: Boolean(workspaceId && seriesId),
   });
 
   const chapters = useMemo(() => {
-    return [...(chaptersData?.items || [])].sort((a, b) => a.chapterNumber - b.chapterNumber);
-  }, [chaptersData?.items]);
+    return [...(chaptersData ?? [])].sort((a, b) => a.chapterNumber - b.chapterNumber);
+  }, [chaptersData]);
 
   // Spec P09: Only published chapters
   const publishedChapters = useMemo(() => {
@@ -117,26 +113,17 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
     enabled: publishedChapters.length > 0,
   });
 
-  // Reader stats for this series
-  const currentSeriesStats = useMemo(
-    () => (readerStats?.series ?? []).find((s) => s.seriesId === seriesId),
-    [readerStats, seriesId],
+  const chapterStatsById = useMemo(
+    () =>
+      new Map(
+        seriesRevenue?.chapters.map((c) => [
+          c.chapterId,
+          { views: c.views ?? 0, uniqueReaders: c.uniqueReaders ?? 0 },
+        ]),
+      ),
+    [seriesRevenue],
   );
-
-  const chapterStatsById = useMemo(() => {
-    const map = new Map<string, { views: number; uniqueReaders: number; isPublished: boolean }>();
-    for (const c of currentSeriesStats?.chapters ?? []) {
-      map.set(c.chapterId, {
-        views: c.views,
-        uniqueReaders: c.uniqueReaders,
-        isPublished: c.isPublished,
-      });
-    }
-    return map;
-  }, [currentSeriesStats]);
-
-  const totalViews = currentSeriesStats ? currentSeriesStats.views : null;
-  const uniqueReaders = currentSeriesStats ? currentSeriesStats.uniqueReaders : null;
+  const uniqueReaders = seriesRevenue?.uniqueReaders;
 
   // Filter published chapters by status filter if chosen
   const filteredChapters = useMemo(() => {
@@ -145,15 +132,15 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
   }, [publishedChapters, statusFilter]);
 
   const languagesList = useMemo(() => {
-    if (seriesRevenue?.languages && seriesRevenue.languages.length > 0) {
-      return seriesRevenue.languages;
-    }
-    if (series?.releaseLanguages && series.releaseLanguages.length > 0) {
-      return series.releaseLanguages;
-    }
-    return [series?.originalLanguage || 'vi'];
+    return [
+      ...new Set([
+        ...(series?.releaseLanguages ?? [series?.originalLanguage ?? 'vi']),
+        ...(seriesRevenue?.languages ?? []),
+      ]),
+    ];
   }, [seriesRevenue, series]);
 
+  const visibleLanguages = selectedLang === 'all' ? languagesList : [selectedLang];
   const hasMultipleLanguages = languagesList.length > 1;
 
   const handleLanguageChange = (code: string) => {
@@ -167,40 +154,21 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
   };
 
   // Language breakdown calculations
-  const languageBreakdown = useMemo(() => {
-    if (!seriesRevenue?.chapters || seriesRevenue.chapters.length === 0) {
-      return languagesList.map((code) => ({
-        code,
-        revenueVnd: 0,
-        reads: 0,
-        percent: 0,
-      }));
-    }
-
-    const map = new Map<string, { revenueVnd: number; reads: number }>();
-    languagesList.forEach((code) => map.set(code, { revenueVnd: 0, reads: 0 }));
-
-    seriesRevenue.chapters.forEach((ch) => {
-      Object.entries(ch.revenueByLanguage || {}).forEach(([langCode, amount]) => {
-        const cur = map.get(langCode) || { revenueVnd: 0, reads: 0 };
-        cur.revenueVnd += amount;
-        map.set(langCode, cur);
-      });
-    });
-
-    const totalRev = Array.from(map.values()).reduce((sum, v) => sum + v.revenueVnd, 0);
-
-    return languagesList.map((code) => {
-      const item = map.get(code) || { revenueVnd: 0, reads: 0 };
-      const pct = totalRev > 0 ? Math.round((item.revenueVnd / totalRev) * 100) : 0;
-      return {
-        code,
-        revenueVnd: item.revenueVnd,
-        reads: item.reads,
-        percent: pct,
-      };
-    });
-  }, [seriesRevenue, languagesList]);
+  const languageBreakdown = visibleLanguages.map((code) => {
+    const revenueVnd =
+      seriesRevenue?.chapters.reduce(
+        (sum, chapter) => sum + (chapter.revenueByLanguage[code] ?? 0),
+        0,
+      ) ?? 0;
+    return {
+      code,
+      revenueVnd,
+      reads: seriesRevenue?.readsByLanguage?.[code] ?? 0,
+      percent: seriesRevenue?.totalRevenueVnd
+        ? Math.round((revenueVnd * 100) / seriesRevenue.totalRevenueVnd)
+        : 0,
+    };
+  });
 
   // Max revenue across chapters for ratio bar
   const maxChapterRevenue = useMemo(() => {
@@ -393,9 +361,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   </div>
                 )}
                 <div className='text-xs pt-2 border-t border-studio-line-soft dark:border-stone-700 text-studio-ink-subtle'>
-                  {seriesRevenue?.totalRevenueVnd == null
-                    ? t('producer.seriesRevenue.notConnected', 'Chưa kết nối cổng thanh toán')
-                    : t('producer.seriesRevenue.subtitle', 'Doanh thu series')}
+                  {t('producer.seriesRevenue.subtitle', 'Doanh thu series')}
                 </div>
               </div>
 
@@ -405,14 +371,14 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   <span>{kpiReadsTitle}</span>
                   <Eye className='w-4 h-4 text-emerald-600' aria-hidden='true' />
                 </div>
-                {isReaderLoading ? (
+                {isRevenueLoading ? (
                   <Skeleton className='h-8 w-24 rounded' />
-                ) : isReaderError ? (
+                ) : isRevenueError ? (
                   <div className='flex items-center gap-2 text-rose-600 text-xs'>
                     <span>{t('producer.seriesRevenue.loadError', 'Lỗi')}</span>
                     <button
                       type='button'
-                      onClick={() => refetchReader()}
+                      onClick={() => refetchRevenue()}
                       className='underline font-medium cursor-pointer'
                     >
                       {t('common.retry', 'Thử lại')}
@@ -423,9 +389,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                     <span className='text-2xl font-bold text-studio-ink dark:text-stone-100 font-mono tabular-nums'>
                       {seriesRevenue?.totalReads != null
                         ? fmt(seriesRevenue.totalReads, locale)
-                        : totalViews != null
-                          ? fmt(totalViews, locale)
-                          : '—'}
+                        : '—'}
                     </span>
                   </div>
                 )}
@@ -550,13 +514,13 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                               </div>
                             </td>
                             <td className='py-3 px-4 text-right font-mono font-medium'>
-                              {item.revenueVnd > 0 ? money(item.revenueVnd, locale) : '—'}
+                              {seriesRevenue ? money(item.revenueVnd, locale) : '—'}
                             </td>
                             <td className='py-3 px-4 text-right font-mono text-studio-ink-muted dark:text-stone-400'>
-                              {item.reads > 0 ? fmt(item.reads, locale) : '—'}
+                              {seriesRevenue ? fmt(item.reads, locale) : '—'}
                             </td>
                             <td className='py-3 px-4 text-right font-mono font-bold text-studio-ink dark:text-stone-200'>
-                              {item.percent}%
+                              {seriesRevenue?.totalRevenueVnd ? item.percent + '%' : '—'}
                             </td>
                           </tr>
                         );
@@ -606,7 +570,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                       <th className='py-3 px-4 text-right min-w-[140px]'>
                         {t('producer.seriesRevenue.colViews', 'Lượt xem')}
                       </th>
-                      {languagesList.map((code) => {
+                      {visibleLanguages.map((code) => {
                         const token = getLanguageToken(code);
                         return (
                           <th key={code} className='py-3 px-4 text-right min-w-[120px]'>
@@ -672,7 +636,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                           </td>
 
                           {/* 3. Các cột ngôn ngữ: doanh thu hoặc chip trạng thái bản dịch */}
-                          {languagesList.map((code) => {
+                          {visibleLanguages.map((code) => {
                             const revAmount = revenueItem?.revenueByLanguage?.[code] || 0;
                             const edition = chapEditions.find(
                               (ed) => ed.languageCode.toLowerCase() === code.toLowerCase(),
@@ -743,7 +707,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                 className='w-16 h-1.5'
                               />
                               <span className='font-mono font-bold text-studio-ink dark:text-stone-100'>
-                                {chapterTotalRev > 0 ? money(chapterTotalRev, locale) : '—'}
+                                {revenueItem ? money(chapterTotalRev, locale) : '—'}
                               </span>
                             </div>
                           </td>

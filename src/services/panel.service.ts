@@ -44,7 +44,7 @@ export const panelService = {
     }
   },
 
-  /** Replace every panel on a page atomically and carry artwork by reading order. */
+  /** Replace every panel on a page atomically; panels match by number, the server computes reading order. */
   async replacePageLayout(pageId: string, panels: CreatePanelRequest[]): Promise<PageLayoutDto> {
     try {
       const response = await axiosClient.put(`/pages/${pageId}/panels/layout`, panels);
@@ -81,7 +81,7 @@ export const panelService = {
   },
 
   /**
-   * Cập nhật kéo thả tọa độ Polygon/BoundingBox và thứ tự đọc của Panel
+   * Cập nhật kéo thả tọa độ Polygon/BoundingBox; thứ tự đọc do server tính lại
    * PUT /api/panels/{panelId}/coordinates
    */
   async updatePanelCoordinates(
@@ -138,30 +138,13 @@ export const panelService = {
   },
 
   /**
-   * Gợi ý tách panel + bóng thoại từ ảnh cả trang. Backend chỉ trả toạ độ (pixel ảnh gốc), không lưu gì.
-   * POST /api/pages/{pageId}/split-artwork (multipart/form-data: file, rightToLeft, readingDirection)
+   * Gợi ý tách panel + bóng thoại từ ảnh cả trang. Backend chỉ trả toạ độ (pixel ảnh gốc), không lưu gì;
+   * thứ tự đọc theo hướng của Series.
+   * POST /api/pages/{pageId}/split-artwork (multipart/form-data: file)
    */
-  async splitArtwork(
-    pageId: string,
-    file: File,
-    rightToLeft = false,
-    readingDirection?: 'rtl' | 'ltr' | 'vertical',
-  ): Promise<PanelSplitResult> {
+  async splitArtwork(pageId: string, file: File): Promise<PanelSplitResult> {
     const formData = new FormData();
     formData.append('file', file);
-    if (rightToLeft) {
-      formData.append('rightToLeft', 'true');
-    }
-    if (readingDirection) {
-      formData.append(
-        'readingDirection',
-        readingDirection === 'vertical'
-          ? 'Vertical'
-          : readingDirection === 'ltr'
-            ? 'LeftToRight'
-            : 'RightToLeft',
-      );
-    }
     try {
       const response = await axiosClient.post(`/pages/${pageId}/split-artwork`, formData, {
         headers: {

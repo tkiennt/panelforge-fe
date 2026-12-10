@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { publisherPaths } from '../lib/publisherPaths';
@@ -16,11 +16,10 @@ import {
   ArrowUpDown,
   X,
 } from 'lucide-react';
-import { publisherService, PublisherSeriesListItemDto } from '@/services/publisher.service';
+import { publisherService } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Alert,
   Badge,
   Button,
   ButtonLink,
@@ -32,6 +31,7 @@ import {
   Spinner,
 } from '@/shared/ui';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 
 interface PublisherSeriesCatalogViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -51,8 +51,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   // Spec Q44: Tổng quan studio của Publisher, phạm vi là Studio trên đường dẫn.
   const { workspaceId: selectedWorkspaceId = '' } = useParams<{ workspaceId: string }>();
   const [sortBy, setSortBy] = useState<SortOption>('latest');
-  const [seriesList, setSeriesList] = useState<PublisherSeriesListItemDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const search = searchQuery.trim();
   const releaseQueue = useQuery({
     queryKey: ['publisher', selectedWorkspaceId, 'pending-chapters'],
     queryFn: () =>
@@ -65,31 +64,24 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
     enabled: Boolean(selectedWorkspaceId),
   });
 
-  // Fetch Series
-  const fetchSeries = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await publisherService.getSeries({
+  const catalog = useQuery({
+    queryKey: ['publisher', selectedWorkspaceId, 'catalog', activeTab, search, sortBy],
+    queryFn: () =>
+      publisherService.getSeries({
         filter: activeTab === 'all' ? undefined : activeTab,
         workspaceId: selectedWorkspaceId || undefined,
-        search: searchQuery.trim() || undefined,
-        sortBy: sortBy,
-      });
-      setSeriesList(data || []);
-    } catch (err: any) {
-      onShowToast?.(t('catalog.loadErrorTitle'), err.message || t('shared.serverConnectionError'));
-    } finally {
-      setLoading(false);
-    }
-  }, [activeTab, selectedWorkspaceId, searchQuery, sortBy, onShowToast, t]);
+        search: search || undefined,
+        sortBy,
+      }),
+  });
 
   useEffect(() => {
-    fetchSeries();
-  }, [fetchSeries]);
+    if (catalog.error && onShowToast) {
+      onShowToast(t('catalog.loadErrorTitle'), catalog.error.message);
+    }
+  }, [catalog.error, onShowToast, t]);
 
-  const totalApprovedChapters = useMemo(() => {
-    return seriesList.reduce((acc, s) => acc + (s.approvedChaptersCount || 0), 0);
-  }, [seriesList]);
+  const seriesList = catalog.data ?? [];
 
   return (
     <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
@@ -105,10 +97,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               variant='secondary'
               size='sm'
               onClick={() => {
-                void fetchSeries();
+                void catalog.refetch();
                 if (selectedWorkspaceId) void releaseQueue.refetch();
               }}
-              loading={loading || releaseQueue.isFetching}
+              loading={catalog.isFetching || releaseQueue.isFetching}
               leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
             >
               {t('shared.refresh')}
@@ -128,7 +120,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       {selectedWorkspaceId && (
         <Panel
           title={t('desk.title')}
-          count={releaseQueue.data?.totalCount}
+          count={releaseQueue.isSuccess ? releaseQueue.data.totalCount : undefined}
           loading={releaseQueue.isPending}
           emphasis={releaseQueue.data?.items.length ? 'attention' : 'default'}
           actions={
@@ -139,14 +131,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           data-testid='publisher-studio-release-queue'
         >
           {releaseQueue.isError ? (
-            <Alert
-              tone='danger'
-              title={t('desk.loadErrorTitle')}
-              action={
-                <Button size='sm' variant='secondary' onClick={() => void releaseQueue.refetch()}>
-                  {t('shared.refresh')}
-                </Button>
-              }
+            <InlineRetry
+              block
+              message={t('desk.loadErrorTitle')}
+              onRetry={() => void releaseQueue.refetch()}
             />
           ) : releaseQueue.data?.items.length ? (
             <ul className='divide-y divide-studio-line-soft'>
@@ -179,7 +167,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               ))}
             </ul>
           ) : releaseQueue.isSuccess ? (
-            <EmptyState title={t('desk.emptyApprovedTitle')} />
+            <EmptyState size='sm' title={t('desk.emptyApprovedTitle')} />
           ) : null}
         </Panel>
       )}
@@ -201,9 +189,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               id: 'needs_review',
               label: t('catalog.tabNeedsReview'),
               icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
-              count: selectedWorkspaceId
-                ? releaseQueue.data?.totalCount
-                : totalApprovedChapters || undefined,
+              count: releaseQueue.isSuccess ? releaseQueue.data.totalCount : undefined,
             },
             {
               id: 'scheduled',
@@ -250,25 +236,34 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       </div>
 
       {/* Series Grid (2-column layout like Manga catalog) */}
-      {loading ? (
-        <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'>
+      {catalog.isPending ? (
+        <div role='status' className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'>
           <Spinner size='xl' tone='brand' className='mx-auto' />
           <p className='text-xs font-semibold'>{t('catalog.loading')}</p>
         </div>
+      ) : catalog.isError ? (
+        <Panel title={t('catalog.title')}>
+          <InlineRetry
+            block
+            message={t('catalog.loadErrorTitle')}
+            onRetry={() => void catalog.refetch()}
+            data-testid='publisher-catalog-error'
+          />
+        </Panel>
       ) : seriesList.length === 0 ? (
-        <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'>
-          <BookOpen className='w-10 h-10 text-studio-ink-faint mx-auto' />
-          <div className='font-serif font-bold text-base text-studio-ink'>
-            {t('catalog.emptyTitle')}
-          </div>
-          <p className='text-xs text-studio-ink-muted max-w-md mx-auto'>
-            {activeTab === 'needs_review'
-              ? t('catalog.emptyNeedsReview')
-              : activeTab === 'scheduled'
-                ? t('catalog.emptyScheduled')
-                : t('catalog.emptyAll')}
-          </p>
-        </div>
+        <EmptyState
+          size='sm'
+          title={t(
+            search
+              ? 'catalog.emptyTitle'
+              : activeTab === 'needs_review'
+                ? 'catalog.emptyNeedsReview'
+                : activeTab === 'scheduled'
+                  ? 'catalog.emptyScheduled'
+                  : 'catalog.emptyStudio',
+          )}
+          data-testid='publisher-catalog-empty'
+        />
       ) : (
         <div className='grid grid-cols-1 xl:grid-cols-2 gap-5'>
           {seriesList.map((s) => {

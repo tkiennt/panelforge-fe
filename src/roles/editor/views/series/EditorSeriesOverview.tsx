@@ -1,3 +1,4 @@
+import { ReviewInsights } from '@/shared/features/production/ReviewInsights';
 import React, { useMemo, useState } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -14,7 +15,7 @@ import {
 } from '@/services/series.service';
 import { chapterService, type ReadinessCheckDto } from '@/services/chapter.service';
 import { getSeriesDashboard } from '@/services/pending/seriesDashboard.adapter';
-import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
+import { reviewReasons } from '@/shared/lib/reviewReasons';
 import { assignmentService } from '@/services/assignment.service';
 import {
   buildChapterProductionUrl,
@@ -151,11 +152,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     queryFn: () => assignmentService.getSeriesReviewStats(seriesId),
     enabled: Boolean(seriesId),
   });
-  const reasonsQuery = useQuery({
-    queryKey: ['pending-cr-reasons', workspaceId, seriesId],
-    queryFn: () => getChangeRequestReasons(workspaceId, null, undefined, seriesId),
-    enabled: Boolean(workspaceId && seriesId),
-  });
 
   const chapters: ChapterRow[] = useMemo(() => {
     const rows: ChapterRow[] = progressForbidden
@@ -222,6 +218,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   const [mountedAt] = useState(() => Date.now());
   const seriesQueue = editorQueue.queue.filter((q) => q.seriesId === seriesId);
   const kindsPresent = Array.from(new Set(seriesQueue.map((q) => q.kind)));
+  const queueReady = !editorQueue.isLoading && !editorQueue.isError;
+  const allHandled = queueReady && seriesQueue.length === 0;
+  const queueIncomplete = t('workspace.editorOverview.queueIncomplete');
   const needsYouItems = queueToNeedsYouItems(seriesQueue, {
     t,
     lang,
@@ -233,7 +232,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   const series = seriesQuery.data;
   const dashboard = dashboardQuery.data;
 
-  const reasons = reasonsQuery.data ?? [];
+  const reasons = reviewReasons(reviewStatsQuery.data?.reasons, lang);
   const openChangeRequests = (reviewStatsQuery.data?.chapters ?? []).reduce(
     (sum, ch) => sum + ch.openChangeRequests,
     0,
@@ -408,6 +407,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             'production.seriesOverview.needsYou.loadError',
             'Không tải được hàng đợi duyệt',
           ),
+          partialError: queueIncomplete,
           retry: t('production.retry', 'Thử lại'),
         }}
         emphasis
@@ -426,14 +426,16 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           <KpiCard
             className={KPI_CARD_LINK_CLASS}
             label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
-            value={editorQueue.isLoading ? '—' : seriesQueue.length}
+            value={queueReady ? seriesQueue.length : '—'}
             subLine={
-              seriesQueue.length === 0
-                ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
-                : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
+              editorQueue.isError
+                ? queueIncomplete
+                : allHandled
+                  ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
+                  : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
             }
-            subLineTone={seriesQueue.length === 0 ? 'ok' : 'muted'}
-            visual={<QueueKindRing counts={countQueueByKind(seriesQueue)} />}
+            subLineTone={allHandled ? 'ok' : 'muted'}
+            visual={queueReady && <QueueKindRing counts={countQueueByKind(seriesQueue)} />}
           />
         </Link>
         {!reviewStatsQuery.isError && (
@@ -489,6 +491,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         />
       )}
 
+      {reviewStatsQuery.data && <ReviewInsights stats={reviewStatsQuery.data} />}
       <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
         <Panel
           title={
@@ -751,9 +754,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     </td>
                     <td className='p-2'>
                       {waiting > 0 ? (
-                        <CountChip>
-                          {waiting}
-                        </CountChip>
+                        <CountChip>{waiting}</CountChip>
                       ) : (
                         <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
                       )}

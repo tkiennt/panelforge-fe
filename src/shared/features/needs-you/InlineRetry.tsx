@@ -35,7 +35,7 @@ export const InlineRetry: React.FC<InlineRetryProps> = ({
     >
       <span className='inline-flex items-center gap-1 min-w-0'>
         <AlertCircle className='size-3.5 shrink-0' aria-hidden='true' />
-        {message && <span className='truncate'>{message}</span>}
+        {message && <span className={block ? 'break-words min-w-0' : 'truncate'}>{message}</span>}
       </span>
       <button
         type='button'

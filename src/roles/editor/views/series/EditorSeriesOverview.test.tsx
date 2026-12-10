@@ -12,7 +12,6 @@ import {
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import type { StageTaskDto, TaskGridDto, TaskGridStageDto } from '@/types/pipeline';
-import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import {
   makeCheck,
@@ -40,6 +39,7 @@ vi.mock('@/services/assignment.service', async (importOriginal) => {
       getSeriesReviewStats: vi.fn().mockResolvedValue({
         seriesId: 'ser-ksg',
         chapters: [],
+        reasons: [{ reason: 'None', count: 3 }],
         decisions: [],
       }),
       getTaskGrid: vi.fn(),
@@ -53,9 +53,7 @@ vi.mock('@/services/pipeline.service', async (importOriginal) => {
 vi.mock('@/services/chapter.service', () => ({
   chapterService: { getChapterReadiness: vi.fn() },
 }));
-vi.mock('@/services/pending/editorDashboard.adapter', () => ({
-  getChangeRequestReasons: vi.fn().mockResolvedValue([]),
-}));
+
 vi.mock('@/roles/editor/hooks', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/roles/editor/hooks')>();
   return { ...actual, useEditorQueue: vi.fn() };
@@ -263,6 +261,21 @@ describe('E04 · EditorSeriesOverview', () => {
     );
   });
 
+  it('shows retry and an unknown count when the review queue is unavailable', async () => {
+    const refetch = vi.fn();
+    vi.mocked(useEditorQueue).mockReturnValue(
+      makeEditorQueueResult({ queue: [], isError: true, refetch }),
+    );
+    renderView();
+
+    const panel = await screen.findByTestId('panel-series-needs-you');
+    const kpi = screen.getByTestId('kpi-link-waiting');
+    expect(kpi).toHaveTextContent('Chưa tải đủ dữ liệu');
+    expect(kpi).not.toHaveTextContent('Đã xử lý hết');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Thử lại' }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it('không có chương sản xuất: khối Tiền SX lấy từ readiness SCRIPT/BIBLE/SETUP', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([
@@ -290,7 +303,7 @@ describe('E04 · EditorSeriesOverview', () => {
     const preLink = screen.getByText('2/3').closest('a')!;
     expect(preLink).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-ksg/chapters/ch-13/script/review',
+      '/workspaces/ws-1/series/ser-ksg/script/editor?chapterId=ch-13',
     );
   });
 
@@ -307,12 +320,12 @@ describe('E04 · EditorSeriesOverview', () => {
     );
   });
 
-  it('gọi getChangeRequestReasons với seriesId để lọc lý do theo series', async () => {
+  it('hiển thị lý do từ thống kê của bộ truyện', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' })]),
     );
     renderView();
     await screen.findByText('Kiếm Sĩ Gió');
-    expect(getChangeRequestReasons).toHaveBeenCalledWith('ws-1', null, undefined, 'ser-ksg');
+    expect(await screen.findByText('Chưa phân loại')).toBeInTheDocument();
   });
 });

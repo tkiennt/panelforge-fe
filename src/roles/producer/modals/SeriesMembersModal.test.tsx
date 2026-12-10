@@ -323,9 +323,43 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       screen.getByTitle('Producer là thành viên quản trị mặc định (không thể sửa hoặc xoá)'),
     ).toBeInTheDocument();
 
-    // Không còn đổi vai trò trong Series (vai trò theo Workspace); chỉ Aka Akasaka có nút xoá
-    expect(screen.queryAllByTitle(/Đổi vai trò/i)).toHaveLength(0);
+    // Producer không có select đổi vai trò hay nút xoá; thành viên thường có select đổi vai trò và nút xoá
+    expect(screen.queryByTestId('member-role-select-user-producer')).not.toBeInTheDocument();
+    expect(screen.getByTestId('member-role-select-user-writer')).toBeInTheDocument();
     expect(screen.getAllByTitle(/Xoá thành viên/i)).toHaveLength(1);
+  });
+
+  it('gọi seriesService.updateSeriesMember khi đổi vai trò thành viên trong series', async () => {
+    vi.mocked(seriesService.updateSeriesMember).mockResolvedValue({
+      ...mockSeriesMembers[0],
+      seriesRole: 'Editor',
+    });
+
+    render(
+      <SeriesMembersModal
+        isOpen={true}
+        workspaceId='ws-1'
+        seriesId='series-123'
+        seriesTitle='Chainsaw Man'
+        onClose={vi.fn()}
+      />,
+    );
+
+    const roleSelect = (await screen.findByTestId(
+      'member-role-select-user-writer',
+    )) as HTMLSelectElement;
+    expect(roleSelect.value).toBe('Writer');
+
+    fireEvent.change(roleSelect, { target: { value: 'Editor' } });
+
+    await waitFor(() => {
+      expect(seriesService.updateSeriesMember).toHaveBeenCalledWith(
+        'ws-1',
+        'series-123',
+        'user-writer',
+        { seriesRole: 'Editor' },
+      );
+    });
   });
 
   it('hiển thị chính xác tên Workspace khi toàn bộ thành viên đã được gán vào Series (không để lộ {workspaceName})', async () => {

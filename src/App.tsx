@@ -24,7 +24,7 @@ import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
 import { buildSeriesPath } from './app/routePaths';
 import { resolveMemberLanding } from './app/memberLanding';
 import { GlobalModals } from './app/GlobalModals';
-import { AppRoutes } from './app/routes';
+import { AppRoutes, SignedOutByUserContext } from './app/routes';
 import { ROLE_MANIFEST } from './roles/roles';
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
@@ -207,6 +207,12 @@ function AppContent() {
   };
 
   const location = useLocation();
+
+  // Cờ chỉ sống tới khi đã về trang chủ; sau đó khách mở trang riêng tư lại được mời đăng nhập như thường.
+  const [signedOutByUser, setSignedOutByUser] = useState(false);
+  useEffect(() => {
+    if (signedOutByUser && location.pathname === '/') setSignedOutByUser(false);
+  }, [signedOutByUser, location.pathname]);
   // Spec D10: trong một Series, vai trò hiệu lực là vai trò Series (Studio chỉ có Producer / Thành viên)
   const seriesIdInPath = location.pathname.match(/\/workspaces\/[^/]+\/series\/([^/]+)/)?.[1];
   const seriesIdInPathRef = useRef(seriesIdInPath);
@@ -808,6 +814,7 @@ function AppContent() {
   };
 
   const handleLogout = () => {
+    setSignedOutByUser(true);
     void authService.logout(); // thu hồi refresh token trên BE (đọc token trước khi xoá bên dưới)
     auth.signOut();
     offlineQueueService.clearQueue();
@@ -847,6 +854,7 @@ function AppContent() {
         : '/workspaces';
 
   const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
+    setSignedOutByUser(false);
     markWorkspaceVerified(null);
     clearCachedWorkspaceState();
     queryClient.clear(); // phòng khi phiên trước kết thúc mà không qua đăng xuất / hết phiên
@@ -877,13 +885,6 @@ function AppContent() {
     }
     localStorage.setItem('userRole', role);
     localStorage.setItem('pf_has_session', 'true');
-
-    if (authResponse?.token) {
-      localStorage.setItem('token', authResponse.token);
-    }
-    if (authResponse?.refreshToken) {
-      localStorage.setItem('refreshToken', authResponse.refreshToken);
-    }
 
     const displayName =
       authResponse?.user?.fullName ||
@@ -937,66 +938,78 @@ function AppContent() {
     handleApiLoginSuccess(authResponse, customRedirect);
   };
 
+  // Q44: Publisher is verified at studio scope and has no series membership role.
+  const verifiedPublisherStudio =
+    Boolean(workspaceIdInPath) &&
+    activeWorkspace?.id === workspaceIdInPath &&
+    checkedWorkspaceKey ===
+      `${currentUserInfo?.id ?? getStoredCurrentUserId() ?? 'anon'}:${workspaceIdInPath}` &&
+    normalizeWorkspaceRole(activeWorkspace?.currentUserRole) === 'PUBLISHER';
+
   return (
     <div className='min-h-screen bg-studio-paper-warm text-studio-ink font-sans antialiased selection:bg-studio-accent/20 selection:text-studio-accent-hover relative'>
-      <AppRoutes
-        isAuthenticated={isAuthenticated}
-        defaultRedirectPath={defaultRedirectPath}
-        handleSelectWorkspace={handleSelectWorkspace}
-        currentUserInfo={currentUserInfo}
-        firebaseUser={firebaseUser}
-        currentRole={currentRole}
-        sessionRoleResolved={sessionRoleResolved}
-        currentWorkspaceRole={currentWorkspaceRole}
-        activeProjectRoles={activeProjectRoles}
-        roleResolved={isRoleResolved}
-        verifiedSeriesRole={checkedSeries?.id === seriesIdInPath ? checkedSeries?.role : undefined}
-        seriesUnavailable={checkedSeries?.id === seriesIdInPath && checkedSeries?.unavailable}
-        activeWorkspace={activeWorkspace}
-        activeProject={activeProject}
-        setActiveProject={setActiveProject}
-        handleLogout={handleLogout}
-        showToast={showToast}
-        setIsTwoFactorModalOpen={setIsTwoFactorModalOpen}
-        setIsChangePasswordModalOpen={setIsChangePasswordModalOpen}
-        setIsCommandPaletteOpen={setCommandPaletteOpen}
-        setIsAuditLogOpen={setAuditLogOpen}
-        members={members}
-        setMembers={setMembers}
-        handleInviteMember={handleInviteMember}
-        assistants={assistants}
-        provenanceLogs={provenanceLogs}
-        handleAddEntity={handleAddEntity}
-        isDevMode={IS_DEV_MODE}
-        onApiLoginSuccess={handleApiLoginSuccess}
-        onRegisterSuccess={handleRegisterSuccess}
-        isReader={readerAccount.isReader}
-        onReaderJoinedStudio={async (invitation) => {
-          // Nhận lời mời = thành viên Studio, landing-context chắc chắn không còn PublicCatalog.
-          // Qua màn chào theo vai trò trước khi vào khu Studio.
-          readerAccount.markStudioMember();
-          navigate(`/catalog/welcome/${invitation.workspaceId}`, {
-            state: {
-              workspaceName: invitation.workspaceName,
-              role: invitation.role,
-              ownerName: invitation.ownerName,
-            },
-          });
-        }}
-        onStudioUnlocked={async () => {
-          // Có quyền tạo Studio (D11) thì không còn là độc giả: mở khu Studio ngay, không chờ thêm request.
-          setCurrentUserInfo((prev) => (prev ? { ...prev, canCreateStudio: true } : prev));
-          try {
-            const saved = JSON.parse(localStorage.getItem('user') || '{}');
-            localStorage.setItem('user', JSON.stringify({ ...saved, canCreateStudio: true }));
-          } catch {
-            // bản lưu tạm hỏng: /Auth/me lần sau sẽ ghi lại
+      <SignedOutByUserContext.Provider value={signedOutByUser}>
+        <AppRoutes
+          isAuthenticated={isAuthenticated}
+          defaultRedirectPath={defaultRedirectPath}
+          handleSelectWorkspace={handleSelectWorkspace}
+          currentUserInfo={currentUserInfo}
+          firebaseUser={firebaseUser}
+          currentRole={currentRole}
+          sessionRoleResolved={sessionRoleResolved}
+          currentWorkspaceRole={verifiedPublisherStudio ? 'PUBLISHER' : currentWorkspaceRole}
+          activeProjectRoles={verifiedPublisherStudio ? ['PUBLISHER'] : activeProjectRoles}
+          roleResolved={isRoleResolved}
+          verifiedSeriesRole={
+            checkedSeries?.id === seriesIdInPath ? checkedSeries?.role : undefined
           }
-          readerAccount.markStudioMember();
-          // D12: vào sảnh và mở ngay hộp tạo Studio đầu tiên
-          navigate('/workspaces?create=1');
-        }}
-      />
+          seriesUnavailable={checkedSeries?.id === seriesIdInPath && checkedSeries?.unavailable}
+          activeWorkspace={activeWorkspace}
+          activeProject={activeProject}
+          setActiveProject={setActiveProject}
+          handleLogout={handleLogout}
+          showToast={showToast}
+          setIsTwoFactorModalOpen={setIsTwoFactorModalOpen}
+          setIsChangePasswordModalOpen={setIsChangePasswordModalOpen}
+          setIsCommandPaletteOpen={setCommandPaletteOpen}
+          setIsAuditLogOpen={setAuditLogOpen}
+          members={members}
+          setMembers={setMembers}
+          handleInviteMember={handleInviteMember}
+          assistants={assistants}
+          provenanceLogs={provenanceLogs}
+          handleAddEntity={handleAddEntity}
+          isDevMode={IS_DEV_MODE}
+          onApiLoginSuccess={handleApiLoginSuccess}
+          onRegisterSuccess={handleRegisterSuccess}
+          isReader={readerAccount.isReader}
+          onReaderJoinedStudio={async (invitation) => {
+            // Nhận lời mời = thành viên Studio, landing-context chắc chắn không còn PublicCatalog.
+            // Qua màn chào theo vai trò trước khi vào khu Studio.
+            readerAccount.markStudioMember();
+            navigate(`/catalog/welcome/${invitation.workspaceId}`, {
+              state: {
+                workspaceName: invitation.workspaceName,
+                role: invitation.role,
+                ownerName: invitation.ownerName,
+              },
+            });
+          }}
+          onStudioUnlocked={async () => {
+            // Có quyền tạo Studio (D11) thì không còn là độc giả: mở khu Studio ngay, không chờ thêm request.
+            setCurrentUserInfo((prev) => (prev ? { ...prev, canCreateStudio: true } : prev));
+            try {
+              const saved = JSON.parse(localStorage.getItem('user') || '{}');
+              localStorage.setItem('user', JSON.stringify({ ...saved, canCreateStudio: true }));
+            } catch {
+              // bản lưu tạm hỏng: /Auth/me lần sau sẽ ghi lại
+            }
+            readerAccount.markStudioMember();
+            // D12: vào sảnh và mở ngay hộp tạo Studio đầu tiên
+            navigate('/workspaces?create=1');
+          }}
+        />
+      </SignedOutByUserContext.Provider>
 
       {/* Các Modals dùng chung */}
       <GlobalModals

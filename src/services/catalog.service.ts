@@ -1,5 +1,6 @@
 // src/services/catalog.service.ts
 import axiosClient from '../api/axiosClient';
+import { isAxiosError } from 'axios';
 import { translate } from '@/lib/i18n';
 
 export interface PublicSeriesDto {
@@ -8,7 +9,8 @@ export interface PublicSeriesDto {
   synopsis?: string | null;
   genre: string;
   format: string;
-  readingDirection: 'RightToLeft' | 'LeftToRight' | 'Vertical';
+  readingDirection: 'RightToLeft' | 'LeftToRight';
+  readerLayout?: 'Paged' | 'VerticalScroll';
   studioName: string;
   publishedChapterCount: number;
   latestPublishedAt?: string | null;
@@ -47,7 +49,8 @@ export interface PublicSeriesDetailDto {
   synopsis?: string | null;
   genre: string;
   format: string;
-  readingDirection: 'RightToLeft' | 'LeftToRight' | 'Vertical';
+  readingDirection: 'RightToLeft' | 'LeftToRight';
+  readerLayout?: 'Paged' | 'VerticalScroll';
   studioName: string;
   language?: string;
   chapters: PublicChapterDto[];
@@ -61,6 +64,8 @@ export interface PublicSeriesDetailDto {
 export interface PublicPageReadDto {
   id: string;
   pageNumber: number;
+  width?: number;
+  height?: number;
   /** null khi trang nằm ngoài phần xem trước của ấn bản trả phí chưa mở khóa (BR-33). */
   imageUrl?: string | null;
   isLocked?: boolean;
@@ -72,7 +77,8 @@ export interface PublicChapterReadDto {
   id: string;
   seriesId: string;
   seriesTitle: string;
-  readingDirection: 'RightToLeft' | 'LeftToRight' | 'Vertical';
+  readingDirection: 'RightToLeft' | 'LeftToRight';
+  readerLayout?: 'Paged' | 'VerticalScroll';
   chapterNumber: number;
   title?: string | null;
   publishedAt?: string | null;
@@ -190,8 +196,10 @@ export const catalogService = {
       });
       return response.data;
     } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.catalog.getPublicChapterFailed')),
+      const code = isAxiosError<{ code?: string }>(error) ? error.response?.data?.code : undefined;
+      throw Object.assign(
+        new Error(extractError(error, translate('errors.services.catalog.getPublicChapterFailed'))),
+        { code },
       );
     }
   },

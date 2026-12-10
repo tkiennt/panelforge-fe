@@ -11,23 +11,15 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const round4 = (value: number) => Number(value.toFixed(4));
 
 /**
- * Chuẩn hoá hướng đọc của series/chapter sang 'rtl' | 'ltr' | 'vertical' cho bộ tách khung.
+ * Hướng sản xuất của series ('rtl' | 'ltr') cho bộ tách khung; cuộn dọc chỉ là kiểu hiển thị nên không có ở đây.
  */
 export function resolveArtistReadingDirection(
   readingDirection?: string | number | null,
-  seriesFormat?: string | null,
-): ReadingDirection {
-  if (readingDirection === 2 || readingDirection === '2') return 'vertical';
+): Extract<ReadingDirection, 'rtl' | 'ltr'> {
   if (readingDirection === 1 || readingDirection === '1') return 'ltr';
-  if (readingDirection === 0 || readingDirection === '0') return 'rtl';
   if (typeof readingDirection === 'string') {
     const normalized = readingDirection.trim().toLowerCase();
-    if (normalized === 'vertical' || normalized === 'webtoon') return 'vertical';
     if (normalized === 'lefttoright' || normalized === 'ltr') return 'ltr';
-    if (normalized === 'righttoleft' || normalized === 'rtl') return 'rtl';
-  }
-  if (typeof seriesFormat === 'string' && seriesFormat.toLowerCase().includes('webtoon')) {
-    return 'vertical';
   }
   return 'rtl';
 }

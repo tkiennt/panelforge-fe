@@ -181,7 +181,6 @@
       "draftRejectComment": "Nháp comment nếu Reject:"
     },
     "layoutPreview": {
-      "directionVertical": "trên → dưới (Vertical)",
       "directionRtl": "phải → trái (RTL)",
       "directionLtr": "trái → phải (LTR)",
       "pageLabel": "Trang {page}",

@@ -94,7 +94,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
           {toast.title}
         </b>
         {toast.description && (
-          <small className='text-xs text-studio-ink-muted dark:text-stone-400 whitespace-pre-line break-words leading-relaxed'>
+          <small className='text-xs text-studio-ink-muted dark:text-stone-400 whitespace-pre-line break-words leading-relaxed line-clamp-3'>
             {toast.description}
           </small>
         )}

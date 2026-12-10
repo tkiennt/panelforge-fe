@@ -16,6 +16,7 @@ import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Select } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
+import { HBarList, Panel, SegTabs } from '@/shared/ui/dashboard';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import {
   workspaceService,
@@ -32,7 +33,7 @@ const TOP_SERIES = 8;
 const LANGUAGE_OPTIONS = CONTENT_LANGUAGES;
 
 /**
- * Owner 360° Dashboard (RDR-06, BR-32) — dùng chung cho Producer và Admin giám sát.
+ * Owner 360° Dashboard (RDR-06, BR-32) — dùng chung cho Producer và Publisher.
  * Mọi số liệu lọc theo kỳ, ấn bản ngôn ngữ và bộ truyện (route /series/:seriesId); chỉ số liệu thật từ Backend.
  */
 export const ReaderStatsView: React.FC = () => {
@@ -50,6 +51,7 @@ export const ReaderStatsView: React.FC = () => {
   const workspaceId = paramWorkspaceId || activeWsId;
 
   const [preset, setPreset] = useState<TimeseriesPreset>('30d');
+  const [metric, setMetric] = useState('completionRate');
   const [language, setLanguage] = useState<string>('');
   const range = useMemo(() => rangeForPreset(preset), [preset]);
 
@@ -108,10 +110,11 @@ export const ReaderStatsView: React.FC = () => {
   useEffect(() => {
     if (!workspaceId) return;
     let mounted = true;
+    setTrend(null);
     setTrendLoading(true);
     setTrendError(null);
     workspaceService
-      .getReaderTimeseries(workspaceId, { ...range, seriesId })
+      .getReaderTimeseries(workspaceId, { ...range, seriesId, language: language || undefined })
       .then((res) => mounted && setTrend(res))
       .catch(
         (err) => mounted && setTrendError(getApiErrorMessage(err) || t('charts.trendLoadError')),
@@ -120,7 +123,7 @@ export const ReaderStatsView: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [workspaceId, seriesId, range, t]);
+  }, [workspaceId, seriesId, language, range, t]);
 
   const series = data?.series ?? [];
   const totals = data?.totals;
@@ -144,6 +147,45 @@ export const ReaderStatsView: React.FC = () => {
     : t('charts.viewsBySeries');
 
   const sessionMetric = (value: string) => (hasSessions ? value : '—');
+
+  const vi = lang === 'vi';
+  const measures = [
+    { id: 'completionRate', label: t('readerStats.completion') },
+    { id: 'avgReadingTimeSeconds', label: t('readerStats.avgTime') },
+    { id: 'ratingAverage', label: t('readerStats.rating') },
+  ];
+  const comparisons = (
+    singleSeries
+      ? singleSeries.chapters.map((c) => ({
+          label: t('charts.chapterTick', { number: c.chapterNumber }),
+          stats: c.stats,
+        }))
+      : series.map((s) => ({ label: s.title, stats: s.stats }))
+  )
+    .filter(({ stats }) =>
+      metric === 'ratingAverage' ? stats.ratingCount > 0 : stats.trackedSessions > 0,
+    )
+    .map(({ label, stats }) => {
+      if (metric === 'ratingAverage')
+        return {
+          label,
+          value: stats.ratingAverage,
+          max: 5,
+          countText: num.format(stats.ratingAverage) + '/5 (' + fmt(stats.ratingCount) + ')',
+        };
+      if (metric === 'avgReadingTimeSeconds')
+        return {
+          label,
+          value: stats.avgReadingTimeSeconds,
+          countText: fmtDuration(stats.avgReadingTimeSeconds),
+        };
+      return {
+        label,
+        value: stats.completionRate,
+        max: 100,
+        countText: fmtPct(stats.completionRate),
+      };
+    });
 
   const statCells = (s: ReadershipStatsDto) => [
     fmt(s.views),
@@ -282,6 +324,82 @@ export const ReaderStatsView: React.FC = () => {
             error={trendError}
           />
 
+          <TrendCard
+            title={t('readerStats.uniqueReaders')}
+            points={(trend?.points ?? []).map((p) => ({
+              periodStart: p.periodStart,
+              value: p.uniqueReaders,
+            }))}
+            granularity={trend?.granularity ?? range.granularity}
+            valueLabel={t('readerStats.uniqueReaders')}
+            formatValue={fmt}
+            loading={trendLoading}
+            error={trendError}
+          />
+
+          {(hasSessions ||
+            totals.ratingCount > 0 ||
+            comparisons.length > 0 ||
+            data.byLanguage.length > 0) && (
+            <div className='grid gap-4 lg:grid-cols-2'>
+              <Panel
+                title={
+                  singleSeries
+                    ? vi
+                      ? 'Theo chương'
+                      : 'By chapter'
+                    : vi
+                      ? 'Theo bộ truyện'
+                      : 'By series'
+                }
+              >
+                <SegTabs
+                  items={measures}
+                  value={metric}
+                  onChange={setMetric}
+                  aria-label={vi ? 'Chỉ số đọc' : 'Reading metric'}
+                  className='mb-3 max-w-full overflow-auto'
+                />
+                <div className='max-h-60 overflow-auto'>
+                  <HBarList items={comparisons} />
+                </div>
+              </Panel>
+              {hasSessions && (
+                <Panel
+                  title={t('readerStats.platform')}
+                  note={vi ? 'Theo phiên có ghi nhận' : 'Tracked sessions'}
+                >
+                  <HBarList
+                    items={[
+                      {
+                        label: 'Web',
+                        value: totals.webShare,
+                        max: 100,
+                        countText: fmtPct(totals.webShare),
+                      },
+                      {
+                        label: 'Mobile',
+                        value: totals.mobileShare,
+                        max: 100,
+                        countText: fmtPct(totals.mobileShare),
+                      },
+                    ]}
+                  />
+                </Panel>
+              )}
+              {data.byLanguage.length > 1 && (
+                <Panel title={vi ? 'Doanh thu theo ngôn ngữ' : 'Revenue by language'}>
+                  <HBarList
+                    items={data.byLanguage.map((row) => ({
+                      label: formatContentLanguageName(row.language, lang),
+                      value: row.stats.revenueVnd,
+                      countText: vnd.format(row.stats.revenueVnd),
+                    }))}
+                  />
+                </Panel>
+              )}
+            </div>
+          )}
           {data.byLanguage.length > 0 && (
             <Card>
               <CardHeader title={t('readerStats.byLanguage')} />

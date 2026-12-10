@@ -9,7 +9,6 @@ import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
-import { seriesOverviewPendingAdapter } from '@/services/pending/seriesOverviewPending.adapter';
 import { bibleService } from '@/services/bible.service';
 import { bibleCell } from '@/test/bibleCells';
 
@@ -49,14 +48,6 @@ vi.mock('@/services/pipeline.service', () => ({
 vi.mock('@/services/bible.service', () => ({
   bibleService: {
     getBibleWorkCells: vi.fn(),
-  },
-}));
-
-vi.mock('@/services/pending/seriesOverviewPending.adapter', () => ({
-  seriesOverviewPendingAdapter: {
-    getSeriesThroughput: vi.fn(),
-    getChangeRequestReasons: vi.fn(),
-    getSeriesDisputedCrCount: vi.fn(),
   },
 }));
 
@@ -228,9 +219,6 @@ describe('SeriesOverviewView.test.tsx', () => {
           },
         }) as any,
     );
-    vi.mocked(seriesOverviewPendingAdapter.getSeriesThroughput).mockResolvedValue(null);
-    vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue(null);
-    vi.mocked(seriesOverviewPendingAdapter.getSeriesDisputedCrCount).mockResolvedValue(null);
     vi.mocked(bibleService.getBibleWorkCells).mockResolvedValue([]);
   });
 
@@ -249,6 +237,48 @@ describe('SeriesOverviewView.test.tsx', () => {
     );
   };
 
+  it('hiển thị sản lượng, Canon, tải công đoạn và trạng thái bản dịch từ review-stats', async () => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
+      ...mockReviewStats,
+      quality: {
+        firstPass: 3,
+        firstDecisions: 4,
+        underDay: 1,
+        oneToThree: 0,
+        threeToSeven: 0,
+        sevenPlus: 2,
+        unknownAge: 0,
+      },
+      schedule: { onTime: 2, late: 1, upcoming: 0, overdue: 1 },
+      eras: [{ era: 'Thời niên thiếu', locked: 1, total: 4 }],
+      weeklyPages: [{ start: '2026-11-30', count: 3 }],
+      reasons: [{ reason: 'None', count: 2 }],
+      bible: { entries: 4, draft: 0, conceptSubmitted: 1, reworkRequired: 1, canonLocked: 2 },
+      stageLoads: [{ stage: 'Ink', active: 5, waiting: 2, rework: 1, overdue: 2 }],
+      editionProgress: [
+        {
+          chapterId: 'chap-2',
+          language: 'en',
+          status: 'InReview',
+          approved: 3,
+          total: 7,
+          waiting: 1,
+          rework: 0,
+        },
+      ],
+    } as unknown as Awaited<ReturnType<typeof assignmentService.getSeriesReviewStats>>);
+    renderView();
+    expect(await screen.findByTestId('panel-weekly-throughput')).toBeInTheDocument();
+    expect(screen.getByText('Chưa phân loại')).toBeInTheDocument();
+    expect(screen.getByText('2/4 đã khóa Canon')).toBeInTheDocument();
+    expect(screen.getByText(/Quá hạn · Ink 2/)).toBeInTheDocument();
+    expect(screen.getByText('Thời niên thiếu')).toBeInTheDocument();
+    expect(screen.getByText('Từ 7 ngày')).toBeInTheDocument();
+    expect(screen.getByText('Phát hành trễ')).toBeInTheDocument();
+    expect(screen.getByText('3 / 4')).toBeInTheDocument();
+    expect(screen.getByText('3/7')).toBeInTheDocument();
+  });
+
   it('có link "Bảng việc" ở header', async () => {
     renderView();
 
@@ -260,9 +290,9 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
-    // Header có bìa series (chưa có ảnh → bìa screentone) và thông tin dạng chip
+    // Header có bìa series (chưa có ảnh → bìa screentone) và dòng mô tả định dạng
     expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
-    expect(screen.getByText(/Manga/)).toBeInTheDocument();
+    expect(screen.getByText(/^Manga · /)).toBeInTheDocument();
   });
 
   it('TASK-44.9: liệt kê chương bị Bible chặn Gate 1 theo số chương và mở Tiền sản xuất', async () => {
@@ -395,10 +425,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByTestId('table-review-stats-error')).toBeInTheDocument();
   });
 
-  it('chưa có API lý do: ẩn panel lý do yêu cầu sửa', async () => {
-    // Adapter trả về null khi chưa có API
-    vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue(null);
-
+  it('ẩn lý do khi phản hồi cũ chưa có trường reasons', async () => {
     renderView();
 
     await waitFor(() => {

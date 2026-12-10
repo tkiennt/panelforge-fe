@@ -125,6 +125,7 @@ export interface ScreenplayFlowEditorProps {
   selectedSceneId?: string | null;
   selectedSceneHeading?: string | null;
   onCaretSceneChange?: (sceneId: string) => void;
+  onCursorPanelChange?: (panel: { pageNumber: number; panelNumber: number } | null) => void;
   onRunNextLine?: (params: {
     sceneId: string;
     kind: NextLineKind;
@@ -172,6 +173,7 @@ const SHEET_CSS = `
 .gn-sheet .gn-action { margin-top: .5rem; color: #18181B; }
 .gn-sheet .gn-action.is-empty::before { content: attr(data-placeholder); color: #a8a29e; pointer-events: none; font-style: italic; float: left; height: 0; }
 .gn-sheet .gn-character { float: left; clear: both; width: 10rem; margin-top: .5rem; text-transform: uppercase; font-weight: 700; color: #18181B; }
+.gn-sheet .gn-char-era { font-weight: 500; font-size: 0.78em; text-transform: none; color: #b45309; letter-spacing: 0; user-select: none; }
 .gn-sheet .gn-character.gn-char-tone-approved_artwork { color: #15803d !important; }
 .gn-sheet .gn-character.gn-char-tone-defined_no_artwork { color: #b45309 !important; }
 .gn-sheet .gn-character.gn-char-tone-undefined_no_artwork { color: #c2410c !important; }
@@ -253,6 +255,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   selectedSceneId,
   selectedSceneHeading,
   onCaretSceneChange,
+  onCursorPanelChange,
   onRunNextLine,
   runningNextLineKind,
   registerSetPanelStage,
@@ -278,6 +281,12 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const dirtyRef = useRef(false);
   const loadingRef = useRef(false);
   const savingRef = useRef(false);
+  const editSeqRef = useRef(0);
+  const resaveAfterSaveRef = useRef(false);
+  const handleSaveRef = useRef<((force?: boolean) => Promise<boolean>) | null>(null);
+  const onCursorPanelChangeRef = useRef(onCursorPanelChange);
+  onCursorPanelChangeRef.current = onCursorPanelChange;
+  const lastCursorPanelKeyRef = useRef<string | null>(null);
 
   const lineSceneMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -478,6 +487,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   const markDirty = useCallback(
     (value: boolean) => {
+      if (value) editSeqRef.current += 1;
       dirtyRef.current = value;
       setIsDirty(value);
       onDirtyChange?.(value);
@@ -559,6 +569,26 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         const doc = ed.state.doc;
         if (doc.childCount > 0) {
           const curIdx = Math.min(ed.state.selection.$from.index(0), doc.childCount - 1);
+          let curPageNo = 0;
+          let curPanelNo = 0;
+          for (let j = 0; j <= curIdx; j += 1) {
+            const elType = doc.child(j).attrs.el;
+            if (elType === 'page') {
+              curPageNo += 1;
+              curPanelNo = 0;
+            } else if (elType === 'panel') {
+              curPanelNo += 1;
+            }
+          }
+          const nextCursorKey = curPageNo > 0 && curPanelNo > 0 ? `${curPageNo}.${curPanelNo}` : null;
+          if (nextCursorKey !== lastCursorPanelKeyRef.current) {
+            lastCursorPanelKeyRef.current = nextCursorKey;
+            onCursorPanelChangeRef.current?.(
+              curPageNo > 0 && curPanelNo > 0
+                ? { pageNumber: curPageNo, panelNumber: curPanelNo }
+                : null,
+            );
+          }
           const cur = doc.child(curIdx);
           let rewriteLineId: string | null = null;
           const curRef = cur.attrs.refId as string | null;
@@ -768,15 +798,22 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const handleSave = useCallback(
     async (force = false): Promise<boolean> => {
       if (!editor || isReadOnly || (!force && !dirtyRef.current)) return true;
-      if (savingRef.current || isSaving) return false;
+      if (savingRef.current) return false;
       savingRef.current = true;
       setIsSaving(true);
+      const sentEditSeq = editSeqRef.current;
       try {
         const snapshot = docToScript(editor.state.doc, scenes[0]?.id ?? '');
         const saved = await onSave(snapshot);
         if (saved === false) {
           markDirty(true);
           return false;
+        }
+        // Chữ gõ trong lúc chờ máy chủ chưa nằm trong bản vừa lưu: giữ "Chưa lưu" và lưu tiếp
+        if (editSeqRef.current !== sentEditSeq) {
+          markDirty(true);
+          resaveAfterSaveRef.current = true;
+          return true;
         }
         markDirty(false);
         return true;
@@ -787,10 +824,15 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       } finally {
         savingRef.current = false;
         setIsSaving(false);
+        if (resaveAfterSaveRef.current) {
+          resaveAfterSaveRef.current = false;
+          setTimeout(() => void handleSaveRef.current?.(false), 0);
+        }
       }
     },
-    [editor, isReadOnly, isSaving, scenes, onSave, onShowToast, t, markDirty],
+    [editor, isReadOnly, scenes, onSave, onShowToast, t, markDirty],
   );
+  handleSaveRef.current = handleSave;
 
   useEffect(() => {
     if (!registerSave) return;
