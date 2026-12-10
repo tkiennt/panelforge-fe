@@ -164,7 +164,6 @@ export const assignmentService = {
   getChangeRequests: async (
     chapterId: string,
     params?: {
-      assignmentId?: string;
       status?: ChangeRequestStatus;
       responsibleUserId?: string;
       stageTaskId?: string;
@@ -185,7 +184,6 @@ export const assignmentService = {
   fetchChangeRequests: async (
     chapterId: string,
     params?: {
-      assignmentId?: string;
       status?: ChangeRequestStatus;
       responsibleUserId?: string;
     },

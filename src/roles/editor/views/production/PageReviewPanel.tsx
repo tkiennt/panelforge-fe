@@ -978,11 +978,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   const st = resolveCrStatus(cr, isDisputed);
                   const isBusy = actionBusyId === cr.id;
                   const isPromptOpen = activeReasonPrompt?.crId === cr.id;
-                  const metaText = formatMeta(
-                    cr.responsibleUserId,
-                    cr.stageTaskId || cr.assignmentId,
-                    cr.createdAt,
-                  );
+                  const metaText = formatMeta(cr.responsibleUserId, cr.stageTaskId, cr.createdAt);
 
                   return (
                     <div
@@ -1247,7 +1243,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         const st = resolveCrStatus(cr, false);
                         const metaText = formatMeta(
                           cr.responsibleUserId,
-                          cr.stageTaskId || cr.assignmentId,
+                          cr.stageTaskId,
                           cr.createdAt,
                         );
                         return (

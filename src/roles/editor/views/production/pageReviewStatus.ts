@@ -161,9 +161,7 @@ export function computePagesReviewStatus({
     const v3ReworkTasks = pTasks.filter(
       (t) =>
         t.status === 'ReworkRequired' &&
-        !pCrs.some(
-          (cr) => cr.status === 'Open' && (cr.stageTaskId === t.id || cr.assignmentId === t.id),
-        ),
+        !pCrs.some((cr) => cr.status === 'Open' && cr.stageTaskId === t.id),
     );
 
     const totalOpenCount = openCrs.length + v3ReworkTasks.length;

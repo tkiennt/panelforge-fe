@@ -893,8 +893,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   const getChangeRequestPageId = useCallback(
     (changeRequest: ChangeRequestDto) => {
-      const taskId = changeRequest.stageTaskId || changeRequest.assignmentId;
-      const gridPageId = taskGrid?.tasks.find((item) => item.id === taskId)?.pageId;
+      const gridPageId = taskGrid?.tasks.find(
+        (item) => item.id === changeRequest.stageTaskId,
+      )?.pageId;
       if (gridPageId) return gridPageId;
 
       if (changeRequest.panelId) {
@@ -903,19 +904,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         }
       }
 
-      const requestAssignment = chapterAssignments.find(
-        (item) => item.id === changeRequest.assignmentId,
-      );
-      if (requestAssignment?.entityType === 'Page') return requestAssignment.targetEntityId;
-      if (requestAssignment?.entityType === 'Panel') {
-        for (const [pageId, panels] of Object.entries(pagePanelsMap)) {
-          if (panels.some((panel) => panel.id === requestAssignment.targetEntityId)) return pageId;
-        }
-      }
-
       return null;
     },
-    [taskGrid, pagePanelsMap, chapterAssignments],
+    [taskGrid, pagePanelsMap],
   );
 
   const applyUpdatedGridCell = useCallback(
@@ -1193,7 +1184,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       setChangeRequests(crs);
 
       const pageId = verifiedRequest ? getChangeRequestPageId(verifiedRequest) : null;
-      const taskId = verifiedRequest?.stageTaskId || verifiedRequest?.assignmentId;
+      const taskId = verifiedRequest?.stageTaskId;
       const pageTask = taskGrid?.tasks.find((item) => item.id === taskId);
       const pageRequests = pageId
         ? crs.filter((request) => getChangeRequestPageId(request) === pageId)
@@ -2815,7 +2806,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               const isOp = String(cr.status) === 'Open';
                               const isRes = String(cr.status) === 'Resolved';
                               const isVer = String(cr.status) === 'Verified';
-                              const as = chapterAssignments.find((a) => a.id === cr.assignmentId);
+                              const as = chapterAssignments.find((a) => a.id === cr.stageTaskId);
                               const st = as ? stageMap.get(as.pipelineStageId) : null;
                               const member = memberMap.get(cr.responsibleUserId);
 

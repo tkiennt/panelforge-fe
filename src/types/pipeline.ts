@@ -185,11 +185,9 @@ export type ChangeRequestReason = 'None' | 'AiDeviatesFromPreviousStage' | strin
 
 export interface ChangeRequestDto {
   id: string;
-  assignmentId: string;
-  /** Ô lưới V3 nhận yêu cầu (assignmentId lúc đó cũng là id ô). */
+  /** Ô lưới (công đoạn × trang) nhận yêu cầu. */
   stageTaskId?: string | null;
   chapterId: string;
-  submissionId?: string | null;
   responsibleUserId: string;
   createdByUserId: string;
   description: string;

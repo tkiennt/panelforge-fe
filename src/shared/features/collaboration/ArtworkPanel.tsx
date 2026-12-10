@@ -840,14 +840,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
 
   const getChangeRequestsForArt = (artId: string) => {
     if (!changeRequests || changeRequests.length === 0) return [];
-    return changeRequests.filter((cr) => {
-      if (cr.assetReferenceId === artId) return true;
-      if (!cr.assetReferenceId && cr.submissionId && submissions && submissions.length > 0) {
-        const sub = submissions.find((s) => s.id === cr.submissionId);
-        if (sub?.artworkReferenceIds?.includes(artId)) return true;
-      }
-      return false;
-    });
+    return changeRequests.filter((cr) => cr.assetReferenceId === artId);
   };
 
   const renderBoundingBoxes = (artId: string, isZoom: boolean) => {

@@ -40,7 +40,6 @@ vi.mock('@/lib/i18n', () => ({
 
 const baseCr: ChangeRequestDto = {
   id: 'cr-1',
-  assignmentId: 'a1',
   chapterId: 'c1',
   responsibleUserId: 'artist-1',
   createdByUserId: 'editor-1',

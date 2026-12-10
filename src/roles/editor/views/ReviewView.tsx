@@ -460,7 +460,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       if (c.assetReferenceId) return c.assetReferenceId === artId;
       if (!artId.startsWith('composite-sub-')) return false;
       const subId = artId.replace('composite-sub-', '');
-      return c.submissionId ? c.submissionId === subId : pendingSub?.id === subId;
+      return pendingSub?.id === subId;
     },
     [pendingSub],
   );
