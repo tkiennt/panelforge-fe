@@ -192,6 +192,8 @@
       "details": "Chi tiết",
       "colUser": "Người dùng",
       "colRole": "Vai trò",
+      "colPlan": "Gói đang dùng",
+      "noPlan": "Chưa có gói",
       "col2fa": "2FA",
       "colEmail": "Email",
       "colRegisteredAt": "Ngày đăng ký",

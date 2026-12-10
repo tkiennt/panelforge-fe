@@ -192,6 +192,8 @@
       "details": "Details",
       "colUser": "User",
       "colRole": "Role",
+      "colPlan": "Current plan",
+      "noPlan": "No plan",
       "col2fa": "2FA",
       "colEmail": "Email",
       "colRegisteredAt": "Registered",

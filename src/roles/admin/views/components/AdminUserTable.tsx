@@ -154,7 +154,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           <thead className={adminTable.thead}>
             <tr>
               <th className={adminTable.th}>{t('admin.users.table.colUser')}</th>
-              <th className={adminTable.th}>{t('admin.users.table.colRole')}</th>
+              <th className={adminTable.th}>{t('admin.users.table.colPlan')}</th>
               <th className={adminTable.th}>{t('admin.users.table.col2fa')}</th>
               <th className={adminTable.th}>{t('admin.users.table.colEmail')}</th>
               <th className={adminTable.th}>{t('admin.users.table.colRegisteredAt')}</th>

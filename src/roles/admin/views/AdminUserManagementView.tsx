@@ -114,23 +114,13 @@ export const AdminUserManagementView: React.FC<{
   const isFiltered = searchQuery.trim() !== '' || selectedRoleFilter !== 'ALL' || filter2faOnly;
 
   const renderProjectRoles = (user: AdminUserItem) => {
-    if (user.projectRoles && user.projectRoles.length > 0) {
-      return (
-        <div className='flex flex-wrap gap-1'>
-          {user.projectRoles.flatMap((pr, idx) =>
-            pr.roles.map((role) => <AdminBadge key={`${idx}-${role}`}>{role}</AdminBadge>),
-          )}
-        </div>
-      );
+    if (user.currentPlanName) {
+      return <AdminBadge tone='accent'>{user.currentPlanName}</AdminBadge>;
     }
-    // BR-07: User có canCreateStudio = true được hiển thị là có quyền tạo Studio
-    if (isProducer(user))
-      return <AdminBadge tone='accent'>{t('admin.users.roles.producer')}</AdminBadge>;
-    if (isAdminRole(user.role))
+    if (isAdminRole(user.role)) {
       return <AdminBadge tone='info'>{t('admin.users.roles.admin')}</AdminBadge>;
-    if (user.role.toLowerCase() === 'user')
-      return <AdminBadge>{t('admin.users.roles.user')}</AdminBadge>;
-    return <AdminBadge>{user.role}</AdminBadge>;
+    }
+    return <span className='text-admin-muted'>{t('admin.users.table.noPlan')}</span>;
   };
 
   return (

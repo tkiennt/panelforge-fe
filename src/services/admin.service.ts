@@ -13,6 +13,7 @@ export interface AdminUserItem {
   isEmailConfirmed: boolean;
   twoFactorEnabled: boolean;
   createdAt: string;
+  currentPlanName?: string | null;
   projectRoles?: { projectId: string; roles: string[] }[];
 }
 
