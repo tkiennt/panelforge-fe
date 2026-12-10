@@ -220,8 +220,12 @@ test.describe('E2E: Kịch Bản Phân Cảnh & Trải Nghiệm Soạn Thảo (S
     await expect(firstPageHeading).toBeVisible();
 
     // Đảm bảo thanh công cụ không còn nút "Chỉ dẫn" và có nút Lời dẫn (data-element="action")
-    await expect(page.locator('#script-flow-editor-toolbar button:has-text("Chỉ dẫn")')).toHaveCount(0);
-    await expect(page.locator('#script-flow-editor-toolbar button[data-element="action"]')).toBeVisible();
+    await expect(
+      page.locator('#script-flow-editor-toolbar button:has-text("Chỉ dẫn")'),
+    ).toHaveCount(0);
+    await expect(
+      page.locator('#script-flow-editor-toolbar button[data-element="action"]'),
+    ).toBeVisible();
     await expect(editor.locator('[data-el="stage_direction"]')).toHaveCount(0);
 
     // 3. SOẠN THẢO THỬ 1 ĐOẠN KỊCH BẢN CHUẨN:
@@ -249,7 +253,9 @@ test.describe('E2E: Kịch Bản Phân Cảnh & Trải Nghiệm Soạn Thảo (S
     await page.keyboard.press('Enter');
     await page.keyboard.type('Chúng ta phải nhanh lên!');
     await expect(editor.locator('[data-el="character"]').last()).toContainText('Minh');
-    await expect(editor.locator('[data-el="dialogue"]').last()).toContainText('Chúng ta phải nhanh lên!');
+    await expect(editor.locator('[data-el="dialogue"]').last()).toContainText(
+      'Chúng ta phải nhanh lên!',
+    );
 
     // 5. KIỂM TRA ĐIỀU KIỆN 2: XÓA PANEL VÀ PAGE BẰNG BACKSPACE
     // 5.1 Thêm Trang 2 bằng nút loại dòng Trang trên thanh công cụ

@@ -13,11 +13,16 @@ export class LandingPage {
   constructor(page: Page) {
     this.page = page;
     this.logo = page.locator('header span:has-text("PanelForge")').first();
-    this.loginButton = page.locator('header').getByRole('button', { name: /Đăng nhập|Sign in/i }).first();
+    this.loginButton = page
+      .locator('header')
+      .getByRole('button', { name: /Đăng nhập|Sign in/i })
+      .first();
     this.registerButton = page.getByTestId('nav-open-studio').first();
     this.heroSection = page.locator('section[aria-labelledby="landing-hero-title"]').first();
     this.navFeaturesLink = page.locator('header a[href="#landing-explore"]').first();
-    this.navWorkflowLink = page.locator('header button[popovertarget="landing-genre-menu"]').first();
+    this.navWorkflowLink = page
+      .locator('header button[popovertarget="landing-genre-menu"]')
+      .first();
     this.navShowcaseLink = page.locator('header a[href="#landing-studio"]').first();
   }
 

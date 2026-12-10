@@ -79,9 +79,11 @@ test.describe('E2E: Public Catalog & Manga Reader (CF5, BR-14, BR-24)', () => {
 
   test('TC-CATALOG-02: Lọc danh mục theo thể loại', async ({ page }) => {
     // Chọn thể loại "Fantasy / Isekai" trên dải thể loại
-    const fantasyChip = page.locator('nav.pf-genre-ribbon button.pf-genre-btn', {
-      hasText: 'Fantasy / Isekai',
-    }).first();
+    const fantasyChip = page
+      .locator('nav.pf-genre-ribbon button.pf-genre-btn', {
+        hasText: 'Fantasy / Isekai',
+      })
+      .first();
     await expect(fantasyChip).toBeVisible();
     await fantasyChip.click();
 
@@ -97,7 +99,12 @@ test.describe('E2E: Public Catalog & Manga Reader (CF5, BR-14, BR-24)', () => {
 
   test('TC-CATALOG-03: Xem chi tiết bộ truyện và danh sách chương', async ({ page }) => {
     // Mở chi tiết truyện "Lantern of the Tide" từ thẻ truyện / banner
-    await page.locator('button.pf-banner-art-btn[aria-label="Lantern of the Tide"], button:has(h3:has-text("Lantern of the Tide"))').first().click();
+    await page
+      .locator(
+        'button.pf-banner-art-btn[aria-label="Lantern of the Tide"], button:has(h3:has-text("Lantern of the Tide"))',
+      )
+      .first()
+      .click();
 
     // Kiểm tra trang chi tiết truyện và danh sách chương mở ra
     await expect(page).toHaveURL(/\/catalog\/series\/d2b3993d-8b27-4b0a-ab8c-d3683d54a5b9/);

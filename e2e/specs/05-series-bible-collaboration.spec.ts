@@ -188,7 +188,11 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
           active.reviewStatus = 'WriterEndorsed';
           return respond(active);
         }
-        if (/\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/revisions\/[^/]+\/(request-rework|rework)/.test(p)) {
+        if (
+          /\/api\/series\/[^/]+\/bible\/entries\/[^/]+\/revisions\/[^/]+\/(request-rework|rework)/.test(
+            p,
+          )
+        ) {
           const payload = JSON.parse(req.postData() || '{}');
           const reason = payload.reworkReason || payload.reason || 'Chỉnh lại nét vẽ';
           const active = currentRevisions[currentRevisions.length - 1];

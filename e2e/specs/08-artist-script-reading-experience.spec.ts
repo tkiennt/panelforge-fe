@@ -386,7 +386,9 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
     });
 
     // 2. Mở bàn vẽ Chương 1 (/artist/desk?chapterId=...)
-    await page.goto(`/workspaces/${workspaceId}/series/${seriesId}/artist/desk?chapterId=${chapterId}`);
+    await page.goto(
+      `/workspaces/${workspaceId}/series/${seriesId}/artist/desk?chapterId=${chapterId}`,
+    );
     await page.waitForLoadState('networkidle');
 
     // 3. Chờ bàn vẽ xuất hiện
@@ -419,7 +421,9 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
 
     // 5. Kiểm tra bộ chỉnh cỡ chữ trong menu tùy chọn
     await page.getByTestId('canva-script-more').click();
-    const fontControls = page.getByTestId('canva-drawer-script').locator('button:has(svg.lucide-plus)');
+    const fontControls = page
+      .getByTestId('canva-drawer-script')
+      .locator('button:has(svg.lucide-plus)');
     await expect(fontControls.first()).toBeVisible();
     await fontControls.first().click();
 
