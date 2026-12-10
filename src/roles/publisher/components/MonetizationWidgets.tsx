@@ -1,7 +1,7 @@
 import React from 'react';
-import { Eye, ShoppingBag, Star, CreditCard } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { useMoney } from './useMoney';
+import { KpiCard, KpiRow } from '@/shared/ui';
 import {
   CONTENT_LANGUAGES,
   type ContentLanguage,
@@ -47,13 +47,11 @@ export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean 
   const { num, vnd } = useMoney();
   const cards = [
     {
-      icon: <Eye className='w-4 h-4' />,
       label: t('insights.views'),
       value: num(stats.views),
       sub: t('insights.viewsSub', { readers: num(stats.uniqueReaders) }),
     },
     {
-      icon: <ShoppingBag className='w-4 h-4' />,
       label: t('insights.purchases'),
       value: num(stats.purchases),
       sub: t('insights.purchasesSub', { chapters: num(stats.chapterPurchases) }),
@@ -61,7 +59,6 @@ export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean 
     ...(showRating
       ? [
           {
-            icon: <Star className='w-4 h-4' />,
             label: t('insights.rating'),
             value: stats.ratingCount ? `${stats.ratingAverage.toFixed(1)}` : '—',
             sub: t('insights.ratingSub', { count: num(stats.ratingCount) }),
@@ -69,27 +66,16 @@ export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean 
         ]
       : []),
     {
-      icon: <CreditCard className='w-4 h-4' />,
       label: t('insights.revenue'),
       value: vnd(stats.revenueVnd),
       sub: t('insights.revenueSub'),
     },
   ];
   return (
-    <div className={`grid grid-cols-2 ${showRating ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
+    <KpiRow>
       {cards.map((c) => (
-        <div
-          key={c.label}
-          className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-4'
-        >
-          <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
-            {c.icon}
-            {c.label}
-          </div>
-          <div className='text-2xl font-bold text-studio-ink mt-1 tabular-nums'>{c.value}</div>
-          <div className='text-xs text-studio-ink-subtle mt-0.5'>{c.sub}</div>
-        </div>
+        <KpiCard key={c.label} label={c.label} value={c.value} subLine={c.sub} />
       ))}
-    </div>
+    </KpiRow>
   );
 };

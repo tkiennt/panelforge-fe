@@ -195,7 +195,9 @@
     "empty": "No series yet.",
     "loadError": "Could not load revenue.",
     "back": "Revenue by series",
-    "chapterUnlocksCount": "{count} chapters"
+    "chapterUnlocksCount": "{count} chapters",
+    "inPeriod": "Last {period}",
+    "pendingNow": "Waiting right now"
   },
   "lang": {
     "all": "All languages",
@@ -313,7 +315,9 @@
     },
     "trendEmpty": "No data in this time range yet.",
     "trendLoadError": "Could not load the trend data.",
-    "lineAriaLabel": "Line chart: {title}"
+    "lineAriaLabel": "Line chart: {title}",
+    "rpmBySeries": "Revenue per 1,000 reads",
+    "topCount": "Top {count} series"
   },
   "ledger": {
     "buyer": "Buyer",
