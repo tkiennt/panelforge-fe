@@ -16,6 +16,7 @@ export * from './FilterChips';
 export * from './AvatarInitials';
 export * from './GanttTimeline';
 export * from './BulletBar';
+export * from './StorageMeter';
 export * from './MiniBars';
 export * from './Odometer';
 export * from './Skeleton';

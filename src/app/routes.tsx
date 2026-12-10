@@ -1450,7 +1450,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
             {/* Admin Portal: dùng chung AppShell (header + sidebar) như Publisher Portal */}
             <Route
-              path='admin'
+              path='admin/*'
               element={
                 <AdminRoute currentRole={currentRole} sessionRoleResolved={sessionRoleResolved}>
                   <AdminDashboard />

@@ -69,7 +69,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
     const baseY = paddingTop + plotHeight;
 
     const step = plotWidth / data.length;
-    const barWidth = Math.min(36, step * 0.6);
+    const barWidth = Math.min(24, step * 0.6);
 
     return (
       <div

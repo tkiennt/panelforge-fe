@@ -53,8 +53,7 @@ export const CONTRIBUTOR_ROLE_CONFIG: Record<ContributorRole, ContributorRoleCon
     marksLetterStagesParallel: false,
     testId: 'author-chapter-production',
     frameTestId: 'author-chapter-frame',
-    ownsLot: (lot) =>
-      lot.assignedRole?.toUpperCase() === 'ARTIST' && stageKindOf(lot.stageName ?? '') !== 'letter',
+    ownsLot: (lot) => lot.assignedRole?.toUpperCase() === 'ARTIST',
     defaultTab: () => 'work',
   },
   LETTERER: {

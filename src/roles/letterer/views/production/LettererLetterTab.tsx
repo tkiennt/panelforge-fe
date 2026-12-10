@@ -12,6 +12,7 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { LettererChangeRequestList } from '@/roles/letterer/components/LettererChangeRequestList';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
 import {
@@ -61,7 +62,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   onOpenLocTab,
   backUrl,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const isProduction = phase === 'production';
 
@@ -77,16 +78,40 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
 
   const pageStates = useMemo(() => {
     const pages = [...(taskGrid?.pages ?? [])].sort((a, b) => a.pageNumber - b.pageNumber);
+    const stageById = new Map((taskGrid?.stages ?? []).map((s) => [s.id, s]));
+    const stageOrder = new Map((taskGrid?.stages ?? []).map((s, idx) => [s.id, s.stageOrder ?? idx]));
     return pages.map((page) => {
       const mine = myTasks.find((task) => task.pageId === page.id);
       const any = mine ?? letterTasks.find((task) => task.pageId === page.id);
+      const state = any ? classifyLetterTask(any) : null;
+      let waitingStageName: string | null = null;
+      if (state === 'locked') {
+        const blocking = (taskGrid?.tasks ?? [])
+          .filter(
+            (task) =>
+              task.pageId === page.id &&
+              !letterStageIds.includes(task.pipelineStageId) &&
+              task.status !== 'Approved' &&
+              task.status !== 'Cancelled',
+          )
+          .sort(
+            (a, b) =>
+              (stageOrder.get(a.pipelineStageId) ?? 999) -
+              (stageOrder.get(b.pipelineStageId) ?? 999),
+          )[0];
+        if (blocking) {
+          const stg = stageById.get(blocking.pipelineStageId);
+          waitingStageName = stg?.name ? workStageLabel(stg.name, lang) : null;
+        }
+      }
       return {
         pageNumber: page.pageNumber,
-        state: any ? classifyLetterTask(any) : null,
+        state,
         isMine: Boolean(mine),
+        waitingStageName,
       };
     });
-  }, [taskGrid?.pages, myTasks, letterTasks]);
+  }, [taskGrid?.pages, taskGrid?.stages, taskGrid?.tasks, myTasks, letterTasks, letterStageIds, lang]);
 
   const pagesByState = useMemo(() => {
     const map = new Map<LetterPageState, number[]>(STATE_ORDER.map((s) => [s, []]));
@@ -272,7 +297,11 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
           {pageStates.map((page) => {
             const label =
               page.isMine && page.state
-                ? stateLabel[page.state]
+                ? page.state === 'locked' && page.waitingStageName
+                  ? t('production.lettererLetter.waitingStage', {
+                      stage: page.waitingStageName,
+                    })
+                  : stateLabel[page.state]
                 : t('production.lettererLetter.notAssigned', 'Chưa giao cho bạn');
             const canOpen = page.isMine && page.state !== null && page.state !== 'locked';
             const recommended = canOpen && page.pageNumber === firstPage;
@@ -288,7 +317,13 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
                 key={page.pageNumber}
                 type='button'
                 disabled={!canOpen}
-                title={page.isMine && page.state === 'locked' ? lockedTitle : title}
+                title={
+                  page.isMine && page.state === 'locked'
+                    ? page.waitingStageName
+                      ? label
+                      : lockedTitle
+                    : title
+                }
                 aria-label={title}
                 aria-current={wasOpened ? 'location' : undefined}
                 onClick={() => navigate(deskUrl(page.pageNumber))}

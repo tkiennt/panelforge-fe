@@ -186,19 +186,6 @@ export const StudioResourcesView: React.FC = () => {
                 }}
               />
             )}
-
-            <BuyMoreCard
-              ref={buyRef}
-              resources={data}
-              balanceVnd={wallet.data?.balanceVnd ?? null}
-              money={money}
-              onBought={(next, balance) => {
-                setData(next);
-                queryClient.setQueryData(WALLET_QUERY_KEY, (prev: unknown) =>
-                  prev && typeof prev === 'object' ? { ...prev, balanceVnd: balance } : prev,
-                );
-              }}
-            />
           </>
         )}
       </PageContainer>

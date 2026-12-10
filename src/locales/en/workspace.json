@@ -1430,6 +1430,8 @@
       "rework": "Needs changes",
       "toReview": "To review",
       "waitingReview": "Awaiting review",
+      "waitingPrevStage": "Waiting on previous stage",
+      "waitingStage": "Waiting on {stage}",
       "toLock": "To lock"
     },
     "action": {

@@ -102,7 +102,6 @@ const studio: AdminWorkspaceDetailDto = {
       createdAt: '2026-11-02T00:00:00Z',
     },
   ],
-  quotaRequests: [],
   aiLast30Days: { tokens: 100, calls: 2, failedCalls: 0, failedWorkflowRuns: 0 },
   recentActivity: [],
 };
@@ -131,7 +130,7 @@ const health: SystemHealthDto = {
     },
   ],
   signals: [
-    { key: 'pendingQuotaRequests', count: 2, warning: true, oldestAt: '2026-11-20T00:00:00Z' },
+    { key: 'paymentExceptions', count: 2, warning: true, oldestAt: '2026-11-20T00:00:00Z' },
   ],
 };
 
@@ -165,7 +164,7 @@ const renderAt = (route: string) =>
       <MemoryRouter initialEntries={[route]}>
         <Routes>
           <Route
-            path='/admin'
+            path='/admin/*'
             element={
               <>
                 <AdminDashboard />
@@ -187,7 +186,7 @@ describe('Trang chi tiết Admin (OPS-30..32)', () => {
     expect(screen.getByText('Chrome trên Windows')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở Studio' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=resources&studio=ws-1');
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/studios/ws-1');
     expect(await screen.findByText('Kiếm Sĩ Cuối Cùng')).toBeInTheDocument();
   });
 
@@ -196,16 +195,15 @@ describe('Trang chi tiết Admin (OPS-30..32)', () => {
     expect(await screen.findByRole('heading', { name: 'Studio A' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Xem tài khoản' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=users&user=u-1');
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/users/u-1');
   });
 
   it('System Health hiện thành phần hỏng, lý do và mở màn xử lý', async () => {
     renderAt('/admin?tab=system-health');
     expect(await screen.findByText('Không kết nối được.')).toBeInTheDocument();
     expect(screen.getAllByText('Không hoạt động').length).toBeGreaterThan(0);
-    expect(screen.getByText('Yêu cầu tăng hạn mức chờ duyệt')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở màn xử lý' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=resources&view=requests');
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/transactions');
   });
 });

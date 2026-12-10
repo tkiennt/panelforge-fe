@@ -17,10 +17,12 @@ export interface WorkspacePaymentSummaryDto {
   packageSales?: PackageSalesBucket[] | null;
   totalRevenueVnd: number;
   totalTopupsVnd: number;
+  totalPackagesVnd?: number;
   totalUnlockRevenueVnd: number;
   pendingCount: number;
   totalUnlockedChapters: number;
   paidTransactionsCount: number;
+  dailySeries?: { day: string; topupsVnd: number; packagesVnd: number; unlocksVnd: number }[] | null;
   /** Doanh thu mở khoá đã duyệt theo ngôn ngữ ấn bản; đơn cũ không ghi ngôn ngữ tính là bản gốc. */
   byLanguage?: PaymentLanguageRevenueDto[] | null;
 }

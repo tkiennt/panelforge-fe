@@ -5,6 +5,9 @@ import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
 import {
   LayoutDashboard,
   Users,
+  Building2,
+  BarChart3,
+  GitBranch,
   Shield,
   Package,
   CreditCard,
@@ -143,51 +146,43 @@ const getRoleNavConfig = (
       items: [{ icon: LayoutDashboard, label: t('admin.nav.items.dashboard'), href: '/admin' }],
     },
     {
-      section: t('admin.nav.groups.platform'),
+      section: t('admin.nav.groups.usersAndStudios'),
       items: [
-        { icon: Users, label: t('admin.nav.items.users'), href: '/admin?tab=users' },
-        { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
-        {
-          icon: Inbox,
-          label: t('admin.nav.items.requests'),
-          href: '/admin?tab=resources&view=requests',
-        },
+        { icon: Users, label: t('admin.nav.items.users'), href: '/admin/users' },
+        { icon: Building2, label: t('admin.nav.items.studios'), href: '/admin/studios' },
       ],
     },
     {
       section: t('admin.nav.groups.business'),
       items: [
-        { icon: Package, label: t('admin.nav.items.plans'), href: '/admin?tab=plans' },
-        { icon: CreditCard, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
-        { icon: Landmark, label: t('admin.nav.items.bank'), href: '/admin?tab=bank' },
+        { icon: Package, label: t('admin.nav.items.plans'), href: '/admin/plans' },
+        { icon: CreditCard, label: t('admin.nav.items.payments'), href: '/admin/transactions' },
+        { icon: BarChart3, label: t('admin.nav.items.studioRevenue'), href: '/admin/studio-revenue' },
+        { icon: Landmark, label: t('admin.nav.items.bank'), href: '/admin/bank-account' },
       ],
     },
     {
-      section: t('admin.nav.groups.config'),
+      section: t('admin.nav.groups.ai'),
       items: [
-        { icon: Cpu, label: t('admin.nav.items.aiConfig'), href: '/admin?tab=ai-config' },
-        {
-          icon: Mail,
-          label: t('admin.nav.items.emailSettings'),
-          href: '/admin?tab=email-settings',
-        },
-        {
-          icon: Shield,
-          label: t('admin.nav.items.sessionPolicy'),
-          href: '/admin?tab=session-policy',
-        },
+        { icon: KeyRound, label: t('admin.nav.items.aiProviders'), href: '/admin/ai/providers' },
+        { icon: GitBranch, label: t('admin.nav.items.aiRoutes'), href: '/admin/ai/routes' },
+        { icon: Cpu, label: t('admin.nav.items.aiUsage'), href: '/admin/ai/usage' },
+      ],
+    },
+    {
+      section: t('admin.nav.groups.system'),
+      items: [
+        { icon: Mail, label: t('admin.nav.items.emailSettings'), href: '/admin/email' },
+        { icon: Shield, label: t('admin.nav.items.sessionPolicy'), href: '/admin/policies' },
+        { icon: HardDrive, label: t('admin.nav.items.storage'), href: '/admin/storage' },
       ],
     },
     {
       section: t('admin.nav.groups.monitoring'),
       items: [
-        {
-          icon: Activity,
-          label: t('admin.nav.items.systemHealth'),
-          href: '/admin?tab=system-health',
-        },
-        { icon: MailSearch, label: t('admin.nav.items.emailLogs'), href: '/admin?tab=email-logs' },
-        { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
+        { icon: Activity, label: t('admin.nav.items.systemHealth'), href: '/admin/health' },
+        { icon: MailSearch, label: t('admin.nav.items.emailLogs'), href: '/admin/email-logs' },
+        { icon: List, label: t('admin.nav.items.audit'), href: '/admin/audit' },
       ],
     },
   ],

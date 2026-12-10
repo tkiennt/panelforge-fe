@@ -21,6 +21,25 @@ vi.mock('@/services/admin.service', () => ({
     }),
     getAuditLogs: vi.fn().mockResolvedValue({ items: [], totalCount: 0 }),
     getEmailHealth: vi.fn().mockResolvedValue({ status: 'OK' }),
+    getPlatformMonthlyRevenue: vi.fn().mockResolvedValue([]),
+    getStorageUsage: vi.fn().mockResolvedValue({
+      measuredAtUtc: null,
+      totalBytes: 0,
+      objectCount: 0,
+      orphanBytes: 0,
+      unattributedBytes: 0,
+      lastError: null,
+      isRefreshing: false,
+      workspaces: [],
+    }),
+    getSystemStats: vi.fn().mockResolvedValue({ forecasts: [] }),
+    getAiUsage: vi.fn().mockResolvedValue({ totalTokens: 0, totalCostUsd: 0 }),
+    getAdminStudioRevenue: vi.fn().mockResolvedValue({
+      month: '2026-12',
+      totalUnlocks: 0,
+      totalRevenueVnd: 0,
+      studios: [],
+    }),
     fetchSystemStats: vi.fn().mockResolvedValue({
       totalUsers: 10,
       activeUsers: 8,
@@ -87,7 +106,7 @@ const renderAt = (route: string) =>
       <MemoryRouter initialEntries={[route]}>
         <Routes>
           <Route
-            path='/admin'
+            path='/admin/*'
             element={
               <>
                 <AdminDashboard />
@@ -109,25 +128,24 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
   it('không tự dựng sidebar riêng — điều hướng do AppShell đảm nhiệm', () => {
     renderAt('/admin');
     expect(screen.queryByTestId('admin-sidebar')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
   });
 
   it('không mở báo cáo Studio từ URL Admin cũ', () => {
     renderAt('/admin?tab=analytics');
     expect(screen.queryByText('Độc giả & doanh thu (360°)')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
   });
 
-  it('hiển thị kho toàn hệ thống mà không tải hàng việc hay dữ liệu từng Studio', async () => {
+  it('hiển thị khối Việc chờ bạn và Sự cố 24 giờ', async () => {
     renderAt('/admin');
-    expect(await screen.findByText('750')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Cần xử lý' })).not.toBeInTheDocument();
-    expect(quotaService.getResources).not.toHaveBeenCalled();
+    expect(await screen.findByRole('heading', { name: 'Việc chờ bạn' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sự cố 24 giờ' })).toBeInTheDocument();
   });
 
-  it('?tab=storage cũ chuyển sang Tài nguyên', async () => {
+  it('?tab=storage cũ chuyển sang Lưu trữ R2', async () => {
     renderAt('/admin?tab=storage');
-    expect(await screen.findByRole('heading', { name: 'Tài nguyên' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lưu trữ R2' })).toBeInTheDocument();
   });
 
   it('opens the selected studio policy even without AI usage', async () => {
@@ -139,29 +157,28 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
         name: workspaceId,
       })) as typeof result.studios,
     });
-    renderAt('/admin?tab=session-policy&studio=w2');
+    renderAt('/admin/policies?studio=w2');
     expect(await screen.findByDisplayValue('w2')).toBeInTheDocument();
     await waitFor(() => expect(adminService.getWorkspaceSessionPolicy).toHaveBeenCalledWith('w2'));
   });
   it('master-data cũ trở về tổng quan', () => {
     renderAt('/admin?tab=master-data');
-    expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
   });
   it('tab không hợp lệ quay về Tổng quan', () => {
     renderAt('/admin?tab=khong-ton-tai');
-    expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
   });
 
-  it('mở doanh thu và giao dịch từ Tổng quan', async () => {
-    renderAt('/admin');
-    fireEvent.click(screen.getByRole('button', { name: 'Doanh thu & giao dịch' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=payments');
+  it('mở doanh thu Studio ở route /admin/studio-revenue', async () => {
+    renderAt('/admin/studio-revenue');
+    expect(await screen.findByRole('heading', { name: 'Doanh thu Studio' })).toBeInTheDocument();
   });
 
   it('link cũ ?userEmail= vẫn lọc nhật ký nhưng email bị xoá khỏi URL (TASK-63)', async () => {
     renderAt('/admin?tab=audit&userEmail=artist%40studio.com');
     expect(await screen.findByDisplayValue('artist@studio.com')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=audit');
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/audit');
     expect(screen.getByTestId('location')).not.toHaveTextContent('userEmail');
   });
 });

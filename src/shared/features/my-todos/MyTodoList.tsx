@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { groupTodosByDue, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/myTodos';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
-import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { StageBadge, TodoDeadlineText } from './MyWorkParts';
 import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
 import { todoActionKey, todoTitle } from './myWorkBoard';
@@ -41,6 +41,7 @@ const stateOf = (todo: MyTodo): { key: string; tone: SurfaceTone } | null => {
   if (todo.bucket === 'toReview' && todo.kind === 'review')
     return { key: 'toReview', tone: 'warning' };
   if (todo.waitingReview) return { key: 'waitingReview', tone: 'info' };
+  if (todo.waitingPrevStage) return { key: 'waitingPrevStage', tone: 'neutral' };
   return null;
 };
 
@@ -169,7 +170,11 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, showSerie
             )}
             {state && (
               <Badge tone={state.tone} size='sm'>
-                {t(`workspace.myTodos.state.${state.key}`)}
+                {state.key === 'waitingPrevStage' && todo.awaitingStageName
+                  ? t('workspace.myTodos.state.waitingStage', {
+                      stage: workStageLabel(todo.awaitingStageName, lang),
+                    })
+                  : t(`workspace.myTodos.state.${state.key}`)}
               </Badge>
             )}
             {extra}
@@ -219,7 +224,7 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, showSerie
           )}
           <Button
             size='sm'
-            variant='primary'
+            variant={todo.waitingPrevStage || todo.waitingReview ? 'secondary' : 'primary'}
             onClick={() => onOpen(todo)}
             data-testid={`my-todo-open-${todo.key}`}
           >

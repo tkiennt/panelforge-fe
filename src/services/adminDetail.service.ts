@@ -3,7 +3,7 @@
 import axiosClient from '../api/axiosClient';
 import { getApiErrorMessage } from '@/lib/api-error';
 import type { AuditLogDto, EmailFailureReason } from './admin.service';
-import type { AdminWorkspaceResourceDto, QuotaIncreaseRequestDto } from './quota.service';
+import type { AdminWorkspaceResourceDto } from './quota.service';
 
 export type WorkspaceRoleName =
   'Producer' | 'Writer' | 'Artist' | 'Letterer' | 'Editor' | 'Publisher' | 'Member';
@@ -28,11 +28,46 @@ export interface AdminUserMembershipDto {
   joinedAt: string;
 }
 
+export interface AdminUserWalletTransactionDto {
+  id: string;
+  orderCode: string;
+  type: string;
+  amountVnd: number;
+  status: string;
+  createdAt: string;
+  confirmedAt: string | null;
+}
+
 export interface AdminUserWalletDto {
   balanceVnd: number;
   topUpTotalVnd: number;
   unlockedEditions: number;
   pendingTopUps: number;
+  recentTransactions?: AdminUserWalletTransactionDto[] | null;
+}
+
+export interface AdminUserStudioPoolRowDto {
+  workspaceId: string;
+  workspaceName: string;
+  allocatedStorageBytes: number;
+  usedStorageBytes: number;
+  allocatedTokens: number;
+  usedTokens: number;
+  allocatedTranslationCharacters: number;
+  usedTranslationCharacters: number;
+}
+
+export interface AdminUserResourcePoolDto {
+  totalStorageBytes: number;
+  allocatedStorageBytes: number;
+  usedStorageBytes: number;
+  totalTokens: number;
+  allocatedTokens: number;
+  usedTokens: number;
+  totalTranslationCharacters: number;
+  allocatedTranslationCharacters: number;
+  usedTranslationCharacters: number;
+  studios: AdminUserStudioPoolRowDto[];
 }
 
 export interface AdminUserDetailDto {
@@ -56,6 +91,7 @@ export interface AdminUserDetailDto {
   wallet: AdminUserWalletDto | null;
   aiUsageThisMonth: { tokens: number; calls: number; failedCalls: number };
   recentActivity: AuditLogDto[];
+  resourcePool?: AdminUserResourcePoolDto | null;
 }
 
 export interface AdminWorkspaceMemberDto {
@@ -86,7 +122,6 @@ export interface AdminWorkspaceDetailDto {
   maxConcurrentSessions: number | null;
   members: AdminWorkspaceMemberDto[];
   series: AdminWorkspaceSeriesDto[];
-  quotaRequests: QuotaIncreaseRequestDto[];
   aiLast30Days: { tokens: number; calls: number; failedCalls: number; failedWorkflowRuns: number };
   recentActivity: AuditLogDto[];
 }
@@ -103,8 +138,12 @@ export type SignalKey =
   | 'emailsFailed24h'
   | 'exportsStuck'
   | 'exportsFailed24h'
-  | 'pendingPackages'
-  | 'pendingQuotaRequests';
+  | 'paymentExceptions'
+  | 'paymentDisputes'
+  | 'aiRoutesMissing'
+  | 'aiAuthFailing'
+  | 'aiFallback24h'
+  | 'sepayReconciliationMismatch';
 
 export interface DependencyHealthDto {
   key: DependencyKey;

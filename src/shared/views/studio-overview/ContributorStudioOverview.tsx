@@ -122,7 +122,9 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           description={
             isLoading || isError
               ? t('workspace.contributorOverview.description')
-              : t('workspace.myWorkHub.needsYou', { count: matching.length })
+              : t('workspace.myWorkHub.needsYou', {
+                  count: matching.filter((item) => !item.waitingPrevStage).length,
+                })
           }
           actions={<RoleCountChips roles={roles} testId='studio-my-roles' />}
         />
@@ -236,7 +238,38 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           ) : (
             <>
               <ul className='divide-y divide-studio-line-soft'>
-                {mySeries.map((row) => (
+                {mySeries.map((row) => {
+                  const scriptTodos =
+                    row.myCells.total === 0 && row.myRole.toUpperCase() === 'WRITER'
+                      ? todos.filter((item) => item.seriesId === row.seriesId && item.kind === 'script')
+                      : [];
+                  const stackStages =
+                    scriptTodos.length > 0
+                      ? {
+                          done: 0,
+                          review: scriptTodos.filter((item) => item.waitingReview).length,
+                          doing: scriptTodos.filter((item) => !item.waitingReview && item.isInProgress).length,
+                          fix: scriptTodos.filter((item) => item.bucket === 'rework').length,
+                          todo: scriptTodos.filter(
+                            (item) => !item.waitingReview && !item.isInProgress && item.bucket !== 'rework',
+                          ).length,
+                        }
+                      : {
+                          done: row.myCells.done,
+                          review: row.myCells.pendingReview,
+                          doing: row.myCells.inProgress,
+                          fix: row.myCells.rework,
+                          todo: row.myCells.notStarted,
+                        };
+                  const hasSeriesWork = row.myCells.total > 0 || scriptTodos.length > 0;
+                  const effectiveDueDate =
+                    row.nextDueDate ??
+                    scriptTodos
+                      .map((item) => item.dueDate)
+                      .filter((d): d is string => Boolean(d))
+                      .sort()[0] ??
+                    null;
+                  return (
                   <li
                     key={`${row.seriesId}-${row.myRole}`}
                     className='grid grid-cols-[auto_minmax(0,14rem)_minmax(0,1fr)_auto_auto] items-center gap-4 py-2.5 max-lg:grid-cols-[auto_minmax(0,1fr)_auto]'
@@ -273,21 +306,15 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                     <StageStackBar
                       className='max-lg:col-span-3 max-lg:row-start-2'
                       label={t('workspace.contributorOverview.chapterWork')}
-                      stages={{
-                        done: row.myCells.done,
-                        review: row.myCells.pendingReview,
-                        doing: row.myCells.inProgress,
-                        fix: row.myCells.rework,
-                        todo: row.myCells.notStarted,
-                      }}
+                      stages={stackStages}
                       data-testid={`studio-series-bar-${row.seriesId}`}
                     />
                     <span className='w-24 text-right text-xs tabular-nums text-studio-ink-subtle'>
-                      {row.myCells.total === 0
+                      {!hasSeriesWork
                         ? null
-                        : row.nextDueDate
+                        : effectiveDueDate
                           ? t('workspace.myWorkHub.due', {
-                              date: formatWorkDeadline(row.nextDueDate, lang),
+                              date: formatWorkDeadline(effectiveDueDate, lang),
                             })
                           : t('workspace.contributorOverview.noDue')}
                     </span>
@@ -299,7 +326,8 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                       {t('workspace.contributorOverview.openSeries')}
                     </ButtonLink>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
               {mySeries.some((s) => s.myCells.total > 0) && <StageLegend showDoneHint={false} />}
             </>

@@ -15,8 +15,9 @@ import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { pipelineService } from '@/services/pipeline.service';
+import type { TaskGridDto } from '@/types';
 import { seriesService } from '@/services/series.service';
-import { filterTodos } from '@/shared/lib/myTodos';
+import { filterTodos, isLettererLot, type MyTodo } from '@/shared/lib/myTodos';
 import { Select } from '@/shared/ui/Field';
 import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
@@ -579,6 +580,14 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
               seriesId={seriesId}
               chapter={selectedChapter}
               lots={myLots.filter((lot) => lot.chapterId === selectedChapter.id)}
+              scriptTodo={
+                role === 'WRITER'
+                  ? seriesTodos.find(
+                      (todo) => todo.kind === 'script' && todo.chapterId === selectedChapter.id,
+                    )
+                  : undefined
+              }
+              taskGrid={taskGrid}
               blockReason={
                 role === 'ARTIST' && phase === 'preProduction'
                   ? 'artist.chapterSelection.blockPreProduction'
@@ -656,35 +665,15 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
         )}
 
         {activeTab === 'script' && (
-          <>
-            {role === 'WRITER' && (
-              <div className='flex justify-end'>
-                <Button
-                  size='sm'
-                  variant='primary'
-                  onClick={() =>
-                    navigate(
-                      buildScriptEditorUrl(workspaceId, seriesId, {
-                        chapterId: selectedChapter.id,
-                        from: 'script',
-                      }),
-                    )
-                  }
-                >
-                  {t('production.author.openWriter')}
-                </Button>
-              </div>
-            )}
-            <LettererScriptTab
-              currentUserId={meQuery.data?.id}
-              letterStageIds={role === 'LETTERER' ? letterStageIds : []}
-              chapter={selectedChapter}
-              phase={phase}
-              workspaceId={workspaceId}
-              seriesId={seriesId}
-              taskGrid={taskGrid}
-            />
-          </>
+          <LettererScriptTab
+            currentUserId={meQuery.data?.id}
+            letterStageIds={role === 'LETTERER' ? letterStageIds : []}
+            chapter={selectedChapter}
+            phase={phase}
+            workspaceId={workspaceId}
+            seriesId={seriesId}
+            taskGrid={taskGrid}
+          />
         )}
 
         {activeTab === 'pipe' && (
@@ -742,6 +731,8 @@ interface AuthorWorkTabProps {
   seriesId: string;
   chapter: ChapterDto;
   lots: MyTaskLotDto[];
+  scriptTodo?: MyTodo;
+  taskGrid: TaskGridDto | null;
   /** Khoá i18n lý do chưa mở được bàn vẽ (chương Tiền SX, kịch bản chưa khoá). */
   blockReason: string | null;
   showEmpty: boolean;
@@ -754,48 +745,124 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
   seriesId,
   chapter,
   lots,
+  scriptTodo,
+  taskGrid,
   blockReason,
   showEmpty,
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const isArtist = role === 'ARTIST';
-  const deskUrl = (lot?: MyTaskLotDto, page?: number | null) =>
-    isArtist
-      ? buildArtistDeskUrl(workspaceId, seriesId, {
-          chapterId: chapter.id,
-          page: page ?? undefined,
-          stageId: lot?.pipelineStageId,
-        })
-      : buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id });
-  const openLabel = t(isArtist ? 'production.author.openArtist' : 'production.author.openWriter');
+  const deskUrl = (lot?: MyTaskLotDto, page?: number | null) => {
+    if (!isArtist) {
+      return buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id });
+    }
+    if (lot && isLettererLot(lot)) {
+      return buildLettererDeskUrl(workspaceId, seriesId, {
+        chapterId: chapter.id,
+        page: page ?? undefined,
+      });
+    }
+    return buildArtistDeskUrl(workspaceId, seriesId, {
+      chapterId: chapter.id,
+      page: page ?? undefined,
+      stageId: lot?.pipelineStageId,
+    });
+  };
+  const openLabel = t(
+    isArtist ? 'production.author.openArtist' : 'production.contributorFrame.openWriterDesk',
+  );
+
+  const stageById = useMemo(
+    () => new Map((taskGrid?.stages ?? []).map((s) => [s.id, s])),
+    [taskGrid?.stages],
+  );
+  const stageOrder = useMemo(
+    () => new Map((taskGrid?.stages ?? []).map((s, idx) => [s.id, s.stageOrder ?? idx])),
+    [taskGrid?.stages],
+  );
+  const resolveWaitingStage = (pageId: string | null | undefined, currentStageId: string) => {
+    if (!taskGrid?.tasks?.length) return null;
+    const currentOrder = stageOrder.get(currentStageId) ?? 999;
+    const blocking = taskGrid.tasks
+      .filter(
+        (task) =>
+          (!pageId || task.pageId === pageId) &&
+          task.pipelineStageId !== currentStageId &&
+          (stageOrder.get(task.pipelineStageId) ?? 999) < currentOrder &&
+          task.status !== 'Approved' &&
+          task.status !== 'Cancelled',
+      )
+      .sort(
+        (a, b) =>
+          (stageOrder.get(b.pipelineStageId) ?? -1) - (stageOrder.get(a.pipelineStageId) ?? -1),
+      )[0];
+    const stg = blocking ? stageById.get(blocking.pipelineStageId) : undefined;
+    return stg?.name ? workStageLabel(stg.name, lang) : null;
+  };
 
   const items = lots.flatMap((lot) =>
     lot.tasks
       .filter(({ status }) => status !== 'Cancelled')
       .map((task) => ({ lot, task, phaseStatus: mapGridTaskStatus(task.status) })),
   );
-  const canDraft =
-    !isArtist &&
-    resolveChapterPhase(chapter.status) === 'preProduction' &&
-    !chapter.isScriptFrozen &&
-    chapter.scriptStatus !== 'Frozen';
+  const isScriptFrozen =
+    chapter.isScriptFrozen ||
+    chapter.scriptStatus === 'Frozen' ||
+    resolveChapterPhase(chapter.status) !== 'preProduction';
+  const scriptStatusKey = isScriptFrozen
+    ? 'production.author.scriptFrozen'
+    : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
+      ? 'production.author.scriptSubmitted'
+      : 'production.author.scriptDraft';
+  const scriptStatusTone = isScriptFrozen
+    ? 'success'
+    : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
+      ? 'info'
+      : 'warning';
+  const scriptDueDate = scriptTodo?.dueDate ?? null;
+
+  if (!isArtist) {
+    return (
+      <div className='space-y-3' data-testid='author-work-tab'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
+          <Button
+            size='sm'
+            variant='primary'
+            onClick={() => navigate(deskUrl())}
+            data-testid='writer-open-script-desk'
+          >
+            {openLabel}
+          </Button>
+        </div>
+        <div
+          className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-line-soft p-3'
+          data-testid='writer-script-work-item'
+        >
+          <div className='min-w-0 space-y-1'>
+            <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
+              <span>{t('production.author.scriptTitle')}</span>
+              <Badge tone={scriptStatusTone} size='sm'>
+                {t(scriptStatusKey)}
+              </Badge>
+            </div>
+            {scriptDueDate && (
+              <p className='text-xs text-studio-ink-subtle'>
+                {t('production.dueDate', { date: formatWorkDeadline(scriptDueDate, lang) })}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const openDeskButton = !blockReason && (
     <Button size='sm' variant='primary' onClick={() => navigate(deskUrl())}>
       {openLabel}
     </Button>
   );
-
-  if (canDraft && items.length === 0 && showEmpty) {
-    return (
-      <div className='space-y-3' data-testid='author-work-tab'>
-        <p className='text-sm text-studio-ink-muted'>
-          {t('production.contributorFrame.writerCanDraft')}
-        </p>
-        {openDeskButton}
-      </div>
-    );
-  }
 
   return (
     <div className='space-y-3' data-testid='author-work-tab'>
@@ -809,42 +876,59 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
       )}
       {items.length > 0 && (
         <ul className='divide-y divide-studio-line-soft rounded-xl border border-studio-line-soft'>
-          {items.map(({ lot, task, phaseStatus }) => (
-            <li key={task.id} className='flex flex-wrap items-center justify-between gap-3 p-3'>
-              <div className='min-w-0 space-y-1'>
-                <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
-                  <span>
-                    {workStageLabel(lot.stageName, lang)}
-                    {task.pageNumber != null && (
-                      <> · {t('production.author.page', { page: task.pageNumber })}</>
+          {items.map(({ lot, task, phaseStatus }) => {
+            const isLockedCell = task.status === 'Assigned' && !task.isStartable;
+            const waitingStage = isLockedCell
+              ? resolveWaitingStage(task.pageId, lot.pipelineStageId)
+              : null;
+            const isLetterLot = isLettererLot(lot);
+            return (
+              <li key={task.id} className='flex flex-wrap items-center justify-between gap-3 p-3'>
+                <div className='min-w-0 space-y-1'>
+                  <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
+                    <span>
+                      {workStageLabel(lot.stageName, lang)}
+                      {task.pageNumber != null && (
+                        <> · {t('production.author.page', { page: task.pageNumber })}</>
+                      )}
+                    </span>
+                    {isLockedCell ? (
+                      <Badge tone='neutral' size='sm'>
+                        {waitingStage
+                          ? t('production.author.waitingStage', { stage: waitingStage })
+                          : t('production.author.waitingPrevStage')}
+                      </Badge>
+                    ) : (
+                      phaseStatus && <StatusPill status={phaseStatus} />
                     )}
-                  </span>
-                  {phaseStatus && <StatusPill status={phaseStatus} />}
-                </div>
-                {lot.brief && <p className='text-sm text-studio-ink-muted'>{lot.brief}</p>}
-                {lot.dueDate && (
-                  <p className='text-xs text-studio-ink-subtle'>
-                    {t('production.dueDate', { date: formatWorkDeadline(lot.dueDate, lang) })}
-                  </p>
-                )}
-              </div>
-              {!blockReason && phaseStatus !== 'done' && (
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={() => navigate(deskUrl(lot, task.pageNumber))}
-                  data-testid='author-work-open-desk'
-                >
-                  {t(
-                    isArtist
-                      ? 'production.contributorFrame.openDeskAtPage'
-                      : 'production.contributorFrame.openWriterDesk',
-                    { page: task.pageNumber ?? '' },
+                  </div>
+                  {lot.brief && <p className='text-sm text-studio-ink-muted'>{lot.brief}</p>}
+                  {lot.dueDate && (
+                    <p className='text-xs text-studio-ink-subtle'>
+                      {t('production.dueDate', { date: formatWorkDeadline(lot.dueDate, lang) })}
+                    </p>
                   )}
-                </Button>
-              )}
-            </li>
-          ))}
+                </div>
+                {!blockReason && phaseStatus !== 'done' && !isLockedCell && (
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() => navigate(deskUrl(lot, task.pageNumber))}
+                    data-testid='author-work-open-desk'
+                  >
+                    {t(
+                      isLetterLot
+                        ? task.pageNumber != null
+                          ? 'production.contributorFrame.openLetterDeskAtPage'
+                          : 'production.contributorFrame.openLetterDesk'
+                        : 'production.contributorFrame.openDeskAtPage',
+                      { page: task.pageNumber ?? '' },
+                    )}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

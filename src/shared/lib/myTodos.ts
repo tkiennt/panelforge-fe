@@ -69,6 +69,8 @@ export interface MyTodo {
   /** Đích mở bàn làm việc, đúng trang đầu tiên còn mở. */
   href: string;
   waitingReview?: boolean;
+  waitingPrevStage?: boolean;
+  awaitingStageName?: string | null;
   isInProgress?: boolean;
   isStartable?: boolean;
   reworkCount?: number;
@@ -163,10 +165,14 @@ export const todosFromLots = (
 ): MyTodo[] =>
   lots.filter(isOpenTaskLot).map((lot) => {
     const open = lot.tasks.filter(isOpenWorkCell);
+    const hasRework = lot.tasks.some((c) => c.status === 'ReworkRequired');
+    const waitingReview = open.every((c) => ['Submitted', 'UnderReview'].includes(c.status));
+    const isInProgress = lot.tasks.some((c) => c.status === 'InProgress');
+    const isStartable = open.some((c) => c.isStartable);
     return {
       key: `lot-${lot.id}`,
       kind: 'lot',
-      bucket: lot.tasks.some((c) => c.status === 'ReworkRequired') ? 'rework' : 'inProgress',
+      bucket: hasRework ? 'rework' : 'inProgress',
       workspaceId,
       workspaceName,
       role: roleKey(lot.assignedRole),
@@ -191,9 +197,10 @@ export const todosFromLots = (
         )
         .map((c) => ({ pageId: c.pageId as string, panelIds: c.flaggedPanelIds ?? [] })),
       href: lotHref(workspaceId, lot),
-      waitingReview: open.every((c) => ['Submitted', 'UnderReview'].includes(c.status)),
-      isInProgress: lot.tasks.some((c) => c.status === 'InProgress'),
-      isStartable: open.some((c) => c.isStartable),
+      waitingReview,
+      waitingPrevStage: !hasRework && !isInProgress && !waitingReview && !isStartable,
+      isInProgress,
+      isStartable,
       reworkCount: lot.tasks.filter((c) => c.status === 'ReworkRequired').length,
       startableCount: open.filter((c) => c.isStartable && c.status !== 'ReworkRequired').length,
       outdatedCount: open.filter((c) => c.isInputOutdated).length,

@@ -126,7 +126,8 @@ describe('ContributorChapterFrame (CTR-05)', () => {
         id: 'lot-letter',
         stageName: 'Letter',
         pipelineStageId: 'st-letter',
-        tasks: [{ id: 'task-letter', status: 'Assigned', pageNumber: 5 }],
+        assignedRole: 'Letterer',
+        tasks: [{ id: 'task-letter', status: 'Assigned', pageNumber: 5, isStartable: true }],
       }),
     ] as any);
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
@@ -223,8 +224,8 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
 
     renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
-    expect(await screen.findByText(/Soạn kịch bản cho chương này ngay/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Viết kịch bản/i })).toBeEnabled();
+    expect(await screen.findByTestId('writer-script-work-item')).toHaveTextContent('Đang viết');
+    expect(screen.getByRole('button', { name: 'Mở bàn viết' })).toBeEnabled();
     expect(screen.getByText(/Công đoạn hiện tại/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Công đoạn của chương' })).not.toBeInTheDocument();
 
@@ -296,5 +297,71 @@ describe('ContributorChapterFrame (CTR-05)', () => {
 
     expect(await screen.findByRole('tab', { name: 'Bản dịch' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Đặt chữ' })).toBeInTheDocument();
+  });
+
+  it('TASK-77.4: Artist sees assigned Lettering lot in Khung chương and opens Lettering desk', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([
+      {
+        id: 'lot-letter-artist',
+        seriesId: 'ser-1',
+        seriesTitle: 'S',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        pipelineStageId: 'st-letter',
+        stageName: 'Lettering',
+        stageOrder: 4,
+        assignedRole: 'ARTIST',
+        status: 'Active',
+        isOverdue: false,
+        tasks: [
+          {
+            id: 't-letter-1',
+            pageId: 'p-1',
+            pageNumber: 1,
+            status: 'InProgress',
+            isStartable: true,
+          },
+        ],
+      } as any,
+    ]);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'ws-1',
+        workspaceName: 'Studio A',
+        reviewQueue: [],
+        lots: [
+          {
+            id: 'lot-letter-artist',
+            seriesId: 'ser-1',
+            seriesTitle: 'S',
+            chapterId: 'chap-1',
+            chapterNumber: 1,
+            pipelineStageId: 'st-letter',
+            stageName: 'Lettering',
+            stageOrder: 4,
+            assignedRole: 'ARTIST',
+            status: 'Active',
+            isOverdue: false,
+            tasks: [
+              {
+                id: 't-letter-1',
+                pageId: 'p-1',
+                pageNumber: 1,
+                status: 'InProgress',
+                isStartable: true,
+              },
+            ],
+          } as any,
+        ],
+      },
+    ]);
+
+    renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
+    expect(await screen.findByTestId('chapter-my-work-count')).toHaveTextContent('Việc của bạn: 1');
+    const openBtn = await screen.findByTestId('author-work-open-desk');
+    expect(openBtn).toHaveTextContent(/Mở bàn chữ/);
+    await userEvent.click(openBtn);
+    const target = new URL(screen.getByTestId('location').textContent ?? '', 'http://localhost');
+    expect(target.pathname).toContain('/letterer/desk');
   });
 });

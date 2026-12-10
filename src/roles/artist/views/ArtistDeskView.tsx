@@ -205,7 +205,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   const chapterIdFromUrl = chapterIdFromParam || searchParams.get('chapterId');
   const assignmentIdFromUrl = searchParams.get('assignmentId');
-  const stageIdFromUrl = searchParams.get('stageId');
+  const stageIdFromUrl = searchParams.get('stage') || searchParams.get('stageId');
 
   const [currentChapterId, setCurrentChapterId] = useState<string | null>(chapterIdFromUrl);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
@@ -2052,7 +2052,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       ? pageCells.filter((t) => t.pipelineStageId === currentStage?.id)
       : pageCells;
 
-    const holdsOpenPageCell = pageCells.some(
+    const holdsOpenEditableStageCell = stagePageCells.some(
       (t) =>
         (t.status === 'InProgress' || t.status === 'ReworkRequired') &&
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
@@ -2067,7 +2067,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       isProducerRole && stagePageCells.some((t) => t.status === 'Unassigned');
 
     return {
-      isPageReadOnly: !holdsOpenPageCell && !isProducerOnUnassignedStage,
+      isPageReadOnly: !holdsOpenEditableStageCell && !isProducerOnUnassignedStage,
       canUploadCurrentPageArtwork: holdsOpenStageCell || isProducerOnUnassignedStage,
     };
   }, [
@@ -2099,6 +2099,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       ) ?? null
     );
   }, [isPageReadOnly, selectedPage, currentStage?.id, gridTasks]);
+
+  const waitingPreviousStageLabel = useMemo(() => {
+    if (!isPageReadOnly || !selectedPage || !currentStage?.id || startableCurrentCell) return null;
+    const me = getStoredCurrentUserId();
+    const blockedCell = gridTasks.find(
+      (t) =>
+        t.pipelineStageId === currentStage.id &&
+        (t.pageId === selectedPage.id || !t.pageId) &&
+        t.status === 'Assigned' &&
+        !t.isStartable &&
+        (!me || t.assigneeUserId === me),
+    );
+    if (!blockedCell) return null;
+    for (let idx = activeStageIndex - 1; idx >= 0; idx--) {
+      const prevStage = artistStages[idx];
+      if (!prevStage) continue;
+      const prevCells = gridTasks.filter(
+        (t) =>
+          t.pipelineStageId === prevStage.id &&
+          t.status !== 'Cancelled' &&
+          (!t.pageId || t.pageId === selectedPage.id),
+      );
+      if (prevCells.length > 0 && prevCells.some((t) => t.status !== 'Approved')) {
+        return prevStage.label;
+      }
+    }
+    return artistStages[activeStageIndex - 1]?.label ?? null;
+  }, [isPageReadOnly, selectedPage, currentStage?.id, startableCurrentCell, gridTasks, activeStageIndex, artistStages]);
   const [isStartingCell, setIsStartingCell] = useState(false);
 
   const handleStartCurrentCell = async () => {
@@ -3514,7 +3542,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           <span className='font-semibold'>
             {startableCurrentCell
               ? t('artist.deskView.readyToStartBanner', { stage: currentStage?.label ?? '' })
-              : t('artist.deskView.readOnlyBanner')}
+              : waitingPreviousStageLabel
+                ? t('artist.deskView.waitingStageBanner', { stage: waitingPreviousStageLabel })
+                : t('artist.deskView.readOnlyBanner')}
             {startableCurrentCell && isStartingCell && (
               <span className='ml-3'>{t('artist.deskView.startingCell')}</span>
             )}

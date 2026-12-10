@@ -47,12 +47,16 @@ const DEP_ICON: Record<DependencyKey, React.FC<{ className?: string }>> = {
 
 /** Một việc nền kẹt hay lỗi thì Admin mở màn nào để xử lý. */
 export const SIGNAL_TARGET: Partial<Record<SignalKey, Record<string, string>>> = {
-  aiCallsFailed24h: { tab: 'ai-config', view: 'reports' },
-  aiRunsFailed24h: { tab: 'ai-config', view: 'reports' },
-  aiRunsStuck: { tab: 'ai-config', view: 'reports' },
+  aiCallsFailed24h: { tab: 'ai-config', view: 'usage' },
+  aiRunsFailed24h: { tab: 'ai-config', view: 'usage' },
+  aiRunsStuck: { tab: 'ai-config', view: 'usage' },
+  aiRoutesMissing: { tab: 'ai-config', view: 'routes' },
+  aiAuthFailing: { tab: 'ai-config', view: 'providers' },
+  aiFallback24h: { tab: 'ai-config', view: 'routes' },
   emailsFailed24h: { tab: 'email-logs', result: 'failed' },
-  pendingPackages: { tab: 'payments', status: 'Pending' },
-  pendingQuotaRequests: { tab: 'resources', view: 'requests' },
+  paymentExceptions: { tab: 'payments' },
+  paymentDisputes: { tab: 'payments' },
+  sepayReconciliationMismatch: { tab: 'payments' },
 };
 
 export const HealthStatusBadge: React.FC<{ status: HealthStatus }> = ({ status }) => {

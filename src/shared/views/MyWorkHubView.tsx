@@ -182,7 +182,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               ? undefined
               : loading || isError
               ? t('workspace.myWorkHub.description')
-              : t('workspace.myWorkHub.needsYou', { count: shown.length })
+              : t('workspace.myWorkHub.needsYou', {
+                  count: shown.filter((item) => !item.waitingPrevStage).length,
+                })
           }
         />
       }

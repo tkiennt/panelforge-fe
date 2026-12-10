@@ -28,23 +28,18 @@ import {
 } from '../../components/adminUiStyles';
 import { HealthBadge, UsageBar } from './ResourceUi';
 import { useLocale } from './resourceFormat';
-import { ConfigureStudioModal } from './ConfigureStudioModal';
 import { ResourcePolicyPanel } from './ResourcePolicyPanel';
 import { UploadLimitsPanel } from './UploadLimitsPanel';
-import { ResourceRequestsPanel } from './ResourceRequestsPanel';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
-type View = 'allocation' | 'policy' | 'requests' | 'reconcile';
-const VIEWS: View[] = ['allocation', 'policy', 'requests', 'reconcile'];
+type View = 'allocation' | 'policy' | 'reconcile';
+const VIEWS: View[] = ['allocation', 'policy', 'reconcile'];
 type HealthFilter = 'all' | 'attention';
-const COLS = 8;
+const COLS = 7;
 
-/**
- * Admin → Tài nguyên: cấp phát Storage + AI theo Studio, chính sách mặc định, duyệt yêu cầu tăng tài nguyên.
- * Tab Đối soát: quét kho file, tính lại dung lượng, xoá file mồ côi (OPS-22).
- * Thay màn "Lưu trữ & quota" cũ (?tab=storage chuyển hướng về đây) để không còn hai nơi sửa quota.
- */
-export const ResourcesView: React.FC = () => {
+export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = ({
+  onOpenStudio,
+}) => {
   const { t } = useTranslation();
   const locale = useLocale();
   const [params, setParams] = useSearchParams();
@@ -56,7 +51,6 @@ export const ResourcesView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<AdminWorkspaceResourceDto | null>(null);
   const { toast, show: showToast, clear: clearToast } = useAdminToast();
 
   const load = useCallback(async () => {
@@ -148,11 +142,6 @@ export const ResourcesView: React.FC = () => {
           }
           icon={<AlertTriangle className='w-5 h-5' />}
         />
-        <AdminStat
-          label={t('admin.resources.stats.pendingRequests')}
-          value={statValue(overview?.pendingRequests.toLocaleString(locale))}
-          icon={<Inbox className='w-5 h-5' />}
-        />
       </div>
 
       <SegTabs
@@ -162,8 +151,6 @@ export const ResourcesView: React.FC = () => {
         items={VIEWS.map((v) => ({
           id: v,
           label: t(`admin.resources.tabs.${v}`),
-          count:
-            v === 'requests' && overview?.pendingRequests ? overview.pendingRequests : undefined,
         }))}
       />
 
@@ -175,15 +162,6 @@ export const ResourcesView: React.FC = () => {
       )}
 
       {view === 'reconcile' && <StorageReconcileCard onApplied={load} />}
-
-      {view === 'requests' && (
-        <ResourceRequestsPanel
-          onReviewed={(m) => {
-            showToast(m);
-            load();
-          }}
-        />
-      )}
 
       {view === 'allocation' && (
         <div className='bg-admin-card rounded-2xl border border-admin-line overflow-hidden'>
@@ -234,7 +212,8 @@ export const ResourcesView: React.FC = () => {
                   return [
                     {
                       label: studio.name,
-                      onClick: () => setParam('studio', studio.workspaceId),
+                      onClick: () =>
+                        onOpenStudio ? onOpenStudio(studio.workspaceId) : setParam('studio', studio.workspaceId),
                       value,
                       max: Math.max(100, value),
                       countText: value.toFixed(1) + '%',
@@ -404,27 +383,16 @@ export const ResourcesView: React.FC = () => {
                         {new Date(s.aiNextResetAt).toLocaleDateString(locale)}
                       </td>
                       <td className={adminTable.td}>
-                        <div className='flex flex-col items-start gap-1'>
-                          <HealthBadge health={s.health} />
-                          {s.pendingRequestCount > 0 && (
-                            <button
-                              type='button'
-                              onClick={() => setParam('view', 'requests')}
-                              className={cn(
-                                'text-xs text-admin-accent-text underline',
-                                adminFocusRing,
-                              )}
-                            >
-                              {t('admin.resources.allocation.pendingLink', {
-                                count: s.pendingRequestCount,
-                              })}
-                            </button>
-                          )}
-                        </div>
+                        <HealthBadge health={s.health} />
                       </td>
                       <td className={`${adminTable.td} text-right`}>
-                        <AdminButton size='sm' onClick={() => setEditing(s)}>
-                          {t('admin.resources.allocation.configure')}
+                        <AdminButton
+                          size='sm'
+                          onClick={() =>
+                            onOpenStudio ? onOpenStudio(s.workspaceId) : setParam('studio', s.workspaceId)
+                          }
+                        >
+                          Chi tiết
                         </AdminButton>
                       </td>
                     </tr>
@@ -434,18 +402,6 @@ export const ResourcesView: React.FC = () => {
             </table>
           </div>
         </div>
-      )}
-
-      {editing && (
-        <ConfigureStudioModal
-          studio={editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            showToast(t('admin.resources.configure.saved', { name: editing.name }));
-            setEditing(null);
-            load();
-          }}
-        />
       )}
     </>
   );

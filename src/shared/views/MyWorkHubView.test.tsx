@@ -53,7 +53,12 @@ const lot = (id: string, role: string, statuses: string[]) =>
     assignedRole: role,
     status: 'Active',
     isOverdue: false,
-    tasks: statuses.map((status, i) => ({ id: `${id}-t${i}`, pageNumber: i + 1, status })),
+    tasks: statuses.map((status, i) => ({
+      id: `${id}-t${i}`,
+      pageNumber: i + 1,
+      status,
+      isStartable: status === 'Assigned',
+    })),
   }) as any;
 
 const studios = [
@@ -474,5 +479,33 @@ describe('MyWorkHubView', () => {
     );
     expect(await screen.findByText('4 việc cần bạn')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('my-todo-open-bible-EditorLock-e2-r2'));
+  });
+
+  it('TASK-77.2: shows waiting status without start button and excludes blocked lots from needsYou', async () => {
+    const blockedLot = {
+      id: 'blocked-1',
+      seriesId: 's1',
+      seriesTitle: 'Dragonball',
+      chapterId: 'c7',
+      chapterNumber: 7,
+      stageName: 'Ink',
+      assignedRole: 'ARTIST',
+      status: 'Active',
+      isOverdue: false,
+      tasks: [{ id: 't-blocked', pageNumber: 1, status: 'Assigned', isStartable: false }],
+    };
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        lots: [lot('a', 'ARTIST', ['InProgress']), blockedLot as any],
+        reviewQueue: [],
+      },
+    ]);
+    renderHub();
+    expect(await screen.findByText('1 việc cần bạn')).toBeInTheDocument();
+    const blockedRow = screen.getByTestId('my-todo-lot-blocked-1');
+    expect(blockedRow).toHaveTextContent('Chờ công đoạn trước');
+    expect(within(blockedRow).getByTestId('my-todo-open-lot-blocked-1')).toHaveTextContent('Xem');
   });
 });

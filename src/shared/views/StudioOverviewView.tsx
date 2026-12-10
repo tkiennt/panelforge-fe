@@ -788,15 +788,6 @@ export const StudioOverviewView: React.FC = () => {
           onPickSystemCover={(img) => void handlePickSystemCover(img)}
         />
 
-        {activeWorkspace && isProducer && (
-          <QuotaIncreaseRequestModal
-            isOpen={quotaRequestOpen}
-            workspaceId={activeWorkspace.id}
-            workspaceUsage={workspaceUsage}
-            onClose={() => setQuotaRequestOpen(false)}
-          />
-        )}
-
         <div className='space-y-5'>
           {/* TAB 1: Series Projects View */}
           {activeTab === 'series' && (
@@ -846,9 +837,6 @@ export const StudioOverviewView: React.FC = () => {
                       isResourcesExpanded={isResourcesExpanded}
                       onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
                       onOpenAuditModal={() => setAuditModalOpen(true)}
-                      onRequestQuotaIncrease={
-                        isProducer ? () => setQuotaRequestOpen(true) : undefined
-                      }
                     />
                   )}
                 </div>

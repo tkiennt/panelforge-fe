@@ -503,6 +503,7 @@
     "emptyBalloonsIssue": "{count} bóng chưa có chữ",
     "letteringCheckHint": "{issues}. Lọc \"Chưa gắn\" ở tab Letter để xem.",
     "readOnlyBanner": "Chế độ chỉ đọc — Bạn không có ô đang mở cho trang này",
+    "waitingStageBanner": "Chưa mở được công đoạn này. Chờ {stage} được duyệt.",
     "pageLabel": "Trang {page}",
     "readyToStartBanner": "Đến lượt bạn làm công đoạn {stage} trên trang này — bấm Bắt đầu để mở chỉnh sửa",
     "startCellBtn": "Bắt đầu làm",

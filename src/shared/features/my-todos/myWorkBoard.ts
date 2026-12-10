@@ -78,6 +78,6 @@ export const todoActionKey = (todo: MyTodo): string => {
   if (todo.kind === 'edition') return 'openTranslation';
   if (todo.kind === 'review') return 'review';
   if (todo.bucket === 'rework') return 'fix';
-  if (todo.waitingReview) return 'view';
+  if (todo.waitingReview || todo.waitingPrevStage) return 'view';
   return todo.isInProgress ? 'continue' : 'start';
 };
