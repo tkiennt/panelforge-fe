@@ -450,7 +450,10 @@
       "pendingInvites": "{count} lời mời vào Studio đang chờ",
       "navLibrary": "Thư viện",
       "navWallet": "Ví",
-      "navPricing": "Bảng giá"
+      "navPricing": "Bảng giá",
+      "navProfile": "Hồ sơ",
+      "accountNav": "Tài khoản độc giả",
+      "tabBar": "Thanh điều hướng dưới"
     },
     "unlock": {
       "title": "Mở khoá chương",

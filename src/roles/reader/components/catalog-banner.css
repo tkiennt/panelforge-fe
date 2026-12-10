@@ -88,13 +88,21 @@
   letter-spacing: -0.035em;
 }
 
-.pf-reader-header-slot {
-  flex: 1;
-  min-width: 0;
+.pf-reader-nav {
+  display: flex;
+  gap: 0.15rem;
+}
+.pf-reader-header-search {
+  flex: 1 1 12rem;
+  max-width: 26rem;
+  margin-inline-start: auto;
+}
+.pf-reader-header .pf-reader-narrow,
+.pf-reader-tabbar {
+  display: none;
 }
 .pf-reader-account {
   gap: 0.15rem;
-  margin-left: auto;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -851,18 +859,44 @@
     grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
   }
 }
-@media (max-width: 70rem) {
-  .pf-reader-header {
-    position: relative;
+@media (max-width: 80rem) {
+  .pf-reader-header .pf-reader-brand {
+    display: none;
+  }
+}
+/* Khổ hẹp (≤ 768px): header chỉ giữ logo, tìm kiếm, thông báo, ngôn ngữ; điều hướng chính xuống thanh tab dưới. */
+@media (max-width: 48rem) {
+  .pf-reader-header .pf-reader-wide {
+    display: none;
+  }
+  .pf-reader-header .pf-reader-narrow {
+    display: inline-flex;
   }
   .pf-reader-header-inner {
-    min-height: 0;
-    flex-wrap: wrap;
-    padding-block: 0.5rem;
+    min-height: 3.5rem;
+    gap: 0.5rem;
   }
-  .pf-reader-header-slot {
-    order: 1;
-    flex: 1 0 100%;
+  .pf-reader-header-search {
+    max-width: none;
+    flex-basis: 0;
+  }
+  .pf-reader-shell {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  .pf-reader-tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    min-height: 4rem;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--reader-paper);
+    border-top: 1px solid var(--reader-edge);
+  }
+  .pf-reader-tabbar[data-cols='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 48rem) {

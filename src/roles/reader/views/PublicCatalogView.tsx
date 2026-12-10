@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -59,7 +58,7 @@ const SUGGEST_COUNT = 12;
 export const PublicCatalogView: React.FC = () => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
-  const { isSignedIn, requestLogin, catalogHeader } = useReaderContext();
+  const { isSignedIn, requestLogin } = useReaderContext();
   const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
   const relativeFormat = useMemo(
     () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
@@ -96,14 +95,18 @@ export const PublicCatalogView: React.FC = () => {
   const [homeLoading, setHomeLoading] = useState(true);
   const [homeError, setHomeError] = useState(false);
 
-  const [search, setSearch] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
   const [genre, setGenre] = useState('');
   const [pageIndex, setPageIndex] = useState(1);
   const [homeFilter, setHomeFilter] = useState({ genre: '', page: 1 });
   const isHome = tab === 'home';
   const selectedGenre = isHome ? homeFilter.genre : genre;
   const selectedPage = isHome ? homeFilter.page : pageIndex;
+  const appliedSearch = searchParams.get('q')?.trim() ?? '';
+  const [pagedSearch, setPagedSearch] = useState(appliedSearch);
+  if (pagedSearch !== appliedSearch) {
+    setPagedSearch(appliedSearch);
+    setPageIndex(1);
+  }
   const selectedSearch = isHome ? '' : appliedSearch;
   const showBrowseResults = tab === 'browse' || (isHome && Boolean(selectedGenre));
   const browseQueryKey = JSON.stringify([selectedSearch, selectedGenre, selectedPage]);
@@ -268,13 +271,6 @@ export const PublicCatalogView: React.FC = () => {
     navigate(catalogReadPath(info.first.id), {
       state: { catalogBackTo },
     });
-  };
-
-  const submitSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAppliedSearch(search.trim());
-    setPageIndex(1);
-    setTab('browse');
   };
 
   const updatedAgo = (iso?: string | null): string => {
@@ -877,22 +873,12 @@ export const PublicCatalogView: React.FC = () => {
         aria-label={t('workspace.reader.catalog.tabsLabel')}
         className='pf-reader-tabs pf-reader-selection border-b-0'
       />
-      <form onSubmit={submitSearch} className='pf-reader-search' role='search'>
-        <Search size={18} aria-hidden='true' />
-        <input
-          type='search'
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('workspace.reader.catalog.searchPlaceholder')}
-          aria-label={t('workspace.reader.catalog.searchPlaceholder')}
-        />
-      </form>
     </div>
   );
 
   return (
     <div className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''}`}>
-      {catalogHeader ? createPortal(catalogControls, catalogHeader) : catalogControls}
+      {catalogControls}
       {heroShown && (
         <CatalogHero
           items={heroItems}

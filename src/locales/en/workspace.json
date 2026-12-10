@@ -450,7 +450,10 @@
       "pendingInvites": "{count} pending Studio invitations",
       "navLibrary": "Library",
       "navWallet": "Wallet",
-      "navPricing": "Pricing"
+      "navPricing": "Pricing",
+      "navProfile": "Profile",
+      "accountNav": "Reader account",
+      "tabBar": "Bottom navigation"
     },
     "unlock": {
       "title": "Unlock chapter",
