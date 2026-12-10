@@ -18,6 +18,7 @@ import {
 import { catalogService, PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
 import { AppDownloadStrip } from '../components/AppDownloadStrip';
 import { CatalogHero, GenreRibbon } from '../components/CatalogHero';
+import { RankingBoard } from '../components/RankingBoard';
 import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
@@ -140,9 +141,10 @@ export const PublicCatalogView: React.FC = () => {
     }
   }, []);
 
+  const needsHomeList = tab !== 'ranking';
   useEffect(() => {
-    loadHome();
-  }, [loadHome]);
+    if (needsHomeList) loadHome();
+  }, [loadHome, needsHomeList]);
 
   const latestUpdates = useMemo(() => sortByLatestUpdate(homeList), [homeList]);
   const heroItems = useMemo(() => {
@@ -752,33 +754,6 @@ export const PublicCatalogView: React.FC = () => {
     );
   };
 
-  const rankingTab = () => {
-    return (
-      <div className='space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <p className='text-xs text-studio-ink-subtle'>
-            {t('workspace.reader.catalog.rankingDesc')}
-          </p>
-          <div className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-1'>
-            {periodSwitch}
-          </div>
-        </div>
-        {homeLoading ? (
-          <Skeleton className='h-96 w-full rounded-2xl' />
-        ) : ranking.length === 0 ? (
-          catalogEmpty
-        ) : (
-          <ol
-            key={rankingPeriod}
-            className='pf-reader-rank-list grid gap-x-6 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 shadow-xs md:grid-cols-2'
-          >
-            {ranking.map((item, i) => rankRow(item, i + 1, rankingPeriod))}
-          </ol>
-        )}
-      </div>
-    );
-  };
-
   // Ít kết quả thì gợi ý thêm truyện khác để trang không trống.
   const suggestions = useMemo(() => {
     if (!browseResult || browseResult.items.length >= SUGGEST_THRESHOLD) return [];
@@ -922,7 +897,9 @@ export const PublicCatalogView: React.FC = () => {
   );
 
   return (
-    <div className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''}`}>
+    <div
+      className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''} ${tab === 'ranking' ? 'pf-reader-catalog-ranking' : ''}`}
+    >
       {catalogHeader ? createPortal(catalogControls, catalogHeader) : catalogControls}
       {heroShown && (
         <CatalogHero
@@ -961,7 +938,7 @@ export const PublicCatalogView: React.FC = () => {
         <div key={tab} className='pf-reader-tab-panel' data-tab={tab}>
           {isHome && !showBrowseResults && homeTab()}
           {tab === 'updates' && updatesTab()}
-          {tab === 'ranking' && rankingTab()}
+          {tab === 'ranking' && <RankingBoard />}
           {showBrowseResults && browseTab()}
         </div>
         {tab !== 'browse' && (
