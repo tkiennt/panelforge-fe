@@ -483,7 +483,7 @@ describe('WorkspaceListView Component', () => {
     expect(screen.getByTestId('ws-invitations')).toBeInTheDocument();
   });
 
-  it('shows unfinished tasks across studios from one my-work call, nearest deadline first', async () => {
+  it('counts work from one my-work call and leaves the task list to the overview page', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws({ id: 'ws-a', name: 'Alpha Studio', pendingTasks: 2 }),
       ws({ id: 'ws-b', name: 'Idle Studio', pendingTasks: 0 }),
@@ -526,14 +526,10 @@ describe('WorkspaceListView Component', () => {
     ] as any);
     renderView();
 
-    const today = await screen.findByTestId('ws-today');
-    expect(mine).toHaveBeenCalledTimes(1);
-    const rows = today.querySelectorAll('li');
-    expect(rows).toHaveLength(3);
-    expect(rows[0].textContent).toContain('Phác thảo');
-    expect(rows[0].textContent).toMatch(/Quá hạn|Overdue/);
-    expect(today.textContent).toContain('Lên màu');
-    expect(screen.getByTestId('ws-chip-pending')).toHaveTextContent('2');
+    expect(await screen.findByTestId('ws-chip-pending')).toHaveTextContent('2');
+    await waitFor(() => expect(mine).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('ws-today')).toBeNull();
+    expect(screen.getByTestId('open-my-work-hub')).toHaveTextContent('Tổng quan');
     expect(screen.getByTestId('ws-chip-reviews')).toHaveTextContent('1');
   });
 
