@@ -1949,10 +1949,6 @@
       "kpiOpen": "Việc đang mở",
       "filterLate": "Có việc trễ",
       "filterInvited": "Chờ nhận lời mời",
-      "publisherAllSeries": "Mọi series của studio",
-      "publisherGranted": "Có quyền phát hành",
-      "publisherNote": "Publisher không phải thành viên studio; quản lý quyền tại Cài đặt studio.",
-      "publisherManage": "Quản lý quyền",
       "workloadTargetNote": "vạch = {limit} việc",
       "workloadAria": "{open} việc mở, {overdue} trễ, ngưỡng quá tải {limit}",
       "decide": {
@@ -1967,8 +1963,7 @@
         "overloadTitle": "{name} đang quá tải",
         "overloadDesc": "{open} việc mở · ngưỡng {limit}",
         "overloadAction": "Xem để chia lại"
-      },
-      "publisherRole": "Nhà phát hành"
+      }
     },
     "revenue": {
       "title": "Doanh thu studio",
@@ -2047,24 +2042,6 @@
       "tabInfo": "Thông tin",
       "tabAutomation": "Automation",
       "tabAudit": "Nhật ký hoạt động",
-      "tabPublishers": "Phát hành",
-      "publishers": {
-        "title": "Publisher được phát hành",
-        "note": "Publisher được cấp quyền phát hành mọi bộ truyện của Studio. Thu hồi không gỡ các ấn bản đã phát hành.",
-        "loading": "Đang tải danh sách Publisher...",
-        "loadError": "Không thể tải danh sách Publisher.",
-        "emptyTitle": "Chưa có tài khoản Publisher",
-        "emptyDesc": "Admin nền tảng tạo tài khoản Publisher trước, sau đó Studio cấp quyền tại đây.",
-        "grantBtn": "Cấp quyền",
-        "revokeBtn": "Thu hồi",
-        "grantedBadge": "Đã cấp quyền",
-        "grantedSince": "Cấp từ {date}",
-        "granted": "Đã cấp quyền phát hành",
-        "revoked": "Đã thu hồi quyền phát hành",
-        "actionFailed": "Không cập nhật được quyền phát hành",
-        "revokeTitle": "Thu hồi quyền phát hành?",
-        "revokeDesc": "{name} sẽ không xem được hàng đợi và không phát hành được truyện của Studio. Ấn bản đã phát hành giữ nguyên."
-      },
       "tabAi": "AI sinh ảnh",
       "aiImage": {
         "title": "Cấu hình AI sinh ảnh",
