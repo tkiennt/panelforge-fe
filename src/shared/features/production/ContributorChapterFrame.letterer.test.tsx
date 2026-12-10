@@ -334,7 +334,7 @@ describe('ContributorChapterFrame · Letterer (L04/L14)', () => {
     renderProductionView('/workspaces/ws-1/series/ser-1/production');
 
     await waitFor(() => {
-      expect(screen.getByText(/Chưa có việc ở/)).toBeInTheDocument();
+      expect(screen.getByText(/Chưa có việc ở /)).toBeInTheDocument();
       // Series chỉ có 1 chương nên không có bộ chọn chương; chương hiện ở tiêu đề khối chương.
       expect(screen.getByRole('heading', { name: 'Chương 1' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Về Việc của tôi/i })).toBeInTheDocument();

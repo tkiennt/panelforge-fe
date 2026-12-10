@@ -96,9 +96,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         notificationService.getNotifications(false, 1, 20),
         workspaceService.getPendingInvitations().catch(() => [] as PendingInvitation[]),
       ]);
-      setItems(res.items);
+      setItems(res?.items ?? []);
       setInvitations(pending ?? []);
-      const newUnread = res.unreadCount + (pending?.length ?? 0);
+      const newUnread = (res?.unreadCount ?? 0) + (pending?.length ?? 0);
       if (newUnread > prevCountRef.current) {
         setIsRinging(true);
         window.setTimeout(() => setIsRinging(false), 1000);

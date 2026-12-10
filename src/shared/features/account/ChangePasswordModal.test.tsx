@@ -40,9 +40,7 @@ describe('ChangePasswordModal Component', () => {
 
     // 2FA warning and OTP input should NOT be present
     expect(
-      screen.queryByText(
-        '2FA is enabled. Please enter the 6-digit code from your Authenticator app.',
-      ),
+      screen.queryByText('2FA is enabled. Enter the 6-digit Authenticator code.'),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Authenticator Code (6 digits)')).not.toBeInTheDocument();
   });

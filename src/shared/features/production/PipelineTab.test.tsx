@@ -118,7 +118,7 @@ describe('PipelineTab (P13)', () => {
     );
   };
 
-  it('Tiền SX: giữ trạng thái trống và có nút "Xem tiền sản xuất"', () => {
+  it('Tiền SX: giữ trạng thái trống và có nút "Xem tiền kỳ"', () => {
     const preInfo: ProducerChapterInfo = {
       ...baseChapterInfo,
       phase: 'preProduction',

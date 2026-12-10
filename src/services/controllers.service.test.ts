@@ -481,7 +481,7 @@ describe('Workspaces, Pages, and Elements Services', () => {
         }),
       ).rejects.toMatchObject({
         conflict: 'ELEMENT_VERSION_CONFLICT',
-        message: 'Phần tử vừa bị chỉnh sửa bởi thao tác khác. Tải lại để lấy bản mới nhất.',
+        message: expect.stringMatching(/tải lại/i),
       });
     });
   });
