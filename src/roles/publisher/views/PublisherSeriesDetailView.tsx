@@ -69,6 +69,12 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   }>();
   const navigate = useNavigate();
   const { t, lang } = useTranslation('publisher');
+  const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
+  const formatDate = (iso: string) => new Intl.DateTimeFormat(dateLocale).format(new Date(iso));
+  const formatDateTime = (iso: string) =>
+    new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeStyle: 'short' }).format(
+      new Date(iso),
+    );
 
   const [detail, setDetail] = useState<PublisherSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -555,9 +561,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                             <Calendar className='w-3 h-3 text-indigo-600' />
                             <span>
                               {t('detail.statusScheduledAt', {
-                                date: new Date(chap.publishAt!).toLocaleString(
-                                  lang === 'en' ? 'en-US' : 'vi-VN',
-                                ),
+                                date: formatDateTime(chap.publishAt!),
                               })}
                             </span>
                           </Badge>
@@ -569,9 +573,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                             <span>
                               {chap.publishAt
                                 ? t('detail.statusPublishedAt', {
-                                    date: new Date(chap.publishAt).toLocaleDateString(
-                                      lang === 'en' ? 'en-US' : 'vi-VN',
-                                    ),
+                                    date: formatDate(chap.publishAt),
                                   })
                                 : t('detail.statusPublished')}
                             </span>
@@ -598,11 +600,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                         {chap.approvedAt && (
                           <span className='flex items-center gap-1 font-mono text-xs'>
                             <Calendar className='w-3.5 h-3.5 text-studio-ink-faint' />
-                            <span>
-                              {new Date(chap.approvedAt).toLocaleString(
-                                lang === 'en' ? 'en-US' : 'vi-VN',
-                              )}
-                            </span>
+                            <span>{formatDateTime(chap.approvedAt)}</span>
                           </span>
                         )}
                       </div>

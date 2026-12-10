@@ -472,7 +472,7 @@ const EditionsSection: React.FC<{
               </Badge>
             </div>
             <div className='flex items-center gap-2 text-studio-accent-text dark:text-studio-accent-text text-xs'>
-              <span>{uiLang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}</span>
+              <span>{t('edition.currencyVnd')}</span>
               <span>·</span>
               <span>{priceInfo.label}</span>
               {language !== originalLanguage && (
