@@ -736,7 +736,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             </Button>
           </div>
         </div>
-        {isProducer && <StudioChapterProgress workspaceId={ws.id} />}
+        {isProducer && ws.seriesCount !== 0 && <StudioChapterProgress workspaceId={ws.id} />}
       </article>
     );
   };
