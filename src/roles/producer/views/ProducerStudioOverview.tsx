@@ -805,12 +805,14 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   const progressCountsReady = progressReady && !hasOverdueError;
 
   // Chương mỗi bộ: đang sản xuất = mọi chương chưa xuất bản (tiền kỳ, sản xuất, hậu kỳ), như số ở khối chính.
-  const chaptersBySeries = seriesList
+  // Theo bộ lọc bộ truyện của trang (tìm kiếm, thể loại, chiều đọc, trạng thái, sắp xếp).
+  const chaptersBySeries = filteredAndSortedSeries
     .map((series) => {
       const chapters = seriesDataMap.get(series.id)?.chapters ?? [];
       const published = chapters.filter((c) => c.phase === 'published').length;
       return {
-        label: series.title.length > 14 ? `${series.title.slice(0, 13).trimEnd()}…` : series.title,
+        // Trục X chỉ đủ ~10 ký tự mỗi cột; tên đầy đủ nằm ở thư viện bộ truyện bên dưới.
+        label: series.title.length > 10 ? `${series.title.slice(0, 9).trimEnd()}…` : series.title,
         values: { inProduction: chapters.length - published, published },
       };
     })
@@ -1105,6 +1107,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         <Panel
           className='lg:col-span-7'
           title={t('producerStudioOverview.chaptersChart.title')}
+          count={chaptersChartPending ? undefined : chaptersBySeries.length}
           actions={
             <span className='flex items-center gap-3 text-xs text-studio-ink-muted'>
               <span className='inline-flex items-center gap-1.5'>

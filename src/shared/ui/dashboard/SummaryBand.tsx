@@ -127,7 +127,10 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                 <span
                   className={cn(
                     'mt-0.5 block text-2xl font-bold tabular-nums leading-tight',
-                    tinted && 'text-studio-ink dark:text-stone-50',
+                    tinted &&
+                      (item.muted
+                        ? 'text-studio-ink-subtle dark:text-stone-400'
+                        : 'text-studio-ink dark:text-stone-50'),
                   )}
                 >
                   {item.value}
@@ -141,7 +144,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
           const cellClass = cn(
             'flex items-start gap-3 px-5 py-4',
             tinted && ['rounded-xl border transition-colors', TINT_CELL[item.tone ?? 'default']],
-            item.muted && !isSelected && (tinted ? 'opacity-75' : 'opacity-60'),
+            item.muted && !isSelected && !tinted && 'opacity-60',
           );
           if (!interactive && item.onActivate) {
             return (
