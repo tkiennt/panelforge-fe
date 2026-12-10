@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Activity, AlertTriangle, Coins, DollarSign, Download, RefreshCw } from 'lucide-react';
-import { Odometer } from '@/shared/ui/dashboard/Odometer';
 import {
   adminService,
   type AiUsageReportItemDto,
@@ -186,13 +185,13 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
         items={[
           {
             label: t('admin.aiConfig.reports.statCalls'),
-            value: <Odometer value={fmt(sum('callCount'))} />,
+            value: fmt(sum('callCount')),
             hint: t('admin.aiConfig.reports.statCallsHint', { count: fmt(sum('succeededCount')) }),
             icon: <Activity className='size-5' />,
           },
           {
             label: t('admin.aiConfig.reports.statTokens'),
-            value: <Odometer value={fmt(sum('totalTokens'))} />,
+            value: fmt(sum('totalTokens')),
             icon: <Coins className='size-5' />,
           },
           {

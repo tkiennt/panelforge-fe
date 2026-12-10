@@ -15,7 +15,6 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { adminFocusRing, type AdminToastState } from './adminUiStyles';
 import { Button, Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
-import { Odometer } from '@/shared/ui/dashboard/Odometer';
 import { SkeletonBone } from '@/shared/ui/dashboard/Skeleton';
 import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
 
@@ -169,21 +168,6 @@ export interface AdminAnchorMetric {
   tone?: 'default' | 'warning' | 'danger';
 }
 
-// Lucian #426: a count rolls in, with any unit after a space ("600.000 ₫", "59,5 GB") kept static.
-// Anything else ("2 / 3", "—") renders as is: the odometer draws each non-digit as its own column.
-const ROLLABLE = /^(\$?\d[\d.,]*%?)(\s\S+)?$/;
-const renderMetric = (value: React.ReactNode): React.ReactNode => {
-  if (typeof value === 'number') return <Odometer value={value} />;
-  const match = typeof value === 'string' ? ROLLABLE.exec(value) : null;
-  if (!match) return value;
-  return (
-    <>
-      <Odometer value={match[1]} />
-      {match[2]}
-    </>
-  );
-};
-
 export const AdminAnchorStrip: React.FC<{
   title?: React.ReactNode;
   items: AdminAnchorMetric[];
@@ -220,9 +204,7 @@ export const AdminAnchorStrip: React.FC<{
           )}
           <div className='min-w-0'>
             <div className='text-xs text-[#d6c5b3]'>{item.label}</div>
-            <div className='mt-1 text-2xl font-bold tabular-nums text-white'>
-              {renderMetric(item.value)}
-            </div>
+            <div className='mt-1 text-2xl font-bold tabular-nums text-white'>{item.value}</div>
             {item.hint && <div className='mt-1 text-xs text-[#cbb8a4]'>{item.hint}</div>}
           </div>
         </div>

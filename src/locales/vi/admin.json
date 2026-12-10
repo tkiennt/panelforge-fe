@@ -322,7 +322,8 @@
       "retry": "Thử lại",
       "noResults": "Không có bản ghi phù hợp bộ lọc.",
       "empty": "Chưa có bản ghi nào.",
-      "unit": "bản ghi"
+      "unit": "bản ghi",
+      "today": "Hôm nay"
     },
     "detailModal": {
       "title": "Chi tiết bản ghi",

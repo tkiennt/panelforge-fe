@@ -6,7 +6,6 @@ import {
   type AiProviderCredentialDto,
 } from '@/services/admin.service';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
-import { Odometer } from '@/shared/ui/dashboard/Odometer';
 import { useTranslation } from '@/lib/i18n';
 import { SegTabs } from '@/shared/ui';
 import { AdminAnchorStrip, AdminButton, AdminPageHeader, AdminToast } from '../components/AdminUi';
@@ -54,17 +53,17 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
         items={[
           {
             label: 'Gemini',
-            value: <Odometer value={count('gemini')} />,
+            value: count('gemini'),
             icon: <KeyRound className='size-5' />,
           },
           {
             label: 'OpenAI',
-            value: <Odometer value={count('openai')} />,
+            value: count('openai'),
             icon: <KeyRound className='size-5' />,
           },
           {
             label: t('admin.aiConfig.summary.enabled'),
-            value: <Odometer value={providers.filter((p) => p.isEnabled).length} />,
+            value: providers.filter((p) => p.isEnabled).length,
             icon: <Power className='size-5' />,
           },
           {

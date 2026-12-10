@@ -16,7 +16,6 @@ import {
 } from './components/AdminUi';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
 import { SegTabs } from '@/shared/ui';
-import { Odometer } from '@/shared/ui/dashboard/Odometer';
 
 const isAdminRole = (role: string) =>
   ['admin', 'administrator'].includes((role || '').toLowerCase());
@@ -163,22 +162,22 @@ export const AdminUserManagementView: React.FC<{
         items={[
           {
             label: t('admin.users.summary.total'),
-            value: <Odometer value={stats?.totalUsers ?? total} />,
+            value: stats?.totalUsers ?? total,
             icon: <Users className='size-5' />,
           },
           {
             label: t('admin.users.summary.admins'),
-            value: <Odometer value={stats?.admins ?? 0} />,
+            value: stats?.admins ?? 0,
             icon: <ShieldCheck className='size-5' />,
           },
           {
             label: t('admin.users.summary.users'),
-            value: <Odometer value={stats?.registeredUsers ?? 0} />,
+            value: stats?.registeredUsers ?? 0,
             icon: <UserPlus className='size-5' />,
           },
           {
             label: t('admin.users.summary.studios'),
-            value: <Odometer value={stats?.totalWorkspaces ?? 0} />,
+            value: stats?.totalWorkspaces ?? 0,
             icon: <Building2 className='size-5' />,
           },
         ]}

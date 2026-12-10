@@ -322,7 +322,8 @@
       "retry": "Retry",
       "noResults": "No records match the filters.",
       "empty": "No records yet.",
-      "unit": "records"
+      "unit": "records",
+      "today": "Today"
     },
     "detailModal": {
       "title": "Record details",
