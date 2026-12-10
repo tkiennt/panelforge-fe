@@ -9,7 +9,6 @@ import {
 } from '@/services/admin.service';
 import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/payment.service';
 import { EmptyState, Modal } from '@/shared/ui';
-import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
 import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import {
   AdminAnchorStrip,
@@ -19,6 +18,7 @@ import {
   AdminPageHeader,
   AdminToast,
 } from './components/AdminUi';
+import { PlanShareChart, SalesInflowChart } from './components/SalesCharts';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const DAY = 86_400_000;
@@ -245,10 +245,6 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
   };
 
   const summary = ledger?.summary;
-  const linePoints = (summary?.dailySeries ?? []).map((b) => ({
-    periodStart: `${b.day}T00:00:00Z`,
-    value: b.topupsVnd + b.packagesVnd,
-  }));
 
   return (
     <div className='space-y-6'>
@@ -317,7 +313,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                       icon: <BookOpen className='size-5' />,
                     },
                     {
-                      label: 'Giao dịch duyệt',
+                      label: 'Giao dịch',
                       value: summary.paidTransactionsCount.toLocaleString('vi-VN'),
                       icon: <CheckCircle2 className='size-5' />,
                     },
@@ -325,19 +321,14 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 />
               )}
 
-              {linePoints.length > 0 && (
-                <AdminCard title='Tiền vào nền tảng theo ngày' description='VNĐ'>
-                  <StatLineChart
-                    data={linePoints}
-                    granularity='Day'
-                    locale='vi'
-                    valueLabel='Tiền vào'
-                    formatValue={formatVnd}
-                    ariaLabel='Tiền vào nền tảng theo ngày'
-                    height={200}
-                  />
-                </AdminCard>
-              )}
+              <div className='grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
+                <SalesInflowChart
+                  series={summary?.dailySeries ?? []}
+                  from={rangeParams().from}
+                  to={rangeParams().to}
+                />
+                <PlanShareChart sales={summary?.packageSales ?? []} />
+              </div>
 
               <AdminCard bodyClassName='p-0'>
                 <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
