@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, Download, RefreshCw, AlertCircle } from 'lucide-react';
+import { Search, Download, RefreshCw, AlertCircle, CalendarRange, FileText, ListChecks } from 'lucide-react';
 import {
   adminService,
   AuditLogDto,
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { formatActionLabel, formatEntityLabel, getActionTone } from '@/shared/utils/auditLogUtils';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminField,
@@ -245,9 +246,35 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
         }
       />
 
+      <AdminAnchorStrip
+        columns={3}
+        items={[
+          {
+            label: t('admin.auditLog.title'),
+            value: totalCount.toLocaleString(locale),
+            icon: <ListChecks className='size-5' />,
+          },
+          {
+            label: t('admin.auditLog.fields.entity'),
+            value: entityName ? formatEntityLabel(entityName, t) : t('admin.auditLog.entities.all'),
+            hint: `${displayedLogs.length.toLocaleString(locale)} / ${totalCount.toLocaleString(locale)}`,
+            icon: <FileText className='size-5' />,
+          },
+          {
+            label: t('admin.auditLog.fields.action'),
+            value: action ? formatActionLabel(action, t) : t('admin.auditLog.actions.all'),
+            hint:
+              fromDate || toDate
+                ? `${fromDate || '…'} → ${toDate || '…'}`
+                : `${t('admin.auditLog.table.page', { page, total: totalPages })}`,
+            icon: <CalendarRange className='size-5' />,
+          },
+        ]}
+      />
+
       <form
         onSubmit={handleApplyFilter}
-        className='bg-admin-card border border-admin-line rounded-2xl p-5 space-y-4'
+        className='bg-admin-card border border-admin-line rounded-2xl p-4 space-y-3'
         aria-label={t('admin.auditLog.filterAriaLabel')}
       >
         <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-4'>
