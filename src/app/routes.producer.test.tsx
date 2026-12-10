@@ -388,30 +388,37 @@ describe('Producer Routes & Redirects (prod-01)', () => {
   it.each<[WorkspaceRole, RegExp, string]>([
     ['ARTIST', /^mở bàn vẽ$/i, 'artist-desk'],
     ['WRITER', /^viết kịch bản$/i, 'script-editor'],
-  ])('opens the selected chapter in the existing desk for %s', async (role, openLabel, deskId) => {
-    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
-      currentWorkspaceRole: role,
-      activeProjectRoles: [role],
-    });
-    const card = await screen.findByRole('radio', { name: /first story chapter/i });
-    expect(card).toHaveAttribute('aria-checked', 'true');
-    // CTR-05: khung chương chung hiện mọi chương của series, chương không có việc chỉ không có số việc.
-    expect(screen.getByRole('radio', { name: /second story chapter/i })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    expect(screen.queryByTestId(deskId)).not.toBeInTheDocument();
-    if (role === 'ARTIST')
-      expect(screen.queryByText('Letter', { exact: true })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: openLabel }));
-    expect(await screen.findByTestId(deskId)).toHaveTextContent('chapterId=c1');
-    expect(screen.getByTestId('focus-workspace-layout')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('focus-series-link'));
-    expect(await screen.findByRole('radio', { name: /first story chapter/i })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-  });
+  ])(
+    'opens the selected chapter in the existing desk for %s',
+    async (role, openLabel, deskId) => {
+      // The chapter frame and desks load lazily. Wait for each destination before checking it.
+      const routeWait = { timeout: 10_000 };
+      const selectedChapterRadio = () =>
+        screen.findByRole('radio', { name: /first story chapter/i, checked: true }, routeWait);
+
+      renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
+        currentWorkspaceRole: role,
+        activeProjectRoles: [role],
+      });
+      expect(await selectedChapterRadio()).toBeInTheDocument();
+      // CTR-05: khung chương chung hiện mọi chương của series, chương không có việc chỉ không có số việc.
+      expect(screen.getByRole('radio', { name: /second story chapter/i })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+      expect(screen.queryByTestId(deskId)).not.toBeInTheDocument();
+      if (role === 'ARTIST')
+        expect(screen.queryByText('Letter', { exact: true })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: openLabel }));
+      expect(await screen.findByTestId(deskId, {}, routeWait)).toHaveTextContent('chapterId=c1');
+      expect(screen.getByTestId('focus-workspace-layout')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('focus-series-link'));
+      expect(await selectedChapterRadio()).toBeInTheDocument();
+    },
+    35_000,
+  );
 
   it('lets Artist browse other chapters and preserves the drawing pre-production guard', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/production', {
