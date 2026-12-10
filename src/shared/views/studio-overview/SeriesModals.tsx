@@ -162,7 +162,16 @@ const SeriesDirectionLayoutFields: React.FC<{
   onDirectionChange: (v: number) => void;
   readerLayout: ReaderLayout;
   onReaderLayoutChange: (v: ReaderLayout) => void;
-}> = ({ idPrefix, direction, onDirectionChange, readerLayout, onReaderLayoutChange }) => {
+  /** Series đã có chương: BE từ chối đổi hướng đọc. */
+  directionLocked?: boolean;
+}> = ({
+  idPrefix,
+  direction,
+  onDirectionChange,
+  readerLayout,
+  onReaderLayoutChange,
+  directionLocked = false,
+}) => {
   const { t } = useTranslation();
   return (
     <>
@@ -177,11 +186,18 @@ const SeriesDirectionLayoutFields: React.FC<{
           id={`${idPrefix}-direction`}
           value={direction}
           onChange={(e) => onDirectionChange(parseInt(e.target.value, 10))}
+          disabled={directionLocked}
+          aria-describedby={directionLocked ? `${idPrefix}-direction-locked` : undefined}
           className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
         >
           <option value={0}>{t('workspace.seriesModals.dirRtl')}</option>
           <option value={1}>{t('workspace.seriesModals.dirLtr')}</option>
         </select>
+        {directionLocked && (
+          <p id={`${idPrefix}-direction-locked`} className='mt-1 text-xs text-studio-ink-muted'>
+            {t('workspace.seriesModals.directionLockedHint')}
+          </p>
+        )}
       </div>
       <div>
         <label
@@ -505,6 +521,8 @@ export interface EditSeriesModalProps {
   onFormatChange: (v: string) => void;
   direction: number;
   onDirectionChange: (v: number) => void;
+  /** Series đã có chương thì không đổi hướng đọc. */
+  directionLocked?: boolean;
   readerLayout?: ReaderLayout;
   onReaderLayoutChange?: (v: ReaderLayout) => void;
   schedule: string;
@@ -589,6 +607,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onFormatChange,
   direction,
   onDirectionChange,
+  directionLocked = false,
   readerLayout = 'Paged',
   onReaderLayoutChange = () => {},
   schedule,
@@ -729,6 +748,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               idPrefix='edit-series'
               direction={direction}
               onDirectionChange={onDirectionChange}
+              directionLocked={directionLocked}
               readerLayout={readerLayout}
               onReaderLayoutChange={onReaderLayoutChange}
             />

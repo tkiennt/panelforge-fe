@@ -1007,7 +1007,8 @@
     "releaseLangsFixed": "Mọi Series phát hành tiếng Việt, tiếng Anh và tiếng Nhật.",
     "saveChangesBtn": "Lưu thay đổi",
     "coverTitleFor": "Chọn ảnh bìa cho “{title}”",
-    "sectionAiImage": "AI sinh ảnh"
+    "sectionAiImage": "AI sinh ảnh",
+    "directionLockedHint": "Series đã có chương nên không đổi được hướng đọc."
   },
   "overviewView": {
     "serverConnectError": "Không thể kết nối máy chủ.",
