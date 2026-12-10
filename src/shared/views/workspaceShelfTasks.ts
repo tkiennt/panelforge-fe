@@ -1,11 +1,14 @@
 import type { WorkspaceDto } from '@/types';
-import type { WorkspaceAssignmentDto } from '@/types/pipeline';
 
 /** Phần việc đủ để hiển thị một dòng "Việc của bạn" (lô Task Grid hoặc ô chờ duyệt, UIQ-11q). */
-export type TodayTaskItem = Pick<
-  WorkspaceAssignmentDto,
-  'id' | 'stageName' | 'seriesTitle' | 'chapterNumber' | 'scopeLabel' | 'dueDate'
-> & {
+export interface TodayTaskItem {
+  id: string;
+  stageName: string;
+  seriesTitle: string;
+  chapterNumber: number;
+  /** "Cả chương" | "Trang 2–4" */
+  scopeLabel?: string | null;
+  dueDate?: string | null;
   brief?: string | null;
   seriesId?: string;
   chapterId?: string;
@@ -16,7 +19,7 @@ export type TodayTaskItem = Pick<
   pageCount?: number;
   note?: string | null;
   isUrgent?: boolean;
-};
+}
 
 /** Một việc chưa xong của người dùng, kèm studio chứa nó (dải "Việc của bạn" ở /workspaces). */
 export interface TodayTask {

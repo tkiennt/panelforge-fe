@@ -130,18 +130,7 @@ describe('ArtworkPanel Component', () => {
         pageId='page-101'
         stageId='stage-thumbnail'
         artworks={multiArtworks}
-        submissions={[
-          {
-            id: 'sub-1',
-            assignmentId: 'a1',
-            chapterId: 'chap-1',
-            submittedByUserId: 'user-artist-1',
-            attemptNumber: 1,
-            status: 'Pending',
-            submittedAt: '2026-10-08T12:05:00Z',
-            artworkReferenceIds: ['art-2'],
-          },
-        ]}
+        submissions={[{ status: 'Pending', artworkReferenceIds: ['art-2'] }]}
         canUpload={false}
         onChanged={vi.fn()}
       />,

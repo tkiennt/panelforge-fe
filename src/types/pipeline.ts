@@ -71,80 +71,29 @@ export interface AssistantRosterItem {
   status: 'active' | 'in-progress' | 'queued';
 }
 
-// CF2: UC-05 Assignment & StageProgress Types
-
+/** Mức chia việc của một công đoạn: cả chương, theo trang, hoặc theo khung. */
 export type WorkflowEntityType = 'Chapter' | 'Page' | 'Panel';
 
-export type AssignmentPriority = 'Low' | 'Medium' | 'High' | 'Urgent' | number;
-
-export type AssignmentStatus =
-  | 'Assigned'
-  | 'InProgress'
-  | 'Submitted'
-  | 'UnderReview'
-  | 'Approved'
-  | 'ReworkRequired'
-  | 'Blocked'
-  | number;
-
-export interface AssignmentDto {
+/**
+ * Ô lưới đã ghép thông tin công đoạn và lô, dùng cho các màn duyệt.
+ * `pageId` null = việc cả chương.
+ */
+export interface ReviewTask {
   id: string;
   seriesId: string;
   chapterId: string;
-  entityType: WorkflowEntityType;
-  targetEntityId: string;
-  /** Trang chứa đối tượng (Page → chính trang, Panel → trang chứa khung tranh, Chapter → null). */
-  pageId?: string | null;
+  pageId: string | null;
   pipelineStageId: string;
-  stageName?: string;
-  stageOrder?: number;
-  assigneeUserId: string;
-  assignedRole: WorkspaceRole;
-  brief: string;
-  referenceNotes?: string | null;
-  dueDate?: string | null;
-  priority: AssignmentPriority;
-  status: AssignmentStatus;
-  dependsOnAssignmentId?: string | null;
-  dependsOnAssignmentIds?: string[];
-  startedAt?: string | null;
-  completedAt?: string | null;
-  lastFeedbackComment?: string | null;
-  createdAt: string;
-  updatedAt?: string | null;
-  /** "Cần kiểm tra ảnh hưởng": đầu vào bị mở lại; chặn nộp/duyệt tới khi Editor/Producer quyết giữ hay làm lại. */
-  impactReviewReason?: string | null;
-}
-
-/** Việc cá nhân xuyên chương: GET /api/workspaces/{workspaceId}/my-assignments */
-export interface WorkspaceAssignmentDto extends AssignmentDto {
-  seriesTitle: string;
-  chapterNumber: number;
-  chapterTitle?: string | null;
-  /** "Cả chương" | "Trang 2 · Cảnh 3, 4" | "Trang 2 · Khung 1 · Cảnh 3" */
-  scopeLabel?: string | null;
   stageName: string;
   stageOrder: number;
-  stageColorCode?: string | null;
+  assigneeUserId: string;
+  assignedRole: WorkspaceRole | string;
+  brief: string;
+  dueDate?: string | null;
+  status: StageTaskStatus;
+  /** Đầu vào bị mở lại: chặn nộp/duyệt tới khi Editor/Producer quyết giữ hay làm lại. */
+  impactReviewReason?: string | null;
 }
-
-export type StageProgressStatus =
-  'InProgress' | 'Submitted' | 'InReview' | 'ChangesRequested' | 'Approved' | number;
-
-export interface StageProgressDto {
-  id: string;
-  pageId: string;
-  panelId: string;
-  pipelineStageId: string;
-  status: StageProgressStatus;
-  submittedAt?: string | null;
-  submittedByUserId?: string | null;
-  updatedAt?: string | null;
-}
-
-// CF3: Submissions & Change Requests Types
-
-export type SubmissionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Superseded' | number;
 
 /** Bố cục một khung chụp lúc nộp (BR-01): lần nộp cũ không đổi khi khung bị xoá/đổi toạ độ sau đó. */
 export interface SubmissionPanelDto {
@@ -155,27 +104,22 @@ export interface SubmissionPanelDto {
   boundingBox: string;
 }
 
-export interface SubmissionDto {
+/** Lần nộp của một ô lưới, đã giải JSON bố cục khung và phiên bản canvas (BR-01). */
+export interface ReviewSubmission {
   id: string;
-  assignmentId: string;
-  chapterId: string;
+  taskId: string;
   submittedByUserId: string;
   attemptNumber: number;
-  status: SubmissionStatus;
+  status: StageTaskSubmissionStatus | string;
   submittedAt: string;
   decidedByUserId?: string | null;
   decidedAt?: string | null;
   decisionComment?: string | null;
-  /** Phiên bản artwork (AssetReference.id) đúng của lần nộp này; rỗng với việc không có artwork / lần nộp cũ. */
-  artworkReferenceIds?: string[];
-  /** Version của chương lúc nộp (revision script). */
-  chapterVersion?: number;
-  /** Bố cục khung lúc nộp; mảng rỗng với lần nộp có trước bản sửa BE và việc không có Panel. */
-  panelLayout?: SubmissionPanelDto[];
-  /** pageId → version canvas (event stream) lúc nộp; dùng dựng lại lớp chữ của việc Letter. Rỗng với lần nộp cũ. */
-  canvasVersions?: Record<string, number>;
-  /** Revision script mà lần nộp này dựa vào; rỗng với lần nộp cũ. */
-  scriptRevisionIds?: string[];
+  artworkReferenceIds: string[];
+  /** Bố cục khung lúc nộp; rỗng với ô không có khung. */
+  panelLayout: SubmissionPanelDto[];
+  /** pageId → version canvas lúc nộp; dùng dựng lại lớp chữ của công đoạn Letter. */
+  canvasVersions: Record<string, number>;
 }
 
 export type ChangeRequestStatus = 'Open' | 'Resolved' | 'Verified' | 'Rejected' | number;
@@ -979,6 +923,26 @@ export function parseStageTaskCanvasVersions(
   } catch {
     return {};
   }
+}
+
+export function toReviewSubmissions(
+  taskId: string,
+  raw: StageTaskSubmissionDto[],
+): ReviewSubmission[] {
+  return raw.map((s) => ({
+    id: s.id,
+    taskId,
+    submittedByUserId: s.submittedByUserId,
+    attemptNumber: s.attemptNumber,
+    status: s.status,
+    submittedAt: s.submittedAt,
+    decidedByUserId: s.decidedByUserId ?? null,
+    decidedAt: s.decidedAt ?? null,
+    decisionComment: s.decisionComment ?? null,
+    artworkReferenceIds: s.artworkReferenceIds ?? [],
+    panelLayout: parseStageTaskPanelLayout(s.panelLayoutJson),
+    canvasVersions: parseStageTaskCanvasVersions(s.canvasVersionsJson),
+  }));
 }
 
 // ─── Clean Cutover (Lát cắt 4) ───────────────────────────────────────────────

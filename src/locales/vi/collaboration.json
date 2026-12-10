@@ -173,8 +173,7 @@
     "attempt": "Lần {attempt}",
     "submittedAt": "Nộp {date}",
     "decidedAt": "Quyết định {date}",
-    "returnReason": "Lý do trả về:",
-    "scriptRevisions": "Revisions kịch bản:"
+    "returnReason": "Lý do trả về:"
   },
   "submitPreview": {
     "close": "Đóng",

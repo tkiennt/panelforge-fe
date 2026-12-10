@@ -635,8 +635,6 @@
     },
     "scope": {
       "wholeChapter": "Whole chapter",
-      "panel": "Panel",
-      "panelUnassignedPage": "Panel (unspecified page)",
       "draftPage": "Draft page",
       "pageNumber": "Page {number}",
       "pageRange": "Pages {ranges}"
@@ -645,9 +643,6 @@
     "stageFallback": "Stage",
     "untitledBrief": "Untitled",
     "inputOutdatedDefault": "Input from the previous stage has changed",
-    "blockedWaitingPrevStage": "Waiting for previous stage to complete",
-    "blockedMoreTasks": "and {count} more",
-    "blockedWaitingDetail": "Waiting for {stage} · {target}{more}",
     "chapterLabel": "Chapter {number}",
     "chapterLabelWithTitle": "Chapter {number}: {title}",
     "actions": {

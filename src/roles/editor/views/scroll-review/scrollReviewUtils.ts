@@ -1,15 +1,11 @@
 import type {
-  AssignmentDto,
   ChangeRequestDto,
   ChapterReviewStatsDto,
   StageTaskDto,
   StageTaskLotDto,
-  StageTaskSubmissionDto,
-  SubmissionDto,
   TaskGridDto,
   TaskGridReviewItemDto,
 } from '@/types';
-import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout } from '@/types/pipeline';
 import type { BibleEntryDto } from '@/services/bible.service';
 import type {
   ChapterDto,
@@ -585,58 +581,6 @@ export function pickDefaultTaskForPage(
   if (rework.length > 0) return rework[0];
 
   return [...candidates].sort(byOrderDesc)[0];
-}
-
-export function toSubmissionDtos(
-  chapterId: string,
-  taskId: string,
-  rawSubs: StageTaskSubmissionDto[],
-): SubmissionDto[] {
-  return rawSubs.map((s) => ({
-    id: s.id,
-    assignmentId: taskId,
-    chapterId,
-    submittedByUserId: s.submittedByUserId,
-    attemptNumber: s.attemptNumber,
-    status: s.status as SubmissionDto['status'],
-    submittedAt: s.submittedAt,
-    decidedByUserId: s.decidedByUserId ?? undefined,
-    decidedAt: s.decidedAt ?? undefined,
-    decisionComment: s.decisionComment ?? undefined,
-    artworkReferenceIds: s.artworkReferenceIds ?? [],
-    panelLayout: parseStageTaskPanelLayout(s.panelLayoutJson),
-    canvasVersions: parseStageTaskCanvasVersions(s.canvasVersionsJson),
-  }));
-}
-
-export function toSyntheticAssignment(
-  seriesId: string,
-  chapterId: string,
-  task: StageTaskDto,
-  stage: ScrollStageInfo | undefined,
-  lot: StageTaskLotDto | undefined,
-  pageLabel: string,
-): AssignmentDto {
-  return {
-    id: task.id,
-    seriesId,
-    chapterId,
-    entityType: task.pageId ? 'Page' : 'Chapter',
-    targetEntityId: task.pageId ?? chapterId,
-    pipelineStageId: task.pipelineStageId,
-    stageName: stage?.name ?? 'Stage',
-    stageOrder: stage?.stageOrder ?? 99,
-    assigneeUserId: task.assigneeUserId ?? lot?.assigneeUserId ?? '',
-    assignedRole: (lot?.assignedRole ||
-      stage?.allowedRole ||
-      'Artist') as AssignmentDto['assignedRole'],
-    brief: lot?.brief?.trim() || `${stage?.name ?? 'Stage'} · ${pageLabel}`,
-    dueDate: lot?.dueDate ?? null,
-    priority: 'Medium' as AssignmentDto['priority'],
-    status: task.status as AssignmentDto['status'],
-    impactReviewReason: task.isInputOutdated ? task.outdatedReason || null : null,
-    createdAt: task.startedAt ?? new Date().toISOString(),
-  };
 }
 
 export function filterChangeRequestsForTask(

@@ -2,14 +2,6 @@ import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 
 import {
-  AssignmentDto,
-  WorkspaceAssignmentDto,
-  StageProgressDto,
-  AssignmentStatus,
-  WorkflowEntityType,
-  AssignmentPriority,
-  SubmissionDto,
-  SubmissionStatus,
   ChangeRequestDto,
   ChangeRequestStatus,
   ChangeRequestItemRequest,
@@ -65,8 +57,6 @@ export {
 };
 
 export type {
-  AssignmentDto,
-  WorkspaceAssignmentDto,
   StageTaskStatus,
   StageTaskLotStatus,
   TaskGridStageDto,
@@ -97,12 +87,6 @@ export type {
   MyTaskLotDto,
   MyWorkStudioDto,
   TaskGridReviewItemDto,
-  StageProgressDto,
-  AssignmentStatus,
-  WorkflowEntityType,
-  AssignmentPriority,
-  SubmissionDto,
-  SubmissionStatus,
   ChangeRequestDto,
   ChangeRequestStatus,
   ChangeRequestItemRequest,
@@ -605,15 +589,11 @@ export const assignmentService = {
   },
 
   /** Nộp một hoặc nhiều ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/submit) */
-  submitStageTasks: async (
-    chapterId: string,
-    taskIds: string[],
-  ): Promise<StageTaskDto[]> => {
+  submitStageTasks: async (chapterId: string, taskIds: string[]): Promise<StageTaskDto[]> => {
     try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/task-grid/tasks/submit`,
-        { taskIds },
-      );
+      const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/tasks/submit`, {
+        taskIds,
+      });
       return response.data || [];
     } catch (error: any) {
       const err: any = new Error(

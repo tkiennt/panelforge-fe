@@ -635,8 +635,6 @@
     },
     "scope": {
       "wholeChapter": "Toàn chương",
-      "panel": "Khung tranh",
-      "panelUnassignedPage": "Khung tranh (chưa xác định trang)",
       "draftPage": "Trang bản thảo",
       "pageNumber": "Trang {number}",
       "pageRange": "Trang {ranges}"
@@ -645,9 +643,6 @@
     "stageFallback": "Công đoạn",
     "untitledBrief": "Không có tiêu đề",
     "inputOutdatedDefault": "Đầu vào từ công đoạn trước đã thay đổi",
-    "blockedWaitingPrevStage": "Chờ công đoạn trước hoàn tất",
-    "blockedMoreTasks": "và {count} việc khác",
-    "blockedWaitingDetail": "Chờ {stage} · {target}{more}",
     "chapterLabel": "Chương {number}",
     "chapterLabelWithTitle": "Chương {number}: {title}",
     "actions": {
