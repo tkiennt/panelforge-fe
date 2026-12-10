@@ -223,7 +223,7 @@ describe('ReaderWalletView', () => {
 
     const note = screen.getByText('PF ord-1');
     expect(note).not.toHaveClass('truncate');
-    expect(note).toHaveClass('break-all');
+    expect(note).toHaveClass('font-mono');
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' });
   });
 
