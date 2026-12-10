@@ -282,6 +282,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
 
       <SegTabs
         aria-label='Chế độ xem giao dịch'
+        sliding
         value={activeTab}
         onChange={setTab}
         items={[

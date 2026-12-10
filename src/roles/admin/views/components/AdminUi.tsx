@@ -15,6 +15,9 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { adminFocusRing, type AdminToastState } from './adminUiStyles';
 import { Button, Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
+import { Odometer } from '@/shared/ui/dashboard/Odometer';
+import { SkeletonBone } from '@/shared/ui/dashboard/Skeleton';
+import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
 
 const BUTTON_VARIANTS = {
   primary:
@@ -166,6 +169,21 @@ export interface AdminAnchorMetric {
   tone?: 'default' | 'warning' | 'danger';
 }
 
+// Lucian #426: a count rolls in, with any unit after a space ("600.000 ₫", "59,5 GB") kept static.
+// Anything else ("2 / 3", "—") renders as is: the odometer draws each non-digit as its own column.
+const ROLLABLE = /^(\$?\d[\d.,]*%?)(\s\S+)?$/;
+const renderMetric = (value: React.ReactNode): React.ReactNode => {
+  if (typeof value === 'number') return <Odometer value={value} />;
+  const match = typeof value === 'string' ? ROLLABLE.exec(value) : null;
+  if (!match) return value;
+  return (
+    <>
+      <Odometer value={match[1]} />
+      {match[2]}
+    </>
+  );
+};
+
 export const AdminAnchorStrip: React.FC<{
   title?: React.ReactNode;
   items: AdminAnchorMetric[];
@@ -202,8 +220,10 @@ export const AdminAnchorStrip: React.FC<{
           )}
           <div className='min-w-0'>
             <div className='text-xs text-[#d6c5b3]'>{item.label}</div>
-            <div className='mt-1 text-2xl font-bold tabular-nums text-white'>{item.value}</div>
-            {item.hint && <div className='mt-1 text-[11px] text-[#cbb8a4]'>{item.hint}</div>}
+            <div className='mt-1 text-2xl font-bold tabular-nums text-white'>
+              {renderMetric(item.value)}
+            </div>
+            {item.hint && <div className='mt-1 text-xs text-[#cbb8a4]'>{item.hint}</div>}
           </div>
         </div>
       ))}
@@ -269,6 +289,13 @@ export const AdminBadge: React.FC<{
 );
 
 /** Table body row for loading / empty / filtered-empty / error states. */
+const SKELETON_ROWS = [
+  ['w-40', 'w-24', 'w-16', 'w-28'],
+  ['w-32', 'w-20', 'w-24', 'w-16'],
+  ['w-44', 'w-28', 'w-14', 'w-24'],
+  ['w-36', 'w-16', 'w-20', 'w-20'],
+];
+
 export const AdminTableState: React.FC<{
   colSpan: number;
   kind: 'loading' | 'empty' | 'no-results' | 'error';
@@ -276,21 +303,51 @@ export const AdminTableState: React.FC<{
   hint?: string;
   action?: React.ReactNode;
 }> = ({ colSpan, kind, message, hint, action }) => {
-  const Icon = kind === 'error' ? AlertCircle : kind === 'no-results' ? SearchX : Inbox;
+  if (kind === 'loading') {
+    // Lucian #439: bones hold the table's shape instead of a spinner; the message stays for screen readers.
+    return (
+      <>
+        {SKELETON_ROWS.map((widths, row) => (
+          <tr key={row} aria-hidden={row > 0 || undefined}>
+            <td colSpan={colSpan} className='px-4 py-3.5'>
+              {row === 0 && (
+                <span role='status' className='sr-only'>
+                  {message}
+                </span>
+              )}
+              <div className='flex items-center gap-4' aria-hidden='true'>
+                <SkeletonBone className='size-8 shrink-0 rounded-full' />
+                {widths.map((w, i) => (
+                  <SkeletonBone key={i} className={cn('h-3 rounded-full', w)} />
+                ))}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </>
+    );
+  }
+  if (kind === 'empty') {
+    return (
+      <tr>
+        <td colSpan={colSpan} className='px-4 py-6'>
+          <DashboardEmptyState title={message} description={hint} testId='admin-table-empty' />
+          {action && <div className='-mt-2 mb-2 flex justify-center'>{action}</div>}
+        </td>
+      </tr>
+    );
+  }
+  const Icon = kind === 'error' ? AlertCircle : SearchX;
   return (
     <tr>
       <td colSpan={colSpan} className='py-12 px-4 text-center'>
-        {kind === 'loading' ? (
-          <Spinner size='lg' className='mx-auto mb-2 text-admin-accent' />
-        ) : (
-          <Icon
-            className={cn(
-              'w-6 h-6 mx-auto mb-2',
-              kind === 'error' ? 'text-red-600' : 'text-admin-muted',
-            )}
-            aria-hidden
-          />
-        )}
+        <Icon
+          className={cn(
+            'w-6 h-6 mx-auto mb-2',
+            kind === 'error' ? 'text-red-600' : 'text-admin-muted',
+          )}
+          aria-hidden
+        />
         <div
           className={cn(
             'text-sm font-semibold',

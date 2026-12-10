@@ -151,6 +151,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
 
       <SegTabs
         aria-label={t('admin.resources.tabsAria')}
+        sliding
         value={view}
         onChange={(next) => setParam('view', next === 'allocation' ? null : next)}
         items={VIEWS.map((v) => ({

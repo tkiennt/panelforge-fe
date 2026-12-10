@@ -2,7 +2,7 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { ProgressBar } from '@/shared/ui';
+import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
 import { AdminBadge } from '../../components/AdminUi';
 import { formatAmount, useLocale } from './resourceFormat';
 import {
@@ -31,27 +31,37 @@ export const UsageBar: React.FC<{
             {formatAmount(type, meter.used, locale)}
           </span>{' '}
           <span className='text-admin-muted'>
-            / {meter.isUnlimited ? t('admin.resources.unlimited') : formatAmount(type, meter.quota, locale)}
+            /{' '}
+            {meter.isUnlimited
+              ? t('admin.resources.unlimited')
+              : formatAmount(type, meter.quota, locale)}
           </span>
         </div>
         {!meter.isUnlimited && (
           <span
-            className={cn(
-              'shrink-0 font-medium',
-              pct >= 100 ? 'text-red-700' : 'text-admin-muted',
-            )}
+            className={cn('shrink-0 font-medium', pct >= 100 ? 'text-red-700' : 'text-admin-muted')}
           >
             {pct.toLocaleString(locale, { maximumFractionDigits: 1 })}%
           </span>
         )}
       </div>
       {!meter.isUnlimited && (
-        <ProgressBar
-          value={Math.round(pct)}
+        <BulletBar
+          segments={[
+            {
+              value: Math.min(pct, 100),
+              className:
+                tone === 'danger'
+                  ? 'bg-rose-500'
+                  : tone === 'warning'
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500',
+            },
+          ]}
+          target={warningPercent}
           max={100}
-          tone={tone}
           label={label}
-          className='mt-1.5 w-full h-1.5 bg-admin-hover'
+          className='mt-2.5 w-full'
         />
       )}
     </div>
