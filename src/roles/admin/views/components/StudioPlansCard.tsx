@@ -1,6 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, Building2, HardDrive, Layers, Package, Pencil, Plus, ShoppingBag, Star } from 'lucide-react';
+import {
+  Bot,
+  Building2,
+  HardDrive,
+  Layers,
+  Package,
+  Pencil,
+  Plus,
+  ShoppingBag,
+  Star,
+} from 'lucide-react';
 import {
   adminService,
   type AdminStudioPlanDto,
@@ -166,118 +176,116 @@ export const StudioPlansCard: React.FC<{
         }
       >
         {isLoading ? (
-            <div className='py-8 text-center text-sm text-admin-muted'>
-              {t('admin.studioPlans.loading')}
-            </div>
-          ) : isError ? (
-            <div className='py-8 text-center text-sm text-red-700'>
-              {(error as Error).message}
-            </div>
-          ) : rows.length === 0 ? (
-            <div className='rounded-xl border border-dashed border-admin-line bg-admin-field/50 py-10 text-center'>
-              <p className='text-sm font-medium text-admin-ink-strong'>
-                {t(`admin.studioPlans.${key}.empty`)}
-              </p>
-              <p className='mt-1 text-xs text-admin-muted'>
-                {t(`admin.studioPlans.${key}.emptyHint`)}
-              </p>
-            </div>
-          ) : (
-            <ul
-              className={cn(
-                'grid items-stretch gap-5',
-                rows.length === 1 ? 'max-w-sm' : 'sm:grid-cols-2',
-                rows.length >= 3 && 'lg:grid-cols-3',
-              )}
-            >
-              {rows.map((plan) => (
-                <li
-                  key={plan.id}
-                  className={cn(
-                    'relative flex flex-col rounded-2xl border bg-admin-card p-6 transition-shadow',
-                    plan.isHighlighted
-                      ? 'border-admin-accent ring-1 ring-admin-accent shadow-soft-sm'
-                      : 'border-admin-line',
-                    !plan.isActive && 'opacity-70',
-                  )}
-                >
-                  <div className='flex items-start justify-between gap-2'>
-                    <h4 className='font-serif text-2xl font-bold text-admin-ink-strong'>
-                      {plan.name}
-                    </h4>
-                    <div className='flex flex-wrap items-center justify-end gap-1.5 shrink-0'>
-                      {plan.isHighlighted && (
-                        <AdminBadge tone='accent'>
-                          <Star className='w-3 h-3 fill-current' aria-hidden />
-                          {t('admin.studioPlans.highlighted')}
-                        </AdminBadge>
-                      )}
-                      <AdminBadge tone={plan.isActive ? 'success' : 'neutral'}>
-                        {t(plan.isActive ? 'admin.studioPlans.active' : 'admin.studioPlans.hidden')}
+          <div className='py-8 text-center text-sm text-admin-muted'>
+            {t('admin.studioPlans.loading')}
+          </div>
+        ) : isError ? (
+          <div className='py-8 text-center text-sm text-red-700'>{(error as Error).message}</div>
+        ) : rows.length === 0 ? (
+          <div className='rounded-xl border border-dashed border-admin-line bg-admin-field/50 py-10 text-center'>
+            <p className='text-sm font-medium text-admin-ink-strong'>
+              {t(`admin.studioPlans.${key}.empty`)}
+            </p>
+            <p className='mt-1 text-xs text-admin-muted'>
+              {t(`admin.studioPlans.${key}.emptyHint`)}
+            </p>
+          </div>
+        ) : (
+          <ul
+            className={cn(
+              'grid items-stretch gap-5',
+              rows.length === 1 ? 'max-w-sm' : 'sm:grid-cols-2',
+              rows.length >= 3 && 'lg:grid-cols-3',
+            )}
+          >
+            {rows.map((plan) => (
+              <li
+                key={plan.id}
+                className={cn(
+                  'relative flex flex-col rounded-2xl border bg-admin-card p-6 transition-shadow',
+                  plan.isHighlighted
+                    ? 'border-admin-accent ring-1 ring-admin-accent shadow-soft-sm'
+                    : 'border-admin-line',
+                  !plan.isActive && 'opacity-70',
+                )}
+              >
+                <div className='flex items-start justify-between gap-2'>
+                  <h4 className='font-serif text-2xl font-bold text-admin-ink-strong'>
+                    {plan.name}
+                  </h4>
+                  <div className='flex flex-wrap items-center justify-end gap-1.5 shrink-0'>
+                    {plan.isHighlighted && (
+                      <AdminBadge tone='accent'>
+                        <Star className='w-3 h-3 fill-current' aria-hidden />
+                        {t('admin.studioPlans.highlighted')}
                       </AdminBadge>
-                    </div>
+                    )}
+                    <AdminBadge tone={plan.isActive ? 'success' : 'neutral'}>
+                      {t(plan.isActive ? 'admin.studioPlans.active' : 'admin.studioPlans.hidden')}
+                    </AdminBadge>
                   </div>
+                </div>
 
-                  <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-admin-accent-text'>
-                    {plan.priceVnd === 0 ? t('admin.studioPlans.free') : money.format(plan.priceVnd)}
-                  </p>
-                  <p className='mt-1 text-xs text-admin-muted tabular-nums'>
-                    <span>{count.format(plan.purchaseCount)}</span>{' '}
-                    {t('admin.studioPlans.colSold').toLowerCase()}
-                  </p>
+                <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-admin-accent-text'>
+                  {plan.priceVnd === 0 ? t('admin.studioPlans.free') : money.format(plan.priceVnd)}
+                </p>
+                <p className='mt-1 text-xs text-admin-muted tabular-nums'>
+                  <span>{count.format(plan.purchaseCount)}</span>{' '}
+                  {t('admin.studioPlans.colSold').toLowerCase()}
+                </p>
 
-                  {plan.description && (
-                    <p className='mt-3 text-sm leading-relaxed text-admin-muted'>
-                      {plan.description}
-                    </p>
+                {plan.description && (
+                  <p className='mt-3 text-sm leading-relaxed text-admin-muted'>
+                    {plan.description}
+                  </p>
+                )}
+
+                <ul className='mt-5 space-y-2.5 border-t border-admin-line/80 pt-4 text-sm text-admin-ink'>
+                  {plan.maxStudios != null && (
+                    <li className='flex items-center gap-3'>
+                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
+                        <Building2 className='w-4 h-4' aria-hidden='true' />
+                      </span>
+                      <span className='font-medium text-admin-ink-strong'>
+                        {t('admin.studioPlans.studios', { count: plan.maxStudios })}
+                      </span>
+                    </li>
                   )}
+                  {plan.storageBytes > 0 && (
+                    <li className='flex items-center gap-3'>
+                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-admin-subtle text-admin-ink'>
+                        <HardDrive className='w-4 h-4' aria-hidden='true' />
+                      </span>
+                      <span>{formatBytes(plan.storageBytes, lang)}</span>
+                    </li>
+                  )}
+                  {plan.aiTokens > 0 && (
+                    <li className='flex items-center gap-3'>
+                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700'>
+                        <Bot className='w-4 h-4' aria-hidden='true' />
+                      </span>
+                      <span>
+                        {t('admin.studioPlans.tokens', { amount: count.format(plan.aiTokens) })}
+                      </span>
+                    </li>
+                  )}
+                </ul>
 
-                  <ul className='mt-5 space-y-2.5 border-t border-admin-line/80 pt-4 text-sm text-admin-ink'>
-                    {plan.maxStudios != null && (
-                      <li className='flex items-center gap-3'>
-                        <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
-                          <Building2 className='w-4 h-4' aria-hidden='true' />
-                        </span>
-                        <span className='font-medium text-admin-ink-strong'>
-                          {t('admin.studioPlans.studios', { count: plan.maxStudios })}
-                        </span>
-                      </li>
-                    )}
-                    {plan.storageBytes > 0 && (
-                      <li className='flex items-center gap-3'>
-                        <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-admin-subtle text-admin-ink'>
-                          <HardDrive className='w-4 h-4' aria-hidden='true' />
-                        </span>
-                        <span>{formatBytes(plan.storageBytes, lang)}</span>
-                      </li>
-                    )}
-                    {plan.aiTokens > 0 && (
-                      <li className='flex items-center gap-3'>
-                        <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700'>
-                          <Bot className='w-4 h-4' aria-hidden='true' />
-                        </span>
-                        <span>
-                          {t('admin.studioPlans.tokens', { amount: count.format(plan.aiTokens) })}
-                        </span>
-                      </li>
-                    )}
-                  </ul>
-
-                  <div className='mt-auto pt-6'>
-                    <AdminButton
-                      size='sm'
-                      variant={plan.isHighlighted ? 'primary' : 'secondary'}
-                      className='w-full'
-                      icon={<Pencil className='w-3.5 h-3.5' />}
-                      onClick={() => open(plan, plan.kind)}
-                    >
-                      {t('admin.studioPlans.edit')}
-                    </AdminButton>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                <div className='mt-auto pt-6'>
+                  <AdminButton
+                    size='sm'
+                    variant={plan.isHighlighted ? 'primary' : 'secondary'}
+                    className='w-full'
+                    icon={<Pencil className='w-3.5 h-3.5' />}
+                    onClick={() => open(plan, plan.kind)}
+                  >
+                    {t('admin.studioPlans.edit')}
+                  </AdminButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </AdminCard>
     );
   };
@@ -333,7 +341,9 @@ export const StudioPlansCard: React.FC<{
                         selected
                           ? 'border-admin-accent bg-admin-accent-soft text-admin-ink-strong font-medium'
                           : 'border-admin-line bg-admin-field text-admin-ink',
-                        editing.plan ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer hover:bg-admin-hover',
+                        editing.plan
+                          ? 'opacity-75 cursor-not-allowed'
+                          : 'cursor-pointer hover:bg-admin-hover',
                       )}
                     >
                       <input
@@ -385,7 +395,7 @@ export const StudioPlansCard: React.FC<{
                 value={draft.description}
                 maxLength={descMax}
                 onChange={(e) => set('description', e.target.value)}
-                className={`${adminFieldClass} py-2`}
+                className={cn(adminFieldClass, 'py-2')}
               />
             </AdminField>
             <AdminField

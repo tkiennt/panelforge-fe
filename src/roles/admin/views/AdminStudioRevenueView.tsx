@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { BookOpen, Coins, Download, Layers } from 'lucide-react';
 import { adminService, type AdminStudioRevenueResponseDto } from '@/services/admin.service';
 import { EmptyState } from '@/shared/ui';
@@ -138,7 +139,7 @@ export const AdminStudioRevenueView: React.FC = () => {
             type='month'
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className={`${adminFieldClass} w-auto tabular-nums`}
+            className={cn(adminFieldClass, 'w-auto tabular-nums')}
           />
         </label>
         <div className='w-64'>

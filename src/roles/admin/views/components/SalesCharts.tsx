@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 import {
   CartesianGrid,
+  Cell,
   Legend,
   Line,
   LineChart,
+  Pie,
+  PieChart,
   ReferenceArea,
   ResponsiveContainer,
   Tooltip,
@@ -59,16 +63,11 @@ function planShare(summary: WorkspacePaymentSummaryDto | null, month: number | n
   return [...plans].map(([plan, v]) => ({ plan, ...v })).sort((a, b) => b.orders - a.orders);
 }
 
-/** Biểu đồ Kinh doanh theo tháng: tải riêng cả năm, không phụ thuộc bộ lọc của sổ giao dịch. */
-export const SalesCharts: React.FC = () => {
-  const thisYear = new Date().getFullYear();
-  const [year, setYear] = useState(thisYear);
-  const [month, setMonth] = useState<number | null>(null);
+function useYearSummary(year: number) {
   const [summary, setSummary] = useState<WorkspacePaymentSummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -90,22 +89,29 @@ export const SalesCharts: React.FC = () => {
       alive = false;
     };
   }, [year, reload]);
+  return { summary, loading, error, retry: () => setReload((n) => n + 1) };
+}
 
-  const points = byMonth(summary);
-  const plans = planShare(summary, month);
-  const totalOrders = plans.reduce((n, r) => n + r.orders, 0);
+const PeriodFilter: React.FC<{
+  idPrefix: string;
+  year: number;
+  month: number | null;
+  onYear: (y: number) => void;
+  onMonth: (m: number | null) => void;
+}> = ({ idPrefix, year, month, onYear, onMonth }) => {
+  const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => thisYear - i);
-
-  const filters = (
+  const field = cn(adminFieldClass, 'w-auto min-w-[7.5rem] pr-8');
+  return (
     <div className='flex items-center gap-2'>
-      <label className='sr-only' htmlFor='sales-chart-month'>
+      <label className='sr-only' htmlFor={`${idPrefix}-month`}>
         Tháng
       </label>
       <select
-        id='sales-chart-month'
+        id={`${idPrefix}-month`}
         value={month ?? ''}
-        onChange={(e) => setMonth(e.target.value ? Number(e.target.value) : null)}
-        className={`${adminFieldClass} w-auto`}
+        onChange={(e) => onMonth(e.target.value ? Number(e.target.value) : null)}
+        className={field}
       >
         <option value=''>Cả năm</option>
         {MONTHS.map((m) => (
@@ -114,14 +120,14 @@ export const SalesCharts: React.FC = () => {
           </option>
         ))}
       </select>
-      <label className='sr-only' htmlFor='sales-chart-year'>
+      <label className='sr-only' htmlFor={`${idPrefix}-year`}>
         Năm
       </label>
       <select
-        id='sales-chart-year'
+        id={`${idPrefix}-year`}
         value={year}
-        onChange={(e) => setYear(Number(e.target.value))}
-        className={`${adminFieldClass} w-auto tabular-nums`}
+        onChange={(e) => onYear(Number(e.target.value))}
+        className={`${field} min-w-[6.5rem] tabular-nums`}
       >
         {years.map((y) => (
           <option key={y} value={y}>
@@ -131,21 +137,47 @@ export const SalesCharts: React.FC = () => {
       </select>
     </div>
   );
+};
 
-  if (error) {
-    return (
-      <AdminCard title='Tiền vào theo tháng' actions={filters}>
-        <DashboardErrorState description={error} onRetry={() => setReload((n) => n + 1)} />
-      </AdminCard>
-    );
-  }
+/** Nạp Ví và Mua gói theo tháng của một năm; chọn tháng sẽ tô nền tháng đó. */
+export const SalesInflowCard: React.FC<{ className?: string }> = ({ className }) => {
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState<number | null>(null);
+  const { summary, loading, error, retry } = useYearSummary(year);
+  const points = byMonth(summary);
+  const picked = month ? points[month - 1] : null;
+  const total = picked
+    ? picked.topupsVnd + picked.packagesVnd
+    : points.reduce((n, p) => n + p.topupsVnd + p.packagesVnd, 0);
 
   return (
-    <div className='grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-      <AdminCard title={`Tiền vào theo tháng · ${year}`} actions={filters}>
-        {loading ? (
-          <SkeletonBone className='h-60 w-full rounded-lg' />
-        ) : (
+    <AdminCard
+      title='Nạp Ví và Mua gói'
+      className={className}
+      actions={
+        <PeriodFilter
+          idPrefix='inflow'
+          year={year}
+          month={month}
+          onYear={setYear}
+          onMonth={setMonth}
+        />
+      }
+    >
+      {error ? (
+        <DashboardErrorState description={error} onRetry={retry} />
+      ) : loading ? (
+        <SkeletonBone className='h-60 w-full rounded-lg' />
+      ) : (
+        <>
+          <div className='mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1'>
+            <span className='text-2xl font-bold tabular-nums text-admin-ink-strong'>
+              {vnd(total)}
+            </span>
+            <span className='text-xs text-admin-muted'>
+              {month ? `Tháng ${month}/${year}` : `Năm ${year}`}
+            </span>
+          </div>
           <div
             role='img'
             aria-label={`Nạp Ví và mua gói theo tháng năm ${year}`}
@@ -208,49 +240,181 @@ export const SalesCharts: React.FC = () => {
               </LineChart>
             </ResponsiveContainer>
           </div>
-        )}
-      </AdminCard>
+        </>
+      )}
+    </AdminCard>
+  );
+};
 
-      <AdminCard title={`Tỉ lệ mua theo gói · ${month ? `T${month}/${year}` : year}`}>
-        {loading ? (
-          <SkeletonBone className='h-24 w-full rounded-lg' />
-        ) : totalOrders === 0 ? (
-          <p className='text-sm text-admin-muted'>Chưa có lượt mua gói.</p>
-        ) : (
+const PLAN_HEX = ['#F97316', '#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#F43F5E'];
+
+/** Doanh thu theo gói từng tháng, mỗi gói một đường. */
+function planMonthly(summary: WorkspacePaymentSummaryDto | null, plans: string[]) {
+  const rows = MONTHS.map((month) => {
+    const row: Record<string, number> = { month };
+    for (const p of plans) row[p] = 0;
+    return row;
+  });
+  for (const s of summary?.packageSales ?? []) {
+    if (s.status !== 'Approved' || s.type !== 'StudioPackage') continue;
+    const key = s.plan || 'Không tên';
+    const row = rows[Number(s.day.slice(5, 7)) - 1];
+    if (row && key in row) row[key] += s.revenueVnd;
+  }
+  return rows;
+}
+
+/** Doanh thu gói: tròn cho tỉ lệ lượt mua, đường cho doanh thu từng gói theo tháng. */
+export const PlanShareCard: React.FC = () => {
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState<number | null>(null);
+  const { summary, loading, error, retry } = useYearSummary(year);
+  const plans = planShare(summary, month);
+  const yearPlans = planShare(summary, null).map((p) => p.plan);
+  const colorOf = (plan: string) =>
+    PLAN_HEX[Math.max(0, yearPlans.indexOf(plan)) % PLAN_HEX.length];
+  const totalOrders = plans.reduce((n, r) => n + r.orders, 0);
+  const totalRevenue = plans.reduce((n, r) => n + r.revenue, 0);
+  const lines = planMonthly(summary, yearPlans);
+  const period = month ? `tháng ${month}/${year}` : `năm ${year}`;
+
+  return (
+    <AdminCard
+      title='Doanh thu gói Studio'
+      actions={
+        <PeriodFilter
+          idPrefix='plan-share'
+          year={year}
+          month={month}
+          onYear={setYear}
+          onMonth={setMonth}
+        />
+      }
+    >
+      {error ? (
+        <DashboardErrorState description={error} onRetry={retry} />
+      ) : loading ? (
+        <SkeletonBone className='h-64 w-full rounded-lg' />
+      ) : yearPlans.length === 0 ? (
+        <p className='text-sm text-admin-muted'>Chưa có lượt mua gói trong năm {year}.</p>
+      ) : (
+        <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]'>
           <div data-testid='admin-plan-share'>
-            <div className='flex h-3 w-full overflow-hidden rounded-full bg-admin-subtle'>
-              {plans.map((r, i) => (
-                <span
-                  key={r.plan}
-                  className={PLAN_COLORS[i % PLAN_COLORS.length]}
-                  style={{ width: `${(r.orders / totalOrders) * 100}%` }}
-                  title={`${r.plan}: ${r.orders} lượt`}
-                />
-              ))}
+            <div className='flex flex-wrap items-baseline gap-x-4 text-sm'>
+              <span>
+                <b className='text-2xl tabular-nums text-admin-ink-strong'>{totalOrders}</b>{' '}
+                <span className='text-admin-muted'>lượt mua · {period}</span>
+              </span>
+              <span className='tabular-nums text-admin-muted'>{vnd(totalRevenue)}</span>
             </div>
-            <ul className='mt-4 divide-y divide-admin-line text-sm'>
-              {plans.map((r, i) => (
-                <li key={r.plan} className='flex items-center gap-3 py-2'>
-                  <span
-                    aria-hidden
-                    className={`size-2.5 shrink-0 rounded-full ${PLAN_COLORS[i % PLAN_COLORS.length]}`}
-                  />
-                  <span className='min-w-0 flex-1 truncate font-medium text-admin-ink-strong'>
-                    {r.plan}
-                  </span>
-                  <span className='tabular-nums text-admin-muted'>{r.orders} lượt</span>
-                  <span className='w-12 text-right font-semibold tabular-nums text-admin-ink-strong'>
-                    {Math.round((r.orders / totalOrders) * 100)}%
-                  </span>
-                  <span className='hidden w-28 text-right tabular-nums text-admin-muted sm:block'>
-                    {vnd(r.revenue)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {totalOrders === 0 ? (
+              <p className='mt-6 text-sm text-admin-muted'>Không có lượt mua trong {period}.</p>
+            ) : (
+              <>
+                <div role='img' aria-label={`Tỉ lệ lượt mua theo gói, ${period}`} className='h-48'>
+                  <ResponsiveContainer width='100%' height='100%'>
+                    <PieChart>
+                      <Pie
+                        data={plans}
+                        dataKey='orders'
+                        nameKey='plan'
+                        innerRadius='55%'
+                        outerRadius='90%'
+                        paddingAngle={2}
+                        stroke='none'
+                        isAnimationActive={false}
+                      >
+                        {plans.map((r) => (
+                          <Cell key={r.plan} fill={colorOf(r.plan)} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        isAnimationActive={false}
+                        formatter={(v, name) => [`${String(v)} lượt`, String(name)]}
+                        contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className='divide-y divide-admin-line text-sm'>
+                  {plans.map((r) => (
+                    <li key={r.plan} className='flex items-center gap-3 py-2'>
+                      <span
+                        aria-hidden
+                        className='size-2.5 shrink-0 rounded-full'
+                        style={{ background: colorOf(r.plan) }}
+                      />
+                      <span className='min-w-0 flex-1 truncate font-medium text-admin-ink-strong'>
+                        {r.plan}
+                      </span>
+                      <span className='tabular-nums text-admin-muted'>{r.orders} lượt</span>
+                      <span className='w-12 text-right font-semibold tabular-nums text-admin-ink-strong'>
+                        {Math.round((r.orders / totalOrders) * 100)}%
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
-        )}
-      </AdminCard>
-    </div>
+
+          <div
+            role='img'
+            aria-label={`Doanh thu từng gói theo tháng năm ${year}`}
+            className='h-72 min-w-0'
+          >
+            <ResponsiveContainer width='100%' height='100%'>
+              <LineChart data={lines} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+                <CartesianGrid stroke='var(--studio-line-soft)' vertical={false} />
+                {month !== null && (
+                  <ReferenceArea
+                    x1={month}
+                    x2={month}
+                    fill='#FFEDD5'
+                    fillOpacity={0.7}
+                    ifOverflow='extendDomain'
+                  />
+                )}
+                <XAxis
+                  dataKey='month'
+                  tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
+                  tickFormatter={(m: number) => `T${m}`}
+                  axisLine={{ stroke: 'var(--studio-line)' }}
+                  tickLine={false}
+                  interval={0}
+                />
+                <YAxis
+                  tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
+                  tickFormatter={compactVnd}
+                  axisLine={false}
+                  tickLine={false}
+                  width={56}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  isAnimationActive={false}
+                  labelFormatter={(m) => `Tháng ${String(m)}/${year}`}
+                  formatter={(v) => vnd(Number(v))}
+                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                />
+                <Legend iconType='plainline' wrapperStyle={{ fontSize: 12 }} />
+                {yearPlans.map((plan) => (
+                  <Line
+                    key={plan}
+                    type='monotone'
+                    dataKey={plan}
+                    name={plan}
+                    stroke={colorOf(plan)}
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: colorOf(plan) }}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+    </AdminCard>
   );
 };
