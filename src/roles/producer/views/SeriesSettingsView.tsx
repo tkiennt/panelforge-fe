@@ -1,27 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Sliders,
-  Share2,
-  Layers,
-  AlertCircle,
-  ArrowRight,
-  RotateCw,
-  Globe,
-  HardDrive,
-} from 'lucide-react';
+import { Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw, Globe } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Badge, EmptyState, Alert, ProgressBar, Spinner, ConfirmDialog } from '@/shared/ui';
+import { Badge, EmptyState, Alert, Spinner, ConfirmDialog } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
-import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
-import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 import { getLanguageToken } from '../lib/langTokens';
 import { useContentLanguages } from '@/services/language.service';
 import { SeriesPipelineModal } from '../modals/SeriesPipelineModal';
@@ -81,19 +70,6 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     queryKey: ['series', seriesId, 'pipeline-stages'],
     queryFn: () => pipelineService.getPipelineStages(seriesId),
     enabled: Boolean(seriesId),
-  });
-
-  // 4. Fetch storage from pending adapter, fallback to workspace usage
-  const { data: storageData } = useQuery({
-    queryKey: ['series', seriesId, 'storage'],
-    queryFn: () => revenuePendingAdapter.getSeriesStorage(seriesId),
-    enabled: Boolean(seriesId),
-  });
-
-  const { data: workspaceUsage } = useQuery({
-    queryKey: ['workspace', workspaceId, 'usage'],
-    queryFn: () => workspaceService.getWorkspaceUsage(workspaceId),
-    enabled: Boolean(workspaceId) && !storageData,
   });
 
   // Compute active chapters count (ChapterStatus: InProduction)
@@ -157,39 +133,10 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     });
   };
 
-  // Storage metrics (Item 1: null thì "—", nếu adapter không có thì lấy workspaceUsage)
-  const hasSeriesStorage = Boolean(
-    storageData && (storageData.usedGb != null || storageData.quotaGb != null),
-  );
-  const usedGb: number | null = hasSeriesStorage
-    ? (storageData?.usedGb ?? null)
-    : workspaceUsage?.storage?.used != null
-      ? Number((workspaceUsage.storage.used / (1024 * 1024 * 1024)).toFixed(1))
-      : null;
-  const quotaGb: number | null = hasSeriesStorage
-    ? (storageData?.quotaGb ?? null)
-    : workspaceUsage?.storage?.quota != null
-      ? Number((workspaceUsage.storage.quota / (1024 * 1024 * 1024)).toFixed(0))
-      : null;
-  const isStudioStorage = !hasSeriesStorage && workspaceUsage?.storage != null;
-
-  const isAlmostFull =
-    usedGb !== null && quotaGb !== null && quotaGb > 0 && usedGb / quotaGb >= 0.8;
-  const storageRatioPct =
-    usedGb !== null && quotaGb !== null && quotaGb > 0
-      ? Math.min(100, Math.round((usedGb / quotaGb) * 100))
-      : 0;
-
   const activePreviewChapter =
     sortedChapters.find((c) => c.id === selectedPreviewChapterId) || sortedChapters[0];
 
   const isLoading = isSeriesLoading || isPipelineLoading;
-
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (isLoading || hash !== `#${TRANSLATION_QUOTA_ANCHOR}`) return;
-    document.getElementById(TRANSLATION_QUOTA_ANCHOR)?.scrollIntoView({ block: 'start' });
-  }, [hash, isLoading]);
 
   return (
     <div
@@ -352,107 +299,60 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               </div>
             </Panel>
 
-            <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch'>
-              {/* Panel 2: Ngôn ngữ phát hành */}
-              <Panel
-                icon={Globe}
-                title={t('producer.seriesSettings.languagesTitle', 'Ngôn ngữ phát hành')}
-                note={t('producer.seriesSettings.languagesOriginalNote', {
-                  lang: languageName(originalLang),
-                })}
-                className='p-5 flex flex-col'
-              >
-                <div className='flex-1 flex flex-col justify-between gap-4'>
-                  <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
-                    {otherLanguages.map(({ code, nativeName }) => {
-                      const token = getLanguageToken(code);
-                      const isChecked = releaseLangs.includes(code);
+            {/* Panel 2: Ngôn ngữ phát hành */}
+            <Panel
+              icon={Globe}
+              title={t('producer.seriesSettings.languagesTitle', 'Ngôn ngữ phát hành')}
+              note={t('producer.seriesSettings.languagesOriginalNote', {
+                lang: languageName(originalLang),
+              })}
+              className='p-5 flex flex-col'
+            >
+              <div className='flex-1 flex flex-col justify-between gap-4'>
+                <div className='flex flex-wrap items-center gap-x-5 gap-y-3 pt-1'>
+                  {otherLanguages.map(({ code, nativeName }) => {
+                    const token = getLanguageToken(code);
+                    const isChecked = releaseLangs.includes(code);
 
-                      return (
-                        <label
-                          key={code}
-                          className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
-                        >
-                          <input
-                            type='checkbox'
-                            checked={isChecked}
-                            onChange={() => handleToggleLanguage(code)}
-                            disabled={updateLanguagesMutation.isPending}
-                            className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
-                          />
-                          <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                          <span>{nativeName}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-
-                  <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
-                    {t(
-                      'producer.seriesSettings.languagesDisclaimer',
-                      'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
-                    )}
-                  </p>
+                    return (
+                      <label
+                        key={code}
+                        className='inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-studio-ink dark:text-stone-200'
+                      >
+                        <input
+                          type='checkbox'
+                          checked={isChecked}
+                          onChange={() => handleToggleLanguage(code)}
+                          disabled={updateLanguagesMutation.isPending}
+                          className='w-4 h-4 rounded-sm border-studio-line accent-orange-600 focus:ring-orange-500/20 cursor-pointer'
+                        />
+                        <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
+                        <span>{nativeName}</span>
+                      </label>
+                    );
+                  })}
                 </div>
-              </Panel>
 
-              {/* Panel 3: Lưu trữ ảnh */}
-              <Panel
-                icon={HardDrive}
-                title={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-                note={
-                  isStudioStorage
-                    ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
-                    : series?.title
-                }
-                className='p-5 flex flex-col'
-              >
-                <div className='flex-1 flex flex-col justify-between gap-3'>
-                  <div className='space-y-3'>
-                    <div className='flex items-baseline justify-between'>
-                      <div className='flex items-baseline gap-1.5'>
-                        <span className='text-xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                          {usedGb !== null ? `${usedGb} GB` : '—'}
-                        </span>
-                        <span className='text-xs text-studio-ink-subtle font-mono'>
-                          {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
-                        </span>
-                      </div>
-                      {quotaGb !== null && isAlmostFull && (
-                        <Badge tone='warning'>
-                          {t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')}
-                        </Badge>
-                      )}
-                    </div>
-
-                    {quotaGb !== null && (
-                      <ProgressBar
-                        value={storageRatioPct}
-                        max={100}
-                        tone={isAlmostFull ? 'warning' : 'info'}
-                        label={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-                      />
-                    )}
-                  </div>
-
-                  <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-                    {t(
-                      'producer.seriesSettings.storageHint',
-                      'Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.',
-                    )}
-                  </p>
-                </div>
-              </Panel>
-            </div>
+                <p className='text-xs text-studio-ink-subtle pt-3 border-t border-studio-line-soft dark:border-stone-800'>
+                  {t(
+                    'producer.seriesSettings.languagesDisclaimer',
+                    'Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).',
+                  )}
+                </p>
+              </div>
+            </Panel>
 
             <SeriesTranslationSettingsPanel
               key={seriesId}
               seriesId={seriesId}
               workspaceId={workspaceId}
             />
-
-            <div id={TRANSLATION_QUOTA_ANCHOR} className='scroll-mt-4'>
-              <ProducerTranslationQuota workspaceId={workspaceId} />
+            <div className='flex justify-end'>
+              <ProducerTranslationQuota
+                workspaceId={workspaceId}
+                variant='chip'
+                href={`/workspaces/${workspaceId}/settings#${TRANSLATION_QUOTA_ANCHOR}`}
+              />
             </div>
           </div>
         )}

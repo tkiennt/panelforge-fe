@@ -4,7 +4,6 @@ import {
   Activity,
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Bell,
   CheckCheck,
@@ -50,7 +49,6 @@ export interface StudioAutomationTabProps {
   workspaceName?: string;
   canEdit: boolean;
   onShowToast?: (title: string, desc: string) => void;
-  onBackToSeries?: () => void;
   /** Bản gọn trong Cài đặt studio: bỏ thẻ tiêu đề và dải 3 bước, quy tắc chỉ còn dòng bật/tắt. */
   compact?: boolean;
 }
@@ -132,7 +130,6 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
   workspaceName,
   canEdit,
   onShowToast,
-  onBackToSeries,
   compact = false,
 }) => {
   const { t } = useTranslation();
@@ -476,19 +473,6 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
       data-testid='studio-automation-tab'
       className='flex w-full flex-col gap-5 animate-in fade-in duration-200'
     >
-      {onBackToSeries && (
-        <div>
-          <button
-            type='button'
-            onClick={onBackToSeries}
-            className='focus-ring inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-sienna hover:bg-head-wash transition-colors cursor-pointer'
-          >
-            <ArrowLeft className='w-3.5 h-3.5' aria-hidden='true' />
-            <span>{t('workspace.automationTab.backToSeries')}</span>
-          </button>
-        </div>
-      )}
-
       <form noValidate onSubmit={handleSubmit} className='flex flex-col gap-5'>
         {/* Unified Option-B 2-tier Header Card: PageHeader + Live 3-Step Pipeline Strip */}
         {compact ? (
@@ -993,7 +977,12 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
                             <div className='flex items-center gap-1.5'>
                               <div className='hidden sm:block h-0.5 flex-1 bg-amber-300' />
-                              <Badge tone='neutral' appearance='solid' size='sm' className='mx-auto whitespace-nowrap'>
+                              <Badge
+                                tone='neutral'
+                                appearance='solid'
+                                size='sm'
+                                className='mx-auto whitespace-nowrap'
+                              >
                                 {t('workspace.automationTab.timelineDue')}
                               </Badge>
                               <div

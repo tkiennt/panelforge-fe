@@ -7,15 +7,20 @@ import { SeriesSettingsView } from './SeriesSettingsView';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { pipelineService, PipelineStageDto } from '@/services/pipeline.service';
-import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
+import { workspaceService } from '@/services/workspace.service';
 import { languageService } from '@/services/language.service';
 
 const CATALOG = [
-  { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+  {
+    code: 'vi',
+    nativeName: 'Tiếng Việt',
+    nameVi: 'Tiếng Việt',
+    nameEn: 'Vietnamese',
+    isOriginal: true,
+  },
   { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
   { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
 ];
-
 
 const mockShowToast = vi.fn();
 vi.mock('@/shared/context/ToastContext', () => ({
@@ -41,12 +46,6 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/pipeline.service', () => ({
   pipelineService: {
     getPipelineStages: vi.fn(),
-  },
-}));
-
-vi.mock('@/services/pending/revenuePending.adapter', () => ({
-  revenuePendingAdapter: {
-    getSeriesStorage: vi.fn(),
   },
 }));
 
@@ -107,13 +106,11 @@ describe('SeriesSettingsView (P10)', () => {
       totalPages: 1,
     });
     vi.mocked(pipelineService.getPipelineStages).mockResolvedValue(mockStages);
-    vi.mocked(revenuePendingAdapter.getSeriesStorage).mockResolvedValue({
-      seriesId: 'ser-1',
-      usedGb: 45,
-      quotaGb: 100,
-      provider: 'GCS',
-      bucket: 'panelforge-storage',
-    });
+    const meter = { used: 1000, reserved: 0, quota: 50000, remaining: 49000, exhausted: false };
+    vi.spyOn(workspaceService, 'getWorkspaceUsage').mockResolvedValue({
+      translationCharacters: meter,
+      translationTokens: meter,
+    } as any);
   });
 
   const renderComponent = () => {
@@ -131,13 +128,13 @@ describe('SeriesSettingsView (P10)', () => {
     );
   };
 
-  it('renders pipeline stages, languages checkboxes, and storage quota', async () => {
+  it('renders pipeline stages and languages without the studio storage panel', async () => {
     renderComponent();
 
     expect(await screen.findByTestId('series-settings-view')).toBeInTheDocument();
     expect(await screen.findByText('Phác thảo')).toBeInTheDocument();
     expect(screen.getByText('Đi nét')).toBeInTheDocument();
-    expect(screen.getByText('45 GB')).toBeInTheDocument();
+    expect(screen.queryByText('Lưu trữ ảnh')).not.toBeInTheDocument();
   });
 
   it('toggles release languages and calls seriesService.updateSeriesLanguages', async () => {
@@ -167,19 +164,11 @@ describe('SeriesSettingsView (P10)', () => {
     });
   });
 
-  it('shows "Sắp đầy" badge when storage usage reaches or exceeds 80%', async () => {
-    vi.mocked(revenuePendingAdapter.getSeriesStorage).mockResolvedValue({
-      seriesId: 'ser-1',
-      usedGb: 85,
-      quotaGb: 100,
-      provider: 'GCS',
-      bucket: 'panelforge-storage',
-    });
-
+  it('shows the studio translation quota as a chip linking to studio settings', async () => {
     renderComponent();
 
-    expect(await screen.findByText('85 GB')).toBeInTheDocument();
-    expect(screen.getByText('Sắp đầy')).toBeInTheDocument();
+    const chip = await screen.findByTestId('translation-quota-chip');
+    expect(chip).toHaveAttribute('href', '/workspaces/ws-1/settings#translation-quota');
   });
 
   it('AI sinh ảnh tách sang nhánh feature/ai-image: không còn công tắc mức AI ảnh hay chế độ duyệt ảnh AI', async () => {

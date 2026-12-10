@@ -30,7 +30,6 @@ import { QuotaIncreaseRequestModal } from './studio-overview/QuotaIncreaseReques
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
-import { StudioAutomationTab } from './studio-overview/StudioAutomationTab';
 import { ContributorStudioOverview } from './studio-overview/ContributorStudioOverview';
 import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
 import { isMemberPending } from '@/roles/producer/lib/studioOverview';
@@ -46,7 +45,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 
-const STUDIO_TABS = ['series', 'members', 'schedule', 'audit', 'automation'] as const;
+const STUDIO_TABS = ['series', 'members', 'schedule', 'audit'] as const;
 type StudioTab = (typeof STUDIO_TABS)[number];
 
 export const StudioOverviewView: React.FC = () => {
@@ -125,7 +124,8 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
   const [newSeriesDirection, setNewSeriesDirection] = useState(1);
-  const [newSeriesReaderLayout, setNewSeriesReaderLayout] = useState<ReaderLayout>('VerticalScroll');
+  const [newSeriesReaderLayout, setNewSeriesReaderLayout] =
+    useState<ReaderLayout>('VerticalScroll');
   const [newSeriesColorMode, setNewSeriesColorMode] = useState<SeriesColorMode>('FullColor');
   const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
@@ -286,14 +286,12 @@ export const StudioOverviewView: React.FC = () => {
   const loadData = React.useCallback(async () => {
     if (inFlightLoadRef.current) return inFlightLoadRef.current;
     const cachedFetch = <T,>(queryKey: readonly unknown[], queryFn: () => Promise<T>) =>
-      queryClient
-        ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 })
-        : queryFn();
+      queryClient ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 }) : queryFn();
     const hasWarmCache = Boolean(
       queryClient &&
-        workspaceId &&
-        queryClient.getQueryData(['workspaces', 'mine']) &&
-        queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
+      workspaceId &&
+      queryClient.getQueryData(['workspaces', 'mine']) &&
+      queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
     );
     const run = (async () => {
       if (!hasWarmCache) setLoading(true);
@@ -958,16 +956,6 @@ export const StudioOverviewView: React.FC = () => {
               onRefresh={loadWorkspaceAudit}
               workspaceName={activeWorkspace?.name}
               members={members}
-            />
-          )}
-
-          {/* TAB 5: Assign Automation Settings View */}
-          {activeTab === 'automation' && (
-            <StudioAutomationTab
-              workspaceId={activeWorkspace?.id || workspaceId}
-              workspaceName={activeWorkspace?.name}
-              canEdit={isProducer}
-              onShowToast={showToast}
             />
           )}
         </div>

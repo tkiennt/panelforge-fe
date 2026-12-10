@@ -343,6 +343,7 @@
     }
   },
   "payments": {
+    "pageDescription": "Platform receiving account and change history.",
     "title": "Package payments & banking",
     "description": "Review Studio and resource package orders. Wallet top-ups are confirmed automatically.",
     "refresh": "Refresh",
