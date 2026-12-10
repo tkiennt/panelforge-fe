@@ -696,5 +696,12 @@
     "noData": "Chưa có số liệu",
     "barAria": "Biểu đồ cột",
     "stackedAria": "Biểu đồ cột chồng"
+  },
+  "pagination": {
+    "showing": "Hiển thị",
+    "ariaLabel": "Phân trang",
+    "prevPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "pageOf": "Trang {page} / {totalPages}"
   }
 }

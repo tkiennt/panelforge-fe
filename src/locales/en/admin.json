@@ -102,13 +102,6 @@
     }
   },
   "ui": {
-    "pagination": {
-      "showing": "Showing",
-      "ariaLabel": "Pagination",
-      "prevPage": "Previous page",
-      "nextPage": "Next page",
-      "pageOf": "Page {page} / {totalPages}"
-    },
     "modal": {
       "close": "Close"
     },

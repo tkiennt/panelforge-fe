@@ -102,13 +102,6 @@
     }
   },
   "ui": {
-    "pagination": {
-      "showing": "Hiển thị",
-      "ariaLabel": "Phân trang",
-      "prevPage": "Trang trước",
-      "nextPage": "Trang sau",
-      "pageOf": "Trang {page} / {totalPages}"
-    },
     "modal": {
       "close": "Đóng"
     },
