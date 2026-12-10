@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Upload,
   UserRound,
+  Wallet,
 } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { formatDateTime, LOCALE_MAP } from '@/lib/format';
@@ -21,6 +22,7 @@ import { useTranslation, type SupportedLanguage } from '@/lib/i18n';
 import { accountService } from '@/services/account.service';
 import { authService } from '@/services/auth.service';
 import { userService, type UserProfileDto } from '@/services/user.service';
+import { walletService } from '@/services/wallet.service';
 import { ChangePasswordModal } from '@/shared/features/account/ChangePasswordModal';
 import { SecurityHistoryDialog } from '@/shared/features/account/SecurityHistoryDialog';
 import { SessionsDialog } from '@/shared/features/account/SessionsDialog';
@@ -363,8 +365,53 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState('');
   const [openDialog, setOpenDialog] = useState<
-    'avatar' | 'password' | '2fa' | 'sessions' | 'history' | null
+    'avatar' | 'password' | '2fa' | 'sessions' | 'history' | 'wallet' | null
   >(null);
+  const wallet = useQuery({ queryKey: ['profileWallet'], queryFn: walletService.getMyWallet });
+  const money = new Intl.NumberFormat(lang, {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  });
+  // API đã trả giao dịch mới → cũ; limit = số dòng xem trước trên thẻ Ví, bỏ trống = toàn bộ.
+  const walletHistory = (testId: string, limit?: number) =>
+    wallet.isPending ? (
+      <Skeleton className='h-24 w-full' />
+    ) : wallet.isError ? (
+      <Alert tone='danger'>
+        {errorMessage(wallet.error, t('errors.services.wallet.loadFailed'))}
+      </Alert>
+    ) : !wallet.data.transactions.length ? (
+      <p className='py-6 text-center text-sm text-studio-ink-subtle'>
+        {t('workspace.reader.wallet.historyEmpty')}
+      </p>
+    ) : (
+      <ul className='divide-y divide-studio-line-soft/80' data-testid={testId}>
+        {wallet.data.transactions.slice(0, limit).map((tx) => (
+          <li key={tx.id} className='flex items-center justify-between gap-3 py-2.5'>
+            <div className='min-w-0'>
+              <p className='truncate text-sm font-medium text-studio-ink'>{tx.title}</p>
+              <time dateTime={tx.createdAt} className='text-xs text-studio-ink-subtle'>
+                {formatDateTime(tx.createdAt, undefined, LOCALE_MAP[lang])}
+              </time>
+            </div>
+            <div className='shrink-0 text-right'>
+              <p
+                className={`font-mono text-sm font-semibold tabular-nums ${
+                  tx.amountVnd >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                }`}
+              >
+                {tx.amountVnd >= 0 ? '+' : ''}
+                {money.format(tx.amountVnd)}
+              </p>
+              <p className='font-mono text-xs text-studio-ink-subtle tabular-nums'>
+                {money.format(tx.balanceAfter)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
   const fileRef = useRef<HTMLInputElement>(null);
   const coverSaving = useRef(false);
   const [activeToken, setActiveToken] = useState('');
@@ -698,6 +745,30 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
         )}
       </Section>
 
+      <Section title={t('workspace.reader.wallet.title')} icon={<Wallet aria-hidden='true' />}>
+        <button
+          type='button'
+          onClick={() => setOpenDialog('wallet')}
+          className='flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left hover:bg-studio-hover'
+          data-testid='profile-wallet'
+        >
+          <span>
+            <span className='block text-xs text-studio-ink-subtle'>
+              {t('workspace.reader.wallet.balance')}
+            </span>
+            <span className='font-mono text-xl font-semibold tabular-nums text-studio-ink'>
+              {wallet.data ? money.format(wallet.data.balanceVnd) : wallet.isError ? '—' : '…'}
+            </span>
+          </span>
+          <span className='text-sm font-semibold text-accent-dark'>
+            {t('workspace.reader.wallet.historyTitle')}
+          </span>
+        </button>
+        <div className='mt-2 border-t border-studio-line-soft/80 pt-1'>
+          {walletHistory('profile-wallet-recent', 5)}
+        </div>
+      </Section>
+
       <Section
         title={t(
           showStudios || showAdmin ? 'profile.studio.securityTitle' : 'profile.securitySection',
@@ -881,6 +952,20 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
           onLogout={() => void handleLogout()}
         />
       )}
+      <Modal
+        isOpen={openDialog === 'wallet'}
+        onClose={() => setOpenDialog(null)}
+        closeLabel={t('profile.close')}
+        title={t('workspace.reader.wallet.historyTitle')}
+        description={
+          wallet.data
+            ? `${t('workspace.reader.wallet.balance')}: ${money.format(wallet.data.balanceVnd)}`
+            : undefined
+        }
+      >
+        {walletHistory('profile-wallet-history')}
+      </Modal>
+
       {openDialog === 'history' && (
         <SecurityHistoryDialog accountId={profile.id} onClose={() => setOpenDialog(null)} />
       )}
