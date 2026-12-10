@@ -2453,6 +2453,19 @@
     "bibleWorkCount": "{count} việc Bible",
     "openSeries": "Vào series",
     "noDue": "Chưa có hạn",
-    "openMyWork": "Việc của tôi"
+    "openMyWork": "Việc của tôi",
+    "band": {
+      "label": "Việc của bạn trong studio",
+      "work": "Việc của bạn",
+      "overdue": "Quá hạn",
+      "soon": "Trong 7 ngày",
+      "bible": "Việc Bible"
+    },
+    "next": {
+      "title": "Việc tiếp theo",
+      "none": "Không còn việc cần làm ở studio này.",
+      "chapter": "Chương {number}"
+    },
+    "noWorkHere": "Chưa có việc của bạn"
   }
 }
