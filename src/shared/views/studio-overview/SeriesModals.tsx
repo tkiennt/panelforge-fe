@@ -6,6 +6,7 @@ import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Badge, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { contentLanguageLabel, useContentLanguages } from '@/services/language.service';
 
 export interface CoverPickerModalProps {
@@ -441,7 +442,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
             </div>
           </div>
 
-          {onAiImageEnabledChange && (
+          {AI_IMAGE_UI_ENABLED && onAiImageEnabledChange && (
             <div className='flex flex-col gap-2'>
               <h4 className='font-semibold text-studio-ink pb-1 border-b border-studio-line-soft text-sm'>
                 {t('workspace.seriesModals.sectionAiImage')}
@@ -520,9 +521,9 @@ export interface EditSeriesModalProps {
 }
 
 /** BR-34: ngôn ngữ gốc cố định; mọi Series phát hành đủ danh mục Việt, Anh, Nhật (quyết định 2026-12-10). */
-const SeriesLanguagesSection: React.FC<
-  Pick<EditSeriesModalProps, 'originalLanguage'>
-> = ({ originalLanguage }) => {
+const SeriesLanguagesSection: React.FC<Pick<EditSeriesModalProps, 'originalLanguage'>> = ({
+  originalLanguage,
+}) => {
   const { t, lang } = useTranslation();
   const languagesQuery = useContentLanguages();
   const original = languagesQuery.data?.find(
@@ -541,7 +542,9 @@ const SeriesLanguagesSection: React.FC<
             {t('workspace.seriesModals.originalLangLabel')}
           </label>
           <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
-            {original ? contentLanguageLabel(original, lang) : (originalLanguage || 'vi').toUpperCase()}
+            {original
+              ? contentLanguageLabel(original, lang)
+              : (originalLanguage || 'vi').toUpperCase()}
           </p>
         </div>
 
@@ -685,12 +688,8 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 onChange={(e) => onGenreChange(e.target.value)}
                 className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
-                <option value='Action / Sci-Fi'>
-                  {t('workspace.seriesModals.genreAction')}
-                </option>
-                <option value='Fantasy / Isekai'>
-                  {t('workspace.seriesModals.genreFantasy')}
-                </option>
+                <option value='Action / Sci-Fi'>{t('workspace.seriesModals.genreAction')}</option>
+                <option value='Fantasy / Isekai'>{t('workspace.seriesModals.genreFantasy')}</option>
                 <option value='Mystery / Detective'>
                   {t('workspace.seriesModals.genreMystery')}
                 </option>
@@ -770,9 +769,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             />
           )}
 
-          <SeriesLanguagesSection
-            originalLanguage={originalLanguage}
-          />
+          <SeriesLanguagesSection originalLanguage={originalLanguage} />
         </form>
       </div>
     </Modal>

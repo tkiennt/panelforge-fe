@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatQuotaValue, fromQuotaInput, toQuotaInput } from './quotaUnits';
+import { formatQuotaValue, fromQuotaInput, QUOTA_RESOURCE_TYPES, toQuotaInput } from './quotaUnits';
 
 const GB = 1024 * 1024 * 1024;
 

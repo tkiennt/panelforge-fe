@@ -5,6 +5,7 @@ import { AdminWorkspaceResourceDto, formatBytes, GB, quotaService } from '@/serv
 import { AdminButton, AdminField, AdminModal } from '../../components/AdminUi';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 const toGbInput = (bytes: number) => (bytes > 0 ? String(Number((bytes / GB).toFixed(2))) : '0');
 
@@ -63,7 +64,7 @@ export const ConfigureStudioModal: React.FC<{
     if (storageBytes === null) next.storage = t('admin.resources.validation.nonNegative');
     if (!sharedPool && (tokenNum === null || !Number.isInteger(tokenNum)))
       next.tokens = t('admin.resources.validation.nonNegativeInt');
-    if (imageNum === null || !Number.isInteger(imageNum))
+    if (AI_IMAGE_UI_ENABLED && (imageNum === null || !Number.isInteger(imageNum)))
       next.images = t('admin.resources.validation.nonNegativeInt');
     if (requestNum === null || !Number.isInteger(requestNum))
       next.requests = t('admin.resources.validation.nonNegativeInt');
@@ -191,27 +192,29 @@ export const ConfigureStudioModal: React.FC<{
               className={cn(adminFieldClass, 'tabular-nums')}
             />
           </AdminField>
-          <AdminField
-            label={t('admin.resources.configure.imageQuota')}
-            htmlFor='rq-images'
-            required
-            error={errors.images}
-            hint={current(
-              unlimitedOr(studio.aiImages?.quota ?? 0, (n) => n.toLocaleString(locale)),
-            )}
-          >
-            <input
-              id='rq-images'
-              type='number'
-              min='0'
-              step='1'
-              inputMode='numeric'
-              value={images}
-              onChange={(e) => setImages(e.target.value)}
-              aria-invalid={!!errors.images}
-              className={cn(adminFieldClass, 'tabular-nums')}
-            />
-          </AdminField>
+          {AI_IMAGE_UI_ENABLED && (
+            <AdminField
+              label={t('admin.resources.configure.imageQuota')}
+              htmlFor='rq-images'
+              required
+              error={errors.images}
+              hint={current(
+                unlimitedOr(studio.aiImages?.quota ?? 0, (n) => n.toLocaleString(locale)),
+              )}
+            >
+              <input
+                id='rq-images'
+                type='number'
+                min='0'
+                step='1'
+                inputMode='numeric'
+                value={images}
+                onChange={(e) => setImages(e.target.value)}
+                aria-invalid={!!errors.images}
+                className={cn(adminFieldClass, 'tabular-nums')}
+              />
+            </AdminField>
+          )}
           <AdminField
             label={t('admin.resources.configure.requestQuota')}
             htmlFor='rq-requests'

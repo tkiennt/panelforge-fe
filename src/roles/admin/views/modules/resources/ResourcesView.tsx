@@ -32,6 +32,7 @@ import { ConfigureStudioModal } from './ConfigureStudioModal';
 import { ResourcePolicyPanel } from './ResourcePolicyPanel';
 import { UploadLimitsPanel } from './UploadLimitsPanel';
 import { ResourceRequestsPanel } from './ResourceRequestsPanel';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 type View = 'allocation' | 'policy' | 'requests' | 'reconcile';
 const VIEWS: View[] = ['allocation', 'policy', 'requests', 'reconcile'];
@@ -94,12 +95,14 @@ export const ResourcesView: React.FC = () => {
     );
   }, [overview, search, healthFilter]);
 
-  const meters = [
-    ['storage', 'colStorage'],
-    ['aiTokens', 'colTokens'],
-    ['aiImages', 'colImages'],
-    ['aiRequests', 'colRequests'],
-  ] as const;
+  const meters = (
+    [
+      ['storage', 'colStorage'],
+      ['aiTokens', 'colTokens'],
+      ['aiImages', 'colImages'],
+      ['aiRequests', 'colRequests'],
+    ] as const
+  ).filter(([key]) => AI_IMAGE_UI_ENABLED || key !== 'aiImages');
   const warn = overview?.warningThresholdPercent ?? 80;
   const statValue = (v: string | number | undefined) => (overview ? v : loading ? '…' : '—');
 
@@ -258,7 +261,9 @@ export const ResourcesView: React.FC = () => {
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStudio')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStorage')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colTokens')}</th>
-                  <th className={adminTable.th}>{t('admin.resources.allocation.colImages')}</th>
+                  {AI_IMAGE_UI_ENABLED && (
+                    <th className={adminTable.th}>{t('admin.resources.allocation.colImages')}</th>
+                  )}
                   <th className={adminTable.th}>{t('admin.resources.allocation.colRequests')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colReset')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStatus')}</th>
@@ -360,18 +365,20 @@ export const ResourcesView: React.FC = () => {
                           <span className='text-admin-muted text-sm'>—</span>
                         )}
                       </td>
-                      <td className={adminTable.td}>
-                        {s.aiImages ? (
-                          <UsageBar
-                            meter={s.aiImages}
-                            type='AiImages'
-                            warningPercent={warn}
-                            label={t('admin.resources.allocation.imagesAria', { name: s.name })}
-                          />
-                        ) : (
-                          <span className='text-admin-muted text-sm'>—</span>
-                        )}
-                      </td>
+                      {AI_IMAGE_UI_ENABLED && (
+                        <td className={adminTable.td}>
+                          {s.aiImages ? (
+                            <UsageBar
+                              meter={s.aiImages}
+                              type='AiImages'
+                              warningPercent={warn}
+                              label={t('admin.resources.allocation.imagesAria', { name: s.name })}
+                            />
+                          ) : (
+                            <span className='text-admin-muted text-sm'>—</span>
+                          )}
+                        </td>
+                      )}
                       <td className={adminTable.td}>
                         {s.aiRequests ? (
                           <>

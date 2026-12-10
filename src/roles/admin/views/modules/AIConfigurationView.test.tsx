@@ -4,6 +4,12 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { AIConfigurationView } from './AIConfigurationView';
 import { adminService, AiRouteSaveError, type AiRouteDto } from '@/services/admin.service';
 
+// Tính năng AI sinh ảnh đang ẩn trên giao diện; test giữ hành vi khi bật lại.
+vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
+  AI_IMAGE_UI_ENABLED: true,
+  isAiImageSeries: (level?: string | null) => !!level && level !== 'Off',
+}));
+
 const renderView = () => render(<AIConfigurationView />);
 
 vi.mock('@/services/admin.service', async () => {
