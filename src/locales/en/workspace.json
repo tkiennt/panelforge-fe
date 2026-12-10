@@ -1959,11 +1959,8 @@
       "kpiPeriod": "{period}",
       "kpiTotalReads": "Total Reads",
       "kpiLeadingSeries": "Leading Series",
-      "shareOfMonth": "revenue in {month}",
       "monthlyTitle": "By month",
-      "monthlyNote": "million VND",
       "seriesShareTitle": "Share by Series",
-      "seriesShareNote": "month {month}",
       "languageTitle": "By language",
       "languageNote": "published original and translations",
       "colLanguage": "Language",
@@ -1998,7 +1995,9 @@
       "seriesShareAria": "Revenue share by series, month {month}",
       "languageShareAria": "Revenue share by language, month {month}",
       "periodShareAria": "Revenue share by series, {period}",
-      "readsBySeriesAria": "Reads by series"
+      "readsBySeriesAria": "Reads by series",
+      "otherSeries": "Other",
+      "shareOfPeriod": "{percent}% of revenue, {period}"
     },
     "settings": {
       "title": "Studio settings",

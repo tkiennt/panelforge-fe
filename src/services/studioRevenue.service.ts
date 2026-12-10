@@ -88,9 +88,14 @@ export const studioRevenueService = {
     return { months, seriesBreakdown: [...series.values()] };
   },
 
-  async getStudioRevenueLanguages(workspaceId: string): Promise<StudioLanguageRevenueDto> {
+  /** `count` tháng gần nhất cho `totalAmountVnd`, cùng kỳ với `getStudioRevenueMonthly`; bỏ trống = mọi tháng. */
+  async getStudioRevenueLanguages(
+    workspaceId: string,
+    count?: number,
+  ): Promise<StudioLanguageRevenueDto> {
     const rows = await loadSales(workspaceId);
     const now = new Date();
+    const end = now.getUTCFullYear() * 12 + now.getUTCMonth();
     const languages = new Map<string, StudioLanguageRevenueDto['languages'][number]>();
     for (const row of rows) {
       const item = languages.get(row.language) ?? {
@@ -101,7 +106,8 @@ export const studioRevenueService = {
       };
       if (row.year === now.getUTCFullYear() && row.month === now.getUTCMonth() + 1)
         item.monthAmountVnd += row.amount;
-      item.totalAmountVnd += row.amount;
+      const index = row.year * 12 + row.month - 1;
+      if (count == null || (index <= end && index > end - count)) item.totalAmountVnd += row.amount;
       if (!item.seriesTitles.includes(row.title)) item.seriesTitles.push(row.title);
       languages.set(row.language, item);
     }

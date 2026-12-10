@@ -140,10 +140,10 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
 
   // Dải tóm tắt: số người mỗi vai sáng tác trong bộ, thanh = tỉ lệ trên cả đội.
   const craftRoles = [
-    { role: 'Writer', tone: 'brand', icon: <PenLine aria-hidden='true' /> },
-    { role: 'Artist', tone: 'info', icon: <Brush aria-hidden='true' /> },
-    { role: 'Letterer', tone: 'success', icon: <Type aria-hidden='true' /> },
-    { role: 'Editor', tone: 'warning', icon: <ClipboardCheck aria-hidden='true' /> },
+    { role: 'Writer', tone: 'default', icon: <PenLine aria-hidden='true' /> },
+    { role: 'Artist', tone: 'default', icon: <Brush aria-hidden='true' /> },
+    { role: 'Letterer', tone: 'default', icon: <Type aria-hidden='true' /> },
+    { role: 'Editor', tone: 'default', icon: <ClipboardCheck aria-hidden='true' /> },
   ] as const;
   const crewTotal = seriesMembers.length;
   const crewItems: SummaryBandItem[] = craftRoles.map(({ role, tone, icon }) => {

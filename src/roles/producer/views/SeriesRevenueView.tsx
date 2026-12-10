@@ -381,7 +381,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   ) : (
                     '—'
                   ),
-                  tone: 'success',
+                  tone: 'default',
                   visual: chapterBars(
                     (c) => c.totalRevenueVnd,
                     'ok',
@@ -405,7 +405,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                           count: fmt(uniqueReaders, locale),
                         })
                       : undefined,
-                  tone: 'info',
+                  tone: 'default',
                   visual: chapterBars(
                     (c) => c.views,
                     'doing',
@@ -427,7 +427,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   hint: t('producer.seriesRevenue.publishedChaptersCount', {
                     count: publishedChapters.length,
                   }),
-                  tone: 'brand',
+                  tone: 'default',
                   testId: 'series-revenue-kpi-avg',
                 },
               ]}
@@ -459,18 +459,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
 
             {/* Panel 1: Theo ngôn ngữ */}
             <Card>
-              <CardHeader
-                title={t('producer.seriesRevenue.byLanguageTitle', 'Theo ngôn ngữ')}
-                actions={
-                  <Badge tone='neutral'>
-                    {t(
-                      'producer.seriesRevenue.languageCount',
-                      { count: languageBreakdown.length },
-                      `${languageBreakdown.length} ngôn ngữ`,
-                    )}
-                  </Badge>
-                }
-              />
+              <CardHeader title={t('producer.seriesRevenue.byLanguageTitle', 'Theo ngôn ngữ')} />
               <div className='p-5 space-y-4'>
                 <ShareDonut
                   testId='series-revenue-language-share'
@@ -531,9 +520,9 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                   ({token.code})
                                 </span>
                                 {isOriginal && (
-                                  <Badge tone='info'>
+                                  <span className='text-xs text-studio-ink-subtle'>
                                     {t('producer.seriesRevenue.originalBadge', 'gốc')}
-                                  </Badge>
+                                  </span>
                                 )}
                               </div>
                             </td>
@@ -557,18 +546,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
 
             {/* Panel 2: Theo chương (Chỉ gồm chương đã phát hành, có lượt xem và trạng thái bản dịch) */}
             <Card>
-              <CardHeader
-                title={t('producer.seriesRevenue.byChapterTitle', 'Theo chương')}
-                actions={
-                  <Badge tone='neutral'>
-                    {t(
-                      'producer.seriesRevenue.chapterCount',
-                      { count: filteredChapters.length },
-                      `${filteredChapters.length} chương`,
-                    )}
-                  </Badge>
-                }
-              />
+              <CardHeader title={t('producer.seriesRevenue.byChapterTitle', 'Theo chương')} />
               {isEditionsError && (
                 <div className='p-4 border-b border-studio-line-soft dark:border-stone-700 flex items-center justify-between gap-3 bg-rose-50/50 dark:bg-rose-950/20'>
                   <span className='text-xs text-rose-600 dark:text-rose-400'>
@@ -710,9 +688,9 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                                 )}
                                   </Badge>
                                 ) : !isOriginal ? (
-                                  <Badge tone='neutral'>
+                                  <span className='text-xs text-studio-ink-subtle'>
                                     {t('producer.seriesRevenue.noEdition', 'Chưa có bản')}
-                                  </Badge>
+                                  </span>
                                 ) : (
                                   <span className='text-studio-ink-subtle'>—</span>
                                 )}
