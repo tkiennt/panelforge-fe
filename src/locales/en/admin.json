@@ -201,7 +201,12 @@
       "colEmail": "Email",
       "colRegisteredAt": "Registered",
       "colActions": "Actions",
-      "unit": "accounts"
+      "unit": "accounts",
+      "colStatus": "Status",
+      "statusActive": "Active",
+      "statusUnverified": "Unverified",
+      "statusLocked": "Locked",
+      "open": "Open {name}"
     },
     "assignModal": {
       "title": "Assign account role",
@@ -243,6 +248,13 @@
         "fullName": "Enter a full name.",
         "password": "Password must be at least {min} characters."
       }
+    },
+    "summary": {
+      "title": "Accounts",
+      "total": "Total accounts",
+      "admins": "Administrators",
+      "users": "Regular accounts",
+      "studios": "Studios"
     }
   },
   "auditLog": {

@@ -33,7 +33,7 @@ vi.mock('@/services/admin.service', () => ({
       workspaces: [],
     }),
     getSystemStats: vi.fn().mockResolvedValue({ forecasts: [] }),
-    getAiUsage: vi.fn().mockResolvedValue({ totalTokens: 0, totalCostUsd: 0 }),
+    getAiUsage: vi.fn().mockResolvedValue([]),
     getAdminStudioRevenue: vi.fn().mockResolvedValue({
       month: '2026-12',
       totalUnlocks: 0,

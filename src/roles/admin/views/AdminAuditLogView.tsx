@@ -256,13 +256,13 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
           },
           {
             label: t('admin.auditLog.fields.entity'),
-            value: entityName ? formatEntityLabel(entityName, t) : t('admin.auditLog.entities.all'),
+            value: entityName ? formatEntityLabel(entityName) : t('admin.auditLog.entities.all'),
             hint: `${displayedLogs.length.toLocaleString(locale)} / ${totalCount.toLocaleString(locale)}`,
             icon: <FileText className='size-5' />,
           },
           {
             label: t('admin.auditLog.fields.action'),
-            value: action ? formatActionLabel(action, t) : t('admin.auditLog.actions.all'),
+            value: action ? formatActionLabel(action) : t('admin.auditLog.actions.all'),
             hint:
               fromDate || toDate
                 ? `${fromDate || '…'} → ${toDate || '…'}`

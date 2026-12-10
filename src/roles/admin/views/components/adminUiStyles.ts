@@ -11,7 +11,7 @@ export const adminFieldClass = cn(
 );
 
 export const adminTable = {
-  wrap: 'overflow-x-auto',
+  wrap: 'relative overflow-x-auto',
   table: 'w-full min-w-[880px] text-left text-sm',
   thead: 'bg-admin-subtle border-b border-admin-line text-xs text-admin-muted',
   th: 'py-3 px-4 font-semibold whitespace-nowrap',

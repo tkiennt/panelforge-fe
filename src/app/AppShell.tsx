@@ -680,25 +680,27 @@ export function AppShell({
     }
   };
 
-  // Sidebar thu gọn / mở rộng được lưu trạng thái trong localStorage, cố định trên mọi màn hình
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+  // Sidebar thu gọn / mở rộng lưu trong localStorage. Cổng Admin lưu riêng và mặc định là thanh icon (plan 27 §4a).
+  const sidebarKey = isAdminPortal ? 'pf.sidebar.collapsed.admin' : 'pf.sidebar.collapsed';
+  const readCollapsed = (key: string) => {
     try {
-      return localStorage.getItem('pf.sidebar.collapsed') === 'true';
+      const saved = localStorage.getItem(key);
+      return saved === null ? key.endsWith('.admin') : saved === 'true';
     } catch {
-      return false;
+      return key.endsWith('.admin');
     }
-  });
+  };
+  const [collapsedByKey, setCollapsedByKey] = useState<Record<string, boolean>>({});
+  const isSidebarCollapsed = collapsedByKey[sidebarKey] ?? readCollapsed(sidebarKey);
 
   const handleToggleSidebar = () => {
-    setIsSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('pf.sidebar.collapsed', String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const next = !isSidebarCollapsed;
+    setCollapsedByKey((prev) => ({ ...prev, [sidebarKey]: next }));
+    try {
+      localStorage.setItem(sidebarKey, String(next));
+    } catch {
+      // Trình duyệt chặn localStorage: chỉ giữ trạng thái trong phiên.
+    }
   };
 
   const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme();

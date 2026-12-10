@@ -1,15 +1,22 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Shield, RefreshCw, UserPlus } from 'lucide-react';
+import { Building2, Search, Shield, ShieldCheck, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { adminService, AdminUserItem } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
 import { AdminCreateUserModal } from './components/AdminCreateUserModal';
-import { AdminBadge, AdminButton, AdminPageHeader, AdminToast } from './components/AdminUi';
+import {
+  AdminAnchorStrip,
+  AdminBadge,
+  AdminButton,
+  AdminPageHeader,
+  AdminToast,
+} from './components/AdminUi';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
 import { SegTabs } from '@/shared/ui';
+import { Odometer } from '@/shared/ui/dashboard/Odometer';
 
 const isAdminRole = (role: string) =>
   ['admin', 'administrator'].includes((role || '').toLowerCase());
@@ -53,6 +60,12 @@ export const AdminUserManagementView: React.FC<{
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['adminUsers', page, pageSize],
     queryFn: () => adminService.getAllUsers(page, pageSize),
+  });
+
+  // Số đếm toàn nền tảng (không theo trang đang xem) lấy từ system-stats.
+  const { data: stats } = useQuery({
+    queryKey: ['adminSystemStats'],
+    queryFn: () => adminService.getSystemStats(),
   });
 
   const users = useMemo(() => data?.items || [], [data?.items]);
@@ -117,9 +130,6 @@ export const AdminUserManagementView: React.FC<{
     if (user.currentPlanName) {
       return <AdminBadge tone='accent'>{user.currentPlanName}</AdminBadge>;
     }
-    if (isAdminRole(user.role)) {
-      return <AdminBadge tone='info'>{t('admin.users.roles.admin')}</AdminBadge>;
-    }
     return <span className='text-admin-muted'>{t('admin.users.table.noPlan')}</span>;
   };
 
@@ -129,7 +139,6 @@ export const AdminUserManagementView: React.FC<{
 
       <AdminPageHeader
         title={t('admin.users.title')}
-        description={t('admin.users.description')}
         actions={
           <>
             <AdminButton
@@ -150,6 +159,31 @@ export const AdminUserManagementView: React.FC<{
         }
       />
 
+      <AdminAnchorStrip
+        items={[
+          {
+            label: t('admin.users.summary.total'),
+            value: <Odometer value={stats?.totalUsers ?? total} />,
+            icon: <Users className='size-5' />,
+          },
+          {
+            label: t('admin.users.summary.admins'),
+            value: <Odometer value={stats?.admins ?? 0} />,
+            icon: <ShieldCheck className='size-5' />,
+          },
+          {
+            label: t('admin.users.summary.users'),
+            value: <Odometer value={stats?.registeredUsers ?? 0} />,
+            icon: <UserPlus className='size-5' />,
+          },
+          {
+            label: t('admin.users.summary.studios'),
+            value: <Odometer value={stats?.totalWorkspaces ?? 0} />,
+            icon: <Building2 className='size-5' />,
+          },
+        ]}
+      />
+
       <div className='flex flex-wrap items-center gap-3'>
         <div className='relative flex-1 min-w-[240px] max-w-md'>
           <Search
@@ -167,6 +201,7 @@ export const AdminUserManagementView: React.FC<{
         </div>
         <SegTabs
           aria-label={t('admin.users.roleFilterAriaLabel')}
+          sliding
           value={selectedRoleFilter}
           onChange={(id) => setSelectedRoleFilter(id as typeof selectedRoleFilter)}
           items={roleFilters.map((r) => ({ id: r.value, label: r.label }))}

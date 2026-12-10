@@ -201,7 +201,12 @@
       "colEmail": "Email",
       "colRegisteredAt": "Ngày đăng ký",
       "colActions": "Thao tác",
-      "unit": "tài khoản"
+      "unit": "tài khoản",
+      "colStatus": "Trạng thái",
+      "statusActive": "Hoạt động",
+      "statusUnverified": "Chưa xác minh",
+      "statusLocked": "Đang khoá",
+      "open": "Mở {name}"
     },
     "assignModal": {
       "title": "Phân quyền tài khoản",
@@ -243,6 +248,13 @@
         "fullName": "Nhập họ và tên.",
         "password": "Mật khẩu phải có ít nhất {min} ký tự."
       }
+    },
+    "summary": {
+      "title": "Tài khoản",
+      "total": "Tổng tài khoản",
+      "admins": "Quản trị viên",
+      "users": "Tài khoản thường",
+      "studios": "Studio"
     }
   },
   "auditLog": {

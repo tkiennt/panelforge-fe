@@ -22,27 +22,21 @@ import {
   type StorageUsageDto,
 } from '@/services/admin.service';
 import { adminDetailService, type SystemHealthDto } from '@/services/adminDetail.service';
-import { paymentService, type WorkspacePaymentItemDto } from '@/services/payment.service';
+import { paymentService, type PaymentTransactionDto } from '@/services/payment.service';
 import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.service';
 import { cn } from '@/lib/utils';
-import {
-  AdminButton,
-  AdminCard,
-  AdminPageHeader,
-} from './components/AdminUi';
-import {
-  BulletBar,
-  DashboardErrorState,
-  StackedBarChart,
-} from '@/shared/ui/dashboard';
+import { AdminButton, AdminCard, AdminPageHeader } from './components/AdminUi';
+import { BulletBar, DashboardErrorState, StackedBarChart } from '@/shared/ui/dashboard';
 
 function formatVnd(n: number): string {
   return `${n.toLocaleString('vi-VN')} ₫`;
 }
 
 function formatCompactVnd(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tỷ`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tr`;
+  if (n >= 1_000_000_000)
+    return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tỷ`;
+  if (n >= 1_000_000)
+    return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tr`;
   if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
   return `${n}đ`;
 }
@@ -63,18 +57,39 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
   const [forecasts, setForecasts] = useState<
     { workspaceId: string; name: string; daysRemaining: number }[]
   >([]);
-  const [aiCostUsd, setAiCostUsd] = useState<number>(0);
-  const [aiTokensMonth, setAiTokensMonth] = useState<number>(0);
-  const [recentTx, setRecentTx] = useState<WorkspacePaymentItemDto[]>([]);
+  const [aiMonth, setAiMonth] = useState({ calls: 0, tokens: 0, costUsd: 0 });
+  const [recentTx, setRecentTx] = useState<PaymentTransactionDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Dự báo ngày hết chỉ có khi Studio có lịch sử tải lên; Studio đã vượt ngưỡng cảnh báo vẫn phải hiện.
+  const threshold = resources?.warningThresholdPercent ?? 80;
+  const nearStudios = (resources?.studios ?? [])
+    .filter(
+      (s) =>
+        !s.storage.isUnlimited &&
+        s.storage.quota > 0 &&
+        ((s.storage.percentUsed ?? 0) >= threshold ||
+          forecasts.some((f) => f.workspaceId === s.workspaceId)),
+    )
+    .map((s) => ({
+      workspaceId: s.workspaceId,
+      name: s.name,
+      used: s.storage.used,
+      quota: s.storage.quota,
+      percent: s.storage.percentUsed ?? 0,
+      daysRemaining: forecasts.find((f) => f.workspaceId === s.workspaceId)?.daysRemaining ?? null,
+    }))
+    .sort((a, b) => b.percent - a.percent);
 
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
       const now = new Date();
-      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+      const monthStart = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+      ).toISOString();
       const [h, m, st, res, stats, aiUsage, payments] = await Promise.all([
         adminDetailService.getSystemHealth(),
         adminService.getPlatformMonthlyRevenue(12),
@@ -82,15 +97,24 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
         quotaService.getResources().catch(() => null),
         adminService.getSystemStats().catch(() => null),
         adminService.getAiUsage({ from: monthStart }).catch(() => null),
-        paymentService.getPayments({ pageIndex: 1, pageSize: 5 }).catch(() => null),
+        paymentService.getPayments(null, { pageIndex: 1, pageSize: 5 }).catch(() => null),
       ]);
       setHealth(h);
       setMonthly(m);
       setStorage(st);
       setResources(res);
       setForecasts(stats?.forecasts ?? []);
-      setAiTokensMonth(aiUsage?.totalTokens ?? res?.totalTokensUsedThisMonth ?? 0);
-      setAiCostUsd(aiUsage?.totalCostUsd ?? 0);
+      // Gộp mọi API (chữ, ảnh, dịch) của mọi Studio: đây là mức sử dụng AI chung của nền tảng.
+      setAiMonth(
+        (aiUsage ?? []).reduce(
+          (acc, row) => ({
+            calls: acc.calls + row.callCount,
+            tokens: acc.tokens + row.totalTokens,
+            costUsd: acc.costUsd + row.totalCostUsd,
+          }),
+          { calls: 0, tokens: 0, costUsd: 0 },
+        ),
+      );
       setRecentTx(payments?.items ?? []);
     } catch (e: any) {
       setError(e?.message ?? 'Không tải được dữ liệu bảng điều khiển.');
@@ -172,7 +196,12 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
 
   const incidentCells = [
     { label: 'Lỗi gọi AI', value: sig('aiCallsFailed24h'), severity: 'danger' as const, icon: Bot },
-    { label: 'Run AI kẹt', value: sig('aiRunsStuck'), severity: 'warning' as const, icon: Activity },
+    {
+      label: 'Run AI kẹt',
+      value: sig('aiRunsStuck'),
+      severity: 'warning' as const,
+      icon: Activity,
+    },
     {
       label: 'Dùng API dự phòng',
       value: sig('aiFallback24h'),
@@ -213,9 +242,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       icon: Package,
     },
     {
-      label: 'Token AI chữ',
-      value: aiTokensMonth.toLocaleString('vi-VN'),
-      sub: `${aiCostUsd.toFixed(2)} USD`,
+      label: 'Sử dụng AI',
+      value: `${aiMonth.calls.toLocaleString('vi-VN')} lượt`,
+      sub: `${aiMonth.tokens.toLocaleString('vi-VN')} token · ${aiMonth.costUsd.toFixed(2)} USD`,
       icon: Cpu,
     },
     {
@@ -392,41 +421,35 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                 <div
                   key={cell.label}
                   className={cn(
-                    'rounded-2xl border p-3.5 transition-colors flex flex-col justify-between gap-2.5 bg-admin-card',
-                    active
-                      ? cell.severity === 'danger'
-                        ? 'border-red-300 bg-red-50/80 dark:border-red-900/60 dark:bg-red-950/30'
-                        : 'border-amber-300 bg-amber-50/80 dark:border-amber-900/60 dark:bg-amber-950/30'
-                      : 'border-admin-line opacity-65',
+                    'rounded-2xl border border-admin-line bg-admin-card p-3.5 flex flex-col justify-between gap-2.5',
+                    !active && 'opacity-70',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'inline-flex size-8 items-center justify-center rounded-lg',
-                      active
-                        ? cell.severity === 'danger'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-amber-100 text-amber-700'
-                        : 'bg-admin-subtle text-admin-ink',
-                    )}
-                    aria-hidden='true'
-                  >
-                    <Icon className='size-4' />
-                  </span>
+                  <div className='flex items-start justify-between gap-2'>
+                    <span
+                      className='inline-flex size-8 items-center justify-center rounded-lg bg-admin-subtle text-admin-ink'
+                      aria-hidden='true'
+                    >
+                      <Icon className='size-4' />
+                    </span>
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
+                        !active
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : cell.severity === 'danger'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700',
+                      )}
+                    >
+                      {active ? 'Có lỗi' : 'Ổn'}
+                    </span>
+                  </div>
                   <div>
                     <div className='text-xs font-medium text-admin-ink-strong truncate'>
                       {cell.label}
                     </div>
-                    <div
-                      className={cn(
-                        'mt-0.5 text-xl font-bold tabular-nums',
-                        active
-                          ? cell.severity === 'danger'
-                            ? 'text-red-700 dark:text-red-400'
-                            : 'text-amber-700 dark:text-amber-400'
-                          : 'text-admin-ink-strong',
-                      )}
-                    >
+                    <div className='mt-0.5 text-xl font-bold tabular-nums text-admin-ink-strong'>
                       {cell.value}
                     </div>
                   </div>
@@ -452,14 +475,13 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
               }
               className='h-full'
             >
-              {forecasts.length === 0 ? (
+              {nearStudios.length === 0 ? (
                 <div className='text-sm text-admin-muted py-2'>Không có Studio sắp hết hạn mức</div>
               ) : (
                 <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
-                  {forecasts.slice(0, 3).map((f) => {
-                    const studio = resources?.studios.find((s) => s.workspaceId === f.workspaceId);
-                    const used = studio?.storage.used ?? 0;
-                    const quota = studio?.storage.quota ?? 1;
+                  {nearStudios.slice(0, 3).map((f) => {
+                    const used = f.used;
+                    const quota = f.quota;
                     return (
                       <button
                         key={f.workspaceId}
@@ -489,7 +511,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                             {formatBytes(used)} / {formatBytes(quota)}
                           </span>
                           <span className='font-medium text-admin-ink-strong'>
-                            còn {f.daysRemaining} ngày
+                            {f.daysRemaining !== null
+                              ? `còn ${f.daysRemaining} ngày`
+                              : `${Math.round(f.percent)}%`}
                           </span>
                         </div>
                       </button>
