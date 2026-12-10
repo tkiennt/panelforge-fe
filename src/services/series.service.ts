@@ -96,8 +96,6 @@ export interface SeriesDto {
 }
 
 export interface SeriesDetailDto extends SeriesDto {
-  /** ASG-10: cách chia việc mặc định ở Gate 1 (null = chưa chọn). */
-  defaultSplitMode?: 'ByPage' | 'ByStage' | 'Combined' | null;
   bibleId?: string | null;
   chapters: Array<{
     id: string;
