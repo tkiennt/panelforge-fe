@@ -20,6 +20,7 @@ import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { CountChip } from '@/shared/ui/CountChip';
 import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
+import { StackedBarChart } from '@/shared/ui/dashboard/StackedBarChart';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
@@ -803,6 +804,20 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   );
   const progressCountsReady = progressReady && !hasOverdueError;
 
+  // Chương mỗi bộ: đang sản xuất = mọi chương chưa xuất bản (tiền kỳ, sản xuất, hậu kỳ), như số ở khối chính.
+  const chaptersBySeries = seriesList
+    .map((series) => {
+      const chapters = seriesDataMap.get(series.id)?.chapters ?? [];
+      const published = chapters.filter((c) => c.phase === 'published').length;
+      return {
+        label: series.title.length > 14 ? `${series.title.slice(0, 13).trimEnd()}…` : series.title,
+        values: { inProduction: chapters.length - published, published },
+      };
+    })
+    .filter((row) => row.values.inProduction + row.values.published > 0);
+  const chaptersChartPending = hasAnySeriesPending;
+  const chaptersChartError = isErrorSeriesList || chapterQueries.some((q) => q.isError);
+
   const summaryItems: SummaryBandItem[] = [
     {
       id: 'overdue',
@@ -815,7 +830,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               count: numberFmt.format(attention.overdueCr),
             })
           : undefined,
-      tone: progressCountsReady && attention.overdueTasks > 0 ? 'danger' : 'default',
+      tone: 'danger',
       muted: progressCountsReady && attention.overdueTasks === 0 && attention.overdueCr === 0,
       onActivate: () => navigate(buildStudioBoardUrl(workspaceId, { flags: 'overdue' })),
       testId: 'kpi-overdue-studio',
@@ -825,6 +840,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       icon: <ClipboardCheck aria-hidden='true' />,
       label: t('producerStudioOverview.kpi.waitingReview'),
       value: attentionValue(attention.waitingReview),
+      tone: 'warning',
       muted: progressCountsReady && attention.waitingReview === 0,
       onActivate: () => navigate(buildStudioBoardUrl(workspaceId, { statuses: 'review' })),
       testId: 'kpi-waiting-review-studio',
@@ -838,7 +854,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         totalsReady && attention.noDue > 0
           ? t('producerStudioOverview.kpi.noDue', { count: numberFmt.format(attention.noDue) })
           : undefined,
-      tone: totalsReady && attention.dueSoon > 0 ? 'warning' : 'default',
+      tone: 'brand',
       muted: totalsReady && attention.dueSoon === 0 && attention.noDue === 0,
       onActivate: () => navigate(buildStudioScheduleUrl(workspaceId)),
       testId: 'kpi-due-soon-studio',
@@ -853,6 +869,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           ? '…'
           : formatCurrency(monthRevenue, 'VND', lang),
       hint: monthRevenue != null ? t('producerStudioOverview.band.toDate') : undefined,
+      tone: 'success',
       muted: monthRevenue === 0,
       onActivate: () => navigate(`/workspaces/${workspaceId}/revenue`),
       testId: 'kpi-revenue-studio',
@@ -1076,6 +1093,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
       <SummaryBand
         aria-label={t('producerStudioOverview.band.label')}
+        variant='tinted'
         items={summaryItems}
         data-testid='overview-kpi-scope'
       />
@@ -1086,109 +1104,167 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       >
         <Panel
           className='lg:col-span-7'
-          title={t('producerStudioOverview.risks.title')}
-          count={riskLoading || riskError || riskIncomplete ? undefined : seriesRisks.length}
-          loading={riskLoading && seriesRisks.length === 0}
-          data-testid='studio-series-risks'
+          title={t('producerStudioOverview.chaptersChart.title')}
+          actions={
+            <span className='flex items-center gap-3 text-xs text-studio-ink-muted'>
+              <span className='inline-flex items-center gap-1.5'>
+                <span
+                  aria-hidden='true'
+                  className='size-2.5 rounded-xs bg-blue-500 dark:bg-blue-400'
+                />
+                {t('producerStudioOverview.chaptersChart.inProduction')}
+              </span>
+              <span className='inline-flex items-center gap-1.5'>
+                <span
+                  aria-hidden='true'
+                  className='size-2.5 rounded-xs bg-emerald-500 dark:bg-emerald-400'
+                />
+                {t('producerStudioOverview.chaptersChart.published')}
+              </span>
+            </span>
+          }
+          loading={chaptersChartPending && chaptersBySeries.length === 0}
+          data-testid='studio-chapters-chart'
         >
-          {riskError && (
+          {chaptersChartError ? (
             <InlineRetry
-              message={t('producerStudioOverview.risks.loadError')}
+              message={t('producerStudioOverview.status.loadError')}
               retryLabel={retryLabel}
               onRetry={refetchAllErrored}
               block
             />
-          )}
-          {riskIncomplete && (
+          ) : chaptersBySeries.length === 0 ? (
             <p className='py-2 text-studio-ink-muted'>
-              {t('producerStudioOverview.risks.incomplete')}
+              {t('producerStudioOverview.chaptersChart.empty')}
             </p>
+          ) : (
+            <StackedBarChart
+              data={chaptersBySeries}
+              series={[
+                {
+                  key: 'inProduction',
+                  label: t('producerStudioOverview.chaptersChart.inProduction'),
+                  className: 'fill-blue-500 dark:fill-blue-400',
+                },
+                {
+                  key: 'published',
+                  label: t('producerStudioOverview.chaptersChart.published'),
+                  className: 'fill-emerald-500 dark:fill-emerald-400',
+                },
+              ]}
+              showGridlines
+              height={200}
+            />
           )}
-          {seriesRisks.length > 0 ? (
-            <ul className='divide-y divide-studio-line-soft'>
-              {seriesRisks.map((risk) => (
-                <li
-                  key={risk.seriesId}
-                  className='flex flex-wrap items-center justify-between gap-2 py-2.5'
-                >
-                  <div className='min-w-0 space-y-1'>
-                    <Link
-                      to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
-                      className='focus-ring rounded-sm text-sm font-semibold text-studio-ink hover:underline'
-                    >
-                      {risk.title}
-                    </Link>
-                    <div className='flex flex-wrap items-center gap-1.5'>
-                      {risk.overdueChapters > 0 && (
-                        <Badge size='sm' tone='danger'>
-                          {t('producerStudioOverview.risks.overdueChapters', {
-                            count: risk.overdueChapters,
-                          })}
-                        </Badge>
-                      )}
-                      {risk.overdueTasks > 0 && (
-                        <Badge size='sm' tone='danger'>
-                          {t('producerStudioOverview.risks.overdueTasks', {
-                            count: risk.overdueTasks,
-                          })}
-                        </Badge>
-                      )}
-                      {risk.overdueChanges > 0 && (
-                        <Badge size='sm' tone='danger'>
-                          {t('producerStudioOverview.kpi.overdueCr', {
-                            count: risk.overdueChanges,
-                          })}
-                        </Badge>
-                      )}
-                      {risk.dueSoon > 0 && (
-                        <Badge size='sm' tone='warning'>
-                          {t('producerStudioOverview.risks.dueSoon', { count: risk.dueSoon })}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  {Number.isFinite(risk.earliest) && (
-                    <time
-                      dateTime={new Date(risk.earliest).toISOString()}
-                      className='tabular-nums text-studio-ink-muted'
-                    >
-                      {formatWorkDeadline(new Date(risk.earliest), lang)}
-                    </time>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : !riskLoading && !riskError && !riskIncomplete ? (
-            <p className='py-2 text-studio-ink-muted'>{t('producerStudioOverview.risks.empty')}</p>
-          ) : null}
         </Panel>
 
-        <Panel
-          className='lg:col-span-5'
-          title={t('producerStudioOverview.resources.title')}
-          actions={
-            <Link
-              to={`/workspaces/${workspaceId}/settings#translation-quota`}
-              className='focus-ring rounded-sm text-xs font-semibold text-accent-dark hover:underline'
-            >
-              {t('producerStudioOverview.resources.settingsLink')}
-            </Link>
-          }
-          data-testid='studio-resources'
-        >
-          {isErrorUsage ? (
-            <p className='py-2 text-studio-ink-muted'>
-              {t('producerStudioOverview.kpi.storageError')}
-            </p>
-          ) : workspaceUsage ? (
-            <StudioUsageChips
-              usage={workspaceUsage}
-              translationHref={`/workspaces/${workspaceId}/settings#translation-quota`}
-            />
-          ) : (
-            <Skeleton className='h-6 rounded' />
-          )}
-        </Panel>
+        <div className='flex min-w-0 flex-col gap-4 lg:col-span-5'>
+          <Panel
+            title={t('producerStudioOverview.risks.title')}
+            count={riskLoading || riskError || riskIncomplete ? undefined : seriesRisks.length}
+            loading={riskLoading && seriesRisks.length === 0}
+            data-testid='studio-series-risks'
+          >
+            {riskError && (
+              <InlineRetry
+                message={t('producerStudioOverview.risks.loadError')}
+                retryLabel={retryLabel}
+                onRetry={refetchAllErrored}
+                block
+              />
+            )}
+            {riskIncomplete && (
+              <p className='py-2 text-studio-ink-muted'>
+                {t('producerStudioOverview.risks.incomplete')}
+              </p>
+            )}
+            {seriesRisks.length > 0 ? (
+              <ul className='divide-y divide-studio-line-soft'>
+                {seriesRisks.map((risk) => (
+                  <li
+                    key={risk.seriesId}
+                    className='flex flex-wrap items-center justify-between gap-2 py-2.5'
+                  >
+                    <div className='min-w-0 space-y-1'>
+                      <Link
+                        to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
+                        className='focus-ring rounded-sm text-sm font-semibold text-studio-ink hover:underline'
+                      >
+                        {risk.title}
+                      </Link>
+                      <div className='flex flex-wrap items-center gap-1.5'>
+                        {risk.overdueChapters > 0 && (
+                          <Badge size='sm' tone='danger'>
+                            {t('producerStudioOverview.risks.overdueChapters', {
+                              count: risk.overdueChapters,
+                            })}
+                          </Badge>
+                        )}
+                        {risk.overdueTasks > 0 && (
+                          <Badge size='sm' tone='danger'>
+                            {t('producerStudioOverview.risks.overdueTasks', {
+                              count: risk.overdueTasks,
+                            })}
+                          </Badge>
+                        )}
+                        {risk.overdueChanges > 0 && (
+                          <Badge size='sm' tone='danger'>
+                            {t('producerStudioOverview.kpi.overdueCr', {
+                              count: risk.overdueChanges,
+                            })}
+                          </Badge>
+                        )}
+                        {risk.dueSoon > 0 && (
+                          <Badge size='sm' tone='warning'>
+                            {t('producerStudioOverview.risks.dueSoon', { count: risk.dueSoon })}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                    {Number.isFinite(risk.earliest) && (
+                      <time
+                        dateTime={new Date(risk.earliest).toISOString()}
+                        className='tabular-nums text-studio-ink-muted'
+                      >
+                        {formatWorkDeadline(new Date(risk.earliest), lang)}
+                      </time>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : !riskLoading && !riskError && !riskIncomplete ? (
+              <p className='py-2 text-studio-ink-muted'>
+                {t('producerStudioOverview.risks.empty')}
+              </p>
+            ) : null}
+          </Panel>
+
+          <Panel
+            title={t('producerStudioOverview.resources.title')}
+            actions={
+              <Link
+                to={`/workspaces/${workspaceId}/settings#translation-quota`}
+                className='focus-ring rounded-sm text-xs font-semibold text-accent-dark hover:underline'
+              >
+                {t('producerStudioOverview.resources.settingsLink')}
+              </Link>
+            }
+            data-testid='studio-resources'
+          >
+            {isErrorUsage ? (
+              <p className='py-2 text-studio-ink-muted'>
+                {t('producerStudioOverview.kpi.storageError')}
+              </p>
+            ) : workspaceUsage ? (
+              <StudioUsageChips
+                usage={workspaceUsage}
+                translationHref={`/workspaces/${workspaceId}/settings#translation-quota`}
+              />
+            ) : (
+              <Skeleton className='h-6 rounded' />
+            )}
+          </Panel>
+        </div>
       </section>
 
       {seriesList.length > 0 && (

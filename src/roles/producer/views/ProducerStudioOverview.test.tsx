@@ -232,6 +232,17 @@ describe('ProducerStudioOverview.test.tsx', () => {
     );
   };
 
+  it('biểu đồ chương theo bộ truyện có cột cho bộ có chương', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockImplementation((seriesId: string) =>
+      Promise.resolve((seriesId === 'ser-1' ? mockChaptersSer1 : []) as any),
+    );
+    renderView();
+    const chart = await screen.findByTestId('studio-chapters-chart');
+    await waitFor(() => expect(within(chart).getByText('Kiếm Sĩ Gió')).toBeInTheDocument());
+    expect(within(chart).getByText('Đang sản xuất')).toBeInTheDocument();
+    expect(within(chart).getByText('Đã xuất bản')).toBeInTheDocument();
+  });
+
   it('dải tóm tắt hiện doanh thu chương tháng này và mở màn doanh thu', async () => {
     vi.mocked(studioRevenueService.getStudioRevenueMonthly).mockResolvedValue({
       months: ['T12'],

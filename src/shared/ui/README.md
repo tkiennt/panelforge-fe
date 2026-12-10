@@ -22,7 +22,7 @@ Single source of truth for all frontend UI primitives in PanelForge.
 | `Field`, `Input`, `Textarea`, `Select`, `SearchInput`, `MemberSelect` | Accessible form controls (`tone?: 'default' \| 'sidebar'` on `SearchInput`) | Includes error state & `aria-invalid` |
 | `Tabs`, `SegTabs` | Keyboard-navigable tablists sharing `useTabListKeyboard` | See selection rule below |
 | `DataTable` | Styled `<table>` wrapper (`density: 'compact' \| 'default'`, `minWidth`) | Use instead of raw `<table>`; supports `<tr data-emphasis='turn' \| 'blocked'>` |
-| `SummaryBand` (`ui/dashboard`) | Ink summary band, 2–5 big numbers (`items[]`: `icon`, `label`, `value`, `hint`, `tone`, `muted`, `onActivate`; band-level `selected`/`onSelect`) | `onSelect` = filter in place (`aria-pressed`); per-item `onActivate` = open another screen. Zone under it uses `bg-[var(--studio-zone-tint)]` (plan 27 §7a) |
+| `SummaryBand` (`ui/dashboard`) | Summary band, 2–5 big numbers (`variant: 'ink' | 'tinted'`; tinted = one card per item in its tone colour, tones `danger`/`warning`/`info`/`success`/`brand`; `items[]`: `icon`, `label`, `value`, `hint`, `tone`, `muted`, `onActivate`; band-level `selected`/`onSelect`) | `onSelect` = filter in place (`aria-pressed`); per-item `onActivate` = open another screen. Zone under it uses `bg-[var(--studio-zone-tint)]` (plan 27 §7a) |
 | `Spinner`, `Skeleton`, `EmptyState`, `ProgressBar`, `CountChip`, `AvatarInitials` | Feedback & indicators (`size`, `tone`, `extractInitials`) | Respects `prefers-reduced-motion` |
 | `Modal`, `Drawer`, `ConfirmDialog`, `Alert`, `Toast` | Overlays & feedback | Focus trap, Escape, scroll lock |
 
