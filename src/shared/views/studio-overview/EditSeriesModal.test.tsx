@@ -9,11 +9,16 @@ import { languageService } from '@/services/language.service';
 import { EditSeriesModal } from './SeriesModals';
 
 const CATALOG = [
-  { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+  {
+    code: 'vi',
+    nativeName: 'Tiếng Việt',
+    nameVi: 'Tiếng Việt',
+    nameEn: 'Vietnamese',
+    isOriginal: true,
+  },
   { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
   { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
 ];
-
 
 const series = { id: 's1', title: 'Trang Giấy Trắng', colorMode: 'FullColor' } as SeriesDto;
 
@@ -77,7 +82,11 @@ describe('EditSeriesModal colour mode', () => {
     const onColorFirstPageCountChange = vi.fn();
     render(
       modal(
-        editProps({ colorMode: 'ColorFirstPages', colorFirstPageCount: 4, onColorFirstPageCountChange }),
+        editProps({
+          colorMode: 'ColorFirstPages',
+          colorFirstPageCount: 4,
+          onColorFirstPageCountChange,
+        }),
       ),
     );
 
@@ -111,6 +120,15 @@ describe('EditSeriesModal reading direction', () => {
     await user.selectOptions(select, 'Trái sang Phải (Comic LTR)');
     expect(onDirectionChange).toHaveBeenLastCalledWith(1);
     expect(select.querySelectorAll('option')).toHaveLength(2);
+  });
+
+  it('locks the reading direction once the series has chapters', () => {
+    render(modal(editProps({ direction: 0, directionLocked: true })));
+
+    expect(screen.getByLabelText('Hướng Đọc')).toBeDisabled();
+    expect(
+      screen.getByText('Series đã có chương nên không đổi được hướng đọc.'),
+    ).toBeInTheDocument();
   });
 
   it('edits the reader layout apart from the direction', async () => {

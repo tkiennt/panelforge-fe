@@ -869,7 +869,9 @@ export const StudioOverviewView: React.FC = () => {
                       isResourcesExpanded={isResourcesExpanded}
                       onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
                       onOpenAuditModal={() => setAuditModalOpen(true)}
-                      onRequestQuotaIncrease={isProducer ? () => setQuotaRequestOpen(true) : undefined}
+                      onRequestQuotaIncrease={
+                        isProducer ? () => setQuotaRequestOpen(true) : undefined
+                      }
                     />
                   )}
                 </div>
@@ -991,6 +993,7 @@ export const StudioOverviewView: React.FC = () => {
           onFormatChange={setEditSeriesFormat}
           direction={editSeriesDirection}
           onDirectionChange={setEditSeriesDirection}
+          directionLocked={(editingSeries?.chaptersCount ?? 0) > 0}
           readerLayout={editSeriesReaderLayout}
           onReaderLayoutChange={setEditSeriesReaderLayout}
           schedule={editSeriesSchedule}
