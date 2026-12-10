@@ -292,13 +292,13 @@ export const StudioPlansCard: React.FC<{
   return (
     <AdminCard
       title={t('admin.studioPlans.title')}
-      description={t('admin.studioPlans.description')}
       bodyClassName='p-0 divide-y divide-admin-line'
     >
       {KINDS.map(renderSection)}
 
       {editing && (
         <AdminModal
+          size='lg'
           title={t(editing.plan ? 'admin.studioPlans.editTitle' : 'admin.studioPlans.addTitle')}
           description={
             editing.plan && editing.plan.purchaseCount > 0
@@ -332,21 +332,33 @@ export const StudioPlansCard: React.FC<{
               <legend className='text-sm font-semibold text-admin-ink'>
                 {t('admin.studioPlans.kind')}
               </legend>
-              <div className='flex flex-wrap gap-x-5 gap-y-2 text-sm text-admin-ink'>
-                {KINDS.map((kind) => (
-                  <label key={kind} className='flex min-h-9 items-center gap-2'>
-                    <input
-                      type='radio'
-                      name='plan-kind'
-                      value={kind}
-                      checked={draft.kind === kind}
-                      disabled={editing.plan !== null}
-                      onChange={() => set('kind', kind)}
-                      className='size-4 accent-[#EA580C]'
-                    />
-                    {t(`admin.studioPlans.${kindKey(kind)}.title`)}
-                  </label>
-                ))}
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-admin-ink'>
+                {KINDS.map((kind) => {
+                  const selected = draft.kind === kind;
+                  return (
+                    <label
+                      key={kind}
+                      className={cn(
+                        'flex min-h-10 items-center gap-2.5 rounded-xl border px-3.5 py-2 transition-colors',
+                        selected
+                          ? 'border-admin-accent bg-admin-accent-soft text-admin-ink-strong font-medium'
+                          : 'border-admin-line bg-admin-field text-admin-ink',
+                        editing.plan ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer hover:bg-admin-hover',
+                      )}
+                    >
+                      <input
+                        type='radio'
+                        name='plan-kind'
+                        value={kind}
+                        checked={selected}
+                        disabled={editing.plan !== null}
+                        onChange={() => set('kind', kind)}
+                        className='size-4 accent-[#EA580C]'
+                      />
+                      {t(`admin.studioPlans.${kindKey(kind)}.title`)}
+                    </label>
+                  );
+                })}
               </div>
               {editing.plan && (
                 <p className='text-xs text-admin-muted'>{t('admin.studioPlans.kindLocked')}</p>

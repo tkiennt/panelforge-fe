@@ -409,7 +409,7 @@ export const AdminModal: React.FC<{
       footer={footer}
       size={size === 'lg' ? 'lg' : 'md'}
       closeLabel={t('admin.ui.modal.close')}
-      className='bg-admin-field border-admin-line text-admin-ink'
+      className='bg-admin-card border-admin-line text-admin-ink'
     >
       {children}
     </Modal>
