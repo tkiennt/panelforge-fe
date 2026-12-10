@@ -1275,8 +1275,8 @@
     "heroTasks": "{count} việc đang mở"
   },
   "myWorkHub": {
-    "title": "Việc của tôi",
-    "description": "Mọi việc được giao cho bạn ở tất cả Studio, kèm hàng chờ duyệt của các bộ truyện bạn làm Editor.",
+    "title": "Tổng quan",
+    "description": "Việc được giao cho bạn ở mọi studio, xếp theo hạn.",
     "backToStudios": "Về danh sách Studio",
     "bucket": {
       "inProgress": "Đang làm",
@@ -1299,7 +1299,6 @@
     "openMyWork": "Việc của tôi",
     "retry": "Thử lại",
     "editionLoadError": "Không tải được việc dịch",
-    "needsYou": "{count} việc cần bạn",
     "todoTitle": "Việc cần làm",
     "chipWaiting": "Chờ",
     "chipRework": "Cần sửa",
@@ -1307,13 +1306,16 @@
     "chipStart": "Bắt đầu",
     "chipReview": "Chờ duyệt",
     "emptyFiltered": "Không có việc nào ở trạng thái này.",
-    "next14Days": "Hạn 14 ngày tới",
     "unreadTitle": "Thông báo chưa đọc",
     "myStudios": "Studio của tôi",
     "activeStudios": "Studio có việc",
     "openCount": "{count} việc mở",
     "enterStudio": "Vào studio",
-    "studiosLoadError": "Không tải được danh sách studio của bạn"
+    "studiosLoadError": "Không tải được danh sách studio của bạn",
+    "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
+    "byStudio": "Theo studio",
+    "dueTitle": "Hạn",
+    "enterStudioNamed": "Vào studio {name}"
   },
   "contributorSeries": {
     "turn": {

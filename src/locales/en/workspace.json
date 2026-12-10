@@ -1275,8 +1275,8 @@
     "heroTasks": "{count} open tasks"
   },
   "myWorkHub": {
-    "title": "My work",
-    "description": "Everything assigned to you across all studios, plus the review queue of series where you are Editor.",
+    "title": "Overview",
+    "description": "Work assigned to you across all studios, by deadline.",
     "backToStudios": "Back to studios",
     "bucket": {
       "inProgress": "In progress",
@@ -1299,7 +1299,6 @@
     "openMyWork": "My work",
     "retry": "Retry",
     "editionLoadError": "Could not load translation tasks",
-    "needsYou": "{count} tasks need you",
     "todoTitle": "To do",
     "chipWaiting": "Waiting",
     "chipRework": "Fix",
@@ -1307,13 +1306,16 @@
     "chipStart": "Start",
     "chipReview": "Review",
     "emptyFiltered": "No tasks match this filter.",
-    "next14Days": "Due in the next 14 days",
     "unreadTitle": "Unread notifications",
     "myStudios": "My studios",
     "activeStudios": "Active studios",
     "openCount": "{count} open tasks",
     "enterStudio": "Open studio",
-    "studiosLoadError": "Could not load your studios"
+    "studiosLoadError": "Could not load your studios",
+    "descriptionStudio": "Your work at {name}, by deadline.",
+    "byStudio": "By studio",
+    "dueTitle": "Deadlines",
+    "enterStudioNamed": "Open studio {name}"
   },
   "contributorSeries": {
     "turn": {
