@@ -703,9 +703,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
   const readerLoginHandler = () => {
     const target = location.pathname + location.search;
-    navigate(
-      target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login',
-    );
+    navigate(target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login');
   };
 
   const readerLayoutElement = (

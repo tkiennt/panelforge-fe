@@ -43,12 +43,7 @@ export const SfxHighlightOverlay: React.FC<{
               ))}
             </mask>
           </defs>
-          <rect
-            width='100%'
-            height='100%'
-            fill='rgba(28,25,23,0.35)'
-            mask={`url(#${maskId})`}
-          />
+          <rect width='100%' height='100%' fill='rgba(28,25,23,0.35)' mask={`url(#${maskId})`} />
         </svg>
       )}
       {boxes.map((b) => (

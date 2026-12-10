@@ -134,9 +134,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
         <div>
           <h3 className='text-lg font-bold font-serif text-studio-ink'>{card.title}</h3>
           {card.subTitle && (
-            <p className='mt-0.5 font-mono text-xs text-studio-ink-muted'>
-              {card.subTitle}
-            </p>
+            <p className='mt-0.5 font-mono text-xs text-studio-ink-muted'>{card.subTitle}</p>
           )}
         </div>
 
@@ -160,7 +158,8 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           </label>
           <div className='grid grid-cols-2 sm:grid-cols-4 gap-2'>
             {STAGES.map((s) => (
-              <button type='button'
+              <button
+                type='button'
                 key={s.key}
                 onClick={() => handleStageChange(s.key)}
                 className={`px-3 py-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${

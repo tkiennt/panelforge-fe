@@ -622,7 +622,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                     </p>
                   )}
                   {comments.length === 0 ? (
-                    <p className='text-xs text-studio-ink-faint dark:text-stone-500'>
+                    <p className='text-xs text-studio-ink-subtle dark:text-stone-500'>
                       {t('production.scriptTab.noComments', 'Chưa có góp ý.')}
                     </p>
                   ) : (

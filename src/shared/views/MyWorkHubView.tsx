@@ -69,7 +69,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const { todos: allTodos, workQuery, editionQuery, isLoading: loading, isError } = useMyTodos();
   const seriesQuery = useQuery({
     queryKey: ['me', 'series', workspaceId ?? null],
-    queryFn: () => workspaceId ? seriesService.getMySeries(workspaceId) : seriesService.getMySeries(),
+    queryFn: () =>
+      workspaceId ? seriesService.getMySeries(workspaceId) : seriesService.getMySeries(),
     staleTime: 60 * 1000,
   });
   const artistSeriesById = new Map(
@@ -85,14 +86,21 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const bibleQueries = useQueries({
     queries: artistSeries.map((series) => ({
       queryKey: ['bible-design-queue', series.seriesId, 'assigned'],
-      queryFn: () => bibleService.getBibleDesignQueue(series.seriesId, { includeCompleted: true, assignedToMe: true }),
+      queryFn: () =>
+        bibleService.getBibleDesignQueue(series.seriesId, {
+          includeCompleted: true,
+          assignedToMe: true,
+        }),
       enabled: isBibleTab,
       refetchInterval: 30_000,
     })),
   });
   const bibleAssignments = artistSeries.flatMap((series, index) =>
     (bibleQueries[index]?.data ?? []).map((item) => ({
-      item, workspaceId: series.workspaceId, seriesId: series.seriesId, seriesTitle: series.title,
+      item,
+      workspaceId: series.workspaceId,
+      seriesId: series.seriesId,
+      seriesTitle: series.title,
     })),
   );
   const refetchBible = () => {
@@ -101,8 +109,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
 
   const studios = useMemo(() => workQuery.data ?? [], [workQuery.data]);
   const scoped = useMemo(
-    () => filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter })
-      .filter((todo) => workKind !== 'chapter' || todo.kind !== 'bible'),
+    () =>
+      filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter }).filter(
+        (todo) => workKind !== 'chapter' || todo.kind !== 'bible',
+      ),
     [allTodos, studioFilter, roleFilter, workKind],
   );
   const shown = useMemo(
@@ -256,7 +266,11 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       }
       main={
         isBibleTab ? (
-          <Panel icon={ClipboardList} title={t('bible.productionBoard.bibleTab')} count={bibleAssignments.length}>
+          <Panel
+            icon={ClipboardList}
+            title={t('bible.productionBoard.bibleTab')}
+            count={bibleAssignments.length}
+          >
             {bibleQueries.some((query) => query.isError) && (
               <BlockError
                 testId='my-bible-work-error'
@@ -270,131 +284,135 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               <BibleArtistAssignments assignments={bibleAssignments} onChanged={refetchBible} />
             )}
           </Panel>
-        ) : <>
-          {viewMode === 'list' &&
-            (editionTodos.length > 0 ||
-              (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
-              <Panel
-                icon={Languages}
-                title={t('production.translationEdition.myTasksTitle')}
-                count={editionQuery.isError ? undefined : editionTodos.length}
-                emphasis={editionTodos.length > 0 ? 'attention' : 'default'}
-                data-testid='my-translation-tasks'
-              >
-                {editionQuery.isError ? (
-                  <BlockError
-                    testId='edition-tasks-error'
-                    message={
-                      (editionQuery.error as Error)?.message ||
-                      t('workspace.myWorkHub.editionLoadError')
-                    }
-                    onRetry={() => void editionQuery.refetch()}
-                  />
-                ) : (
-                  <ul className='space-y-2'>
-                    {editionTodos.map((todo) => {
-                      const task = todo.edition!;
-                      const studioName = multiStudio ? todo.workspaceName : undefined;
-                      return (
-                        <li key={task.editionId}>
-                          <Card
-                            as='article'
-                            interactive
-                            role='link'
-                            tabIndex={0}
-                            onClick={() => navigate(todo.href)}
-                            onKeyDown={(e) =>
-                              e.key === 'Enter' && !e.nativeEvent.isComposing && navigate(todo.href)
-                            }
-                            className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer'
-                            data-testid={`my-translation-task-${task.editionId}`}
-                          >
-                            <div className='min-w-0 flex-1'>
-                              <p className='truncate text-sm font-bold text-studio-ink'>
-                                {task.seriesTitle} ·{' '}
-                                {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
-                                {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
-                              </p>
-                              <p className='text-xs text-studio-ink-subtle'>
-                                {studioName ? `${studioName} · ` : ''}
-                                {task.originalLanguage.toUpperCase()} →{' '}
-                                {task.languageCode.toUpperCase()} ·{' '}
-                                {t('production.translationEdition.pageCount', {
-                                  n: task.pageCount,
-                                })}
-                                {task.myPageNumbers.length > 0
-                                  ? ` · ${t('production.lettererLoc.myPages', {
-                                      pages: formatPageRanges(task.myPageNumbers, ''),
-                                    })}`
-                                  : ''}
-                                {task.lastReviewComment && task.status === 'Draft'
-                                  ? ` · ${t('production.translationEdition.lastReview', {
-                                      comment: task.lastReviewComment,
-                                    })}`
-                                  : ''}
-                              </p>
-                            </div>
-                            {task.isSourceOutdated && (
-                              <Badge tone='warning'>
-                                {t('production.translationEdition.sourceOutdatedShort')}
+        ) : (
+          <>
+            {viewMode === 'list' &&
+              (editionTodos.length > 0 ||
+                (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
+                <Panel
+                  icon={Languages}
+                  title={t('production.translationEdition.myTasksTitle')}
+                  count={editionQuery.isError ? undefined : editionTodos.length}
+                  emphasis={editionTodos.length > 0 ? 'attention' : 'default'}
+                  data-testid='my-translation-tasks'
+                >
+                  {editionQuery.isError ? (
+                    <BlockError
+                      testId='edition-tasks-error'
+                      message={
+                        (editionQuery.error as Error)?.message ||
+                        t('workspace.myWorkHub.editionLoadError')
+                      }
+                      onRetry={() => void editionQuery.refetch()}
+                    />
+                  ) : (
+                    <ul className='space-y-2'>
+                      {editionTodos.map((todo) => {
+                        const task = todo.edition!;
+                        const studioName = multiStudio ? todo.workspaceName : undefined;
+                        return (
+                          <li key={task.editionId}>
+                            <Card
+                              as='article'
+                              interactive
+                              role='link'
+                              tabIndex={0}
+                              onClick={() => navigate(todo.href)}
+                              onKeyDown={(e) =>
+                                e.key === 'Enter' &&
+                                !e.nativeEvent.isComposing &&
+                                navigate(todo.href)
+                              }
+                              className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer'
+                              data-testid={`my-translation-task-${task.editionId}`}
+                            >
+                              <div className='min-w-0 flex-1'>
+                                <p className='truncate text-sm font-bold text-studio-ink'>
+                                  {task.seriesTitle} ·{' '}
+                                  {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
+                                  {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
+                                </p>
+                                <p className='text-xs text-studio-ink-subtle'>
+                                  {studioName ? `${studioName} · ` : ''}
+                                  {task.originalLanguage.toUpperCase()} →{' '}
+                                  {task.languageCode.toUpperCase()} ·{' '}
+                                  {t('production.translationEdition.pageCount', {
+                                    n: task.pageCount,
+                                  })}
+                                  {task.myPageNumbers.length > 0
+                                    ? ` · ${t('production.lettererLoc.myPages', {
+                                        pages: formatPageRanges(task.myPageNumbers, ''),
+                                      })}`
+                                    : ''}
+                                  {task.lastReviewComment && task.status === 'Draft'
+                                    ? ` · ${t('production.translationEdition.lastReview', {
+                                        comment: task.lastReviewComment,
+                                      })}`
+                                    : ''}
+                                </p>
+                              </div>
+                              {task.isSourceOutdated && (
+                                <Badge tone='warning'>
+                                  {t('production.translationEdition.sourceOutdatedShort')}
+                                </Badge>
+                              )}
+                              <Badge tone={EDITION_STEP_TONE[task.status]}>
+                                {t(`production.translationEdition.step.${task.status}`)}
                               </Badge>
-                            )}
-                            <Badge tone={EDITION_STEP_TONE[task.status]}>
-                              {t(`production.translationEdition.step.${task.status}`)}
-                            </Badge>
-                          </Card>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Panel>
-            )}
+                            </Card>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </Panel>
+              )}
 
-          <Panel
-            icon={ClipboardList}
-            title={t('workspace.myWorkHub.todoTitle')}
-            count={loading || workQuery.isError ? undefined : standardTodos.length}
-            emphasis={standardTodos.length > 0 ? 'attention' : 'default'}
-            actions={
-              <SegTabs
-                aria-label={t('workspace.myTodos.view.label')}
-                value={viewMode}
-                onChange={(id) => setParam('view', id === 'board' ? 'board' : null)}
-                items={[
-                  { id: 'list', label: t('workspace.myTodos.view.list') },
-                  { id: 'board', label: t('workspace.myTodos.view.board') },
-                ]}
-                data-testid='my-work-view'
-              />
-            }
-            data-testid='my-work-list'
-          >
-            {workQuery.isError ? (
-              <BlockError
-                message={workQuery.error?.message || t('workspace.myWorkHub.loadError')}
-                onRetry={() => void workQuery.refetch()}
-                testId='my-work-load-error'
-              />
-            ) : loading ? (
-              <p className='text-xs text-studio-ink-subtle' role='status'>
-                {t('workspace.myWorkHub.loading')}
-              </p>
-            ) : viewMode === 'board' ? (
-              <MyWorkBoard todos={shown} showStudio={multiStudio} />
-            ) : standardTodos.length > 0 || editionTodos.length === 0 ? (
-              <MyTodoList
-                todos={standardTodos}
-                compactEmpty
-                showStudio={multiStudio}
-                renderExtra={flaggedBadge}
-                emptyTitle={
-                  kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
-                }
-              />
-            ) : null}
-          </Panel>
-        </>
+            <Panel
+              icon={ClipboardList}
+              title={t('workspace.myWorkHub.todoTitle')}
+              count={loading || workQuery.isError ? undefined : standardTodos.length}
+              emphasis={standardTodos.length > 0 ? 'attention' : 'default'}
+              actions={
+                <SegTabs
+                  aria-label={t('workspace.myTodos.view.label')}
+                  value={viewMode}
+                  onChange={(id) => setParam('view', id === 'board' ? 'board' : null)}
+                  items={[
+                    { id: 'list', label: t('workspace.myTodos.view.list') },
+                    { id: 'board', label: t('workspace.myTodos.view.board') },
+                  ]}
+                  data-testid='my-work-view'
+                />
+              }
+              data-testid='my-work-list'
+            >
+              {workQuery.isError ? (
+                <BlockError
+                  message={workQuery.error?.message || t('workspace.myWorkHub.loadError')}
+                  onRetry={() => void workQuery.refetch()}
+                  testId='my-work-load-error'
+                />
+              ) : loading ? (
+                <p className='text-xs text-studio-ink-subtle' role='status'>
+                  {t('workspace.myWorkHub.loading')}
+                </p>
+              ) : viewMode === 'board' ? (
+                <MyWorkBoard todos={shown} showStudio={multiStudio} />
+              ) : standardTodos.length > 0 || editionTodos.length === 0 ? (
+                <MyTodoList
+                  todos={standardTodos}
+                  compactEmpty
+                  showStudio={multiStudio}
+                  renderExtra={flaggedBadge}
+                  emptyTitle={
+                    kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
+                  }
+                />
+              ) : null}
+            </Panel>
+          </>
+        )
       }
       aside={
         hasAside && !isBibleTab ? (

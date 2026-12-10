@@ -446,7 +446,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-600' : 'text-studio-ink-faint'}`}
               />
               <span>{c.label}</span>
-              <span className='font-mono text-studio-ink-faint'>{count}</span>
+              <span className='font-mono text-studio-ink-subtle'>{count}</span>
               {pending > 0 && (
                 <Badge tone='warning' size='sm'>
                   {t('producer.bible.pendingBadge', { count: pending }, '{count} chờ')}
@@ -639,7 +639,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                     <table className='w-full text-xs text-left border-collapse'>
                       <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[120px]'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle w-[120px]'>
                             {t('producer.bible.applyScope', 'Áp dụng')}
                           </td>
                           <td className='py-2.5'>
@@ -649,7 +649,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                             {t('producer.bible.appearance', 'Ngoại hình')}
                           </td>
                           <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -659,7 +659,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                             {t('producer.bible.personality', 'Tính cách')}
                           </td>
                           <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -674,7 +674,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 </div>
 
                 {characterEras.length > 1 && (
-                  <p className='text-xs text-studio-ink-faint pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                  <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                     {t(
                       'producer.bible.artistEraHint',
                       'Artist vẽ chương nào sẽ thấy era tương ứng với chương đó.',
@@ -733,7 +733,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       <table className='w-full text-xs text-left border-collapse'>
                         <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                           <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[130px]'>
+                            <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle w-[130px]'>
                               {t('producer.bible.description', 'Mô tả')}
                             </td>
                             <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -741,7 +741,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                             </td>
                           </tr>
                           <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                            <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                               {t('producer.bible.usedIn', 'Dùng ở')}
                             </td>
                             <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -751,7 +751,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                             </td>
                           </tr>
                           <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                            <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                               {t('producer.bible.priority', 'Ưu tiên')}
                             </td>
                             <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -762,7 +762,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                             </td>
                           </tr>
                           <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                            <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                               {t('producer.bible.strictCheck', 'Kiểm tra nhất quán')}
                             </td>
                             <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -775,7 +775,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                             </td>
                           </tr>
                           <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                            <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                               {t('producer.bible.version', 'Phiên bản')}
                             </td>
                             <td className='py-2.5 text-studio-ink dark:text-stone-200 font-mono'>
@@ -791,7 +791,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                     <table className='w-full text-xs text-left border-collapse'>
                       <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[130px]'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle w-[130px]'>
                             {t('producer.bible.description', 'Mô tả')}
                           </td>
                           <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -799,7 +799,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                             {t('producer.bible.usedIn', 'Dùng ở')}
                           </td>
                           <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -809,7 +809,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                             {t('producer.bible.priority', 'Ưu tiên')}
                           </td>
                           <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -820,7 +820,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                             {t('producer.bible.strictCheck', 'Kiểm tra nhất quán')}
                           </td>
                           <td className='py-2.5 text-studio-ink dark:text-stone-200'>
@@ -833,7 +833,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-subtle'>
                             {t('producer.bible.version', 'Phiên bản')}
                           </td>
                           <td className='py-2.5 text-studio-ink dark:text-stone-200 font-mono'>
@@ -861,7 +861,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 {/* Pending notice for Producer (read-only, no canon/rework buttons) */}
                 {(Boolean(selectedRaw?.pendingReviewRevision) ||
                   selectedRaw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted') && (
-                  <p className='text-xs text-studio-ink-faint pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                  <p className='text-xs text-studio-ink-subtle pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                     {t(
                       'producer.bible.pendingNotice',
                       'Mục này đang chờ Editor xác nhận trước khi có thể sử dụng chính thức trong sản xuất.',

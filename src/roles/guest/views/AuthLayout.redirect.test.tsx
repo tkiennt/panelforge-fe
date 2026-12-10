@@ -20,7 +20,10 @@ const loginFrom = async (url: string) => {
   render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
-        <Route path='/login' element={<AuthLayout mode='login' onLoginSuccess={onLoginSuccess} />} />
+        <Route
+          path='/login'
+          element={<AuthLayout mode='login' onLoginSuccess={onLoginSuccess} />}
+        />
       </Routes>
     </MemoryRouter>,
   );

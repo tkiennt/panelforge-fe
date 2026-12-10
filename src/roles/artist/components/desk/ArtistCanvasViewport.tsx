@@ -105,7 +105,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
       {!hideArtTools && uploadMode === 'page' && sketch && (
         <div className='flex h-8 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900 px-3 text-xs text-stone-200'>
           <span className='font-semibold'>{t('canvasViewport.originalPage')}</span>
-          <span className='truncate text-studio-ink-faint'>{sketch.fileName}</span>
+          <span className='truncate text-studio-ink-subtle'>{sketch.fileName}</span>
         </div>
       )}
       <div

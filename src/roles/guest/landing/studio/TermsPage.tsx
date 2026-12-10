@@ -34,7 +34,7 @@ export const TermsPage: React.FC = () => {
   }, [t]);
 
   return (
-    <div className='min-h-screen bg-studio-paper-warm text-studio-ink'>
+    <div className='min-h-screen bg-studio-canvas text-studio-ink'>
       <header className='sticky top-0 z-10 border-b border-studio-line-soft bg-studio-paper-warm/95 backdrop-blur-sm'>
         <div className='mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
           <Link to='/' className='inline-flex items-center gap-2.5' aria-label='PanelForge'>
@@ -67,7 +67,9 @@ export const TermsPage: React.FC = () => {
                     href={`#terms-${key}`}
                     className='flex gap-2 text-studio-ink-muted hover:text-studio-ink focus-visible:underline underline-offset-4'
                   >
-                    <span className='font-mono text-xs text-studio-ink-faint pt-0.5'>{i + 1}.</span>
+                    <span className='font-mono text-xs text-studio-ink-subtle pt-0.5'>
+                      {i + 1}.
+                    </span>
                     {t(`portal.terms.sections.${key}.title`)}
                   </a>
                 </li>
@@ -96,7 +98,7 @@ export const TermsPage: React.FC = () => {
                 className='scroll-mt-24 border-t border-studio-line-soft pt-6'
               >
                 <h2 id={`terms-${key}-title`} className='font-serif text-2xl font-bold'>
-                  <span className='mr-2 font-mono text-base text-studio-ink-faint'>{i + 1}.</span>
+                  <span className='mr-2 font-mono text-base text-studio-ink-subtle'>{i + 1}.</span>
                   {t(`portal.terms.sections.${key}.title`)}
                 </h2>
                 <div className='mt-3 space-y-3 text-[15px] leading-relaxed text-studio-ink-muted'>

@@ -528,7 +528,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                 type='button'
                 onClick={() => setStatusAlert(null)}
                 aria-label={tProd('producer.seriesMembersModal.closeAlertLabel')}
-                className='w-6 h-6 rounded-md hover:bg-black/5 flex items-center justify-center text-studio-ink-faint hover:text-studio-ink-muted transition-colors shrink-0'
+                className='w-6 h-6 rounded-md hover:bg-black/5 flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink-muted transition-colors shrink-0'
               >
                 <X className='w-3.5 h-3.5' />
               </button>

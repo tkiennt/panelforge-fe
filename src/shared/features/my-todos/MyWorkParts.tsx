@@ -243,7 +243,7 @@ export const MyWorkBoard: React.FC<{ todos: readonly MyTodo[]; showStudio?: bool
               </Badge>
             </h3>
             {items.length === 0 ? (
-              <p className='px-1 py-3 text-center text-xs text-studio-ink-faint'>
+              <p className='px-1 py-3 text-center text-xs text-studio-ink-subtle'>
                 {t('workspace.myTodos.boardEmpty')}
               </p>
             ) : (

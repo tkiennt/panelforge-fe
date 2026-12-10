@@ -102,7 +102,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
                   ) : (
                     <span
                       title={t('scriptReaderPanel.unassignedPanelTitle')}
-                      className='text-xs font-mono text-studio-ink-faint'
+                      className='text-xs font-mono text-studio-ink-subtle'
                     >
                       —
                     </span>
@@ -111,7 +111,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
 
                 {/* Line Order Pill */}
                 <div className='flex items-center gap-1.5 mb-1.5'>
-                  <span className='text-xs font-mono font-semibold text-studio-ink-faint'>
+                  <span className='text-xs font-mono font-semibold text-studio-ink-subtle'>
                     #{line.lineOrder}
                   </span>
                   {line.cameraAngle && (

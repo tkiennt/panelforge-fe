@@ -33,7 +33,7 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
 
   if (submissions.length === 0) {
     return (
-      <p className='text-xs text-studio-ink-faint' data-testid='submission-history-empty'>
+      <p className='text-xs text-studio-ink-subtle' data-testid='submission-history-empty'>
         {t('submissionHistory.empty')}
       </p>
     );

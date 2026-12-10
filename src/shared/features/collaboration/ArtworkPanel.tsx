@@ -361,7 +361,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             >
               <ZoomOut className='w-3.5 h-3.5' />
             </button>
-            <span className='px-2 font-mono text-xs text-studio-ink-faint min-w-[54px] text-center'>
+            <span className='px-2 font-mono text-xs text-studio-ink-subtle min-w-[54px] text-center'>
               {zoomMode === 'fit' ? t('artworkPanel.fitFrame') : `${Math.round(scale * 100)}%`}
             </span>
             <button
@@ -1122,7 +1122,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           })}
                         </span>
                       ) : (
-                        <span className='text-studio-ink-faint italic text-xs'>
+                        <span className='text-studio-ink-subtle italic text-xs'>
                           {t('artworkPanel.noImage')}
                         </span>
                       )}
@@ -1745,7 +1745,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                         })}
                       </span>
                     </span>
-                    <span className='font-mono text-xs text-studio-ink-faint'>
+                    <span className='font-mono text-xs text-studio-ink-subtle'>
                       ID: {group.panelId.slice(0, 8)}…
                     </span>
                   </div>

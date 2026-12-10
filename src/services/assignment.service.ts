@@ -607,15 +607,11 @@ export const assignmentService = {
   },
 
   /** Nộp một hoặc nhiều ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/submit) */
-  submitStageTasks: async (
-    chapterId: string,
-    taskIds: string[],
-  ): Promise<StageTaskDto[]> => {
+  submitStageTasks: async (chapterId: string, taskIds: string[]): Promise<StageTaskDto[]> => {
     try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/task-grid/tasks/submit`,
-        { taskIds },
-      );
+      const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/tasks/submit`, {
+        taskIds,
+      });
       return response.data || [];
     } catch (error: any) {
       const err: any = new Error(

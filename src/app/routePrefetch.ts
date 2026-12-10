@@ -41,12 +41,14 @@ export function prefetchRoute(href: string, role?: string) {
   // Studio-level home: /workspaces/:id
   if (/^\/workspaces\/[^/]+$/.test(pathname)) {
     if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorStudioOverview', () =>
-        import('@/roles/editor/views/studio/EditorStudioOverview'),
+      prefetchOnce(
+        'EditorStudioOverview',
+        () => import('@/roles/editor/views/studio/EditorStudioOverview'),
       );
     } else if (normalizedRole === 'PUBLISHER') {
-      prefetchOnce('PublisherSeriesCatalogView', () =>
-        import('@/roles/publisher/views/PublisherSeriesCatalogView'),
+      prefetchOnce(
+        'PublisherSeriesCatalogView',
+        () => import('@/roles/publisher/views/PublisherSeriesCatalogView'),
       );
     } else {
       prefetchOnce('StudioOverviewView', () => import('@/shared/views/StudioOverviewView'));
@@ -70,23 +72,27 @@ export function prefetchRoute(href: string, role?: string) {
     return;
   }
   if (tail === 'review-queue') {
-    prefetchOnce('EditorReviewQueueView', () =>
-      import('@/roles/editor/views/studio/EditorReviewQueueView'),
+    prefetchOnce(
+      'EditorReviewQueueView',
+      () => import('@/roles/editor/views/studio/EditorReviewQueueView'),
     );
     return;
   }
   if (tail === 'overview' && isSeriesPath) {
     if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorSeriesOverview', () =>
-        import('@/roles/editor/views/series/EditorSeriesOverview'),
+      prefetchOnce(
+        'EditorSeriesOverview',
+        () => import('@/roles/editor/views/series/EditorSeriesOverview'),
       );
     } else if (normalizedRole === 'PUBLISHER') {
-      prefetchOnce('PublisherSeriesDetailView', () =>
-        import('@/roles/publisher/views/PublisherSeriesDetailView'),
+      prefetchOnce(
+        'PublisherSeriesDetailView',
+        () => import('@/roles/publisher/views/PublisherSeriesDetailView'),
       );
     } else if (['WRITER', 'ARTIST', 'LETTERER'].includes(normalizedRole)) {
-      prefetchOnce('ContributorSeriesOverview', () =>
-        import('@/shared/features/contributor-series/ContributorSeriesOverview'),
+      prefetchOnce(
+        'ContributorSeriesOverview',
+        () => import('@/shared/features/contributor-series/ContributorSeriesOverview'),
       );
     } else {
       prefetchOnce('SeriesOverviewView', () => import('@/roles/producer/views/SeriesOverviewView'));
@@ -95,40 +101,47 @@ export function prefetchRoute(href: string, role?: string) {
   }
   if (tail === 'production' && isSeriesPath) {
     if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorChapterProductionView', () =>
-        import('@/roles/editor/views/production/EditorChapterProductionView'),
+      prefetchOnce(
+        'EditorChapterProductionView',
+        () => import('@/roles/editor/views/production/EditorChapterProductionView'),
       );
     } else if (['WRITER', 'ARTIST', 'LETTERER'].includes(normalizedRole)) {
-      prefetchOnce('ContributorChapterFrame', () =>
-        import('@/shared/features/production/ContributorChapterFrame'),
+      prefetchOnce(
+        'ContributorChapterFrame',
+        () => import('@/shared/features/production/ContributorChapterFrame'),
       );
     } else {
-      prefetchOnce('ChapterProductionView', () =>
-        import('@/roles/producer/views/ChapterProductionView'),
+      prefetchOnce(
+        'ChapterProductionView',
+        () => import('@/roles/producer/views/ChapterProductionView'),
       );
     }
     return;
   }
   if (tail === 'bible') {
     if (normalizedRole === 'EDITOR' || normalizedRole === 'LETTERER') {
-      prefetchOnce('EditorSeriesBibleView', () =>
-        import('@/roles/editor/views/series/EditorSeriesBibleView'),
+      prefetchOnce(
+        'EditorSeriesBibleView',
+        () => import('@/roles/editor/views/series/EditorSeriesBibleView'),
       );
     } else {
-      prefetchOnce('SeriesBibleView', () =>
-        import('@/shared/features/series-bible/SeriesBibleView'),
+      prefetchOnce(
+        'SeriesBibleView',
+        () => import('@/shared/features/series-bible/SeriesBibleView'),
       );
     }
     return;
   }
   if (tail === 'crew') {
     if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorSeriesCrewView', () =>
-        import('@/roles/editor/views/series/EditorSeriesCrewView'),
+      prefetchOnce(
+        'EditorSeriesCrewView',
+        () => import('@/roles/editor/views/series/EditorSeriesCrewView'),
       );
     } else if (['WRITER', 'ARTIST', 'LETTERER'].includes(normalizedRole)) {
-      prefetchOnce('SeriesMembersView', () =>
-        import('@/shared/features/series-crew/SeriesMembersView'),
+      prefetchOnce(
+        'SeriesMembersView',
+        () => import('@/shared/features/series-crew/SeriesMembersView'),
       );
     } else {
       prefetchOnce('SeriesCrewView', () => import('@/roles/producer/views/SeriesCrewView'));
@@ -138,15 +151,17 @@ export function prefetchRoute(href: string, role?: string) {
   if (tail === 'revenue') {
     if (isSeriesPath) {
       if (normalizedRole === 'PUBLISHER') {
-        prefetchOnce('PublisherSeriesInsightsView', () =>
-          import('@/roles/publisher/views/PublisherSeriesInsightsView'),
+        prefetchOnce(
+          'PublisherSeriesInsightsView',
+          () => import('@/roles/publisher/views/PublisherSeriesInsightsView'),
         );
       } else {
         prefetchOnce('SeriesRevenueView', () => import('@/roles/producer/views/SeriesRevenueView'));
       }
     } else if (normalizedRole === 'PUBLISHER') {
-      prefetchOnce('PublisherRevenueView', () =>
-        import('@/roles/publisher/views/PublisherRevenueView'),
+      prefetchOnce(
+        'PublisherRevenueView',
+        () => import('@/roles/publisher/views/PublisherRevenueView'),
       );
     } else {
       prefetchOnce('StudioRevenueView', () => import('@/roles/producer/views/StudioRevenueView'));
@@ -163,8 +178,9 @@ export function prefetchRoute(href: string, role?: string) {
   }
   if (tail === 'ai-images') {
     if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorAiStudioView', () =>
-        import('@/roles/editor/views/ai-studio/EditorAiStudioView'),
+      prefetchOnce(
+        'EditorAiStudioView',
+        () => import('@/roles/editor/views/ai-studio/EditorAiStudioView'),
       );
     } else {
       prefetchOnce('SeriesAiImagesView', () => import('@/roles/producer/views/SeriesAiImagesView'));
@@ -172,8 +188,9 @@ export function prefetchRoute(href: string, role?: string) {
     return;
   }
   if (tail === 'read') {
-    prefetchOnce('SeriesReaderView', () =>
-      import('@/shared/features/series-reader/SeriesReaderView'),
+    prefetchOnce(
+      'SeriesReaderView',
+      () => import('@/shared/features/series-reader/SeriesReaderView'),
     );
   }
 }

@@ -543,7 +543,9 @@ const SeriesLanguagesSection: React.FC<
             {t('workspace.seriesModals.originalLangLabel')}
           </label>
           <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
-            {original ? contentLanguageLabel(original, lang) : (originalLanguage || 'vi').toUpperCase()}
+            {original
+              ? contentLanguageLabel(original, lang)
+              : (originalLanguage || 'vi').toUpperCase()}
           </p>
         </div>
 
@@ -711,12 +713,8 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 onChange={(e) => onGenreChange(e.target.value)}
                 className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
-                <option value='Action / Sci-Fi'>
-                  {t('workspace.seriesModals.genreAction')}
-                </option>
-                <option value='Fantasy / Isekai'>
-                  {t('workspace.seriesModals.genreFantasy')}
-                </option>
+                <option value='Action / Sci-Fi'>{t('workspace.seriesModals.genreAction')}</option>
+                <option value='Fantasy / Isekai'>{t('workspace.seriesModals.genreFantasy')}</option>
                 <option value='Mystery / Detective'>
                   {t('workspace.seriesModals.genreMystery')}
                 </option>

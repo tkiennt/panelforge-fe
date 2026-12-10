@@ -199,7 +199,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
         {onClose && (
           <button
             type='button'
-            className='p-1 text-studio-ink-faint hover:text-studio-ink-muted hover:bg-studio-hover rounded transition-colors cursor-pointer'
+            className='p-1 text-studio-ink-subtle hover:text-studio-ink-muted hover:bg-studio-hover rounded transition-colors cursor-pointer'
             onClick={onClose}
             title={t('common.close', 'Đóng')}
             aria-label={t('common.close', 'Đóng')}
@@ -261,7 +261,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                   })}
                 </span>
               </span>
-              <span className='text-xs font-mono text-studio-ink-faint'>
+              <span className='text-xs font-mono text-studio-ink-subtle'>
                 {t('collaboration.writerStudio.canonGate1', 'Canon Gate 1')}
               </span>
             </div>
@@ -295,10 +295,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       {
                         value: '',
                         badge: 'CH',
-                        label: t(
-                          'production.cast.noPanelSelectedDefault',
-                          'Mặc định theo chương',
-                        ),
+                        label: t('production.cast.noPanelSelectedDefault', 'Mặc định theo chương'),
                         sublabel: t('production.cast.noPanelSublabel', 'Không chọn Panel riêng'),
                         accent: '#78716c',
                       },
@@ -321,7 +318,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
             {chapterCast ? (
               regularCastEntities.length === 0 ? (
-                <p className='text-xs text-studio-ink-faint py-3 text-center'>
+                <p className='text-xs text-studio-ink-subtle py-3 text-center'>
                   {t(
                     'production.cast.noEntitiesInChapter',
                     'Chưa có tài liệu tham chiếu nào trong chương.',
@@ -437,7 +434,10 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                                     <span className='truncate'>
                                       {entity.boundRevision
                                         ? `Mặc định theo chương (${entity.boundRevision.variantLabel || t('production.cast.defaultVariant', 'Mặc định')})`
-                                        : t('production.cast.followChapterNone', 'Mặc định theo chương')}
+                                        : t(
+                                            'production.cast.followChapterNone',
+                                            'Mặc định theo chương',
+                                          )}
                                     </span>
                                     {activeRevId === null && (
                                       <Check className='h-3.5 w-3.5 shrink-0 text-studio-accent' />
@@ -512,7 +512,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                 </ul>
               )
             ) : regularChapterCharacters.length === 0 ? (
-              <p className='text-xs text-studio-ink-faint py-3 text-center'>
+              <p className='text-xs text-studio-ink-subtle py-3 text-center'>
                 {t(
                   'production.cast.noCharactersInChapter',
                   'Chưa có nhân vật nào trong chương này.',
@@ -651,7 +651,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
           <div className='space-y-2 text-xs'>
             {filteredAllEntries.length === 0 ? (
-              <p className='text-xs text-studio-ink-faint py-4 text-center'>
+              <p className='text-xs text-studio-ink-subtle py-4 text-center'>
                 {t('common.noResults', 'Không tìm thấy kết quả')}
               </p>
             ) : (
@@ -701,7 +701,6 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
           </span>
         </div>
       )}
-
     </div>
   );
 };

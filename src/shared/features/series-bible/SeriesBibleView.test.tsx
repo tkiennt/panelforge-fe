@@ -866,7 +866,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
         'define-entity-description-input',
       ) as HTMLTextAreaElement;
       expect(stageInput.value).toBe('Mặc định');
-      expect(descInput.value).toBe('Sát thủ bí ẩn — Sát thủ mặc áo choàng đen xuất hiện trên mái ngói.');
+      expect(descInput.value).toBe(
+        'Sát thủ bí ẩn — Sát thủ mặc áo choàng đen xuất hiện trên mái ngói.',
+      );
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 
       // IME composition Enter on stage input must be ignored
@@ -976,9 +978,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.click(screen.getByRole('button', { name: /Đóng cửa sổ chi tiết/i }));
       fireEvent.click(screen.getByTestId('bible-card-entry-chr-1'));
       expect(screen.queryByTestId('detail-define-stub-btn')).toBeNull();
-      expect(
-        screen.queryByRole('button', { name: /Soạn nháp/i }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Soạn nháp/i })).not.toBeInTheDocument();
       writerRender.unmount();
 
       // Non-Writers (EDITOR, PRODUCER, ARTIST) do NOT see "Định nghĩa" or normal create-revision on stubs
@@ -993,9 +993,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
         await screen.findAllByText('Hắc Y Nhân');
         expect(screen.queryByTestId('define-stub-btn-stub-1')).toBeNull();
         expect(screen.queryByTestId('add-revision-btn-stub-1')).toBeNull();
-        expect(
-          screen.queryByRole('button', { name: /Soạn nháp/i }),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Soạn nháp/i })).not.toBeInTheDocument();
         unmount();
       }
     });

@@ -771,7 +771,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                           </td>
                           <td className='p-2 text-studio-ink dark:text-stone-200'>
                             {src.text || (
-                              <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                              <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
                             )}
                           </td>
                           <td className='p-2'>
@@ -780,7 +780,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                                 {translated.text}
                               </span>
                             ) : (
-                              <span className='text-xs text-studio-ink-faint dark:text-stone-500'>
+                              <span className='text-xs text-studio-ink-subtle dark:text-stone-500'>
                                 {t('production.translationsTab.notEdited', '— chưa sửa')}
                               </span>
                             )}

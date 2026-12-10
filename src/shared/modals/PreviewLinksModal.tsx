@@ -519,7 +519,10 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                   </div>
 
                   <div className='text-xs text-amber-800 bg-amber-100/60 p-2.5 rounded-lg border border-amber-200/80 flex items-start gap-2'>
-                    <AlertTriangle className='w-4 h-4 shrink-0 mt-0.5 text-amber-700' aria-hidden='true' />
+                    <AlertTriangle
+                      className='w-4 h-4 shrink-0 mt-0.5 text-amber-700'
+                      aria-hidden='true'
+                    />
                     <div>
                       <strong>{t('common.modals.previewLinks.securityWarningLabel')}</strong>{' '}
                       {t('common.modals.previewLinks.securityWarningText')}
@@ -904,7 +907,10 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                           onReopenChapter && (
                             <div className='p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg flex items-center justify-between gap-3 text-amber-900'>
                               <span className='text-xs inline-flex items-center gap-1.5'>
-                                <Lightbulb className='w-3.5 h-3.5 shrink-0 text-amber-700' aria-hidden='true' />
+                                <Lightbulb
+                                  className='w-3.5 h-3.5 shrink-0 text-amber-700'
+                                  aria-hidden='true'
+                                />
                                 <span>{t('common.modals.previewLinks.reopenHint')}</span>
                               </span>
                               <button

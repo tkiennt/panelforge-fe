@@ -314,7 +314,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                         <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>
                           {v.message || t('scriptStudio.versions.noMessage')}
                         </p>
-                        <p className='mt-0.5 text-xs text-studio-ink-faint'>
+                        <p className='mt-0.5 text-xs text-studio-ink-subtle'>
                           {v.authorName ?? ''} · {dateFormat(v.createdAt)} ·{' '}
                           {v.submittedAt
                             ? t('scriptStudio.versions.pushed')

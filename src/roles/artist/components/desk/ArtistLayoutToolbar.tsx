@@ -252,7 +252,9 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
           variant='secondary'
           data-testid='artist-inspector-drawer-toggle'
           onClick={onOpenInspector}
-          leadingIcon={<PanelRightOpen className='h-3.5 w-3.5 text-studio-accent-text' aria-hidden='true' />}
+          leadingIcon={
+            <PanelRightOpen className='h-3.5 w-3.5 text-studio-accent-text' aria-hidden='true' />
+          }
           className='rounded-md xl:hidden'
         >
           <span>{inspectorLabel || t('inspector.openDrawerBtn')}</span>

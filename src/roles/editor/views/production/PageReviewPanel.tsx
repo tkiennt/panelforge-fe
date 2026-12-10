@@ -701,7 +701,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     }
                   }}
                   className={cn(
-                    'text-studio-ink-faint dark:text-stone-500 text-xs underline',
+                    'text-studio-ink-subtle dark:text-stone-500 text-xs underline',
                     isSubmitting
                       ? 'cursor-not-allowed opacity-50'
                       : 'hover:text-studio-ink-muted dark:hover:text-stone-300 cursor-pointer',
@@ -714,7 +714,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
             {selectedPanelIds.length === 0 ? (
               <p
-                className='text-xs text-studio-ink-faint dark:text-stone-500 italic'
+                className='text-xs text-studio-ink-subtle dark:text-stone-500 italic'
                 data-testid='no-panels-selected'
               >
                 {t('production.review.noPanelsSelected', 'Chưa chọn khung nào')}
@@ -758,7 +758,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             {/* Danh sách các khung để bấm chọn trực tiếp */}
             {panels.length > 0 && (
               <div className='pt-1 flex flex-wrap gap-1 items-center'>
-                <span className='text-xs text-studio-ink-faint dark:text-stone-500 mr-1'>
+                <span className='text-xs text-studio-ink-subtle dark:text-stone-500 mr-1'>
                   {t('production.review.clickPanelToSelect', 'Bấm khung để chọn')}:
                 </span>
                 {panels.map((p) => {
@@ -1307,7 +1307,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           <div className='mt-2 space-y-2' data-testid='consistency-list'>
             {consistencyFindings.length === 0 ? (
               <p
-                className='text-xs text-studio-ink-faint dark:text-stone-500 italic py-1'
+                className='text-xs text-studio-ink-subtle dark:text-stone-500 italic py-1'
                 data-testid='no-findings'
               >
                 {t('production.review.noConsistencyFindings', 'Không có phát hiện nhất quán nào.')}
@@ -1466,7 +1466,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                 className={cn(
                   'w-full py-2 px-3 rounded-lg text-xs font-bold border transition-colors',
                   Boolean(letteringApprovalBlockReason) || isSubmitting
-                    ? 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-900 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
+                    ? 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-900 text-studio-ink-subtle dark:text-stone-500 cursor-not-allowed'
                     : 'border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer',
                 )}
               >
@@ -1489,7 +1489,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             className={cn(
               'w-full py-2.5 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
               Boolean(approvalBlockReason) || isSubmitting
-                ? 'bg-studio-track dark:bg-stone-800 text-studio-ink-faint dark:text-stone-500 cursor-not-allowed'
+                ? 'bg-studio-track dark:bg-stone-800 text-studio-ink-subtle dark:text-stone-500 cursor-not-allowed'
                 : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer',
             )}
           >

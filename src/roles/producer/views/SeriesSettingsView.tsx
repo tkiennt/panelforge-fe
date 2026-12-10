@@ -108,7 +108,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const originalLang = (series?.originalLanguage || 'vi').toLowerCase();
   const releaseLangs = (series?.releaseLanguages || []).map((l) => l.toLowerCase());
   const languagesQuery = useContentLanguages();
-  const otherLanguages = (languagesQuery.data ?? []).filter((l) => !l.isOriginal && l.code !== originalLang);
+  const otherLanguages = (languagesQuery.data ?? []).filter(
+    (l) => !l.isOriginal && l.code !== originalLang,
+  );
   const languageName = (code: string) =>
     languagesQuery.data?.find((l) => l.code === code)?.nativeName ?? code.toUpperCase();
   const currentAiImageLevel: AiImageLevel = series?.aiImageLevel ?? 'Off';
@@ -282,11 +284,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     updateLanguagesMutation.mutate(updated, {
       onSuccess: () => {
         if (isCurrentlySelected) {
-          showToast(
-            t('producer.seriesSettings.langRemovedToast', { lang: name }),
-            undefined,
-            { tone: 'neutral' },
-          );
+          showToast(t('producer.seriesSettings.langRemovedToast', { lang: name }), undefined, {
+            tone: 'neutral',
+          });
         } else {
           showToast(t('producer.seriesSettings.langAddedToast', { lang: name }), undefined, {
             tone: 'success',
@@ -332,7 +332,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
 
   return (
     <div
-      className='w-full min-h-screen bg-studio-paper-warm dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'
+      className='w-full min-h-screen bg-studio-canvas dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'
       data-testid='series-settings-view'
     >
       <ProducerSharedHeader
@@ -513,7 +513,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   data-testid='series-ai-key-policy'
                   className='flex flex-wrap items-center gap-2 text-stone-700'
                 >
-                  <span className='font-semibold text-stone-900'>{t('producer.seriesSettings.aiKeyPolicyLabel')}</span>
+                  <span className='font-semibold text-stone-900'>
+                    {t('producer.seriesSettings.aiKeyPolicyLabel')}
+                  </span>
                   <Badge
                     size='sm'
                     tone={

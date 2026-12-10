@@ -31,8 +31,7 @@ const makeField = (
   hasPlaceholder: options?.hasPlaceholder,
   multiline: options?.multiline,
   get label() {
-    if (key === 'artistNotes')
-      return translate('bible.spec.fields.artistNotes.label', 'Mô tả');
+    if (key === 'artistNotes') return translate('bible.spec.fields.artistNotes.label', 'Mô tả');
     return translate(`bible.spec.fields.${key}.label`, key);
   },
   get placeholder() {

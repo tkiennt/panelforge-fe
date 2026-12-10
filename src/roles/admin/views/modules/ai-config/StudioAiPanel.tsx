@@ -123,7 +123,10 @@ export const StudioAiPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
           onChange={(e) => setWorkspaceId(e.target.value)}
           disabled={loadingWs || saving}
           aria-label={t('admin.aiConfig.studio.selectStudioAria')}
-          className={cn(adminFieldClass, 'w-auto min-w-[180px] sm:min-w-[220px] max-w-full truncate')}
+          className={cn(
+            adminFieldClass,
+            'w-auto min-w-[180px] sm:min-w-[220px] max-w-full truncate',
+          )}
         >
           {workspaces.map((ws) => (
             <option key={ws.id} value={ws.id}>
@@ -233,7 +236,8 @@ export const StudioAiPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
                 <dt className='text-admin-muted'>{row.label}</dt>
                 <dd
                   data-testid={row.testId}
-                  className='text-lg font-semibold text-admin-ink-strong tabular-nums'>
+                  className='text-lg font-semibold text-admin-ink-strong tabular-nums'
+                >
                   {fmt(row.used)}
                   <span className='text-sm font-normal text-admin-muted'>
                     {' / '}

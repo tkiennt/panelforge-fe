@@ -36,9 +36,7 @@ export const PendingInvitations: React.FC<{
           <h2 id='ws-invitations-title' className='text-sm font-bold text-studio-ink'>
             {t('workspace.shelf.invitations.title')}
           </h2>
-          <CountChip className='font-mono tabular-nums'>
-            {invitations.length}
-          </CountChip>
+          <CountChip className='font-mono tabular-nums'>{invitations.length}</CountChip>
         </div>
       }
       subtitle={t('workspace.shelf.invitations.subtitle')}
@@ -139,9 +137,7 @@ export const TodayTasks: React.FC<{
             <h2 id='ws-today-title' className='text-sm font-bold text-studio-ink'>
               {t('workspace.shelf.today.title')}
             </h2>
-            <CountChip className='font-mono tabular-nums'>
-              {total}
-            </CountChip>
+            <CountChip className='font-mono tabular-nums'>{total}</CountChip>
           </div>
         }
         subtitle={

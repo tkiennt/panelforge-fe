@@ -178,9 +178,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             <span className='font-bold text-xs text-studio-ink dark:text-stone-100'>
               {t('production.chapterCards.published', 'Đã phát hành')}
             </span>
-            <CountChip>
-              {publishedChapters.length}
-            </CountChip>
+            <CountChip>{publishedChapters.length}</CountChip>
           </div>
 
           <div className='mt-1'>

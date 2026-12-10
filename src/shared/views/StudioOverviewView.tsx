@@ -125,7 +125,8 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
   const [newSeriesDirection, setNewSeriesDirection] = useState(1);
-  const [newSeriesReaderLayout, setNewSeriesReaderLayout] = useState<ReaderLayout>('VerticalScroll');
+  const [newSeriesReaderLayout, setNewSeriesReaderLayout] =
+    useState<ReaderLayout>('VerticalScroll');
   const [newSeriesColorMode, setNewSeriesColorMode] = useState<SeriesColorMode>('FullColor');
   const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
@@ -287,14 +288,12 @@ export const StudioOverviewView: React.FC = () => {
   const loadData = React.useCallback(async () => {
     if (inFlightLoadRef.current) return inFlightLoadRef.current;
     const cachedFetch = <T,>(queryKey: readonly unknown[], queryFn: () => Promise<T>) =>
-      queryClient
-        ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 })
-        : queryFn();
+      queryClient ? queryClient.fetchQuery({ queryKey, queryFn, staleTime: 30 * 1000 }) : queryFn();
     const hasWarmCache = Boolean(
       queryClient &&
-        workspaceId &&
-        queryClient.getQueryData(['workspaces', 'mine']) &&
-        queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
+      workspaceId &&
+      queryClient.getQueryData(['workspaces', 'mine']) &&
+      queryClient.getQueryData(SERIES_QUERY_KEYS.all(workspaceId)),
     );
     const run = (async () => {
       if (!hasWarmCache) setLoading(true);
@@ -845,7 +844,7 @@ export const StudioOverviewView: React.FC = () => {
   );
 
   return (
-    <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
+    <div className='flex-1 bg-studio-canvas min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal

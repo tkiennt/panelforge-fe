@@ -200,7 +200,10 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                         </Badge>
                       ) : (
                         <span className='inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
-                          <span className='size-1.5 rounded-full bg-emerald-500' aria-hidden='true' />
+                          <span
+                            className='size-1.5 rounded-full bg-emerald-500'
+                            aria-hidden='true'
+                          />
                           {t('members.crewTab.statusActive')}
                         </span>
                       )}
@@ -219,7 +222,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                     <td className='py-3 px-4 text-right'>
                       {member.isOwner ? (
                         <span
-                          className='inline-flex items-center gap-1 text-studio-ink-faint'
+                          className='inline-flex items-center gap-1 text-studio-ink-subtle'
                           title={t('members.crewTab.ownerLockedHint')}
                         >
                           <Lock className='size-3.5' aria-hidden='true' />
@@ -254,14 +257,14 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                               onClick={() => onDeleteMember({ id: memberId, email: member.email })}
                               aria-label={`${t('members.crewTab.actionDelete')} ${memberName}`}
                               title={t('members.crewTab.actionDelete')}
-                              className='focus-ring inline-flex size-8 items-center justify-center rounded-lg text-studio-ink-faint hover:bg-rose-50 hover:text-rose-600 cursor-pointer'
+                              className='focus-ring inline-flex size-8 items-center justify-center rounded-lg text-studio-ink-subtle hover:bg-rose-50 hover:text-rose-600 cursor-pointer'
                             >
                               <Trash2 className='size-3.5' aria-hidden='true' />
                             </button>
                           )}
                         </div>
                       ) : (
-                        <span className='text-studio-ink-faint font-medium'>—</span>
+                        <span className='text-studio-ink-subtle font-medium'>—</span>
                       )}
                     </td>
                   </tr>

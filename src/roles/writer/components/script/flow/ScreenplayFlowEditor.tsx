@@ -580,7 +580,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               curPanelNo += 1;
             }
           }
-          const nextCursorKey = curPageNo > 0 && curPanelNo > 0 ? `${curPageNo}.${curPanelNo}` : null;
+          const nextCursorKey =
+            curPageNo > 0 && curPanelNo > 0 ? `${curPageNo}.${curPanelNo}` : null;
           if (nextCursorKey !== lastCursorPanelKeyRef.current) {
             lastCursorPanelKeyRef.current = nextCursorKey;
             onCursorPanelChangeRef.current?.(

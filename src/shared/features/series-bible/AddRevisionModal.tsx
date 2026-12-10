@@ -536,7 +536,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                           {t('bible.addRevisionModal.heroDropzoneBrowse')}
                         </span>
                       </p>
-                      <p className='text-xs text-studio-ink-faint'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {t('bible.addRevisionModal.heroDropzoneHint', {
                           max: referenceLimit.maxMb,
                         })}
@@ -765,7 +765,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       <label className='text-xs font-semibold text-studio-ink'>
                         {t('bible.addRevisionModal.moodboardLabel')}
                       </label>
-                      <span className='text-xs text-studio-ink-faint font-normal'>
+                      <span className='text-xs text-studio-ink-subtle font-normal'>
                         {t('bible.addRevisionModal.forArtistHint')}
                       </span>
                     </div>
@@ -904,96 +904,96 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
 
                 {/* Upload reference sheet image for Artist (or preview existing image) */}
                 {(isArtist || referenceImageUrl) && (
-                <div>
-                  <div className='flex items-center justify-between mb-1'>
-                    <label className='text-xs font-semibold text-studio-ink'>
-                      {t('bible.addRevisionModal.moodboardLabel')}
-                    </label>
-                    <span className='text-xs text-studio-ink-faint font-normal'>
-                      {isArtist
-                        ? t('bible.addRevisionModal.forArtistHint')
-                        : t('bible.addRevisionModal.artistUploadOnlyHint')}
-                    </span>
+                  <div>
+                    <div className='flex items-center justify-between mb-1'>
+                      <label className='text-xs font-semibold text-studio-ink'>
+                        {t('bible.addRevisionModal.moodboardLabel')}
+                      </label>
+                      <span className='text-xs text-studio-ink-subtle font-normal'>
+                        {isArtist
+                          ? t('bible.addRevisionModal.forArtistHint')
+                          : t('bible.addRevisionModal.artistUploadOnlyHint')}
+                      </span>
+                    </div>
+                    <input
+                      type='file'
+                      ref={revFileInputRef}
+                      accept='image/png,image/jpeg,image/webp'
+                      className='hidden'
+                      onChange={async (e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          const uploadedUrl = await onUploadImage(e.target.files[0]);
+                          if (uploadedUrl) setReferenceImageUrl(uploadedUrl);
+                        }
+                      }}
+                    />
+                    {referenceImageUrl ? (
+                      <div className='p-2.5 bg-studio-paper-warm border border-studio-line-soft rounded-xl flex items-center justify-between gap-3'>
+                        <div className='flex items-center gap-2.5 min-w-0'>
+                          <div className='w-12 h-12 rounded-lg overflow-hidden border border-studio-line-soft bg-stone-900 shrink-0 relative'>
+                            <AuthenticatedImage
+                              src={referenceImageUrl}
+                              alt={name || 'Reference Sheet'}
+                              className='w-full h-full object-cover'
+                            />
+                          </div>
+                          <div className='min-w-0'>
+                            <span className='text-xs text-studio-ink-subtle block'>
+                              {t(
+                                'bible.addRevisionModal.artworkReadyLabel',
+                                'Tệp hình ảnh đã sẵn sàng',
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          <button
+                            type='button'
+                            onClick={() => revFileInputRef.current?.click()}
+                            className='px-2 py-1 text-xs font-semibold rounded bg-studio-paper-pure border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted'
+                          >
+                            {t('bible.addEntityModal.changeImage')}
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => setReferenceImageUrl('')}
+                            className='p-1 text-red-600 hover:bg-red-50 rounded'
+                            title={t('bible.addRevisionModal.removeImageBtn')}
+                          >
+                            <Trash2 className='w-3.5 h-3.5' />
+                          </button>
+                        </div>
+                      </div>
+                    ) : !isArtist ? (
+                      <div className='p-3 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm text-center text-xs text-studio-ink-subtle flex items-center justify-center gap-2'>
+                        <Lock className='w-3.5 h-3.5 text-studio-ink-faint' />
+                        <span>{t('bible.addRevisionModal.artistUploadOnlyNotice')}</span>
+                      </div>
+                    ) : (
+                      <button
+                        type='button'
+                        onClick={() => revFileInputRef.current?.click()}
+                        disabled={uploadingRevImage}
+                        className='w-full p-3 rounded-xl border border-dashed border-studio-line hover:border-studio-accent bg-studio-paper-warm text-center text-xs text-studio-ink-muted hover:text-studio-ink flex items-center justify-center gap-2 cursor-pointer transition-colors'
+                      >
+                        {uploadingRevImage ? (
+                          <>
+                            <Spinner size='sm' tone='brand' />
+                            <span>{t('bible.addRevisionModal.uploadingImage')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Upload className='w-3.5 h-3.5 text-studio-accent' />
+                            <span>
+                              {t('bible.addRevisionModal.uploadModelSheetBtn', {
+                                max: referenceLimit.maxMb,
+                              })}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
-                  <input
-                    type='file'
-                    ref={revFileInputRef}
-                    accept='image/png,image/jpeg,image/webp'
-                    className='hidden'
-                    onChange={async (e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        const uploadedUrl = await onUploadImage(e.target.files[0]);
-                        if (uploadedUrl) setReferenceImageUrl(uploadedUrl);
-                      }
-                    }}
-                  />
-                  {referenceImageUrl ? (
-                    <div className='p-2.5 bg-studio-paper-warm border border-studio-line-soft rounded-xl flex items-center justify-between gap-3'>
-                      <div className='flex items-center gap-2.5 min-w-0'>
-                        <div className='w-12 h-12 rounded-lg overflow-hidden border border-studio-line-soft bg-stone-900 shrink-0 relative'>
-                          <AuthenticatedImage
-                            src={referenceImageUrl}
-                            alt={name || 'Reference Sheet'}
-                            className='w-full h-full object-cover'
-                          />
-                        </div>
-                        <div className='min-w-0'>
-                          <span className='text-xs text-studio-ink-subtle block'>
-                            {t(
-                              'bible.addRevisionModal.artworkReadyLabel',
-                              'Tệp hình ảnh đã sẵn sàng',
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                      <div className='flex items-center gap-1 shrink-0'>
-                        <button
-                          type='button'
-                          onClick={() => revFileInputRef.current?.click()}
-                          className='px-2 py-1 text-xs font-semibold rounded bg-studio-paper-pure border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted'
-                        >
-                          {t('bible.addEntityModal.changeImage')}
-                        </button>
-                        <button
-                          type='button'
-                          onClick={() => setReferenceImageUrl('')}
-                          className='p-1 text-red-600 hover:bg-red-50 rounded'
-                          title={t('bible.addRevisionModal.removeImageBtn')}
-                        >
-                          <Trash2 className='w-3.5 h-3.5' />
-                        </button>
-                      </div>
-                    </div>
-                  ) : !isArtist ? (
-                    <div className='p-3 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm text-center text-xs text-studio-ink-subtle flex items-center justify-center gap-2'>
-                      <Lock className='w-3.5 h-3.5 text-studio-ink-faint' />
-                      <span>{t('bible.addRevisionModal.artistUploadOnlyNotice')}</span>
-                    </div>
-                  ) : (
-                    <button
-                      type='button'
-                      onClick={() => revFileInputRef.current?.click()}
-                      disabled={uploadingRevImage}
-                      className='w-full p-3 rounded-xl border border-dashed border-studio-line hover:border-studio-accent bg-studio-paper-warm text-center text-xs text-studio-ink-muted hover:text-studio-ink flex items-center justify-center gap-2 cursor-pointer transition-colors'
-                    >
-                      {uploadingRevImage ? (
-                        <>
-                          <Spinner size='sm' tone='brand' />
-                          <span>{t('bible.addRevisionModal.uploadingImage')}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Upload className='w-3.5 h-3.5 text-studio-accent' />
-                          <span>
-                            {t('bible.addRevisionModal.uploadModelSheetBtn', {
-                              max: referenceLimit.maxMb,
-                            })}
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
                 )}
               </div>
             )}

@@ -90,7 +90,12 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
       aria-busy={loading || undefined}
       {...props}
     >
-      <div className={cn('text-xs font-medium text-studio-ink-subtle dark:text-stone-400 mb-1.5', wrapText ? 'break-words' : 'truncate')}>
+      <div
+        className={cn(
+          'text-xs font-medium text-studio-ink-subtle dark:text-stone-400 mb-1.5',
+          wrapText ? 'break-words' : 'truncate',
+        )}
+      >
         {label}
       </div>
 
@@ -123,7 +128,12 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
 
           {subLine && (
             <div
-              className={cn('text-xs mt-2', wrapText ? 'break-words' : 'truncate', toneClass, reveal('.12s').className)}
+              className={cn(
+                'text-xs mt-2',
+                wrapText ? 'break-words' : 'truncate',
+                toneClass,
+                reveal('.12s').className,
+              )}
               style={reveal('.12s').style}
             >
               {subLine}

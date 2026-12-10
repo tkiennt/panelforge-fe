@@ -1066,12 +1066,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const trailingCard = canCreate ? createCard : !isAdmin ? openOwnCard : null;
 
   // Tiêu đề khu theo kiểu Reader: serif lớn, gạch chân mảnh, đếm số bên dưới
-  const groupHeader = (
-    id: string,
-    title: string,
-    count: number,
-    action?: React.ReactNode,
-  ) => (
+  const groupHeader = (id: string, title: string, count: number, action?: React.ReactNode) => (
     <div className='mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-studio-line-soft/80 pb-2'>
       <div className='min-w-0'>
         <h2 id={`dir-group-${id}`} className='font-serif text-xl font-bold text-studio-ink'>
@@ -1397,7 +1392,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                             type='button'
                             onClick={() => setQuery('')}
                             aria-label={t('workspace.portal.clearSearch')}
-                            className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-studio-ink-faint hover:text-studio-ink-muted'
+                            className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-studio-ink-subtle hover:text-studio-ink-muted'
                           >
                             <X className='w-3.5 h-3.5' aria-hidden='true' />
                           </button>

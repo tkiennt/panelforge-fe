@@ -5,7 +5,11 @@ import { Badge } from '@/shared/ui';
 const ORDER = ['Text', 'Image', 'Translation'] as const;
 
 const dataUseTone = (api: AiRouteApiDto) =>
-  api.dataUse === 'PaidNoTraining' ? 'success' : api.dataUse === 'FreeMayTrain' ? 'warning' : 'neutral';
+  api.dataUse === 'PaidNoTraining'
+    ? 'success'
+    : api.dataUse === 'FreeMayTrain'
+      ? 'warning'
+      : 'neutral';
 
 /**
  * Plan 24 quy tắc 11: lượt gọi có thể đi qua API dự phòng, nên Producer thấy khai báo dữ liệu
@@ -46,7 +50,9 @@ export function StudioAiRoutesDisclosure({ routes }: { routes: AiRouteDto[] | un
           const route = routes?.find((r) => r.capability === capability);
           return (
             <div key={capability}>
-              <dt className='font-medium text-studio-ink'>{t(`${key}.capability.${capability}`)}</dt>
+              <dt className='font-medium text-studio-ink'>
+                {t(`${key}.capability.${capability}`)}
+              </dt>
               <dd>
                 {route?.primary ? (
                   <ul className='space-y-1'>

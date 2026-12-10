@@ -358,7 +358,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                     </div>
                   )}
 
-                  <p className='text-xs text-studio-ink-faint dark:text-stone-500 mt-3 pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                  <p className='text-xs text-studio-ink-subtle dark:text-stone-500 mt-3 pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                     {t(
                       'production.scriptTab.producerNoticeFooter',
                       'Bấm tên nhân vật để xem thiết kế theo đúng era của chương. Producer chỉ xem — Writer sửa, Editor duyệt.',

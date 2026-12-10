@@ -217,11 +217,14 @@ describe('BibleAssignDesignModal', () => {
   });
 });
 describe('Bible strings use the project placeholder syntax (TASK-44.10)', () => {
-  it.each(['vi', 'en'] as const)('renders iteration and approval date without stray braces in %s', (lang) => {
-    const iteration = translate('bible.detailModal.conceptIteration', { n: 3 }, lang);
-    const approved = translate('bible.view.approvedOn', { date: '15/01/2027' }, lang);
-    expect(iteration).toContain('3');
-    expect(approved).toContain('15/01/2027');
-    expect(iteration + approved).not.toMatch(/[{}]/);
-  });
+  it.each(['vi', 'en'] as const)(
+    'renders iteration and approval date without stray braces in %s',
+    (lang) => {
+      const iteration = translate('bible.detailModal.conceptIteration', { n: 3 }, lang);
+      const approved = translate('bible.view.approvedOn', { date: '15/01/2027' }, lang);
+      expect(iteration).toContain('3');
+      expect(approved).toContain('15/01/2027');
+      expect(iteration + approved).not.toMatch(/[{}]/);
+    },
+  );
 });

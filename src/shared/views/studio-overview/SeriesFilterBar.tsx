@@ -218,7 +218,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                     isSelected
                       ? 'border-accent font-semibold text-studio-ink'
                       : `border-transparent hover:border-stone-300 hover:text-stone-900 ${
-                          tab.count === 0 ? 'text-studio-ink-faint' : 'text-studio-ink-muted'
+                          tab.count === 0 ? 'text-studio-ink-subtle' : 'text-studio-ink-muted'
                         }`
                   }`}
                 >
@@ -269,7 +269,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               <button
                 type='button'
                 onClick={onClearSearch}
-                className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-studio-ink-faint hover:text-studio-ink-muted cursor-pointer'
+                className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-studio-ink-subtle hover:text-studio-ink-muted cursor-pointer'
                 aria-label={t('workspace.portal.clearSearch')}
               >
                 <X className='w-3.5 h-3.5' aria-hidden='true' />

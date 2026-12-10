@@ -394,7 +394,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
           </div>
           <div className='max-h-48 overflow-y-auto space-y-1 py-1'>
             {bibleEntries.length === 0 ? (
-              <p className='text-xs text-studio-ink-faint p-2 italic'>
+              <p className='text-xs text-studio-ink-subtle p-2 italic'>
                 {t('radialMenu.emptyModelSheet')}
               </p>
             ) : (

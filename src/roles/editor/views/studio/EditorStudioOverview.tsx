@@ -574,7 +574,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                         <span className='font-medium text-studio-ink-muted dark:text-stone-300 truncate'>
                           {s.title}
                         </span>
-                        <span className='text-studio-ink-faint dark:text-stone-500'>
+                        <span className='text-studio-ink-subtle dark:text-stone-500'>
                           {t('editorOverview.noActiveTasks', 'Chưa có việc')}
                         </span>
                       </div>
@@ -692,14 +692,14 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         {isLoadingSeries ? (
           <SeriesCompactListSkeleton />
         ) : assignedSeries.length === 0 ? (
-          <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-faint dark:border-stone-800 dark:bg-stone-900 dark:text-stone-500'>
+          <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-subtle dark:border-stone-800 dark:bg-stone-900 dark:text-stone-500'>
             {t(
               'editorOverview.noAssignedSeries',
               'Bạn chưa được phân công làm Editor cho series nào.',
             )}
           </p>
         ) : visibleSeries.length === 0 ? (
-          <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+          <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
             {t('editorOverview.noSeriesMatch', 'Không có series khớp')}
           </p>
         ) : (

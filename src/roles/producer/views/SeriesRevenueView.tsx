@@ -193,7 +193,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
   const isLoadingInitial = isSeriesLoading || isChaptersLoading;
 
   return (
-    <div className='w-full min-h-screen bg-studio-paper-warm dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'>
+    <div className='w-full min-h-screen bg-studio-canvas dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'>
       <ProducerSharedHeader
         mode='series'
         hideBackLink
@@ -503,7 +503,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                 <span className='font-semibold text-studio-ink dark:text-stone-100'>
                                   {token.label}
                                 </span>
-                                <span className='text-studio-ink-faint font-mono'>
+                                <span className='text-studio-ink-subtle font-mono'>
                                   ({token.code})
                                 </span>
                                 {isOriginal && (
@@ -631,7 +631,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                 </span>
                               </span>
                             ) : (
-                              <span className='text-studio-ink-faint'>—</span>
+                              <span className='text-studio-ink-subtle'>—</span>
                             )}
                           </td>
 
@@ -690,7 +690,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                     {t('producer.seriesRevenue.noEdition', 'Chưa có bản')}
                                   </Badge>
                                 ) : (
-                                  <span className='text-studio-ink-faint'>—</span>
+                                  <span className='text-studio-ink-subtle'>—</span>
                                 )}
                               </td>
                             );

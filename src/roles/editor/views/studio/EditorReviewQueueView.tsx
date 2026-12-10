@@ -612,7 +612,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                           'Đang chờ người khác · {count}',
                         )}
                       </span>
-                      <span className='text-studio-ink-faint dark:text-stone-500 group-open/wait:rotate-180 transition-transform'>
+                      <span className='text-studio-ink-subtle dark:text-stone-500 group-open/wait:rotate-180 transition-transform'>
                         ▾
                       </span>
                     </summary>

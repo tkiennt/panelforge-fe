@@ -148,7 +148,9 @@ export const LucianPanelSelect: React.FC<LucianPanelSelectProps> = ({
       >
         <span
           className='u031-flag'
-          style={{ '--c': current.accent || 'var(--studio-accent, #ea580c)' } as React.CSSProperties}
+          style={
+            { '--c': current.accent || 'var(--studio-accent, #ea580c)' } as React.CSSProperties
+          }
           aria-hidden='true'
         >
           {current.badge}
@@ -199,7 +201,9 @@ export const LucianPanelSelect: React.FC<LucianPanelSelectProps> = ({
           >
             <span
               className='u031-flag'
-              style={{ '--c': opt.accent || 'var(--studio-accent, #ea580c)' } as React.CSSProperties}
+              style={
+                { '--c': opt.accent || 'var(--studio-accent, #ea580c)' } as React.CSSProperties
+              }
               aria-hidden='true'
             >
               {opt.badge}

@@ -326,7 +326,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
         {ready && viewMode === 'single' && (
           <div className='hidden sm:flex items-center gap-2 font-mono text-xs text-stone-300'>
-            <button type='button'
+            <button
+              type='button'
               onClick={isRTL ? handleNext : handlePrev}
               disabled={isRTL ? currentPageIndex >= totalPages - 1 : currentPageIndex <= 0}
               className='p-1.5 rounded-lg border border-[#27272A] hover:bg-[#27272A] disabled:opacity-30 disabled:pointer-events-none cursor-pointer'
@@ -338,7 +339,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               {t('common.modals.chapterReader.pagePrefix')} <strong>{currentPageIndex + 1}</strong>{' '}
               / {totalPages}
             </span>
-            <button type='button'
+            <button
+              type='button'
               onClick={isRTL ? handlePrev : handleNext}
               disabled={isRTL ? currentPageIndex <= 0 : currentPageIndex >= totalPages - 1}
               className='p-1.5 rounded-lg border border-[#27272A] hover:bg-[#27272A] disabled:opacity-30 disabled:pointer-events-none cursor-pointer'
@@ -362,7 +364,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
         <div className='flex items-center gap-2 shrink-0'>
           {ready && viewMode === 'single' && (
-            <button type='button'
+            <button
+              type='button'
               onClick={() => setFitMode(fitMode === 'height' ? 'width' : 'height')}
               className={`${toolBtn} hover:bg-[#27272A] text-stone-300`}
               title={
@@ -383,7 +386,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               </span>
             </button>
           )}
-          <button type='button'
+          <button
+            type='button'
             onClick={() => setViewMode(viewMode === 'single' ? 'vertical' : 'single')}
             className={`${toolBtn} ${
               viewMode === 'vertical'
@@ -403,7 +407,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                 : t('common.modals.chapterReader.singleLabel')}
             </span>
           </button>
-          <button type='button'
+          <button
+            type='button'
             onClick={toggleFullscreen}
             className={`${toolBtn} hover:bg-[#27272A] text-stone-300`}
             title={t('common.modals.chapterReader.fullscreen')}
@@ -433,7 +438,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               {t('common.modals.chapterReader.errorHeading')}
             </h3>
             <p className='text-xs text-stone-400 leading-relaxed'>{error}</p>
-            <button type='button'
+            <button
+              type='button'
               onClick={onClose}
               className='px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
             >
@@ -498,12 +504,14 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                     {/* Left / right click zones to flip pages at 100% scale */}
                     {state.scale === 1 && (
                       <>
-                        <button type='button'
+                        <button
+                          type='button'
                           onClick={isRTL ? handleNext : handlePrev}
                           className='absolute left-0 top-0 bottom-0 w-1/4 cursor-w-resize z-10'
                           aria-label={t('common.modals.chapterReader.flipLeftAria')}
                         />
-                        <button type='button'
+                        <button
+                          type='button'
                           onClick={isRTL ? handlePrev : handleNext}
                           className='absolute right-0 top-0 bottom-0 w-1/4 cursor-e-resize z-10'
                           aria-label={t('common.modals.chapterReader.flipRightAria')}
@@ -563,7 +571,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                 const url = pageUrl(p.imageUrl, activeLang);
                 const active = i === currentPageIndex;
                 return (
-                  <button type='button'
+                  <button
+                    type='button'
                     key={p.id}
                     onClick={() => setCurrentPageIndex(i)}
                     aria-label={t('common.modals.chapterReader.goToPageAria', {

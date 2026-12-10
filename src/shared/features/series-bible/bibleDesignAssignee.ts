@@ -68,7 +68,9 @@ export function useBibleDesignQueue(seriesId?: string | null, enabled = true) {
  * và hạn sớm nhất của chúng. Ngày dạng yyyy-MM-dd nên so chuỗi là đúng thứ tự.
  */
 export function chapterDueReference(
-  items: ReadonlyArray<Pick<BibleDesignQueueItemDto, 'waitingChapterNumbers' | 'earliestWaitingDueDate'>>,
+  items: ReadonlyArray<
+    Pick<BibleDesignQueueItemDto, 'waitingChapterNumbers' | 'earliestWaitingDueDate'>
+  >,
 ): { chapterNumbers: number[]; earliestDueDate: string | null } {
   const chapters = new Set<number>();
   let earliestDueDate: string | null = null;

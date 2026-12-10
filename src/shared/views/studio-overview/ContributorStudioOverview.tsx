@@ -253,11 +253,16 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                         >
                           {workRoleLabel(row.myRole, lang)}
                         </Badge>
-                        {!isLoading && !isError &&
-                          bibleCountBySeriesRole.has(`${row.seriesId}-${row.myRole.toUpperCase()}`) && (
+                        {!isLoading &&
+                          !isError &&
+                          bibleCountBySeriesRole.has(
+                            `${row.seriesId}-${row.myRole.toUpperCase()}`,
+                          ) && (
                             <Badge tone='neutral' size='sm'>
                               {t('workspace.contributorOverview.bibleWorkCount', {
-                                count: bibleCountBySeriesRole.get(`${row.seriesId}-${row.myRole.toUpperCase()}`),
+                                count: bibleCountBySeriesRole.get(
+                                  `${row.seriesId}-${row.myRole.toUpperCase()}`,
+                                ),
                               })}
                             </Badge>
                           )}

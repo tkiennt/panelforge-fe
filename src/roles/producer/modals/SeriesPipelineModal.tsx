@@ -410,7 +410,8 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
       description={`Series: ${seriesTitle}`}
       closeLabel={t('producer.seriesPipelineModal.closeLabel')}
       footer={
-        <button type='button'
+        <button
+          type='button'
           onClick={onClose}
           className='px-4 py-2 bg-[#171717] hover:bg-black text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors'
         >
@@ -495,7 +496,8 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                 <span>{t('producer.seriesPipelineModal.stagesListTitle')}</span>
               </h3>
               {!showAddForm && (
-                <button type='button'
+                <button
+                  type='button'
                   onClick={() => {
                     resetForm();
                     setShowAddForm(true);
@@ -761,7 +763,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                           htmlFor='stageIsEnabled'
                           className={`font-bold select-none cursor-pointer ${
                             editingStageInitialOrTerminal
-                              ? 'text-studio-ink-faint cursor-not-allowed'
+                              ? 'text-studio-ink-subtle cursor-not-allowed'
                               : 'text-studio-ink'
                           }`}
                         >

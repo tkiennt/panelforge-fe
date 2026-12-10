@@ -179,7 +179,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             {t('navigation.menu.myWork')}
           </span>
         )}
-        {mine && blockReason && <span className='text-studio-ink-faint'> · </span>}
+        {mine && blockReason && <span className='text-studio-ink-subtle'> · </span>}
         {blockReason && <span className='text-amber-800'>{blockReason}</span>}
       </div>
     );

@@ -600,7 +600,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               className='block text-xs font-semibold text-studio-ink mb-1'
             >
               {t('common.auth.phoneNumber', 'Số điện thoại')}{' '}
-              <span className='text-studio-ink-faint font-normal'>
+              <span className='text-studio-ink-subtle font-normal'>
                 {t('common.auth.phoneOptional', '(Tùy chọn)')}
               </span>
             </label>

@@ -164,7 +164,7 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
                     key={task.id}
                     className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border text-xs transition-colors ${
                       !eligible
-                        ? 'bg-studio-paper-warm border-studio-line-soft/70 text-studio-ink-faint cursor-not-allowed opacity-70'
+                        ? 'bg-studio-paper-warm border-studio-line-soft/70 text-studio-ink-subtle cursor-not-allowed opacity-70'
                         : checked
                           ? 'bg-studio-accent-soft/70 border-orange-400 text-studio-ink cursor-pointer'
                           : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-accent-border text-studio-ink cursor-pointer'

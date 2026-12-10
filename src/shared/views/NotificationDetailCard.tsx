@@ -378,10 +378,7 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
           })}
         </dl>
       ) : contextLoading ? (
-        <div
-          role='status'
-          className='h-24 animate-pulse rounded-xl bg-studio-paper-warm'
-        >
+        <div role='status' className='h-24 animate-pulse rounded-xl bg-studio-paper-warm'>
           <span className='sr-only'>{t('common.status.loading', 'Loading details...')}</span>
         </div>
       ) : null}

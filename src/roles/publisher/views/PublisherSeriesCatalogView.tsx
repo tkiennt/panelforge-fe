@@ -237,7 +237,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
       {/* Series Grid (2-column layout like Manga catalog) */}
       {catalog.isPending ? (
-        <div role='status' className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'>
+        <div
+          role='status'
+          className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'
+        >
           <Spinner size='xl' tone='brand' className='mx-auto' />
           <p className='text-xs font-semibold'>{t('catalog.loading')}</p>
         </div>
@@ -427,7 +430,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                           </span>
                         </div>
                         {s.latestChapter.updatedAt && (
-                          <span className='text-xs text-studio-ink-faint shrink-0 font-mono'>
+                          <span className='text-xs text-studio-ink-subtle shrink-0 font-mono'>
                             {new Date(s.latestChapter.updatedAt).toLocaleDateString(
                               lang === 'en' ? 'en-US' : 'vi-VN',
                             )}

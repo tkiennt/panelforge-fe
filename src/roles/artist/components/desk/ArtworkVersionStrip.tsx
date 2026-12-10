@@ -223,9 +223,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           <History className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
           <span>{t('artworkVersions.title')}</span>
           <span className='font-semibold text-studio-ink-subtle'>· {scopeLabel}</span>
-          <CountChip className='font-mono'>
-            {scopedVersions.length}
-          </CountChip>
+          <CountChip className='font-mono'>{scopedVersions.length}</CountChip>
         </div>
         {isApprovedCell && (
           <span

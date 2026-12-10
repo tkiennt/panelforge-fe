@@ -505,7 +505,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                   <div className='flex items-start sm:items-center gap-3.5 min-w-0 flex-1'>
                     {/* Chapter Number Badge */}
                     <div className='w-14 h-12 rounded-xl bg-studio-paper-warm border border-studio-line font-mono font-bold text-sm text-studio-ink flex flex-col items-center justify-center shrink-0 shadow-2xs'>
-                      <span className='text-xs text-studio-ink-faint font-sans font-normal'>
+                      <span className='text-xs text-studio-ink-subtle font-sans font-normal'>
                         {t('detail.chapterShort')}
                       </span>
                       <span>#{chap.chapterNumber}</span>

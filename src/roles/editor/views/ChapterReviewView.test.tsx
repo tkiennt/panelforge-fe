@@ -645,7 +645,11 @@ describe('ChapterReviewView Component', () => {
     await user.click(within(suggestion).getByRole('button', { name: 'Duyệt trang' }));
 
     await waitFor(() =>
-      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'page-task-1', 'sub-letter-1'),
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith(
+        'chap-1',
+        'page-task-1',
+        'sub-letter-1',
+      ),
     );
     expect(assignmentService.approveStageTask).toHaveBeenCalledOnce();
   });

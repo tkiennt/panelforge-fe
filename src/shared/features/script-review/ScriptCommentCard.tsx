@@ -210,7 +210,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           </div>
           <div>
             <p className='font-semibold text-studio-ink text-sm leading-tight'>{authorName}</p>
-            <p className='text-xs text-studio-ink-faint mt-0.5'>
+            <p className='text-xs text-studio-ink-subtle mt-0.5'>
               {new Date(comment.createdAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',

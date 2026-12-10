@@ -88,8 +88,7 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
         const preview = await onPreviewChapterRevision(entity.bibleEntryId, selectedRevisionId);
         if (
           preview &&
-          ((preview.affectedChapterNumbers?.length ?? 0) > 0 ||
-            (preview.warnings?.length ?? 0) > 0)
+          ((preview.affectedChapterNumbers?.length ?? 0) > 0 || (preview.warnings?.length ?? 0) > 0)
         ) {
           setPendingPreview({ revisionId: selectedRevisionId, preview });
           return;
@@ -140,7 +139,12 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
             >
               {t('production.cast.cancel', 'Huỷ')}
             </Button>
-            <Button size='sm' variant='primary' loading={busy} onClick={() => void handleConfirmPreview()}>
+            <Button
+              size='sm'
+              variant='primary'
+              loading={busy}
+              onClick={() => void handleConfirmPreview()}
+            >
               {t('production.cast.confirmChange', 'Xác nhận đổi')}
             </Button>
           </div>
@@ -184,7 +188,10 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
     >
       <div className='space-y-3'>
         {pendingPreview ? (
-          <Alert tone='warning' title={t('production.cast.confirmChangeTitle', 'Xác nhận đổi bản tạo hình')}>
+          <Alert
+            tone='warning'
+            title={t('production.cast.confirmChangeTitle', 'Xác nhận đổi bản tạo hình')}
+          >
             <div className='space-y-1 text-xs'>
               {(pendingPreview.preview.affectedChapterNumbers?.length ?? 0) > 0 && (
                 <p>
@@ -213,7 +220,9 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
                   className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent hover:underline cursor-pointer'
                 >
                   <Plus className='h-3.5 w-3.5' aria-hidden='true' />
-                  <span>{t('production.cast.newEraOption', '+ Thời kỳ mới…').replace(/^\+\s*/, '')}</span>
+                  <span>
+                    {t('production.cast.newEraOption', '+ Thời kỳ mới…').replace(/^\+\s*/, '')}
+                  </span>
                 </button>
               )}
             </div>
@@ -260,7 +269,7 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
                 )}
 
                 {revisions.length === 0 ? (
-                  <p className='rounded-lg border border-dashed border-studio-line-soft p-3 text-center text-xs text-studio-ink-faint'>
+                  <p className='rounded-lg border border-dashed border-studio-line-soft p-3 text-center text-xs text-studio-ink-subtle'>
                     {t(
                       'production.cast.noRevisionsYet',
                       'Chưa có thời kỳ nào. Bấm "Thời kỳ mới…" để tạo.',

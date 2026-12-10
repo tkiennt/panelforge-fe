@@ -3610,9 +3610,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   panels: flaggedPanelNumbers.join(', '),
                 })}
               </Badge>
-              {activeFlaggedCell.outdatedReason && (
-                <span>{activeFlaggedCell.outdatedReason}</span>
-              )}
+              {activeFlaggedCell.outdatedReason && <span>{activeFlaggedCell.outdatedReason}</span>}
             </div>
           </Alert>
         )}

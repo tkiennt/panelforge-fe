@@ -65,7 +65,7 @@ export const HandoffPagesStrip: React.FC<HandoffPagesStripProps> = ({ chapterId,
                       className='h-full w-full object-cover'
                     />
                   ) : (
-                    <span className='flex h-full w-full items-center justify-center text-studio-ink-faint'>
+                    <span className='flex h-full w-full items-center justify-center text-studio-ink-subtle'>
                       <ImageOff className='h-4 w-4' aria-hidden='true' />
                     </span>
                   )}

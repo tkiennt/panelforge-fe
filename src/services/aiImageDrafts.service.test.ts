@@ -232,5 +232,4 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       },
     );
   });
-
 });

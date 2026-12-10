@@ -110,7 +110,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
       </div>
       <button
         type='button'
-        className='u070-x flex-shrink-0 p-1 text-studio-ink-faint hover:text-studio-ink-muted dark:hover:text-stone-200 rounded-lg hover:bg-studio-hover dark:hover:bg-stone-800 transition-colors cursor-pointer'
+        className='u070-x flex-shrink-0 p-1 text-studio-ink-subtle hover:text-studio-ink-muted dark:hover:text-stone-200 rounded-lg hover:bg-studio-hover dark:hover:bg-stone-800 transition-colors cursor-pointer'
         aria-label={closeLabel}
         onClick={() => onClose(toast.id)}
       >

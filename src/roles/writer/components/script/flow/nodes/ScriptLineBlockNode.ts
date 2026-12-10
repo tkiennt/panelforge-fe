@@ -805,7 +805,10 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
                 );
               } else if (el === 'character') {
                 const rawText = node.textContent;
-                const name = rawText.replace(/:+$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+                const name = rawText
+                  .replace(/:+$/, '')
+                  .replace(/\s*\([^)]*\)\s*$/, '')
+                  .trim();
                 if (name) {
                   const tone = getCharacterStatusTone(
                     name,
@@ -842,9 +845,7 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
                   if (eraText) {
                     const colonIndex = rawText.lastIndexOf(':');
                     const widgetPos =
-                      colonIndex >= 0
-                        ? offset + 1 + colonIndex
-                        : offset + 1 + node.content.size;
+                      colonIndex >= 0 ? offset + 1 + colonIndex : offset + 1 + node.content.size;
                     const eraEl = document.createElement('span');
                     eraEl.className = 'gn-char-era';
                     eraEl.setAttribute('contenteditable', 'false');

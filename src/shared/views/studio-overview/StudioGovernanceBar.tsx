@@ -270,7 +270,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                   </span>
                   <span
                     className={`font-semibold text-xs ${
-                      workspaceUsage?.aiEnabled ? 'text-emerald-600' : 'text-studio-ink-faint'
+                      workspaceUsage?.aiEnabled ? 'text-emerald-600' : 'text-studio-ink-subtle'
                     }`}
                   >
                     {workspaceUsage?.aiEnabled
@@ -342,7 +342,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                   </span>
                   <span
                     className={`font-semibold text-xs ${
-                      workspaceUsage?.aiEnabled ? 'text-purple-600' : 'text-studio-ink-faint'
+                      workspaceUsage?.aiEnabled ? 'text-purple-600' : 'text-studio-ink-subtle'
                     }`}
                   >
                     {workspaceUsage?.aiEnabled

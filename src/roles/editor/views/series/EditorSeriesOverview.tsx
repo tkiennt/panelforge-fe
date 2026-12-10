@@ -551,12 +551,12 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 <StageLegend />
               </div>
             ) : (
-              <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+              <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
                 {t('production.seriesOverview.noTasks', 'Chương chưa có việc')}
               </p>
             )
           ) : preProductionChapters.length === 0 ? (
-            <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+            <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
               {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
             </p>
           ) : (
@@ -640,7 +640,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
               }
             />
           ) : weeklyTotal === 0 ? (
-            <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+            <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
               {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
             </p>
           ) : (
@@ -687,7 +687,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             }
           />
         ) : chapters.length === 0 ? (
-          <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+          <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
             {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
           </p>
         ) : (
@@ -746,7 +746,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                       {c.progress ? (
                         <PhaseBar phases={phasePercents(c.progress)} />
                       ) : (
-                        <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                        <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
                       )}
                     </td>
                     <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
@@ -756,7 +756,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                       {waiting > 0 ? (
                         <CountChip>{waiting}</CountChip>
                       ) : (
-                        <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                        <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
                       )}
                     </td>
                     <td

@@ -74,7 +74,8 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
               </span>
             )}
             <div className='flex bg-studio-paper-pure border border-studio-line-soft rounded p-1'>
-              <button type='button'
+              <button
+                type='button'
                 onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}
                 className='p-1 hover:bg-studio-hover rounded'
               >
@@ -83,7 +84,8 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
               <span className='text-xs font-mono px-2 py-1 flex items-center'>
                 {Math.round(scale * 100)}%
               </span>
-              <button type='button'
+              <button
+                type='button'
                 onClick={() => setScale((s) => Math.min(3, s + 0.25))}
                 className='p-1 hover:bg-studio-hover rounded'
               >
@@ -137,7 +139,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
                 ) : (
                   <>
                     <ImageIcon className='w-24 h-24 text-studio-ink-faint mb-4' />
-                    <span className='font-mono text-studio-ink-faint'>{fileInfo.name}</span>
+                    <span className='font-mono text-studio-ink-subtle'>{fileInfo.name}</span>
                   </>
                 )}
               </div>
@@ -158,18 +160,18 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
         {fileInfo ? (
           <div className='p-4 space-y-6'>
             <div>
-              <h5 className='text-xs font-bold text-studio-ink-faint uppercase mb-2'>
+              <h5 className='text-xs font-bold text-studio-ink-subtle uppercase mb-2'>
                 {t('artworkCanvas.fileDetails')}
               </h5>
               <div className='bg-studio-paper-warm rounded-lg p-3 space-y-2 text-xs font-mono text-studio-ink-muted'>
                 <div className='flex justify-between'>
-                  <span className='text-studio-ink-faint'>{t('artworkCanvas.fileName')}</span>
+                  <span className='text-studio-ink-subtle'>{t('artworkCanvas.fileName')}</span>
                   <span className='font-bold text-studio-ink truncate max-w-[140px]'>
                     {fileInfo.name}
                   </span>
                 </div>
                 <div className='flex justify-between'>
-                  <span className='text-studio-ink-faint'>{t('artworkCanvas.fileSize')}</span>
+                  <span className='text-studio-ink-subtle'>{t('artworkCanvas.fileSize')}</span>
                   <span className='font-bold text-studio-ink'>{fileInfo.size}</span>
                 </div>
               </div>
@@ -177,7 +179,8 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
 
             <div className='pt-4 border-t border-studio-line-soft flex gap-2'>
               {!isReadOnly && (
-                <button type='button'
+                <button
+                  type='button'
                   onClick={() => setFileInfo(null)}
                   className='w-full py-2 flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded text-xs font-bold transition-colors cursor-pointer'
                   title={t('artworkCanvas.removeTitle')}

@@ -103,7 +103,7 @@ describe('UnlockEditionModal', () => {
     await screen.findByRole('button', { name: /Nạp thêm/ });
     vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(8000));
     fireEvent.focus(window);
-    expect(await screen.findByRole('button', { name: /Mở khóa ·/ })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: /Mở khoá ·/ })).toBeEnabled();
     expect(walletService.unlockChapter).not.toHaveBeenCalled();
   });
 

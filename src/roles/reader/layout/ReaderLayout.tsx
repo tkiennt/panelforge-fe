@@ -64,7 +64,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   const shownInviteCount = userName ? inviteCount : 0;
 
   return (
-    <div className='flex min-h-screen flex-col bg-studio-paper-warm text-studio-ink'>
+    <div className='flex min-h-screen flex-col bg-studio-canvas text-studio-ink'>
       <header
         className={
           catalogIndex

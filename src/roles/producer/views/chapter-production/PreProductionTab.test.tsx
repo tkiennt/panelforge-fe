@@ -119,11 +119,13 @@ describe('PreProductionTab (P11)', () => {
           statusText: 'Chưa giao',
         },
       ],
-      blockers: [{
-        code: 'BIBLE_REFERENCE_BLOCKED',
-        severity: 'BLOCKING',
-        message: 'An: Bản mặc định v1 đã được thay thế. Hãy cập nhật lên v2.',
-      }],
+      blockers: [
+        {
+          code: 'BIBLE_REFERENCE_BLOCKED',
+          severity: 'BLOCKING',
+          message: 'An: Bản mặc định v1 đã được thay thế. Hãy cập nhật lên v2.',
+        },
+      ],
       warnings: [],
       summary: { required: 3, passed: 0, remaining: 3 },
       script: {

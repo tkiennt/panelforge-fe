@@ -308,7 +308,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
                       <span className='text-[13px] font-bold text-studio-ink dark:text-stone-100'>
                         {ev.act}
                       </span>
-                      <span className='text-xs text-studio-ink-faint dark:text-stone-500 font-mono shrink-0'>
+                      <span className='text-xs text-studio-ink-subtle dark:text-stone-500 font-mono shrink-0'>
                         {formatDateTime(ev.timestamp)}
                       </span>
                     </div>
@@ -331,7 +331,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
           </div>
         )}
 
-        <p className='text-xs text-studio-ink-faint dark:text-stone-500 pt-2 border-t border-studio-line-soft dark:border-stone-800/80 italic m-0'>
+        <p className='text-xs text-studio-ink-subtle dark:text-stone-500 pt-2 border-t border-studio-line-soft dark:border-stone-800/80 italic m-0'>
           {t(
             'production.historyDrawer.appendOnlyNotice',
             'Lịch sử chỉ ghi thêm — không sửa hay xoá được.',

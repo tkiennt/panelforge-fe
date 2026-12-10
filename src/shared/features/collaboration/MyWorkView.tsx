@@ -141,10 +141,18 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     setArtistDesignLoading(true);
     const load = async () => {
       try {
-        const queue = await bibleService.getBibleDesignQueue(seriesId, { assignedToMe: true, includeCompleted: true });
+        const queue = await bibleService.getBibleDesignQueue(seriesId, {
+          assignedToMe: true,
+          includeCompleted: true,
+        });
         if (!cancelled) {
-          setArtistDesignQueue((queue ?? []).filter((item) => item.assignedArtistUserId &&
-            (!currentUserId || item.assignedArtistUserId === currentUserId)));
+          setArtistDesignQueue(
+            (queue ?? []).filter(
+              (item) =>
+                item.assignedArtistUserId &&
+                (!currentUserId || item.assignedArtistUserId === currentUserId),
+            ),
+          );
           setArtistDesignError(false);
         }
       } catch {
@@ -1289,9 +1297,11 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 variant='secondary'
                 aria-label={t('collaboration.myWork.reload')}
                 onClick={() =>
-                  tab === 'bible' ? setArtistDesignReload((value) => value + 1) : void (isStudioTab
-                    ? loadStudioWork()
-                    : Promise.all([loadWork(), loadEditionTasks()]))
+                  tab === 'bible'
+                    ? setArtistDesignReload((value) => value + 1)
+                    : void (isStudioTab
+                        ? loadStudioWork()
+                        : Promise.all([loadWork(), loadEditionTasks()]))
                 }
                 icon={
                   <RefreshCw
@@ -1326,9 +1336,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   {tabItem.icon}
                 </span>
                 <span>{tabItem.label}</span>
-                <CountChip className='font-mono leading-none'>
-                  {counts[tabItem.key]}
-                </CountChip>
+                <CountChip className='font-mono leading-none'>{counts[tabItem.key]}</CountChip>
               </button>
             ))}
           </nav>
@@ -1511,12 +1519,21 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         )}
 
       {tab === 'bible' && workspaceId && seriesId ? (
-        artistDesignLoading ? <Spinner /> :
-        artistDesignError ? <Alert tone='danger'>{t('production.scriptBible.bibleError')}</Alert> :
-        <BibleArtistAssignments
-          assignments={artistDesignQueue.map((item) => ({ item, workspaceId, seriesId, seriesTitle }))}
-          onChanged={() => setArtistDesignReload((value) => value + 1)}
-        />
+        artistDesignLoading ? (
+          <Spinner />
+        ) : artistDesignError ? (
+          <Alert tone='danger'>{t('production.scriptBible.bibleError')}</Alert>
+        ) : (
+          <BibleArtistAssignments
+            assignments={artistDesignQueue.map((item) => ({
+              item,
+              workspaceId,
+              seriesId,
+              seriesTitle,
+            }))}
+            onChanged={() => setArtistDesignReload((value) => value + 1)}
+          />
+        )
       ) : isStudioTab ? (
         loadingStudio ? (
           <div className='py-12 text-center text-studio-ink-subtle text-xs'>
@@ -1705,7 +1722,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   <OverviewRow
                     key={item.revisionId || item.entryId}
                     tone='danger'
-                    to={buildBibleUrl(workspaceId, seriesId, { workbench: item.entryId, revisionId: item.revisionId })}
+                    to={buildBibleUrl(workspaceId, seriesId, {
+                      workbench: item.entryId,
+                      revisionId: item.revisionId,
+                    })}
                     leading={<DesignThumb item={item} />}
                     title={item.name}
                     meta={item.reworkFeedback || t('myWork.artistOverview.designRevisionFallback')}
@@ -1738,7 +1758,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 {artistDesignQueue.slice(0, 5).map((item) => (
                   <OverviewRow
                     key={item.revisionId || item.entryId}
-                    to={buildBibleUrl(workspaceId, seriesId, { workbench: item.entryId, revisionId: item.revisionId })}
+                    to={buildBibleUrl(workspaceId, seriesId, {
+                      workbench: item.entryId,
+                      revisionId: item.revisionId,
+                    })}
                     leading={<DesignThumb item={item} />}
                     title={item.name}
                     meta={t('myWork.artistOverview.designRequestMeta', {

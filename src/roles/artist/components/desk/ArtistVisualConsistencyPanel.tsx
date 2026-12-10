@@ -107,11 +107,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
             <ScanSearch className='h-3.5 w-3.5 text-amber-600' aria-hidden='true' />
             <span>{t('visualConsistency.panelTitle')}</span>
           </h3>
-          {visibleDeviations.length > 0 && (
-            <CountChip>
-              {visibleDeviations.length}
-            </CountChip>
-          )}
+          {visibleDeviations.length > 0 && <CountChip>{visibleDeviations.length}</CountChip>}
         </div>
       </header>
 

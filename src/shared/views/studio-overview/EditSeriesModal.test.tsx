@@ -9,11 +9,16 @@ import { languageService } from '@/services/language.service';
 import { EditSeriesModal } from './SeriesModals';
 
 const CATALOG = [
-  { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+  {
+    code: 'vi',
+    nativeName: 'Tiếng Việt',
+    nameVi: 'Tiếng Việt',
+    nameEn: 'Vietnamese',
+    isOriginal: true,
+  },
   { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
   { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
 ];
-
 
 const series = { id: 's1', title: 'Trang Giấy Trắng', colorMode: 'FullColor' } as SeriesDto;
 
@@ -77,7 +82,11 @@ describe('EditSeriesModal colour mode', () => {
     const onColorFirstPageCountChange = vi.fn();
     render(
       modal(
-        editProps({ colorMode: 'ColorFirstPages', colorFirstPageCount: 4, onColorFirstPageCountChange }),
+        editProps({
+          colorMode: 'ColorFirstPages',
+          colorFirstPageCount: 4,
+          onColorFirstPageCountChange,
+        }),
       ),
     );
 
@@ -136,7 +145,11 @@ describe('EditSeriesModal languages (TASK-56.3)', () => {
     const onReleaseLanguagesChange = vi.fn();
     render(
       modal(
-        editProps({ originalLanguage: 'vi', releaseLanguages: ['vi', 'en'], onReleaseLanguagesChange }),
+        editProps({
+          originalLanguage: 'vi',
+          releaseLanguages: ['vi', 'en'],
+          onReleaseLanguagesChange,
+        }),
       ),
     );
 

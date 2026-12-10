@@ -472,7 +472,7 @@ export const StudioMembersView: React.FC = () => {
               </th>
               <th scope='col' className='py-2.5 px-3 w-[24%]'>
                 {t('producer.members.colWorkload', 'Khối lượng')}
-                <span className='ml-1.5 font-normal text-studio-ink-faint dark:text-stone-500'>
+                <span className='ml-1.5 font-normal text-studio-ink-subtle dark:text-stone-500'>
                   {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
                 </span>
               </th>
@@ -490,7 +490,7 @@ export const StudioMembersView: React.FC = () => {
           >
             {isMembersLoading && !membersFailed ? (
               <tr>
-                <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
                   {t('common.loading', 'Đang tải dữ liệu...')}
                 </td>
               </tr>
@@ -506,7 +506,7 @@ export const StudioMembersView: React.FC = () => {
             ) : filteredMembers.length === 0 &&
               !(showPublishers && grantedPublishers.length > 0) ? (
               <tr>
-                <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
                   {t('producer.members.empty', 'Không có ai')}
                 </td>
               </tr>
@@ -595,14 +595,14 @@ export const StudioMembersView: React.FC = () => {
                           ))}
                         </div>
                       ) : (
-                        <span className='text-studio-ink-faint'>—</span>
+                        <span className='text-studio-ink-subtle'>—</span>
                       )}
                     </td>
 
                     {/* Cột 4: Khối lượng */}
                     <td className='py-3 px-3'>
                       {isInvited ? (
-                        <span className='text-studio-ink-faint'>—</span>
+                        <span className='text-studio-ink-subtle'>—</span>
                       ) : (
                         <div className='flex items-center gap-2'>
                           <BulletBar
@@ -682,7 +682,7 @@ export const StudioMembersView: React.FC = () => {
                             type='button'
                             onClick={() => handleDelete(member)}
                             title={t('producer.members.deleteMember', 'Xóa thành viên')}
-                            className='inline-flex items-center justify-center shrink-0 p-1 text-studio-ink-faint hover:text-rose-600 rounded-md transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center shrink-0 p-1 text-studio-ink-subtle hover:text-rose-600 rounded-md transition-colors cursor-pointer'
                           >
                             <Trash2 className='w-3.5 h-3.5' />
                           </button>
@@ -725,7 +725,7 @@ export const StudioMembersView: React.FC = () => {
                     {t('producer.members.publisherAllSeries')}
                   </td>
                   <td className='py-3 px-3'>
-                    <span className='text-studio-ink-faint'>—</span>
+                    <span className='text-studio-ink-subtle'>—</span>
                   </td>
                   <td className='py-3 px-3'>
                     <Badge tone='info' size='sm'>

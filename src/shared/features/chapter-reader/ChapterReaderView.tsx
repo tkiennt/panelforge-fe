@@ -292,7 +292,9 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
         taskGrid?.tasks.filter((t) => t.pageId === currentPage.id && t.status === 'Submitted') ||
         [];
       const results = await Promise.allSettled(
-        pageTasks.map((t) => assignmentService.approveStageTask(chapterId, t.id, t.currentSubmissionId)),
+        pageTasks.map((t) =>
+          assignmentService.approveStageTask(chapterId, t.id, t.currentSubmissionId),
+        ),
       );
       const rejected = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
       if (rejected) {
@@ -312,7 +314,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
   };
 
   return (
-    <div className='flex min-h-screen w-full flex-col bg-studio-paper-warm font-sans text-studio-ink'>
+    <div className='flex min-h-screen w-full flex-col bg-studio-canvas font-sans text-studio-ink'>
       <PageHeader
         variant='toolbar'
         icon={<BookOpen aria-hidden='true' />}
@@ -405,7 +407,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                   })}
                 </h2>
               </div>
-              <span className='text-studio-ink-faint'>|</span>
+              <span className='text-studio-ink-subtle'>|</span>
               <div className='flex items-center gap-1 px-2.5 py-1 rounded-md bg-studio-hover text-studio-ink text-xs font-semibold'>
                 <span>
                   {t('readerView.pageIndicator', {
@@ -533,7 +535,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                               );
                             })
                           ) : (
-                            <p className='text-studio-ink-faint italic text-xs'>
+                            <p className='text-studio-ink-subtle italic text-xs'>
                               {t('readerView.actionPanelNoDialogue')}
                             </p>
                           )}
@@ -768,7 +770,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                                   ? t('readerView.waitingArtist', 'Chờ họa sĩ sửa lại')
                                   : t('readerView.statusCompleted')}
                               </span>
-                              <span className='text-studio-ink-faint font-mono'>
+                              <span className='text-studio-ink-subtle font-mono'>
                                 {formatDateTime(cr.createdAt, {
                                   hour: '2-digit',
                                   minute: '2-digit',

@@ -11,11 +11,16 @@ import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter
 import { languageService } from '@/services/language.service';
 
 const CATALOG = [
-  { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
+  {
+    code: 'vi',
+    nativeName: 'Tiếng Việt',
+    nameVi: 'Tiếng Việt',
+    nameEn: 'Vietnamese',
+    isOriginal: true,
+  },
   { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
   { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
 ];
-
 
 const mockShowToast = vi.fn();
 vi.mock('@/shared/context/ToastContext', () => ({

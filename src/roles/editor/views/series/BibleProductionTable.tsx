@@ -53,10 +53,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     refetchInterval: 30_000,
   });
 
-  const stagesByEntry = useMemo(
-    () => indexBibleDesignQueue(query.data ?? []),
-    [query.data],
-  );
+  const stagesByEntry = useMemo(() => indexBibleDesignQueue(query.data ?? []), [query.data]);
 
   const visibleStages = useMemo(
     () => entries.flatMap((entry) => stagesByEntry.get(entry.id) ?? []),
@@ -331,7 +328,11 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     <Card>
       {error && <Alert tone='danger'>{error}</Alert>}
       <CardBody className='flex flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft/70'>
-        <div className='flex flex-wrap items-center gap-1.5' role='group' aria-label={t(`${label}.title`)}>
+        <div
+          className='flex flex-wrap items-center gap-1.5'
+          role='group'
+          aria-label={t(`${label}.title`)}
+        >
           {filterChips.map((chip) => {
             const active = statusFilter === chip.key;
             return (
@@ -393,7 +394,11 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
           <thead>
             <tr>
               {['item', 'artist', 'deadline', 'progressColumn', 'assignment'].map((key) => (
-                <th key={key} scope='col' className={key === 'assignment' ? 'text-right' : undefined}>
+                <th
+                  key={key}
+                  scope='col'
+                  className={key === 'assignment' ? 'text-right' : undefined}
+                >
                   {t(`${label}.${key}`)}
                 </th>
               ))}

@@ -321,7 +321,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
               type='button'
               onClick={closeSelectionUi}
               aria-label={t('common.close', 'Đóng')}
-              className='rounded p-0.5 text-studio-ink-faint hover:text-studio-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+              className='rounded p-0.5 text-studio-ink-subtle hover:text-studio-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
             >
               <X className='h-3.5 w-3.5' aria-hidden='true' />
             </button>
@@ -363,7 +363,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
                   </span>
                   <span className='shrink-0 flex items-center gap-1.5'>
                     <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} title={style.label} />
-                    <span className='font-mono text-xs text-studio-ink-faint'>
+                    <span className='font-mono text-xs text-studio-ink-subtle'>
                       {entry.code || getCategoryLabel(entry.category)}
                     </span>
                   </span>
@@ -371,7 +371,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
               );
             })}
             {filteredEntries.length === 0 && (
-              <p className='py-2 text-center text-xs text-studio-ink-faint'>
+              <p className='py-2 text-center text-xs text-studio-ink-subtle'>
                 {t('production.cast.noMatchingEntry', 'Không tìm thấy mục trùng khớp')}
               </p>
             )}

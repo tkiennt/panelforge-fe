@@ -374,7 +374,7 @@ export const StudioRevenueView: React.FC = () => {
           })}
           value={
             isMonthlyLoading ? (
-              <span className='text-studio-ink-faint'>…</span>
+              <span className='text-studio-ink-subtle'>…</span>
             ) : monthlyData ? (
               mil(currentMonthTotal, locale)
             ) : (
@@ -391,7 +391,7 @@ export const StudioRevenueView: React.FC = () => {
                 }
               >
                 {momGrowth.formatted}{' '}
-                <span className='text-studio-ink-faint font-normal'>
+                <span className='text-studio-ink-subtle font-normal'>
                   {t('producer.revenue.growthSuffix', { month: prevMonthLabel })}
                 </span>
               </span>
@@ -406,7 +406,7 @@ export const StudioRevenueView: React.FC = () => {
           label={t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
           value={
             isMonthlyLoading ? (
-              <span className='text-studio-ink-faint'>…</span>
+              <span className='text-studio-ink-subtle'>…</span>
             ) : monthlyData ? (
               mil(totalPeriodVnd, locale)
             ) : (
@@ -421,7 +421,7 @@ export const StudioRevenueView: React.FC = () => {
           label={t('producer.revenue.kpiTotalReads', 'Lượt đọc (toàn bộ)')}
           value={
             isReaderLoading ? (
-              <span className='text-studio-ink-faint'>…</span>
+              <span className='text-studio-ink-subtle'>…</span>
             ) : readerStats?.totalViews != null ? (
               fmt(totalReads, locale)
             ) : (
@@ -445,7 +445,7 @@ export const StudioRevenueView: React.FC = () => {
           }
           subLine={
             leadingSeries && leadingSeries.percent > 0 ? (
-              <span className='text-xs text-studio-ink-faint'>
+              <span className='text-xs text-studio-ink-subtle'>
                 {leadingSeries.percent}%{' '}
                 {t('producer.revenue.shareOfMonth', {
                   month: formatMonth(currentMonthNumber, locale),
@@ -543,7 +543,7 @@ export const StudioRevenueView: React.FC = () => {
                             <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
                               {mil(item.amountVnd, locale)}
                             </span>
-                            <span className='text-studio-ink-faint font-mono w-[38px] text-right'>
+                            <span className='text-studio-ink-subtle font-mono w-[38px] text-right'>
                               {item.percent}%
                             </span>
                           </div>
@@ -674,7 +674,7 @@ export const StudioRevenueView: React.FC = () => {
             onRetry={() => refetchSeries({ throwOnError: true })}
           />
         ) : seriesSummary.length === 0 ? (
-          <p className='text-xs text-studio-ink-faint py-4 text-center'>
+          <p className='text-xs text-studio-ink-subtle py-4 text-center'>
             {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
           </p>
         ) : (
@@ -741,7 +741,7 @@ export const StudioRevenueView: React.FC = () => {
                           ? money(s.averagePerChapterVnd, locale)
                           : '—'}
                       </td>
-                      <td className='py-3 px-2 text-right text-studio-ink-faint group-hover:text-studio-ink-muted transition-colors'>
+                      <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
                         <ChevronRight className='w-4 h-4 ml-auto' />
                       </td>
                     </tr>

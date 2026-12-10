@@ -131,7 +131,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
       {isSeriesContext ? (
         <>
           <span
-            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+            className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
             aria-hidden='true'
           >
             ›
@@ -152,7 +152,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
           {isProduction ? (
             <>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -166,7 +166,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
                 {t('navigation.menu.chapterProduction', 'Sản xuất chương')}
               </button>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -184,7 +184,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
           ) : isBible ? (
             <>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -196,7 +196,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
           ) : chapterNumberLabel ? (
             <>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -215,7 +215,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
       ) : (
         <>
           <span
-            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+            className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
             aria-hidden='true'
           >
             ›

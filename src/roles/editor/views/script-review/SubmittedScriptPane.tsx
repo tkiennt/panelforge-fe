@@ -27,7 +27,10 @@ function getRawSpeaker(row: ScriptVersionRow): string {
 
 /** Chuẩn hoá tên nhân vật giống bàn viết của Writer: bỏ dấu `:` và nhãn biến thể `(...)` ở cuối. */
 function normalizeSpeakerName(raw: string): string {
-  return raw.replace(/:+$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return raw
+    .replace(/:+$/, '')
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .trim();
 }
 
 /**

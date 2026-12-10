@@ -63,9 +63,7 @@ const LoadError: React.FC<{ title: string; onRetry: () => void; retryLabel: stri
   title,
   onRetry,
   retryLabel,
-}) => (
-  <InlineRetry block message={title} onRetry={onRetry} retryLabel={retryLabel} />
-);
+}) => <InlineRetry block message={title} onRetry={onRetry} retryLabel={retryLabel} />;
 
 /**
  * CTR-04 · Cấp 3 Tổng quan series cho Writer, Artist, Letterer (plan 17 §3.4, §5.3).

@@ -84,9 +84,7 @@ describe('CreateSeriesModal', () => {
     const user = userEvent.setup();
     const onDirectionChange = vi.fn();
     const onReaderLayoutChange = vi.fn();
-    render(
-      modal(createProps({ format: 'WEBTOON', onDirectionChange, onReaderLayoutChange })),
-    );
+    render(modal(createProps({ format: 'WEBTOON', onDirectionChange, onReaderLayoutChange })));
 
     await user.click(screen.getByRole('radio', { name: /Manga khổ B5/i }));
     expect(onDirectionChange).toHaveBeenLastCalledWith(0);
@@ -96,9 +94,7 @@ describe('CreateSeriesModal', () => {
   it('offers only RTL/LTR as direction and a separate reader layout choice', async () => {
     const user = userEvent.setup();
     const onReaderLayoutChange = vi.fn();
-    render(
-      modal(createProps({ direction: 1, readerLayout: 'Paged', onReaderLayoutChange })),
-    );
+    render(modal(createProps({ direction: 1, readerLayout: 'Paged', onReaderLayoutChange })));
 
     const direction = screen.getByLabelText('Hướng Đọc');
     expect(direction.querySelectorAll('option')).toHaveLength(2);

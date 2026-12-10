@@ -47,7 +47,8 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
             onChange={(e) => onFilterEntityChange(e.target.value)}
             className='px-3 py-1.5 bg-studio-paper-warm border border-studio-line-soft rounded-lg text-xs w-64 focus:outline-none focus:border-studio-accent'
           />
-          <button type='button'
+          <button
+            type='button'
             onClick={onSearch}
             className='px-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft hover:bg-studio-paper font-semibold flex items-center gap-1.5 cursor-pointer'
           >

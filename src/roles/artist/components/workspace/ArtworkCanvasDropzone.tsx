@@ -275,7 +275,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
                           <p className='text-xs font-semibold text-studio-ink-muted'>
                             {t('artworkDropzone.dragDropHere')}
                           </p>
-                          <p className='text-xs text-studio-ink-faint'>
+                          <p className='text-xs text-studio-ink-subtle'>
                             {t('artworkDropzone.supportedFormats')}
                           </p>
                         </div>
@@ -317,7 +317,7 @@ export const ArtworkCanvasDropzone: React.FC<ArtworkCanvasDropzoneProps> = ({
 
         {/* Page Footer Note */}
         <div className='text-center pt-2 border-t border-studio-line-soft'>
-          <span className='text-xs font-mono text-studio-ink-faint uppercase tracking-widest'>
+          <span className='text-xs font-mono text-studio-ink-subtle uppercase tracking-widest'>
             {t('artworkDropzone.footerNote', { pageNumber })}
           </span>
         </div>

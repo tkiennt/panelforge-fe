@@ -711,7 +711,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                       {idx < ruleStatuses.length - 1 && (
                         <span
                           aria-hidden='true'
-                          className='hidden md:grid place-items-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 size-5 rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-faint'
+                          className='hidden md:grid place-items-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 size-5 rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-subtle'
                         >
                           <ArrowRight className='size-3' />
                         </span>
@@ -993,7 +993,12 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
                             <div className='flex items-center gap-1.5'>
                               <div className='hidden sm:block h-0.5 flex-1 bg-amber-300' />
-                              <Badge tone='neutral' appearance='solid' size='sm' className='mx-auto whitespace-nowrap'>
+                              <Badge
+                                tone='neutral'
+                                appearance='solid'
+                                size='sm'
+                                className='mx-auto whitespace-nowrap'
+                              >
                                 {t('workspace.automationTab.timelineDue')}
                               </Badge>
                               <div
@@ -1505,7 +1510,10 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                                     </span>
                                   )}
                                   {row.assigneeName && row.reason && (
-                                    <span className='mx-1 text-studio-ink-faint' aria-hidden='true'>
+                                    <span
+                                      className='mx-1 text-studio-ink-subtle'
+                                      aria-hidden='true'
+                                    >
                                       ·
                                     </span>
                                   )}

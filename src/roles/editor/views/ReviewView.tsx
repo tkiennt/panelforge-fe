@@ -1286,7 +1286,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   </>
                 ) : (
                   <>
-                    <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                    <MessageSquare
+                      className='w-3.5 h-3.5 inline shrink-0 mr-1'
+                      aria-hidden='true'
+                    />
                     <span className='font-semibold'>
                       {t('chapterReview.gate2GridLastComment', 'Nhận xét lần duyệt gần nhất')}:
                     </span>{' '}

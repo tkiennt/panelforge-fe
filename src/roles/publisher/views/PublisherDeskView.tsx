@@ -414,9 +414,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                   ? t('desk.tableTitlePublished')
                   : t('desk.tableTitleAll')}
             </span>
-            <CountChip className='font-mono'>
-              {filteredChapters.length}
-            </CountChip>
+            <CountChip className='font-mono'>{filteredChapters.length}</CountChip>
           </div>
 
           <SegTabs
@@ -466,7 +464,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                         className='w-11 h-15 object-cover rounded-lg border border-studio-line shadow-2xs shrink-0 bg-studio-hover'
                         fallback={
                           <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                            <span className='text-xs text-studio-ink-faint font-bold'>
+                            <span className='text-xs text-studio-ink-subtle font-bold'>
                               {t('desk.chapterShortUpper')}
                             </span>
                             <span className='text-xs font-bold text-studio-accent'>
@@ -477,7 +475,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                       />
                     ) : (
                       <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                        <span className='text-xs text-studio-ink-faint font-bold'>
+                        <span className='text-xs text-studio-ink-subtle font-bold'>
                           {t('desk.chapterShortUpper')}
                         </span>
                         <span className='text-xs font-bold text-studio-accent'>

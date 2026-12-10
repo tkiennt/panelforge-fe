@@ -131,7 +131,7 @@ export const PublisherChapterManageView: React.FC = () => {
               <ArrowLeft className='w-3.5 h-3.5' />
               {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
             </Link>
-            <span className='text-xs text-studio-ink-faint'>|</span>
+            <span className='text-xs text-studio-ink-subtle'>|</span>
             <Link
               to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
               className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
@@ -798,7 +798,7 @@ const PreviewGrid: React.FC<{
                       className={`w-full h-full object-cover ${locked ? 'blur-[2px] opacity-60' : ''}`}
                     />
                   ) : (
-                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-studio-ink-faint text-xs'>
+                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-studio-ink-subtle text-xs'>
                       <ImageOff className='w-4 h-4' />
                       {t('manage.noImage')}
                     </span>

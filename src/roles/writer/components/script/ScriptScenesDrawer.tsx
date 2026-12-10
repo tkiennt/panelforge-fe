@@ -177,7 +177,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
                             onRenameSelected();
                           }}
                           title={t('scriptStudio.scenes.rename', 'Sửa tên cảnh')}
-                          className='p-1 text-studio-ink-faint hover:text-primary hover:bg-studio-accent-soft rounded transition-colors cursor-pointer'
+                          className='p-1 text-studio-ink-subtle hover:text-primary hover:bg-studio-accent-soft rounded transition-colors cursor-pointer'
                         >
                           <Edit2 className='w-3.5 h-3.5' />
                         </button>
@@ -189,7 +189,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
                             onDelete(s);
                           }}
                           title={t('scriptStudio.scenes.delete', 'Xoá cảnh')}
-                          className='p-1 text-studio-ink-faint hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer'
+                          className='p-1 text-studio-ink-subtle hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer'
                         >
                           <Trash2 className='w-3.5 h-3.5' />
                         </button>

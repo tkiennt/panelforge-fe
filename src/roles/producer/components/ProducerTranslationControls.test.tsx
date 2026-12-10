@@ -30,10 +30,11 @@ describe('Producer translation controls', () => {
       .mockRejectedValueOnce({ isAxiosError: true, response: { status: 409 } });
     renderWithQuery(<SeriesTranslationSettingsPanel seriesId='series-1' />);
     const strategy = await screen.findByRole('combobox');
-    expect(within(strategy).getAllByRole('option').map((o) => o.getAttribute('value'))).toEqual([
-      'Manual',
-      'Ai',
-    ]);
+    expect(
+      within(strategy)
+        .getAllByRole('option')
+        .map((o) => o.getAttribute('value')),
+    ).toEqual(['Manual', 'Ai']);
     // Spec Q50 (Q6): API, dự phòng, timeout, retries không còn ở Series
     expect(screen.getAllByRole('combobox')).toHaveLength(1);
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();

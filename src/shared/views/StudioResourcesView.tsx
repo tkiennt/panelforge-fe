@@ -71,7 +71,7 @@ export const StudioResourcesView: React.FC = () => {
   const data = resources.data;
 
   return (
-    <div className='min-h-screen bg-studio-paper-warm text-studio-ink font-sans'>
+    <div className='min-h-screen bg-studio-canvas text-studio-ink font-sans'>
       <PageContainer className='py-6 md:py-8 flex flex-col gap-6 max-w-6xl mx-auto'>
         <button
           type='button'

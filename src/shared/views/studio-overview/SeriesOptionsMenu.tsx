@@ -92,7 +92,7 @@ export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
         aria-controls={menuId}
         {...invokerAttrs(menuId)}
         onClick={handleToggleMenuClick}
-        className='focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-studio-ink-faint transition-studio hover:bg-head-wash hover:text-studio-ink cursor-pointer'
+        className='focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-studio-ink-subtle transition-studio hover:bg-head-wash hover:text-studio-ink cursor-pointer'
       >
         <MoreVertical className='size-4' aria-hidden='true' />
       </button>

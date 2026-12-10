@@ -108,9 +108,7 @@ describe('WorkspaceListView Component', () => {
     });
     expect(screen.getByText(/^(Owner|Chủ Studio)$/i)).toBeInTheDocument();
     expect(
-      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByTestId(
-        'ws-card-waiting',
-      ),
+      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByTestId('ws-card-waiting'),
     ).toHaveTextContent(/2 (pending|việc chờ)/i);
     expect(screen.getByText(/5\s+(Members|Thành viên)/i)).toBeInTheDocument();
     // Không còn nhãn "Hoàn tất" gây hiểu nhầm
@@ -650,7 +648,9 @@ describe('WorkspaceListView Component', () => {
 
     const card = await screen.findByTestId('open-own-studio-card');
     expect(
-      within(card).getByRole('button', { name: /Xem gói (Mở )?Studio|See the Open Studio package/ }),
+      within(card).getByRole('button', {
+        name: /Xem gói (Mở )?Studio|See the Open Studio package/,
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('open-studio-resources')).not.toBeInTheDocument();
   });

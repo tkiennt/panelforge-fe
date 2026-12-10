@@ -116,7 +116,11 @@ async function measureViewport(
 
     const isVisible = (el: Element) => {
       const style = window.getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) {
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        parseFloat(style.opacity) === 0
+      ) {
         return false;
       }
       const r = el.getBoundingClientRect();
@@ -134,7 +138,9 @@ async function measureViewport(
     // 1. Vùng chạm < 44x44
     const smallTargets: string[] = [];
     let smallTargetCount = 0;
-    for (const el of document.querySelectorAll('button, a, [role="button"], input:not([type="hidden"]), select')) {
+    for (const el of document.querySelectorAll(
+      'button, a, [role="button"], input:not([type="hidden"]), select',
+    )) {
       if (!isVisible(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 44 || r.height < 44) {
@@ -172,7 +178,9 @@ async function measureViewport(
       if (!hasAttr && !hasAspect) {
         imgMissingDimCount++;
         if (imgMissingDim.length < 5) {
-          imgMissingDim.push(img.getAttribute('alt') || img.getAttribute('src')?.slice(0, 30) || 'img');
+          imgMissingDim.push(
+            img.getAttribute('alt') || img.getAttribute('src')?.slice(0, 30) || 'img',
+          );
         }
       }
     }
@@ -184,7 +192,10 @@ async function measureViewport(
       return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
     };
 
-    const blend = (fg: [number, number, number, number], bg: [number, number, number]): [number, number, number] => {
+    const blend = (
+      fg: [number, number, number, number],
+      bg: [number, number, number],
+    ): [number, number, number] => {
       const a = fg[3];
       return [
         Math.round(fg[0] * a + bg[0] * (1 - a)),
@@ -236,7 +247,10 @@ async function measureViewport(
       const fgRgba = parseRgba(style.color);
       if (!fgRgba || fgRgba[3] < 0.1) continue;
       const bgRgb = effectiveBg(el);
-      const fgRgb = fgRgba[3] < 1 ? blend(fgRgba, bgRgb) : ([fgRgba[0], fgRgba[1], fgRgba[2]] as [number, number, number]);
+      const fgRgb =
+        fgRgba[3] < 1
+          ? blend(fgRgba, bgRgb)
+          : ([fgRgba[0], fgRgba[1], fgRgba[2]] as [number, number, number]);
       const cr = ratio(fgRgb, bgRgb);
       const fs = parseFloat(style.fontSize) || 14;
       const fw = parseInt(style.fontWeight, 10) || 400;
@@ -326,8 +340,18 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
     { id: '05-guest-catalog', name: 'Public Catalog', url: '/catalog' },
     { id: '06-guest-pricing', name: 'Pricing', url: '/catalog/pricing' },
   ];
-  if (pubSeriesId) guestScreens.push({ id: '07-guest-series-detail', name: 'Public Series Detail', url: `/catalog/series/${pubSeriesId}` });
-  if (pubChapterId) guestScreens.push({ id: '08-guest-reader-chapter', name: 'Reader Chapter View', url: `/catalog/read/${pubChapterId}` });
+  if (pubSeriesId)
+    guestScreens.push({
+      id: '07-guest-series-detail',
+      name: 'Public Series Detail',
+      url: `/catalog/series/${pubSeriesId}`,
+    });
+  if (pubChapterId)
+    guestScreens.push({
+      id: '08-guest-reader-chapter',
+      name: 'Reader Chapter View',
+      url: `/catalog/read/${pubChapterId}`,
+    });
   await auditScreens('Guest', guestScreens);
 
   // 2. Reader
@@ -351,22 +375,70 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
   ];
   if (prodCtx.workspaceId) {
     prodScreens.push(
-      { id: '18-producer-studio-overview', name: 'Studio Overview', url: `/workspaces/${prodCtx.workspaceId}` },
-      { id: '19-producer-studio-board', name: 'Studio Task Board', url: `/workspaces/${prodCtx.workspaceId}/board` },
-      { id: '20-producer-studio-schedule', name: 'Studio Schedule', url: `/workspaces/${prodCtx.workspaceId}/schedule` },
-      { id: '21-producer-studio-members', name: 'Studio Members', url: `/workspaces/${prodCtx.workspaceId}/members` },
-      { id: '22-producer-studio-settings', name: 'Studio Settings', url: `/workspaces/${prodCtx.workspaceId}/settings` },
-      { id: '23-producer-studio-revenue', name: 'Studio Revenue', url: `/workspaces/${prodCtx.workspaceId}/revenue` },
+      {
+        id: '18-producer-studio-overview',
+        name: 'Studio Overview',
+        url: `/workspaces/${prodCtx.workspaceId}`,
+      },
+      {
+        id: '19-producer-studio-board',
+        name: 'Studio Task Board',
+        url: `/workspaces/${prodCtx.workspaceId}/board`,
+      },
+      {
+        id: '20-producer-studio-schedule',
+        name: 'Studio Schedule',
+        url: `/workspaces/${prodCtx.workspaceId}/schedule`,
+      },
+      {
+        id: '21-producer-studio-members',
+        name: 'Studio Members',
+        url: `/workspaces/${prodCtx.workspaceId}/members`,
+      },
+      {
+        id: '22-producer-studio-settings',
+        name: 'Studio Settings',
+        url: `/workspaces/${prodCtx.workspaceId}/settings`,
+      },
+      {
+        id: '23-producer-studio-revenue',
+        name: 'Studio Revenue',
+        url: `/workspaces/${prodCtx.workspaceId}/revenue`,
+      },
     );
   }
   if (prodCtx.workspaceId && prodCtx.seriesId) {
     prodScreens.push(
-      { id: '24-producer-series-overview', name: 'Producer Series Overview', url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/overview` },
-      { id: '25-producer-series-production', name: 'Producer Chapter Production', url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/production` },
-      { id: '26-producer-series-bible', name: 'Producer Series Bible', url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/bible` },
-      { id: '27-producer-series-crew', name: 'Producer Series Crew', url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/crew` },
-      { id: '28-producer-series-ai-images', name: 'Producer AI Images', url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/ai-images` },
-      { id: '29-producer-series-settings', name: 'Producer Series Settings', url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/settings` },
+      {
+        id: '24-producer-series-overview',
+        name: 'Producer Series Overview',
+        url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/overview`,
+      },
+      {
+        id: '25-producer-series-production',
+        name: 'Producer Chapter Production',
+        url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/production`,
+      },
+      {
+        id: '26-producer-series-bible',
+        name: 'Producer Series Bible',
+        url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/bible`,
+      },
+      {
+        id: '27-producer-series-crew',
+        name: 'Producer Series Crew',
+        url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/crew`,
+      },
+      {
+        id: '28-producer-series-ai-images',
+        name: 'Producer AI Images',
+        url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/ai-images`,
+      },
+      {
+        id: '29-producer-series-settings',
+        name: 'Producer Series Settings',
+        url: `/workspaces/${prodCtx.workspaceId}/series/${prodCtx.seriesId}/settings`,
+      },
     );
   }
   await auditScreens('Producer/Shared', prodScreens);
@@ -376,10 +448,26 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
   const writerCtx = await discoverSeriesContext(page, 'Writer');
   if (writerCtx.workspaceId && writerCtx.seriesId) {
     const wScreens: Omit<ScreenTarget, 'role'>[] = [
-      { id: '30-writer-series-overview', name: 'Writer Series Overview', url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/overview` },
-      { id: '31-writer-chapters', name: 'Writer Chapter Selection', url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/production` },
-      { id: '32-writer-bible', name: 'Writer Series Bible', url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/bible` },
-      { id: '33-writer-script-editor', name: 'Writer Script Editor', url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/script/editor${writerCtx.chapterId ? `?chapterId=${writerCtx.chapterId}` : ''}` },
+      {
+        id: '30-writer-series-overview',
+        name: 'Writer Series Overview',
+        url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/overview`,
+      },
+      {
+        id: '31-writer-chapters',
+        name: 'Writer Chapter Selection',
+        url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/production`,
+      },
+      {
+        id: '32-writer-bible',
+        name: 'Writer Series Bible',
+        url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/bible`,
+      },
+      {
+        id: '33-writer-script-editor',
+        name: 'Writer Script Editor',
+        url: `/workspaces/${writerCtx.workspaceId}/series/${writerCtx.seriesId}/script/editor${writerCtx.chapterId ? `?chapterId=${writerCtx.chapterId}` : ''}`,
+      },
     ];
     await auditScreens('Writer', wScreens);
   }
@@ -389,9 +477,21 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
   const artistCtx = await discoverSeriesContext(page, 'Artist');
   if (artistCtx.workspaceId && artistCtx.seriesId) {
     await auditScreens('Artist', [
-      { id: '34-artist-series-overview', name: 'Artist Series Overview', url: `/workspaces/${artistCtx.workspaceId}/series/${artistCtx.seriesId}/overview` },
-      { id: '35-artist-chapters', name: 'Artist Chapter Selection', url: `/workspaces/${artistCtx.workspaceId}/series/${artistCtx.seriesId}/production` },
-      { id: '36-artist-desk', name: 'Artist Desk', url: `/workspaces/${artistCtx.workspaceId}/series/${artistCtx.seriesId}/artist/desk${artistCtx.chapterId ? `?chapter=${artistCtx.chapterId}` : ''}` },
+      {
+        id: '34-artist-series-overview',
+        name: 'Artist Series Overview',
+        url: `/workspaces/${artistCtx.workspaceId}/series/${artistCtx.seriesId}/overview`,
+      },
+      {
+        id: '35-artist-chapters',
+        name: 'Artist Chapter Selection',
+        url: `/workspaces/${artistCtx.workspaceId}/series/${artistCtx.seriesId}/production`,
+      },
+      {
+        id: '36-artist-desk',
+        name: 'Artist Desk',
+        url: `/workspaces/${artistCtx.workspaceId}/series/${artistCtx.seriesId}/artist/desk${artistCtx.chapterId ? `?chapter=${artistCtx.chapterId}` : ''}`,
+      },
     ]);
   }
 
@@ -400,8 +500,16 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
   const letCtx = await discoverSeriesContext(page, 'Letterer');
   if (letCtx.workspaceId && letCtx.seriesId) {
     await auditScreens('Letterer', [
-      { id: '37-letterer-series-overview', name: 'Letterer Series Overview', url: `/workspaces/${letCtx.workspaceId}/series/${letCtx.seriesId}/overview` },
-      { id: '38-letterer-desk', name: 'Letterer Desk', url: `/workspaces/${letCtx.workspaceId}/series/${letCtx.seriesId}/letterer/desk${letCtx.chapterId ? `?chapter=${letCtx.chapterId}` : ''}` },
+      {
+        id: '37-letterer-series-overview',
+        name: 'Letterer Series Overview',
+        url: `/workspaces/${letCtx.workspaceId}/series/${letCtx.seriesId}/overview`,
+      },
+      {
+        id: '38-letterer-desk',
+        name: 'Letterer Desk',
+        url: `/workspaces/${letCtx.workspaceId}/series/${letCtx.seriesId}/letterer/desk${letCtx.chapterId ? `?chapter=${letCtx.chapterId}` : ''}`,
+      },
     ]);
   }
 
@@ -411,19 +519,43 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
   const edScreens: Omit<ScreenTarget, 'role'>[] = [];
   if (edCtx.workspaceId) {
     edScreens.push(
-      { id: '39-editor-studio-overview', name: 'Editor Studio Overview', url: `/workspaces/${edCtx.workspaceId}` },
-      { id: '40-editor-review-queue', name: 'Editor Review Queue', url: `/workspaces/${edCtx.workspaceId}/review-queue` },
+      {
+        id: '39-editor-studio-overview',
+        name: 'Editor Studio Overview',
+        url: `/workspaces/${edCtx.workspaceId}`,
+      },
+      {
+        id: '40-editor-review-queue',
+        name: 'Editor Review Queue',
+        url: `/workspaces/${edCtx.workspaceId}/review-queue`,
+      },
     );
   }
   if (edCtx.workspaceId && edCtx.seriesId) {
     edScreens.push(
-      { id: '41-editor-series-overview', name: 'Editor Series Overview', url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/overview` },
-      { id: '42-editor-ai-studio', name: 'Editor AI Studio', url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/ai-images` },
+      {
+        id: '41-editor-series-overview',
+        name: 'Editor Series Overview',
+        url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/overview`,
+      },
+      {
+        id: '42-editor-ai-studio',
+        name: 'Editor AI Studio',
+        url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/ai-images`,
+      },
     );
     if (edCtx.chapterId) {
       edScreens.push(
-        { id: '43-editor-script-review', name: 'Editor Script Review', url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/chapters/${edCtx.chapterId}/script/review` },
-        { id: '44-editor-review', name: 'Editor Chapter Review', url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/chapters/${edCtx.chapterId}/review` },
+        {
+          id: '43-editor-script-review',
+          name: 'Editor Script Review',
+          url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/chapters/${edCtx.chapterId}/script/review`,
+        },
+        {
+          id: '44-editor-review',
+          name: 'Editor Chapter Review',
+          url: `/workspaces/${edCtx.workspaceId}/series/${edCtx.seriesId}/chapters/${edCtx.chapterId}/review`,
+        },
       );
     }
   }
@@ -435,9 +567,21 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
   const publisherScreens: Omit<ScreenTarget, 'role'>[] = [];
   if (pubCtx.workspaceId) {
     publisherScreens.push(
-      { id: '45-publisher-catalog', name: 'Publisher Studio Catalog', url: `/workspaces/${pubCtx.workspaceId}` },
-      { id: '46-publisher-desk', name: 'Publisher Desk', url: `/workspaces/${pubCtx.workspaceId}/my-work` },
-      { id: '47-publisher-revenue', name: 'Publisher Revenue', url: `/workspaces/${pubCtx.workspaceId}/revenue` },
+      {
+        id: '45-publisher-catalog',
+        name: 'Publisher Studio Catalog',
+        url: `/workspaces/${pubCtx.workspaceId}`,
+      },
+      {
+        id: '46-publisher-desk',
+        name: 'Publisher Desk',
+        url: `/workspaces/${pubCtx.workspaceId}/my-work`,
+      },
+      {
+        id: '47-publisher-revenue',
+        name: 'Publisher Revenue',
+        url: `/workspaces/${pubCtx.workspaceId}/revenue`,
+      },
     );
   }
   if (pubCtx.workspaceId && pubCtx.seriesId) {
@@ -451,10 +595,15 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
 
   // 9. Admin
   await loginAs(page, 'admin@panelforge.com');
-  await auditScreens('Admin', [{ id: '49-admin-dashboard', name: 'Admin Dashboard', url: '/admin' }]);
+  await auditScreens('Admin', [
+    { id: '49-admin-dashboard', name: 'Admin Dashboard', url: '/admin' },
+  ]);
 
   // Xuất JSON + Markdown
-  fs.writeFileSync(path.join(HUB_AUDIT_DIR, 'audit-results.json'), JSON.stringify(results, null, 2));
+  fs.writeFileSync(
+    path.join(HUB_AUDIT_DIR, 'audit-results.json'),
+    JSON.stringify(results, null, 2),
+  );
 
   const lines = [
     '# SLA-03 · Kết quả đo Playwright tự động (1440×900 & 390×844)',

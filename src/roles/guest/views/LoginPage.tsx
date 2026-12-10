@@ -845,7 +845,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type='button'
                 onClick={() => setShowNewPassword(!showNewPassword)}
-                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-faint hover:text-studio-ink-muted'
+                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-subtle hover:text-studio-ink-muted'
               >
                 {showNewPassword ? <EyeOff className='w-4 h-4' /> : <Eye className='w-4 h-4' />}
               </button>
