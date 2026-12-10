@@ -1478,6 +1478,7 @@
     },
     "bible": {
       "chip": "Bible",
+      "folded": "{count} Bible tasks to draw or review",
       "kind": {
         "ArtistDesign": "Draw concept",
         "EditorLock": "Waiting for Canon lock",

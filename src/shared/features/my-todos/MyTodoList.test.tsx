@@ -65,4 +65,20 @@ describe('MyTodoList (CTR-02)', () => {
     renderList({ todos: [], emptyTitle: 'Chương này không có việc của bạn' });
     expect(screen.getByText('Chương này không có việc của bạn')).toBeInTheDocument();
   });
+
+  it('folds three Bible tasks in one due group into one row', () => {
+    renderList({
+      todos: [1, 2, 3].map((index) =>
+        todo({
+          key: `bible-${index}`,
+          kind: 'bible',
+          stageName: 'Bible',
+        }),
+      ),
+    });
+
+    const fold = screen.getByTestId('my-todo-bible-fold-none');
+    expect(screen.getAllByTestId('my-todo-bible-fold-none')).toHaveLength(1);
+    expect(within(fold).getAllByTestId(/^my-todo-bible-[1-3]$/)).toHaveLength(3);
+  });
 });
