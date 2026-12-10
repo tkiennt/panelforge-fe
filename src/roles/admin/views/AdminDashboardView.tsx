@@ -393,24 +393,19 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                     : 'border-admin-line bg-admin-field/60',
                 )}
               >
-                <div className='flex items-center justify-between gap-2'>
-                  <span
-                    className={cn(
-                      'inline-flex size-8 items-center justify-center rounded-lg',
-                      active
-                        ? cell.severity === 'danger'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-amber-100 text-amber-700'
-                        : 'bg-admin-accent-soft/70 text-admin-accent-text',
-                    )}
-                    aria-hidden='true'
-                  >
-                    <Icon className='size-4' />
-                  </span>
-                  <AdminBadge tone={active ? cell.severity : 'success'}>
-                    {active ? 'Cần xem' : 'Ổn'}
-                  </AdminBadge>
-                </div>
+                <span
+                  className={cn(
+                    'inline-flex size-8 items-center justify-center rounded-lg',
+                    active
+                      ? cell.severity === 'danger'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-amber-100 text-amber-700'
+                      : 'bg-admin-accent-soft/70 text-admin-accent-text',
+                  )}
+                  aria-hidden='true'
+                >
+                  <Icon className='size-4' />
+                </span>
                 <div>
                   <div className='text-xs text-admin-muted truncate'>{cell.label}</div>
                   <div
