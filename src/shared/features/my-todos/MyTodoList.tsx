@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StickyNote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
-import { groupTodosByDue, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/myTodos';
+import { groupTodosByDue, todoState, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/myTodos';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { StageBadge, TodoDeadlineText } from './MyWorkParts';
@@ -26,6 +26,8 @@ export interface MyTodoListProps {
   groupByChapter?: boolean;
   /** Chip bổ sung của từng dòng (vd số Panel bị gắn cờ ở Bàn việc). */
   renderExtra?: (todo: MyTodo) => React.ReactNode;
+  /** Việc nên làm trước: dòng chứa việc này được đánh dấu "Làm trước". */
+  focusKey?: string | null;
   className?: string;
 }
 
@@ -58,9 +60,10 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
   onOpen,
   groupByChapter = false,
   renderExtra,
+  focusKey,
   className,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const open = onOpen ?? ((todo: MyTodo) => navigate(todo.href));
   const groups = groupTodosByDue(todos);
@@ -100,6 +103,17 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
               : items.map((item) => ({ primary: item, extras: [] as MyTodo[] }))
             ).map(({ primary: todo, extras }) => (
               <li key={todo.key}>
+                {groupByChapter && todo.kind === 'lot' ? (
+                  <ChapterTodoCard
+                    todos={[todo, ...extras]}
+                    showStudio={showStudio}
+                    showRole={showRole}
+                    showSeries={showSeries}
+                    onOpen={open}
+                    renderExtra={renderExtra}
+                    focused={Boolean(focusKey) && [todo, ...extras].some((x) => x.key === focusKey)}
+                  />
+                ) : (
                 <TodoRow
                   todo={todo}
                   extras={extras}
@@ -109,6 +123,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                   onOpen={open}
                   extra={renderExtra?.(todo)}
                 />
+                )}
               </li>
             ))}
           </ul>
@@ -310,6 +325,175 @@ const TodoRow: React.FC<TodoRowProps> = ({
           )}
         </div>
       )}
+    </Card>
+  );
+};
+
+const STATE_TONE: Record<ReturnType<typeof todoState>, string> = {
+  rework: 'font-semibold text-rose-700',
+  inProgress: 'font-semibold text-blue-700',
+  ready: 'font-semibold text-emerald-700',
+  waiting: 'text-studio-ink-subtle',
+};
+
+/** Trạng thái của một công đoạn trong dòng gộp: nói rõ đang chờ gì khi chưa làm được. */
+const LineState: React.FC<{ todo: MyTodo }> = ({ todo }) => {
+  const { t, lang } = useTranslation();
+  const state = todoState(todo);
+  const text =
+    state !== 'waiting'
+      ? t(`workspace.myTodos.state.${state}`)
+      : todo.waitingReview
+        ? t('workspace.myTodos.state.waitingReview')
+        : todo.awaitingStageName
+          ? t('workspace.myTodos.state.waitingStage', {
+              stage: workStageLabel(todo.awaitingStageName, lang),
+            })
+          : t('workspace.myTodos.state.waitingPrevStage');
+  return <span className={cn('text-xs', STATE_TONE[state])}>{text}</span>;
+};
+
+interface ChapterTodoCardProps {
+  /** Các lô của cùng một người trong cùng chương; phần tử đầu là lô mở dòng. */
+  todos: MyTodo[];
+  showStudio: boolean;
+  showRole: boolean;
+  showSeries: boolean;
+  onOpen: (todo: MyTodo) => void;
+  renderExtra?: (todo: MyTodo) => React.ReactNode;
+  focused: boolean;
+}
+
+/**
+ * Một chương, mỗi công đoạn một hàng: trạng thái, hạn và nút riêng.
+ * Cột hạn và cột nút có độ rộng cố định để thẳng hàng giữa các dòng.
+ */
+const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
+  todos,
+  showStudio,
+  showRole,
+  showSeries,
+  onOpen,
+  renderExtra,
+  focused,
+}) => {
+  const { t, lang } = useTranslation();
+  const [briefOpen, setBriefOpen] = useState(false);
+  const head = todos[0];
+  const chapterLabel = t('workspace.myWorkHub.chapter', { n: head.chapterNumber });
+  const title = todoTitle(head, (n) => t('workspace.myWorkHub.chapter', { n }), showSeries);
+  const prefix = `${showSeries ? `${head.seriesTitle} · ` : ''}${chapterLabel}`;
+  const subtitle = title.startsWith(`${prefix}: `) ? title.slice(prefix.length + 2) : '';
+  const feedback = todos.filter((x) => x.note);
+  const briefs = todos.filter((x) => x.brief);
+  return (
+    <Card
+      as='article'
+      className={cn(
+        'overflow-hidden p-0 shadow-[0_2px_8px_rgba(0,0,0,0.04)]',
+        focused && 'border-studio-turn-line ring-2 ring-[var(--studio-turn)]',
+      )}
+      data-testid={`my-todo-${head.key}`}
+    >
+      <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 pt-3 pb-1.5'>
+        {focused && (
+          <Badge tone='brand' size='sm' data-testid='my-work-focus-flag'>
+            {t('workspace.myTodos.focus.flag')}
+          </Badge>
+        )}
+        <p className='min-w-0 break-words text-sm font-bold text-studio-ink'>{prefix}</p>
+        {subtitle && <span className='min-w-0 text-sm text-studio-ink-subtle'>{subtitle}</span>}
+        {showStudio && head.workspaceName && (
+          <Badge tone='brand' size='sm' data-testid={`my-todo-studio-${head.key}`}>
+            {head.workspaceName}
+          </Badge>
+        )}
+        {showRole && (
+          <Badge tone='neutral' size='sm'>
+            {workRoleLabel(head.role, lang)}
+          </Badge>
+        )}
+        <span className='ml-auto flex items-center gap-2 text-xs text-studio-ink-subtle'>
+          {briefs.length > 0 && (
+            <Button
+              size='sm'
+              variant='ghost'
+              aria-expanded={briefOpen}
+              onClick={() => setBriefOpen((v) => !v)}
+              data-testid={`my-todo-notes-${head.key}`}
+            >
+              <StickyNote className='size-3.5' aria-hidden='true' />
+              {t(briefOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
+            </Button>
+          )}
+          {t('workspace.myTodos.taskCount', { count: todos.length })}
+        </span>
+      </div>
+      {feedback.map((x) => (
+        <p
+          key={x.key}
+          className='mx-4 mb-1.5 rounded-r-lg border-l-2 border-rose-300 bg-rose-50/60 px-2.5 py-1 text-xs text-rose-800'
+          data-testid={`my-todo-feedback-${x.key}`}
+        >
+          <span className='font-semibold'>{workStageLabel(x.stageName, lang)}:</span> {x.note}
+        </p>
+      ))}
+      {briefOpen &&
+        briefs.map((x) => (
+          <p key={x.key} className='mx-4 mb-1.5 text-xs text-studio-ink'>
+            <span className='font-semibold'>
+              {t('workspace.myTodos.notes.brief')} · {workStageLabel(x.stageName, lang)}:
+            </span>{' '}
+            {x.brief}
+          </p>
+        ))}
+      <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
+        {todos.map((todo, index) => {
+          const waiting = todoState(todo) === 'waiting';
+          return (
+            <li
+              key={todo.key}
+              className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-2 sm:grid-cols-[9.5rem_7rem_minmax(0,1fr)_8.5rem_6.5rem]'
+              data-testid={index === 0 ? `my-todo-line-${todo.key}` : `my-todo-${todo.key}`}
+            >
+              <span className='min-w-0'>
+                <StageBadge todo={todo} />
+              </span>
+              <span className='text-xs text-studio-ink-subtle max-sm:col-start-1'>
+                {todo.pages.length > 0
+                  ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
+                  : '—'}
+              </span>
+              <span className='flex min-w-0 flex-wrap items-center gap-1.5 max-sm:col-start-1'>
+                <LineState todo={todo} />
+                {renderExtra?.(todo)}
+              </span>
+              <span className='text-right leading-tight max-sm:col-start-2 max-sm:row-start-3'>
+                {todo.dueDate ? (
+                  <>
+                    <TodoDeadlineText todo={todo} className='block' />
+                    <span className='text-xs text-studio-ink-faint'>
+                      {formatWorkDeadline(todo.dueDate, lang)}
+                    </span>
+                  </>
+                ) : (
+                  <span className='text-xs text-studio-ink-subtle'>—</span>
+                )}
+              </span>
+              <span className='flex justify-end max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1'>
+                <Button
+                  size='sm'
+                  variant={waiting ? 'secondary' : 'primary'}
+                  onClick={() => onOpen(todo)}
+                  data-testid={`my-todo-open-${todo.key}`}
+                >
+                  {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
+                </Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 };

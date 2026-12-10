@@ -7,22 +7,22 @@ import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
 import { bibleService } from '@/services/bible.service';
 import {
+  countTodoStates,
   filterTodos,
-  matchesTodoKpi,
-  MY_TODO_KPIS,
+  MY_TODO_STATES,
+  todoState,
   upcomingTodos,
   type MyTodo,
-  type MyTodoKpi,
+  type MyTodoState,
 } from '@/shared/lib/myTodos';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
 import { Badge, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
-import { FocusTaskCard, MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
-import { groupTodosByChapterList, pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
+import { MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
+import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -33,8 +33,15 @@ interface MyWorkHubViewProps {
   workspaceId?: string;
 }
 
-const isKpi = (value: string | null): value is MyTodoKpi =>
-  MY_TODO_KPIS.includes(value as MyTodoKpi);
+const isState = (value: string | null): value is MyTodoState =>
+  MY_TODO_STATES.includes(value as MyTodoState);
+
+/** Link cũ `?bucket=` từ Tổng quan studio: đổi ô KPI sang tab trạng thái; "quá hạn" là nhóm của danh sách. */
+const LEGACY_BUCKET: Record<string, MyTodoState> = {
+  rework: 'rework',
+  inProgress: 'inProgress',
+  startable: 'ready',
+};
 
 /**
  * CTR-03 cấp 1 (plan 17 §3.2): Bàn việc xuyên mọi studio, dùng cùng dữ liệu việc với sidebar.
@@ -47,8 +54,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const studioFilter = workspaceId ?? searchParams.get('studio') ?? '';
   const roleFilter = searchParams.get('role') ?? '';
   const workKind = searchParams.get('kind') ?? 'all';
-  const kpiParam = searchParams.get('bucket');
-  const kpi = isKpi(kpiParam) ? kpiParam : null;
+  const stateParam = searchParams.get('state') ?? LEGACY_BUCKET[searchParams.get('bucket') ?? ''] ?? null;
+  const stateFilter = isState(stateParam) ? stateParam : null;
   const [panelNumberById, setPanelNumberById] = useState<Record<string, number>>({});
 
   const setParam = (key: string, value: string | null) =>
@@ -102,8 +109,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     [allTodos, studioFilter, roleFilter, workKind],
   );
   const shown = useMemo(
-    () => (kpi ? scoped.filter((todo) => matchesTodoKpi(todo, kpi)) : scoped),
-    [scoped, kpi],
+    () => (stateFilter ? scoped.filter((todo) => todoState(todo) === stateFilter) : scoped),
+    [scoped, stateFilter],
   );
   const roles = useMemo(() => [...new Set(allTodos.map((i) => i.role))].sort(), [allTodos]);
   const roleScoped = useMemo(
@@ -164,7 +171,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
   const shownKeys = new Set(shown.map((todo) => todo.key));
   const upcomingOutsideView = scoped.filter((todo) => !shownKeys.has(todo.key));
-  const hasAside = accountLevel || upcomingTodos(upcomingOutsideView).length > 0;
+  const hasUpcomingOutside = upcomingTodos(upcomingOutsideView).length > 0;
+  const hasAside = accountLevel || hasUpcomingOutside;
+  const stateCounts = countTodoStates(scoped);
+  const focusKey = stateFilter ? null : pickFocusTodo(shown)?.key ?? null;
   const selectClass =
     'h-8 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
@@ -258,27 +268,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             )}
           </Panel>
         ) : <>
-          {!isError && (
-            <FocusTaskCard todo={pickFocusTodo(shown)} loading={loading} />
-          )}
-          {!isError && (
-            <MyTodoKpiRow
-              todos={scoped}
-              active={kpi}
-              loading={loading}
-              onChange={(next) => setParam('bucket', next)}
-            />
-          )}
           <Panel
             icon={ClipboardList}
             title={t('workspace.myWorkHub.todoTitle')}
-            count={
-              loading || isError
-                ? undefined
-                : viewMode === 'list'
-                  ? groupTodosByChapterList(shown).length
-                  : shown.length
-            }
+            count={loading || isError ? undefined : shown.length}
             emphasis={shown.length > 0 ? 'attention' : 'default'}
             actions={
               <SegTabs
@@ -295,6 +288,35 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             data-testid='my-work-list'
             aria-busy={loading || undefined}
           >
+            {viewMode === 'list' && !loading && !isError && (
+              <SegTabs
+                aria-label={t('workspace.myTodos.filter.label')}
+                value={stateFilter ?? ''}
+                onChange={(id) => {
+                  setSearchParams(
+                    (prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.delete('bucket');
+                      if (id) next.set('state', id);
+                      else next.delete('state');
+                      return next;
+                    },
+                    { replace: true },
+                  );
+                }}
+                items={[
+                  { id: '', label: t('workspace.myTodos.filter.all'), count: scoped.length },
+                  ...MY_TODO_STATES.map((state) => ({
+                    id: state,
+                    label: t(`workspace.myTodos.state.${state}`),
+                    count: stateCounts[state],
+                    testId: `my-todo-state-${state}`,
+                  })),
+                ]}
+                className='mb-3 max-w-full overflow-x-auto'
+                data-testid='my-todo-states'
+              />
+            )}
             {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
               <BlockError
                 testId='edition-tasks-error'
@@ -323,8 +345,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 showRole={roles.length > 1}
                 groupByChapter
                 renderExtra={flaggedBadge}
+                focusKey={focusKey}
                 emptyTitle={
-                  kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
+                  stateFilter ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
                 }
               />
             ) : null}
@@ -334,6 +357,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       aside={
         hasAside && !isBibleTab ? (
           <>
+            {hasUpcomingOutside && (
             <UpcomingDeadlines
               todos={upcomingOutsideView}
               days={14}
@@ -343,6 +367,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               loading={loading}
               title={t('workspace.myWorkHub.next14Days')}
             />
+            )}
             {accountLevel && (
               <MyStudiosPanel
                 studios={studioSummaries}

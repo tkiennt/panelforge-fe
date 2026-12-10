@@ -9,6 +9,7 @@ import type { MyTodo } from '@/shared/lib/myTodos';
 import { Badge, Button, Panel, ProgressBar } from '@/shared/ui';
 import {
   describeTodoDeadline,
+  overdueHoursUnderDay,
   todoActionKey,
   todoTitle,
   MY_WORK_COLUMNS,
@@ -23,13 +24,15 @@ export const TodoDeadlineText: React.FC<{ todo: MyTodo; className?: string }> = 
 }) => {
   const { t, lang } = useTranslation();
   const d = describeTodoDeadline(todo.dueDate);
+  // Trễ dưới 24 giờ ghi theo giờ, từ 24 giờ ghi theo ngày: mọi nơi dùng cùng một cách ghi.
+  const lateHours = d.kind === 'overdue' ? overdueHoursUnderDay(todo.dueDate) : null;
   const text =
     d.kind === 'none'
       ? t('workspace.myTodos.deadline.none')
       : d.kind === 'overdue'
-        ? d.days === 0
-          ? t('workspace.myTodos.deadline.overdueToday')
-          : t('workspace.myTodos.deadline.overdue', { count: d.days })
+        ? lateHours !== null
+          ? t('workspace.myTodos.deadline.overdueHours', { count: lateHours })
+          : t('workspace.myTodos.deadline.overdue', { count: Math.max(1, d.days) })
         : d.kind === 'today'
           ? t('workspace.myTodos.deadline.todayAt', {
               time: formatWorkDeadlineTime(todo.dueDate, lang),

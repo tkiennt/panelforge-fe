@@ -1306,7 +1306,7 @@
     "chipDoing": "Đang làm",
     "chipStart": "Bắt đầu",
     "chipReview": "Chờ duyệt",
-    "emptyFiltered": "Không có việc nào khớp ô đang lọc.",
+    "emptyFiltered": "Không có việc nào ở trạng thái này.",
     "next14Days": "Hạn 14 ngày tới",
     "unreadTitle": "Thông báo chưa đọc",
     "seeAll": "Xem tất cả",
@@ -1442,7 +1442,10 @@
       "waitingReview": "Chờ duyệt",
       "waitingPrevStage": "Chờ công đoạn trước",
       "waitingStage": "Chờ {stage}",
-      "toLock": "Chờ khoá"
+      "toLock": "Chờ khoá",
+      "inProgress": "Đang làm",
+      "ready": "Sẵn sàng",
+      "waiting": "Đang chờ"
     },
     "action": {
       "start": "Bắt đầu",
@@ -1475,7 +1478,8 @@
       "overdue": "Quá hạn {count} ngày",
       "overdueToday": "Đã quá giờ hạn hôm nay",
       "todayAt": "Hạn: {time} hôm nay",
-      "left": "Còn {count} ngày"
+      "left": "Còn {count} ngày",
+      "overdueHours": "Quá hạn {count} giờ"
     },
     "column": {
       "todo": "Cần làm",
@@ -1497,7 +1501,8 @@
       "empty": "Không có việc nào cần bạn làm ngay.",
       "timeLeft": "Còn lại",
       "overdueBy": "Trễ",
-      "noDeadline": "Chưa có hạn"
+      "noDeadline": "Chưa có hạn",
+      "flag": "Làm trước"
     },
     "countdown": {
       "dhm": "{d} ngày {h} giờ",
@@ -1510,7 +1515,12 @@
       "brief": "Brief",
       "feedback": "Nhận xét gần nhất"
     },
-    "boardEmpty": "Trống"
+    "boardEmpty": "Trống",
+    "taskCount": "{count} việc",
+    "filter": {
+      "label": "Lọc theo trạng thái",
+      "all": "Tất cả"
+    }
   },
   "editorOverview": {
     "greeting": "Chào {name}",
