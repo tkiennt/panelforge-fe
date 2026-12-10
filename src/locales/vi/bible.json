@@ -1041,6 +1041,10 @@
     "defineStubBtn": "Định nghĩa",
     "openWorkbench": "Chi tiết",
     "openDossier": "Mở hồ sơ",
+    "summaryCommentsError": "Không tải được nhận xét.",
+    "summaryReplies_one": "{count} phản hồi",
+    "summaryReplies_other": "{count} phản hồi",
+    "summaryCommentsHint": "Mở hồ sơ để thêm nhận xét, trả lời hoặc duyệt bản vẽ.",
     "backToOverview": "Quay về danh sách",
     "overviewStatuses": {
       "title": "Trạng thái toàn series",

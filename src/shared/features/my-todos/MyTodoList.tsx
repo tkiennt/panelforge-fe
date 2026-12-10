@@ -6,6 +6,7 @@ import { groupTodosByDue, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
 import { StageBadge, TodoDeadlineText } from './MyWorkParts';
+import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
 import { todoActionKey, todoTitle } from './myWorkBoard';
 import { Badge, Button, Card, EmptyState, type SurfaceTone } from '@/shared/ui';
 import { cn } from '@/lib/utils';
@@ -16,6 +17,7 @@ export interface MyTodoListProps {
   showStudio?: boolean;
   /** Hiện chip vai; cấp 3–4 chỉ có một vai nên có thể tắt. */
   showRole?: boolean;
+  showSeries?: boolean;
   emptyTitle?: string;
   compactEmpty?: boolean;
   /** Mặc định điều hướng tới `todo.href`. */
@@ -42,20 +44,12 @@ const stateOf = (todo: MyTodo): { key: string; tone: SurfaceTone } | null => {
   return null;
 };
 
-const actionOf = (todo: MyTodo): string => {
-  if (todo.kind === 'bible') return 'openBible';
-  if (todo.kind === 'edition') return 'openTranslation';
-  if (todo.kind === 'review') return 'review';
-  if (todo.bucket === 'rework') return 'fix';
-  if (todo.waitingReview) return 'view';
-  return todo.isInProgress ? 'continue' : 'start';
-};
-
 /** CTR-02: danh sách "việc của tôi" nhóm theo hạn, dùng chung cho cả 4 cấp. */
 export const MyTodoList: React.FC<MyTodoListProps> = ({
   todos,
   showStudio = false,
   showRole = true,
+  showSeries = true,
   emptyTitle,
   compactEmpty = false,
   onOpen,
@@ -103,6 +97,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                   todo={todo}
                   showStudio={showStudio}
                   showRole={showRole}
+                  showSeries={showSeries}
                   onOpen={open}
                   extra={renderExtra?.(todo)}
                 />
@@ -119,16 +114,18 @@ interface TodoRowProps {
   todo: MyTodo;
   showStudio: boolean;
   showRole: boolean;
+  showSeries: boolean;
   onOpen: (todo: MyTodo) => void;
   extra?: React.ReactNode;
 }
 
 /** Một việc dạng gọn: công đoạn · tiêu đề · badge mỏng · hạn tương đối · nút chính; ghi chú mở khi cần. */
-const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, onOpen, extra }) => {
+const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, showSeries, onOpen, extra }) => {
   const { t, lang } = useTranslation();
   const [notesOpen, setNotesOpen] = useState(false);
   const state = stateOf(todo);
   const cell = todo.bibleCell;
+  const edition = todo.edition;
   const pagesText =
     !cell && todo.pages.length > 0
       ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
@@ -147,11 +144,11 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, onOpen, e
       data-testid={`my-todo-${todo.key}`}
     >
       <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
-        <div className='min-w-0 flex-1 space-y-1'>
-          <div className='flex min-w-0 items-center gap-2'>
+        <div className='min-w-0 flex-1 space-y-1 max-sm:basis-full'>
+          <div className='flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2'>
             <StageBadge todo={todo} />
-            <p className='truncate text-sm font-bold text-studio-ink'>
-              {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }))}
+            <p className='min-w-0 break-words text-sm font-bold text-studio-ink'>
+              {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }), showSeries)}
             </p>
           </div>
           <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
@@ -176,6 +173,19 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, onOpen, e
               </Badge>
             )}
             {extra}
+            {edition && (
+              <>
+                <span>{t('production.translationEdition.pageCount', { n: edition.pageCount })}</span>
+                <Badge tone={EDITION_STEP_TONE[edition.status]} size='sm'>
+                  {t(`production.translationEdition.step.${edition.status}`)}
+                </Badge>
+                {edition.isSourceOutdated && (
+                  <Badge tone='warning' size='sm'>
+                    {t('production.translationEdition.sourceOutdatedShort')}
+                  </Badge>
+                )}
+              </>
+            )}
             {pagesText && <span>{pagesText}</span>}
           </div>
           {cell && todo.note && (
@@ -184,15 +194,15 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, onOpen, e
             </p>
           )}
         </div>
-        <div className='flex shrink-0 flex-col items-end gap-0.5'>
-          <TodoDeadlineText todo={todo} />
-          {todo.dueDate && (
+        {todo.dueDate && (
+          <div className='flex shrink-0 flex-col items-end gap-0.5'>
+            <TodoDeadlineText todo={todo} />
             <span className='text-xs text-studio-ink-faint'>
               {formatWorkDeadline(todo.dueDate, lang)}
             </span>
-          )}
-        </div>
-        <div className='flex shrink-0 items-center gap-1.5'>
+          </div>
+        )}
+        <div className='ml-auto flex shrink-0 items-center gap-1.5'>
           {hasNotes && (
             // Thao tác phụ chỉ hiện khi rê chuột/focus (luôn hiện trên màn cảm ứng).
             <Button

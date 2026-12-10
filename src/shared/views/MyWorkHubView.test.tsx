@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MyWorkHubView } from './MyWorkHubView';
@@ -169,7 +169,7 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
   });
 
-  it('CTR-03: shows the focus task and my studios with merged roles; notifications stay in the bell', async () => {
+  it('CTR-03: shows work once and my studios with merged roles; notifications stay in the bell', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     vi.mocked(notificationService.getNotifications).mockResolvedValueOnce({
       items: [
@@ -225,7 +225,10 @@ describe('MyWorkHubView', () => {
       },
     ]);
     renderHub();
-    expect(await screen.findByTestId('my-work-focus')).toBeInTheDocument();
+    const panel = await screen.findByTestId('my-work-list');
+    await within(panel).findByTestId('my-todo-open-lot-a');
+    expect(within(panel).getAllByTestId('my-todo-open-lot-a')).toHaveLength(1);
+    expect(screen.queryByTestId('my-work-focus')).not.toBeInTheDocument();
     expect(screen.queryByTestId('unread-notification-n1')).not.toBeInTheDocument();
     const gg = await screen.findByTestId('my-studio-w1');
     expect(gg).toHaveTextContent('GG');
@@ -292,14 +295,14 @@ describe('MyWorkHubView', () => {
 
     renderHub();
 
-    const task1 = await screen.findByTestId('my-translation-task-ed1');
+    const task1 = await screen.findByTestId('my-todo-edition-ed1');
     expect(task1).toHaveTextContent('GG');
     expect(screen.getByText('6 việc cần bạn')).toBeInTheDocument();
-    expect(screen.getByTestId('my-translation-task-ed2')).toHaveTextContent('Moonlight');
+    expect(screen.getByTestId('my-todo-edition-ed2')).toHaveTextContent('Moonlight');
 
     fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
-    expect(screen.queryByTestId('my-translation-task-ed1')).toBeNull();
-    expect(screen.getByTestId('my-translation-task-ed2')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-todo-edition-ed1')).toBeNull();
+    expect(screen.getByTestId('my-todo-edition-ed2')).toBeInTheDocument();
     expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
   });
 

@@ -58,11 +58,16 @@ export const describeTodoDeadline = (dueDate: string | null, now = new Date()): 
 };
 
 /** Tiêu đề việc: series · chương (hoặc mục Bible). */
-export const todoTitle = (todo: MyTodo, chapterLabel: (n: number) => string) => {
+export const todoTitle = (
+  todo: MyTodo,
+  chapterLabel: (n: number) => string,
+  showSeries = true,
+) => {
+  const prefix = showSeries ? `${todo.seriesTitle} · ` : '';
   const cell = todo.bibleCell;
   if (cell)
-    return `${todo.seriesTitle} · ${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`;
-  return `${todo.seriesTitle} · ${chapterLabel(todo.chapterNumber)}${
+    return `${prefix}${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`;
+  return `${prefix}${chapterLabel(todo.chapterNumber)}${
     todo.chapterTitle ? `: ${todo.chapterTitle}` : ''
   }`;
 };

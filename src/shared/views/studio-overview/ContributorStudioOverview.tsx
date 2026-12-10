@@ -122,7 +122,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           description={
             isLoading || isError
               ? t('workspace.contributorOverview.description')
-              : t('workspace.myWorkHub.needsYou', { count: todos.length })
+              : t('workspace.myWorkHub.needsYou', { count: matching.length })
           }
           actions={<RoleCountChips roles={roles} testId='studio-my-roles' />}
         />
@@ -146,11 +146,6 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           }
           data-testid='studio-todos'
         >
-          {!isError && (
-            <div className='mb-4'>
-              <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
-            </div>
-          )}
           {isError ? (
             <BlockError
               message={
@@ -171,6 +166,11 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                 kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
               }
             />
+          )}
+          {!isError && (
+            <div className='mt-4'>
+              <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
+            </div>
           )}
         </Panel>
       }
