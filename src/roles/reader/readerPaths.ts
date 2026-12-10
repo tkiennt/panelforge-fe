@@ -10,9 +10,13 @@ export const catalogBackPath = (state: unknown): string => {
     const { catalogBackTo } = state;
     if (typeof catalogBackTo === 'string' && catalogBackTo.startsWith('/catalog?')) {
       const params = new URLSearchParams(catalogBackTo.slice('/catalog?'.length));
-      const allowed = ['tab', 'rankType', 'rankPeriod', 'rankGenre'];
+      const tab = params.get('tab');
+      const allowed =
+        tab === 'ranking'
+          ? ['tab', 'rankType', 'rankPeriod', 'rankGenre']
+          : ['tab', 'updateGenre', 'updatePeriod', 'updateSort', 'updateView'];
       if (
-        params.get('tab') === 'ranking' &&
+        (tab === 'ranking' || tab === 'updates') &&
         [...params.keys()].every((key) => allowed.includes(key))
       ) {
         return '/catalog?' + params.toString();
