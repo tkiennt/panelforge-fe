@@ -145,9 +145,7 @@
     },
     "hero": {
       "eyebrow": "Làm tiếp ở studio gần nhất",
-      "noDescription": "Studio chưa có mô tả. Vào studio để xem bộ truyện và công việc của nhóm.",
-      "openStudio": "Mở studio",
-      "pendingEyebrow": "Studio đang có việc chờ bạn"
+      "noDescription": "Studio chưa có mô tả. Vào studio để xem bộ truyện và công việc của nhóm."
     },
     "createdOn": "Tạo {date}",
     "waitingBadge": "{count} việc chờ",
@@ -1319,12 +1317,14 @@
     "studiosLoadError": "Không tải được danh sách studio của bạn",
     "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
     "byStudio": "Theo studio",
-    "dueTitle": "Hạn",
     "enterStudioNamed": "Vào studio {name}",
     "calendar": {
       "prev": "Tháng trước",
       "next": "Tháng sau",
-      "dayCount": "{count} việc đến hạn"
+      "dayCount": "{count} việc đến hạn",
+      "title": "Lịch",
+      "soon": "Trong 7 ngày",
+      "later": "Sau đó"
     }
   },
   "contributorSeries": {

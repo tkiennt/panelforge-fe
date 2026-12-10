@@ -182,7 +182,7 @@ describe('MyWorkHubView', () => {
     const pad = (n: number) => String(n).padStart(2, '0');
     const key = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
     const day = screen.getByTestId(`my-due-day-${key}`);
-    expect(day).toHaveTextContent('1');
+    expect(day.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('soon');
     fireEvent.click(day);
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
