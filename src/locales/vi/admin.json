@@ -20,27 +20,30 @@
   "overview": {
     "metrics": {
       "title": "Số liệu toàn hệ thống",
-      "memberships": "{count} lượt tham gia Studio",
       "packageRevenue": "Doanh thu gói và tài nguyên tháng này · UTC",
-      "approvedOrders": "{count} giao dịch đã duyệt",
-      "storageUsed": "Dung lượng Studio đã dùng",
-      "aiTokens": "Token AI tháng này · UTC"
+      "approvedOrders": "{count} giao dịch đã duyệt"
+    },
+    "inventory": {
+      "tokensRemaining": "Token AI còn lại trong các kho",
+      "tokenDetail": "{granted} đã cấp · {used} đã dùng hoặc giữ chỗ",
+      "storageUsed": "Dung lượng hệ thống đã ghi nhận",
+      "storageEntitled": "Đã cấp vào các kho · {amount}",
+      "unavailable": "Không tải được số liệu kho tài nguyên."
     },
     "charts": {
-      "title": "Xu hướng và tài nguyên",
+      "title": "Phân tích doanh thu",
+      "openPayments": "Doanh thu & giao dịch",
+      "plansTitle": "Doanh thu theo gói",
+      "plansDescription": "Các gói Studio đã duyệt trong tháng · tối đa 5 gói trên biểu đồ",
+      "unnamedPlan": "Gói Studio không có tên",
+      "plansEmpty": "Chưa có doanh thu từ gói Studio trong tháng này.",
+      "addOnRevenue": "Mua thêm tài nguyên · {amount}",
       "revenueTitle": "Doanh thu trong tháng",
       "revenueDescription": "Gói Studio và tài nguyên đã duyệt. Mỗi cột gộp tối đa 7 ngày · VND, UTC",
       "revenueBar": "Ngày {days} · {amount}",
       "revenueValues": "Xem giá trị từng cột",
       "revenueEmpty": "Chưa có doanh thu được duyệt trong tháng này.",
-      "revenueUnavailable": "Chưa tải được biểu đồ doanh thu.",
-      "quotaTitle": "Mức dùng hạn mức Studio",
-      "quotaDescription": "5 Studio dùng tỷ lệ hạn mức cao nhất · ngưỡng cảnh báo {threshold}%",
-      "quotaScope": "Tài nguyên",
-      "storage": "Dung lượng",
-      "tokens": "Token AI tháng này",
-      "quotaEmpty": "Chưa có Studio đặt hạn mức cho tài nguyên này.",
-      "quotaUnavailable": "Chưa tải được hạn mức Studio."
+      "revenueUnavailable": "Chưa tải được biểu đồ doanh thu."
     },
     "title": "Tổng quan hệ thống",
     "updatedAt": "Cập nhật lúc {time}",

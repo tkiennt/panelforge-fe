@@ -125,6 +125,14 @@ export interface AdminResourceOverviewDto {
   totalRequestsThisMonth: number;
 }
 
+export interface AdminResourceSummaryDto {
+  storageUsedBytes: number;
+  storageEntitledBytes: number;
+  tokensGranted: number;
+  tokensUsedOrReserved: number;
+  tokensRemaining: number;
+}
+
 /** null = giữ nguyên, 0 = không giới hạn. reason bắt buộc (ghi Nhật ký hệ thống). */
 export interface UpdateWorkspaceResourcesRequest {
   storageQuotaBytes: number | null;
@@ -238,6 +246,11 @@ export const quotaService = {
   getResources: () =>
     call<AdminResourceOverviewDto>(
       () => axiosClient.get('/Admin/resources'),
+      'errors.services.quota.loadResourcesFailed',
+    ),
+  getResourceSummary: () =>
+    call<AdminResourceSummaryDto>(
+      () => axiosClient.get('/Admin/resources/summary'),
       'errors.services.quota.loadResourcesFailed',
     ),
   updateResources: (workspaceId: string, body: UpdateWorkspaceResourcesRequest) =>

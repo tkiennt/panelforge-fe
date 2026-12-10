@@ -34,6 +34,13 @@ vi.mock('@/services/admin.service', () => ({
 vi.mock('@/services/quota.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/quota.service')>()),
   quotaService: {
+    getResourceSummary: vi.fn().mockResolvedValue({
+      storageUsedBytes: 0,
+      storageEntitledBytes: 1024,
+      tokensGranted: 1000,
+      tokensUsedOrReserved: 250,
+      tokensRemaining: 750,
+    }),
     getResources: vi.fn().mockResolvedValue({
       totalStudios: 1,
       totalStorageUsedBytes: 0,
@@ -53,7 +60,9 @@ vi.mock('@/services/payment.service', async (importOriginal) => ({
   paymentService: {
     getPayments: vi
       .fn()
-      .mockResolvedValue({ summary: { totalRevenueVnd: 0, paidTransactionsCount: 0 } }),
+      .mockResolvedValue({
+        summary: { totalRevenueVnd: 0, paidTransactionsCount: 0, packageSales: [] },
+      }),
   },
   monetizationService: {
     getReaderStats: vi.fn().mockResolvedValue({
@@ -109,15 +118,11 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
   });
 
-  it('Cần xử lý: yêu cầu chờ duyệt dẫn tới Tài nguyên › Yêu cầu', async () => {
+  it('hiển thị kho toàn hệ thống mà không tải hàng việc hay dữ liệu từng Studio', async () => {
     renderAt('/admin');
-    const attention = screen.getByRole('heading', { name: 'Cần xử lý' });
-    const metrics = screen.getByRole('heading', { name: 'Số liệu toàn hệ thống' });
-    expect(
-      attention.compareDocumentPosition(metrics) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    fireEvent.click(await screen.findByText('2 yêu cầu tăng tài nguyên đang chờ duyệt'));
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=resources&view=requests');
+    expect(await screen.findByText('750')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Cần xử lý' })).not.toBeInTheDocument();
+    expect(quotaService.getResources).not.toHaveBeenCalled();
   });
 
   it('?tab=storage cũ chuyển sang Tài nguyên', async () => {
@@ -147,14 +152,10 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
   });
 
-  it('lối tắt trên Tổng quan cập nhật ?tab= để menu AppShell khớp', async () => {
+  it('mở doanh thu và giao dịch từ Tổng quan', async () => {
     renderAt('/admin');
-    const shortcut = screen
-      .getAllByRole('button')
-      .find((b) => /Người dùng/i.test(b.textContent ?? ''));
-    expect(shortcut).toBeDefined();
-    fireEvent.click(shortcut!);
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=users');
+    fireEvent.click(screen.getByRole('button', { name: 'Doanh thu & giao dịch' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=payments');
   });
 
   it('link cũ ?userEmail= vẫn lọc nhật ký nhưng email bị xoá khỏi URL (TASK-63)', async () => {

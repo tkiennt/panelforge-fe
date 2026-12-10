@@ -94,20 +94,7 @@ export const AdminDashboard: React.FC = () => {
     <div className='flex-1 bg-admin-bg text-admin-ink antialiased'>
       <div className='w-full max-w-[1600px] mx-auto px-4 py-6 md:px-8 md:py-8 space-y-6'>
         {activeTab === 'dashboard' && (
-          <AdminDashboardView
-            onNavigate={openParams}
-            onNavigateToUsers={() => go('users')}
-            onNavigateToSettings={() => go('ai-config')}
-            onNavigateToAudit={() => go('audit')}
-            onNavigateToSessionPolicy={() => go('session-policy')}
-            onNavigateToEmailSettings={() => go('email-settings')}
-            onNavigateToEmailLogs={() => openParams({ tab: 'email-logs', result: 'failed' })}
-            onNavigateToPayments={() => go('payments')}
-            onNavigateToStorage={() => go('resources')}
-            onNavigateToResources={(extra) =>
-              setSearchParams(new URLSearchParams({ tab: 'resources', ...extra }))
-            }
-          />
+          <AdminDashboardView onNavigateToPayments={() => go('payments')} />
         )}
         {activeTab === 'users' &&
           (userId ? (

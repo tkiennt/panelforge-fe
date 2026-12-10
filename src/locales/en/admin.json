@@ -20,27 +20,30 @@
   "overview": {
     "metrics": {
       "title": "Platform metrics",
-      "memberships": "{count} studio memberships",
       "packageRevenue": "Package and resource revenue this month · UTC",
-      "approvedOrders": "{count} approved transactions",
-      "storageUsed": "Studio storage used",
-      "aiTokens": "AI tokens this month · UTC"
+      "approvedOrders": "{count} approved transactions"
+    },
+    "inventory": {
+      "tokensRemaining": "AI tokens remaining in pools",
+      "tokenDetail": "{granted} granted · {used} used or reserved",
+      "storageUsed": "Recorded system storage usage",
+      "storageEntitled": "Granted to pools · {amount}",
+      "unavailable": "Resource inventory data is unavailable."
     },
     "charts": {
-      "title": "Trends and resources",
+      "title": "Revenue analysis",
+      "openPayments": "Revenue & transactions",
+      "plansTitle": "Revenue by plan",
+      "plansDescription": "Approved studio plans this month · up to five plans on the chart",
+      "unnamedPlan": "Unnamed studio plan",
+      "plansEmpty": "No revenue from studio plans this month.",
+      "addOnRevenue": "Resource add-ons · {amount}",
       "revenueTitle": "Revenue this month",
       "revenueDescription": "Approved studio package and resource purchases, up to 7 days per bar · VND, UTC",
       "revenueBar": "Days {days} · {amount}",
       "revenueValues": "Show values for each bar",
       "revenueEmpty": "No approved revenue this month.",
-      "revenueUnavailable": "The revenue chart is unavailable.",
-      "quotaTitle": "Studio quota usage",
-      "quotaDescription": "Five studios with the highest quota usage · {threshold}% warning threshold",
-      "quotaScope": "Resource",
-      "storage": "Storage",
-      "tokens": "AI tokens this month",
-      "quotaEmpty": "No studios have a quota for this resource.",
-      "quotaUnavailable": "Studio quotas are unavailable."
+      "revenueUnavailable": "The revenue chart is unavailable."
     },
     "title": "System overview",
     "updatedAt": "Updated at {time}",
