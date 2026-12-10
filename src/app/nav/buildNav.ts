@@ -10,7 +10,6 @@ import {
   Kanban,
   Layers,
   LayoutDashboard,
-  MessageSquare,
   Plus,
   Settings,
   Tag,
@@ -42,7 +41,6 @@ export type NavLevel = 'account' | 'studio' | 'series';
 export type NavItemId =
   | 'overview'
   | 'myWork'
-  | 'revisionRequests'
   | 'taskBoard'
   | 'schedule'
   | 'people'
@@ -333,7 +331,7 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
 };
 
 const seriesNav = (input: BuildNavInput): NavSection[] => {
-  const { role, workspaceId: ws, seriesId: sid, pathname, search = '', t, counts = {} } = input;
+  const { role, workspaceId: ws, seriesId: sid, pathname, t, counts = {} } = input;
   if (!sid) return studioNav(input);
   const series = (sub: string) => buildSeriesPath(ws, sid, sub);
   const overviewPath = buildSeriesOverviewUrl(ws, sid);
@@ -378,10 +376,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   // CỦA TÔI: hàng việc của người xem trong series (Producer quản lý cả series nên không có nhóm này).
   if (role !== 'PRODUCER') {
     const myWorkPath = series('my-work');
-    const viewingFeedback =
-      isWriter &&
-      (pathname === myWorkPath || pathname === overviewPath) &&
-      new URLSearchParams(search).get('view') === 'feedback';
     const scheduleBase = buildWorkspacePath(ws, 'schedule');
     const mine: NavItem[] = [
       isCreatorOverview
@@ -390,11 +384,10 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             icon: LayoutDashboard,
             label: t('navigation.nav.items.seriesOverview'),
             href: overviewPath,
-            isActive: viewingFeedback
-              ? false
-              : pathname === overviewPath ||
-                pathname === myWorkPath ||
-                pathname === series('dashboard'),
+            isActive:
+              pathname === overviewPath ||
+              pathname === myWorkPath ||
+              pathname === series('dashboard'),
             badge: alertCount(counts.myWork),
           }
         : {
@@ -404,23 +397,13 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             // Q2: việc của tôi cấp series nằm trên cùng Tổng quan series; `my-work` chỉ còn chuyển hướng.
             // Editor giữ nguyên ngữ cảnh series khi bấm "Việc của tôi".
             href: role === 'EDITOR' ? buildSeriesReviewQueueUrl(ws, sid) : overviewPath,
-            isActive: viewingFeedback
-              ? false
-              : role === 'EDITOR'
+            isActive:
+              role === 'EDITOR'
                 ? pathname === series('review-queue') || pathname === myWorkPath
                 : pathname === overviewPath || pathname === myWorkPath,
             badge: alertCount(counts.myWork),
           },
     ];
-    if (isWriter && false) {
-      mine.push({
-        id: 'revisionRequests',
-        icon: MessageSquare,
-        label: t('navigation.nav.items.revisionRequests'),
-        href: `${myWorkPath}?view=feedback`,
-        isActive: viewingFeedback,
-      });
-    }
     if (isCreator) {
       mine.push(
         {
