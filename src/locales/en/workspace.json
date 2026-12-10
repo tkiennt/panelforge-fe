@@ -1334,7 +1334,8 @@
       "title": "Calendar",
       "soon": "Within 7 days",
       "later": "Later"
-    }
+    },
+    "needsYou": "{count} tasks need you"
   },
   "contributorSeries": {
     "turn": {

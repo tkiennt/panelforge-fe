@@ -1334,7 +1334,8 @@
       "title": "Lịch",
       "soon": "Trong 7 ngày",
       "later": "Sau đó"
-    }
+    },
+    "needsYou": "{count} việc cần bạn"
   },
   "contributorSeries": {
     "turn": {
