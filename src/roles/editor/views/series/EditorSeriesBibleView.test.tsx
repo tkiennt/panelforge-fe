@@ -110,33 +110,34 @@ describe('E05 · EditorSeriesBibleView', () => {
       { userId: 'artist-2', fullName: 'Artist B', seriesRole: 'Artist', status: 'Active' },
     ] as Awaited<ReturnType<typeof seriesService.getSeriesMembers>>);
     vi.mocked(bibleService.assignDesign).mockResolvedValue([]);
-    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([{
-      ...queueItem('kai', []),
-      stageName: 'Trưởng thành',
-      reviewStatus: 'Draft',
-      assignedArtistUserId: 'artist-1',
-      assignedArtistName: 'Artist A',
-      inheritsAssignment: true,
-      productionStarted: true,
-      hasLockedCanon: true,
-    }]);
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
+      {
+        ...queueItem('kai', []),
+        stageName: 'Trưởng thành',
+        reviewStatus: 'Draft',
+        assignedArtistUserId: 'artist-1',
+        assignedArtistName: 'Artist A',
+        inheritsAssignment: true,
+        productionStarted: true,
+        hasLockedCanon: true,
+      },
+    ]);
     renderView();
     fireEvent.click(await screen.findByRole('tab', { name: 'Quản lý sản xuất' }));
     const table = await screen.findByRole('table', { name: 'Quản lý sản xuất' });
-    fireEvent.click(within(table).getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' }));
-    const header = within(table)
-      .getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' })
-      .closest('tr')!;
+    const expand = within(table).getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' });
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
+    const header = expand.closest('tr')!;
     // Dòng nhân vật chỉ tóm tắt: giao việc theo thời kỳ, không lặp phân công cấp nhân vật.
-    expect(within(header).queryByRole('button', { name: /phân công|Giao/ })).toBeNull();
+    expect(within(header).queryByRole('combobox')).toBeNull();
     expect(header).toHaveTextContent('Artist A');
-    expect(within(table).getAllByRole('button', { name: 'Sửa phân công' })).toHaveLength(1);
     const era = within(table).getByRole('row', { name: /Trưởng thành/ });
     expect(era).toHaveTextContent('Artist A');
     expect(era).toHaveTextContent('Kế thừa từ nhân vật');
     expect(era).toHaveTextContent('Đang vẽ');
     expect(era).toHaveTextContent('Đã khóa Canon');
-    fireEvent.click(within(era).getByRole('button', { name: 'Sửa phân công' }));
+    expect(within(era).getByRole('combobox', { name: /Artist.*Trưởng thành/ })).toBeVisible();
+    expect(within(era).getByRole('button', { name: 'Lưu' })).toBeDisabled();
     await within(era).findByRole('option', { name: 'Artist B' });
     fireEvent.change(within(era).getByTestId('production-assignee-rev-kai-2-artist'), {
       target: { value: 'artist-2' },
@@ -145,9 +146,16 @@ describe('E05 · EditorSeriesBibleView', () => {
       target: { value: '2026-12-15' },
     });
     fireEvent.click(within(era).getByTestId('production-assignee-rev-kai-2-save'));
-    await waitFor(() => expect(bibleService.assignDesign).toHaveBeenCalledWith('ser-ksg', [{
-      entryId: 'kai', revisionId: 'rev-kai-2', artistUserId: 'artist-2', dueDate: '2026-12-15',
-    }]));
+    await waitFor(() =>
+      expect(bibleService.assignDesign).toHaveBeenCalledWith('ser-ksg', [
+        {
+          entryId: 'kai',
+          revisionId: 'rev-kai-2',
+          artistUserId: 'artist-2',
+          dueDate: '2026-12-15',
+        },
+      ]),
+    );
   });
 
   beforeEach(() => {
