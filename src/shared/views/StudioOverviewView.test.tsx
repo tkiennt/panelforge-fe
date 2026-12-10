@@ -213,7 +213,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     const optionsMenu = screen.getByTestId('series-options-menu-series-1');
     expect(optionsMenu).toHaveAttribute('popover', 'auto');
     fireEvent.click(optionsBtn);
-    expect(optionsMenu).toHaveTextContent('Cấu hình Pipeline');
+    expect(optionsMenu).not.toHaveTextContent('Cấu hình Pipeline');
     expect(optionsMenu).toHaveTextContent('Đội ngũ Series');
     expect(optionsMenu).toHaveTextContent('Chỉnh sửa thông tin');
     expect(optionsMenu).toHaveTextContent('Xoá bộ truyện');

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Settings2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { buildChapterProductionUrl, buildSeriesPath } from '@/app/routePaths';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 import {
   Badge,
   Card,
@@ -51,7 +51,6 @@ export const SeriesAiImagesView: React.FC = () => {
     chapters[0]?.chapterId ??
     null;
   const reviewChapter = chapters.find((c) => c.chapterId === reviewChapterId);
-  const settingsHref = buildSeriesPath(workspaceId, seriesId, 'settings');
 
   if (seriesQuery.isLoading) {
     return (
@@ -61,17 +60,6 @@ export const SeriesAiImagesView: React.FC = () => {
       </div>
     );
   }
-
-  const settingsLink = (
-    <Link
-      to={settingsHref}
-      className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-accent-text hover:underline'
-      data-testid='ai-images-settings-link'
-    >
-      <Settings2 className='h-3.5 w-3.5' aria-hidden='true' />
-      {t('features.aiStudio.producer.openSettings')}
-    </Link>
-  );
 
   return (
     <div className='flex flex-col gap-4 p-6' data-testid='producer-ai-images'>
@@ -96,7 +84,6 @@ export const SeriesAiImagesView: React.FC = () => {
                 )}
               </div>
             )}
-            {settingsLink}
           </div>
         }
       />
@@ -117,7 +104,6 @@ export const SeriesAiImagesView: React.FC = () => {
           icon={<Sparkles className='h-6 w-6' aria-hidden='true' />}
           title={t('features.aiStudio.producer.offTitle')}
           description={t('features.aiStudio.producer.offDescription')}
-          action={settingsLink}
         />
       ) : (
         <>

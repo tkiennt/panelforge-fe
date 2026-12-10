@@ -109,11 +109,6 @@ vi.mock('@/roles/producer/views/StudioSettingsView', () => ({
   default: () => <div data-testid='studio-settings-view'>Studio Settings</div>,
 }));
 
-vi.mock('@/roles/producer/views/SeriesSettingsView', () => ({
-  SeriesSettingsView: () => <div data-testid='series-settings-view'>Series Settings</div>,
-  default: () => <div data-testid='series-settings-view'>Series Settings</div>,
-}));
-
 vi.mock('@/roles/producer/views/ChapterProductionView', () => {
   const MockChapterProduction = () => {
     const location = useLocation();
@@ -497,9 +492,9 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('studio-settings-view')).toBeInTheDocument();
   });
 
-  it('renders SeriesSettingsView on series settings route for PRODUCER', async () => {
+  it('sends the retired series settings route to the series overview', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/settings');
-    expect(await screen.findByTestId('series-settings-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-overview-view')).toBeInTheDocument();
   });
 
   it('renders SeriesRevenueView on series revenue route for PRODUCER', async () => {

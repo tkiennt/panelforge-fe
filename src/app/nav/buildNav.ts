@@ -7,7 +7,6 @@ import {
   Columns3,
   DollarSign,
   FileText,
-  HardDrive,
   Kanban,
   Layers,
   LayoutDashboard,
@@ -54,7 +53,6 @@ export type NavItemId =
   | 'readSeries'
   | 'crew'
   | 'seriesRevenue'
-  | 'storageAndAi'
   | 'chapterProduction'
   | 'script'
   | 'publishing'
@@ -482,12 +480,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             icon: DollarSign,
             label: t('navigation.nav.items.revenue'),
             href: series('revenue'),
-          },
-          {
-            id: 'storageAndAi' as const,
-            icon: HardDrive,
-            label: t('navigation.nav.items.storageAndAi'),
-            href: series('settings'),
           },
         ]
       : []),

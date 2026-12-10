@@ -3792,9 +3792,6 @@
     "waitingLockChip": "Chờ chốt"
   },
   "langTab": {
-    "singleLangTitle": "Series chỉ phát hành một ngôn ngữ.",
-    "singleLangDesc": "Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ.",
-    "addReleaseLangBtn": "Thêm ngôn ngữ",
     "notReadyTitle": "Chương {number} đã lưu trữ, không mở được bản dịch.",
     "notReadyDesc": "Producer mở ấn bản và giao Letterer lúc nào cũng được, trừ chương đã lưu trữ. Letterer dịch từng trang khi Editor đã duyệt Pencil và Letterer bản gốc đã nộp trang đó.",
     "viewProgressBtn": "Xem tiến độ",

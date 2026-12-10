@@ -15,12 +15,10 @@ import {
 } from '@/services/workspace.service';
 import { adminService } from '@/services/admin.service';
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
-import { StudioAutomationTab } from '@/shared/views/studio-overview/StudioAutomationTab';
 import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
-import { normalizeWorkspaceRole } from '@/types/auth';
 import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
 
-const SETTINGS_SECTIONS = ['info', 'automation', 'ai', 'audit'] as const;
+const SETTINGS_SECTIONS = ['info', 'ai', 'audit'] as const;
 type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export interface StudioSettingsViewProps {
@@ -177,9 +175,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   };
 
   const isLoading = isWsLoading || isUsageLoading;
-  const canEditAutomation =
-    Boolean(workspace?.isOwner) ||
-    normalizeWorkspaceRole(workspace?.currentUserRole) === 'PRODUCER';
 
   return (
     <div
@@ -196,11 +191,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             onChange={setSection}
             items={[
               { id: 'info', label: t('producer.settings.tabInfo'), testId: 'settings-tab-info' },
-              {
-                id: 'automation',
-                label: t('producer.settings.tabAutomation'),
-                testId: 'settings-tab-automation',
-              },
               { id: 'ai', label: t('producer.settings.tabAi'), testId: 'settings-tab-ai' },
               { id: 'audit', label: t('producer.settings.tabAudit'), testId: 'settings-tab-audit' },
             ]}
@@ -208,16 +198,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
         }
         accentRule
       />
-
-      {section === 'automation' && (
-        <StudioAutomationTab
-          workspaceId={workspaceId}
-          workspaceName={workspace?.name}
-          canEdit={canEditAutomation}
-          onShowToast={(title, desc) => showToast(title, desc)}
-          compact
-        />
-      )}
 
       {section === 'info' &&
         (isLoading ? (

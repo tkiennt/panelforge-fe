@@ -152,16 +152,7 @@
       "getProgressFailed": "Failed to load series progress.",
       "createFailed": "Failed to create series.",
       "updateFailed": "Failed to update series.",
-      "updateLanguagesFailed": "Failed to update series language settings.",
       "deleteFailed": "Failed to delete series.",
-      "getTypographyPresetsFailed": "Failed to load Typography Presets.",
-      "createTypographyPresetFailed": "Failed to create Typography Preset.",
-      "updateTypographyPresetFailed": "Failed to update Typography Preset.",
-      "deleteTypographyPresetFailed": "Failed to delete Typography Preset.",
-      "getConsistencyRulesFailed": "Failed to load Consistency Rules.",
-      "createConsistencyRuleFailed": "Failed to create Consistency Rule.",
-      "updateConsistencyRuleFailed": "Failed to update Consistency Rule.",
-      "deleteConsistencyRuleFailed": "Failed to delete Consistency Rule.",
       "getMembersFailed": "Failed to load series members",
       "addMemberFailed": "Failed to add member to series",
       "updateMemberFailed": "Failed to update member role",
@@ -257,9 +248,6 @@
       "revokeSessionFailed": "Failed to revoke session.",
       "setCoverFailed": "Failed to upload Studio cover.",
       "clearCoverFailed": "Failed to delete Studio cover.",
-      "getAutomationSettingsFailed": "Failed to load Studio Automation settings.",
-      "getAutomationActivityFailed": "Failed to load recent Studio Automation activity.",
-      "updateAutomationSettingsFailed": "Failed to save Studio Automation settings.",
       "conflict": "This no longer matches the current state. Reload and try again."
     },
     "admin": {
@@ -351,10 +339,6 @@
     },
     "pipeline": {
       "getFailed": "Failed to load Series Pipeline configuration.",
-      "addStageFailed": "Failed to add stage to Pipeline.",
-      "updateStageFailed": "Failed to update Pipeline stage.",
-      "reorderStagesFailed": "Failed to reorder Pipeline stages.",
-      "deleteStageFailed": "Failed to delete Pipeline stage.",
       "getTemplatesFailed": "Failed to load Pipeline templates."
     },
     "chapterEdition": {

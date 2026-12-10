@@ -3792,9 +3792,6 @@
     "waitingLockChip": "Waiting to lock"
   },
   "langTab": {
-    "singleLangTitle": "This series is single-language only.",
-    "singleLangDesc": "Add release languages in Series Settings to enable multi-language localization.",
-    "addReleaseLangBtn": "Add language",
     "notReadyTitle": "Chapter {number} is archived, so no translation can be opened.",
     "notReadyDesc": "The Producer can open an edition and assign a Letterer at any time, except for archived chapters. The Letterer translates each page once the Editor has approved its Pencil and the original Letterer has submitted it.",
     "viewProgressBtn": "View progress",

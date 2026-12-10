@@ -211,55 +211,6 @@ export interface UpdateMemberRoleRequest {
   newRole: string | number;
 }
 
-/** KeepStageHolder (ASG-10): giữ người đang giữ công đoạn trong chương. */
-export type AutoAssignMode = 'KeepPageOwner' | 'BalanceOnly' | 'KeepStageHolder';
-
-export interface AutomationSettingsDto {
-  workspaceId: string;
-  autoNextStage: boolean;
-  assignMode: AutoAssignMode;
-  autoRouteReview: boolean;
-  leadHours: number;
-  escalationHours: number | null;
-  rowVersion: number | null;
-}
-
-export interface UpdateAutomationSettingsRequest {
-  autoNextStage: boolean;
-  assignMode: AutoAssignMode;
-  autoRouteReview: boolean;
-  leadHours: number;
-  escalationHours: number | null;
-  rowVersion: number | null;
-}
-
-export type AutomationActivityKind = 'AutoAssigned' | 'Skipped' | 'Escalated';
-
-export interface AutomationActivitySummaryDto {
-  autoAssigned: number;
-  skipped: number;
-  escalated: number;
-}
-
-export interface AutomationActivityItemDto {
-  kind: AutomationActivityKind | string;
-  occurredAt: string;
-  seriesId: string;
-  seriesTitle?: string | null;
-  chapterId: string;
-  chapterNumber: number;
-  stageName?: string | null;
-  pageNumbers?: number[] | null;
-  assigneeUserId?: string | null;
-  assigneeName?: string | null;
-  reason?: string | null;
-}
-
-export interface AutomationActivityDto {
-  last7Days: AutomationActivitySummaryDto;
-  items?: AutomationActivityItemDto[] | null;
-}
-
 type ErrorResponse = { status?: number; data?: unknown };
 
 // Đọc `response` theo hình dạng, không dựa vào cờ isAxiosError: lỗi giả lập trong
@@ -604,80 +555,6 @@ export const workspaceService = {
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.clearCoverFailed')),
       );
-    }
-  },
-
-  /**
-   * Lấy cấu hình Assign Automation của Studio (GET /api/workspaces/{workspaceId}/automation-settings)
-   */
-  getAutomationSettings: async (workspaceId: string): Promise<AutomationSettingsDto> => {
-    try {
-      const response = await axiosClient.get<AutomationSettingsDto>(
-        `/workspaces/${workspaceId}/automation-settings`,
-      );
-      return response.data;
-    } catch (error: unknown) {
-      const err = new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.getAutomationSettingsFailed'),
-        ),
-      ) as Error & { status?: number; code?: string };
-      const response = getErrorResponse(error);
-      err.status = response?.status;
-      err.code = (response?.data as { code?: string } | undefined)?.code;
-      throw err;
-    }
-  },
-
-  /**
-   * Lưu cấu hình Assign Automation của Studio (PUT /api/workspaces/{workspaceId}/automation-settings)
-   */
-  updateAutomationSettings: async (
-    workspaceId: string,
-    request: UpdateAutomationSettingsRequest,
-  ): Promise<AutomationSettingsDto> => {
-    try {
-      const response = await axiosClient.put<AutomationSettingsDto>(
-        `/workspaces/${workspaceId}/automation-settings`,
-        request,
-      );
-      return response.data;
-    } catch (error: unknown) {
-      const err = new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.updateAutomationSettingsFailed'),
-        ),
-      ) as Error & { status?: number; code?: string };
-      const response = getErrorResponse(error);
-      err.status = response?.status;
-      err.code = (response?.data as { code?: string } | undefined)?.code;
-      throw err;
-    }
-  },
-
-  /**
-   * Lấy nhật ký hoạt động Assign Automation gần đây + số đếm 7 ngày (GET /api/workspaces/{workspaceId}/automation-activity?take=20)
-   */
-  getAutomationActivity: async (workspaceId: string, take = 20): Promise<AutomationActivityDto> => {
-    try {
-      const response = await axiosClient.get<AutomationActivityDto>(
-        `/workspaces/${workspaceId}/automation-activity`,
-        { params: { take } },
-      );
-      return response.data;
-    } catch (error: unknown) {
-      const err = new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.getAutomationActivityFailed'),
-        ),
-      ) as Error & { status?: number; code?: string };
-      const response = getErrorResponse(error);
-      err.status = response?.status;
-      err.code = (response?.data as { code?: string } | undefined)?.code;
-      throw err;
     }
   },
 };

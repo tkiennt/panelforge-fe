@@ -392,11 +392,6 @@ const StudioSettingsView = lazy(() =>
     default: m.StudioSettingsView,
   })),
 );
-const SeriesSettingsView = lazy(() =>
-  import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
-    default: m.SeriesSettingsView,
-  })),
-);
 const ReaderStatsView = lazy(() =>
   import('@/shared/views/ReaderStatsView').then((m) => ({ default: m.ReaderStatsView })),
 );
@@ -1236,10 +1231,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       />
                     }
                   />
-                  <Route
-                    path='settings'
-                    element={guard(['PRODUCER'], <SeriesSettingsView onShowToast={showToast} />)}
-                  />
+                  {/* Cài đặt Series đã bỏ (quyết định 2026-12-10): mọi Series theo một luồng chung. */}
+                  <Route path='settings' element={<Navigate to='../overview' relative='path' replace />} />
                   <Route
                     path='artist'
                     element={
