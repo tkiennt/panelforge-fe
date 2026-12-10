@@ -1949,10 +1949,6 @@
       "kpiOpen": "Open Tasks",
       "filterLate": "Has overdue tasks",
       "filterInvited": "Pending invitation",
-      "publisherAllSeries": "All studio series",
-      "publisherGranted": "Can publish",
-      "publisherNote": "Publishers are not studio members; manage their access in Studio settings.",
-      "publisherManage": "Manage access",
       "workloadTargetNote": "mark = {limit} tasks",
       "workloadAria": "{open} open tasks, {overdue} overdue, overload limit {limit}",
       "decide": {
@@ -1967,8 +1963,7 @@
         "overloadTitle": "{name} is overloaded",
         "overloadDesc": "{open} open · limit {limit}",
         "overloadAction": "Review to reassign"
-      },
-      "publisherRole": "Publisher"
+      }
     },
     "revenue": {
       "title": "Studio revenue",
@@ -2047,24 +2042,6 @@
       "tabInfo": "Details",
       "tabAutomation": "Automation",
       "tabAudit": "Activity log",
-      "tabPublishers": "Publishing",
-      "publishers": {
-        "title": "Publishers allowed to publish",
-        "note": "A granted Publisher can publish every series of this Studio. Revoking does not unpublish released editions.",
-        "loading": "Loading Publishers...",
-        "loadError": "Could not load Publishers.",
-        "emptyTitle": "No Publisher accounts yet",
-        "emptyDesc": "A platform Admin creates Publisher accounts first; then the Studio grants access here.",
-        "grantBtn": "Grant",
-        "revokeBtn": "Revoke",
-        "grantedBadge": "Granted",
-        "grantedSince": "Granted {date}",
-        "granted": "Publishing access granted",
-        "revoked": "Publishing access revoked",
-        "actionFailed": "Could not update publishing access",
-        "revokeTitle": "Revoke publishing access?",
-        "revokeDesc": "{name} will no longer see this Studio's queue or publish its series. Released editions stay as they are."
-      },
       "tabAi": "AI images",
       "aiImage": {
         "title": "AI image settings",

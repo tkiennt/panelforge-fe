@@ -293,16 +293,6 @@ async function parseErrorResponse(error: unknown, defaultMsg: string): Promise<s
   return defaultMsg;
 }
 
-/** IMP-0.4: tài khoản Publisher và trạng thái cấp quyền phát hành của Studio (GET /api/workspaces/{id}/publishers). */
-export interface StudioPublisherDto {
-  userId: string;
-  fullName: string;
-  email: string;
-  avatarUrl: string | null;
-  isGranted: boolean;
-  grantedAt: string | null;
-}
-
 export const workspaceService = {
   createWorkspace: async (request: CreateWorkspaceRequest): Promise<WorkspaceDto> => {
     try {
@@ -538,46 +528,6 @@ export const workspaceService = {
     } catch (error) {
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.revokeSessionFailed')),
-      );
-    }
-  },
-
-  /** IMP-0.4: Publisher có thể được Studio cấp quyền phát hành (Producer/Owner). */
-  getStudioPublishers: async (workspaceId: string): Promise<StudioPublisherDto[]> => {
-    try {
-      const response = await axiosClient.get(`/workspaces/${workspaceId}/publishers`);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.getPublishersFailed')),
-      );
-    }
-  },
-
-  /** IMP-0.4: cấp quyền phát hành mọi Series của Studio cho một Publisher. */
-  grantStudioPublisher: async (workspaceId: string, publisherUserId: string): Promise<void> => {
-    try {
-      await axiosClient.post(`/workspaces/${workspaceId}/publishers/${publisherUserId}`);
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.grantPublisherFailed'),
-        ),
-      );
-    }
-  },
-
-  /** IMP-0.4: thu hồi quyền phát hành của Publisher với Studio. */
-  revokeStudioPublisher: async (workspaceId: string, publisherUserId: string): Promise<void> => {
-    try {
-      await axiosClient.delete(`/workspaces/${workspaceId}/publishers/${publisherUserId}`);
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.revokePublisherFailed'),
-        ),
       );
     }
   },
