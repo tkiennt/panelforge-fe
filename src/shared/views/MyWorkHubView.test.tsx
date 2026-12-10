@@ -155,25 +155,38 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
   });
 
-  it('CTR-03: KPI tiles count like the sidebar and filter the list when clicked', async () => {
+  it('CUX-08: status tabs split every task once and filter the list; the first task is flagged', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
-    // 4 open items (sidebar counts the same todosFromMyWork)
-    expect(screen.getByTestId('my-work-focus')).toBeInTheDocument();
-    expect(screen.queryByText('Tiến độ việc đang mở')).toBeNull();
     expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
-    expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
-    const rework = screen.getByTestId('my-todo-kpi-rework');
-    expect(rework).toHaveTextContent('1');
-    expect(screen.getByTestId('my-todo-kpi-inProgress')).toHaveTextContent('1');
+    expect(screen.queryByTestId('my-todo-kpis')).toBeNull();
+    // Rework comes first when nothing is overdue.
+    expect(screen.getByTestId('my-work-focus-flag')).toBeInTheDocument();
+    const counts = ['rework', 'inProgress', 'ready', 'waiting'].map((state) =>
+      Number(screen.getByTestId(`my-todo-state-${state}`).textContent?.match(/\d+/)?.[0]),
+    );
+    expect(counts).toEqual([1, 1, 2, 0]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(4);
+    const rework = screen.getByTestId('my-todo-state-rework');
     fireEvent.click(rework);
-    expect(rework).toHaveAttribute('aria-pressed', 'true');
+    expect(rework).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('my-todo-lot-b')).toBeInTheDocument();
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     expect(screen.queryByTestId('my-todo-review-rv1')).toBeNull();
-    fireEvent.click(rework);
-    expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-work-focus-flag')).toBeNull();
+  });
+
+  it('CUX-08: one chapter card lists each stage with its own status and action', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub();
+    // Rework sorts first, so lot b opens the card and lot a is the second line.
+    const card = await screen.findByTestId('my-todo-lot-b');
+    expect(within(card).getByTestId('my-todo-line-lot-b')).toHaveTextContent('Cần sửa');
+    expect(within(card).getByTestId('my-todo-lot-a')).toHaveTextContent('Đang làm');
+    expect(within(card).getByTestId('my-todo-open-lot-a')).toHaveTextContent('Làm tiếp');
+    expect(within(card).getByTestId('my-todo-open-lot-b')).toHaveTextContent('Sửa');
+    expect(card).toHaveTextContent('2 việc');
   });
 
   it('CTR-03: shows work once and my studios with merged roles; notifications stay in the bell', async () => {
@@ -235,7 +248,7 @@ describe('MyWorkHubView', () => {
     const panel = await screen.findByTestId('my-work-list');
     await within(panel).findByTestId('my-todo-open-lot-a');
     expect(within(panel).getAllByTestId('my-todo-open-lot-a')).toHaveLength(1);
-    expect(screen.getByTestId('my-work-focus')).toBeInTheDocument();
+    expect(screen.getByTestId('my-work-focus-flag')).toBeInTheDocument();
     expect(screen.queryByTestId('unread-notification-n1')).not.toBeInTheDocument();
     const gg = await screen.findByTestId('my-studio-w1');
     expect(gg).toHaveTextContent('GG');
@@ -375,7 +388,7 @@ describe('MyWorkHubView', () => {
 
     renderHub();
 
-    fireEvent.click(await screen.findByTestId('my-todo-kpi-rework'));
+    fireEvent.click(await screen.findByTestId('my-todo-state-rework'));
     await waitFor(() => {
       expect(screen.getByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent(
         'Panel 2, 4',

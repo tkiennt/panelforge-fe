@@ -57,6 +57,14 @@ export const describeTodoDeadline = (dueDate: string | null, now = new Date()): 
   return days === 0 ? { kind: 'today' } : { kind: 'left', days };
 };
 
+/** Số giờ đã trễ khi trễ chưa tới 24 giờ; `null` khi chưa trễ hoặc đã trễ từ 24 giờ. */
+export const overdueHoursUnderDay = (dueDate: string | null, now = new Date()): number | null => {
+  if (!dueDate) return null;
+  const elapsed = now.getTime() - new Date(dueDate).getTime();
+  if (!Number.isFinite(elapsed) || elapsed <= 0 || elapsed >= 24 * 3_600_000) return null;
+  return Math.max(1, Math.floor(elapsed / 3_600_000));
+};
+
 /** Tiêu đề việc: series · chương (hoặc mục Bible). */
 export const todoTitle = (
   todo: MyTodo,

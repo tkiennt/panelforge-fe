@@ -1442,7 +1442,10 @@
       "waitingReview": "Awaiting review",
       "waitingPrevStage": "Waiting on previous stage",
       "waitingStage": "Waiting on {stage}",
-      "toLock": "To lock"
+      "toLock": "To lock",
+      "inProgress": "In progress",
+      "ready": "Ready",
+      "waiting": "Waiting"
     },
     "action": {
       "start": "Start",
@@ -1475,7 +1478,8 @@
       "overdue": "{count} days overdue",
       "overdueToday": "Past due today",
       "todayAt": "Due {time} today",
-      "left": "{count} days left"
+      "left": "{count} days left",
+      "overdueHours": "{count}h overdue"
     },
     "column": {
       "todo": "To do",
@@ -1497,7 +1501,8 @@
       "empty": "Nothing needs you right now.",
       "timeLeft": "Time left",
       "overdueBy": "Late by",
-      "noDeadline": "No deadline"
+      "noDeadline": "No deadline",
+      "flag": "Do first"
     },
     "countdown": {
       "dhm": "{d}d {h}h",
@@ -1510,7 +1515,12 @@
       "brief": "Brief",
       "feedback": "Latest feedback"
     },
-    "boardEmpty": "Empty"
+    "boardEmpty": "Empty",
+    "taskCount": "{count} tasks",
+    "filter": {
+      "label": "Filter by status",
+      "all": "All"
+    }
   },
   "editorOverview": {
     "greeting": "Hello {name}",

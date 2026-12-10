@@ -435,6 +435,26 @@ export const countTodoKpis = (todos: readonly MyTodo[]): Record<MyTodoKpi, numbe
   overdue: todos.filter((t) => matchesTodoKpi(t, 'overdue')).length,
 });
 
+/**
+ * Trạng thái của một việc ở Bàn việc. Mỗi việc thuộc đúng một trạng thái nên tổng các tab
+ * bằng tổng việc; "quá hạn" là nhóm theo hạn, không phải trạng thái.
+ */
+export type MyTodoState = 'rework' | 'inProgress' | 'ready' | 'waiting';
+export const MY_TODO_STATES: readonly MyTodoState[] = ['rework', 'inProgress', 'ready', 'waiting'];
+
+export const todoState = (todo: MyTodo): MyTodoState => {
+  if (todo.bucket === 'rework') return 'rework';
+  if (todo.isInProgress) return 'inProgress';
+  if (todo.waitingPrevStage || todo.waitingReview) return 'waiting';
+  return 'ready';
+};
+
+export const countTodoStates = (todos: readonly MyTodo[]): Record<MyTodoState, number> => {
+  const counts: Record<MyTodoState, number> = { rework: 0, inProgress: 0, ready: 0, waiting: 0 };
+  for (const todo of todos) counts[todoState(todo)] += 1;
+  return counts;
+};
+
 /** Việc có hạn từ hôm nay tới `days` ngày tới (không gồm quá hạn), hạn sớm trước. */
 export const upcomingTodos = (todos: readonly MyTodo[], days = 14, now = new Date()): MyTodo[] =>
   todos
