@@ -41,6 +41,7 @@ import {
   ArtistAssignedBibleWork,
   artistAssignedBibleWork,
 } from '@/shared/features/series-bible/ArtistAssignedBibleWork';
+import { BibleEntryDossierSummary } from '@/shared/features/series-bible/BibleEntryDossierSummary';
 import {
   BibleOverviewQuickFilters,
   indexBibleDesignQueue,
@@ -303,6 +304,23 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
       { replace: true },
     );
 
+  // Chọn mục trong danh sách là mở thẳng hồ sơ đầy đủ (nhận xét, duyệt, giao người vẽ…),
+  // không qua màn chi tiết trung gian. Link có sẵn `entry` vẫn vào màn chi tiết như cũ.
+  const openDossier = (entry: BibleEntryDto) =>
+    setParams({
+      entry: entry.id,
+      workbench: entry.id,
+      revisionId:
+        (queueFilter === 'all'
+          ? preferredRevisionId?.(entry)
+          : queueFilter === 'canon'
+            ? entry.effectiveRevision?.id
+            : matchingQueueItem(entry, queueFilter)?.revisionId) ?? null,
+      rev: null,
+      era: null,
+      search: search || null,
+    });
+
   const isLoading = bibleQuery.isLoading || queueQuery.isLoading;
   const loadError = bibleQuery.error ?? queueQuery.error;
 
@@ -474,7 +492,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                             entry.pendingReviewRevision?.referenceImageUrl
                           }
                           statuses={entryStatuses.get(entry.id)}
-                          onSelect={() => setParams({ entry: entry.id, rev: null, era: null })}
+                          onSelect={() => openDossier(entry)}
                         />
                       </li>
                     ))}
@@ -513,6 +531,15 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                             items={eras.map((era) => ({ id: era.key, label: era.label }))}
                           />
                         ) : undefined,
+                      details: (
+                        <BibleEntryDossierSummary
+                          key={`summary:${selected.id}:${currentRevision?.id ?? ''}`}
+                          seriesId={seriesId}
+                          entry={selected}
+                          revision={currentRevision ?? null}
+                          variantRevisions={currentEra?.revisions}
+                        />
+                      ),
                       actions: (
                         <>
                           {renderEntryActions?.(selected)}

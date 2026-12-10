@@ -24,6 +24,8 @@ vi.mock('@/services/bible.service', () => ({
     getBibleDesignQueue: vi.fn(),
     getEntryHistory: vi.fn(),
     assignDesign: vi.fn(),
+    getEntryUsages: vi.fn(),
+    getConceptComments: vi.fn(),
     confirmRevision: vi.fn(),
     requestReworkRevision: vi.fn(),
   },
@@ -110,16 +112,18 @@ describe('E05 · EditorSeriesBibleView', () => {
       { userId: 'artist-2', fullName: 'Artist B', seriesRole: 'Artist', status: 'Active' },
     ] as Awaited<ReturnType<typeof seriesService.getSeriesMembers>>);
     vi.mocked(bibleService.assignDesign).mockResolvedValue([]);
-    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([{
-      ...queueItem('kai', []),
-      stageName: 'Trưởng thành',
-      reviewStatus: 'Draft',
-      assignedArtistUserId: 'artist-1',
-      assignedArtistName: 'Artist A',
-      inheritsAssignment: true,
-      productionStarted: true,
-      hasLockedCanon: true,
-    }]);
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
+      {
+        ...queueItem('kai', []),
+        stageName: 'Trưởng thành',
+        reviewStatus: 'Draft',
+        assignedArtistUserId: 'artist-1',
+        assignedArtistName: 'Artist A',
+        inheritsAssignment: true,
+        productionStarted: true,
+        hasLockedCanon: true,
+      },
+    ]);
     renderView();
     fireEvent.click(await screen.findByRole('tab', { name: 'Quản lý sản xuất' }));
     const table = await screen.findByRole('table', { name: 'Quản lý sản xuất' });
@@ -145,9 +149,16 @@ describe('E05 · EditorSeriesBibleView', () => {
       target: { value: '2026-12-15' },
     });
     fireEvent.click(within(era).getByTestId('production-assignee-rev-kai-2-save'));
-    await waitFor(() => expect(bibleService.assignDesign).toHaveBeenCalledWith('ser-ksg', [{
-      entryId: 'kai', revisionId: 'rev-kai-2', artistUserId: 'artist-2', dueDate: '2026-12-15',
-    }]));
+    await waitFor(() =>
+      expect(bibleService.assignDesign).toHaveBeenCalledWith('ser-ksg', [
+        {
+          entryId: 'kai',
+          revisionId: 'rev-kai-2',
+          artistUserId: 'artist-2',
+          dueDate: '2026-12-15',
+        },
+      ]),
+    );
   });
 
   beforeEach(() => {
@@ -170,6 +181,8 @@ describe('E05 · EditorSeriesBibleView', () => {
     });
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([queueItem('kai', [13])]);
     vi.mocked(bibleService.getEntryHistory).mockResolvedValue([]);
+    vi.mocked(bibleService.getEntryUsages).mockResolvedValue([]);
+    vi.mocked(bibleService.getConceptComments).mockResolvedValue([]);
     vi.mocked(bibleService.confirmRevision).mockResolvedValue(
       revision({ id: 'rev-kai-2', bibleEntryId: 'kai', reviewStatus: 'CanonLocked' }),
     );
@@ -221,6 +234,8 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(screen.queryByRole('heading', { name: 'Kai' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
     fireEvent.click(card);
+    // Chọn mục là mở thẳng hồ sơ đầy đủ (route đổi sang trang hồ sơ khi có `workbench`).
+    expect(screen.getByTestId('location')).toHaveTextContent(/entry=kai&workbench=kai/);
     expect(screen.getByRole('heading', { name: 'Kai' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Đang chặn: Ch\.13/)).toBeInTheDocument();
@@ -453,5 +468,100 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(within(preview).getByText('Đã khoá Canon')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xác nhận canon' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Thêm|\+ Era|Sửa/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the dossier summary on the list detail without opening the dossier', async () => {
+    const bible = await bibleService.getSeriesBible('ser-ksg');
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({
+      ...bible,
+      entries: bible.entries.map((e) =>
+        e.id === 'minh'
+          ? {
+              ...minhCanon,
+              effectiveRevision: {
+                ...minhCanon.effectiveRevision!,
+                events: [
+                  {
+                    id: 'e1',
+                    type: 'Created',
+                    actorId: null,
+                    comment: null,
+                    imageUrl: null,
+                    eventHash: 'h',
+                    createdAt: '2026-11-20T00:00:00Z',
+                  },
+                  {
+                    id: 'e2',
+                    type: 'Locked',
+                    actorId: null,
+                    comment: null,
+                    imageUrl: null,
+                    eventHash: 'h',
+                    createdAt: '2026-11-21T00:00:00Z',
+                  },
+                ],
+              },
+            }
+          : e,
+      ),
+    } as Awaited<ReturnType<typeof bibleService.getSeriesBible>>);
+    vi.mocked(bibleService.getEntryUsages).mockResolvedValue([
+      {
+        chapterId: 'ch-1',
+        chapterNumber: 1,
+        chapterTitle: 'Khởi đầu',
+        lineCount: 3,
+        isScriptFrozen: true,
+        isCanonSatisfied: true,
+      },
+    ] as Awaited<ReturnType<typeof bibleService.getEntryUsages>>);
+    vi.mocked(bibleService.getConceptComments).mockResolvedValue([
+      {
+        id: 'c-1',
+        revisionId: 'rev-minh-1',
+        conceptEventId: 'evt-1',
+        authorId: 'u-2',
+        authorDisplayName: 'Writer Lan',
+        body: 'Tóc dài hơn một chút',
+        createdAt: '2026-11-21T00:00:00Z',
+        replies: [],
+      },
+    ]);
+
+    renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh');
+    const summary = await screen.findByTestId('bible-entry-dossier-summary');
+    const card = screen.getByRole('heading', { name: 'Minh Anh' }).closest('section')!;
+    expect(card).toContainElement(summary);
+    expect(await within(summary).findByText('Khởi đầu')).toBeInTheDocument();
+    expect(within(summary).getByText('Xuất hiện ở chương')).toBeInTheDocument();
+    expect(await within(summary).findByText('Tóc dài hơn một chút')).toBeInTheDocument();
+    expect(within(summary).getByText('Việc cần làm tiếp')).toBeInTheDocument();
+    expect(within(summary).getByText('Lịch sử duyệt')).toBeInTheDocument();
+    expect(within(summary).getByText(/Khởi tạo phiên bản v2/)).toBeInTheDocument();
+    expect(bibleService.getEntryUsages).toHaveBeenCalledWith('ser-ksg', 'minh');
+    expect(bibleService.getConceptComments).toHaveBeenCalledWith('ser-ksg', 'minh', 'rev-minh-1');
+    expect(screen.getByRole('button', { name: 'Mở hồ sơ' })).toBeInTheDocument();
+  });
+
+  it('shows the description only once when the notes repeat it', async () => {
+    const bible = await bibleService.getSeriesBible('ser-ksg');
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({
+      ...bible,
+      entries: bible.entries.map((e) =>
+        e.id === 'minh'
+          ? {
+              ...minhCanon,
+              description: 'BULMA 1',
+              detailsJson: JSON.stringify({ artistNotes: 'BULMA 1' }),
+            }
+          : e,
+      ),
+    } as Awaited<ReturnType<typeof bibleService.getSeriesBible>>);
+
+    renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh');
+    const heading = await screen.findByRole('heading', { name: 'Minh Anh' });
+    const preview = heading.closest('section')!;
+    expect(within(preview).getAllByText('BULMA 1')).toHaveLength(1);
+    expect(within(preview).getAllByText('Mô tả')).toHaveLength(1);
   });
 });

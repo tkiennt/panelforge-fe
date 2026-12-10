@@ -1044,6 +1044,10 @@
     "defineStubBtn": "Define",
     "openWorkbench": "Details",
     "openDossier": "Open dossier",
+    "summaryCommentsError": "Couldn't load comments.",
+    "summaryReplies_one": "{count} reply",
+    "summaryReplies_other": "{count} replies",
+    "summaryCommentsHint": "Open the dossier to comment, reply or review the artwork.",
     "backToOverview": "Back to list",
     "overviewStatuses": {
       "title": "Series-wide status",
