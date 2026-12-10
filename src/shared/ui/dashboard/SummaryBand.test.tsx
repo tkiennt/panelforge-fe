@@ -23,4 +23,19 @@ describe('SummaryBand', () => {
     fireEvent.click(screen.getByTestId('cell-b'));
     expect(onSelect).toHaveBeenCalledWith('b');
   });
+
+  it('turns a cell with onActivate into a plain button', () => {
+    const onActivate = vi.fn();
+    render(
+      <SummaryBand
+        aria-label='Mở'
+        items={[{ id: 'x', label: 'Quá hạn', value: 3, onActivate, testId: 'cell-x' }]}
+      />,
+    );
+    const cell = screen.getByTestId('cell-x');
+    expect(cell.tagName).toBe('BUTTON');
+    expect(cell).not.toHaveAttribute('aria-pressed');
+    fireEvent.click(cell);
+    expect(onActivate).toHaveBeenCalledOnce();
+  });
 });

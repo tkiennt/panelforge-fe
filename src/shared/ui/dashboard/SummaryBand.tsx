@@ -13,6 +13,8 @@ export interface SummaryBandItem {
   tone?: SummaryBandTone;
   /** Số bằng 0: làm mờ ô để mắt bỏ qua. */
   muted?: boolean;
+  /** Ô mở màn khác (bảng việc, lịch…). Khác `onSelect` của dải: không phải nút lọc tại chỗ. */
+  onActivate?: () => void;
   testId?: string;
 }
 
@@ -99,6 +101,22 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
             'flex items-start gap-3 px-5 py-4',
             item.muted && !isSelected && 'opacity-60',
           );
+          if (!interactive && item.onActivate) {
+            return (
+              <button
+                key={item.id}
+                type='button'
+                onClick={item.onActivate}
+                data-testid={item.testId}
+                className={cn(
+                  cellClass,
+                  'transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-300',
+                )}
+              >
+                {body}
+              </button>
+            );
+          }
           return interactive ? (
             <button
               key={item.id}
