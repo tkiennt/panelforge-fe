@@ -1320,7 +1320,12 @@
     "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
     "byStudio": "Theo studio",
     "dueTitle": "Hạn",
-    "enterStudioNamed": "Vào studio {name}"
+    "enterStudioNamed": "Vào studio {name}",
+    "calendar": {
+      "prev": "Tháng trước",
+      "next": "Tháng sau",
+      "dayCount": "{count} việc đến hạn"
+    }
   },
   "contributorSeries": {
     "turn": {

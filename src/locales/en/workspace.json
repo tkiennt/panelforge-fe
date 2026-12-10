@@ -1320,7 +1320,12 @@
     "descriptionStudio": "Your work at {name}, by deadline.",
     "byStudio": "By studio",
     "dueTitle": "Deadlines",
-    "enterStudioNamed": "Open studio {name}"
+    "enterStudioNamed": "Open studio {name}",
+    "calendar": {
+      "prev": "Previous month",
+      "next": "Next month",
+      "dayCount": "{count} tasks due"
+    }
   },
   "contributorSeries": {
     "turn": {
