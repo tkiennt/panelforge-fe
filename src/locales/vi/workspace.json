@@ -1478,6 +1478,7 @@
     },
     "bible": {
       "chip": "Bible",
+      "folded": "{count} việc Bible cần vẽ hoặc duyệt",
       "kind": {
         "ArtistDesign": "Cần vẽ concept",
         "EditorLock": "Chờ khoá Canon",
