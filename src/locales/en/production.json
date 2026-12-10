@@ -3655,6 +3655,7 @@
       "waitingPages": "Some pages have not passed Final review yet, so the chapter cannot be confirmed.",
       "confirm": "Confirm chapter review",
       "confirmed": "Chapter review confirmed",
+      "assignedToOther": "The chapter review is assigned to someone else.",
       "confirmedToast": "Chapter review confirmed",
       "pageLabel": "Page {page}",
       "emptyPage": "Page {page} has no artwork yet"

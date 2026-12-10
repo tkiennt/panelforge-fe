@@ -128,4 +128,10 @@ describe('canHoldStageRole (BR-31)', () => {
     expect(canHoldStageRole('Artist', 'LETTERER')).toBe(false);
     expect(canHoldStageRole(null, 'WRITER')).toBe(true);
   });
+
+  it('công đoạn duyệt cả chương (Editor) nhận cả Producer', () => {
+    expect(canHoldStageRole('Editor', 'PRODUCER')).toBe(true);
+    expect(canHoldStageRole('Editor', 'EDITOR')).toBe(true);
+    expect(canHoldStageRole('Editor', 'ARTIST')).toBe(false);
+  });
 });

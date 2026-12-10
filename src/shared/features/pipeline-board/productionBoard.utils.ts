@@ -822,5 +822,10 @@ export const canHoldStageRole = (
   if (!stageRole) return true;
   const stage = String(stageRole).toUpperCase();
   const member = String(memberRole || '').toUpperCase();
-  return member === stage || (stage === 'LETTERER' && member === 'ARTIST');
+  // Khớp PipelineStage.RolesAllowedFor ở BE: Letter nhận Artist; duyệt cả chương (Editor) nhận Producer.
+  return (
+    member === stage ||
+    (stage === 'LETTERER' && member === 'ARTIST') ||
+    (stage === 'EDITOR' && member === 'PRODUCER')
+  );
 };

@@ -3655,6 +3655,7 @@
       "waitingPages": "Còn trang chưa qua duyệt Final nên chưa xác nhận được.",
       "confirm": "Xác nhận duyệt chương",
       "confirmed": "Đã xác nhận duyệt chương",
+      "assignedToOther": "Ô duyệt cả chương đã giao cho người khác.",
       "confirmedToast": "Đã xác nhận duyệt chương",
       "pageLabel": "Trang {page}",
       "emptyPage": "Trang {page} chưa có bản vẽ"
