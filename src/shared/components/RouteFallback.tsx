@@ -11,7 +11,9 @@ const ContentSkeleton: React.FC = () => (
     <SkeletonBone className='h-20 w-full rounded-xl' />
     <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]'>
       <SkeletonBone className='h-80 w-full rounded-xl' />
-      <SkeletonBone className='hidden h-64 w-full rounded-xl lg:block' />
+      <div className='hidden lg:block'>
+        <SkeletonBone className='h-64 w-full rounded-xl' />
+      </div>
     </div>
   </div>
 );
