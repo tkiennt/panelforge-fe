@@ -149,16 +149,11 @@ export const StudioPlansCard: React.FC<{
     const rows = plans.filter((p) => p.kind === kind);
     const key = kindKey(kind);
     return (
-      <section key={kind} aria-labelledby={`studio-plans-${key}`}>
-        <div className='flex flex-wrap items-start justify-between gap-3 px-5 py-4'>
-          <div className='min-w-0'>
-            <h3 id={`studio-plans-${key}`} className='text-sm font-semibold text-admin-ink-strong'>
-              {t(`admin.studioPlans.${key}.title`)}
-            </h3>
-            <p className='mt-0.5 max-w-2xl text-xs text-admin-muted'>
-              {t(`admin.studioPlans.${key}.hint`)}
-            </p>
-          </div>
+      <AdminCard
+        key={kind}
+        title={t(`admin.studioPlans.${key}.title`)}
+        description={t(`admin.studioPlans.${key}.hint`)}
+        actions={
           <AdminButton
             size='sm'
             variant={kind === 'OpenStudio' ? 'primary' : 'secondary'}
@@ -168,9 +163,9 @@ export const StudioPlansCard: React.FC<{
           >
             {t(`admin.studioPlans.${key}.add`)}
           </AdminButton>
-        </div>
-        <div className='p-5'>
-          {isLoading ? (
+        }
+      >
+        {isLoading ? (
             <div className='py-8 text-center text-sm text-admin-muted'>
               {t('admin.studioPlans.loading')}
             </div>
@@ -284,16 +279,12 @@ export const StudioPlansCard: React.FC<{
               ))}
             </ul>
           )}
-        </div>
-      </section>
+      </AdminCard>
     );
   };
 
   return (
-    <AdminCard
-      title={t('admin.studioPlans.title')}
-      bodyClassName='p-0 divide-y divide-admin-line'
-    >
+    <div className='space-y-6'>
       {KINDS.map(renderSection)}
 
       {editing && (
@@ -526,6 +517,6 @@ export const StudioPlansCard: React.FC<{
           </form>
         </AdminModal>
       )}
-    </AdminCard>
+    </div>
   );
 };
