@@ -203,7 +203,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
               <div className='p-3 pb-0'>
                 <Button
                   size='sm'
-                  variant='primary'
+                  variant='secondary'
                   className='w-full'
                   loading={placing === 'all'}
                   disabled={placing !== null}
