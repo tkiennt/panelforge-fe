@@ -976,9 +976,11 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
       {/* 6. Danh sách yêu cầu sửa của trang */}
       <div className='space-y-2 pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-        <h4 className='text-xs font-bold text-studio-ink-muted dark:text-stone-300'>
-          {t('production.review.changeRequestsListHeading', 'Danh sách yêu cầu sửa')}
-        </h4>
+        {canReview && !isV2Chapter && hasSubmission && (
+          <h4 className='text-xs font-bold text-studio-ink-muted dark:text-stone-300'>
+            {t('production.review.changeRequestsListHeading', 'Danh sách yêu cầu sửa')}
+          </h4>
+        )}
 
         {isReviewDataLoading && (
           <div className='py-2 space-y-2' data-testid='cr-loading'>

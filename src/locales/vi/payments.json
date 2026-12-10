@@ -195,7 +195,9 @@
     "empty": "Chưa có bộ truyện nào.",
     "loadError": "Không tải được doanh thu.",
     "back": "Doanh thu theo bộ truyện",
-    "chapterUnlocksCount": "{count} chương"
+    "chapterUnlocksCount": "{count} chương",
+    "inPeriod": "Trong {period} qua",
+    "pendingNow": "Số đang chờ lúc này"
   },
   "lang": {
     "all": "Tất cả ngôn ngữ",
@@ -313,7 +315,9 @@
     },
     "trendEmpty": "Chưa có số liệu trong khoảng thời gian này.",
     "trendLoadError": "Không tải được số liệu theo thời gian.",
-    "lineAriaLabel": "Biểu đồ đường: {title}"
+    "lineAriaLabel": "Biểu đồ đường: {title}",
+    "rpmBySeries": "Doanh thu trên 1.000 lượt đọc",
+    "topCount": "{count} bộ truyện đứng đầu"
   },
   "ledger": {
     "buyer": "Người mua",
