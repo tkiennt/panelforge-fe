@@ -1700,6 +1700,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     currentStageIndex,
     isStageFlowCompleted,
     isSubmittingStage,
+    submitDisabledReason,
     handleSubmitStage,
     withdrawableCell,
     handleWithdrawStage,
