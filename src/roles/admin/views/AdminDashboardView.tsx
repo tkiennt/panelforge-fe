@@ -26,19 +26,11 @@ import { paymentService, type PaymentTransactionDto } from '@/services/payment.s
 import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.service';
 import { cn } from '@/lib/utils';
 import { AdminButton, AdminCard, AdminPageHeader } from './components/AdminUi';
-import { BulletBar, DashboardErrorState, StackedBarChart } from '@/shared/ui/dashboard';
+import { SalesInflowCard } from './components/SalesCharts';
+import { BulletBar, DashboardErrorState } from '@/shared/ui/dashboard';
 
 function formatVnd(n: number): string {
   return `${n.toLocaleString('vi-VN')} ₫`;
-}
-
-function formatCompactVnd(n: number): string {
-  if (n >= 1_000_000_000)
-    return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tỷ`;
-  if (n >= 1_000_000)
-    return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tr`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
-  return `${n}đ`;
 }
 
 function formatBytes(bytes: number): string {
@@ -183,17 +175,6 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
     ? `đo lúc ${new Date(storage.measuredAtUtc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
     : 'Chưa đo';
 
-  const stackedData = monthly.map((m) => ({
-    label: m.month.slice(5),
-    values: {
-      topups: m.topupsVnd,
-      packages: m.packagesVnd,
-    },
-    total: m.topupsVnd + m.packagesVnd,
-  }));
-
-  const currentMonthLabel = currentMonth ? `tháng ${currentMonth.month.slice(5)} đến hôm nay` : '';
-
   const incidentCells = [
     { label: 'Lỗi gọi AI', value: sig('aiCallsFailed24h'), severity: 'danger' as const, icon: Bot },
     {
@@ -255,8 +236,6 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
     },
   ];
 
-  const monthHeroRevenue = (currentMonth?.topupsVnd ?? 0) + (currentMonth?.packagesVnd ?? 0);
-
   return (
     <div className='space-y-6'>
       <AdminPageHeader
@@ -276,61 +255,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch'>
         <div className='lg:col-span-8'>
-          <AdminCard
-            title='Doanh thu theo tháng'
-            actions={
-              <div className='flex items-center gap-4 text-xs text-admin-muted'>
-                <span className='inline-flex items-center gap-1.5'>
-                  <span
-                    aria-hidden='true'
-                    className='size-2.5 rounded-xs bg-[var(--color-admin-accent,#F97316)]'
-                  />
-                  <span>Nạp Ví</span>
-                </span>
-                <span className='inline-flex items-center gap-1.5'>
-                  <span
-                    aria-hidden='true'
-                    className='size-2.5 rounded-xs bg-orange-300 dark:bg-orange-700'
-                  />
-                  <span>Bán gói</span>
-                </span>
-              </div>
-            }
-            className='h-full'
-          >
-            <div className='mb-3'>
-              <div className='text-3xl font-bold tabular-nums text-admin-ink-strong leading-tight'>
-                {formatVnd(monthHeroRevenue)}
-              </div>
-              <div className='mt-0.5 text-xs text-admin-muted'>
-                {currentMonthLabel
-                  ? `Tháng ${currentMonth?.month.slice(5)} · đến hôm nay`
-                  : 'VNĐ, 12 tháng gần nhất'}
-              </div>
-            </div>
-            {monthly.length === 0 ? (
-              <div className='text-sm text-admin-muted py-4'>Chưa có dữ liệu</div>
-            ) : (
-              <StackedBarChart
-                data={stackedData}
-                series={[
-                  {
-                    key: 'topups',
-                    label: 'Nạp Ví',
-                    className: 'fill-[var(--color-admin-accent,#F97316)]',
-                  },
-                  {
-                    key: 'packages',
-                    label: 'Bán gói',
-                    className: 'fill-orange-300 dark:fill-orange-700',
-                  },
-                ]}
-                formatValue={formatCompactVnd}
-                showGridlines
-                height={195}
-              />
-            )}
-          </AdminCard>
+          <SalesInflowCard className='h-full' />
         </div>
 
         <div className='lg:col-span-4'>

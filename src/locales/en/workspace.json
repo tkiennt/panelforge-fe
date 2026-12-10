@@ -1931,7 +1931,8 @@
         "overloadTitle": "{name} is overloaded",
         "overloadDesc": "{open} open · limit {limit}",
         "overloadAction": "Review to reassign"
-      }
+      },
+      "bandLabel": "Team summary"
     },
     "revenue": {
       "title": "Studio revenue",
@@ -1979,7 +1980,8 @@
       "readerPanelSubtitle": "Unique readers, trend over time and chapter reads",
       "kpiNoPublishedSub": "No chapters published yet",
       "kpiNoRevenueSub": "No paid unlocks yet",
-      "paymentsLink": "Unlock payments & reconciliation"
+      "paymentsLink": "Unlock payments & reconciliation",
+      "bandLabel": "Revenue summary"
     },
     "settings": {
       "title": "Studio settings",

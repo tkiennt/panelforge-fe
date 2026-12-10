@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Coins, Download, Layers } from 'lucide-react';
-import { adminService, type AdminStudioRevenueResponseDto } from '@/services/admin.service';
+import { cn } from '@/lib/utils';
+import { BookOpen, Coins, Download, Layers, X } from 'lucide-react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import {
+  adminService,
+  type AdminStudioRevenueResponseDto,
+  type AdminStudioRevenueRowDto,
+} from '@/services/admin.service';
 import { EmptyState } from '@/shared/ui';
 import { DashboardErrorState, HBarList } from '@/shared/ui/dashboard';
 import {
@@ -22,6 +28,83 @@ function defaultMonth(): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+const LANG_LABEL: Record<string, string> = { vi: 'Tiếng Việt', en: 'Tiếng Anh', ja: 'Tiếng Nhật' };
+const LANG_COLOR = ['#F97316', '#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'];
+
+const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: () => void }> = ({
+  studio,
+  onClose,
+}) => {
+  const rows = [...studio.byLanguage].sort((a, b) => b.revenueVnd - a.revenueVnd);
+  const total = rows.reduce((n, l) => n + l.revenueVnd, 0);
+  const label = (code: string) => LANG_LABEL[code.toLowerCase()] ?? code.toUpperCase();
+  return (
+    <AdminCard
+      title={`Ngôn ngữ · ${studio.workspaceName}`}
+      className='h-full'
+      actions={
+        <AdminButton
+          variant='ghost'
+          size='sm'
+          onClick={onClose}
+          aria-label='Đóng'
+          icon={<X className='size-4' />}
+        />
+      }
+    >
+      {total === 0 ? (
+        <p className='text-sm text-admin-muted'>Chưa có doanh thu trong tháng.</p>
+      ) : (
+        <div className='grid items-center gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]'>
+          <div role='img' aria-label='Tỉ lệ doanh thu theo ngôn ngữ' className='h-40'>
+            <ResponsiveContainer width='100%' height='100%'>
+              <PieChart>
+                <Pie
+                  data={rows}
+                  dataKey='revenueVnd'
+                  nameKey='language'
+                  innerRadius='55%'
+                  outerRadius='95%'
+                  paddingAngle={2}
+                  stroke='none'
+                  isAnimationActive={false}
+                >
+                  {rows.map((l, i) => (
+                    <Cell key={l.language} fill={LANG_COLOR[i % LANG_COLOR.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  isAnimationActive={false}
+                  formatter={(v, name) => [formatVnd(Number(v)), label(String(name))]}
+                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <ul className='divide-y divide-admin-line text-sm'>
+            {rows.map((l, i) => (
+              <li key={l.language} className='flex items-center gap-3 py-2'>
+                <span
+                  aria-hidden
+                  className='size-2.5 shrink-0 rounded-full'
+                  style={{ background: LANG_COLOR[i % LANG_COLOR.length] }}
+                />
+                <span className='min-w-0 flex-1 truncate font-medium text-admin-ink-strong'>
+                  {label(l.language)}
+                </span>
+                <span className='tabular-nums text-admin-muted'>{l.unlockCount} lượt</span>
+                <span className='w-11 text-right font-semibold tabular-nums text-admin-ink-strong'>
+                  {Math.round((l.revenueVnd / total) * 100)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </AdminCard>
+  );
+};
+
 export const AdminStudioRevenueView: React.FC = () => {
   const { t } = useTranslation('admin');
   const { toast, show: showToast, clear: clearToast } = useAdminToast();
@@ -31,6 +114,7 @@ export const AdminStudioRevenueView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const load = async (m = month, o = ownerId) => {
     setLoading(true);
@@ -75,25 +159,7 @@ export const AdminStudioRevenueView: React.FC = () => {
     [data, maxRev],
   );
 
-  const languageBarItems = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const s of data?.studios ?? []) {
-      for (const l of s.byLanguage) {
-        const key = l.language.toUpperCase();
-        totals.set(key, (totals.get(key) ?? 0) + l.revenueVnd);
-      }
-    }
-    const entries = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
-    const maxLang = Math.max(1, ...entries.map(([, v]) => v));
-    return entries.map(([lang, rev]) => ({
-      id: lang,
-      label: lang,
-      value: rev,
-      max: maxLang,
-      countText: formatVnd(rev),
-      barClassName: 'bg-orange-400',
-    }));
-  }, [data]);
+  const selected = data?.studios.find((s) => s.workspaceId === selectedId) ?? null;
 
   const handleExport = async () => {
     setExporting(true);
@@ -138,7 +204,7 @@ export const AdminStudioRevenueView: React.FC = () => {
             type='month'
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className={`${adminFieldClass} w-auto tabular-nums`}
+            className={cn(adminFieldClass, 'w-auto tabular-nums')}
           />
         </label>
         <div className='w-64'>
@@ -187,20 +253,16 @@ export const AdminStudioRevenueView: React.FC = () => {
 
           {data && data.studios.length > 0 && (
             <div className='grid gap-6 grid-cols-1 lg:grid-cols-12'>
-              <div className='lg:col-span-7'>
-                <AdminCard title='Top Studio theo doanh thu' description='VNĐ trong tháng'>
+              <div className={selected ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                <AdminCard title='Top Studio theo doanh thu'>
                   <HBarList items={studioBarItems} />
                 </AdminCard>
               </div>
-              <div className='lg:col-span-5'>
-                <AdminCard title='Doanh thu theo ngôn ngữ'>
-                  {languageBarItems.length === 0 ? (
-                    <div className='text-sm text-admin-muted py-2'>Chưa có dữ liệu</div>
-                  ) : (
-                    <HBarList items={languageBarItems} />
-                  )}
-                </AdminCard>
-              </div>
+              {selected && (
+                <div className='lg:col-span-5'>
+                  <StudioLanguageCard studio={selected} onClose={() => setSelectedId(null)} />
+                </div>
+              )}
             </div>
           )}
 
@@ -215,7 +277,6 @@ export const AdminStudioRevenueView: React.FC = () => {
                       <th className={adminTable.th}>Studio</th>
                       <th className={adminTable.th}>Chủ Studio</th>
                       <th className={adminTable.th}>Lượt mua</th>
-                      <th className={adminTable.th}>Theo ngôn ngữ</th>
                       <th className={adminTable.th}>Doanh thu chương</th>
                     </tr>
                   </thead>
@@ -223,9 +284,29 @@ export const AdminStudioRevenueView: React.FC = () => {
                     {(data?.studios ?? []).map((r) => {
                       const pct = Math.min(100, Math.round((r.revenueVnd / maxRev) * 100));
                       return (
-                        <tr key={r.workspaceId} className={adminTable.tr}>
+                        <tr
+                          key={r.workspaceId}
+                          className={cn(
+                            adminTable.tr,
+                            'cursor-pointer',
+                            r.workspaceId === selectedId && 'bg-orange-50',
+                          )}
+                          onClick={() =>
+                            setSelectedId(r.workspaceId === selectedId ? null : r.workspaceId)
+                          }
+                          aria-selected={r.workspaceId === selectedId}
+                        >
                           <td className={`${adminTable.td} font-medium text-admin-ink-strong`}>
-                            {r.workspaceName}
+                            <button
+                              type='button'
+                              className='text-left hover:underline'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedId(r.workspaceId === selectedId ? null : r.workspaceId);
+                              }}
+                            >
+                              {r.workspaceName}
+                            </button>
                           </td>
                           <td className={adminTable.td}>
                             <div className='text-xs'>
@@ -235,15 +316,6 @@ export const AdminStudioRevenueView: React.FC = () => {
                           </td>
                           <td className={`${adminTable.td} tabular-nums`}>
                             {r.unlockCount.toLocaleString('vi-VN')}
-                          </td>
-                          <td className={adminTable.td}>
-                            <div className='flex flex-wrap gap-2 text-xs tabular-nums text-admin-muted'>
-                              {r.byLanguage.map((l) => (
-                                <span key={l.language}>
-                                  {l.language.toUpperCase()}: {formatVnd(l.revenueVnd)}
-                                </span>
-                              ))}
-                            </div>
                           </td>
                           <td className={adminTable.td}>
                             <div className='flex items-center gap-3 min-w-[180px]'>

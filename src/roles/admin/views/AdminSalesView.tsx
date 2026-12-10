@@ -18,7 +18,7 @@ import {
   AdminPageHeader,
   AdminToast,
 } from './components/AdminUi';
-import { PlanShareChart, SalesInflowChart } from './components/SalesCharts';
+import { SalesInflowCard } from './components/SalesCharts';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const DAY = 86_400_000;
@@ -321,14 +321,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 />
               )}
 
-              <div className='grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-                <SalesInflowChart
-                  series={summary?.dailySeries ?? []}
-                  from={rangeParams().from}
-                  to={rangeParams().to}
-                />
-                <PlanShareChart sales={summary?.packageSales ?? []} />
-              </div>
+              <SalesInflowCard />
 
               <AdminCard bodyClassName='p-0'>
                 <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
@@ -345,7 +338,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         setPageIndex(1);
                       }}
                       placeholder='Mã đơn hoặc email'
-                      className={`${adminFieldClass} pl-9`}
+                      className={cn(adminFieldClass, 'pl-9')}
                     />
                   </div>
                   <select
@@ -355,7 +348,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                       setDaysPreset(e.target.value);
                       setPageIndex(1);
                     }}
-                    className={`${adminFieldClass} w-auto min-w-[120px]`}
+                    className={cn(adminFieldClass, 'w-auto min-w-[120px]')}
                   >
                     <option value='7'>7 ngày</option>
                     <option value='30'>30 ngày</option>
@@ -369,7 +362,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                       setTxType(e.target.value);
                       setPageIndex(1);
                     }}
-                    className={`${adminFieldClass} w-auto min-w-[160px]`}
+                    className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
                   >
                     <option value=''>Tất cả loại</option>
                     <option value='Topup'>Nạp Ví</option>
@@ -385,7 +378,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                       setTxStatus(e.target.value);
                       setPageIndex(1);
                     }}
-                    className={`${adminFieldClass} w-auto min-w-[155px]`}
+                    className={cn(adminFieldClass, 'w-auto min-w-[155px]')}
                   >
                     <option value=''>Tất cả trạng thái</option>
                     <option value='Approved'>Đã duyệt</option>
@@ -469,7 +462,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               aria-label='Trạng thái ngoại lệ'
               value={exStatus}
               onChange={(e) => setExStatus(e.target.value)}
-              className={`${adminFieldClass} w-auto min-w-[160px]`}
+              className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
             >
               <option value='Open'>Chờ xử lý</option>
               <option value='Resolved'>Đã xử lý</option>
@@ -568,7 +561,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 type='date'
                 value={reconDate}
                 onChange={(e) => setReconDate(e.target.value)}
-                className={`${adminFieldClass} w-auto tabular-nums`}
+                className={cn(adminFieldClass, 'w-auto tabular-nums')}
               />
             </label>
           </div>
@@ -685,7 +678,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               required
               value={refundAmount}
               onChange={(e) => setRefundAmount(e.target.value)}
-              className={`${adminFieldClass} tabular-nums`}
+              className={cn(adminFieldClass, 'tabular-nums')}
             />
           </div>
           <div>

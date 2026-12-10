@@ -1931,7 +1931,8 @@
         "overloadTitle": "{name} đang quá tải",
         "overloadDesc": "{open} việc mở · ngưỡng {limit}",
         "overloadAction": "Xem để chia lại"
-      }
+      },
+      "bandLabel": "Tóm tắt nhân sự"
     },
     "revenue": {
       "title": "Doanh thu studio",
@@ -1979,7 +1980,8 @@
       "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương",
       "kpiNoPublishedSub": "Chưa có chương phát hành",
       "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
-      "paymentsLink": "Tiền mở khoá & đối soát"
+      "paymentsLink": "Tiền mở khoá & đối soát",
+      "bandLabel": "Tóm tắt doanh thu"
     },
     "settings": {
       "title": "Cài đặt studio",
