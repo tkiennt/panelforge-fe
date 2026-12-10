@@ -120,6 +120,8 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const catalogLanguageName = useContentLanguageName(uiLang);
   const languageName = (code: string) =>
     catalogLanguageName(code) ?? formatContentLanguageName(code, uiLang);
+  const formatVnd = (value: number) =>
+    new Intl.NumberFormat(uiLang, { style: 'currency', currency: 'VND' }).format(value);
 
   const readingLang = searchParams.get('lang')?.trim().toLowerCase() || readReaderLanguage();
   const requestedPage = Number(searchParams.get('page'));
@@ -530,7 +532,30 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             })}
           </p>
         )}
-        {chapter && !pages.length && (
+        {chapter && !pages.length && chapter.isUnlocked === false && (
+          <div className='pf-manga-placeholder'>
+            <Lock size={22} aria-hidden='true' />
+            <p>{t('common.modals.chapterReader.lockedTitle')}</p>
+            <p>{t('common.modals.chapterReader.lockedDesc')}</p>
+            <button
+              type='button'
+              className={primaryButton}
+              onClick={() =>
+                setUnlockTarget({
+                  chapterId: chapter.id,
+                  language: activeLang,
+                  priceVnd: chapter.priceVnd ?? 0,
+                  page: 1,
+                })
+              }
+            >
+              {t('common.modals.chapterReader.unlockBtn', {
+                price: formatVnd(chapter.priceVnd ?? 0),
+              })}
+            </button>
+          </div>
+        )}
+        {chapter && !pages.length && chapter.isUnlocked !== false && (
           <p className='pf-chapter-status'>{t('common.modals.chapterReader.noPages')}</p>
         )}
         {pages.length > 0 && chapter && (
@@ -610,10 +635,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                           }
                         >
                           {t('common.modals.chapterReader.unlockBtn', {
-                            price: new Intl.NumberFormat(uiLang, {
-                              style: 'currency',
-                              currency: 'VND',
-                            }).format(chapter.priceVnd ?? 0),
+                            price: formatVnd(chapter.priceVnd ?? 0),
                           })}
                         </button>
                       </div>

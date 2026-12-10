@@ -347,7 +347,7 @@
       "publishedChaptersCount": "{count} chương",
       "close": "Đóng",
       "noSynopsisShort": "Chưa có thông tin tóm tắt.",
-      "publishedChaptersHeading": "Chương Đã Phát Hành ({count})",
+      "publishedChaptersHeading": "Chương đã phát hành ({count})",
       "noChaptersReady": "Chưa có chương nào sẵn sàng đọc.",
       "chapterLabel": "Chương {number}:",
       "untitled": "Không tiêu đề",
