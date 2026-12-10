@@ -474,7 +474,7 @@
       "amountLabel": "Amount (VND)",
       "createOrder": "Create QR code",
       "orderTitle": "Pending top-up",
-      "orderEmpty": "Pick an amount and create a QR code to transfer.",
+      "howToTitle": "How top-ups work",
       "orderApprovedTitle": "Payment successful",
       "orderApproved": "{amount} was added to your wallet.",
       "backToChapter": "Back to chapter",
