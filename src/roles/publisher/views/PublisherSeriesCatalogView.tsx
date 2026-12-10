@@ -40,6 +40,8 @@ interface PublisherSeriesCatalogViewProps {
 type FilterTab = 'all' | 'needs_review' | 'scheduled';
 type SortOption = 'latest' | 'az';
 
+const RELEASE_PREVIEW_SIZE = 8;
+
 export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProps> = ({
   onShowToast,
 }) => {
@@ -59,7 +61,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
         workspaceId: selectedWorkspaceId,
         status: 'ChapterApproved',
         pageIndex: 1,
-        pageSize: 8,
+        pageSize: RELEASE_PREVIEW_SIZE,
       }),
     enabled: Boolean(selectedWorkspaceId),
   });
@@ -130,6 +132,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           }
           data-testid='publisher-studio-release-queue'
         >
+          <p className='pb-2 text-sm text-studio-ink-muted'>
+            {t('overviewScope.studio', { count: RELEASE_PREVIEW_SIZE })}
+          </p>
           {releaseQueue.isError ? (
             <InlineRetry
               block

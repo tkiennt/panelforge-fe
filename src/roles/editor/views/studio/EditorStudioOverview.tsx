@@ -373,106 +373,109 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           ))}
         </div>
       ) : (
-        <KpiRow data-testid='overview-kpi-row'>
-          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
-            <KpiCard
-              className={KPI_CARD_LINK_CLASS}
-              label={t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt')}
-              value={editorQueue.isError ? '—' : editorQueue.queue.length}
-              subLine={editorQueue.isError ? queueIncomplete : kindSummary}
-              visual={!editorQueue.isError && <QueueKindRing counts={editorQueue.countsByKind} />}
-              data-testid='kpi-waiting-review'
-            />
-          </Link>
-
-          {(statsLoading || editorQueue.openChangeRequests != null) && (
-            <Link
-              to={`${reviewQueueHref}?kind=Resubmitted`}
-              className={KPI_LINK_CLASS}
-              data-testid='kpi-link-open-cr'
-            >
+        <section className='space-y-2' aria-label={t('overviewScope.editorStudio')} data-testid='overview-kpi-scope'>
+          <p className='text-sm font-medium text-studio-ink-muted'>{t('overviewScope.editorStudio')}</p>
+          <KpiRow data-testid='overview-kpi-row'>
+            <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
               <KpiCard
                 className={KPI_CARD_LINK_CLASS}
-                label={t('editorOverview.kpi.openChangeRequests', 'Yêu cầu sửa đang mở')}
-                value={editorQueue.openChangeRequests ?? '…'}
-                subLine={
-                  editorQueue.resubmittedCount
-                    ? t(
-                        'editorOverview.kpi.resubmittedNote',
-                        { count: editorQueue.resubmittedCount },
-                        '{count} đã nộp lại',
-                      )
-                    : t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
-                }
-                subLineTone={editorQueue.resubmittedCount ? 'warn' : 'muted'}
-                data-testid='kpi-open-cr'
+                label={t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt')}
+                value={editorQueue.isError ? '—' : editorQueue.queue.length}
+                subLine={editorQueue.isError ? queueIncomplete : kindSummary}
+                visual={!editorQueue.isError && <QueueKindRing counts={editorQueue.countsByKind} />}
+                data-testid='kpi-waiting-review'
               />
             </Link>
-          )}
 
-          {disputed != null && (
-            <KpiCard
-              label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
-              value={
-                <span className={cn(disputed > 0 && 'text-rose-700 dark:text-rose-300')}>
-                  {disputed}
-                </span>
-              }
-              subLine={
-                disputed > 0
-                  ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
-                  : t('editorOverview.kpi.none', 'Không có')
-              }
-              subLineTone={disputed > 0 ? 'bad' : 'muted'}
-              data-testid='kpi-disputed'
-            />
-          )}
+            {(statsLoading || editorQueue.openChangeRequests != null) && (
+              <Link
+                to={`${reviewQueueHref}?kind=Resubmitted`}
+                className={KPI_LINK_CLASS}
+                data-testid='kpi-link-open-cr'
+              >
+                <KpiCard
+                  className={KPI_CARD_LINK_CLASS}
+                  label={t('editorOverview.kpi.openChangeRequests', 'Yêu cầu sửa đang mở')}
+                  value={editorQueue.openChangeRequests ?? '…'}
+                  subLine={
+                    editorQueue.resubmittedCount
+                      ? t(
+                          'editorOverview.kpi.resubmittedNote',
+                          { count: editorQueue.resubmittedCount },
+                          '{count} đã nộp lại',
+                        )
+                      : t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
+                  }
+                  subLineTone={editorQueue.resubmittedCount ? 'warn' : 'muted'}
+                  data-testid='kpi-open-cr'
+                />
+              </Link>
+            )}
 
-          {(statsLoading || avgHours != null) && (
-            <KpiCard
-              label={t('editorOverview.kpi.avgReviewHours', 'Thời gian duyệt TB')}
-              value={
-                avgHours == null
-                  ? '…'
-                  : t('editorOverview.kpi.hours', {
-                      value: new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(
-                        avgHours,
-                      ),
-                    })
-              }
-              visual={
-                processedSpark.some((d) => d.value > 0) ? (
-                  <MiniBars
-                    label={t(
-                      'editorOverview.decisionsByDayNote',
-                      '7 ngày · trong các series bạn duyệt',
-                    )}
-                    data={processedSpark}
-                    tone='ok'
-                    highlightLast
-                  />
-                ) : undefined
-              }
-              subLine={
-                avgHours == null || prevHours == null
-                  ? t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
-                  : avgHours < prevHours
-                    ? t('editorOverview.kpi.fasterThanLastWeek', 'Nhanh hơn tuần trước')
-                    : avgHours > prevHours
-                      ? t('editorOverview.kpi.slowerThanLastWeek', 'Chậm hơn tuần trước')
-                      : t('editorOverview.kpi.sameAsLastWeek', 'Bằng tuần trước')
-              }
-              subLineTone={
-                avgHours == null || prevHours == null || avgHours === prevHours
-                  ? 'muted'
-                  : avgHours < prevHours
-                    ? 'ok'
-                    : 'bad'
-              }
-              data-testid='kpi-avg-hours'
-            />
-          )}
-        </KpiRow>
+            {disputed != null && (
+              <KpiCard
+                label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
+                value={
+                  <span className={cn(disputed > 0 && 'text-rose-700 dark:text-rose-300')}>
+                    {disputed}
+                  </span>
+                }
+                subLine={
+                  disputed > 0
+                    ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
+                    : t('editorOverview.kpi.none', 'Không có')
+                }
+                subLineTone={disputed > 0 ? 'bad' : 'muted'}
+                data-testid='kpi-disputed'
+              />
+            )}
+
+            {(statsLoading || avgHours != null) && (
+              <KpiCard
+                label={t('editorOverview.kpi.avgReviewHours', 'Thời gian duyệt TB')}
+                value={
+                  avgHours == null
+                    ? '…'
+                    : t('editorOverview.kpi.hours', {
+                        value: new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(
+                          avgHours,
+                        ),
+                      })
+                }
+                visual={
+                  processedSpark.some((d) => d.value > 0) ? (
+                    <MiniBars
+                      label={t(
+                        'editorOverview.decisionsByDayNote',
+                        '7 ngày · trong các series bạn duyệt',
+                      )}
+                      data={processedSpark}
+                      tone='ok'
+                      highlightLast
+                    />
+                  ) : undefined
+                }
+                subLine={
+                  avgHours == null || prevHours == null
+                    ? t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
+                    : avgHours < prevHours
+                      ? t('editorOverview.kpi.fasterThanLastWeek', 'Nhanh hơn tuần trước')
+                      : avgHours > prevHours
+                        ? t('editorOverview.kpi.slowerThanLastWeek', 'Chậm hơn tuần trước')
+                        : t('editorOverview.kpi.sameAsLastWeek', 'Bằng tuần trước')
+                }
+                subLineTone={
+                  avgHours == null || prevHours == null || avgHours === prevHours
+                    ? 'muted'
+                    : avgHours < prevHours
+                      ? 'ok'
+                      : 'bad'
+                }
+                data-testid='kpi-avg-hours'
+              />
+            )}
+          </KpiRow>
+        </section>
       )}
 
       {hasStatsError && (

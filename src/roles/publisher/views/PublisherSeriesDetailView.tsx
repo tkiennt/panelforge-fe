@@ -48,7 +48,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Modal, SegTabs, Spinner, Tabs } from '@/shared/ui';
+import { Badge, Button, ButtonLink, Modal, PageHeader, Panel, SegTabs, Spinner, Tabs } from '@/shared/ui';
 
 interface PublisherSeriesDetailViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -57,6 +57,8 @@ interface PublisherSeriesDetailViewProps {
 }
 
 type ChapterTab = 'all' | 'approved' | 'published';
+
+const RELEASE_PREVIEW_SIZE = 4;
 
 export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps> = ({
   onShowToast,
@@ -193,13 +195,13 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
     return handedOffChapters;
   }, [handedOffChapters, activeTab]);
 
-  const approvedCount = useMemo(() => {
-    return (
-      handedOffChapters.filter(
-        (c) => c.status === 'ChapterApproved' || (c.status as any) === 'Approved',
-      ).length || 0
-    );
-  }, [handedOffChapters]);
+  const pendingReleaseChapters = useMemo(
+    () => handedOffChapters.filter(
+      (chapter) => chapter.status === 'ChapterApproved' || chapter.status === 'Approved',
+    ),
+    [handedOffChapters],
+  );
+  const approvedCount = pendingReleaseChapters.length;
 
   const publishedCount = useMemo(() => {
     return (
@@ -260,10 +262,43 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         </div>
       </div>
 
+      <PageHeader title={detail.title} description={detail.workspaceName} />
+
+      <Panel
+        title={t('detail.releaseQueueTitle')}
+        count={approvedCount}
+        emphasis={approvedCount > 0 ? 'attention' : 'default'}
+        data-testid='publisher-series-release-queue'
+      >
+        <p className='pb-2 text-sm text-studio-ink-muted'>
+          {t('overviewScope.series', { count: RELEASE_PREVIEW_SIZE })}
+        </p>
+        {approvedCount > 0 ? (
+          <ul className='divide-y divide-studio-line-soft'>
+            {pendingReleaseChapters.slice(0, RELEASE_PREVIEW_SIZE).map((chapter) => (
+              <li key={chapter.id} className='flex flex-wrap items-center justify-between gap-2 py-2.5'>
+                <span className='min-w-0 break-words text-sm font-medium text-studio-ink'>
+                  {t('detail.releaseQueueChapter', { number: chapter.chapterNumber, title: chapter.title })}
+                </span>
+                <ButtonLink
+                  to={publisherPaths.chapter(workspaceId, seriesId, chapter.id) + '?section=editions'}
+                  size='sm'
+                  variant='primary'
+                >
+                  {t('catalog.openEditionPricing')}
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className='text-sm text-studio-ink-muted'>{t('desk.emptyApprovedTitle')}</p>
+        )}
+      </Panel>
+
       {/* 1. Phần Trên: Hồ Sơ Bộ Truyện & Công Cụ Publisher (2-column layout) */}
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-5 sm:p-7 shadow-2xs flex flex-col lg:flex-row gap-6 lg:gap-8'>
         {/* Cột Trái: Ảnh Bìa Lớn (3:4) */}
-        <div className='w-full sm:w-[200px] md:w-[220px] lg:w-[240px] shrink-0 mx-auto sm:mx-0'>
+        <div className='w-24 sm:w-36 lg:w-48 shrink-0'>
           <div className='relative aspect-[3/4] rounded-2xl overflow-hidden bg-studio-hover border border-studio-line-soft/90 shadow-md flex items-center justify-center'>
             {coverSrc ? (
               <AuthenticatedImage
@@ -322,20 +357,17 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               </div>
             </div>
 
-            {/* Tiêu đề Bộ truyện Lớn */}
-            <h1 className='text-2xl sm:text-3xl font-serif font-bold text-studio-ink tracking-tight leading-snug'>
-              {detail.title}
-            </h1>
-
             {/* Hàng nút công cụ dành cho Publisher + Thông tin đa ngôn ngữ */}
             <div className='flex items-center gap-2.5 flex-wrap pt-1'>
               <span className='px-3 py-1.5 rounded-xl bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-semibold'>
                 {lang === 'en' ? 'Source language' : 'Ngôn ngữ gốc'}:{' '}
                 <strong>{formatContentLanguageName(originalLanguage, lang)}</strong>
               </span>
-              <span className='px-3 py-1.5 rounded-xl bg-studio-hover text-studio-ink-muted border border-studio-line-soft text-xs font-semibold'>
-                {handedOffChapters.length} {lang === 'en' ? 'source chapters' : 'chương gốc'} ·{' '}
-                {releaseLanguages.length} {lang === 'en' ? 'language editions' : 'ấn bản ngôn ngữ'}
+              <span className='text-sm text-studio-ink-muted' data-testid='overview-kpi-scope'>
+                {t('overviewScope.seriesTotals', {
+                  chapters: handedOffChapters.length,
+                  languages: releaseLanguages.length,
+                })}
               </span>
               <Button
                 size='sm'

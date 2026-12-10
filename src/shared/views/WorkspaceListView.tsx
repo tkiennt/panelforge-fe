@@ -1051,13 +1051,11 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     );
   };
 
-  const hasTaskAside = todayTasks.length > 0 || todayError;
+  const hasPriorityTasks = todayTasks.length > 0 || todayError;
   const studioGridClass =
     viewMode === 'list'
       ? 'flex flex-col gap-2.5'
-      : hasTaskAside
-        ? 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start'
-        : 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
+      : 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
   const renderStudioItem = (ws: WorkspaceDto) =>
     viewMode === 'list' ? renderStudioRow(ws) : renderStudioCard(ws);
 
@@ -1231,17 +1229,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               <PageHeader
                 icon={<Building2 className='w-5 h-5' aria-hidden='true' />}
                 eyebrow={t('workspace.shelf.hubBadge')}
-                title={
-                  <span className='inline-flex flex-wrap items-center gap-2.5'>
-                    <span>{t('workspace.shelf.title')}</span>
-                    <span
-                      id='dir-total-badge'
-                      className='text-xs font-sans font-semibold text-studio-ink-muted tabular-nums'
-                    >
-                      {t('workspace.shelf.count', { count: workspaces.length })}
-                    </span>
-                  </span>
-                }
+                title={t('workspace.shelf.title')}
                 description={
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
                     {summary && (
@@ -1316,8 +1304,22 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 }
               />
 
-              {/* Banner studio gần nhất (thay dải "Truy cập gần đây") */}
-              {heroWorkspace && studioHero(heroWorkspace, heroWorkspace === recent)}
+              {hasPriorityTasks && (
+                <div data-testid='workspace-priority'>
+                  <TodayTasks
+                    tasks={todayTasks.slice(0, 6)}
+                    total={todayTasks.length}
+                    error={todayError}
+                    now={now}
+                    t={t}
+                    onOpen={onSelectWorkspace}
+                    onOpenTask={({ workspace, assignment }) => {
+                      if (assignment.href) navigate(assignment.href);
+                      else onSelectWorkspace(workspace);
+                    }}
+                  />
+                </div>
+              )}
 
               {/* Pending Studio Invitations Banner */}
               {invitations.length > 0 && (
@@ -1333,13 +1335,19 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 />
               )}
 
-              {/* Lưới studio bên trái, "Việc của bạn" thành cột bên phải (như cột Xếp hạng của Reader) */}
-              <div
-                className={
-                  hasTaskAside ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start' : ''
-                }
-              >
+              {/* Banner studio gần nhất (thay dải "Truy cập gần đây") */}
+              {heroWorkspace && studioHero(heroWorkspace, heroWorkspace === recent)}
+
+              <div>
                 <div className='flex min-w-0 flex-col gap-6'>
+                  <span
+                    id='dir-total-badge'
+                    className='text-sm font-medium text-studio-ink-muted tabular-nums'
+                    data-testid='workspace-directory-scope'
+                  >
+                    {t('workspace.overviewScope.studioMembership', { count: workspaces.length })}
+                  </span>
+
                   {/* TOOLBAR (kiểu thanh tab của Reader): lọc vai trò hoặc tiêu đề + ô tìm kiếm dạng pill */}
                   <div className='sticky top-16 z-20 -mx-1 -mt-2 flex flex-col gap-2.5 border-b border-studio-line-soft/70 bg-studio-paper-warm px-1 py-2.5 xl:flex-row xl:items-center xl:justify-between'>
                     {showFilter ? (
@@ -1519,23 +1527,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   {renderGroups()}
                 </div>
 
-                {hasTaskAside && (
-                  <div className='order-first lg:order-last lg:sticky lg:top-20'>
-                    <TodayTasks
-                      compact
-                      tasks={todayTasks.slice(0, 6)}
-                      total={todayTasks.length}
-                      error={todayError}
-                      now={now}
-                      t={t}
-                      onOpen={onSelectWorkspace}
-                      onOpenTask={({ workspace, assignment }) => {
-                        if (assignment.href) navigate(assignment.href);
-                        else onSelectWorkspace(workspace);
-                      }}
-                    />
-                  </div>
-                )}
               </div>
             </>
           )}

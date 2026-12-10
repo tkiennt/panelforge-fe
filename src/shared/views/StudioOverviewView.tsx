@@ -852,17 +852,6 @@ export const StudioOverviewView: React.FC = () => {
           onPickSystemCover={(img) => void handlePickSystemCover(img)}
         />
 
-        {activeTab === 'series' && activeWorkspace && (
-          <StudioGovernanceBar
-            activeWorkspace={activeWorkspace}
-            workspaceUsage={workspaceUsage}
-            isResourcesExpanded={isResourcesExpanded}
-            onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
-            onOpenAuditModal={() => setAuditModalOpen(true)}
-            onRequestQuotaIncrease={isProducer ? () => setQuotaRequestOpen(true) : undefined}
-          />
-        )}
-
         {activeWorkspace && isProducer && (
           <QuotaIncreaseRequestModal
             isOpen={quotaRequestOpen}
@@ -916,6 +905,16 @@ export const StudioOverviewView: React.FC = () => {
                     onDeleteSeries={handleDeleteSeries}
                     onOpenSeries={handleOpenSeries}
                   />
+                  {activeWorkspace && (
+                    <StudioGovernanceBar
+                      activeWorkspace={activeWorkspace}
+                      workspaceUsage={workspaceUsage}
+                      isResourcesExpanded={isResourcesExpanded}
+                      onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
+                      onOpenAuditModal={() => setAuditModalOpen(true)}
+                      onRequestQuotaIncrease={isProducer ? () => setQuotaRequestOpen(true) : undefined}
+                    />
+                  )}
                 </div>
               )}
             </div>

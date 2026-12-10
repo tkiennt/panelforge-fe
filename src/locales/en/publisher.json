@@ -1,4 +1,10 @@
 {
+  "overviewScope": {
+    "desk": "Source chapters in the loaded results, up to {count} results, with the current filters applied.",
+    "studio": "Source chapters awaiting release in this studio. Up to {count} chapters are shown.",
+    "series": "Source chapters in this series handed off for release. Up to {count} chapters are shown.",
+    "seriesTotals": "This series · {chapters} handed-off chapters · {languages} release languages shown"
+  },
   "gate": {
     "title": "Publishing Gate",
     "subtitle": "Check the chapter before release",
@@ -15,6 +21,8 @@
     "scheduled": "Scheduled"
   },
   "desk": {
+    "filters": "Filters",
+    "activeFilters": "Filters applied",
     "scheduleTitle": "Release schedule",
     "scheduleSubtitle": "Chapters of {studio} that are published or scheduled for release.",
     "thisStudio": "this studio",
@@ -66,6 +74,8 @@
     "publishSchedule": "Publish / Schedule"
   },
   "detail": {
+    "releaseQueueTitle": "Chapters awaiting release",
+    "releaseQueueChapter": "Chapter {number} · {title}",
     "backToSeries": "Series Catalog",
     "viewBible": "View Series Bible",
     "producer": "Producer",

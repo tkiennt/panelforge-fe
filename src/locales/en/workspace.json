@@ -1,4 +1,13 @@
 {
+  "overviewScope": {
+    "studioMembership": "{count} studios you belong to",
+    "producerStudio": "This studio · series and studio resources",
+    "producerSeries": "This series · tasks, chapters and progress",
+    "editorStudio": "This studio · your queue and review metrics for your assigned series",
+    "editorSeries": "This series · your queue and series review metrics",
+    "myWorkStudio": "Your assignments in this studio, with the current filters applied.",
+    "myWorkAccount": "Your assignments across your studios, with the current filters applied."
+  },
   "title": "Studio workspaces",
   "subtitle": "Select a Studio Workspace to start collaborating or create a new one",
   "catalog": "Creative spaces",

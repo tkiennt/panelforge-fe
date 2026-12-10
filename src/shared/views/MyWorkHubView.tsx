@@ -278,6 +278,13 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             data-testid='my-work-list'
             aria-busy={loading || undefined}
           >
+            <p className='pb-2 text-sm text-studio-ink-muted' data-testid='my-work-scope'>
+              {t(
+                studioFilter
+                  ? 'workspace.overviewScope.myWorkStudio'
+                  : 'workspace.overviewScope.myWorkAccount',
+              )}
+            </p>
             {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
               <BlockError
                 testId='edition-tasks-error'

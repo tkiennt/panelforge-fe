@@ -1,4 +1,10 @@
 {
+  "overviewScope": {
+    "desk": "Số chương nguồn trong kết quả đã tải, tối đa {count} kết quả, theo bộ lọc đang chọn.",
+    "studio": "Chương nguồn chờ phát hành trong Studio này. Danh sách hiển thị tối đa {count} chương.",
+    "series": "Chương nguồn thuộc bộ truyện này đã bàn giao và chờ phát hành. Hiển thị tối đa {count} chương.",
+    "seriesTotals": "Bộ truyện này · {chapters} chương đã bàn giao · {languages} ngôn ngữ phát hành hiển thị"
+  },
   "gate": {
     "title": "Cổng kiểm định xuất bản (Publishing Gate)",
     "subtitle": "Kiểm tra chương trước khi phát hành",
@@ -15,6 +21,8 @@
     "scheduled": "Đã lên lịch"
   },
   "desk": {
+    "filters": "Bộ lọc",
+    "activeFilters": "Bộ lọc đang áp dụng",
     "scheduleTitle": "Lịch phát hành",
     "scheduleSubtitle": "Chương của {studio} đã xuất bản hoặc đã lên lịch phát hành.",
     "thisStudio": "studio này",
@@ -66,6 +74,8 @@
     "publishSchedule": "Xuất bản / lên lịch"
   },
   "detail": {
+    "releaseQueueTitle": "Chương chờ phát hành",
+    "releaseQueueChapter": "Chương {number} · {title}",
     "backToSeries": "Danh sách bộ truyện",
     "viewBible": "Xem Series Bible",
     "producer": "Producer",

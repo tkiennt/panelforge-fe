@@ -1,4 +1,13 @@
 {
+  "overviewScope": {
+    "studioMembership": "{count} Studio bạn tham gia",
+    "producerStudio": "Toàn Studio này · các bộ truyện và tài nguyên Studio",
+    "producerSeries": "Bộ truyện này · công việc, các chương và tiến độ",
+    "editorStudio": "Trong Studio này · hàng chờ của bạn và số liệu duyệt của các bộ truyện phụ trách",
+    "editorSeries": "Bộ truyện này · hàng chờ của bạn và số liệu duyệt của bộ truyện",
+    "myWorkStudio": "Việc được giao cho bạn trong Studio này, theo bộ lọc đang chọn.",
+    "myWorkAccount": "Việc được giao cho bạn trên các Studio tham gia, theo bộ lọc đang chọn."
+  },
   "title": "Studio",
   "subtitle": "Chọn Studio Workspace để bắt đầu làm việc hoặc tạo Studio mới",
   "catalog": "Không gian sáng tạo",
