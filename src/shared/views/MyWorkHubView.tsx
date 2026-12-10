@@ -21,7 +21,7 @@ import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
-import { MY_DUE_GROUPS, MyDueSummary } from '@/shared/features/my-todos/MyDueSummary';
+import { MY_DUE_GROUPS, MyDueSummary, localDayKey } from '@/shared/features/my-todos/MyDueSummary';
 import { MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
@@ -55,12 +55,15 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const studioFilter = workspaceId ?? searchParams.get('studio') ?? '';
   const roleFilter = searchParams.get('role') ?? '';
   const workKind = searchParams.get('kind') ?? 'all';
-  const stateParam = searchParams.get('state') ?? LEGACY_BUCKET[searchParams.get('bucket') ?? ''] ?? null;
+  const stateParam =
+    searchParams.get('state') ?? LEGACY_BUCKET[searchParams.get('bucket') ?? ''] ?? null;
   const stateFilter = isState(stateParam) ? stateParam : null;
   const dueParam = searchParams.get('due');
   const dueFilter = MY_DUE_GROUPS.includes(dueParam as MyTodoDueGroup)
     ? (dueParam as MyTodoDueGroup)
     : null;
+  const dayParam = searchParams.get('day');
+  const dayFilter = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : null;
   const [panelNumberById, setPanelNumberById] = useState<Record<string, number>>({});
 
   const setParam = (key: string, value: string | null) =>
@@ -73,11 +76,24 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       },
       { replace: true },
     );
+  const setFilters = (values: Record<string, string | null>) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(values)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      },
+      { replace: true },
+    );
 
   const { todos: allTodos, workQuery, editionQuery, isLoading: loading, isError } = useMyTodos();
   const seriesQuery = useQuery({
     queryKey: ['me', 'series', workspaceId ?? null],
-    queryFn: () => workspaceId ? seriesService.getMySeries(workspaceId) : seriesService.getMySeries(),
+    queryFn: () =>
+      workspaceId ? seriesService.getMySeries(workspaceId) : seriesService.getMySeries(),
     staleTime: 60 * 1000,
   });
   const artistSeriesById = new Map(
@@ -93,14 +109,21 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const bibleQueries = useQueries({
     queries: artistSeries.map((series) => ({
       queryKey: ['bible-design-queue', series.seriesId, 'assigned'],
-      queryFn: () => bibleService.getBibleDesignQueue(series.seriesId, { includeCompleted: true, assignedToMe: true }),
+      queryFn: () =>
+        bibleService.getBibleDesignQueue(series.seriesId, {
+          includeCompleted: true,
+          assignedToMe: true,
+        }),
       enabled: isBibleTab,
       refetchInterval: 30_000,
     })),
   });
   const bibleAssignments = artistSeries.flatMap((series, index) =>
     (bibleQueries[index]?.data ?? []).map((item) => ({
-      item, workspaceId: series.workspaceId, seriesId: series.seriesId, seriesTitle: series.title,
+      item,
+      workspaceId: series.workspaceId,
+      seriesId: series.seriesId,
+      seriesTitle: series.title,
     })),
   );
   const refetchBible = () => {
@@ -108,13 +131,20 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   };
 
   const scoped = useMemo(
-    () => filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter })
-      .filter((todo) => workKind !== 'chapter' || todo.kind !== 'bible'),
+    () =>
+      filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter }).filter(
+        (todo) => workKind !== 'chapter' || todo.kind !== 'bible',
+      ),
     [allTodos, studioFilter, roleFilter, workKind],
   );
   const dueScoped = useMemo(
-    () => (dueFilter ? scoped.filter((todo) => todo.dueGroup === dueFilter) : scoped),
-    [scoped, dueFilter],
+    () =>
+      scoped.filter(
+        (todo) =>
+          (!dueFilter || todo.dueGroup === dueFilter) &&
+          (!dayFilter || (todo.dueDate != null && localDayKey(todo.dueDate) === dayFilter)),
+      ),
+    [scoped, dueFilter, dayFilter],
   );
   const shown = useMemo(
     () => (stateFilter ? dueScoped.filter((todo) => todoState(todo) === stateFilter) : dueScoped),
@@ -131,7 +161,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   );
   // Tổng quan xuyên studio: mỗi việc ghi rõ studio nguồn, trừ khi đang lọc một studio.
   const showStudio = accountLevel && !studioFilter;
-  const selectedStudioName = studioSummaries.find((s) => s.workspaceId === studioFilter)?.workspaceName;
+  const selectedStudioName = studioSummaries.find(
+    (s) => s.workspaceId === studioFilter,
+  )?.workspaceName;
 
   // TASK-381.4: số Panel bị gắn cờ cần sửa trên từng dòng việc
   useEffect(() => {
@@ -180,7 +212,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
   const hasAside = accountLevel || scoped.length > 0;
   const stateCounts = countTodoStates(dueScoped);
-  const focusKey = stateFilter || dueFilter ? null : pickFocusTodo(shown)?.key ?? null;
+  const focusKey = stateFilter || dueFilter ? null : (pickFocusTodo(shown)?.key ?? null);
   const selectClass =
     'h-8 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
@@ -234,7 +266,11 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       }
       main={
         isBibleTab ? (
-          <Panel icon={ClipboardList} title={t('bible.productionBoard.bibleTab')} count={bibleAssignments.length}>
+          <Panel
+            icon={ClipboardList}
+            title={t('bible.productionBoard.bibleTab')}
+            count={bibleAssignments.length}
+          >
             {bibleQueries.some((query) => query.isError) && (
               <BlockError
                 testId='my-bible-work-error'
@@ -248,83 +284,85 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               <BibleArtistAssignments assignments={bibleAssignments} onChanged={refetchBible} />
             )}
           </Panel>
-        ) : <>
-          {viewMode === 'list' && !loading && !isError && scoped.length > 0 && (
-            <MyTodoStateBand
-              counts={stateCounts}
-              selected={stateFilter}
-              onChange={(state) =>
-                setSearchParams(
-                  (prev) => {
-                    const next = new URLSearchParams(prev);
-                    next.delete('bucket');
-                    if (state) next.set('state', state);
-                    else next.delete('state');
-                    return next;
-                  },
-                  { replace: true },
-                )
-              }
-            />
-          )}
-          <Panel
-            icon={ClipboardList}
-            title={t('workspace.myWorkHub.todoTitle')}
-            count={loading || isError ? undefined : shown.length}
-            emphasis={shown.length > 0 ? 'attention' : 'default'}
-            actions={
-              <SegTabs
-                aria-label={t('workspace.myTodos.view.label')}
-                value={viewMode}
-                onChange={(id) => setParam('view', id === 'board' ? 'board' : null)}
-                items={[
-                  { id: 'list', label: t('workspace.myTodos.view.list') },
-                  { id: 'board', label: t('workspace.myTodos.view.board') },
-                ]}
-                data-testid='my-work-view'
-              />
-            }
-            data-testid='my-work-list'
-            aria-busy={loading || undefined}
-          >
-            {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
-              <BlockError
-                testId='edition-tasks-error'
-                message={editionQuery.error?.message || t('workspace.myWorkHub.editionLoadError')}
-                onRetry={() => void editionQuery.refetch()}
-              />
-            )}
-            {workQuery.isError && (
-              <BlockError
-                message={workQuery.error?.message || t('workspace.myWorkHub.loadError')}
-                onRetry={() => void workQuery.refetch()}
-                testId='my-work-load-error'
-              />
-            )}
-            {loading ? (
-              <p className='text-xs text-studio-ink-subtle' role='status'>
-                {t('workspace.myWorkHub.loading')}
-              </p>
-            ) : viewMode === 'board' && (shown.length > 0 || !isError) ? (
-              <MyWorkBoard todos={shown} showStudio={showStudio} />
-            ) : shown.length > 0 || !isError ? (
-              <MyTodoList
-                todos={shown}
-                compactEmpty
-                showStudio={showStudio}
-                showRole={roles.length > 1}
-                groupByChapter
-                renderExtra={flaggedBadge}
-                focusKey={focusKey}
-                emptyTitle={
-                  stateFilter || dueFilter
-                    ? t('workspace.myWorkHub.emptyFiltered')
-                    : t('workspace.myWorkHub.empty')
+        ) : (
+          <>
+            {viewMode === 'list' && !loading && !isError && scoped.length > 0 && (
+              <MyTodoStateBand
+                counts={stateCounts}
+                selected={stateFilter}
+                onChange={(state) =>
+                  setSearchParams(
+                    (prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.delete('bucket');
+                      if (state) next.set('state', state);
+                      else next.delete('state');
+                      return next;
+                    },
+                    { replace: true },
+                  )
                 }
               />
-            ) : null}
-          </Panel>
-        </>
+            )}
+            <Panel
+              icon={ClipboardList}
+              title={t('workspace.myWorkHub.todoTitle')}
+              count={loading || isError ? undefined : shown.length}
+              emphasis={shown.length > 0 ? 'attention' : 'default'}
+              actions={
+                <SegTabs
+                  aria-label={t('workspace.myTodos.view.label')}
+                  value={viewMode}
+                  onChange={(id) => setParam('view', id === 'board' ? 'board' : null)}
+                  items={[
+                    { id: 'list', label: t('workspace.myTodos.view.list') },
+                    { id: 'board', label: t('workspace.myTodos.view.board') },
+                  ]}
+                  data-testid='my-work-view'
+                />
+              }
+              data-testid='my-work-list'
+              aria-busy={loading || undefined}
+            >
+              {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
+                <BlockError
+                  testId='edition-tasks-error'
+                  message={editionQuery.error?.message || t('workspace.myWorkHub.editionLoadError')}
+                  onRetry={() => void editionQuery.refetch()}
+                />
+              )}
+              {workQuery.isError && (
+                <BlockError
+                  message={workQuery.error?.message || t('workspace.myWorkHub.loadError')}
+                  onRetry={() => void workQuery.refetch()}
+                  testId='my-work-load-error'
+                />
+              )}
+              {loading ? (
+                <p className='text-xs text-studio-ink-subtle' role='status'>
+                  {t('workspace.myWorkHub.loading')}
+                </p>
+              ) : viewMode === 'board' && (shown.length > 0 || !isError) ? (
+                <MyWorkBoard todos={shown} showStudio={showStudio} />
+              ) : shown.length > 0 || !isError ? (
+                <MyTodoList
+                  todos={shown}
+                  compactEmpty
+                  showStudio={showStudio}
+                  showRole={roles.length > 1}
+                  groupByChapter
+                  renderExtra={flaggedBadge}
+                  focusKey={focusKey}
+                  emptyTitle={
+                    stateFilter || dueFilter
+                      ? t('workspace.myWorkHub.emptyFiltered')
+                      : t('workspace.myWorkHub.empty')
+                  }
+                />
+              ) : null}
+            </Panel>
+          </>
+        )
       }
       aside={
         hasAside && !isBibleTab ? (
@@ -346,7 +384,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               <MyDueSummary
                 todos={scoped}
                 selected={dueFilter}
-                onChange={(group) => setParam('due', group)}
+                onChange={(group) => setFilters({ due: group, day: null })}
+                selectedDay={dayFilter}
+                onSelectDay={(day) => setFilters({ day, due: null })}
               />
             )}
           </div>

@@ -171,6 +171,25 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
   });
 
+  it('filters the list by a day picked on the deadline calendar', async () => {
+    const tasks = structuredClone(studios);
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    tasks[1].lots[0].dueDate = today.toISOString();
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(tasks);
+    renderHub();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const key = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    const day = screen.getByTestId(`my-due-day-${key}`);
+    expect(day).toHaveTextContent('1');
+    fireEvent.click(day);
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
+    fireEvent.click(day);
+    expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
+  });
+
   it('CUX-08: status tabs split every task once and filter the list; the first task is flagged', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     renderHub();

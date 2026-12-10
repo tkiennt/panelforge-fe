@@ -156,7 +156,13 @@
     "filterWork": "Lọc theo việc",
     "viewGrid": "Dạng lưới",
     "viewList": "Dạng danh sách",
-    "viewMode": "Chế độ hiển thị"
+    "viewMode": "Chế độ hiển thị",
+    "myWork": {
+      "none": "Chưa có việc của bạn",
+      "count": "{count} việc của bạn",
+      "overdue": "{count} quá hạn",
+      "nextDue": "Hạn gần nhất {date}"
+    }
   },
   "hub": "Studio của bạn",
   "loading": "Đang tải danh sách Workspace...",
@@ -1314,7 +1320,12 @@
     "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
     "byStudio": "Theo studio",
     "dueTitle": "Hạn",
-    "enterStudioNamed": "Vào studio {name}"
+    "enterStudioNamed": "Vào studio {name}",
+    "calendar": {
+      "prev": "Tháng trước",
+      "next": "Tháng sau",
+      "dayCount": "{count} việc đến hạn"
+    }
   },
   "contributorSeries": {
     "turn": {
