@@ -2,7 +2,7 @@ import React from 'react';
 import { Check, Mail, X } from 'lucide-react';
 import type { WorkspaceDto, WorkspaceSeriesPreviewDto } from '@/types';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Card, CardBody, CardHeader, CountChip } from '@/shared/ui';
+import { Alert, AvatarInitials, Badge, Button, Panel } from '@/shared/ui';
 
 type T = (key: string, paramsOrDefault?: Record<string, string | number> | string) => string;
 
@@ -15,7 +15,10 @@ export interface PendingInvitation {
   invitedAt: string;
 }
 
-/** Lời mời tham gia studio đang chờ (GET /Workspaces/pending-invitations). */
+/**
+ * Lời mời tham gia studio đang chờ (GET /Workspaces/pending-invitations).
+ * Hàng theo Lucian UX/UI #285 (Team invites through to acceptance): ảnh đại diện, tên, nhãn chờ, nút trả lời.
+ */
 export const PendingInvitations: React.FC<{
   invitations: PendingInvitation[];
   busyId: string | null;
@@ -26,78 +29,80 @@ export const PendingInvitations: React.FC<{
   onAccept: (inv: PendingInvitation) => void;
   onReject: (inv: PendingInvitation) => void;
 }> = ({ invitations, busyId, error, t, roleLabel, timeAgo, onAccept, onReject }) => (
-  <Card as='section' featured aria-labelledby='ws-invitations-title' data-testid='ws-invitations'>
-    <CardHeader
-      icon={<Mail className='w-4 h-4' aria-hidden='true' />}
-      title={
-        <div className='flex items-center gap-2'>
-          <h2 id='ws-invitations-title' className='text-sm font-bold text-studio-ink'>
-            {t('workspace.shelf.invitations.title')}
-          </h2>
-          <CountChip className='font-mono tabular-nums'>
-            {invitations.length}
-          </CountChip>
-        </div>
-      }
-      subtitle={t('workspace.shelf.invitations.subtitle')}
-    />
-    <CardBody className='pt-2'>
-      {error && (
-        <Alert tone='danger' className='text-sm mb-3'>
-          {error}
-        </Alert>
-      )}
-      <ul className='divide-y divide-studio-line-soft' role='list'>
+  <Panel
+    as='section'
+    aria-label={t('workspace.shelf.invitations.title')}
+    title={t('workspace.shelf.invitations.title')}
+    icon={Mail}
+    count={invitations.length}
+    emphasis={invitations.length > 0 ? 'attention' : 'default'}
+    data-testid='ws-invitations'
+  >
+    {error && (
+      <Alert tone='danger' className='mb-3 text-sm'>
+        {error}
+      </Alert>
+    )}
+    {invitations.length === 0 ? (
+      <p
+        className='text-xs leading-relaxed text-studio-ink-subtle'
+        data-testid='ws-invitations-empty'
+      >
+        {t('workspace.shelf.invitations.empty')}
+      </p>
+    ) : (
+      <ul className='-mx-1 divide-y divide-studio-line-soft' role='list'>
         {invitations.map((inv) => {
           const busy = busyId === inv.workspaceId;
           return (
-            <li
-              key={inv.workspaceId}
-              className='py-3 flex flex-wrap items-center justify-between gap-3'
-            >
-              <div className='min-w-0'>
-                <p className='text-base font-serif font-bold text-studio-ink truncate'>
-                  {inv.workspaceName}
-                </p>
-                <p className='text-sm text-studio-ink-muted'>
-                  {t('workspace.shelf.invitations.from', {
-                    owner: inv.ownerName,
-                    role: roleLabel(inv.role),
-                  })}
-                  <span className='text-xs text-studio-ink-subtle'>
-                    {' '}
-                    · {timeAgo(inv.invitedAt)}
-                  </span>
-                </p>
+            <li key={inv.workspaceId} className='u285-row flex flex-col gap-2.5 px-1 py-3'>
+              <div className='flex items-center gap-2.5'>
+                <AvatarInitials id={inv.workspaceId} name={inv.workspaceName} size={34} />
+                <div className='min-w-0 flex-1'>
+                  <p className='truncate text-sm font-semibold text-studio-ink'>
+                    {inv.workspaceName}
+                  </p>
+                  <p className='truncate text-xs text-studio-ink-subtle'>
+                    {t('workspace.shelf.invitations.from', {
+                      owner: inv.ownerName,
+                      role: roleLabel(inv.role),
+                    })}
+                    {' · '}
+                    {timeAgo(inv.invitedAt)}
+                  </p>
+                </div>
+                <Badge tone='warning' size='sm' className='u285-pending shrink-0'>
+                  {t('workspace.shelf.invitations.pending')}
+                </Badge>
               </div>
-              <div className='flex items-center gap-2 shrink-0'>
-                <button
-                  type='button'
+              <div className='flex justify-end gap-2'>
+                <Button
+                  variant='ghost'
+                  size='sm'
                   disabled={busy}
                   onClick={() => onReject(inv)}
-                  className='ws-btn-secondary ws-focus inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                   aria-label={`${t('workspace.shelf.invitations.reject')}: ${inv.workspaceName}`}
                 >
                   <X className='w-4 h-4' aria-hidden='true' />
                   {t('workspace.shelf.invitations.reject')}
-                </button>
-                <button
-                  type='button'
+                </Button>
+                <Button
+                  variant='primary'
+                  size='sm'
                   disabled={busy}
                   onClick={() => onAccept(inv)}
-                  className='ws-btn-primary ws-focus inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                   aria-label={`${t('workspace.shelf.invitations.accept')}: ${inv.workspaceName}`}
                 >
                   <Check className='w-4 h-4' aria-hidden='true' />
                   {t('workspace.shelf.invitations.accept')}
-                </button>
+                </Button>
               </div>
             </li>
           );
         })}
       </ul>
-    </CardBody>
-  </Card>
+    )}
+  </Panel>
 );
 
 /**

@@ -78,7 +78,9 @@
       "rejectConfirmTitle": "Từ chối lời mời?",
       "rejectConfirm": "Bạn sẽ không vào được studio \"{name}\" cho tới khi được mời lại.",
       "accepted": "Đã tham gia {name}",
-      "error": "Không xử lý được lời mời, hãy thử lại."
+      "error": "Không xử lý được lời mời, hãy thử lại.",
+      "empty": "Chưa có lời mời nào. Khi một studio mời bạn, lời mời sẽ hiện ở đây.",
+      "pending": "Chờ trả lời"
     },
     "today": {
       "title": "Việc của bạn",
@@ -160,6 +162,13 @@
       "count": "{count} việc của bạn",
       "overdue": "{count} quá hạn",
       "nextDue": "Hạn gần nhất {date}"
+    },
+    "band": {
+      "label": "Tóm tắt việc và lời mời",
+      "work": "Việc của bạn",
+      "overdue": "Quá hạn",
+      "reviews": "Chờ duyệt",
+      "invitations": "Lời mời"
     }
   },
   "hub": "Studio của bạn",

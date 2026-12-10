@@ -107,16 +107,11 @@ describe('WorkspaceListView Component', () => {
       expect(screen.getByText('Alpha Studio')).toBeInTheDocument();
     });
     expect(screen.getByText(/^(Owner|Chủ Studio)$/i)).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByTestId(
-        'ws-card-waiting',
-      ),
-    ).toHaveTextContent(/2 (pending|việc chờ)/i);
     expect(screen.getByText(/5\s+(Members|Thành viên)/i)).toBeInTheDocument();
     // Không còn nhãn "Hoàn tất" gây hiểu nhầm
     expect(screen.queryByText(/Hoàn tất|Completed/i)).not.toBeInTheDocument();
 
-    // Card là một button duy nhất
+    // Mỗi hàng chỉ có một nút mở studio
     fireEvent.click(screen.getByRole('button', { name: /Alpha Studio/ }));
     expect(onSelectMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'ws-1', name: 'Alpha Studio', currentUserRole: 'PRODUCER' }),
@@ -133,13 +128,11 @@ describe('WorkspaceListView Component', () => {
 
     fireEvent.click(screen.getByRole('heading', { name: 'Alpha Studio' }));
     expect(onSelectMock).toHaveBeenCalledTimes(2);
-    // Nhãn luôn hiện ở chân card (không chờ rê chuột)
-    expect(screen.getByTestId('ws-card-enter-ws-1').className).not.toContain('opacity-0');
-    // Bàn phím vẫn chỉ có một điểm dừng: nút bìa
+    // Bàn phím chỉ có một điểm dừng: nút "Vào studio"
     expect(screen.getAllByRole('button', { name: /Alpha Studio/ })).toHaveLength(1);
   });
 
-  it('shows the real total in the heading and a recent-studio row only for an accessible id', async () => {
+  it('marks the studio the user last opened, only for an accessible id', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws(),
       ws({ id: 'ws-2', name: 'Beta Studio', pendingTasks: 0 }),
@@ -147,14 +140,15 @@ describe('WorkspaceListView Component', () => {
     const onSelectMock = vi.fn();
     const { unmount } = renderView({ onSelectWorkspace: onSelectMock, recentWorkspaceId: 'ws-2' });
 
-    await waitFor(() => expect(document.getElementById('dir-total-badge')).toHaveTextContent('2'));
-    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục|Continue/i }));
+    const beta = await screen.findByRole('article', { name: 'Beta Studio' });
+    expect(within(beta).getByText(/Studio đang chọn|Current studio/i)).toBeInTheDocument();
+    fireEvent.click(within(beta).getByTestId('ws-card-enter-ws-2'));
     expect(onSelectMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'ws-2' }));
     unmount();
 
     renderView({ recentWorkspaceId: 'not-mine' });
     await waitFor(() => expect(screen.getByText('Beta Studio')).toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: /Tiếp tục|Continue/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Studio đang chọn|Current studio/i)).not.toBeInTheDocument();
   });
 
   it('shows an error with retry instead of the empty state when loading fails', async () => {
@@ -247,9 +241,7 @@ describe('WorkspaceListView Component', () => {
     });
 
     expect(screen.getByText('Mô tả studio thử nghiệm')).toBeInTheDocument();
-    expect(screen.getByTitle('Alice Wonderland')).toBeInTheDocument();
-    expect(screen.getByTitle('Bob Builder')).toBeInTheDocument();
-    expect(screen.getByText('+4')).toBeInTheDocument();
+    expect(screen.getByText(/6\s+(Members|Thành viên)/i)).toBeInTheDocument();
   });
 
   it('opens WorkspaceCoverPickerDialog, uploads file, calls setWorkspaceCover, and updates card', async () => {
@@ -458,7 +450,10 @@ describe('WorkspaceListView Component', () => {
     expect(
       await screen.findByRole('button', { name: /(Vào studio|Enter studio): Nova Studio/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId('ws-invitations')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^(Chấp nhận|Accept): Nova Studio/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('ws-invitations-empty')).toBeInTheDocument();
   });
 
   it('declining an invitation asks for confirmation first', async () => {
@@ -557,11 +552,11 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     await waitFor(() => expect(screen.getByText('Art Studio')).toBeInTheDocument());
-    expect(screen.getAllByText('4 series')[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/4 series/)[0]).toBeInTheDocument();
     expect(screen.getByTitle('Mưa')).toBeInTheDocument();
     expect(screen.getByText(/Chưa có series|No series yet/)).toBeInTheDocument();
     expect(screen.getAllByTestId('ws-card-storage')).toHaveLength(1);
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
+    expect(screen.getByTestId('ws-card-storage')).toHaveTextContent('50%');
     expect(screen.getByText(/Cập nhật hôm nay|Updated today/)).toBeInTheDocument();
   });
 
@@ -603,7 +598,6 @@ describe('WorkspaceListView Component', () => {
     expect(shelf.textContent).toContain('+3');
     // Sở hữu mọi studio: câu tóm tắt lặp lại con số ở tiêu đề nên không hiện
     expect(screen.queryByTestId('ws-summary')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('ws-chip-pending')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
   });
 
