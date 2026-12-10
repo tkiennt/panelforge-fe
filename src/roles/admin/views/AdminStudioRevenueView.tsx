@@ -4,10 +4,10 @@ import { adminService, type AdminStudioRevenueResponseDto } from '@/services/adm
 import { EmptyState } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
+  AdminAnchorStrip,
   AdminButton,
   AdminCard,
   AdminPageHeader,
-  AdminStat,
   AdminToast,
 } from './components/AdminUi';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
@@ -130,24 +130,26 @@ export const AdminStudioRevenueView: React.FC = () => {
       ) : (
         <>
           {data && (
-            <div className='grid gap-4 grid-cols-1 sm:grid-cols-3'>
-              <AdminStat
-                label='Tổng doanh thu chương'
-                value={formatVnd(data.totalRevenueVnd)}
-                tone='accent'
-                icon={<Coins className='size-5' />}
-              />
-              <AdminStat
-                label='Tổng lượt mua'
-                value={data.totalUnlocks.toLocaleString('vi-VN')}
-                icon={<BookOpen className='size-5' />}
-              />
-              <AdminStat
-                label='Studio có doanh thu'
-                value={data.studios.length}
-                icon={<Layers className='size-5' />}
-              />
-            </div>
+            <AdminAnchorStrip
+              columns={3}
+              items={[
+                {
+                  label: 'Tổng doanh thu chương',
+                  value: formatVnd(data.totalRevenueVnd),
+                  icon: <Coins className='size-5' />,
+                },
+                {
+                  label: 'Tổng lượt mua',
+                  value: data.totalUnlocks.toLocaleString('vi-VN'),
+                  icon: <BookOpen className='size-5' />,
+                },
+                {
+                  label: 'Studio có doanh thu',
+                  value: data.studios.length.toLocaleString('vi-VN'),
+                  icon: <Layers className='size-5' />,
+                },
+              ]}
+            />
           )}
 
           {!loading && data?.studios.length === 0 ? (

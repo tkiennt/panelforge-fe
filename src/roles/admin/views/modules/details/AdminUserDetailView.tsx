@@ -83,7 +83,7 @@ export const AdminUserDetailView: React.FC<{
     try {
       await adminService.updateUser(u.id, {
         fullName: u.fullName,
-        role: u.role,
+        role: u.role === 'Admin' ? 'Admin' : 'User',
         isActive: !u.isActive,
       });
       showToast(u.isActive ? 'Đã khoá tài khoản.' : 'Đã mở khoá tài khoản.');

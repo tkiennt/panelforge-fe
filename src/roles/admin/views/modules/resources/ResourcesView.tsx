@@ -13,10 +13,10 @@ import { StorageReconcileCard } from '../StorageReconcileCard';
 import { HBarList, Panel } from '@/shared/ui/dashboard';
 import { SegTabs } from '@/shared/ui';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminPageHeader,
-  AdminStat,
   AdminTableState,
   AdminToast,
 } from '../../components/AdminUi';
@@ -113,36 +113,41 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
         }
       />
 
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.resources.stats.storageUsed')}
-          value={statValue(overview && formatBytes(overview.totalStorageUsedBytes, locale))}
-          hint={t('admin.resources.stats.storageHint')}
-          icon={<HardDrive className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.resources.stats.tokensMonth')}
-          value={statValue(overview?.totalTokensUsedThisMonth.toLocaleString(locale))}
-          hint={overview ? t('admin.resources.stats.tokensMonthHint') : undefined}
-          icon={<Cpu className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.resources.stats.attention')}
-          value={statValue(
-            overview &&
-              (overview.nearLimitStudios + overview.exhaustedStudios).toLocaleString(locale),
-          )}
-          hint={
-            overview
+      <AdminAnchorStrip
+        columns={3}
+        items={[
+          {
+            label: t('admin.resources.stats.storageUsed'),
+            value: statValue(overview && formatBytes(overview.totalStorageUsedBytes, locale)),
+            hint: t('admin.resources.stats.storageHint'),
+            icon: <HardDrive className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.resources.stats.tokensMonth'),
+            value: statValue(overview?.totalTokensUsedThisMonth.toLocaleString(locale)),
+            hint: overview ? t('admin.resources.stats.tokensMonthHint') : undefined,
+            icon: <Cpu className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.resources.stats.attention'),
+            value: statValue(
+              overview &&
+                (overview.nearLimitStudios + overview.exhaustedStudios).toLocaleString(locale),
+            ),
+            hint: overview
               ? t('admin.resources.stats.attentionHint', {
                   near: overview.nearLimitStudios,
                   exhausted: overview.exhaustedStudios,
                 })
-              : undefined
-          }
-          icon={<AlertTriangle className='w-5 h-5' />}
-        />
-      </div>
+              : undefined,
+            tone:
+              overview && overview.nearLimitStudios + overview.exhaustedStudios > 0
+                ? 'warning'
+                : 'default',
+            icon: <AlertTriangle className='w-5 h-5' />,
+          },
+        ]}
+      />
 
       <SegTabs
         aria-label={t('admin.resources.tabsAria')}

@@ -20,7 +20,7 @@ const BUTTON_VARIANTS = {
   primary:
     'bg-admin-accent text-admin-on-accent hover:bg-admin-accent-hover border border-transparent',
   secondary:
-    'bg-admin-field text-admin-ink border border-admin-line hover:bg-admin-hover hover:border-[#c9c1b1]',
+    'bg-admin-field text-admin-ink border border-admin-line hover:bg-admin-hover hover:border-[#d5bfa9]',
   ghost:
     'bg-transparent text-admin-muted border border-transparent hover:bg-admin-hover hover:text-admin-ink',
   danger: 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100',
@@ -157,6 +157,59 @@ const STAT_TONES = {
     icon: 'bg-red-50 text-red-700',
   },
 } as const;
+
+export interface AdminAnchorMetric {
+  label: string;
+  value: React.ReactNode;
+  hint?: React.ReactNode;
+  icon?: React.ReactNode;
+  tone?: 'default' | 'warning' | 'danger';
+}
+
+export const AdminAnchorStrip: React.FC<{
+  title?: React.ReactNode;
+  items: AdminAnchorMetric[];
+  columns?: 3 | 4;
+}> = ({ title, items, columns = 4 }) => (
+  <section className='rounded-2xl bg-[#3b2d22] text-[#fcfbf8] shadow-soft-sm overflow-hidden'>
+    {title && (
+      <div className='px-6 pt-5 pb-1'>
+        <h2 className='text-sm font-semibold text-[#f5ebe0]'>{title}</h2>
+      </div>
+    )}
+    <div
+      className={cn(
+        'grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10',
+        columns === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+      )}
+    >
+      {items.map((item) => (
+        <div key={item.label} className='px-6 py-5 flex items-start gap-3.5'>
+          {item.icon && (
+            <span
+              className={cn(
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-xl',
+                item.tone === 'danger'
+                  ? 'bg-red-500/20 text-red-300'
+                  : item.tone === 'warning'
+                    ? 'bg-amber-400/20 text-amber-300'
+                    : 'bg-orange-400/15 text-orange-300',
+              )}
+              aria-hidden='true'
+            >
+              {item.icon}
+            </span>
+          )}
+          <div className='min-w-0'>
+            <div className='text-xs text-[#d6c5b3]'>{item.label}</div>
+            <div className='mt-1 text-2xl font-bold tabular-nums text-white'>{item.value}</div>
+            {item.hint && <div className='mt-1 text-[11px] text-[#cbb8a4]'>{item.hint}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
 
 export const AdminStat: React.FC<{
   label: string;

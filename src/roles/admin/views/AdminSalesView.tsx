@@ -18,10 +18,10 @@ import {
 import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
 import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import {
+  AdminAnchorStrip,
   AdminButton,
   AdminCard,
   AdminPageHeader,
-  AdminStat,
   AdminToast,
 } from './components/AdminUi';
 import { useAdminToast } from './components/adminUiStyles';
@@ -277,30 +277,30 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
           ) : (
             <>
               {summary && (
-                <div className='grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'>
-                  <AdminStat
-                    label='Nạp Ví'
-                    value={formatVnd(summary.totalTopupsVnd ?? 0)}
-                    tone='accent'
-                    icon={<Wallet className='size-5' />}
-                  />
-                  <AdminStat
-                    label='Bán gói'
-                    value={formatVnd(summary.totalPackagesVnd ?? 0)}
-                    tone='accent'
-                    icon={<Package className='size-5' />}
-                  />
-                  <AdminStat
-                    label='Doanh thu chương'
-                    value={formatVnd(summary.totalUnlockRevenueVnd ?? 0)}
-                    icon={<BookOpen className='size-5' />}
-                  />
-                  <AdminStat
-                    label='Giao dịch duyệt'
-                    value={summary.paidTransactionsCount}
-                    icon={<CheckCircle2 className='size-5' />}
-                  />
-                </div>
+                <AdminAnchorStrip
+                  items={[
+                    {
+                      label: 'Nạp Ví',
+                      value: formatVnd(summary.totalTopupsVnd ?? 0),
+                      icon: <Wallet className='size-5' />,
+                    },
+                    {
+                      label: 'Bán gói',
+                      value: formatVnd(summary.totalPackagesVnd ?? 0),
+                      icon: <Package className='size-5' />,
+                    },
+                    {
+                      label: 'Doanh thu chương',
+                      value: formatVnd(summary.totalUnlockRevenueVnd ?? 0),
+                      icon: <BookOpen className='size-5' />,
+                    },
+                    {
+                      label: 'Giao dịch duyệt',
+                      value: summary.paidTransactionsCount.toLocaleString('vi-VN'),
+                      icon: <CheckCircle2 className='size-5' />,
+                    },
+                  ]}
+                />
               )}
 
               {linePoints.length > 0 && (

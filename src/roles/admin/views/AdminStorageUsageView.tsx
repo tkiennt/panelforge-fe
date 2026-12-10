@@ -5,10 +5,10 @@ import { quotaService } from '@/services/quota.service';
 import { ConfirmDialog, EmptyState } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
+  AdminAnchorStrip,
   AdminButton,
   AdminCard,
   AdminPageHeader,
-  AdminStat,
   AdminToast,
 } from './components/AdminUi';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
@@ -115,31 +115,32 @@ export const AdminStorageUsageView: React.FC = () => {
       ) : (
         <>
           {data && (
-            <div className='grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'>
-              <AdminStat
-                label='Tổng dung lượng'
-                value={formatBytes(data.totalBytes)}
-                hint={measuredLabel}
-                tone='accent'
-                icon={<HardDrive className='size-5' />}
-              />
-              <AdminStat
-                label='Số object'
-                value={data.objectCount.toLocaleString('vi-VN')}
-                icon={<Files className='size-5' />}
-              />
-              <AdminStat
-                label='File mồ côi'
-                value={formatBytes(data.orphanBytes)}
-                tone={data.orphanBytes > 0 ? 'warning' : 'neutral'}
-                icon={<AlertCircle className='size-5' />}
-              />
-              <AdminStat
-                label='Chưa gán Studio'
-                value={formatBytes(data.unattributedBytes)}
-                icon={<HelpCircle className='size-5' />}
-              />
-            </div>
+            <AdminAnchorStrip
+              items={[
+                {
+                  label: 'Tổng dung lượng',
+                  value: formatBytes(data.totalBytes),
+                  hint: measuredLabel,
+                  icon: <HardDrive className='size-5' />,
+                },
+                {
+                  label: 'Số object',
+                  value: data.objectCount.toLocaleString('vi-VN'),
+                  icon: <Files className='size-5' />,
+                },
+                {
+                  label: 'File mồ côi',
+                  value: formatBytes(data.orphanBytes),
+                  tone: data.orphanBytes > 0 ? 'warning' : 'default',
+                  icon: <AlertCircle className='size-5' />,
+                },
+                {
+                  label: 'Chưa gán Studio',
+                  value: formatBytes(data.unattributedBytes),
+                  icon: <HelpCircle className='size-5' />,
+                },
+              ]}
+            />
           )}
 
           {data?.lastError && (
