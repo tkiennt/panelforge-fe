@@ -496,16 +496,16 @@ describe('SeriesReaderView', () => {
     const stageBar = await screen.findByTestId('series-reader-stage-bar');
     expect(stageBar).toBeInTheDocument();
     const latestTab = screen.getByRole('tab', { name: 'Mới nhất' });
-    const pencilTab = screen.getByRole('tab', { name: 'Pencil' });
-    const inkTab = screen.getByRole('tab', { name: 'Ink' });
-    const letterTab = screen.getByRole('tab', { name: 'Letter' });
+    const pencilTab = screen.getByRole('tab', { name: 'Phác thảo' });
+    const inkTab = screen.getByRole('tab', { name: 'Đi nét' });
+    const letterTab = screen.getByRole('tab', { name: 'Đặt chữ' });
     expect(latestTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('tab', { name: 'Color' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Review' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Lên màu' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Duyệt' })).not.toBeInTheDocument();
 
     // Default 'Mới nhất': page 1 shows Letter image & Letter badge; pin stays rendered
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Letter');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Đặt chữ');
     });
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
@@ -520,7 +520,7 @@ describe('SeriesReaderView', () => {
       expect(artworkService.getArtworks).toHaveBeenCalledWith('chap-1', 'page-chap-1-p2', 'st-ink');
     });
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Ink');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Đi nét');
     });
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
@@ -535,8 +535,8 @@ describe('SeriesReaderView', () => {
     // Switch to Pencil: page 1 & page 2 both show Pencil
     fireEvent.click(pencilTab);
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Pencil');
-      expect(screen.getByTestId('reader-page-stage-page-chap-1-p2')).toHaveTextContent('Pencil');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Phác thảo');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1-p2')).toHaveTextContent('Phác thảo');
     });
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
@@ -547,7 +547,7 @@ describe('SeriesReaderView', () => {
     // Switch back to 'Mới nhất': removes ?stage param and restores Letter image
     fireEvent.click(latestTab);
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Letter');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Đặt chữ');
     });
     expect(screen.getByTestId('location-search').textContent).not.toContain('stage=');
     expect(letterTab).toHaveAttribute('aria-selected', 'false');
@@ -579,9 +579,9 @@ describe('SeriesReaderView', () => {
     await waitFor(() => {
       expect(artworkService.getArtworks).toHaveBeenCalledWith('chap-1', 'page-chap-1', 'st-pencil');
     });
-    const pencilTab = await screen.findByRole('tab', { name: 'Pencil' });
+    const pencilTab = await screen.findByRole('tab', { name: 'Phác thảo' });
     expect(pencilTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Pencil');
+    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Phác thảo');
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
       'https://cdn.test/files/art-pencil-shared.png',
@@ -948,7 +948,7 @@ describe('SeriesReaderView', () => {
     // Renders composite layout with BOTH panels instead of stretching a single panel to full page
     expect(await screen.findByTestId('reader-page-composite-page-chap-1')).toBeInTheDocument();
     expect(screen.queryByAltText('Chương 1 - Trang 1')).not.toBeInTheDocument();
-    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Pencil');
+    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Phác thảo');
 
     const topBox = screen.getByTestId('reader-composite-panel-pnl-top');
     const bottomBox = screen.getByTestId('reader-composite-panel-pnl-bottom');

@@ -33,6 +33,7 @@ import {
   Spinner,
 } from '@/shared/ui';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import {
   findPanelAtPoint,
   getReadablePageStages,
@@ -75,7 +76,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     seriesId: string;
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { t } = useTranslation('review');
+  const { t, lang } = useTranslation('review');
 
   // Admin không có quyền Studio (AUD-BE-01 trả 403), không được coi như Producer.
   const isProducer = ['producer', 'owner'].includes((workspaceRole ?? '').toLowerCase());
@@ -323,9 +324,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   const stageTabItems = useMemo(
     () => [
       { id: LATEST_STAGE_TAB_ID, label: t('seriesReader.stageSelector.latest') },
-      ...availableStages.map((stage) => ({ id: stage.id, label: stage.name })),
+      ...availableStages.map((stage) => ({
+        id: stage.id,
+        label: workStageLabel(stage.name, lang),
+      })),
     ],
-    [availableStages, t],
+    [availableStages, lang, t],
   );
 
   const handleSelectStage = useCallback(
@@ -742,7 +746,6 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         seriesId={seriesId}
         seriesTitle={series?.title}
         seriesFormat={series?.format}
-        subtitle={t('seriesReader.headerSubtitle')}
         actionCta={
           // Artist, Letterer (Q6) chỉ đọc: PageCommentsController trả 403 nên không mở góp ý.
           canViewComments && (
@@ -901,7 +904,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                           )}
                           <div className='flex items-center justify-between gap-1'>
                             <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
-                            <span className='text-xs font-mono text-studio-ink-subtle'>
+                            <span className='text-xs tabular-nums text-studio-ink-subtle'>
                               {t('seriesReader.toc.pagesCount', { count: chap.pagesCount })}
                             </span>
                           </div>
@@ -1032,13 +1035,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                             >
                               {/* Page strip */}
                               <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
-                                <span className='font-mono font-semibold text-studio-ink'>
+                                <span className='tabular-nums font-semibold text-studio-ink'>
                                   {t('seriesReader.pageHeader', { number: page.pageNumber })}
                                 </span>
                                 <div className='flex items-center gap-2'>
                                   {currentStageName && (
                                     <Badge tone='info' data-testid={`reader-page-stage-${page.id}`}>
-                                      {currentStageName}
+                                      {workStageLabel(currentStageName, lang)}
                                     </Badge>
                                   )}
                                   <button
