@@ -122,6 +122,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                   showSeries={showSeries}
                   onOpen={open}
                   extra={renderExtra?.(todo)}
+                  focused={Boolean(focusKey) && todo.key === focusKey}
                 />
                 )}
               </li>
@@ -141,6 +142,7 @@ interface TodoRowProps {
   showSeries: boolean;
   onOpen: (todo: MyTodo) => void;
   extra?: React.ReactNode;
+  focused?: boolean;
 }
 
 /** Một việc dạng gọn: công đoạn · tiêu đề · badge mỏng · hạn tương đối · nút chính; ghi chú mở khi cần. */
@@ -152,6 +154,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
   showSeries,
   onOpen,
   extra,
+  focused = false,
 }) => {
   const { t, lang } = useTranslation();
   const [notesOpen, setNotesOpen] = useState(false);
@@ -172,12 +175,20 @@ const TodoRow: React.FC<TodoRowProps> = ({
   return (
     <Card
       as='article'
-      className='group flex flex-col gap-2 px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
+      className={cn(
+        'group flex flex-col gap-2 px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]',
+        focused && 'border-studio-turn-line ring-2 ring-[var(--studio-turn)]',
+      )}
       data-testid={`my-todo-${todo.key}`}
     >
       <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
         <div className='min-w-0 flex-1 space-y-1 max-sm:basis-full'>
           <div className='flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2'>
+            {focused && (
+              <Badge tone='brand' size='sm' data-testid='my-work-focus-flag'>
+                {t('workspace.myTodos.focus.flag')}
+              </Badge>
+            )}
             <StageBadge todo={todo} />
             <p className='min-w-0 break-words text-sm font-bold text-studio-ink'>
               {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }), showSeries)}
