@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Download, Package, RefreshCw, Search, Wallet } from 'lucide-react';
@@ -26,7 +27,7 @@ const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const TX_TYPE_LABELS: Record<string, string> = {
   Topup: 'Nạp Ví',
   StudioPackage: 'Mua gói Studio',
-  StudioResources: 'Gói mua thêm',
+  StudioResources: 'Gói tài nguyên',
   ChapterUnlock: 'Mở khoá chương',
   Refund: 'Hoàn tiền',
 };
@@ -45,6 +46,7 @@ const TX_STATUS_META: Record<
 const RECON_STATUS_LABELS: Record<string, string> = {
   Matched: 'Khớp',
   Mismatch: 'Lệch',
+  FetchError: 'Không lấy được SePay',
 };
 
 function formatVnd(n: number): string {
@@ -381,7 +383,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                     <option value=''>Tất cả loại</option>
                     <option value='Topup'>Nạp Ví</option>
                     <option value='StudioPackage'>Mua gói Studio</option>
-                    <option value='StudioResources'>Gói mua thêm</option>
+                    <option value='StudioResources'>Gói tài nguyên</option>
                     <option value='ChapterUnlock'>Mở khoá chương</option>
                     <option value='Refund'>Hoàn tiền</option>
                   </select>
@@ -569,7 +571,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
       {activeTab === 'reconciliation' && (
         <AdminCard bodyClassName='p-0'>
           <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
-            <label className='flex items-center gap-2 text-xs text-admin-muted'>
+            <label className='flex items-center gap-2 whitespace-nowrap text-xs text-admin-muted'>
               <span>Ngày đối soát</span>
               <input
                 type='date'
@@ -602,11 +604,26 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 </thead>
                 <tbody className={adminTable.tbody}>
                   {reconDays.map((r) => (
-                    <tr key={r.id} className={adminTable.tr}>
+                    <tr
+                      key={r.id}
+                      className={cn(
+                        adminTable.tr,
+                        'border-l-4',
+                        r.status === 'Matched'
+                          ? 'border-l-transparent'
+                          : r.status === 'Mismatch'
+                            ? 'border-l-amber-400'
+                            : 'border-l-rose-400',
+                      )}
+                    >
                       <td
                         className={`${adminTable.td} tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
                       >
-                        {r.date}
+                        {new Date(`${r.date}T00:00:00`).toLocaleDateString('vi-VN', {
+                          weekday: 'short',
+                          day: '2-digit',
+                          month: '2-digit',
+                        })}
                       </td>
                       <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
                         {formatVnd(r.systemTotalVnd)}
@@ -615,8 +632,17 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         {formatVnd(r.sepayTotalVnd)}
                       </td>
                       <td
-                        className={`${adminTable.td} text-right tabular-nums font-semibold whitespace-nowrap`}
+                        className={cn(
+                          adminTable.td,
+                          'text-right tabular-nums font-semibold whitespace-nowrap',
+                          r.differenceVnd === 0
+                            ? 'text-admin-muted'
+                            : r.differenceVnd < 0
+                              ? 'text-rose-700'
+                              : 'text-amber-700',
+                        )}
                       >
+                        {r.differenceVnd > 0 ? '+' : ''}
                         {formatVnd(r.differenceVnd)}
                       </td>
                       <td className={adminTable.td}>
@@ -628,6 +654,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                 ? 'warning'
                                 : 'danger'
                           }
+                          title={r.status}
                         >
                           {RECON_STATUS_LABELS[r.status] ?? r.status}
                         </AdminBadge>
@@ -636,7 +663,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         {r.errorMessage ??
                           (r.discrepancies.length > 0
                             ? `${r.discrepancies.length} giao dịch lệch`
-                            : 'Khớp')}
+                            : null)}
                       </td>
                     </tr>
                   ))}

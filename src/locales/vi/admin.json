@@ -1095,10 +1095,10 @@
       "emptyHint": "Trang Bảng giá báo chưa mở bán cho tới khi có gói đang bán."
     },
     "topUp": {
-      "title": "Gói mua thêm",
+      "title": "Gói tài nguyên",
       "hint": "Chủ Studio mua để cộng token AI kịch bản và dung lượng vào kho, rồi chia cho các Studio.",
-      "add": "Thêm gói mua thêm",
-      "empty": "Chưa có gói mua thêm",
+      "add": "Thêm gói tài nguyên",
+      "empty": "Chưa có gói tài nguyên",
       "emptyHint": "Chủ Studio vẫn mua lẻ được theo đơn giá mỗi GB và mỗi triệu token."
     },
     "studios_one": "{count} Studio",

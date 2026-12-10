@@ -2135,7 +2135,7 @@
     },
     "studioLimit": "Đã tạo {used}/{max} Studio theo gói",
     "topUpPlans": {
-      "title": "Gói mua thêm",
+      "title": "Gói tài nguyên",
       "subtitle": "Mua bằng Ví, token AI kịch bản và dung lượng cộng vào kho để chia cho các Studio.",
       "popular": "Phổ biến",
       "storage": "+{amount} lưu trữ",

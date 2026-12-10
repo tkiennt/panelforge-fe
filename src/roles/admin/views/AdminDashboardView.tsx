@@ -578,7 +578,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                                   : tx.type === 'StudioPackage'
                                     ? 'Mua gói Studio'
                                     : tx.type === 'StudioResources'
-                                      ? 'Gói mua thêm'
+                                      ? 'Gói tài nguyên'
                                       : 'Mở khoá chương'}
                             </div>
                             <div className='text-xs text-admin-muted truncate'>
