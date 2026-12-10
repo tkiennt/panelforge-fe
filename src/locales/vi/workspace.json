@@ -726,7 +726,7 @@
   "seriesShelf": {
     "loadingAria": "Đang tải danh sách bộ truyện",
     "emptyTitle": "Chưa có bộ truyện nào",
-    "emptyDesc": "Tạo bộ truyện đầu tiên để chọn thể loại, chiều đọc và mẫu quy trình sản xuất, rồi mời Writer, Artist vào từng bộ.",
+    "emptyDesc": "Tạo bộ truyện đầu tiên để chọn thể loại và chiều đọc, rồi mời Writer, Artist vào từng bộ.",
     "onlyProducerCanCreate": "Chỉ Producer của Studio mới tạo được bộ truyện.",
     "createNow": "Tạo bộ truyện ngay",
     "noMatchTitle": "Không có kết quả",

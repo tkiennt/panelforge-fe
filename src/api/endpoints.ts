@@ -43,10 +43,6 @@ export const API_ENDPOINTS = {
     PAGES: (id: string) => `/Chapters/${id}/pages`,
     PUBLISH: (id: string) => `/Chapters/${id}/publish`,
   },
-  PIPELINE: {
-    TEMPLATES: '/pipeline-templates',
-    ACTIVE_TEMPLATES: '/pipeline-templates/active',
-  },
   LANGUAGES: '/languages',
   FONTS: '/fonts',
   ADMIN: {
