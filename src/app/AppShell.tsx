@@ -887,7 +887,8 @@ export function AppShell({
                 <button
                   type='button'
                   onClick={() => navigate('/workspaces')}
-                  className='focus-ring flex items-center gap-2 rounded-lg cursor-pointer'
+                  className='focus-ring flex min-w-0 items-center gap-2 rounded-lg cursor-pointer'
+                  aria-label={t('workspace.studioHub.brand')}
                 >
                   <BrandMark size={26} className='shrink-0' />
                   <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>

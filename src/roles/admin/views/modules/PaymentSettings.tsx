@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { RefreshCw } from 'lucide-react';
 import {
   paymentService,
@@ -81,7 +82,14 @@ export const PaymentSettings: React.FC = () => {
       showToast(t('admin.payments.toast.saved'));
       await fetchAccount();
     } catch (err) {
-      showToast(getApiErrorMessage(err) || t('admin.payments.toast.saveFailed'), 'error');
+      // 403 ở đây có lý do cụ thể (chưa bật 2FA); câu chung "không có quyền" của mã FORBIDDEN che mất lý do đó.
+      const backendMsg = isAxiosError(err) ? err.response?.data?.message : undefined;
+      showToast(
+        (typeof backendMsg === 'string' && backendMsg) ||
+          getApiErrorMessage(err) ||
+          t('admin.payments.toast.saveFailed'),
+        'error',
+      );
     } finally {
       setSaving(false);
     }

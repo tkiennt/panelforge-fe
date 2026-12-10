@@ -191,8 +191,8 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
         </div>
 
         <div className='ml-auto flex items-center gap-2'>
-          {searchForm('relative hidden w-48 md:block xl:w-56', 'landing-search')}
-          <span className='hidden 2xl:inline-flex'>
+          {searchForm('relative hidden w-32 md:block xl:w-48 2xl:w-56', 'landing-search')}
+          <span className='hidden lg:inline-flex'>
             <LanguageSwitcher />
           </span>
           <button
