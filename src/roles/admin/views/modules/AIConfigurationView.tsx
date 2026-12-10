@@ -49,6 +49,7 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
 /** Cấu hình AI của Admin (plan 24): API dùng chung, Tuyến & dự phòng cho Chữ/Ảnh/Dịch, Báo cáo sử dụng. */
 export const AIConfigurationView: React.FC<{
   view?: string | null;
+  // Khung Admin truyền onView khi nó tự vẽ tab nhóm AI ở đầu trang.
   onView?: (view: SubTab) => void;
 }> = ({ view, onView }) => {
   const { t } = useTranslation();
@@ -83,12 +84,14 @@ export const AIConfigurationView: React.FC<{
         }
       />
 
-      <SegTabs
-        aria-label={t('admin.aiConfig.tabs.ariaLabel')}
-        value={activeSubTab}
-        onChange={(id) => (onView ?? setActiveSubTab)(id as SubTab)}
-        items={tabs}
-      />
+      {!onView && (
+        <SegTabs
+          aria-label={t('admin.aiConfig.tabs.ariaLabel')}
+          value={activeSubTab}
+          onChange={(id) => setActiveSubTab(id as SubTab)}
+          items={tabs}
+        />
+      )}
 
       {activeSubTab === 'credentials' && <ApiTab key={reloadKey} showToast={showToast} />}
       {activeSubTab === 'routes' && <AiRoutesPanel key={reloadKey} showToast={showToast} />}

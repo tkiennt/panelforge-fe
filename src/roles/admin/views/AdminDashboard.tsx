@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { SegTabs } from '@/shared/ui/dashboard';
+import { useTranslation } from '@/lib/i18n';
+import { AdminSectionTabs } from './components/AdminSectionTabs';
 import { AdminDashboardView } from './AdminDashboardView';
 import { AdminUserManagementView, type UserFilters } from './AdminUserManagementView';
 import { AdminPlansView } from './AdminPlansView';
@@ -68,6 +69,7 @@ export const AdminDashboard: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation();
   const userFilters = useRef<UserFilters | undefined>(undefined);
 
   const legacyTarget = resolveLegacyRedirect(searchParams);
@@ -99,6 +101,19 @@ export const AdminDashboard: React.FC = () => {
     navigate(target);
   };
 
+  const go = (id: string) => navigate(`/admin/${id}`);
+  const usersTabs = (
+    <AdminSectionTabs
+      group={t('admin.nav.groups.usersAndStudios')}
+      value={segments[0]}
+      onChange={go}
+      items={[
+        { id: 'users', label: t('admin.nav.items.users') },
+        { id: 'studios', label: t('admin.nav.items.studios') },
+      ]}
+    />
+  );
+
   const renderContent = () => {
     if (segments.length === 0) {
       return <AdminDashboardView onNavigateToPayments={() => navigate('/admin/transactions')} />;
@@ -111,20 +126,21 @@ export const AdminDashboard: React.FC = () => {
             userId={segments[1]}
             onBack={() => navigate('/admin/users')}
             onOpenStudio={(id) => navigate(`/admin/studios/${encodeURIComponent(id)}`)}
-            onOpenAudit={(email) =>
-              navigate('/admin/audit', { state: { auditUserEmail: email } })
-            }
+            onOpenAudit={(email) => navigate('/admin/audit', { state: { auditUserEmail: email } })}
           />
         );
       }
       return (
-        <AdminUserManagementView
-          initial={userFilters.current}
-          onOpenUser={(id, filters) => {
-            userFilters.current = filters;
-            navigate(`/admin/users/${encodeURIComponent(id)}`);
-          }}
-        />
+        <>
+          {usersTabs}
+          <AdminUserManagementView
+            initial={userFilters.current}
+            onOpenUser={(id, filters) => {
+              userFilters.current = filters;
+              navigate(`/admin/users/${encodeURIComponent(id)}`);
+            }}
+          />
+        </>
       );
     }
 
@@ -139,22 +155,29 @@ export const AdminDashboard: React.FC = () => {
           />
         );
       }
-      return <ResourcesView onOpenStudio={(id) => navigate(`/admin/studios/${encodeURIComponent(id)}`)} />;
+      return (
+        <>
+          {usersTabs}
+          <ResourcesView
+            onOpenStudio={(id) => navigate(`/admin/studios/${encodeURIComponent(id)}`)}
+          />
+        </>
+      );
     }
 
     if (['plans', 'transactions', 'studio-revenue', 'bank-account'].includes(segments[0])) {
       const financeTab = segments[0];
       return (
         <div className='space-y-6'>
-          <SegTabs
-            aria-label='Tài chính & Gói'
+          <AdminSectionTabs
+            group={t('admin.nav.groups.business')}
             value={financeTab}
-            onChange={(next) => navigate(`/admin/${next}`)}
+            onChange={go}
             items={[
-              { id: 'transactions', label: 'Giao dịch & Đối soát' },
-              { id: 'studio-revenue', label: 'Doanh thu Studio' },
-              { id: 'plans', label: 'Gói Studio' },
-              { id: 'bank-account', label: 'Ngân hàng' },
+              { id: 'transactions', label: t('admin.nav.items.payments') },
+              { id: 'studio-revenue', label: t('admin.nav.items.studioRevenue') },
+              { id: 'plans', label: t('admin.nav.items.plans') },
+              { id: 'bank-account', label: t('admin.nav.items.bank') },
             ]}
           />
           {financeTab === 'plans' && <AdminPlansView />}
@@ -171,17 +194,28 @@ export const AdminDashboard: React.FC = () => {
     }
 
     if (segments[0] === 'ai') {
-      const view =
-        segments[1] === 'routes'
-          ? 'routes'
-          : segments[1] === 'usage'
-            ? 'usage'
-            : 'providers';
+      const aiTab = segments[1] === 'routes' || segments[1] === 'usage' ? segments[1] : 'providers';
       return (
-        <AIConfigurationView
-          view={view}
-          onView={(nextView) => navigate(`/admin/ai/${nextView}`)}
-        />
+        <div className='space-y-6'>
+          <AdminSectionTabs
+            group={t('admin.nav.groups.ai')}
+            value={aiTab}
+            onChange={(next) => navigate(`/admin/ai/${next}`)}
+            items={[
+              { id: 'providers', label: t('admin.nav.items.aiProviders') },
+              { id: 'routes', label: t('admin.nav.items.aiRoutes') },
+              { id: 'usage', label: t('admin.nav.items.aiUsage') },
+            ]}
+          />
+          <AIConfigurationView
+            view={aiTab === 'usage' ? 'reports' : aiTab}
+            onView={(nextView) =>
+              navigate(
+                `/admin/ai/${nextView === 'reports' ? 'usage' : nextView === 'routes' ? 'routes' : 'providers'}`,
+              )
+            }
+          />
+        </div>
       );
     }
 
@@ -189,14 +223,14 @@ export const AdminDashboard: React.FC = () => {
       const sysTab = segments[0];
       return (
         <div className='space-y-6'>
-          <SegTabs
-            aria-label='Hệ thống & Lưu trữ'
+          <AdminSectionTabs
+            group={t('admin.nav.groups.system')}
             value={sysTab}
-            onChange={(next) => navigate(`/admin/${next}`)}
+            onChange={go}
             items={[
-              { id: 'storage', label: 'Lưu trữ R2' },
-              { id: 'email', label: 'Email' },
-              { id: 'policies', label: 'Chính sách phiên' },
+              { id: 'storage', label: t('admin.nav.items.storage') },
+              { id: 'email', label: t('admin.nav.items.emailSettings') },
+              { id: 'policies', label: t('admin.nav.items.sessionPolicy') },
             ]}
           />
           {sysTab === 'storage' && <AdminStorageUsageView />}
@@ -204,7 +238,9 @@ export const AdminDashboard: React.FC = () => {
           {sysTab === 'policies' && (
             <SessionPolicySettings
               initialStudio={searchParams.get('studio')}
-              onSelect={(studio) => navigate(`/admin/policies?studio=${encodeURIComponent(studio)}`)}
+              onSelect={(studio) =>
+                navigate(`/admin/policies?studio=${encodeURIComponent(studio)}`)
+              }
             />
           )}
         </div>
@@ -214,14 +250,14 @@ export const AdminDashboard: React.FC = () => {
       const monTab = segments[0];
       return (
         <div className='space-y-6'>
-          <SegTabs
-            aria-label='Giám sát & Nhật ký'
+          <AdminSectionTabs
+            group={t('admin.nav.groups.monitoring')}
             value={monTab}
-            onChange={(next) => navigate(`/admin/${next}`)}
+            onChange={go}
             items={[
-              { id: 'health', label: 'Sức khoẻ hệ thống' },
-              { id: 'email-logs', label: 'Nhật ký email' },
-              { id: 'audit', label: 'Nhật ký hệ thống' },
+              { id: 'health', label: t('admin.nav.items.systemHealth') },
+              { id: 'email-logs', label: t('admin.nav.items.emailLogs') },
+              { id: 'audit', label: t('admin.nav.items.audit') },
             ]}
           />
           {monTab === 'health' && <SystemHealthView onNavigate={handleLegacyNavigate} />}

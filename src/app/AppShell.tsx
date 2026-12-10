@@ -5,7 +5,6 @@ import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
 import {
   LayoutDashboard,
   Users,
-  Building2,
   BarChart3,
   GitBranch,
   Shield,
@@ -143,7 +142,7 @@ const getRoleNavConfig = (
   t: (k: string, fallback?: string) => string,
   pathname = '',
 ): Record<string, { section: string; items: any[] }[]> => ({
-  // Khung Admin dùng chung AppShell; gom thành 7 mục gọn trên sidebar, chi tiết chuyển qua SegTabs trong trang.
+  // Khung Admin dùng chung AppShell: sidebar một mục mỗi nhóm, các màn trong nhóm là header tab (plan 27 §4a).
   ADMINISTRATOR: [
     {
       section: t('admin.nav.groups.overview'),
@@ -161,19 +160,13 @@ const getRoleNavConfig = (
       items: [
         {
           icon: Users,
-          label: t('admin.nav.items.users'),
+          label: t('admin.nav.groups.usersAndStudios'),
           href: '/admin/users',
-          isActive: matchesAdminPath(pathname, ['/admin/users']),
-        },
-        {
-          icon: Building2,
-          label: t('admin.nav.items.studios'),
-          href: '/admin/studios',
-          isActive: matchesAdminPath(pathname, ['/admin/studios']),
+          isActive: matchesAdminPath(pathname, ['/admin/users', '/admin/studios']),
         },
         {
           icon: CreditCard,
-          label: t('admin.nav.items.financeAndPlans'),
+          label: t('admin.nav.groups.business'),
           href: '/admin/transactions',
           isActive: matchesAdminPath(pathname, [
             '/admin/transactions',
@@ -189,13 +182,13 @@ const getRoleNavConfig = (
       items: [
         {
           icon: Cpu,
-          label: t('admin.nav.items.aiConfig'),
+          label: t('admin.nav.groups.ai'),
           href: '/admin/ai/providers',
           isActive: matchesAdminPath(pathname, ['/admin/ai']),
         },
         {
           icon: HardDrive,
-          label: t('admin.nav.items.systemAndStorage'),
+          label: t('admin.nav.groups.system'),
           href: '/admin/storage',
           isActive: matchesAdminPath(pathname, [
             '/admin/storage',
@@ -205,7 +198,7 @@ const getRoleNavConfig = (
         },
         {
           icon: Activity,
-          label: t('admin.nav.items.monitoringAndLogs'),
+          label: t('admin.nav.groups.monitoring'),
           href: '/admin/health',
           isActive: matchesAdminPath(pathname, [
             '/admin/health',
