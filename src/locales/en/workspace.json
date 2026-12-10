@@ -726,7 +726,7 @@
   "seriesShelf": {
     "loadingAria": "Loading series list",
     "emptyTitle": "No series yet",
-    "emptyDesc": "Create a series to set genre, pipeline, and invite your team.",
+    "emptyDesc": "Create a series to set genre and reading direction, then invite your team.",
     "onlyProducerCanCreate": "Only Studio Producers can create a series.",
     "createNow": "Create series now",
     "noMatchTitle": "No matching series",
