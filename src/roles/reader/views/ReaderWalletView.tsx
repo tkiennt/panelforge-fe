@@ -265,9 +265,17 @@ export const ReaderWalletView: React.FC = () => {
   const infoRow = (label: string, value?: string | null, copyable = false) =>
     value ? (
       <div className='flex items-center justify-between gap-3 px-3 py-2'>
-        <dt className='text-xs text-studio-ink-subtle'>{label}</dt>
-        <dd className='flex min-w-0 items-center gap-1.5 text-sm font-semibold text-studio-ink'>
-          <span className={copyable ? 'break-all text-end font-mono' : 'truncate'}>{value}</span>
+        <dt className='min-w-0 text-xs text-studio-ink-subtle'>{label}</dt>
+        <dd
+          className={cn(
+            'flex items-center gap-1.5 text-sm font-semibold text-studio-ink',
+            copyable ? 'max-w-full shrink-0' : 'min-w-0',
+          )}
+        >
+          {/* Mã chuyển khoản phải đọc được trọn vẹn để gõ vào app ngân hàng: nhãn xuống dòng, mã thì không cắt. */}
+          <span className={copyable ? 'font-mono [overflow-wrap:anywhere]' : 'truncate'}>
+            {value}
+          </span>
           {copyable && (
             <button
               type='button'
