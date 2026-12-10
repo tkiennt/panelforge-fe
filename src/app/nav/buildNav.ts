@@ -19,6 +19,7 @@ import {
 import type { SidebarNavItem } from '../AppShellSidebar';
 import {
   buildChapterProductionUrl,
+  buildScriptEditorUrl,
   buildEditorReviewQueueUrl,
   buildSeriesOverviewUrl,
   buildSeriesPath,
@@ -486,7 +487,13 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
     ...(role === 'LETTERER' ? [series('letterer')] : []),
     ...(role === 'PRODUCER' || role === 'EDITOR' ? [series('script/review')] : []),
   ];
-  const productionActive = productionRoots.some((root) => pathname.startsWith(root));
+  // Tab kịch bản của Sản xuất chương thuộc về mục "Kịch bản", không sáng hai mục cùng lúc.
+  const onScriptTab =
+    isCreator &&
+    pathname.startsWith(series('production')) &&
+    new URLSearchParams(input.search).get('tab') === 'script';
+  const productionActive =
+    !onScriptTab && productionRoots.some((root) => pathname.startsWith(root));
   const production: NavItem[] = [
     {
       id: 'chapterProduction',
@@ -507,8 +514,13 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       id: 'script',
       icon: FileText,
       label: t('navigation.nav.items.script'),
-      href: series('script'),
-      isActive: onScript,
+      // Mở đúng chương đang xem; Writer vào thẳng trình soạn.
+      href: isWriter
+        ? input.chapterId
+          ? buildScriptEditorUrl(ws, sid, { chapterId: input.chapterId })
+          : series('script')
+        : buildChapterProductionUrl(ws, sid, { chapterId: input.chapterId, tab: 'script' }),
+      isActive: onScript || onScriptTab,
       ...(isWriter
         ? {}
         : { readOnly: true, tooltip: t('navigation.sidebar.scriptReadOnlyTooltip') }),

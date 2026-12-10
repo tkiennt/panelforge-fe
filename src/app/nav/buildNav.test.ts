@@ -130,7 +130,14 @@ describe('buildNav · cấp series', () => {
   });
 
   it('AI sinh ảnh đã tách sang nhánh feature/ai-image: không vai nào thấy mục này', () => {
-    for (const role of ['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER', 'PUBLISHER'] as const) {
+    for (const role of [
+      'PRODUCER',
+      'EDITOR',
+      'WRITER',
+      'ARTIST',
+      'LETTERER',
+      'PUBLISHER',
+    ] as const) {
       expect(JSON.stringify(series(role))).not.toContain('ai-images');
     }
   });
@@ -310,5 +317,20 @@ describe('buildNav · badge Bible (TASK-44.4)', () => {
     expect(item(series('ARTIST', { bible: { count: 3 } }), 'bible')?.badge).toBeUndefined();
     expect(item(series('EDITOR', { bible: { count: 0 } }), 'bible')?.badge).toBeUndefined();
     expect(item(series('PRODUCER', { bible: { pending: true } }), 'bible')?.badge).toBeUndefined();
+  });
+
+  it('mục Kịch bản giữ chương đang mở và sáng thay cho Sản xuất chương ở tab kịch bản', () => {
+    const production = `/workspaces/${ws}/series/${sid}/production`;
+    const onTab = series('ARTIST', {
+      pathname: production,
+      search: '?chapterId=c7&tab=script',
+      chapterId: 'c7',
+    });
+    expect(item(onTab, 'script')).toMatchObject({ isActive: true });
+    expect(item(onTab, 'script')?.href).toContain('chapter=c7');
+    expect(item(onTab, 'chapterProduction')?.isActive).toBe(false);
+    expect(item(series('WRITER', { chapterId: 'c3' }), 'script')?.href).toBe(
+      `/workspaces/${ws}/series/${sid}/script/editor?chapterId=c3`,
+    );
   });
 });

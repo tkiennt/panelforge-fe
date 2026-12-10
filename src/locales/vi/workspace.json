@@ -2403,7 +2403,7 @@
       "all": "Tất cả"
     },
     "lanes": {
-      "doing": "Đang làm",
+      "doing": "Đã giao, đang làm",
       "review": "Chờ duyệt",
       "fix": "Cần sửa",
       "done": "Hoàn thành",

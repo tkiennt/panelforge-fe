@@ -15,12 +15,7 @@ import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { TaskBoardList } from '@/shared/features/task-board/TaskBoardList';
 import { sortByDue } from '@/shared/features/task-board/taskBoardModel';
 import { useTaskBoardData } from '@/shared/features/task-board/useTaskBoardData';
-import {
-  countTodoStates,
-  filterTodos,
-  todoState,
-  type MyTodoState,
-} from '@/shared/lib/myTodos';
+import { countTodoStates, filterTodos, todoState, type MyTodoState } from '@/shared/lib/myTodos';
 import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
@@ -173,7 +168,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
       stateFilter ? seriesTodos.filter((todo) => todoState(todo) === stateFilter) : seriesTodos,
     [seriesTodos, stateFilter],
   );
-  const focusKey = stateFilter ? null : pickFocusTodo(shownTodos)?.key ?? null;
+  const focusKey = stateFilter ? null : (pickFocusTodo(shownTodos)?.key ?? null);
   const upcomingChapters = relevantChapterRows.filter((row) => row.waiting.kind === 'stage').length;
   const others = useMemo(
     () => sortByDue(othersOpenTasks(board.tasks, currentUserId)),
@@ -283,28 +278,32 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
             <EmptyState size='sm' title={t('contributorSeries.chapters.empty')} />
           ) : (
             <>
-              {!todosError && !boardError && (
-                <Tabs
-                  aria-label={t('contributorSeries.chapters.scopeLabel')}
-                  value={effectiveScope}
-                  onChange={setChapterScope}
-                  className='mb-3'
-                  items={[
-                    {
-                      id: 'relevant',
-                      label: t('contributorSeries.chapters.scopeRelevant'),
-                      count: relevantChapterRows.length,
-                      testId: 'chapters-tab-relevant',
-                    },
-                    {
-                      id: 'all',
-                      label: t('contributorSeries.chapters.scopeAll'),
-                      count: chaptersQuery.data?.totalCount ?? chapterRows.length,
-                      testId: 'chapters-tab-all',
-                    },
-                  ]}
-                />
-              )}
+              {/* Hai tab cùng số thì tab "Cần chú ý" không lọc gì: ẩn cả bộ tab. */}
+              {!todosError &&
+                !boardError &&
+                relevantChapterRows.length !==
+                  (chaptersQuery.data?.totalCount ?? chapterRows.length) && (
+                  <Tabs
+                    aria-label={t('contributorSeries.chapters.scopeLabel')}
+                    value={effectiveScope}
+                    onChange={setChapterScope}
+                    className='mb-3'
+                    items={[
+                      {
+                        id: 'relevant',
+                        label: t('contributorSeries.chapters.scopeRelevant'),
+                        count: relevantChapterRows.length,
+                        testId: 'chapters-tab-relevant',
+                      },
+                      {
+                        id: 'all',
+                        label: t('contributorSeries.chapters.scopeAll'),
+                        count: chaptersQuery.data?.totalCount ?? chapterRows.length,
+                        testId: 'chapters-tab-all',
+                      },
+                    ]}
+                  />
+                )}
               {boardError && (
                 <Alert
                   tone='warning'

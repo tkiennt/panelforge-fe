@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
 import { formatBytes } from './studio-overview/formatters';
-import { PendingInvitations, TodayTasks, type PendingInvitation } from './WorkspaceShelfSections';
+import { PendingInvitations, type PendingInvitation } from './WorkspaceShelfSections';
 import { flattenMyWork } from './myWorkItems';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert, Badge, Card, CardBody, PageHeader } from '@/shared/ui';
@@ -1051,7 +1051,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     );
   };
 
-  const hasPriorityTasks = todayTasks.length > 0 || todayError;
   const studioGridClass =
     viewMode === 'list'
       ? 'flex flex-col gap-2.5'
@@ -1277,7 +1276,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                       data-testid='open-my-work-hub'
                       className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer'
                     >
-                      {t('workspace.myWorkHub.openMyWork')}
+                      {t('navigation.nav.items.myOverview')}
                     </button>
                     {canCreate && (
                       <button
@@ -1304,21 +1303,11 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 }
               />
 
-              {hasPriorityTasks && (
-                <div data-testid='workspace-priority'>
-                  <TodayTasks
-                    tasks={todayTasks.slice(0, 6)}
-                    total={todayTasks.length}
-                    error={todayError}
-                    now={now}
-                    t={t}
-                    onOpen={onSelectWorkspace}
-                    onOpenTask={({ workspace, assignment }) => {
-                      if (assignment.href) navigate(assignment.href);
-                      else onSelectWorkspace(workspace);
-                    }}
-                  />
-                </div>
+              {/* Danh sách việc nằm ở trang Tổng quan (/my-work); ở đây chỉ báo lỗi tải việc. */}
+              {todayError && (
+                <Alert tone='warning' data-testid='workspace-priority-error'>
+                  {t('workspace.shelf.today.error')}
+                </Alert>
               )}
 
               {/* Pending Studio Invitations Banner */}

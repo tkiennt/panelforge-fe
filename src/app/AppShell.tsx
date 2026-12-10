@@ -572,6 +572,11 @@ export function AppShell({
       seriesId,
       pathname: location.pathname,
       search: location.search,
+      // Chương đang mở (bàn làm việc dùng `chapter`, các màn khác dùng `chapterId`) để mục "Kịch bản" giữ đúng chương.
+      chapterId: (() => {
+        const query = new URLSearchParams(location.search);
+        return query.get('chapterId') ?? query.get('chapter') ?? undefined;
+      })(),
       t,
       series: navSeries,
       counts: {
