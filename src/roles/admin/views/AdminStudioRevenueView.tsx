@@ -193,7 +193,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                 </AdminCard>
               </div>
               <div className='lg:col-span-5'>
-                <AdminCard title='Doanh thu theo ngôn ngữ' description='Tổng hợp các bản dịch'>
+                <AdminCard title='Doanh thu theo ngôn ngữ'>
                   {languageBarItems.length === 0 ? (
                     <div className='text-sm text-admin-muted py-2'>Chưa có dữ liệu</div>
                   ) : (

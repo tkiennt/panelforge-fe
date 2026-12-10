@@ -119,7 +119,6 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
 
       <AdminCard
         title={t('admin.emailLogs.title')}
-        description={t('admin.emailLogs.description')}
         bodyClassName='p-0'
         actions={
           data && (

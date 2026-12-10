@@ -105,7 +105,6 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
       <AdminToast toast={toast} onClose={clearToast} />
       <AdminPageHeader
         title={t('admin.resources.title')}
-        description={t('admin.resources.description')}
         actions={
           <AdminButton onClick={load} isLoading={loading} icon={<RefreshCw className='w-4 h-4' />}>
             {t('admin.resources.refresh')}

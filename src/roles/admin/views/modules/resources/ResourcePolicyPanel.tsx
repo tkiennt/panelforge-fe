@@ -130,7 +130,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
   return (
     <AdminCard
       title={t('admin.resources.policy.title')}
-      description={t('admin.resources.policy.description')}
     >
       {policy.isFromSettings && (
         <p className='mb-4 p-3 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900'>

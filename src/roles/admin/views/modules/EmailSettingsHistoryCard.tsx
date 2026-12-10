@@ -39,7 +39,6 @@ export const EmailSettingsHistoryCard: React.FC<{
   return (
     <AdminCard
       title={t('admin.emailSettings.history.title')}
-      description={t('admin.emailSettings.history.description')}
     >
       {isLoading ? (
         <p className='text-sm text-admin-muted'>{t('admin.emailSettings.history.loading')}</p>

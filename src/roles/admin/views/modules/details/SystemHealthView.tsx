@@ -29,6 +29,7 @@ import {
 } from '../../components/AdminUi';
 import { useLocale } from '../resources/resourceFormat';
 import { formatDateTime } from './detailFormat';
+import '@/styles/modules/lucian/lucian-238.css';
 
 const STATUS_TONE: Record<HealthStatus, 'success' | 'warning' | 'danger'> = {
   Healthy: 'success',
@@ -157,7 +158,8 @@ export const SystemHealthView: React.FC<{
             aria-label={t('admin.health.title')}
           >
             <div className={cn('flex items-center gap-3', STATUS_STYLE[data.status].text)}>
-              {React.createElement(STATUS_ICON[data.status], { className: 'size-6 shrink-0' })}
+              {/* Lucian #238: the pulse says this banner is live; the page re-checks every minute. */}
+              <span className='u238-pu' aria-hidden />
               <div>
                 <div className='font-semibold'>{t(`admin.health.summary.${data.status}`)}</div>
                 <div className='text-xs opacity-80'>
@@ -294,7 +296,10 @@ export const SystemHealthView: React.FC<{
                           <Icon className='w-3.5 h-3.5' aria-hidden />
                           <span className='tabular-nums'>{s.count.toLocaleString(locale)}</span>
                         </AdminBadge>
-                        <div className='min-w-0 flex-1 basis-60'>
+                        <div
+                          className='min-w-0 flex-1 basis-60'
+                          title={t(`admin.health.signal.${s.key}.hint`)}
+                        >
                           <div
                             className={cn(
                               'font-medium',
@@ -302,9 +307,6 @@ export const SystemHealthView: React.FC<{
                             )}
                           >
                             {t(`admin.health.signal.${s.key}.label`)}
-                          </div>
-                          <div className='text-xs text-admin-muted'>
-                            {t(`admin.health.signal.${s.key}.hint`)}
                           </div>
                         </div>
                         {s.oldestAt && (

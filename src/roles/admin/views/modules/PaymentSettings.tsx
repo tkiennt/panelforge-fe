@@ -117,7 +117,6 @@ export const PaymentSettings: React.FC = () => {
 
       <AdminPageHeader
         title={t('admin.nav.items.bank')}
-        description={t('admin.payments.pageDescription')}
         actions={
           <AdminButton
             onClick={fetchAccount}

@@ -53,7 +53,6 @@ export const StudioResourcePriceCard: React.FC<{
   return (
     <AdminCard
       title={t('admin.studioResources.title')}
-      description={t('admin.studioResources.description')}
     >
       {isError ? (
         <p className='text-sm text-red-700' role='alert'>

@@ -229,7 +229,6 @@ export const SessionPolicySettings: React.FC<{
 
       <AdminPageHeader
         title={t('admin.sessionPolicy.title')}
-        description={t('admin.sessionPolicy.description')}
         actions={
           <AdminButton
             onClick={() => selectedWorkspaceId && fetchPolicy(selectedWorkspaceId)}

@@ -188,7 +188,6 @@ export const EmailTemplatesCard: React.FC<{
   return (
     <AdminCard
       title={t('admin.emailSettings.templates.title')}
-      description={t('admin.emailSettings.templates.description')}
     >
       {isLoading ? (
         <p className='text-sm text-admin-muted'>{t('admin.emailSettings.templates.loading')}</p>
