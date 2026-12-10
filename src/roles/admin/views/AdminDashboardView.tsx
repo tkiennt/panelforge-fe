@@ -217,7 +217,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       icon: Wallet,
     },
     {
-      label: 'Doanh thu bán gói',
+      label: 'Bán gói & tài nguyên lẻ',
       value: formatVnd(currentMonth?.packagesVnd ?? 0),
       sub: 'Tháng này',
       icon: Package,

@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Cpu, KeyRound, Lock, MonitorSmartphone, RefreshCw, ShieldPlus, Unlock, Wallet } from 'lucide-react';
+import {
+  Cpu,
+  KeyRound,
+  Lock,
+  MonitorSmartphone,
+  RefreshCw,
+  ShieldPlus,
+  Unlock,
+  Wallet,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
 import { adminService } from '@/services/admin.service';
@@ -340,14 +349,18 @@ export const AdminUserDetailView: React.FC<{
                           <div className='flex items-center gap-2'>
                             <BulletBar
                               segments={[
-                                { value: s.usedStorageBytes, className: 'bg-[var(--color-admin-accent,#F97316)]' },
+                                {
+                                  value: s.usedStorageBytes,
+                                  className: 'bg-[var(--color-admin-accent,#F97316)]',
+                                },
                               ]}
                               target={Math.max(s.allocatedStorageBytes, 1)}
                               max={Math.max(s.allocatedStorageBytes, s.usedStorageBytes, 1)}
                               label={`${s.workspaceName} storage`}
                             />
                             <span className='text-xs tabular-nums whitespace-nowrap'>
-                              {formatBytes(s.usedStorageBytes)} / {formatBytes(s.allocatedStorageBytes)}
+                              {formatBytes(s.usedStorageBytes)} /{' '}
+                              {formatBytes(s.allocatedStorageBytes)}
                             </span>
                           </div>
                         </td>
@@ -398,9 +411,13 @@ export const AdminUserDetailView: React.FC<{
                 u.wallet.recentTransactions.map((tx) => (
                   <tr key={tx.id} className={adminTable.tr}>
                     <td className={`${adminTable.td} font-mono text-xs`}>{tx.orderCode}</td>
-                    <td className={adminTable.td}>{tx.type}</td>
+                    <td className={adminTable.td}>
+                      {t(`admin.details.user.txType.${tx.type}`, tx.type)}
+                    </td>
                     <td className={`${adminTable.td} tabular-nums`}>{formatVnd(tx.amountVnd)}</td>
-                    <td className={adminTable.td}>{tx.status}</td>
+                    <td className={adminTable.td}>
+                      {t(`admin.details.user.txStatus.${tx.status}`, tx.status)}
+                    </td>
                     <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
                       {formatDateTime(tx.createdAt, locale)}
                     </td>
@@ -473,9 +490,7 @@ export const AdminUserDetailView: React.FC<{
       >
         <form onSubmit={handleRefund} className='space-y-4'>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>
-              Số tiền (VNĐ)
-            </label>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>Số tiền (VNĐ)</label>
             <input
               type='number'
               min={1000}
@@ -498,7 +513,12 @@ export const AdminUserDetailView: React.FC<{
             />
           </div>
           <div className='flex justify-end gap-2'>
-            <Button type='button' variant='secondary' size='sm' onClick={() => setRefundOpen(false)}>
+            <Button
+              type='button'
+              variant='secondary'
+              size='sm'
+              onClick={() => setRefundOpen(false)}
+            >
               Huỷ
             </Button>
             <Button type='submit' variant='primary' size='sm' disabled={busyAction}>

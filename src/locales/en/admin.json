@@ -849,6 +849,20 @@
       "walletBalance": "Wallet balance",
       "walletHint": "Topped up {topUp} · {unlocked} editions unlocked",
       "noWallet": "No wallet yet",
+      "txType": {
+        "Topup": "Wallet top-up",
+        "StudioPackage": "Studio plan",
+        "StudioResources": "Extra resources",
+        "ChapterUnlock": "Chapter unlock",
+        "Refund": "Refund"
+      },
+      "txStatus": {
+        "Pending": "Awaiting payment",
+        "Approved": "Approved",
+        "Rejected": "Rejected",
+        "Expired": "Expired",
+        "Cancelled": "Cancelled"
+      },
       "aiThisMonth": "AI tokens this month",
       "profile": "Account profile",
       "pendingTopUps": "Top-ups awaiting approval",
@@ -888,6 +902,7 @@
       "aiTokens": "AI tokens / month",
       "aiImages": "AI images / month",
       "noAi": "AI not configured",
+      "ai30Title": "AI, last 30 days",
       "ai30Tokens": "AI tokens, 30 days",
       "ai30Calls": "AI calls, 30 days",
       "ai30Failed": "Failed calls",

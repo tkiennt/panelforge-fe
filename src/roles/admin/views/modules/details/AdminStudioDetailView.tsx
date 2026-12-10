@@ -150,7 +150,10 @@ export const AdminStudioDetailView: React.FC<{
             )}
           </div>
         </div>
-        <div className='mt-5 pt-4 border-t border-admin-line grid gap-4 grid-cols-2 md:grid-cols-4'>
+      </AdminCard>
+
+      <AdminCard title={t('admin.details.studio.ai30Title')}>
+        <div className='grid gap-4 grid-cols-2 md:grid-cols-4'>
           <SummaryNumber
             label={t('admin.details.studio.ai30Tokens')}
             value={n(data.aiLast30Days.tokens)}

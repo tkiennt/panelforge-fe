@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { BookOpen, CheckCircle2, Download, Package, RefreshCw, Search, Wallet } from 'lucide-react';
+import {
+  BookOpen,
+  CheckCircle2,
+  Layers,
+  Download,
+  Package,
+  RefreshCw,
+  Search,
+  Wallet,
+} from 'lucide-react';
 import {
   adminService,
   type PaymentExceptionDto,
@@ -306,19 +315,19 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                       icon: <Wallet className='size-5' />,
                     },
                     {
-                      label: 'Bán gói',
+                      label: 'Bán gói Studio',
                       value: formatVnd(totals.packagesVnd),
                       icon: <Package className='size-5' />,
+                    },
+                    {
+                      label: 'Mua tài nguyên lẻ',
+                      value: formatVnd(totals.resourcesVnd),
+                      icon: <Layers className='size-5' />,
                     },
                     {
                       label: 'Doanh thu chương',
                       value: formatVnd(totals.unlocksVnd),
                       icon: <BookOpen className='size-5' />,
-                    },
-                    {
-                      label: 'Giao dịch',
-                      value: totals.paidCount.toLocaleString('vi-VN'),
-                      icon: <CheckCircle2 className='size-5' />,
                     },
                   ]}
                 />

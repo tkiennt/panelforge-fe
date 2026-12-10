@@ -21,6 +21,7 @@ import { adminFieldClass } from './adminUiStyles';
 
 const TOPUP_STROKE = '#2563EB';
 const PACKAGE_STROKE = '#EA580C';
+const RESOURCE_STROKE = '#10B981';
 const PLAN_COLORS = [
   'bg-orange-500',
   'bg-blue-500',
@@ -37,16 +38,23 @@ const compactVnd = (n: number) =>
 interface MonthPoint {
   month: number;
   topupsVnd: number;
+  /** Chỉ gói Studio; tiền mua tài nguyên lẻ tách riêng ở `resourcesVnd`. */
   packagesVnd: number;
+  resourcesVnd: number;
 }
 
 function byMonth(summary: WorkspacePaymentSummaryDto | null): MonthPoint[] {
-  const points = MONTHS.map((month) => ({ month, topupsVnd: 0, packagesVnd: 0 }));
+  const points = MONTHS.map((month) => ({ month, topupsVnd: 0, packagesVnd: 0, resourcesVnd: 0 }));
   for (const d of summary?.dailySeries ?? []) {
     const p = points[Number(d.day.slice(5, 7)) - 1];
-    if (!p) continue;
-    p.topupsVnd += d.topupsVnd;
-    p.packagesVnd += d.packagesVnd;
+    if (p) p.topupsVnd += d.topupsVnd;
+  }
+  // dailySeries gộp gói và tài nguyên vào packagesVnd; tách bằng packageSales (có loại giao dịch).
+  for (const s of summary?.packageSales ?? []) {
+    const p = points[Number(s.day.slice(5, 7)) - 1];
+    if (!p || s.status !== 'Approved') continue;
+    if (s.type === 'StudioPackage') p.packagesVnd += s.revenueVnd;
+    else if (s.type === 'StudioResources') p.resourcesVnd += s.revenueVnd;
   }
   return points;
 }
@@ -147,9 +155,11 @@ export type YearSummary = ReturnType<typeof useYearSummary>;
 export function periodTotals(summary: WorkspacePaymentSummaryDto | null, month: number | null) {
   const inPeriod = (day: string) => month === null || Number(day.slice(5, 7)) === month;
   const days = (summary?.dailySeries ?? []).filter((d) => inPeriod(d.day));
+  const points = byMonth(summary).filter((p) => month === null || p.month === month);
   return {
     topupsVnd: days.reduce((n, d) => n + d.topupsVnd, 0),
-    packagesVnd: days.reduce((n, d) => n + d.packagesVnd, 0),
+    packagesVnd: points.reduce((n, p) => n + p.packagesVnd, 0),
+    resourcesVnd: points.reduce((n, p) => n + p.resourcesVnd, 0),
     unlocksVnd: days.reduce((n, d) => n + d.unlocksVnd, 0),
     paidCount: (summary?.packageSales ?? [])
       .filter((s) => s.status === 'Approved' && inPeriod(s.day))
@@ -181,12 +191,12 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
   const points = byMonth(summary);
   const picked = month ? points[month - 1] : null;
   const total = picked
-    ? picked.topupsVnd + picked.packagesVnd
-    : points.reduce((n, p) => n + p.topupsVnd + p.packagesVnd, 0);
+    ? picked.topupsVnd + picked.packagesVnd + picked.resourcesVnd
+    : points.reduce((n, p) => n + p.topupsVnd + p.packagesVnd + p.resourcesVnd, 0);
 
   return (
     <AdminCard
-      title='Nạp Ví và Mua gói'
+      title='Tiền vào nền tảng'
       className={className}
       actions={
         <PeriodFilter
@@ -269,6 +279,16 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                   stroke={PACKAGE_STROKE}
                   strokeWidth={2}
                   dot={{ r: 2.5, fill: PACKAGE_STROKE }}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type='monotone'
+                  dataKey='resourcesVnd'
+                  name='Mua tài nguyên lẻ'
+                  stroke={RESOURCE_STROKE}
+                  strokeWidth={2}
+                  strokeDasharray='4 3'
+                  dot={{ r: 2.5, fill: RESOURCE_STROKE }}
                   isAnimationActive={false}
                 />
               </LineChart>

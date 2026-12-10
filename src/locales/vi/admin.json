@@ -849,6 +849,20 @@
       "walletBalance": "Số dư Ví",
       "walletHint": "Đã nạp {topUp} · mở khoá {unlocked} ấn bản",
       "noWallet": "Chưa có Ví",
+      "txType": {
+        "Topup": "Nạp Ví",
+        "StudioPackage": "Mua gói Studio",
+        "StudioResources": "Mua tài nguyên lẻ",
+        "ChapterUnlock": "Mở khoá chương",
+        "Refund": "Hoàn tiền"
+      },
+      "txStatus": {
+        "Pending": "Chờ thanh toán",
+        "Approved": "Đã duyệt",
+        "Rejected": "Từ chối",
+        "Expired": "Hết hạn",
+        "Cancelled": "Đã huỷ"
+      },
       "aiThisMonth": "Token AI tháng này",
       "profile": "Hồ sơ tài khoản",
       "pendingTopUps": "Đơn nạp đang chờ duyệt",
@@ -888,6 +902,7 @@
       "aiTokens": "Token AI / tháng",
       "aiImages": "Ảnh AI / tháng",
       "noAi": "Chưa cấu hình AI",
+      "ai30Title": "AI 30 ngày qua",
       "ai30Tokens": "Token AI 30 ngày",
       "ai30Calls": "Lượt gọi AI 30 ngày",
       "ai30Failed": "Lượt gọi lỗi",
