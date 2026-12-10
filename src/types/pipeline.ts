@@ -417,7 +417,6 @@ export interface ConsistencyFindingDto {
   id: string;
   chapterId: string;
   ruleCode: string;
-  consistencyRuleId?: string | null;
   severity: ConsistencyFindingSeverity;
   message: string;
   evidence?: string | null;
