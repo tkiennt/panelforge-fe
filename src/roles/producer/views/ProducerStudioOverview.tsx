@@ -881,10 +881,20 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         }
       />
 
+      {studioIsQuiet && (
+        <p
+          data-testid='studio-quiet-strip'
+          className='flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300'
+        >
+          <CheckCircle2 className='size-4 shrink-0' aria-hidden='true' />
+          {t('producerStudioOverview.status.quietStrip')}
+        </p>
+      )}
+
       <div className='grid grid-cols-1 items-start gap-5 lg:grid-cols-12'>
         <Panel
           data-testid='panel-work-status'
-          className='lg:col-span-8'
+          className={studioIsQuiet ? 'lg:col-span-12' : 'lg:col-span-8'}
           title={t('producerStudioOverview.progress.title')}
           actions={
             <Link
@@ -1035,16 +1045,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           )}
         </Panel>
 
-        <div className='min-w-0 lg:col-span-4'>
-          {studioIsQuiet ? (
-            <p
-              data-testid='studio-quiet-strip'
-              className='flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300'
-            >
-              <CheckCircle2 className='size-4 shrink-0' aria-hidden='true' />
-              {t('producerStudioOverview.status.quietStrip')}
-            </p>
-          ) : (
+        {!studioIsQuiet && (
+          <div className='min-w-0 lg:col-span-4'>
             <NeedsYouPanel
               items={todoItems}
               isLoading={hasTodosPending}
@@ -1068,8 +1070,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 toggle: 'todos-toggle-all',
               }}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <SummaryBand
@@ -1080,7 +1082,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
       <section
         aria-label={t('producerStudioOverview.band.detailZone')}
-        className='grid grid-cols-1 items-start gap-4 rounded-2xl bg-studio-zone-tint p-4 lg:grid-cols-12'
+        className='grid grid-cols-1 items-start gap-4 rounded-2xl bg-[var(--studio-zone-tint)] p-4 lg:grid-cols-12'
       >
         <Panel
           className='lg:col-span-7'
