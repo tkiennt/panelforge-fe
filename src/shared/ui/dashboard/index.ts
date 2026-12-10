@@ -2,6 +2,7 @@ export * from './statusTokens';
 export * from './format';
 export * from './KpiCard';
 export * from './KpiRow';
+export * from './SummaryBand';
 export * from './Panel';
 export * from './StatusPill';
 export * from './PhasePill';

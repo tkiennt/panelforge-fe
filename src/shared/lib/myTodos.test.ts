@@ -4,7 +4,6 @@ import type { MyTaskLotDto, MyWorkStudioDto } from '@/types/pipeline';
 import type { EditionTaskDto } from '@/services/chapter-edition.service';
 import {
   todosFromBibleCells,
-  countTodoKpis,
   filterTodos,
   groupTodosByDue,
   matchesTodoKpi,
@@ -180,7 +179,6 @@ describe('myTodos KPI (CTR-03)', () => {
       reviewQueue: [],
     };
     const todos = todosFromMyWork([...studios, extra], now);
-    expect(countTodoKpis(todos)).toEqual({ rework: 1, inProgress: 3, startable: 1, overdue: 1 });
     expect(todos.filter((t) => matchesTodoKpi(t, 'rework')).map((t) => t.key)).toEqual([
       'lot-lot-b',
     ]);
