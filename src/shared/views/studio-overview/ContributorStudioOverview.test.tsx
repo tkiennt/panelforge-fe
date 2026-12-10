@@ -99,7 +99,8 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(within(s1).getByTestId('studio-series-role-s1')).toHaveTextContent(/Artist|H(ọa|oạ) sĩ/i);
     expect(within(s2).getByTestId('studio-series-role-s2')).not.toHaveTextContent(/Artist|H(ọa|oạ) sĩ/i);
     expect(within(s1).getByTestId('stage-stack-track')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-my-roles').textContent?.match(/\(1 series\)/g)).toHaveLength(2);
+    // Role chips left the header: each series row already names the role held there.
+    expect(screen.queryByTestId('studio-my-roles')).toBeNull();
 
     // Only this studio's work is counted; the list itself lives on /my-work, not here
     expect(await screen.findByText('2 việc cần bạn')).toBeInTheDocument();
@@ -128,6 +129,10 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(screen.queryByTestId('my-todo-states')).toBeNull();
     expect(screen.queryByTestId('studio-upcoming')).toBeNull();
     expect(screen.getByTestId('studio-my-series')).toBeInTheDocument();
+    // Studio band counts this studio's work and opens /my-work scoped to it
+    const band = await screen.findByTestId('studio-band');
+    expect(band).toHaveTextContent('10');
+    expect(screen.getByTestId('studio-next-tasks')).toBeInTheDocument();
   });
 
   it('Q3: an Editor in one series gets a "waiting for your review" block to the review queue', async () => {

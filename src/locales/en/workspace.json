@@ -2453,6 +2453,19 @@
     "bibleWorkCount": "{count} Bible tasks",
     "openSeries": "Open series",
     "noDue": "No due date",
-    "openMyWork": "My work"
+    "openMyWork": "My work",
+    "band": {
+      "label": "Your work in this studio",
+      "work": "Your work",
+      "overdue": "Overdue",
+      "soon": "Next 7 days",
+      "bible": "Bible work"
+    },
+    "next": {
+      "title": "Up next",
+      "none": "Nothing left to do in this studio.",
+      "chapter": "Chapter {number}"
+    },
+    "noWorkHere": "No work for you yet"
   }
 }
