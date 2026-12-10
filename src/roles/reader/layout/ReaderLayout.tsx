@@ -8,7 +8,6 @@ import {
   Building2,
   Compass,
   Library,
-  LogIn,
   LogOut,
   Search,
   UserRound,
@@ -111,7 +110,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
               type='button'
               onClick={onBackToStudio}
               title={t('workspace.reader.layout.backToStudio')}
-              className='inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-stone-200 transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+              className='pf-reader-wide inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-stone-200 transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
             >
               <ArrowLeft className='w-4 h-4' aria-hidden='true' />
               <span className='pf-reader-wide'>{t('workspace.reader.layout.backToStudio')}</span>
@@ -182,18 +181,6 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
             </nav>
           )}
 
-          {userName && (
-            <NavLink
-              to='/catalog/notifications'
-              className={({ isActive }) => `pf-reader-narrow ${navClass({ isActive })}`}
-              aria-label={t('workspace.reader.layout.navNotifications')}
-              title={t('workspace.reader.layout.navNotifications')}
-            >
-              <Bell className='w-4 h-4' aria-hidden='true' />
-              {inviteBadge}
-            </NavLink>
-          )}
-
           <ReaderInterfaceLanguage />
 
           {userName
@@ -239,44 +226,23 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
         </motion.div>
       </MotionConfig>
 
-      <nav
-        aria-label={t('workspace.reader.layout.tabBar')}
-        className='pf-reader-tabbar'
-        data-cols={userName ? 4 : 3}
-      >
+      <nav aria-label={t('workspace.reader.layout.tabBar')} className='pf-reader-tabbar'>
         <NavLink to='/catalog' className={() => tabClass(browsingCatalog)}>
           <Compass className='w-5 h-5' aria-hidden='true' />
           {t('workspace.reader.layout.navCatalog')}
         </NavLink>
-        {userName ? (
-          <>
-            <NavLink to='/catalog/library' className={({ isActive }) => tabClass(isActive)}>
-              <Library className='w-5 h-5' aria-hidden='true' />
-              {t('workspace.reader.layout.navLibrary')}
-            </NavLink>
-            <NavLink to='/catalog/wallet' className={({ isActive }) => tabClass(isActive)}>
-              <Wallet className='w-5 h-5' aria-hidden='true' />
-              {t('workspace.reader.layout.navWallet')}
-            </NavLink>
-            <NavLink to='/catalog/profile' className={({ isActive }) => tabClass(isActive)}>
-              <UserRound className='w-5 h-5' aria-hidden='true' />
-              {t('workspace.reader.layout.navProfile')}
-            </NavLink>
-          </>
-        ) : (
-          <>
-            <NavLink to='/catalog/pricing' className={({ isActive }) => tabClass(isActive)}>
-              <Building2 className='w-5 h-5' aria-hidden='true' />
-              {t('workspace.reader.layout.navPricing')}
-            </NavLink>
-            {onLogin && (
-              <button type='button' onClick={onLogin} className={tabClass(false)}>
-                <LogIn className='w-5 h-5' aria-hidden='true' />
-                {t('workspace.reader.layout.login')}
-              </button>
-            )}
-          </>
-        )}
+        <NavLink to='/catalog/library' className={({ isActive }) => tabClass(isActive)}>
+          <Library className='w-5 h-5' aria-hidden='true' />
+          {t('workspace.reader.layout.navLibrary')}
+        </NavLink>
+        <NavLink to='/catalog/wallet' className={({ isActive }) => tabClass(isActive)}>
+          <Wallet className='w-5 h-5' aria-hidden='true' />
+          {t('workspace.reader.layout.navWallet')}
+        </NavLink>
+        <NavLink to='/catalog/profile' className={({ isActive }) => tabClass(isActive)}>
+          <UserRound className='w-5 h-5' aria-hidden='true' />
+          {t('workspace.reader.layout.navProfile')}
+        </NavLink>
       </nav>
     </div>
   );
