@@ -5,8 +5,6 @@ import { BookOpen, ListChecks } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { chapterService } from '@/services/chapter.service';
 import { useSeriesDetail } from '@/hooks/queries/useSeries';
-import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
 import {
   buildChapterProductionUrl,
   buildSeriesPath,
@@ -25,7 +23,7 @@ import {
 } from '@/shared/lib/myTodos';
 import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
-import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import {
   Alert,
   Badge,
@@ -34,7 +32,6 @@ import {
   DataTable,
   EmptyState,
   OverviewLayout,
-  PageHeader,
   Panel,
   PhasePill,
   Skeleton,
@@ -215,45 +212,12 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   };
 
   const series = seriesQuery.data;
-  const seriesCover = series?.coverUrl || series?.avatarUrl;
-  const fallbackCover = series && <ScreentoneCover id={series.id} title={series.title} compact />;
   const workBoardHref = buildSeriesWorkBoardUrl(workspaceId, seriesId);
 
   return (
     <OverviewLayout
       data-testid='contributor-series-overview'
       data-role={role}
-      header={
-        <PageHeader
-          title={series?.title ?? (seriesQuery.isPending ? '…' : '')}
-          media={
-            series && (
-              <div
-                className='aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm shadow-xs'
-                data-testid='series-header-cover'
-              >
-                {seriesCover ? (
-                  <AuthenticatedImage
-                    src={seriesCover}
-                    alt=''
-                    width={56}
-                    height={75}
-                    className='h-full w-full object-cover'
-                    fallback={fallbackCover}
-                  />
-                ) : (
-                  fallbackCover
-                )}
-              </div>
-            )
-          }
-          actions={
-            <Badge tone='brand' data-testid='my-series-role'>
-              {workRoleLabel(role, lang)}
-            </Badge>
-          }
-        />
-      }
       turn={
         <Panel
           emphasis='attention'

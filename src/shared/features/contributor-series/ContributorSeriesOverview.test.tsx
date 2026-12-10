@@ -326,25 +326,15 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     },
   );
 
-  it('shows the Series cover and falls back to screentone if the image fails', async () => {
-    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
-      id: 's1',
-      title: 'Kiếm Sĩ Mực',
-      coverUrl: '/covers/kiem-si-muc.png',
-    } as never);
-    renderOverview('ARTIST');
-    const cover = await screen.findByTestId('series-header-cover');
-    const image = within(cover).getByAltText('');
-    expect(image).toHaveAttribute('src', '/covers/kiem-si-muc.png');
-    fireEvent.error(image);
-    expect(within(cover).getByTestId('screentone-cover')).toBeInTheDocument();
-  });
-
-  it('shows screentone when the Series has no cover', async () => {
-    renderOverview('LETTERER');
-    const cover = await screen.findByTestId('series-header-cover');
-    expect(within(cover).getByTestId('screentone-cover')).toBeInTheDocument();
-  });
+  it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
+    'omits the redundant series header banner for %s',
+    async (role) => {
+      renderOverview(role);
+      await screen.findByTestId('panel-my-todos');
+      expect(screen.queryByTestId('series-header-cover')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('my-series-role')).not.toBeInTheDocument();
+    },
+  );
 
   it('hides unrelated chapters by default and lets the user switch to all chapters', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
