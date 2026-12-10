@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Activity,
   AlertTriangle,
   ArrowUpRight,
+  Bot,
+  CheckCircle2,
   Coins,
   Cpu,
+  FileWarning,
   HardDrive,
+  MailWarning,
   Package,
+  RefreshCw,
+  ShieldAlert,
   Wallet,
 } from 'lucide-react';
 import {
@@ -22,12 +29,10 @@ import {
   AdminButton,
   AdminCard,
   AdminPageHeader,
-  AdminStat,
 } from './components/AdminUi';
 import {
   BulletBar,
   DashboardErrorState,
-  KpiRow,
   StackedBarChart,
 } from '@/shared/ui/dashboard';
 
@@ -156,24 +161,98 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
   const currentMonthLabel = currentMonth ? `tháng ${currentMonth.month.slice(5)} đến hôm nay` : '';
 
   const incidentCells = [
-    { label: 'Lỗi gọi AI', value: sig('aiCallsFailed24h'), severity: 'danger' as const },
-    { label: 'Run AI kẹt', value: sig('aiRunsStuck'), severity: 'warning' as const },
-    { label: 'Dùng API dự phòng', value: sig('aiFallback24h'), severity: 'warning' as const },
+    { label: 'Lỗi gọi AI', value: sig('aiCallsFailed24h'), severity: 'danger' as const, icon: Bot },
+    { label: 'Run AI kẹt', value: sig('aiRunsStuck'), severity: 'warning' as const, icon: Activity },
+    {
+      label: 'Dùng API dự phòng',
+      value: sig('aiFallback24h'),
+      severity: 'warning' as const,
+      icon: RefreshCw,
+    },
     {
       label: 'Export lỗi/kẹt',
       value: sig('exportsFailed24h') + sig('exportsStuck'),
       severity: 'danger' as const,
+      icon: FileWarning,
     },
-    { label: 'Email lỗi', value: sig('emailsFailed24h'), severity: 'danger' as const },
-    { label: 'Studio hết hạn mức', value: exhaustedCount, severity: 'warning' as const },
+    {
+      label: 'Email lỗi',
+      value: sig('emailsFailed24h'),
+      severity: 'danger' as const,
+      icon: MailWarning,
+    },
+    {
+      label: 'Studio hết hạn mức',
+      value: exhaustedCount,
+      severity: 'warning' as const,
+      icon: ShieldAlert,
+    },
+  ];
+
+  const monthMetrics = [
+    {
+      label: 'Tiền nạp Ví',
+      value: formatVnd(currentMonth?.topupsVnd ?? 0),
+      sub: 'Tháng này',
+      icon: Wallet,
+    },
+    {
+      label: 'Doanh thu bán gói',
+      value: formatVnd(currentMonth?.packagesVnd ?? 0),
+      sub: 'Tháng này',
+      icon: Package,
+    },
+    {
+      label: 'Token AI chữ',
+      value: aiTokensMonth.toLocaleString('vi-VN'),
+      sub: `${aiCostUsd.toFixed(2)} USD`,
+      icon: Cpu,
+    },
+    {
+      label: 'Dung lượng R2',
+      value: storage ? formatBytes(storage.totalBytes) : 'Chưa đo',
+      sub: r2Note,
+      icon: HardDrive,
+    },
   ];
 
   return (
     <div className='space-y-6'>
       <AdminPageHeader title='Bảng điều khiển' />
 
+      <section className='rounded-2xl bg-[#3b2d22] text-[#fcfbf8] shadow-soft-sm overflow-hidden'>
+        <div className='px-5 py-3 border-b border-white/10 flex items-center justify-between'>
+          <h2 className='text-sm font-semibold tracking-wide text-stone-200'>Tháng này</h2>
+          <span className='text-xs text-stone-400 tabular-nums'>
+            {currentMonthLabel || 'Tháng hiện tại'}
+          </span>
+        </div>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/10'>
+          {monthMetrics.map((m) => {
+            const Icon = m.icon;
+            return (
+              <div key={m.label} className='p-5 flex items-start justify-between gap-3'>
+                <div className='min-w-0'>
+                  <div className='text-xs font-medium text-stone-300'>{m.label}</div>
+                  <div className='mt-1.5 text-2xl font-bold tabular-nums text-white truncate'>
+                    {m.value}
+                  </div>
+                  <div className='mt-1 text-xs text-stone-400 tabular-nums'>{m.sub}</div>
+                </div>
+                <span
+                  className='inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 text-orange-400'
+                  aria-hidden='true'
+                >
+                  <Icon className='size-5' />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-6'>
-        <div className='lg:col-span-8'>
+        <div className='lg:col-span-5'>
           <AdminCard
             title={
               <span className='inline-flex items-center gap-2'>
@@ -188,38 +267,43 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
             {loading ? (
               <div className='text-xs text-admin-muted'>Đang tải...</div>
             ) : pendingItems.length === 0 ? (
-              <div className='text-sm text-admin-muted py-4'>Không có việc chờ</div>
+              <div className='flex items-center gap-2.5 text-sm text-admin-muted py-4'>
+                <CheckCircle2 className='size-4 text-emerald-600 shrink-0' aria-hidden='true' />
+                <span>Không có việc chờ</span>
+              </div>
             ) : (
               <ul className='space-y-2.5'>
                 {pendingItems.map((item) => (
                   <li
                     key={item.key}
                     className={cn(
-                      'flex items-center justify-between gap-4 rounded-xl border px-4 py-3',
+                      'flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3',
                       item.tone === 'danger'
-                        ? 'border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/20'
+                        ? 'border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/20'
                         : item.tone === 'warning'
-                          ? 'border-amber-200 bg-amber-50/60 dark:border-amber-900/50 dark:bg-amber-950/20'
-                          : 'border-admin-accent/30 bg-admin-accent-soft/60',
+                          ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900/50 dark:bg-amber-950/20'
+                          : 'border-admin-accent/30 bg-admin-accent-soft/70',
                     )}
                   >
                     <div className='flex items-center gap-3 min-w-0'>
-                      <AlertTriangle
+                      <span
                         className={cn(
-                          'size-4 shrink-0',
+                          'inline-flex size-8 shrink-0 items-center justify-center rounded-full',
                           item.tone === 'danger'
-                            ? 'text-red-600'
+                            ? 'bg-red-100 text-red-700'
                             : item.tone === 'warning'
-                              ? 'text-amber-600'
-                              : 'text-admin-accent-text',
+                              ? 'bg-amber-100 text-amber-700'
+                              : 'bg-admin-accent-soft text-admin-accent-text',
                         )}
                         aria-hidden='true'
-                      />
+                      >
+                        <AlertTriangle className='size-4' />
+                      </span>
                       <span className='text-sm font-medium text-admin-ink-strong truncate'>
                         {item.label}
                       </span>
                     </div>
-                    <div className='flex items-center gap-3 shrink-0'>
+                    <div className='flex items-center gap-2.5 shrink-0'>
                       <AdminBadge tone={item.tone}>
                         <span className='tabular-nums font-semibold'>
                           {item.count.toLocaleString('vi-VN')}
@@ -241,135 +325,111 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           </AdminCard>
         </div>
 
-        <div className='lg:col-span-4 space-y-3'>
-          <div className='rounded-2xl bg-[#2c2520] text-[#fcfbf8] p-5 shadow-soft-sm space-y-4'>
-            <div className='flex items-start justify-between gap-3'>
-              <div>
-                <div className='text-xs font-medium text-stone-300'>Tiền nạp Ví</div>
-                <div className='mt-1 text-2xl font-bold tabular-nums text-white'>
-                  {formatVnd(currentMonth?.topupsVnd ?? 0)}
-                </div>
-                <div className='mt-0.5 text-xs text-stone-400'>Tháng này</div>
+        <div className='lg:col-span-7'>
+          <AdminCard
+            title='Doanh thu theo tháng'
+            description={
+              currentMonthLabel ? `VNĐ, 12 tháng (${currentMonthLabel})` : 'VNĐ, 12 tháng gần nhất'
+            }
+            actions={
+              <div className='flex items-center gap-4 text-xs text-admin-muted'>
+                <span className='inline-flex items-center gap-1.5'>
+                  <span
+                    aria-hidden='true'
+                    className='size-2.5 rounded-xs bg-[var(--color-admin-accent,#F97316)]'
+                  />
+                  <span>Nạp Ví</span>
+                </span>
+                <span className='inline-flex items-center gap-1.5'>
+                  <span
+                    aria-hidden='true'
+                    className='size-2.5 rounded-xs bg-orange-300 dark:bg-orange-700'
+                  />
+                  <span>Bán gói</span>
+                </span>
               </div>
-              <span
-                className='inline-flex size-9 items-center justify-center rounded-xl bg-orange-500/20 text-orange-400'
-                aria-hidden='true'
-              >
-                <Wallet className='size-5' />
-              </span>
-            </div>
-            <div className='border-t border-white/10 pt-3 flex items-start justify-between gap-3'>
-              <div>
-                <div className='text-xs font-medium text-stone-300'>Doanh thu bán gói</div>
-                <div className='mt-1 text-xl font-bold tabular-nums text-white'>
-                  {formatVnd(currentMonth?.packagesVnd ?? 0)}
-                </div>
-                <div className='mt-0.5 text-xs text-stone-400'>Tháng này</div>
-              </div>
-              <span
-                className='inline-flex size-9 items-center justify-center rounded-xl bg-orange-500/20 text-orange-400'
-                aria-hidden='true'
-              >
-                <Package className='size-5' />
-              </span>
-            </div>
-          </div>
-          <AdminStat
-            label='Token AI chữ'
-            value={aiTokensMonth.toLocaleString('vi-VN')}
-            hint={`${aiCostUsd.toFixed(2)} USD`}
-            tone='accent'
-            icon={<Cpu className='size-5' />}
-          />
-          <AdminStat
-            label='Dung lượng R2'
-            value={storage ? formatBytes(storage.totalBytes) : 'Chưa đo'}
-            hint={r2Note}
-            icon={<HardDrive className='size-5' />}
-          />
+            }
+            className='h-full'
+          >
+            {monthly.length === 0 ? (
+              <div className='text-sm text-admin-muted py-4'>Chưa có dữ liệu</div>
+            ) : (
+              <StackedBarChart
+                data={stackedData}
+                series={[
+                  {
+                    key: 'topups',
+                    label: 'Nạp Ví',
+                    className: 'fill-[var(--color-admin-accent,#F97316)]',
+                  },
+                  {
+                    key: 'packages',
+                    label: 'Bán gói',
+                    className: 'fill-orange-300 dark:fill-orange-700',
+                  },
+                ]}
+                formatValue={formatVnd}
+                height={210}
+              />
+            )}
+          </AdminCard>
         </div>
       </div>
 
       <AdminCard title='Sự cố 24 giờ'>
-        <KpiRow className='grid-cols-6 max-lg:grid-cols-3 max-sm:grid-cols-2'>
+        <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3'>
           {incidentCells.map((cell) => {
             const active = cell.value > 0;
+            const Icon = cell.icon;
             return (
               <div
                 key={cell.label}
                 className={cn(
-                  'rounded-xl border p-3.5 transition-colors',
+                  'rounded-xl border p-3.5 transition-colors flex flex-col justify-between gap-2.5',
                   active
                     ? cell.severity === 'danger'
                       ? 'border-red-300 bg-red-50/70 dark:border-red-900/60 dark:bg-red-950/30'
                       : 'border-amber-300 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30'
-                    : 'border-admin-line bg-admin-field/50 opacity-65',
+                    : 'border-admin-line bg-admin-field/60',
                 )}
               >
-                <div className='text-xs text-admin-muted truncate'>{cell.label}</div>
-                <div
-                  className={cn(
-                    'mt-1.5 text-2xl font-bold tabular-nums',
-                    active
-                      ? cell.severity === 'danger'
-                        ? 'text-red-700 dark:text-red-400'
-                        : 'text-amber-700 dark:text-amber-400'
-                      : 'text-admin-ink-strong',
-                  )}
-                >
-                  {cell.value}
+                <div className='flex items-center justify-between gap-2'>
+                  <span
+                    className={cn(
+                      'inline-flex size-8 items-center justify-center rounded-lg',
+                      active
+                        ? cell.severity === 'danger'
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-amber-100 text-amber-700'
+                        : 'bg-admin-accent-soft/70 text-admin-accent-text',
+                    )}
+                    aria-hidden='true'
+                  >
+                    <Icon className='size-4' />
+                  </span>
+                  <AdminBadge tone={active ? cell.severity : 'success'}>
+                    {active ? 'Cần xem' : 'Ổn'}
+                  </AdminBadge>
+                </div>
+                <div>
+                  <div className='text-xs text-admin-muted truncate'>{cell.label}</div>
+                  <div
+                    className={cn(
+                      'mt-0.5 text-xl font-bold tabular-nums',
+                      active
+                        ? cell.severity === 'danger'
+                          ? 'text-red-700 dark:text-red-400'
+                          : 'text-amber-700 dark:text-amber-400'
+                        : 'text-admin-ink-strong',
+                    )}
+                  >
+                    {cell.value}
+                  </div>
                 </div>
               </div>
             );
           })}
-        </KpiRow>
-      </AdminCard>
-
-      <AdminCard
-        title='Doanh thu theo tháng'
-        description={
-          currentMonthLabel ? `VNĐ, 12 tháng (${currentMonthLabel})` : 'VNĐ, 12 tháng gần nhất'
-        }
-        actions={
-          <div className='flex items-center gap-4 text-xs text-admin-muted'>
-            <span className='inline-flex items-center gap-1.5'>
-              <span
-                aria-hidden='true'
-                className='size-2.5 rounded-xs bg-[var(--color-admin-accent,#F97316)]'
-              />
-              <span>Nạp Ví</span>
-            </span>
-            <span className='inline-flex items-center gap-1.5'>
-              <span
-                aria-hidden='true'
-                className='size-2.5 rounded-xs bg-orange-300 dark:bg-orange-700'
-              />
-              <span>Bán gói</span>
-            </span>
-          </div>
-        }
-      >
-        {monthly.length === 0 ? (
-          <div className='text-sm text-admin-muted py-4'>Chưa có dữ liệu</div>
-        ) : (
-          <StackedBarChart
-            data={stackedData}
-            series={[
-              {
-                key: 'topups',
-                label: 'Nạp Ví',
-                className: 'fill-[var(--color-admin-accent,#F97316)]',
-              },
-              {
-                key: 'packages',
-                label: 'Bán gói',
-                className: 'fill-orange-300 dark:fill-orange-700',
-              },
-            ]}
-            formatValue={formatVnd}
-            height={220}
-          />
-        )}
+        </div>
       </AdminCard>
 
       <AdminCard
